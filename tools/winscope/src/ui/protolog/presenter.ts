@@ -15,6 +15,7 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {FilterFlag} from '@common/filter_flag';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
@@ -52,7 +53,7 @@ export class Presenter extends AbstractLogViewerPresenter<
       columnType: ProtologColumnType.LOCATION,
     },
     text: {
-      name: 'Search text',
+      name: 'Search or filter text',
       cssClass: 'text',
       columnType: ProtologColumnType.MESSAGE,
     },
@@ -95,7 +96,9 @@ export class Presenter extends AbstractLogViewerPresenter<
       ),
       new LogHeader(
         Presenter.COLUMNS.text,
-        new LogTextFilter(new TextFilter()),
+        new LogTextFilter(
+          new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
+        ),
       ),
     ];
   }

@@ -15,6 +15,7 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {FilterFlag} from '@common/filter_flag';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {makeElapsedTimestamp, makeRealTimestamp,} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
@@ -41,16 +42,17 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
   override executeSpecializedTests() {
     describe('Specialized tests', () => {
       let uiData: UiData;
+      let presenter: Presenter;
 
       beforeEach(async () => {
         await this.setUpTestEnvironment();
-        await this.createPresenter((newData) => {
+        presenter = await this.createPresenter((newData) => {
           uiData = newData;
         });
         await new Timer().wait(() => !uiData.isFetchingData);
       });
 
-      it('tooltip message correctly set', async () => {
+      it('sets tooltip message correctly', async () => {
         for (let i = 0; i < 4; i++) {
           const field = uiData.entries[i].fields[2];
           if (i === 1) {
@@ -63,12 +65,27 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
         }
       });
 
-      it('LocationField used for source file log field', async () => {
+      it('uses LocationField for source file log field', async () => {
         const filterValueMatches = uiData.entries.map((entry) => {
           return entry.fields[2].getFilterValueMatch();
         });
         const exp = ['sourcefile0', '<NO_LOC>', 'sourcefile2', 'sourcefile2'];
         expect(filterValueMatches).toEqual(exp);
+      });
+
+      it('handles change in search matches', async () => {
+        expect(uiData.searchMatches).toEqual([]);
+        const header = assertDefined(
+          uiData.headers.find(
+            (h) => h.spec.columnType === ProtologColumnType.MESSAGE,
+          ),
+        );
+        const filter = (header.filter as LogTextFilter).textFilter;
+        filter.filterString = 'text2';
+        filter.flags = [];
+        await presenter.onTextFilterChange(header, filter);
+        expect(uiData.entries.length).toBe(4);
+        expect(uiData.searchMatches).toEqual([2, 3]);
       });
     });
   }
@@ -117,11 +134,13 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
     {
       header: new LogHeader(
         {
-          name: 'Search text',
+          name: 'Search or filter text',
           cssClass: 'text',
           columnType: ProtologColumnType.MESSAGE,
         },
-        new LogTextFilter(new TextFilter()),
+        new LogTextFilter(
+          new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
+        ),
       ),
     },
   ];

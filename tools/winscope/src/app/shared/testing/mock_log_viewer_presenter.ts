@@ -15,6 +15,7 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {FilterFlag} from '@common/filter_flag';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -135,7 +136,9 @@ the default for its data type.`,
   }
 
   protected override makeHeaders(): LogHeader[] {
-    const stringFilter = new LogTextFilter(new TextFilter());
+    const stringFilter = new LogTextFilter(
+      new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
+    );
     const numberFilter = new LogSelectFilter(['0', '1', '2', '3']);
     const headers = [
       new LogHeader(this.stringTextFilterColumn, stringFilter),

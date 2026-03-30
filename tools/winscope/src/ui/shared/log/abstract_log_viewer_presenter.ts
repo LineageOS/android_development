@@ -109,9 +109,7 @@ export abstract class AbstractLogViewerPresenter<
   async onSelectFilterChange(header: LogHeader, value: string[]) {
     this.logPresenter.applySelectFilterChange(header, value);
     await this.updatePropertiesTree();
-    this.uiData.currentIndex = this.logPresenter.getCurrentIndex();
-    this.uiData.selectedIndex = this.logPresenter.getSelectedIndex();
-    this.uiData.scrollToIndex = this.logPresenter.getScrollToIndex();
+    this.updateIndicesUiData();
     this.uiData.entries = this.logPresenter.getFilteredEntries();
     this.notifyViewChanged();
   }
@@ -119,9 +117,7 @@ export abstract class AbstractLogViewerPresenter<
   async onTextFilterChange(header: LogHeader, value: TextFilter) {
     this.logPresenter.applyTextFilterChange(header, value);
     await this.updatePropertiesTree();
-    this.uiData.currentIndex = this.logPresenter.getCurrentIndex();
-    this.uiData.selectedIndex = this.logPresenter.getSelectedIndex();
-    this.uiData.scrollToIndex = this.logPresenter.getScrollToIndex();
+    this.updateIndicesUiData();
     this.uiData.entries = this.logPresenter.getFilteredEntries();
     this.notifyViewChanged();
   }
@@ -223,9 +219,8 @@ export abstract class AbstractLogViewerPresenter<
   protected refreshUiData() {
     this.uiData.headers = this.logPresenter.getHeaders();
     this.uiData.entries = this.logPresenter.getFilteredEntries();
-    this.uiData.selectedIndex = this.logPresenter.getSelectedIndex();
-    this.uiData.scrollToIndex = this.logPresenter.getScrollToIndex();
-    this.uiData.currentIndex = this.logPresenter.getCurrentIndex();
+    this.updateIndicesUiData();
+
     if (this.propertiesPresenter) {
       this.uiData.propertyNodes = this.flattenProperties(
         this.propertiesPresenter?.getFormattedTree(),
@@ -353,10 +348,8 @@ export abstract class AbstractLogViewerPresenter<
       entry = findCorrespondingEntry(this.trace, event.position);
     }
     this.logPresenter.applyTracePositionUpdate(entry);
+    this.updateIndicesUiData();
 
-    this.uiData.selectedIndex = this.logPresenter.getSelectedIndex();
-    this.uiData.scrollToIndex = this.logPresenter.getScrollToIndex();
-    this.uiData.currentIndex = this.logPresenter.getCurrentIndex();
     if (this.propertiesPresenter) {
       await this.updatePropertiesTree();
       this.uiData.propertyNodes = this.flattenProperties(
@@ -410,6 +403,7 @@ export abstract class AbstractLogViewerPresenter<
     this.uiData.selectedIndex = this.logPresenter.getSelectedIndex();
     this.uiData.currentIndex = this.logPresenter.getCurrentIndex();
     this.uiData.scrollToIndex = this.logPresenter.getScrollToIndex();
+    this.uiData.searchMatches = this.logPresenter.getSearchMatches();
   }
 
   private async getPropertiesTree(): Promise<PropertyTreeNode | undefined> {

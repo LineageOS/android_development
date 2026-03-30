@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {FilterFlag} from '@common/filter_flag';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceType} from '@trace_api/trace_type';
@@ -76,9 +77,11 @@ describe('LogPresenter', () => {
       presenter = new LogPresenter();
       testEntries = await buildTestEntries();
       presenter.setAllEntries(testEntries);
-      expectAllIndicesUndefined();
+      checkIndices({});
 
-      stringFilter = new LogTextFilter(new TextFilter('stringValue'));
+      stringFilter = new LogTextFilter(
+        new TextFilter('stringValue', [FilterFlag.KEEP_ONLY_MATCHES]),
+      );
       numberFilter = new LogSelectFilter(['0', '1', '2', '3']);
       headers = [
         new LogHeader(STRING_COLUMN, stringFilter),
@@ -94,121 +97,185 @@ describe('LogPresenter', () => {
         testEntries[0],
         testEntries[2],
       ]);
-      expectAllIndicesUndefined();
+      expect(presenter.getSearchMatches()).toEqual([]);
+      checkIndices({});
     });
 
     it('applies existing filters when entries updated', async () => {
       presenter.setAllEntries([]);
-      expectAllIndicesUndefined();
+      checkIndices({});
 
       presenter.setHeaders(headers);
       expect(presenter.getHeaders()).toEqual(headers);
-      expectAllIndicesUndefined();
+      checkIndices({});
 
       presenter.setAllEntries(testEntries);
       expect(presenter.getFilteredEntries()).toEqual([
         testEntries[0],
         testEntries[2],
       ]);
-      expectAllIndicesUndefined();
+      expect(presenter.getSearchMatches()).toEqual([]);
+      checkIndices({});
+    });
+
+    it('updates search matches without updating filter', async () => {
+      stringFilter.textFilter.flags = [];
+      presenter.setHeaders(headers);
+      presenter.setAllEntries(testEntries);
+      expect(presenter.getHeaders()).toEqual(headers);
+      expect(presenter.getFilteredEntries()).toEqual(testEntries);
+      expect(presenter.getSearchMatches()).toEqual([0, 2]);
+      checkIndices({});
+    });
+
+    it('changes filter application from filter to search on change', () => {
+      presenter.setHeaders(headers);
+      expect(presenter.getFilteredEntries().length).toBe(2);
+      stringFilter.textFilter.flags = [];
+      presenter.applyTextFilterChange(headers[0], stringFilter.textFilter);
+      expect(presenter.getFilteredEntries().length).toBe(5);
+      expect(presenter.getSearchMatches().length).toBe(2);
+    });
+
+    it('applies combination of filter and search', () => {
+      stringFilter.textFilter.flags = [];
+      numberFilter.updateFilterValue(['0', '1', '3']);
+      presenter.setHeaders(headers);
+      expect(presenter.getFilteredEntries().length).toBe(4);
+      expect(presenter.getSearchMatches()).toEqual([0]);
     });
 
     it('applies log entry click', () => {
-      // selects index
       presenter.applyLogEntryClick(1);
-      expect(presenter.getSelectedIndex()).toBe(1);
-      expect(presenter.getCurrentIndex()).toBeUndefined();
-      expect(presenter.getScrollToIndex()).toBeUndefined();
+      checkIndices({selected: 1});
 
       // on same index, clears scroll but leaves current and selected unchanged
       presenter.applyTracePositionUpdate(trace.getEntry(0));
       presenter.applyLogEntryClick(1);
-      expect(presenter.getSelectedIndex()).toBe(1);
-      expect(presenter.getCurrentIndex()).toBe(0);
-      expect(presenter.getScrollToIndex()).toBeUndefined();
+      checkIndices({selected: 1, current: 0});
     });
 
     it('applies arrow down press', () => {
+      const arrowDown = () => presenter.applyArrowDownPress();
       // selects and scrolls to first index if no selected or current index
-      presenter.applyArrowDownPress();
-      expect(presenter.getSelectedIndex()).toBe(0);
-      expect(presenter.getScrollToIndex()).toBe(0);
-      expect(presenter.getCurrentIndex()).toBeUndefined();
+      testArrowPress(arrowDown, 0, 0, undefined);
 
       // selects next index after selected index
-      presenter.applyArrowDownPress();
-      expect(presenter.getSelectedIndex()).toBe(1);
-      expect(presenter.getScrollToIndex()).toBe(1);
-      expect(presenter.getCurrentIndex()).toBeUndefined();
+      testArrowPress(arrowDown, 1, 1, undefined);
 
-      // handles index out of range
-      presenter.applyArrowDownPress();
-      presenter.applyArrowDownPress();
-      presenter.applyArrowDownPress();
-      expect(presenter.getSelectedIndex()).toBe(3);
-      expect(presenter.getScrollToIndex()).toBe(3);
-      expect(presenter.getCurrentIndex()).toBeUndefined();
+      // handles index out of range by wrapping back around
+      arrowDown();
+      arrowDown();
+      arrowDown();
+      testArrowPress(arrowDown, 0, 0, undefined);
 
       // selects next index after current index
       presenter.applyTracePositionUpdate(trace.getEntry(0));
-      presenter.applyArrowDownPress();
-      expect(presenter.getSelectedIndex()).toBe(1);
-      expect(presenter.getScrollToIndex()).toBe(1);
-      expect(presenter.getCurrentIndex()).toBe(0);
+      testArrowPress(arrowDown, 1, 1, 0);
 
       // handles no entries
       presenter.setAllEntries([]);
-      presenter.applyArrowDownPress();
-      expectAllIndicesUndefined();
+      arrowDown();
+      checkIndices({});
+    });
+
+    it('applies arrow down press - filter present', () => {
+      presenter.setAllEntries(testEntries);
+      presenter.setHeaders(headers);
+      checkIndices({});
+
+      const arrowDown = () => presenter.applyArrowDownPress();
+      testArrowPress(arrowDown, 0, 0, undefined);
+      testArrowPress(arrowDown, 1, 1, undefined);
+      testArrowPress(arrowDown, 0, 0, undefined);
+    });
+
+    it('applies arrow down press - search present', () => {
+      stringFilter.textFilter.flags = [];
+      stringFilter.textFilter.filterString = 'string';
+      presenter.setAllEntries(testEntries);
+      presenter.setHeaders(headers);
+      checkIndices({});
+
+      const arrowDown = () => presenter.applyArrowDownPress();
+      testArrowPress(arrowDown, 0, 0, undefined);
+      testArrowPress(arrowDown, 2, 2, undefined);
+      testArrowPress(arrowDown, 4, 4, undefined);
+      testArrowPress(arrowDown, 0, 0, undefined);
+    });
+
+    it('applies arrow down press based on current index if search present', () => {
+      stringFilter.textFilter.flags = [];
+      presenter.setHeaders(headers);
+      presenter.applyTracePositionUpdate(trace.getEntry(1));
+      checkIndices({scroll: 1, current: 1});
+      testArrowPress(() => presenter.applyArrowDownPress(), 2, 2, 1);
     });
 
     it('applies arrow up press', () => {
+      const arrowUp = () => presenter.applyArrowUpPress();
       // selects first index if no selected or current index
-      presenter.applyArrowUpPress();
-      expect(presenter.getSelectedIndex()).toBe(0);
-      expect(presenter.getScrollToIndex()).toBe(0);
-      expect(presenter.getCurrentIndex()).toBeUndefined();
+      testArrowPress(arrowUp, 0, 0, undefined);
 
       // selects index before selected index
       presenter.applyLogEntryClick(2);
-      presenter.applyArrowUpPress();
-      expect(presenter.getSelectedIndex()).toBe(1);
-      expect(presenter.getScrollToIndex()).toBe(1);
-      expect(presenter.getCurrentIndex()).toBeUndefined();
+      testArrowPress(arrowUp, 1, 1, undefined);
 
-      // handles index out of range
-      presenter.applyArrowUpPress();
-      presenter.applyArrowUpPress();
-      presenter.applyArrowUpPress();
-      expect(presenter.getSelectedIndex()).toBe(0);
-      expect(presenter.getScrollToIndex()).toBe(0);
-      expect(presenter.getCurrentIndex()).toBeUndefined();
+      // handles index out of range by wrapping back around
+      arrowUp();
+      arrowUp();
+      testArrowPress(arrowUp, 3, 3, undefined);
 
       // selects index before current index
       presenter.applyTracePositionUpdate(trace.getEntry(1));
-      presenter.applyArrowUpPress();
-      expect(presenter.getSelectedIndex()).toBe(0);
-      expect(presenter.getScrollToIndex()).toBe(0);
-      expect(presenter.getCurrentIndex()).toBe(1);
+      testArrowPress(arrowUp, 0, 0, 1);
 
       // handles no entries
       presenter.setAllEntries([]);
-      presenter.applyArrowDownPress();
-      expectAllIndicesUndefined();
+      arrowUp();
+      checkIndices({});
+    });
+
+    it('applies arrow up press - filter present', () => {
+      presenter.setAllEntries(testEntries);
+      presenter.setHeaders(headers);
+      checkIndices({});
+
+      const arrowUp = () => presenter.applyArrowUpPress();
+      testArrowPress(arrowUp, 0, 0, undefined);
+      testArrowPress(arrowUp, 1, 1, undefined);
+    });
+
+    it('applies arrow up press - search present', () => {
+      stringFilter.textFilter.flags = [];
+      stringFilter.textFilter.filterString = 'string';
+      presenter.setAllEntries(testEntries);
+      presenter.setHeaders(headers);
+      checkIndices({});
+
+      const arrowUp = () => presenter.applyArrowUpPress();
+      testArrowPress(arrowUp, 0, 0, undefined);
+      testArrowPress(arrowUp, 4, 4, undefined);
+      testArrowPress(arrowUp, 2, 2, undefined);
+      testArrowPress(arrowUp, 0, 0, undefined);
+    });
+
+    it('applies arrow up press based on current index if search present', () => {
+      stringFilter.textFilter.flags = [];
+      presenter.setHeaders(headers);
+      presenter.applyTracePositionUpdate(trace.getEntry(3));
+      checkIndices({scroll: 3, current: 3});
+      testArrowPress(() => presenter.applyArrowUpPress(), 2, 2, 3);
     });
 
     it('applies trace position update', () => {
       // updates current index, clears selected index, scrolls to current index
       presenter.applyTracePositionUpdate(trace.getEntry(1));
-      expect(presenter.getCurrentIndex()).toBe(1);
-      expect(presenter.getSelectedIndex()).toBeUndefined();
-      expect(presenter.getScrollToIndex()).toBe(1);
+      checkIndices({scroll: 1, current: 1});
 
       // if no current entry, current index undefined
       presenter.applyTracePositionUpdate(undefined);
-      expect(presenter.getCurrentIndex()).toBeUndefined();
-      expect(presenter.getSelectedIndex()).toBeUndefined();
-      expect(presenter.getScrollToIndex()).toBeUndefined();
+      checkIndices({});
 
       // if current entry filtered out, returns next entry by time
       updateStringFilterAndCheckEntries('stringValue', [
@@ -216,37 +283,19 @@ describe('LogPresenter', () => {
         testEntries[2],
       ]);
       presenter.applyTracePositionUpdate(trace.getEntry(1));
-      expect(presenter.getCurrentIndex()).toBe(1);
-      expect(presenter.getSelectedIndex()).toBeUndefined();
-      expect(presenter.getScrollToIndex()).toBe(1);
+      checkIndices({scroll: 1, current: 1});
 
       // handles no filtered entries
       updateStringFilterAndCheckEntries('no matches', []);
       presenter.applyTracePositionUpdate(trace.getEntry(1));
-      expectAllIndicesUndefined();
+      checkIndices({});
       updateStringFilterAndCheckEntries('', testEntries);
 
       // handles no entries
       presenter.setAllEntries([]);
       presenter.applyTracePositionUpdate(trace.getEntry(1));
       presenter.applyArrowDownPress();
-      expectAllIndicesUndefined();
-    });
-
-    it('applies trace position update for non time-ordered entries', () => {
-      const presenter = new LogPresenter(false);
-      presenter.setAllEntries([testEntries[3]].concat(testEntries.slice(0, 3)));
-      expectAllIndicesUndefined();
-
-      presenter.applyTracePositionUpdate(trace.getEntry(1));
-      expect(presenter.getCurrentIndex()).toBe(2);
-      expect(presenter.getSelectedIndex()).toBeUndefined();
-      expect(presenter.getScrollToIndex()).toBe(2);
-
-      presenter.applyTracePositionUpdate(trace.getEntry(3));
-      expect(presenter.getCurrentIndex()).toBe(0);
-      expect(presenter.getSelectedIndex()).toBeUndefined();
-      expect(presenter.getScrollToIndex()).toBe(0);
+      checkIndices({});
     });
 
     it('applies text filter change', () => {
@@ -262,7 +311,7 @@ describe('LogPresenter', () => {
       updateNumberFilterAndCheckEntries(['0'], [testEntries[0]]);
       updateNumberFilterAndCheckEntries(
         ['0', '3'],
-        [testEntries[0], testEntries[3]],
+        [testEntries[0], testEntries[3], testEntries[4]],
       );
       updateNumberFilterAndCheckEntries([], testEntries);
     });
@@ -279,6 +328,21 @@ describe('LogPresenter', () => {
         () => updateStringFilter('stringValue'),
         () => updateStringFilter(''),
       );
+    });
+  });
+
+  describe('non time-ordered entries', () => {
+    it('applies trace position update', async () => {
+      testEntries = await buildTestEntries();
+      presenter = new LogPresenter(false);
+      presenter.setAllEntries([testEntries[3]].concat(testEntries.slice(0, 3)));
+      checkIndices({});
+
+      presenter.applyTracePositionUpdate(trace.getEntry(1));
+      checkIndices({scroll: 2, current: 2});
+
+      presenter.applyTracePositionUpdate(trace.getEntry(3));
+      checkIndices({scroll: 0, current: 0});
     });
   });
 
@@ -320,7 +384,26 @@ describe('LogPresenter', () => {
         ],
         getPropertiesTree: async () => await trace.getEntry(3).getValue(),
       },
+      {
+        traceEntry: trace.getEntry(3),
+        fields: [
+          new LogField(STRING_COLUMN, 'string'),
+          new LogField(NUMBER_COLUMN, 3),
+          new LogField(TIMESTAMP_COLUMN, timestamp4),
+        ],
+        getPropertiesTree: async () => await trace.getEntry(3).getValue(),
+      },
     ];
+  }
+
+  function testArrowPress(
+    action: () => void,
+    selected: number | undefined,
+    scroll: number | undefined,
+    current: number | undefined,
+  ) {
+    action();
+    checkIndices({selected, scroll, current});
   }
 
   function checkFilterIndexRetention(
@@ -329,25 +412,29 @@ describe('LogPresenter', () => {
   ) {
     // selected index retained after filter as entry still present
     presenter.applyLogEntryClick(2);
-    expect(presenter.getSelectedIndex()).toBe(2);
+    checkIndices({selected: 2});
     updateFilter();
-    expect(presenter.getSelectedIndex()).toBe(1);
+    checkIndices({selected: 1, scroll: 1});
     clearFilter();
-    expect(presenter.getSelectedIndex()).toBe(2);
+    checkIndices({selected: 2, scroll: 2});
 
     // selected index discarded after filter as entry filtered out
     presenter.applyLogEntryClick(1);
-    expect(presenter.getSelectedIndex()).toBe(1);
+    checkIndices({selected: 1});
     updateFilter();
-    expect(presenter.getSelectedIndex()).toBeUndefined();
+    checkIndices({});
     clearFilter();
-    expect(presenter.getSelectedIndex()).toBeUndefined();
+    checkIndices({});
   }
 
-  function expectAllIndicesUndefined() {
-    expect(presenter.getCurrentIndex()).toBeUndefined();
-    expect(presenter.getSelectedIndex()).toBeUndefined();
-    expect(presenter.getScrollToIndex()).toBeUndefined();
+  function checkIndices(res: {
+    selected?: number;
+    scroll?: number;
+    current?: number;
+  }) {
+    expect(presenter.getSelectedIndex()).toBe(res.selected);
+    expect(presenter.getScrollToIndex()).toBe(res.scroll);
+    expect(presenter.getCurrentIndex()).toBe(res.current);
   }
 
   function updateStringFilterAndCheckEntries(

@@ -318,21 +318,6 @@ describe('AbstractLogViewerPresenter', () => {
     expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
       expectedId0,
     );
-
-    // does not remove selection if index out of range
-    await presenter.onArrowUpPress();
-    expect(uiData.selectedIndex).toBe(0);
-    expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
-      expectedId0,
-    );
-
-    // does not remove selection if index out of range
-    await presenter.onLogEntryClick(3);
-    await presenter.onArrowDownPress();
-    expect(uiData.selectedIndex).toBe(3);
-    expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
-      (await getPropertiesTree(3)).id,
-    );
   });
 
   it('emits event on log timestamp click', async () => {
