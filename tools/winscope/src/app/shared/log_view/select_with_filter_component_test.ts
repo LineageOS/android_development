@@ -67,7 +67,6 @@ describe('SelectWithFilterComponent', () => {
     const fixture = TestBed.createComponent(SelectWithFilterComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    dom.setComponentInput('label', 'TEST FILTER');
     dom.setComponentInput('options', ['0', '1', '2']);
     dom.detectChanges();
     selectChangeSpy = spyOn(component.selectChange, 'emit');
@@ -79,6 +78,14 @@ describe('SelectWithFilterComponent', () => {
 
   it('can be created', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('changes label', () => {
+    const testFilter = 'TEST FILTER';
+    dom.get('mat-label').checkTextExact('Filter');
+    dom.setComponentInput('label', testFilter);
+    dom.detectChanges();
+    dom.get('mat-label').checkTextExact(testFilter);
   });
 
   it('applies filter correctly', async () => {

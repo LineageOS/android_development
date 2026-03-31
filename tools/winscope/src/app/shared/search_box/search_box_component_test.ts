@@ -62,7 +62,7 @@ describe('SearchBoxComponent', () => {
 
   it('shows custom label', () => {
     const label = dom.get('.search-box mat-label');
-    label.checkTextExact('Search');
+    label.checkTextExact('Filter');
     dom.setComponentInput('label', 'custom label');
     dom.detectChanges();
     label.checkTextExact('custom label');
@@ -100,5 +100,56 @@ describe('SearchBoxComponent', () => {
     expect(spy).toHaveBeenCalledWith(
       new TextFilter('', [FilterFlag.USE_REGEX, FilterFlag.MATCH_WORD]),
     );
+  });
+
+  it('shows buttons for search functionality', async () => {
+    dom.setComponentInput('canSearch', true);
+    dom.detectChanges();
+    let buttons = dom.findAll('.field-suffix button');
+    expect(buttons.length).toBe(4);
+
+    dom.findAndDispatchInput('.search-box', 'Test');
+    dom.detectChanges();
+    buttons = dom.findAll('.field-suffix button');
+    expect(buttons.length).toBe(6);
+
+    await buttons[0].checkTooltip('Go to previous match');
+    await buttons[1].checkTooltip('Go to next match');
+
+    buttons[5].click();
+    dom.detectChanges();
+    buttons = dom.findAll('.field-suffix button');
+    expect(buttons.length).toBe(4);
+  });
+
+  it('disables search nav buttons if no multiple matches', () => {
+    dom.setComponentInput('canSearch', true);
+    dom.setComponentInput('multipleMatches', true);
+    dom.findAndDispatchInput('.search-box', 'Test');
+    dom.detectChanges();
+
+    const buttons = dom.findAll('.field-suffix button');
+    expect(buttons.length).toBe(6);
+    buttons[0].checkDisabled(false);
+    buttons[1].checkDisabled(false);
+
+    dom.setComponentInput('multipleMatches', false);
+    dom.detectChanges();
+    buttons[0].checkDisabled(true);
+    buttons[1].checkDisabled(true);
+  });
+
+  it('emits goToPreviousMatch and goToNextMatch events', () => {
+    dom.setComponentInput('canSearch', true);
+    dom.findAndDispatchInput('.search-box', 'Test');
+    dom.detectChanges();
+
+    const prevSpy = spyOn(component.goToPreviousMatch, 'emit');
+    const nextSpy = spyOn(component.goToNextMatch, 'emit');
+    const buttons = dom.findAll('.field-suffix button');
+    buttons[0].click();
+    expect(prevSpy).toHaveBeenCalledTimes(1);
+    buttons[1].click();
+    expect(nextSpy).toHaveBeenCalledTimes(1);
   });
 });

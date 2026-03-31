@@ -46,12 +46,16 @@ export class SearchBoxComponent extends AbstractFormFieldComponent {
 
   textFilter = input<TextFilter | undefined>();
   filterName = input<string>('filter');
+  canSearch = input<boolean>(false);
+  multipleMatches = input<boolean>(true);
 
   readonly currentTextFilter = computed<TextFilter>(() => {
     return this.textFilter() ?? new TextFilter();
   });
 
   readonly filterChange = output<TextFilter>();
+  readonly goToPreviousMatch = output<void>();
+  readonly goToNextMatch = output<void>();
 
   formFieldClasses() {
     return (
@@ -80,5 +84,13 @@ export class SearchBoxComponent extends AbstractFormFieldComponent {
 
   onFilterChange() {
     this.filterChange.emit(this.currentTextFilter());
+  }
+
+  onGoToPreviousMatch() {
+    this.goToPreviousMatch.emit();
+  }
+
+  onGoToNextMatch() {
+    this.goToNextMatch.emit();
   }
 }

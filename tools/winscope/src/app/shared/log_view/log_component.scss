@@ -81,7 +81,11 @@
   padding: 8px 4px;
 }
 
-.entry:not(.current):not(.selected) .cell.alt-background {
+.search-match:not(.current):not(.selected) {
+  background-color: var(--search-match-element-color);
+}
+
+.entry:not(.current):not(.selected):not(.search-match) .cell.alt-background {
   background-color: var(--card-title-background-color);
 }
 

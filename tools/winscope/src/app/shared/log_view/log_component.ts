@@ -75,6 +75,7 @@ export class LogComponent {
   selectedIndex = input<number>();
   scrollToIndex = input<number>();
   currentIndex = input<number>();
+  searchMatches = input<number[]>([]);
   showTimeControls = input<boolean>(true);
   showTraceEntryTimes = input<boolean>(true);
   padEntries = input<boolean>(true);
@@ -277,6 +278,10 @@ export class LogComponent {
 
   isSelectedEntry(index: number): boolean {
     return index === this.selectedIndex();
+  }
+
+  isSearchMatch(index: number): boolean {
+    return this.searchMatches().includes(index);
   }
 
   updateTableMarginEnd() {

@@ -57,7 +57,6 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   options = input<string[]>([]);
-  override label = input<string>('Search');
   outerFilterWidth = input<string>('100px');
   innerFilterWidth = input<string>('100');
   flex = input<string>('none');

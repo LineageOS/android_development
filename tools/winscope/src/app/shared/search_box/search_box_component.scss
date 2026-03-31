@@ -38,3 +38,9 @@
 .wide-field {
   width: 100%;
 }
+
+.match-nav-buttons {
+  background-color: var(--search-match-element-color);
+  display: flex;
+  border-radius: 5px;
+}

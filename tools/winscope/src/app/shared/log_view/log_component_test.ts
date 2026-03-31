@@ -575,6 +575,25 @@ describe('LogComponent', () => {
     expect(filterCol4.value()).toEqual(['Test prop 2']);
   });
 
+  it('allows search from search box', () => {
+    const searchBox = assertDefined(dom.findByDirective(SearchBoxComponent));
+    expect(searchBox.canSearch()).toBeTrue();
+    expect(searchBox.multipleMatches()).toBeFalse();
+
+    dom.setComponentInput('searchMatches', [1, 2]);
+    dom.detectChanges();
+    expect(searchBox.multipleMatches()).toBeTrue();
+
+    const arrowDownSpy = spyOn(component.arrowDownPress, 'emit');
+    const arrowUpSpy = spyOn(component.arrowUpPress, 'emit');
+
+    searchBox.goToPreviousMatch.emit();
+    expect(arrowUpSpy).toHaveBeenCalledTimes(1);
+
+    searchBox.goToNextMatch.emit();
+    expect(arrowDownSpy).toHaveBeenCalledTimes(1);
+  });
+
   function setTooltipInputData(message: string | undefined) {
     const entryTime = makeElapsedTimestamp(BigInt(1));
 

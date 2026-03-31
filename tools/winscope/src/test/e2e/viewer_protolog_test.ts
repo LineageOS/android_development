@@ -70,7 +70,7 @@ describe('Viewer Protolog', () => {
   async function filterByText(filterString: string) {
     await updateInputField(
       `${viewerSelector} .headers .text`,
-      'Search text',
+      'Search or filter text',
       filterString,
     );
   }

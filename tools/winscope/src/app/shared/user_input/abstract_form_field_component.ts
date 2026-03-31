@@ -20,7 +20,7 @@ import {isElementOverflowing} from '@common/dom';
 
 @Directive()
 export abstract class AbstractFormFieldComponent {
-  label = input<string>('Search');
+  label = input<string>('Filter');
   appearance = input<MatFormFieldAppearance>('fill');
   formFieldClass = input<string>('');
 
