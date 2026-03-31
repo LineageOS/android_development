@@ -202,3 +202,39 @@ export function binarySearchFirstGreater<T>(
 
   return result;
 }
+
+/**
+ * Performs a binary search to find the last element in the array that is
+ * less than the target value.
+ *
+ * @param values The array to search in.
+ * @param target The value to search for.
+ * @return The index of the last element that is less than the target
+ *   value, or undefined if no such element exists.
+ */
+export function binarySearchLastLessThan<T>(
+  values: T[] | TypedArray,
+  target: T,
+): number | undefined {
+  if (values.length === 0) {
+    return undefined;
+  }
+
+  let low = 0;
+  let high = values.length - 1;
+
+  let result: number | undefined;
+
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+
+    if (values[mid] < target) {
+      result = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return result;
+}

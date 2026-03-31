@@ -26,13 +26,14 @@ export class UiData implements UiDataLog {
     public currentIndex: undefined | number,
     public selectedIndex: undefined | number,
     public scrollToIndex: undefined | number,
+    public searchMatches: number[],
   ) {}
 
   isFetchingData = false;
   checkScrollViewportCount = 0;
 
   static createEmpty(): UiData {
-    return new UiData([], [], undefined, undefined, undefined);
+    return new UiData([], [], undefined, undefined, undefined, []);
   }
 }
 

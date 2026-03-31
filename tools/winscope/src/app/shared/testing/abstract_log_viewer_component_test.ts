@@ -31,12 +31,10 @@ import {MatSelectModule} from '@angular/material/select';
 import {MatSliderModule} from '@angular/material/slider';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
-import {ViewerInputComponent} from '@app/input/viewer_input_component';
-import {ViewerJankCujsComponent} from '@app/jank_cujs/viewer_jank_cujs_component';
-import {ViewerProtologComponent} from '@app/protolog/viewer_protolog_component';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {LogComponent} from '@app/shared/log_view/log_component';
+import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {SelectWithFilterComponent} from '@app/shared/log_view/select_with_filter_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {PropertyTreeNodeDataViewComponent} from '@app/shared/properties/property_tree_node_data_view_component';
@@ -44,8 +42,6 @@ import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/vi
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
 import {TreeComponent} from '@app/shared/tree/tree_component';
 import {TreeNodeComponent} from '@app/shared/tree/tree_node_component';
-import {ViewerTransactionsComponent} from '@app/transactions/viewer_transactions_component';
-import {ViewerTransitionsComponent} from '@app/transitions/viewer_transitions_component';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
@@ -55,15 +51,9 @@ import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {setupTestEnvironment} from './test_environment';
 
-type LogViewerComponent =
-  | ViewerProtologComponent
-  | ViewerTransactionsComponent
-  | ViewerTransitionsComponent
-  | ViewerInputComponent
-  | ViewerJankCujsComponent;
-
 export abstract class AbstractLogViewerComponentTest<
-  T extends LogViewerComponent,
+  T extends LogViewerComponent<U>,
+  U extends UiDataLog,
 > {
   protected readonly testSpec: ColumnSpec = {
     name: 'Test Column',
