@@ -36,13 +36,15 @@ This guide is organized into the following sections, designed to be read sequent
    and `procstats` for rapid triage.
 3. **[Analyzing Java Memory](java-memory.md)**: Deep dives into the Java heap
    with AHAT.
-4. **[Analyzing Native Memory](native-memory.md)**: Profiling C/C++ memory with
+4. **[Bitmaps and Memory](bitmaps.md)**: Understanding how images impact RAM and
+   using tools to profile them.
+5. **[Analyzing Native Memory](native-memory.md)**: Profiling C/C++ memory with
    Perfetto and `heapprofd`.
-5. **[App Code is Memory](app-code.md)**: Understanding how class loading and
+6. **[App Code is Memory](app-code.md)**: Understanding how class loading and
    dex bloat impact RAM.
-6. **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
+7. **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
    stacks.
-7. **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring the
+8. **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring the
    kernel, LMK, and system pressure.
 
 ## Getting Started: Device Setup

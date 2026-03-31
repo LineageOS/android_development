@@ -178,6 +178,14 @@ specific instance.
 
 ![AHAT Sample Path from GC Root and Object Size](images/java-memory/MainActivity-path-gc-root.png)
 
+#### Analyzing Bitmaps
+
+AHAT has special support for viewing `android.graphics.Bitmap` objects, which are
+often large memory consumers. Click on a Bitmap instance to see a rendered
+preview of its contents.
+
+![AHAT Bitmap Preview](images/java-memory/ahat-bitmaps.png)
+
 #### Activity Leaks Page
 
 AHAT has a specialized view for identifying leaked Activities, which are one of
@@ -192,14 +200,6 @@ the most common and impactful memory leaks in Android.
     has ended) but it is still reachable from a GC root.
 
 ![AHAT Activity Leaks Page](images/java-memory/ahat-activity-leaks.png)
-
-#### Analyzing Bitmaps
-
-AHAT has special support for viewing `android.graphics.Bitmap` objects, which are
-often large memory consumers. Click on a Bitmap instance to see a rendered
-preview of its contents.
-
-![AHAT Bitmap Preview](images/java-memory/ahat-bitmaps.png)
 
 #### Diffing Heap Dumps
 
@@ -384,4 +384,4 @@ if (!exitReasons.isEmpty()) {
 
 ________________________________________________________________________________
 
-**Next: [Analyzing Native Memory](native-memory.md)**
+**Next: [Bitmaps and Memory](bitmaps.md)**
