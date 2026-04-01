@@ -49,11 +49,18 @@ This guide is organized into the following sections, designed to be read sequent
 
 ## Getting Started: Device Setup
 
-To follow the hands-on exercises in this guide, you should have an Android device with root access connected to your development machine.
+To follow the hands-on exercises in this guide, you should have an Android
+device with root access connected to your development machine.
 
-**If you are using acloud:**
+**If you are using a physical device:** Ensure your device is running a
+**userdebug** build, and enable USB debugging.
 
-You can create a virtual Cuttlefish device suitable for testing:
+**If you'd rather use a virtual device:**
+
+Most of the exercises in this guide can be completed using an emulator.
+
+Cuttlefish is a configurable Android virtual device that is part of the Android
+Open Source Project. You can create a virtual device by following these steps:
 
 ```bash
 source build/envsetup.sh
@@ -61,14 +68,12 @@ lunch aosp_cf_arm64_phone-trunk_staging-userdebug
 acloud create --build-target aosp_cf_arm64_phone-trunk_staging-userdebug --local-image
 ```
 
-**If you are using a physical device:** Ensure your device is running a
-**userdebug** build, and enable USB debugging.
+**Ensure Root Access:** Most of the tools used in this guide require elevated
+privileges. Regardless of what device you are using, verify that your device is
+connected and rooted:
 
-**Ensure Root Access:**
-Most of the tools used in this guide require elevated privileges. Verify your device is connected and rooted:
 ```bash
-adb root
-adb wait-for-device
+adb root && adb wait-for-device
 ```
 
 ---
