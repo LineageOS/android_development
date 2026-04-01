@@ -136,7 +136,17 @@ describe('LogComponent', () => {
     const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
     const timestampSpy = spyOn(component.timestampClick, 'emit');
     dom.findAndClick('.go-to-first-entry');
-    expect(spy).toHaveBeenCalledWith(0);
+    expect(spy).toHaveBeenCalledOnceWith(0);
+    expect(timestampSpy).toHaveBeenCalledOnceWith(
+      new TimestampClickDetail(component.entries()[0].traceEntry),
+    );
+
+    // still scrolls when auto scroll is off
+    spy.calls.reset();
+    timestampSpy.calls.reset();
+    toggleAutoScroll();
+    dom.findAndClick('.go-to-first-entry');
+    expect(spy).toHaveBeenCalledOnceWith(0);
     expect(timestampSpy).toHaveBeenCalledOnceWith(
       new TimestampClickDetail(component.entries()[0].traceEntry),
     );
@@ -147,14 +157,30 @@ describe('LogComponent', () => {
     dom.detectChanges();
     const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
     dom.findAndClick('.go-to-current-entry');
-    expect(spy).toHaveBeenCalledWith(1);
+    expect(spy).toHaveBeenCalledOnceWith(1);
+
+    // still scrolls when auto scroll is off
+    spy.calls.reset();
+    toggleAutoScroll();
+    dom.findAndClick('.go-to-current-entry');
+    expect(spy).toHaveBeenCalledOnceWith(1);
   });
 
   it('emits event and scrolls to last entry on button click', () => {
     const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
     const timestampSpy = spyOn(component.timestampClick, 'emit');
     dom.findAndClick('.go-to-last-entry');
-    expect(spy).toHaveBeenCalledWith(1);
+    expect(spy).toHaveBeenCalledOnceWith(1);
+    expect(timestampSpy).toHaveBeenCalledOnceWith(
+      new TimestampClickDetail(component.entries()[1].traceEntry),
+    );
+
+    // still scrolls when auto scroll is off
+    spy.calls.reset();
+    timestampSpy.calls.reset();
+    toggleAutoScroll();
+    dom.findAndClick('.go-to-last-entry');
+    expect(spy).toHaveBeenCalledOnceWith(1);
     expect(timestampSpy).toHaveBeenCalledOnceWith(
       new TimestampClickDetail(component.entries()[1].traceEntry),
     );
@@ -405,10 +431,7 @@ describe('LogComponent', () => {
   });
 
   it('checks scroll viewport size if flag set', () => {
-    const spy = spyOn(
-      component.virtualScrollViewport(),
-      'checkViewportSize',
-    ).and.callThrough();
+    const spy = spyOn(component.virtualScrollViewport(), 'checkViewportSize');
 
     dom.setComponentInput('checkScrollViewportCount', 1);
     dom.detectChanges();
@@ -420,14 +443,18 @@ describe('LogComponent', () => {
   });
 
   it('scrolls to scrollToIndex - 1', () => {
-    const spy = spyOn(
-      component.virtualScrollViewport(),
-      'scrollToIndex',
-    ).and.callThrough();
-
+    const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
     dom.setComponentInput('scrollToIndex', 1);
     dom.detectChanges();
     expect(spy).toHaveBeenCalledOnceWith(0);
+  });
+
+  it('does not scroll if auto scroll is off', () => {
+    const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
+    toggleAutoScroll();
+    dom.setComponentInput('scrollToIndex', 1);
+    dom.detectChanges();
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('copies formatted log', () => {
@@ -656,6 +683,10 @@ describe('LogComponent', () => {
     const contextMenuTrigger = dom.get(trigger);
     contextMenuTrigger.openContextMenu();
     return dom.getInDocument('.context-menu').findAll('.context-menu-item');
+  }
+
+  function toggleAutoScroll() {
+    dom.findAndClick('.toggle-auto-scroll');
   }
 });
 

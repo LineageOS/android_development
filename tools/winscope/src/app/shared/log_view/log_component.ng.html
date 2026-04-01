@@ -137,6 +137,16 @@ limitations under the License.
     >
       <mat-icon>last_page</mat-icon>
     </button>
+    <button
+      mat-icon-button
+      [color]="autoScrollToPosition ? 'primary' : undefined"
+      class="time-button toggle-auto-scroll small-icon-container"
+      (click)="onToggleAutoScrollClick()"
+      matTooltip="Toggle auto-scroll to current/selected log"
+      matTooltipPosition="above"
+    >
+      <mat-icon>sync_lock</mat-icon>
+    </button>
   </ng-template>
 
   @let currEntries = entries();

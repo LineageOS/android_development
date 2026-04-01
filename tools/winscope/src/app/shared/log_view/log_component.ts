@@ -112,6 +112,7 @@ export class LogComponent {
   readonly textSelection = new SelectionModel<LogEntry>(false, []);
 
   private lastClickedTimestamp: Timestamp | undefined;
+  autoScrollToPosition = true;
 
   constructor() {
     effect(() => {
@@ -124,6 +125,7 @@ export class LogComponent {
       const scrollToIndex = this.scrollToIndex();
       const entries = this.entries();
       if (
+        this.autoScrollToPosition &&
         scrollToIndex !== undefined &&
         this.lastClickedTimestamp !==
           entries.at(scrollToIndex)?.traceEntry.getTimestamp()
@@ -372,6 +374,10 @@ export class LogComponent {
 
   excludeFromFilter(filter: SelectWithFilterComponent, value: string) {
     filter.value.set(filter.options().filter((o) => o !== value));
+  }
+
+  onToggleAutoScrollClick() {
+    this.autoScrollToPosition = !this.autoScrollToPosition;
   }
 
   private onRawTimestampClick(value: Timestamp) {
