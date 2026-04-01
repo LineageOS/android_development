@@ -278,3 +278,9 @@ flag {
     description: "A flag to test the voyager infra"
     bug: "456526598"
 }
+flag {
+    name: "test_voyager_e2e_flag_2"
+    namespace: "gantry"
+    description: "A flag to test the voyager infra"
+    bug: "456526598"
+}
