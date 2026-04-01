@@ -305,14 +305,19 @@ $dark-theme: mat.m2-define-dark-theme(
     touch-target-display: -1,
   )
 );
-.toolbar {
+.toolbar,
+.zoom-buttons {
   @include mat.icon-button-density(-5);
+  @include mat.icon-button-overrides(
+    (
+      touch-target-display: none,
+    )
+  );
 };
 .no-touch-target-button,
 .rect-legend,
 .search-box,
-.listed-search-option,
-.toolbar {
+.listed-search-option {
   @include mat.icon-button-overrides(
     (
       touch-target-display: none,

@@ -19,6 +19,7 @@ import {CommonModule} from '@angular/common';
 import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {MiniTimelineDrawer} from '@app/shared/timeline/mini-timeline/drawer/mini_timeline_drawer';
 import {MiniTimelineDrawerImpl} from '@app/shared/timeline/mini-timeline/drawer/mini_timeline_drawer_impl';
 import {MiniTimelineDrawerInput} from '@app/shared/timeline/mini-timeline/drawer/mini_timeline_drawer_input';
@@ -26,6 +27,8 @@ import {assertDefined} from '@common/assert';
 import {KeyboardEventCode} from '@common/dom';
 import {PersistentStore} from '@common/store/persistent_store';
 import {TimeRange, Timestamp} from '@common/time/time';
+import {trySanitizeUrl} from '@compat/safevalues';
+import {windowOpen} from '@compat/safevalues/dom';
 import {Analytics} from '@logging/analytics';
 import {Trace} from '@trace_api/trace';
 import {TracePosition} from '@trace_api/trace_position';
@@ -46,6 +49,7 @@ import {SliderComponent} from './slider_component';
     MatButtonModule,
     MatIconModule,
     CdkMenuModule,
+    MatTooltipModule,
     SliderComponent,
   ],
   templateUrl: './mini_timeline_component.ng.html',
@@ -105,6 +109,13 @@ export class MiniTimelineComponent {
 
     return 'Add bookmark';
   });
+
+  readonly miniTimelineHelpTooltip =
+    'Use L/R arrow keys to navigate timeline highlighted with blue background.\n' +
+    'To change highlighted timeline, click directly on different timeline row, ' +
+    'or click trace tab corresponding to timeline you want to navigate. To select screen recording timeline, ' +
+    'double click overlay.\n' +
+    'Click to open documentation for more information.';
 
   drawer: MiniTimelineDrawer | undefined = undefined;
   private lastMousePosX: number | undefined;
@@ -329,6 +340,13 @@ export class MiniTimelineComponent {
 
   removeAllBookmarks() {
     this.onRemoveAllBookmarks.emit();
+  }
+
+  goToDocumentation() {
+    Analytics.Help.logDocumentationOpened();
+    const url =
+      'https://source.android.com/docs/core/graphics/winscope/analyze/navigate';
+    windowOpen(window, trySanitizeUrl(url), '_blank');
   }
 
   private getMiniCanvasDrawerInput() {
