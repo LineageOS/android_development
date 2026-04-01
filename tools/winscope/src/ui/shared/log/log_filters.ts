@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {FilterFlag} from '@common/filter_flag';
 import {StringFilterPredicate} from '@common/string_filter_predicate';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
@@ -25,6 +26,7 @@ export abstract class LogFilter {
 
   abstract updateFilterValue(value: string[]): void;
   abstract getFilterPredicate(): StringFilterPredicate;
+  abstract keepOnlyMatches(): boolean;
 }
 
 export class LogTextFilter extends LogFilter {
@@ -42,6 +44,10 @@ export class LogTextFilter extends LogFilter {
 
   override getFilterPredicate(): StringFilterPredicate {
     return this.textFilter.getFilterPredicate();
+  }
+
+  override keepOnlyMatches(): boolean {
+    return this.textFilter.flags.includes(FilterFlag.KEEP_ONLY_MATCHES);
   }
 }
 
@@ -76,5 +82,9 @@ export class LogSelectFilter extends LogFilter {
 
   override getFilterPredicate(): StringFilterPredicate {
     return this.filterPredicate;
+  }
+
+  override keepOnlyMatches(): boolean {
+    return true;
   }
 }

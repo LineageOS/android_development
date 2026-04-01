@@ -28,7 +28,10 @@ import {LogEntry, LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {ViewerJankCujsComponent} from './viewer_jank_cujs_component';
 
-class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTest<ViewerJankCujsComponent> {
+class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTest<
+  ViewerJankCujsComponent,
+  UiData
+> {
   protected override readonly testProperties = false;
   protected override readonly testScroll = false;
   protected override readonly hasTimeControls = false;

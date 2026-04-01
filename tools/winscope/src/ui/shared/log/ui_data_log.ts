@@ -25,18 +25,18 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 import {LogFilter} from './log_filters';
 
 export interface UiDataLog {
+  headers: LogHeader[];
   entries: LogEntry[];
   selectedIndex: undefined | number;
   scrollToIndex: undefined | number;
   currentIndex: undefined | number;
   isFetchingData: boolean;
   checkScrollViewportCount: number;
-
-  headers: LogHeader[];
   propertyNodes?: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
   propertiesUserOptions?: UserOptions;
   propertiesFilter?: TextFilter;
   isDarkMode?: boolean;
+  searchMatches?: number[];
 }
 
 export interface ColumnSpec {

@@ -32,7 +32,10 @@ import {TransactionsEntry, UiData} from '@ui/transactions/ui_data';
 
 import {ViewerTransactionsComponent} from './viewer_transactions_component';
 
-class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<ViewerTransactionsComponent> {
+class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<
+  ViewerTransactionsComponent,
+  UiData
+> {
   protected override readonly testProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;

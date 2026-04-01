@@ -29,7 +29,10 @@ import {TransitionsEntry, UiData} from '@ui/transitions/ui_data';
 
 import {ViewerTransitionsComponent} from './viewer_transitions_component';
 
-class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTest<ViewerTransitionsComponent> {
+class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTest<
+  ViewerTransitionsComponent,
+  UiData
+> {
   protected override readonly testProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;

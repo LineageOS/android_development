@@ -35,7 +35,10 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {ViewerInputComponent} from './viewer_input_component';
 
-class ViewerInputComponentTest extends AbstractLogViewerComponentTest<ViewerInputComponent> {
+class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
+  ViewerInputComponent,
+  UiData
+> {
   protected override readonly testProperties = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 10;

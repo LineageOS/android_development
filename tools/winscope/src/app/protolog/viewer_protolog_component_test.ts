@@ -30,7 +30,10 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {ViewerProtologComponent} from './viewer_protolog_component';
 
-class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<ViewerProtologComponent> {
+class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<
+  ViewerProtologComponent,
+  UiData
+> {
   protected override readonly testProperties = false;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
@@ -116,6 +119,7 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<ViewerP
       150,
       undefined,
       undefined,
+      [],
     );
     return await this.initializeTestEnvironment(
       uiData,
