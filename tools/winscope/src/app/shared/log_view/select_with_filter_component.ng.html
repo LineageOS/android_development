@@ -38,9 +38,12 @@ limitations under the License.
     panelWidth="''"
     #selectWithFilter
   >
+    <mat-select-trigger class="trigger-value">
+      {{ selectWithFilter.value?.join(', ') ?? '' }}
+    </mat-select-trigger>
     @let nonHidden = nonHiddenOptions();
-    @let totalSelected = selectWithFilter.value?.length ?? 0;
-    @let allSelected = totalSelected === nonHidden.length;
+    @let selected = selectedOptions();
+    @let allSelected = selected.length === nonHidden.length;
     <div class="select-filter-header">
       <mat-form-field
         class="select-filter mat-form-field-appearance-none"
@@ -68,7 +71,7 @@ limitations under the License.
         >All</button
       >
     </div>
-    @if (totalSelected > 0) {
+    @if (selected.length > 0) {
       <cdk-accordion class="selected-options selected-options-accordion">
         <cdk-accordion-item class="accordion-item" #accordionItem="cdkAccordionItem">
           <span class="mat-body-1 accordion-item-header" (click)="accordionItem.toggle()">
@@ -79,7 +82,6 @@ limitations under the License.
           </span>
           @if (accordionItem.expanded) {
             <div class="accordion-item-body">
-              @let selected = selectedOptions();
               <cdk-virtual-scroll-viewport
                 [itemSize]="48"
                 [maxBufferPx]="1000"
@@ -117,6 +119,7 @@ limitations under the License.
       [style.width]="scrollWidth()"
       [style.min-width]="'100%'"
       [style.max-width]="'50vw'"
+      #allOptionsScrollViewport
     >
       <mat-option
         *cdkVirtualFor="let option of nonHidden; index as i"
@@ -129,6 +132,9 @@ limitations under the License.
     </cdk-virtual-scroll-viewport>
     @for (option of hiddenOptions(); track option) {
       <mat-option [value]="option" class="option hidden-option"></mat-option>
+    }
+    @if (selected.length > 0) {
+      <mat-option [value]="selected[0]" class="hidden-option"></mat-option>
     }
   </mat-select>
 </mat-form-field>

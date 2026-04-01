@@ -116,6 +116,10 @@ export class TraceViewComponent
         TraceType.INPUT_METHOD_MANAGER_SERVICE,
         TraceType.INPUT_METHOD_SERVICE,
         TraceType.VIEW_CAPTURE,
+        TraceType.PROTO_LOG,
+        TraceType.TRANSACTIONS,
+        TraceType.INPUT_EVENT_MERGED,
+        TraceType.TRANSITION,
       ].includes(currentTabTraceType)
     );
   });

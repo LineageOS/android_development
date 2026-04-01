@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import {CdkAccordionModule} from '@angular/cdk/accordion';
-import {ScrollingModule} from '@angular/cdk/scrolling';
+import {ListRange} from '@angular/cdk/collections';
+import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
 import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, input, model, output, signal, viewChild,} from '@angular/core';
 import {FormsModule} from '@angular/forms';
@@ -53,40 +54,46 @@ import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_co
   styleUrls: ['select_with_filter_component.scss'],
 })
 export class SelectWithFilterComponent extends AbstractSelectComponent {
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
+
   options = input<string[]>([]);
   override label = input<string>('Search');
   outerFilterWidth = input<string>('100px');
   innerFilterWidth = input<string>('100');
   flex = input<string>('none');
-  value = model<string[]>();
+  value = model<string[]>([]);
 
   readonly selectChange = output<MatSelectChange>();
 
-  filterString = signal<string>('');
+  readonly filterString = signal<string>('');
+  private readonly renderedRange = signal<ListRange>({start: 0, end: 0});
+
+  readonly select = viewChild.required(MatSelect);
+  readonly allOptionsViewport = viewChild<CdkVirtualScrollViewport>(
+    'allOptionsScrollViewport',
+  );
 
   readonly disabled = computed(() => {
     return this.options().length <= 1;
   });
 
-  readonly select = viewChild.required(MatSelect);
-
-  nonHiddenOptions = computed<string[]>(() => {
+  readonly nonHiddenOptions = computed<string[]>(() => {
     return this.options().filter((value: string) => {
       return !this.hideOption(value, this.filterString());
     });
   });
 
-  hiddenOptions = computed<string[]>(() => {
+  readonly hiddenOptions = computed<string[]>(() => {
     return this.options().filter((value) =>
       this.hideOption(value, this.filterString()),
     );
   });
 
-  scrollMaxHeight = computed<string>(() => {
+  readonly scrollMaxHeight = computed<string>(() => {
     return this.nonHiddenOptions().length * 48 + 24 + 'px';
   });
 
-  scrollWidth = computed<string>(() => {
+  readonly scrollWidth = computed<string>(() => {
     let maxOptionLength = 0;
     this.options().forEach((opt) => {
       maxOptionLength = Math.max(opt.length, maxOptionLength);
@@ -100,14 +107,14 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
     );
   });
 
-  outerFormFieldStyle = computed(() => {
+  readonly outerFormFieldStyle = computed(() => {
     return {
       flex: this.flex(),
       width: this.outerFilterWidth(),
     };
   });
 
-  innerFormFieldStyle = computed(() => {
+  readonly innerFormFieldStyle = computed(() => {
     return {
       flex: 'none',
       paddingTop: '2px',
@@ -127,10 +134,15 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   private static readonly SCROLLBAR_WIDTH = 8;
   private static readonly CHAR_WIDTH = 8.5;
 
-  private readonly changeDetectorRef = inject(ChangeDetectorRef);
-
   constructor() {
     super();
+
+    effect(() => {
+      const viewport = this.allOptionsViewport();
+      viewport?.renderedRangeStream.subscribe((newRange) => {
+        this.renderedRange.set(newRange);
+      });
+    });
 
     effect(() => {
       this.updateNonHiddenOptionToIndex(this.options());
@@ -141,6 +153,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
       if (newValue !== undefined) {
         this.onSelectChange(new MatSelectChange(this.select(), newValue));
       }
+      this.changeDetectorRef.detectChanges();
     });
   }
 
@@ -152,6 +165,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
     this.handleSelectOpened(this.select());
     this.onFilterStringChange();
     filter.focus();
+    this.allOptionsViewport()?.checkViewportSize();
   }
 
   onSelectClosed() {

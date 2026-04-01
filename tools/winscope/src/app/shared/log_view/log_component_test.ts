@@ -565,13 +565,13 @@ describe('LogComponent', () => {
     const [filterCol1, filterCol4] = filters;
     expect(filterCol1.label()).toBe('test1');
     expect(filterCol4.label()).toBe('test4');
-    expect(filterCol1.value()).toBeUndefined();
-    expect(filterCol4.value()).toBeUndefined();
+    expect(filterCol1.value()).toEqual([]);
+    expect(filterCol4.value()).toEqual([]);
 
     const option = openContextMenuAndGetOptions('.entry .test-4')[0];
     expect(option.getText()).toBe('Exclude all "Test prop 1" entries');
     option.click();
-    expect(filterCol1.value()).toBeUndefined();
+    expect(filterCol1.value()).toEqual([]);
     expect(filterCol4.value()).toEqual(['Test prop 2']);
   });
 

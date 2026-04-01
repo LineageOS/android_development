@@ -47,6 +47,7 @@ limitations under the License.
     [nodeRows]="data?.propertyNodes ?? []"
     [traceType]="TraceType.TRANSACTIONS"
     [isProtoDump]="false"
+    [textFilter]="data?.propertiesFilter"
     placeholderText="No current or selected transaction with additional properties."
     (collapseButtonClicked)="
       sections.onCollapseStateChange(CollapsibleSectionType.PROPERTIES, true)

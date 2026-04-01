@@ -355,6 +355,13 @@ describe('SelectWithFilterComponent', () => {
     pinnedOptions.forEach((option, index) => {
       option.checkTextExact(expOpts[index]);
     });
+    if (expOpts.length === 0) {
+      expect(dom.find('.mat-mdc-select-placeholder')).toBeDefined();
+      expect(dom.find('.trigger-value')).toBeUndefined();
+    } else {
+      expect(dom.find('.mat-mdc-select-placeholder')).toBeUndefined();
+      dom.get('.trigger-value').checkTextExact(expValues.join(', '));
+    }
   }
 
   async function checkToggleAll(toggle: () => void) {
