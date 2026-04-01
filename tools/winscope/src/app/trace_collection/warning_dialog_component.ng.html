@@ -25,7 +25,7 @@ limitations under the License.
       @for (option of data.options; track option; let i = $index) {
         <mat-checkbox
           color="primary"
-          [checked]="selectedOptions.includes(option)"
+          [checked]="selectedOptions().includes(option)"
           (change)="updateSelectedOptions(option)"
           >{{ option }}</mat-checkbox
         >

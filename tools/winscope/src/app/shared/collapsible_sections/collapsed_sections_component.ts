@@ -19,8 +19,9 @@ import {Component, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
 import {MatIconModule} from '@angular/material/icon';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
-import {CollapsibleSections} from '@ui/shared/collapsible_sections/collapsible_sections';
+
+import {CollapsibleSectionType} from './collapsible_section_type';
+import {CollapsibleSections} from './collapsible_sections';
 
 @Component({
   selector: 'collapsed-sections',

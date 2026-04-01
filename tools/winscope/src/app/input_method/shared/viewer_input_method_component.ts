@@ -17,13 +17,13 @@
 import {CommonModule} from '@angular/common';
 import {Component, computed, output} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
+import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
+import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';
 import {HierarchyComponent} from '@app/shared/hierarchy/hierarchy_component';
 import {HierarchyViewerComponent} from '@app/shared/hierarchy/hierarchy_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {TraceType} from '@trace_api/trace_type';
 import {ImeUiData} from '@ui/input_method/ime_ui_data';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
-import {CollapsibleSections} from '@ui/shared/collapsible_sections/collapsible_sections';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_component';

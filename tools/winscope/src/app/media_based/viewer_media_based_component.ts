@@ -15,7 +15,7 @@
  */
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, output, viewChild,} from '@angular/core';
+import {afterNextRender, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, output, viewChild,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
@@ -95,6 +95,11 @@ export class ViewerMediaBasedComponent {
       }
       this.tryUpdateRenderedFrame();
     });
+
+    afterNextRender(() => {
+      this.resetFrameSizeWorker();
+      this.updateMaxContainerSize();
+    });
   }
 
   currentTraceEntries = input<MediaBasedTraceEntry[]>([]);
@@ -112,11 +117,6 @@ export class ViewerMediaBasedComponent {
   private frameSizeWorker: number | undefined;
 
   private calls = 0;
-
-  ngAfterViewInit() {
-    this.resetFrameSizeWorker();
-    this.updateMaxContainerSize();
-  }
 
   ngOnDestroy() {
     this.clearFrameSizeWorker();

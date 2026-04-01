@@ -37,7 +37,7 @@ limitations under the License.
             sections.onCollapseStateChange(CollapsibleSectionType.GLOBAL_SEARCH, true)
           "
         ></collapsible-section-title>
-        @if (initializing) {
+        @if (initializing()) {
           <span class="mat-body-2 message-with-spinner text-no-overflow">
             <span>Initializing</span>
             <mat-spinner [diameter]="20"></mat-spinner>
@@ -55,21 +55,22 @@ limitations under the License.
           <div class="body">
             <span class="mat-body-2"> {{ globalSearchText }} </span>
 
-            @for (section of searchSections; track section.uid; let i = $index) {
+            @let searchSectionsList = searchSections();
+            @for (section of searchSectionsList; track section.uid; let i = $index) {
               @if (i > 0) {
                 <mat-divider class="section-divider"></mat-divider>
               }
               <active-search
-                [canClear]="searchSections.length > 1"
+                [canClear]="searchSectionsList.length > 1"
                 [isSearchInitialized]="data.initialized"
                 [executedQuery]="getExecutedQueryForSearchSection(section.uid)"
                 [saveQueryField]="saveQueryField"
                 [lastTraceFailed]="data.lastTraceFailed"
-                [canAdd]="i === searchSections.length - 1"
+                [canAdd]="i === searchSectionsList.length - 1"
                 [label]="getQueryLabel(section.uid)"
                 [saveQueryNameControl]="section.saveQueryNameControl"
                 [lastQueryExecutionTime]="section.lastQueryExecutionTime"
-                [runningQuery]="runningQueryUid === section.uid"
+                [runningQuery]="runningQueryUid() === section.uid"
                 (clearQueryClick)="clearQuery(section.uid)"
                 (searchQueryClick)="searchQuery($event, section.uid)"
                 (addQueryClick)="addQuery()"

@@ -15,8 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, HostListener, inject, InjectionToken, input, NgZone, output, ViewChild,} from '@angular/core';
-import {assertDefined} from '@common/assert';
+import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, HostListener, inject, InjectionToken, input, NgZone, output, viewChild,} from '@angular/core';
 import {fromEvent, Observable, ReplaySubject, Subject} from 'rxjs';
 import {debounceTime, map, takeUntil} from 'rxjs/operators';
 
@@ -82,13 +81,12 @@ export class VirtualScrollViewportComponent {
 
   readonly visibleRangeChanged = output<RenderedRange>();
 
-  @ViewChild('contentWrapper', {static: true})
-  contentWrapper: ElementRef<HTMLElement> | undefined;
+  readonly contentWrapper =
+    viewChild.required<ElementRef<HTMLElement>>('contentWrapper');
 
   // Spacer used to set the scrolling container height such that the scrollbar
   // can be used over all contents
-  @ViewChild('spacer', {static: true})
-  spacer: ElementRef<HTMLElement> | undefined;
+  readonly spacer = viewChild.required<ElementRef<HTMLElement>>('spacer');
 
   constructor(
     readonly elementRef: ElementRef<HTMLElement>,
@@ -199,7 +197,7 @@ export class VirtualScrollViewportComponent {
     if (this.isScrolling) {
       return;
     }
-    const contentWrapper = assertDefined(this.contentWrapper);
+    const contentWrapper = this.contentWrapper();
     const itemCount = this.itemCount();
     if (itemCount === 0) {
       this.scrollTo(0);
@@ -254,7 +252,7 @@ export class VirtualScrollViewportComponent {
     for (let i = 0; i < this.itemCount(); i++) {
       sum += this.heights[i];
     }
-    assertDefined(this.spacer).nativeElement.style.flexBasis = `${sum}px`;
+    this.spacer().nativeElement.style.flexBasis = `${sum}px`;
   }
 
   private updateVisibleRange(newValue: RenderedRange) {

@@ -995,7 +995,7 @@ describe('TimelineComponent', () => {
 
   it('adds/removes trace and redraws timeline', async () => {
     loadSfWmTraces();
-    const initialTraces = component.sortedTraces.slice();
+    const initialTraces = component.sortedTraces().slice();
 
     await dom.openMatSelect();
     dom.getMatSelectPanel().findAndClickByIndex('mat-option', 1);
@@ -1007,14 +1007,14 @@ describe('TimelineComponent', () => {
     await component.onWinscopeEvent(new TraceAddRequest(trace));
     dom.detectChanges();
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(component.sortedTraces).not.toEqual(initialTraces);
-    expect(component.sortedTraces[0]).toEqual(trace);
+    expect(component.sortedTraces()).not.toEqual(initialTraces);
+    expect(component.sortedTraces()[0]).toEqual(trace);
     expectSelectedTraceTypes([TraceType.SEARCH, TraceType.SURFACE_FLINGER]);
 
     await component.onWinscopeEvent(new TraceRemoveRequest(trace));
     dom.detectChanges();
     expect(spy).toHaveBeenCalledTimes(2);
-    expect(component.sortedTraces).toEqual(initialTraces);
+    expect(component.sortedTraces()).toEqual(initialTraces);
     expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
   });
 
@@ -1035,7 +1035,7 @@ describe('TimelineComponent', () => {
 
   it('does not handle arrow key presses if component disabled', () => {
     loadSfWmTraces();
-    component.isDisabled = true;
+    component.isDisabled.set(true);
     dom.detectChanges();
 
     const spyNextEntry = spyOn(component, 'moveToNextEntry');
@@ -1136,6 +1136,7 @@ describe('TimelineComponent', () => {
         screenRecording: mockSrEntry,
       }),
     );
+    dom.detectChanges();
     expect(dom.find('#video-content #video')).toBeUndefined();
     expect(dom.find('#frameCanvasElementTimeline')).toBeDefined();
     expect(drawSpy).toHaveBeenCalledTimes(1);
@@ -1143,6 +1144,7 @@ describe('TimelineComponent', () => {
     await component.onWinscopeEvent(
       new TracePositionUpdate(position110, undefined),
     );
+    dom.detectChanges();
     expect(dom.find('#video-content #video')).toBeDefined();
     expect(dom.find('#frameCanvasElementTimeline')).toBeUndefined();
   });
@@ -1226,13 +1228,13 @@ describe('TimelineComponent', () => {
     });
 
     it('disables timeline component on playback initialization', () => {
-      component.playbackState = PlaybackState.PAUSED;
+      component.playbackState.set(PlaybackState.PAUSED);
       dom.keydownSpace();
-      expect(component.isDisabled).toEqual(true);
+      expect(component.isDisabled()).toEqual(true);
     });
 
     it('starts playback on space click', () => {
-      component.playbackState = PlaybackState.PAUSED;
+      component.playbackState.set(PlaybackState.PAUSED);
 
       dom.keydownSpace();
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
@@ -1265,7 +1267,7 @@ describe('TimelineComponent', () => {
     });
 
     it('stops playback on space click if already playing', () => {
-      component.playbackState = PlaybackState.FORWARDS;
+      component.playbackState.set(PlaybackState.FORWARDS);
 
       dom.keydownSpace();
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
@@ -1290,7 +1292,7 @@ describe('TimelineComponent', () => {
     });
 
     it('changes playback direction to backwards on media track previous click', () => {
-      component.playbackState = PlaybackState.FORWARDS;
+      component.playbackState.set(PlaybackState.FORWARDS);
       dom.keydownMediaTrackPrevious(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
@@ -1322,7 +1324,7 @@ describe('TimelineComponent', () => {
     });
 
     it('changes playback direction to forwards on media track next click', () => {
-      component.playbackState = PlaybackState.BACKWARDS;
+      component.playbackState.set(PlaybackState.BACKWARDS);
       dom.keydownMediaTrackNext(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
@@ -1342,7 +1344,7 @@ describe('TimelineComponent', () => {
     });
 
     it('does not handle arrow key presses if playback is playing', () => {
-      component.playbackState = PlaybackState.FORWARDS;
+      component.playbackState.set(PlaybackState.FORWARDS);
       dom.detectChanges();
 
       const spyNextEntry = spyOn(component, 'moveToNextEntry');
@@ -1363,12 +1365,12 @@ describe('TimelineComponent', () => {
       prevEntryButton.checkDisabled(false);
       nextEntryButton.checkDisabled(false);
 
-      component.playbackState = PlaybackState.FORWARDS;
+      component.playbackState.set(PlaybackState.FORWARDS);
       dom.detectChanges();
       prevEntryButton.checkDisabled(true);
       nextEntryButton.checkDisabled(true);
 
-      component.playbackState = PlaybackState.PAUSED;
+      component.playbackState.set(PlaybackState.PAUSED);
       dom.detectChanges();
       prevEntryButton.checkDisabled(false);
       nextEntryButton.checkDisabled(false);
@@ -1396,7 +1398,7 @@ describe('TimelineComponent', () => {
       await component.onWinscopeEvent(
         new PlaybackStateChangeHandled(event.state),
       );
-      expect(component.playbackState).toEqual(event.state);
+      expect(component.playbackState()).toEqual(event.state);
     });
 
     it('emits PlaybackStateChangeRequest event on a playback button clicked', () => {
@@ -1717,11 +1719,13 @@ describe('TimelineComponent', () => {
   }
 
   function checkTimelineEnabled() {
+    dom.detectChanges();
     expect(dom.find('.disabled-component')).toBeUndefined();
     expect(dom.find('.disabled-message')).toBeUndefined();
   }
 
   function checkTimelineDisabled() {
+    dom.detectChanges();
     expect(dom.find('.disabled-component')).toBeDefined();
     expect(dom.find('.disabled-message')).toBeDefined();
   }

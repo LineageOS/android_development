@@ -26,7 +26,7 @@ import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
   styleUrls: ['transform_matrix_component.scss'],
 })
 export class TransformMatrixComponent {
-  matrix = input.required<UiPropertyTreeNode>();
+  readonly matrix = input.required<UiPropertyTreeNode>();
 
   readonly dsdx = computed(() => {
     return this.getVal(this.matrix().getChildByName('dsdx'));

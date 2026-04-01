@@ -15,6 +15,7 @@
  */
 
 import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {UiData} from '@ui/window_manager/ui_data';
 
@@ -44,5 +45,8 @@ class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentT
 }
 
 describe('ViewerWindowManagerComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
   new ViewerWindowManagerComponentTest().execute();
 });

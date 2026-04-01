@@ -27,7 +27,7 @@ limitations under the License.
       <mat-tab-group
         [mat-stretch-tabs]="false"
         class="connection-tabs"
-        [selectedIndex]="connectionTabIndex"
+        [selectedIndex]="connectionTabIndex()"
         (selectedTabChange)="onConnectionChange($event.tab.textLabel)"
         (animationDone)="onConnectionTabAnimationDone()"
       >
@@ -149,7 +149,7 @@ limitations under the License.
 
               <mat-tab-group
                 [mat-stretch-tabs]="false"
-                [selectedIndex]="targetTabIndex"
+                [selectedIndex]="targetTabIndex()"
                 class="target-tabs"
               >
                 <mat-tab label="Trace" [disabled]="disableTraceSection()">
@@ -177,9 +177,9 @@ limitations under the License.
                     @if (isTracingOrLoading()) {
                       <div class="tracing-progress">
                         <load-progress
-                          [icon]="progressIcon"
-                          [message]="progressMessage"
-                          [progressPercentage]="progressPercentage"
+                          [icon]="progressIcon()"
+                          [message]="progressMessage()"
+                          [progressPercentage]="progressPercentage()"
                         >
                         </load-progress>
                         @if (isTracing()) {
@@ -227,8 +227,8 @@ limitations under the License.
                     @if (isDumpingState()) {
                       <load-progress
                         class="dumping-state"
-                        [progressPercentage]="progressPercentage"
-                        [message]="progressMessage"
+                        [progressPercentage]="progressPercentage()"
+                        [message]="progressMessage()"
                       >
                       </load-progress>
                     }
@@ -243,7 +243,7 @@ limitations under the License.
                 <mat-icon class="error-icon">error</mat-icon>
                 Error:
               </div>
-              <pre> {{ errorText }} </pre>
+              <pre> {{ errorText() }} </pre>
               <div class="error-retry-btn">
                 <button
                   color="primary"

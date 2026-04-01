@@ -16,6 +16,7 @@
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
 import {Parser} from '@trace_api/parser';
@@ -87,5 +88,8 @@ class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTest<
 }
 
 describe('ViewerJankCujsComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
   new ViewerJankCujsComponentTest().execute();
 });

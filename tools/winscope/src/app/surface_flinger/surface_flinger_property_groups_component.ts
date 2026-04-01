@@ -41,9 +41,9 @@ import {TransformMatrixComponent} from './transform_matrix_component';
   styleUrls: ['./surface_flinger_property_groups_component.scss'],
 })
 export class SurfaceFlingerPropertyGroupsComponent {
-  properties = input<SfCuratedProperties>();
+  readonly properties = input<SfCuratedProperties>();
 
-  collapseButtonClicked = output<void>();
+  readonly collapseButtonClicked = output<void>();
   readonly highlightedIdChange = output<string>();
 
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);

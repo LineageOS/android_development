@@ -183,7 +183,7 @@ limitations under the License.
           #displaySelect
           disableOptionCentering
           (selectionChange)="onDisplaySelectChange($event)"
-          [value]="currentDisplays"
+          [value]="currentDisplays()"
           [disabled]="allDisplays.length <= 1"
           panelWidth="340px"
           multiple
@@ -226,7 +226,7 @@ limitations under the License.
 @if (rects().length === 0) {
   <span class="mat-body-1 placeholder-text"> No rects found. </span>
 }
-@if (currentDisplays.length === 0) {
+@if (currentDisplays().length === 0) {
   <span class="mat-body-1 placeholder-text"> No displays selected. </span>
 }
 <div class="rects-content">
@@ -247,7 +247,7 @@ limitations under the License.
 </div>
 @if (currentSpec !== undefined) {
   <span class="mat-body-1 rect-legend">
-    <span class="shading-opts" [class.force-show-all]="legendExpanded" #shadingOpts>
+    <span class="shading-opts" [class.force-show-all]="legendExpanded()" #shadingOpts>
       @for (opt of currentSpec.legend; track opt) {
         @if (!largeRectsMapper3d.isWireFrame() || opt.showInWireFrameMode) {
           <span class="shading-opt">
@@ -270,10 +270,10 @@ limitations under the License.
       <button
         mat-icon-button
         class="rect-legend-expand-button"
-        (click)="legendExpanded = !legendExpanded"
+        (click)="legendExpanded.set(!legendExpanded())"
       >
         <mat-icon class="material-symbols-outlined">{{
-          legendExpanded ? 'expand_circle_down' : 'more_horiz'
+          legendExpanded() ? 'expand_circle_down' : 'more_horiz'
         }}</mat-icon>
       </button>
     }

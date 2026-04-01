@@ -16,7 +16,7 @@
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, ElementRef, HostListener, inject, input, output, signal, viewChild, ViewEncapsulation,} from '@angular/core';
+import {afterNextRender, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
@@ -129,6 +129,23 @@ export class TimelineComponent
   readonly thumbnailVideoStyle = computed(() => {
     const thumbnail = this.thumbnail();
     const size = thumbnail?.getBackgroundSize();
+    const hoverPos = this.hoverPosition();
+    const trace = this.timelineData().getCurrentScreenRecordingTrace();
+
+    let backgroundPosition: string | undefined;
+    if (thumbnail && hoverPos?.ts !== undefined && trace) {
+      const entry = findCorrespondingEntry(
+        trace,
+        TracePosition.fromTimestamp(hoverPos.ts),
+      );
+      if (entry) {
+        const position = thumbnail.getBackgroundPosition(
+          entry.getIndex() / trace.lengthEntries,
+        );
+        backgroundPosition = `${position.x}px ${position.y}px`;
+      }
+    }
+
     return {
       width: (thumbnail?.getThumbWidth() ?? 0) + 'px',
       height: (thumbnail?.getThumbHeight() ?? 0) + 'px',
@@ -137,6 +154,7 @@ export class TimelineComponent
         ? `url(${thumbnail.getBackgroundImageUrl()})`
         : undefined,
       backgroundSize: size ? `${size.width}px ${size.height}px` : undefined,
+      backgroundPosition,
     };
   });
 
@@ -163,10 +181,12 @@ export class TimelineComponent
     return assertDefined(lastPart);
   });
 
-  currentScreenRecordingTrace: Trace<MediaBasedTraceEntry> | undefined;
-  videoUrl: SafeUrl | undefined;
+  readonly currentScreenRecordingTrace = signal<
+    Trace<MediaBasedTraceEntry> | undefined
+  >(undefined);
+  readonly videoUrl = signal<SafeUrl | undefined>(undefined);
   initialZoom: TimeRange | undefined = undefined;
-  sortedTraces: Array<Trace<unknown>> = [];
+  readonly sortedTraces = signal<Array<Trace<unknown>>>([]);
   selectedTracesFormControl = new FormControl<Array<Trace<unknown>>>([]);
   selectedTimeFormControl = new FormControl('undefined');
   selectedNsFormControl = new FormControl(
@@ -181,21 +201,41 @@ export class TimelineComponent
   isInputFormFocused = false;
   storeKeyDeselectedTraces = 'miniTimeline.deselectedTraces';
   bookmarks: Timestamp[] = [];
-  isDisabled = false;
-  playbackState: PlaybackState = PlaybackState.PAUSED;
+  readonly isDisabled = signal(false);
+  readonly playbackState = signal<PlaybackState>(PlaybackState.PAUSED);
   disabledMessage: string = 'Timeline disabled due to ongoing search query';
 
-  expanded = false;
+  readonly expanded = signal(false);
   private emitEvent: EmitEvent = () => Promise.resolve();
-  expandedTimelineScrollEvent: WheelEvent | undefined;
-  expandedTimelineMouseXRatio: number | undefined;
+  readonly expandedTimelineScrollEvent = signal<WheelEvent | undefined>(
+    undefined,
+  );
+  readonly expandedTimelineMouseXRatio = signal<number | undefined>(undefined);
   private seekTracePosition?: TracePosition;
   private isProcessingKeyPress = false;
   private lastPlayState: PlaybackState | undefined;
-  frameCanvasEntry: MediaBasedTraceEntry | undefined;
+  readonly frameCanvasEntry = signal<MediaBasedTraceEntry | undefined>(
+    undefined,
+  );
 
   private sanitizer = inject(DomSanitizer);
   private changeDetectorRef = inject(ChangeDetectorRef);
+
+  constructor() {
+    effect(() => {
+      const element = this.frameCanvasElement();
+      const entry = this.frameCanvasEntry();
+      if (element && entry) {
+        this.renderFrame(entry, element.nativeElement);
+      }
+    });
+
+    afterNextRender(() => {
+      const height = assertDefined(this.collapsedTimelineRef()).nativeElement
+        .offsetHeight;
+      this.collapsedTimelineSizeChanged.emit(height);
+    });
+  }
 
   ngOnInit() {
     const timelineData = this.timelineData();
@@ -215,13 +255,14 @@ export class TimelineComponent
     this.updateScreenRecordingVisualization();
 
     // sorted to be displayed in order corresponding to viewer tabs
-    this.sortedTraces =
+    this.sortedTraces.set(
       this.allTraces()
         .mapTrace((trace) => trace)
-        .sort((a, b) => compareByDisplayOrder(a.type, b.type)) ?? [];
+        .sort((a, b) => compareByDisplayOrder(a.type, b.type)) ?? [],
+    );
 
     const storedDeselectedTraces = this.getStoredDeselectedTraceTypes();
-    const selectedTraces = this.sortedTraces.filter((trace) => {
+    const selectedTraces = this.sortedTraces().filter((trace) => {
       return (
         timelineData.hasTrace(trace) &&
         (!storedDeselectedTraces.includes(trace.type) ||
@@ -247,12 +288,6 @@ export class TimelineComponent
         timelineData.getFullTimeRange().to,
       );
     }
-  }
-
-  ngAfterViewInit() {
-    const height = assertDefined(this.collapsedTimelineRef()).nativeElement
-      .offsetHeight;
-    this.collapsedTimelineSizeChanged.emit(height);
   }
 
   setEmitEvent(callback: EmitEvent) {
@@ -316,24 +351,22 @@ export class TimelineComponent
   }
 
   async toggleExpand() {
-    this.expanded = !this.expanded;
-    this.changeDetectorRef.detectChanges();
+    this.expanded.update((expanded) => !expanded);
     void this.updateScreenRecordingVisualization();
-    this.changeDetectorRef.detectChanges();
-    if (this.expanded) {
+    if (this.expanded()) {
       Analytics.Navigation.logExpandedTimelineOpened();
     }
-    await this.emitEvent(new ExpandedTimelineToggled(this.expanded));
+    await this.emitEvent(new ExpandedTimelineToggled(this.expanded()));
   }
 
   async updatePosition(position: TracePosition) {
     this.timelineData().setPosition(position);
     await this.updateScreenRecordingVisualization();
-    if (this.playbackState !== PlaybackState.PAUSED) {
+    if (this.playbackState() !== PlaybackState.PAUSED) {
       void this.emitEvent(
         new PlaybackStateChangeRequest(
           assertDefined(this.currentTabTraceType()),
-          this.playbackState,
+          this.playbackState(),
           this.getPlaybackStartingPosition(),
         ),
       );
@@ -360,18 +393,22 @@ export class TimelineComponent
   }
 
   isPrevButtonDisabled() {
-    return !this.hasPrevEntry() || this.playbackState !== PlaybackState.PAUSED;
+    return (
+      !this.hasPrevEntry() || this.playbackState() !== PlaybackState.PAUSED
+    );
   }
 
   isNextButtonDisabled() {
-    return !this.hasNextEntry() || this.playbackState !== PlaybackState.PAUSED;
+    return (
+      !this.hasNextEntry() || this.playbackState() !== PlaybackState.PAUSED
+    );
   }
 
   applyNewTraceSelection(clickedTrace: Trace<unknown>) {
     const timelineData = this.timelineData();
     const selectedTraces =
       this.selectedTracesFormControl.value ??
-      this.sortedTraces.filter((trace) => {
+      this.sortedTraces().filter((trace) => {
         return timelineData.hasTrace(trace);
       });
     this.selectedTraces.set(selectedTraces);
@@ -390,8 +427,9 @@ export class TimelineComponent
 
   @HostListener('window:resize')
   onResize() {
-    if (this.frameCanvasEntry) {
-      this.renderFrameInExpandedTimeline(this.frameCanvasEntry);
+    const frameCanvasEntry = this.frameCanvasEntry();
+    if (frameCanvasEntry) {
+      this.renderFrameInExpandedTimeline(frameCanvasEntry);
     }
   }
 
@@ -412,7 +450,7 @@ export class TimelineComponent
   @HostListener('document:keydown', ['$event'])
   async handleKeyboardEvent(event: KeyboardEvent) {
     if (
-      this.isDisabled ||
+      this.isDisabled() ||
       this.isInputFormFocused ||
       !this.timelineData().hasMoreThanOneDistinctTimestamp() ||
       this.isProcessingKeyPress
@@ -422,14 +460,14 @@ export class TimelineComponent
     if (event.key === KeyboardEventKey.ARROW_LEFT) {
       event.preventDefault();
       this.isProcessingKeyPress = true;
-      if (this.playbackState === PlaybackState.PAUSED) {
+      if (this.playbackState() === PlaybackState.PAUSED) {
         await this.moveToPreviousEntry();
       }
       this.isProcessingKeyPress = false;
     } else if (event.key === KeyboardEventKey.ARROW_RIGHT) {
       event.preventDefault();
       this.isProcessingKeyPress = true;
-      if (this.playbackState === PlaybackState.PAUSED) {
+      if (this.playbackState() === PlaybackState.PAUSED) {
         await this.moveToNextEntry();
       }
       this.isProcessingKeyPress = false;
@@ -441,7 +479,7 @@ export class TimelineComponent
 
     if (
       event.key === KeyboardEventKey.MEDIA_TRACK_PREVIOUS &&
-      this.playbackState !== PlaybackState.BACKWARDS
+      this.playbackState() !== PlaybackState.BACKWARDS
     ) {
       event.preventDefault();
       this.isProcessingKeyPress = true;
@@ -452,7 +490,7 @@ export class TimelineComponent
 
     if (
       event.key === KeyboardEventKey.MEDIA_TRACK_NEXT &&
-      this.playbackState !== PlaybackState.FORWARDS
+      this.playbackState() !== PlaybackState.FORWARDS
     ) {
       event.preventDefault();
       this.isProcessingKeyPress = true;
@@ -465,7 +503,7 @@ export class TimelineComponent
       event.preventDefault();
       this.isProcessingKeyPress = true;
       const newState =
-        this.playbackState === PlaybackState.PAUSED
+        this.playbackState() === PlaybackState.PAUSED
           ? (this.lastPlayState ?? PlaybackState.FORWARDS)
           : PlaybackState.PAUSED;
       await this.onPlaybackStateChange(newState);
@@ -586,12 +624,11 @@ export class TimelineComponent
   }
 
   updateScrollEvent(event: WheelEvent) {
-    this.expandedTimelineScrollEvent = event;
-    this.changeDetectorRef.detectChanges();
+    this.expandedTimelineScrollEvent.set(event);
   }
 
   updateExpandedTimelineMouseXRatio(mouseXRatio: number | undefined) {
-    this.expandedTimelineMouseXRatio = mouseXRatio;
+    this.expandedTimelineMouseXRatio.set(mouseXRatio);
   }
 
   getCopyPositionTooltip(position: string): string {
@@ -703,11 +740,7 @@ export class TimelineComponent
 
   hoverPositionUpdate(update: HoverPositionUpdate | undefined) {
     this.hoverPosition.set(update);
-    this.expandedTimelineScrollEvent = undefined;
-    this.changeDetectorRef.detectChanges();
-    if (update?.ts !== undefined) {
-      this.drawThumbnail(update.ts);
-    }
+    this.expandedTimelineScrollEvent.set(undefined);
   }
 
   getHoverPreviewStyle(
@@ -839,53 +872,49 @@ export class TimelineComponent
   }
 
   private setIsDisabled(value: boolean) {
-    this.isDisabled = value;
-    this.changeDetectorRef.detectChanges();
+    this.isDisabled.set(value);
   }
 
   private setPlaybackState(stateToReflect: PlaybackState) {
-    if (this.playbackState !== PlaybackState.PAUSED) {
-      this.lastPlayState = this.playbackState;
+    if (this.playbackState() !== PlaybackState.PAUSED) {
+      this.lastPlayState = this.playbackState();
     }
-    this.playbackState = stateToReflect;
+    this.playbackState.set(stateToReflect);
   }
 
   private async updateScreenRecordingVisualization(
     prefetched?: PlaybackPrefetchedEntries,
   ) {
     if (prefetched?.screenRecording) {
-      this.videoUrl = undefined;
-      this.frameCanvasEntry = await prefetched.screenRecording.getValue();
-      this.changeDetectorRef.detectChanges();
-      this.renderFrameInExpandedTimeline(this.frameCanvasEntry);
+      this.videoUrl.set(undefined);
+      const frame = await prefetched.screenRecording.getValue();
+      this.frameCanvasEntry.set(frame);
       return;
     }
 
-    this.frameCanvasEntry = undefined;
+    this.frameCanvasEntry.set(undefined);
 
-    const lastTrace = this.currentScreenRecordingTrace;
-    this.currentScreenRecordingTrace =
-      this.timelineData().getCurrentScreenRecordingTrace();
-    if (!this.currentScreenRecordingTrace) {
+    const lastTrace = this.currentScreenRecordingTrace();
+    const currentSRTrace = this.timelineData().getCurrentScreenRecordingTrace();
+    this.currentScreenRecordingTrace.set(currentSRTrace);
+    if (!currentSRTrace) {
       return;
     }
 
-    const srChanged = this.currentScreenRecordingTrace !== lastTrace;
+    const srChanged = currentSRTrace !== lastTrace;
     const thumbnail = this.thumbnail();
 
-    if (srChanged || !this.videoUrl || !thumbnail) {
-      const video = await this.currentScreenRecordingTrace
-        .getEntry(0)
-        .getValue();
+    if (srChanged || !this.videoUrl() || !thumbnail) {
+      const video = await currentSRTrace.getEntry(0).getValue();
       if (video.frameData !== undefined) {
-        this.videoUrl = this.sanitizer.bypassSecurityTrustUrl(
-          unwrapSafeUrl(objectUrlFromSafeSource(video.frameData)),
+        this.videoUrl.set(
+          this.sanitizer.bypassSecurityTrustUrl(
+            unwrapSafeUrl(objectUrlFromSafeSource(video.frameData)),
+          ),
         );
         this.thumbnail.set(video.thumbnail);
-        this.changeDetectorRef.detectChanges();
       } else if (thumbnail === undefined && video.thumbnail) {
         this.thumbnail.set(video.thumbnail);
-        this.changeDetectorRef.detectChanges();
       }
       return;
     }
@@ -917,8 +946,10 @@ export class TimelineComponent
   }
 
   private async onTraceAddRequest(event: TraceAddRequest) {
-    this.sortedTraces.unshift(event.trace);
-    this.sortedTraces.sort((a, b) => compareByDisplayOrder(a.type, b.type));
+    this.sortedTraces.update((traces) => {
+      const newTraces = [event.trace, ...traces];
+      return newTraces.sort((a, b) => compareByDisplayOrder(a.type, b.type));
+    });
     const newSelection = [event.trace].concat(
       this.selectedTracesFormControl.value ?? [],
     );
@@ -927,8 +958,8 @@ export class TimelineComponent
   }
 
   private async onTraceRemoveRequest(event: TraceRemoveRequest) {
-    this.sortedTraces = this.sortedTraces.filter(
-      (trace) => trace !== event.trace,
+    this.sortedTraces.update((traces) =>
+      traces.filter((trace) => trace !== event.trace),
     );
     this.selectedTracesFormControl.setValue(
       this.selectedTracesFormControl.value?.filter(
@@ -966,30 +997,6 @@ export class TimelineComponent
       return;
     }
     this.renderFrame(entry, frameCanvasElement.nativeElement);
-  }
-
-  private async drawThumbnail(ts: Timestamp) {
-    void this.drawScreenRecordingThumbnail(ts);
-  }
-
-  private async drawScreenRecordingThumbnail(ts: Timestamp) {
-    const thumbnailVideo = this.thumbnailVideo()?.nativeElement;
-    const trace = this.timelineData().getCurrentScreenRecordingTrace();
-    const thumbnail = this.thumbnail();
-    if (!trace || !thumbnailVideo || !thumbnail) {
-      return;
-    }
-    const entry = findCorrespondingEntry(
-      trace,
-      TracePosition.fromTimestamp(ts),
-    );
-    if (!entry) {
-      return;
-    }
-    const position = thumbnail.getBackgroundPosition(
-      entry.getIndex() / trace.lengthEntries,
-    );
-    thumbnailVideo.style.backgroundPosition = `${position.x}px ${position.y}px`;
   }
 
   private renderFrame(entry: MediaBasedTraceEntry, canvas: HTMLCanvasElement) {

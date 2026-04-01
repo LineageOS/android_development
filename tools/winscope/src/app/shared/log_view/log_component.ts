@@ -15,11 +15,10 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {SelectionModel} from '@angular/cdk/collections';
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {ScrollingModule} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, viewChild, viewChildren,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, viewChildren,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
@@ -29,7 +28,6 @@ import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections
 import {ItemHeightPredictor} from '@app/shared/scroll/item_height_predictor';
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
-import {assertDefined} from '@common/assert';
 import {isElementOverflowing, isElementVisible, KeyboardEventKey,} from '@common/dom';
 import {Timestamp} from '@common/time/time';
 import {Timer} from '@common/time/timer';
@@ -110,9 +108,9 @@ export class LogComponent {
     viewChild.required<VirtualScrollViewportComponent>('logContainer');
   readonly selectFilters = viewChildren(SelectWithFilterComponent);
 
-  readonly textSelection = new SelectionModel<LogEntry>(false, []);
-
-  private lastClickedTimestamp: Timestamp | undefined;
+  private readonly lastClickedTimestamp = signal<Timestamp | undefined>(
+    undefined,
+  );
   autoScrollToPosition = true;
 
   constructor() {
@@ -128,7 +126,7 @@ export class LogComponent {
       if (
         this.autoScrollToPosition &&
         scrollToIndex !== undefined &&
-        this.lastClickedTimestamp !==
+        this.lastClickedTimestamp() !==
           entries.at(scrollToIndex)?.traceEntry.getTimestamp()
       ) {
         // scroll previous index to top, so when previous index is partially
@@ -136,9 +134,6 @@ export class LogComponent {
         this.virtualScrollViewport().scrollToIndex(
           Math.max(0, scrollToIndex - 1),
         );
-
-        this.textSelection.clear();
-        this.textSelection.toggle(entries[scrollToIndex]);
       }
     });
   }
@@ -193,9 +188,6 @@ export class LogComponent {
   }
 
   onEntryClicked(index: number) {
-    const clickedEntry = assertDefined(this.entries()[index]);
-    this.textSelection.clear();
-    this.textSelection.toggle(clickedEntry);
     this.logEntryClick.emit(index);
   }
 
@@ -204,8 +196,6 @@ export class LogComponent {
     if (firstEntry) {
       this.virtualScrollViewport().scrollToIndex(0);
       this.timestampClick.emit(new TimestampClickDetail(firstEntry.traceEntry));
-      this.textSelection.clear();
-      this.textSelection.toggle(firstEntry);
     }
   }
 
@@ -213,8 +203,6 @@ export class LogComponent {
     const currentIndex = this.currentIndex();
     if (currentIndex !== undefined) {
       this.virtualScrollViewport().scrollToIndex(currentIndex);
-      this.textSelection.clear();
-      this.textSelection.toggle(this.entries()[currentIndex]);
     }
   }
 
@@ -225,14 +213,12 @@ export class LogComponent {
     if (lastEntry) {
       this.virtualScrollViewport().scrollToIndex(lastIndex);
       this.timestampClick.emit(new TimestampClickDetail(lastEntry.traceEntry));
-      this.textSelection.clear();
-      this.textSelection.toggle(lastEntry);
     }
   }
 
   onTraceEntryTimestampClick(event: MouseEvent, entry: LogEntry) {
     event.stopPropagation();
-    this.lastClickedTimestamp = entry.traceEntry.getTimestamp();
+    this.lastClickedTimestamp.set(entry.traceEntry.getTimestamp());
     this.timestampClick.emit(new TimestampClickDetail(entry.traceEntry));
   }
 
@@ -355,9 +341,13 @@ export class LogComponent {
       return;
     }
 
-    if (this.textSelection.hasValue()) {
-      this.performCustomCopy(event, this.textSelection.selected);
-      return;
+    const selectedIndex = this.selectedIndex();
+    if (selectedIndex !== undefined) {
+      const selectedEntry = this.entries()[selectedIndex];
+      if (selectedEntry) {
+        this.performCustomCopy(event, [selectedEntry]);
+        return;
+      }
     }
   }
 

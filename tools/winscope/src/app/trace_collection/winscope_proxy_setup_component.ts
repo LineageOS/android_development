@@ -15,7 +15,7 @@
  */
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
-import {Component, input, output} from '@angular/core';
+import {Component, input, output, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -59,11 +59,12 @@ export class WinscopeProxySetupComponent {
   readonly proxyCommand: string =
     'python3 $ANDROID_BUILD_TOP/development/tools/winscope/src/adb/winscope_proxy.py';
   readonly proxyVersion = VERSION;
-  proxyToken = '';
+  readonly proxyToken = signal('');
 
   onRetryButtonClick() {
-    if (this.state() !== ConnectionState.UNAUTH || this.proxyToken.length > 0) {
-      this.retryConnection.emit(this.proxyToken);
+    const token = this.proxyToken();
+    if (this.state() !== ConnectionState.UNAUTH || token.length > 0) {
+      this.retryConnection.emit(token);
     }
   }
 

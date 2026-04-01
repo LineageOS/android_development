@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, input, output, signal, TemplateRef, viewChild,} from '@angular/core';
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
@@ -46,7 +46,7 @@ export class TreeComponent<T extends UiTreeNode> {
   readonly isRowVisible = (index: number) => {
     return this.virtualScrollViewport().isIndexVisible(index) ?? false;
   };
-  filteredRows: Array<FlattenedTreeRow<T>> = [];
+  readonly filteredRows = signal<Array<FlattenedTreeRow<T>>>([]);
   handlingArrowPress = false;
   viewInitialized = false;
 
@@ -73,10 +73,6 @@ export class TreeComponent<T extends UiTreeNode> {
     viewChild.required<VirtualScrollViewportComponent>('treeContainer');
 
   readonly levelOffset = 24;
-
-  ngAfterViewInit() {
-    this.viewInitialized = true;
-  }
 
   elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private changeDetectorRef = inject(ChangeDetectorRef);
@@ -122,8 +118,8 @@ export class TreeComponent<T extends UiTreeNode> {
 
       this.updateRenderedNodes();
 
-      const index = this.filteredRows.findIndex(
-        (n) => n.node.id === highlightedItem,
+      const index = this.filteredRows().findIndex(
+        (n: FlattenedTreeRow<T>) => n.node.id === highlightedItem,
       );
       if (index === -1) {
         return;
@@ -131,6 +127,10 @@ export class TreeComponent<T extends UiTreeNode> {
       if (!this.isRowVisible(index)) {
         this.scrollToIndex(index - 1);
       }
+    });
+
+    afterNextRender(() => {
+      this.viewInitialized = true;
     });
   }
 
@@ -243,7 +243,7 @@ export class TreeComponent<T extends UiTreeNode> {
   }
 
   scrollToIndex(index: number) {
-    if (index >= this.filteredRows.length) {
+    if (index >= this.filteredRows().length) {
       return;
     }
     this.virtualScrollViewport().scrollToIndex(index);
@@ -363,10 +363,9 @@ export class TreeComponent<T extends UiTreeNode> {
   }
 
   private updateRenderedNodes() {
-    this.filteredRows = this.nodeRows().filter(
-      (n) => !n.isHiddenByCollapsedParent,
+    this.filteredRows.set(
+      this.nodeRows().filter((n) => !n.isHiddenByCollapsedParent),
     );
-    this.changeDetectorRef.markForCheck();
   }
 
   private isCollapsedInStore(storeKey: string): boolean {

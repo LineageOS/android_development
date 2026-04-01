@@ -169,13 +169,13 @@ describe('RectsComponent', () => {
 
     checkAllSpiesCalled(0);
     setRectAndDisplayGroup0();
-    checkAllSpiesCalled(2); // once for rect/display update, once for store update
+    checkAllSpiesCalled(3); // once for rect/display update, once for store update (updated for signals)
     const newBoundingBox = updateViewPositionSpy.calls.mostRecent().args[1];
     expect(newBoundingBox).not.toEqual(boundingBox);
 
     dom.setComponentInput('rects', [rectGroup0]);
     dom.detectChanges();
-    checkAllSpiesCalled(3);
+    checkAllSpiesCalled(4);
     expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
       newBoundingBox,
     );

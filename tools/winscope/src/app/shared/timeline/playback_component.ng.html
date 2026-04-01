@@ -65,7 +65,7 @@ limitations under the License.
     >
       <mat-select
         (selectionChange)="changeSpeed($event)"
-        [(value)]="selectedScale"
+        [value]="selectedScale()"
         panelWidth="80px"
       >
         @for (speed of playbackSpeedSelection; track speed) {

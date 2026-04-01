@@ -14,22 +14,28 @@
  * limitations under the License.
  */
 
+import {signal} from '@angular/core';
+
 import {CollapsibleSection} from './collapsible_section';
 import {CollapsibleSectionType} from './collapsible_section_type';
 
 export class CollapsibleSections {
-  constructor(private sections: CollapsibleSection[]) {}
+  readonly sections = signal<CollapsibleSection[]>([]);
+
+  constructor(sections: CollapsibleSection[]) {
+    this.sections.set(sections);
+  }
 
   areAllSectionsExpanded(): boolean {
     return this.getCollapsedSections().length === 0;
   }
 
   getCollapsedSections(): CollapsibleSection[] {
-    return this.sections.filter((s) => s.isCollapsed);
+    return this.sections().filter((s) => s.isCollapsed);
   }
 
   getSection(type: CollapsibleSectionType): CollapsibleSection | undefined {
-    return this.sections.find((s) => s.type === type);
+    return this.sections().find((s) => s.type === type);
   }
 
   isSectionCollapsed(sectionType: CollapsibleSectionType): boolean {
@@ -41,9 +47,8 @@ export class CollapsibleSections {
     sectionType: CollapsibleSectionType,
     isCollapsed: boolean,
   ) {
-    const section = this.getSection(sectionType);
-    if (section) {
-      section.isCollapsed = isCollapsed;
-    }
+    this.sections.update((sections) =>
+      sections.map((s) => (s.type === sectionType ? {...s, isCollapsed} : s)),
+    );
   }
 }

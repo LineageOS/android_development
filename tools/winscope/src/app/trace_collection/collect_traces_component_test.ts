@@ -195,6 +195,7 @@ describe('CollectTracesComponent', () => {
     clickAvailableDevice();
 
     spy.and.returnValue([mockDeviceWatch]);
+    component.onDevicesChange([mockDeviceWatch]);
     dom.detectChanges();
     const el = dom.get('.devices-connecting');
     el.checkText('Select a device: smartphone Pixel Watch (75432)');
@@ -207,6 +208,7 @@ describe('CollectTracesComponent', () => {
     configSection.checkText('Pixel 6');
 
     spy.and.returnValue([mockDeviceWatch]);
+    component.onDevicesChange([mockDeviceWatch]);
     dom.detectChanges();
 
     const el = dom.get('.devices-connecting');
@@ -214,6 +216,7 @@ describe('CollectTracesComponent', () => {
     expect(dom.find('.trace-collection-config')).toBeUndefined();
 
     spy.and.returnValue([mockDevice]);
+    component.onDevicesChange([mockDevice]);
     dom.detectChanges();
     configSection = dom.get('.trace-collection-config');
     configSection.checkText('Pixel 6');
@@ -369,7 +372,7 @@ describe('CollectTracesComponent', () => {
     dom.detectChanges();
 
     const testErrorMessage = 'bad things are happening';
-    component.errorText = testErrorMessage;
+    component.errorText.set(testErrorMessage);
     dom.detectChanges();
 
     const el = dom.get('.unknown-error');
@@ -471,6 +474,7 @@ describe('CollectTracesComponent', () => {
   it('handles successful external operations', () => {
     goToConfigSection();
     component.onProgressUpdate('test operation', 0);
+    dom.detectChanges();
     checkTracingProgress('test operation');
     component.onOperationFinished(true);
     expect(dom.find('.tracing-progress')).toBeUndefined();
@@ -560,7 +564,7 @@ describe('CollectTracesComponent', () => {
     const msg = 'test error message';
     await component.onError(msg);
     expect(component.state()).toEqual(ConnectionState.ERROR);
-    expect(component.errorText).toEqual(msg);
+    expect(component.errorText()).toEqual(msg);
   });
 
   it('ends trace if trace times out', async () => {
@@ -780,6 +784,7 @@ describe('CollectTracesComponent', () => {
       expect(authorizeSpy).not.toHaveBeenCalled();
 
       stateSpy.and.returnValue(AdbDeviceState.UNAUTHORIZED);
+      component.onDevicesChange([device]);
       dom.detectChanges();
       dom.findAndClick('.available-device');
       expect(authorizeSpy).toHaveBeenCalledTimes(1);

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, inject, input, NgZone, output, signal,} from '@angular/core';
+import {Component, computed, inject, input, NgZone, output, signal,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -58,13 +58,13 @@ export class UploadTracesComponent
   implements WinscopeEventListener, ProgressListener
 {
   TRACE_INFO = TRACE_INFO;
-  isLoadingFiles = false;
-  progressMessage = '';
-  progressPercentage?: number;
+  readonly isLoadingFiles = signal(false);
+  readonly progressMessage = signal('');
+  readonly progressPercentage = signal<number | undefined>(undefined);
   lastUiProgressUpdateTimeMs?: number;
-  viewersLoading = signal(false);
-  warningMessages: string[] = [];
-  discardLegacyFiles = false;
+  readonly viewersLoading = signal(false);
+  readonly warningMessages = signal<string[]>([]);
+  readonly discardLegacyFiles = signal(false);
 
   readonly legacyTraceWarningTooltip =
     'This trace has a legacy format. ' +
@@ -105,28 +105,28 @@ export class UploadTracesComponent
 
   private readonly discardLegacyStoreKey = 'discardLegacyFiles';
 
-  private changeDetectorRef = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
 
   ngOnInit() {
     const storage = this.storage();
     const storedValue = storage.get(this.discardLegacyStoreKey);
-    this.discardLegacyFiles =
-      storedValue === 'true' || storedValue === undefined;
+    this.discardLegacyFiles.set(
+      storedValue === 'true' || storedValue === undefined,
+    );
     this.removeAllTraces.emit();
     this.clearAllWarnings();
   }
 
   updateDiscardLegacyTraces() {
-    this.discardLegacyFiles = !this.discardLegacyFiles;
+    this.discardLegacyFiles.update((val) => !val);
     this.storage().add(
       this.discardLegacyStoreKey,
-      this.discardLegacyFiles.toString(),
+      this.discardLegacyFiles().toString(),
     );
   }
 
   clearAllWarnings() {
-    this.warningMessages = [];
+    this.warningMessages.set([]);
   }
 
   async onWinscopeEvent(event: WinscopeEvent) {
@@ -155,17 +155,15 @@ export class UploadTracesComponent
     ) {
       return;
     }
-    this.isLoadingFiles = true;
-    this.progressMessage = message ? message : 'Loading...';
-    this.progressPercentage = progressPercentage;
+    this.isLoadingFiles.set(true);
+    this.progressMessage.set(message ? message : 'Loading...');
+    this.progressPercentage.set(progressPercentage);
     this.lastUiProgressUpdateTimeMs = Date.now();
-    this.changeDetectorRef.detectChanges();
   }
 
   onOperationFinished() {
-    this.isLoadingFiles = false;
+    this.isLoadingFiles.set(false);
     this.lastUiProgressUpdateTimeMs = undefined;
-    this.changeDetectorRef.detectChanges();
   }
 
   onInputFiles(event: Event) {
@@ -178,7 +176,7 @@ export class UploadTracesComponent
   }
 
   onViewTracesButtonClick() {
-    this.viewTracesButtonClick.emit(this.discardLegacyFiles);
+    this.viewTracesButtonClick.emit(this.discardLegacyFiles());
   }
 
   onClearButtonClick() {
@@ -228,8 +226,11 @@ export class UploadTracesComponent
   }
 
   clearWarning(index: number) {
-    this.warningMessages.splice(index, 1);
-    this.changeDetectorRef.detectChanges(); // Trigger UI update
+    this.warningMessages.update((msgs) => {
+      const newMsgs = [...msgs];
+      newMsgs.splice(index, 1);
+      return newMsgs;
+    });
   }
 
   private getInputFiles(event: Event): File[] {
@@ -249,9 +250,8 @@ export class UploadTracesComponent
   }
 
   private async onShowTraceUploadWarning(event: ShowTraceUploadWarning) {
-    if (event.message && !this.warningMessages.includes(event.message)) {
-      this.warningMessages.push(event.message);
+    if (event.message && !this.warningMessages().includes(event.message)) {
+      this.warningMessages.update((msgs) => [...msgs, event.message]);
     }
-    this.changeDetectorRef.detectChanges();
   }
 }

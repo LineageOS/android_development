@@ -25,7 +25,7 @@ import {PropertyTreeNode} from '@tree_node/property_tree_node';
   styleUrls: ['coordinates_table_component.scss'],
 })
 export class CoordinatesTableComponent {
-  coordinates = input<PropertyTreeNode>();
+  readonly coordinates = input<PropertyTreeNode>();
 
   readonly hasCoordinates = computed(() => {
     const coordinates = this.coordinates();

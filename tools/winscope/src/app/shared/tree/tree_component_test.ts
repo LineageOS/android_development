@@ -64,7 +64,7 @@ describe('TreeComponent', () => {
     dom.setComponentInput(
       'heightPredictor',
       new MockHeightPredictor(component.elementRef, (index: number) => {
-        return component.filteredRows.at(index);
+        return component.filteredRows().at(index);
       }),
     );
     spyOn(component.highlightedChange, 'emit').and.callFake(
@@ -376,14 +376,15 @@ describe('TreeComponent', () => {
     expect(component.highlightedItem()).toBe('0 Child0');
   });
 
-  it('passes input template for data view to tree node', () => {
+  it('passes input template for data view to tree node', async () => {
+    restrictElementHeight();
     const templateFixture = TestBed.createComponent(TestTemplateComponent);
     const templateComponent = templateFixture.componentInstance;
     templateFixture.detectChanges();
     const testTemplate = templateComponent.template();
 
     dom.setComponentInput('dataView', testTemplate);
-    dom.detectChanges();
+    await waitForNodeStability();
 
     const nodes = dom.findAllByDirective(TreeNodeComponent);
     expect(nodes.length).toBeGreaterThan(0);

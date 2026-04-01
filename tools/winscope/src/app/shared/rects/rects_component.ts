@@ -91,7 +91,19 @@ export class RectsComponent implements OnInit, OnDestroy {
   readonly highlightedIdChange = output<string>();
   readonly optionsChange = output<UserOptions>();
 
-  legendExpanded = false;
+  readonly legendExpanded = signal(false);
+  private readonly panning = signal(false);
+  private readonly defaultRectType = signal<TraceRectType | undefined>(
+    undefined,
+  );
+
+  readonly showRectSpecWarning = computed(() => {
+    const defaultRectType = this.defaultRectType();
+    return (
+      defaultRectType !== undefined && defaultRectType !== this.rectSpec()?.type
+    );
+  });
+
   private internalRects: UiRect[] = [];
   private internalMiniRects?: UiRect[];
   private storeKeyZSpacingFactor = '';
@@ -99,7 +111,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   private storeKeySelectedDisplays = '';
   private internalDisplays: DisplayIdentifier[] | undefined;
   private internalHighlightedItem = '';
-  currentDisplays: DisplayIdentifier[] = [];
+  readonly currentDisplays = signal<DisplayIdentifier[]>([]);
   largeRectsMapper3d = new Mapper3D();
   private miniRectsMapper3d = new Mapper3D();
   private largeRectsCanvas?: Canvas;
@@ -112,18 +124,6 @@ export class RectsComponent implements OnInit, OnDestroy {
   private largeRectsLabelsElement?: HTMLElement;
   private mouseMoveListener = (event: MouseEvent) => this.onMouseMove(event);
   private mouseUpListener = () => this.onMouseUp();
-  private panning = false;
-
-  private readonly defaultRectType = signal<TraceRectType | undefined>(
-    undefined,
-  );
-
-  readonly showRectSpecWarning = computed(() => {
-    const defaultRectType = this.defaultRectType();
-    return (
-      defaultRectType !== undefined && defaultRectType !== this.rectSpec()?.type
-    );
-  });
 
   private static readonly ZOOM_SCROLL_RATIO = 0.3;
 
@@ -309,7 +309,9 @@ export class RectsComponent implements OnInit, OnDestroy {
     }
 
     const curr = this.internalDisplays.filter((display) =>
-      this.currentDisplays.some((curr) => curr.displayId === display.displayId),
+      this.currentDisplays().some(
+        (curr) => curr.displayId === display.displayId,
+      ),
     );
     if (curr.length > 0) {
       this.updateCurrentDisplays(curr);
@@ -413,7 +415,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   onMouseMove(event: MouseEvent) {
-    this.panning = true;
+    this.panning.set(true);
     const distance: Distance = {dx: event.movementX, dy: event.movementY};
     this.largeRectsMapper3d.addPanScreenDistance(distance);
     this.updateLargeRectsPosition();
@@ -441,7 +443,9 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   getSelectTriggerValue(): string {
-    return this.currentDisplays.map((d) => d.name).join(', ');
+    return this.currentDisplays()
+      .map((d) => d.name)
+      .join(', ');
   }
 
   onOnlyButtonClick(event: MouseEvent, selected: DisplayIdentifier) {
@@ -452,8 +456,8 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   onRectClick(event: MouseEvent) {
-    if (this.panning) {
-      this.panning = false;
+    if (this.panning()) {
+      this.panning.set(false);
       return;
     }
     event.preventDefault();
@@ -518,7 +522,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   showExpandButton(options: HTMLElement): boolean {
     return (
       options.scrollHeight > options.clientHeight ||
-      (this.legendExpanded && options.scrollHeight > 24)
+      (this.legendExpanded() && options.scrollHeight > 24)
     );
   }
 
@@ -545,7 +549,7 @@ export class RectsComponent implements OnInit, OnDestroy {
         JSON.stringify(displays.map((d) => d.displayId)),
       );
     }
-    this.currentDisplays = displays;
+    this.currentDisplays.set(displays);
     const groupIds = displays.map((d) => d.groupId);
     this.largeRectsMapper3d.setCurrentGroupIds(groupIds);
   }

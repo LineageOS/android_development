@@ -162,7 +162,7 @@ describe('DefaultTimelineRowComponent', () => {
     const rectHeight = component.canvasDrawer.getScaledCanvasHeight();
     const rectWidth = rectHeight;
 
-    expect(assertDefined(component.hoveringEntry).getValueNs()).toBe(
+    expect(assertDefined(component.hoveringEntry()).getValueNs()).toBe(
       BigInt(10),
     );
     expect(drawRectSpy).toHaveBeenCalledTimes(1);

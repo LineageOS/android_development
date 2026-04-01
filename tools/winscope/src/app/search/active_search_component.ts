@@ -15,7 +15,8 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {Component, ElementRef, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -25,6 +26,7 @@ import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
 import {Analytics} from '@logging/analytics';
+import {map} from 'rxjs';
 
 @Component({
   selector: 'active-search',
@@ -42,23 +44,30 @@ import {Analytics} from '@logging/analytics';
   styleUrls: ['active_search_component.scss'],
 })
 export class ActiveSearchComponent {
-  saveQueryField = input.required<TemplateRef<unknown>>();
-  saveQueryNameControl = input.required<FormControl>();
+  readonly saveQueryField = input.required<TemplateRef<unknown>>();
+  readonly saveQueryNameControl = input.required<FormControl>();
 
-  canClear = input(false);
-  canAdd = input(false);
-  isSearchInitialized = input(false);
-  lastTraceFailed = input(false);
-  executedQuery = input<string>();
-  label = input<string>();
-  lastQueryExecutionTime = input<string>();
-  runningQuery = input(false);
+  readonly canClear = input(false);
+  readonly canAdd = input(false);
+  readonly isSearchInitialized = input(false);
+  readonly lastTraceFailed = input(false);
+  readonly executedQuery = input<string>();
+  readonly label = input<string>();
+  readonly lastQueryExecutionTime = input<string>();
+  readonly runningQuery = input(false);
 
-  clearQueryClick = output();
-  searchQueryClick = output<string>();
-  addQueryClick = output();
+  readonly clearQueryClick = output();
+  readonly searchQueryClick = output<string>();
+  readonly addQueryClick = output();
 
   searchQueryControl = new FormControl('', Validators.required);
+
+  readonly searchQueryInvalid = toSignal(
+    this.searchQueryControl.statusChanges.pipe(
+      map((status) => status === 'INVALID'),
+    ),
+    {initialValue: this.searchQueryControl.invalid},
+  );
 
   private textArea = viewChild(HTMLTextAreaElement);
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
@@ -68,13 +77,13 @@ export class ActiveSearchComponent {
     this.textArea()?.focus();
   }
 
-  searchQueryDisabled(): boolean {
+  readonly searchQueryDisabled = computed(() => {
     return (
-      this.searchQueryControl.invalid ||
+      this.searchQueryInvalid() ||
       this.runningQuery() ||
       !this.isSearchInitialized()
     );
-  }
+  });
 
   onTextAreaKeydown(event: KeyboardEvent) {
     event.stopPropagation();
