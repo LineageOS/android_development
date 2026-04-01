@@ -33,7 +33,26 @@
             android:id="@+id/btn_alloc_native"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Allocate Native Memory (500MB)" />
+            android:text="Allocate Native Memory (1GB Incompressible)" />
+
+        <Button
+            android:id="@+id/btn_alloc_zeros"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allocate Native (1GB Zeros)" />
+
+        <Button
+            android:id="@+id/btn_alloc_ones"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allocate Native (1GB Ones)" />
+
+        <Button
+            android:id="@+id/btn_alloc_compressible"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="Allocate Native Memory (1GB Compressible)" />
 
         <Button
             android:id="@+id/btn_alloc_dmabuf"
@@ -63,7 +82,25 @@
             android:id="@+id/btn_mmap"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Mmap Clean Memory (10MB)" />
+            android:text="Mmap Clean Anon Memory (10MB)" />
+
+        <Button
+            android:id="@+id/btn_create_file"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Create Test File (200MB)" />
+
+        <Button
+            android:id="@+id/btn_mmap_file"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mmap thrash_test.bin (200MB File-backed)" />
+
+        <Button
+            android:id="@+id/btn_thrash_file"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Thrash Pagecache (Refault test)" />
 
         <Button
             android:id="@+id/btn_create_threads"

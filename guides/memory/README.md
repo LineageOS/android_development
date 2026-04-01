@@ -25,27 +25,29 @@ After completing this guide, you will be able to:
   the entire system.
 - Understand system-wide memory pressure indicators like Pressure Stall
   Information (PSI) and monitor Low Memory Killer (LMK) activity.
+- Observe kernel-level reclaim activity, including ZRAM swap and page cache
+  eviction.
 
 ## Guide Structure
 
 This guide is organized into the following sections, designed to be read sequentially:
 
-1. **[Fundamental Concepts](concepts.md)**: The core technical principles of
-   Android memory.
-2. **[Quick Assessment Tools](tools-overview.md)**: Using `meminfo`, `showmap`,
-   and `procstats` for rapid triage.
-3. **[Analyzing Java Memory](java-memory.md)**: Deep dives into the Java heap
-   with AHAT.
-4. **[Bitmaps and Memory](bitmaps.md)**: Understanding how images impact RAM and
-   using tools to profile them.
-5. **[Analyzing Native Memory](native-memory.md)**: Profiling C/C++ memory with
-   Perfetto and `heapprofd`.
-6. **[App Code is Memory](app-code.md)**: Understanding how class loading and
-   dex bloat impact RAM.
-7. **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
-   stacks.
-8. **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring the
-   kernel, LMK, and system pressure.
+1.  **[Fundamental Concepts](concepts.md)**: The core technical principles of
+    Android memory.
+2.  **[Quick Assessment Tools](tools-overview.md)**: Using `meminfo`, `showmap`,
+    and `procstats` for rapid triage.
+3.  **[Analyzing Java Memory](java-memory.md)**: Deep dives into the Java heap
+    with AHAT.
+4.  **[Bitmaps and Memory](bitmaps.md)**: Understanding how images impact RAM
+    and using tools to profile them.
+5.  **[Analyzing Native Memory](native-memory.md)**: Profiling C/C++ memory with
+    Perfetto and `heapprofd`.
+6.  **[App Code is Memory](app-code.md)**: Understanding how class loading and
+    dex bloat impact RAM.
+7.  **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
+    stacks.
+8.  **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
+    LMK, ZRAM swap, and page cache eviction.
 
 ## Getting Started: Device Setup
 
