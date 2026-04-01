@@ -104,7 +104,7 @@ rust_ffi_shared {
     crate_name: "example_rust_jni",
     srcs: ["src/lib.rs"],
     rustlibs: [
-        "libjni",
+        "libjni_legacy",
         "libaconfig_demo_flags_rust",
     ],
 }
