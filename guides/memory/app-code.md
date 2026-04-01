@@ -439,7 +439,7 @@ The selected compiler filter has a direct impact on your app's memory footprint.
     *   **Memory Impact**: Largest `.odex` size. Maximizes **file-backed (clean)
         memory** usage.
 *   **`speed-profile`**: ART only compiles methods that have been marked as
-    "hot" in a **startup profile**.
+    "hot" in a **JIT profile**.
     *   **Memory Impact**: Balanced approach. Only the most critical code is AOT
         compiled.
 
@@ -508,13 +508,13 @@ RAM.
 
 **Mode: `speed-profile` (Selective AOT)**
 
-Modern apps may bundle a `baseline.prof` startup profile. ART uses this to
+Modern apps may bundle a `baseline.prof` baseline profile. ART uses this to
 selectively compile only the code needed for a fast, memory-efficient startup.
 
 In this exercise we will create a baseline profile to list the app's startup
 classes. However in reality the compiler may also receive profiles from external
 sources such as from the application store ("cloud profiles"), which can provide
-crowdsourced startup profiles for apps regardless of whether the developer also
+crowdsourced JIT profiles for apps regardless of whether the developer also
 bundled a baseline profile that they generated.
 
 #### Generating and Using On-device Profiles
