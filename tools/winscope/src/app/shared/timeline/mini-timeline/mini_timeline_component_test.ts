@@ -690,6 +690,11 @@ describe('MiniTimelineComponent', () => {
     expect(spy).toHaveBeenCalledOnceWith(undefined);
   });
 
+  it('shows help button tooltip', async () => {
+    dom.detectChanges();
+    await dom.get('#help-btn').checkTooltip(component.miniTimelineHelpTooltip);
+  });
+
   async function createAndInitializeTimelineData(traces: Traces) {
     timelineData = new TimelineData();
     await timelineData.initialize(traces, undefined, converter);

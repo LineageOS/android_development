@@ -16,7 +16,17 @@ limitations under the License.
 @let tData = timelineData();
 
 <div class="mini-timeline-outer-wrapper" #outerWrapper>
-  <div class="zoom-buttons">
+  <div class="zoom-buttons medium-icon-container">
+    <button
+      mat-icon-button
+      id="help-btn"
+      (click)="goToDocumentation()"
+      [matTooltip]="miniTimelineHelpTooltip"
+      [matTooltipShowDelay]="250"
+      matTooltipClass="multline-tooltip"
+    >
+      <mat-icon class="material-symbols-outlined">help</mat-icon>
+    </button>
     <button mat-icon-button id="zoom-in-btn" (click)="onZoomInButtonClick()">
       <mat-icon>zoom_in</mat-icon>
     </button>
