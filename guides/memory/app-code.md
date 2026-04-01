@@ -35,23 +35,23 @@ startup, causing them to be paged into RAM anyway.
 
 ### Page Eviction and Slowdowns
 
-Because file-backed memory can always be re-read from storage, the kernel considers
-these pages "clean". When the system experiences memory pressure, the kernel
-will **evict** (drop) these clean code pages from RAM to make room for other
-things.
+Because file-backed memory can always be re-read from storage, the kernel
+considers these pages "clean". When the system experiences memory pressure, the
+kernel will **evict** (drop) these clean code pages from RAM to make room for
+other things.
 
 If your app later needs to execute that code again, the CPU will fault, and the
-kernel must re-read the page from storage. **The more code your app has, the more
-vulnerable it is to having its code evicted.** When a user returns to your
+kernel must re-read the page from storage. **The more code your app has, the
+more vulnerable it is to having its code evicted.** When a user returns to your
 bloated app after using other apps, they will experience random jank and
 slowdowns as the CPU constantly stalls waiting for code to be paged back in from
 storage.
 
 **The Cost of a Page Fault:** While it varies heavily based on the device's
 storage speed (UFS vs. eMMC) and kernel state, a major page fault (reading 4KB
-from storage) can cost anywhere from **0.5ms to 5ms**. If your startup path touches
-500 different pages of unoptimized code, you could easily introduce several
-hundred milliseconds of pure I/O latency to your app startup time.
+from storage) can cost anywhere from **0.5ms to 5ms**. If your startup path
+touches 500 different pages of unoptimized code, you could easily introduce
+several hundred milliseconds of pure I/O latency to your app startup time.
 
 ## Exploring Code Size with Compiler Explorer
 
@@ -563,8 +563,8 @@ See:
 
 ## Deep Dive into Compiled Code
 
-If you want to see exactly what instructions ART is generating, refer to the
-[Disassembly Guide](../../../art/DISASSEMBLY_GUIDE.md).
+If you want to see exactly what instructions ART is generating, refer to
+`art/DISASSEMBLY_GUIDE.md`.
 
 It provides detailed instructions on using:
 
