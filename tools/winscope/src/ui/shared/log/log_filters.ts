@@ -87,4 +87,8 @@ export class LogSelectFilter extends LogFilter {
   override keepOnlyMatches(): boolean {
     return true;
   }
+
+  getFilterValue(): string[] {
+    return this.filterValue;
+  }
 }

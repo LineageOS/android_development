@@ -80,3 +80,14 @@ export class TextFilter {
     }
   }
 }
+
+export class TextFilterValues {
+  private constructor(
+    public filterString: string,
+    public flags: FilterFlag[],
+  ) {}
+
+  static fromTextFilter(textFilter: TextFilter) {
+    return new TextFilterValues(textFilter.filterString, textFilter.flags);
+  }
+}

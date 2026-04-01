@@ -16,6 +16,7 @@
 
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
+import {parseMap, stringifyMap} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {getLogger, Logger} from '@compat/logging';
@@ -29,18 +30,19 @@ import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {DarkModeToggled} from '@ui/shared/events/misc_events';
+import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
-import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
-import {LogSelectFilter} from './log_filters';
+import {LogSelectFilter, LogTextFilter} from './log_filters';
 import {LogPresenter} from './log_presenter';
-import {LogEntry, LogHeader, UiDataLog} from './ui_data_log';
+import {PresetLog} from './preset_log';
+import {ColumnSpec, LogEntry, LogHeader, UiDataLog} from './ui_data_log';
 
 export type NotifyLogViewCallbackType<UiData> = (uiData: UiData) => void;
 export type FilterOptionSorter = (a: string, b: string) => number;
@@ -87,6 +89,14 @@ export abstract class AbstractLogViewerPresenter<
     switch (event.constructor) {
       case TracePositionUpdate:
         return await this.onTracePositionUpdate(event as TracePositionUpdate);
+      case FilterPresetSaveRequest:
+        return await this.onFilterPresetSaveRequest(
+          event as FilterPresetSaveRequest,
+        );
+      case FilterPresetApplyRequest:
+        return await this.onFilterPresetApplyRequest(
+          event as FilterPresetApplyRequest,
+        );
       case DarkModeToggled:
         return await this.onDarkModeToggled(event as DarkModeToggled);
       case ActiveTraceChanged:
@@ -245,6 +255,81 @@ export abstract class AbstractLogViewerPresenter<
     } else {
       await this.applyTracePositionUpdate(event);
     }
+  }
+
+  private async onFilterPresetSaveRequest(event: FilterPresetSaveRequest) {
+    const selectFilters: Array<{spec: ColumnSpec; values: string[]}> = [];
+    const textFilters: Array<{spec: ColumnSpec; filter: TextFilterValues}> = [];
+
+    this.uiData.headers.forEach((header) => {
+      if (header.filter instanceof LogSelectFilter) {
+        selectFilters.push({
+          spec: header.spec,
+          values: header.filter.getFilterValue(),
+        });
+      } else if (header.filter instanceof LogTextFilter) {
+        textFilters.push({
+          spec: header.spec,
+          filter: TextFilterValues.fromTextFilter(header.filter.textFilter),
+        });
+      }
+    });
+
+    const preset: PresetLog = {
+      selectFilters,
+      textFilters,
+      propertiesUserOptions: this.uiData.propertiesUserOptions,
+      propertiesFilter: this.uiData.propertiesFilter
+        ? TextFilterValues.fromTextFilter(this.uiData.propertiesFilter)
+        : undefined,
+    };
+    const jsonPreset = JSON.stringify(preset, stringifyMap);
+    this.store.add(event.name, jsonPreset);
+  }
+
+  private async onFilterPresetApplyRequest(event: FilterPresetApplyRequest) {
+    const preset = this.store.get(event.name);
+    if (!preset) {
+      return;
+    }
+    const parsedPreset: PresetLog = JSON.parse(preset, parseMap) as PresetLog;
+    for (const {spec, values} of parsedPreset.selectFilters) {
+      const header = this.uiData.headers.find((h) => h.spec.name === spec.name);
+      if (header) {
+        const logFilter = header.filter as LogSelectFilter;
+        const actualValues = values.filter((v) =>
+          logFilter.options.includes(v),
+        );
+        logFilter.updateFilterValue(actualValues);
+        await this.onSelectFilterChange(header, actualValues);
+      }
+    }
+
+    for (const {spec, filter} of parsedPreset.textFilters) {
+      const header = this.uiData.headers.find((h) => h.spec.name === spec.name);
+      if (header) {
+        const logFilter = header.filter as LogTextFilter;
+        logFilter.textFilter = new TextFilter(
+          filter.filterString,
+          filter.flags,
+        );
+        await this.onTextFilterChange(header, logFilter.textFilter);
+      }
+    }
+    if (parsedPreset.propertiesUserOptions) {
+      await this.onPropertiesUserOptionsChange(
+        parsedPreset.propertiesUserOptions,
+      );
+    }
+    if (parsedPreset.propertiesFilter) {
+      await this.onPropertiesFilterChange(
+        new TextFilter(
+          parsedPreset.propertiesFilter.filterString,
+          parsedPreset.propertiesFilter.flags,
+        ),
+      );
+    }
+    this.refreshUiData();
   }
 
   private async onDarkModeToggled(event: DarkModeToggled) {

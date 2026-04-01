@@ -41,12 +41,12 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
-import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOption, UserOptions} from '@ui/shared/user_input/user_options';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 
 import {HierarchyPresenter, HierarchyTraceEntry, SelectedTree,} from './hierarchy_presenter';
-import {PresetHierarchy, TextFilterValues} from './preset_hierarchy';
+import {PresetHierarchy} from './preset_hierarchy';
 import {UiDataHierarchy} from './ui_data_hierarchy';
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
