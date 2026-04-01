@@ -20,9 +20,9 @@ import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {MiniTimelineDrawer} from '@app/shared/timeline/mini-timeline/drawer/mini_timeline_drawer';
-import {MiniTimelineDrawerImpl} from '@app/shared/timeline/mini-timeline/drawer/mini_timeline_drawer_impl';
-import {MiniTimelineDrawerInput} from '@app/shared/timeline/mini-timeline/drawer/mini_timeline_drawer_input';
+import {MiniTimelineDrawer} from '@app/shared/timeline/mini_timeline/drawer/mini_timeline_drawer';
+import {MiniTimelineDrawerImpl} from '@app/shared/timeline/mini_timeline/drawer/mini_timeline_drawer_impl';
+import {MiniTimelineDrawerInput} from '@app/shared/timeline/mini_timeline/drawer/mini_timeline_drawer_input';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventCode} from '@common/dom';
 import {PersistentStore} from '@common/store/persistent_store';
