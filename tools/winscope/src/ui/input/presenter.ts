@@ -132,11 +132,11 @@ export class Presenter extends AbstractLogViewerPresenter<
   constructor(
     traces: Traces,
     mergedInputEventTrace: Trace<HierarchyTreeNode>,
-    private readonly storage: Store,
+    store: Store,
     readonly notifyInputViewCallback: NotifyLogViewCallbackType<UiData>,
   ) {
     const uiData = UiData.createEmpty();
-    uiData.isDarkMode = storage.get('dark-mode') === 'true';
+    uiData.isDarkMode = store.get('dark-mode') === 'true';
     uiData.rectSpec = {
       type: TraceRectType.INPUT_WINDOWS,
       icon: TRACE_INFO[TraceType.INPUT_EVENT_MERGED].icon,
@@ -144,6 +144,7 @@ export class Presenter extends AbstractLogViewerPresenter<
     };
     super(
       mergedInputEventTrace,
+      store,
       (uiData) => notifyInputViewCallback(uiData as UiData),
       uiData,
     );
@@ -164,7 +165,7 @@ export class Presenter extends AbstractLogViewerPresenter<
             enabled: true,
           },
         },
-        this.storage,
+        store,
       ),
       (tree: HierarchyTreeNode) => {
         return makeInputRects(

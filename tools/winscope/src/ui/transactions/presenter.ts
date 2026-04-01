@@ -94,10 +94,10 @@ export class Presenter extends AbstractLogViewerPresenter<
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
-    readonly storage: Store,
+    store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiData>,
   ) {
-    super(trace, notifyViewCallback, UiData.createEmpty());
+    super(trace, store, notifyViewCallback, UiData.createEmpty());
     this.propertiesPresenter = new PropertiesPresenter(
       createPersistentStoreProxy<UserOptions>(
         'TransactionsPropertyOptions',
@@ -112,7 +112,7 @@ export class Presenter extends AbstractLogViewerPresenter<
                 `,
           },
         },
-        this.storage,
+        store,
       ),
       new TextFilter(),
       [],

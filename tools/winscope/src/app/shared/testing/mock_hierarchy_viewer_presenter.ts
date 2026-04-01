@@ -56,11 +56,11 @@ export class MockPresenter extends AbstractHierarchyViewerPresenter<UiDataHierar
   constructor(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     notifyViewCallback: NotifyHierarchyViewCallbackType<UiDataHierarchy>,
     protected readonly multiTraceType: TraceType | undefined,
   ) {
-    super(trace, traces, storage, notifyViewCallback, new MockData());
+    super(trace, traces, store, notifyViewCallback, new MockData());
   }
 
   initializeRectsPresenter() {

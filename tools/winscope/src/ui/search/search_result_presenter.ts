@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {Store} from '@common/store/store';
 import {MakeTimestampStrategyType, Timestamp} from '@common/time/time';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
@@ -28,13 +29,15 @@ export class SearchResultPresenter extends AbstractLogViewerPresenter<
   QueryResult
 > {
   protected override logPresenter = new LogPresenter<LogEntry>();
+
   constructor(
     trace: Trace<QueryResult>,
+    store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<SearchResult>,
     private readonly makeTimestampStrategy: MakeTimestampStrategyType,
     private readonly queryResult?: QueryResult,
   ) {
-    super(trace, notifyViewCallback, new SearchResult([], []));
+    super(trace, store, notifyViewCallback, new SearchResult([], []));
   }
 
   override onDestroy() {

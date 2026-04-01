@@ -36,22 +36,17 @@ export class ViewerInputMethodService extends AbstractHierarchyViewer<
 
   protected override readonly hasRects = false;
 
-  constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, storage: Store) {
-    super(trace, traces, ViewerInputMethodComponent, storage);
+  constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
+    super(trace, traces, ViewerInputMethodComponent, store);
   }
 
-  override createPresenter(
+  protected override createPresenter(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     imeUiCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
-    return new PresenterInputMethodService(
-      trace,
-      traces,
-      storage,
-      imeUiCallback,
-    );
+    return new PresenterInputMethodService(trace, traces, store, imeUiCallback);
   }
 
   protected override addViewerSpecificListeners(

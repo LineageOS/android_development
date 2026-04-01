@@ -15,6 +15,7 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -93,6 +94,7 @@ class SearchResultPresenterTest extends AbstractLogViewerPresenterTest<SearchRes
     const trace = makeEmptyTrace<QueryResult>(TraceType.SEARCH);
     return new SearchResultPresenter(
       trace,
+      new InMemoryStorage(),
       callback,
       (valueNs: bigint) => makeRealTimestamp(valueNs),
       queryResult,
@@ -106,6 +108,7 @@ class SearchResultPresenterTest extends AbstractLogViewerPresenterTest<SearchRes
   ): Promise<SearchResultPresenter> {
     const presenter = new SearchResultPresenter(
       trace,
+      new InMemoryStorage(),
       callback,
       (valueNs: bigint) => makeRealTimestamp(valueNs),
       await trace.getEntry(0).getValue(),

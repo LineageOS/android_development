@@ -31,43 +31,43 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
 export class PresenterInputMethodClients extends AbstractPresenterInputMethod {
-  protected override hierarchyPresenter = new HierarchyPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'ImeHierarchyOptions',
-      {
-        simplifyNames: {
-          name: 'Simplify names',
-          enabled: true,
-        },
-        showOnlyVisible: {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
-        flat: {
-          name: 'Flat',
-          enabled: false,
-        },
-      },
-      this.storage,
-    ),
-    new TextFilter(),
-    [],
-    true,
-    false,
-    this.getHierarchyTreeNameStrategy,
-    [
-      [TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]],
-      [TraceType.INPUT_METHOD_CLIENTS, [new UpdateDisplayNames()]],
-    ],
-  );
   constructor(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     notifyViewCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
-    super(trace, traces, storage, notifyViewCallback);
+    super(trace, traces, store, notifyViewCallback);
+    this.hierarchyPresenter = new HierarchyPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'ImeHierarchyOptions',
+        {
+          simplifyNames: {
+            name: 'Simplify names',
+            enabled: true,
+          },
+          showOnlyVisible: {
+            name: 'Show only',
+            chip: VISIBLE_CHIP,
+            enabled: false,
+          },
+          flat: {
+            name: 'Flat',
+            enabled: false,
+          },
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
+      true,
+      false,
+      this.getHierarchyTreeNameStrategy,
+      [
+        [TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]],
+        [TraceType.INPUT_METHOD_CLIENTS, [new UpdateDisplayNames()]],
+      ],
+    );
   }
 
   protected override getHierarchyTableProperties(): TableProperties {

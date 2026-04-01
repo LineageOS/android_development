@@ -61,10 +61,10 @@ the default for its data type.`,
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
-    readonly storage: Store,
+    store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiDataLog>,
   ) {
-    super(trace, notifyViewCallback, MockData.createEmpty());
+    super(trace, store, notifyViewCallback, MockData.createEmpty());
   }
 
   protected override async makeUiDataEntries(): Promise<LogEntry[]> {

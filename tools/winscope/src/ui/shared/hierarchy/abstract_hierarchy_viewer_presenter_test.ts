@@ -346,7 +346,7 @@ export abstract class AbstractHierarchyViewerPresenterTest<
   abstract setUpTestEnvironment(): Promise<void>;
   abstract createPresenter(
     callback: NotifyHierarchyViewCallbackType<UiData>,
-    storage: Store,
+    store: Store,
   ): AbstractHierarchyViewerPresenter<UiData>;
   abstract createPresenterWithEmptyTrace(
     callback: NotifyHierarchyViewCallbackType<UiData>,

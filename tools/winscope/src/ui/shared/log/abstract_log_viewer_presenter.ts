@@ -16,6 +16,7 @@
 
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
+import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
@@ -62,6 +63,7 @@ export abstract class AbstractLogViewerPresenter<
 
   protected constructor(
     protected readonly trace: Trace<TraceEntryType>,
+    private readonly store: Readonly<Store>,
     private readonly notifyViewCallback: NotifyLogViewCallbackType<UiData>,
     protected readonly uiData: UiData,
   ) {
@@ -141,16 +143,6 @@ export abstract class AbstractLogViewerPresenter<
     } else if (detail.timestamp) {
       await this.onRawTimestampClick(detail.timestamp);
     }
-  }
-
-  private async onLogTimestampClick(traceEntry: TraceEntry<unknown>) {
-    await this.emitAppEvent(
-      TracePositionUpdate.fromTraceEntry(traceEntry, true),
-    );
-  }
-
-  private async onRawTimestampClick(timestamp: Timestamp) {
-    await this.emitAppEvent(TracePositionUpdate.fromTimestamp(timestamp, true));
   }
 
   async onLogEntryClick(index: number) {
@@ -352,6 +344,16 @@ export abstract class AbstractLogViewerPresenter<
         : undefined;
     }
     return undefined;
+  }
+
+  private async onLogTimestampClick(traceEntry: TraceEntry<unknown>) {
+    await this.emitAppEvent(
+      TracePositionUpdate.fromTraceEntry(traceEntry, true),
+    );
+  }
+
+  private async onRawTimestampClick(timestamp: Timestamp) {
+    await this.emitAppEvent(TracePositionUpdate.fromTimestamp(timestamp, true));
   }
 
   protected flattenProperties(

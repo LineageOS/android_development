@@ -68,7 +68,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
           enabled: true,
         },
       },
-      this.storage,
+      this.store,
     ),
     new TextFilter(),
     Presenter.DENYLIST_PROPERTY_NAMES,
@@ -93,7 +93,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
           enabled: false,
         },
       },
-      this.storage,
+      this.store,
     ),
     (tree: HierarchyTreeNode, trace: Trace<HierarchyTreeNode>) =>
       makeVcUiRects(tree, this.getIdFromViewCaptureTrace(trace)),
@@ -116,7 +116,7 @@ Otherwise, hides all properties whose value is
 the default for its data type.`,
         },
       },
-      this.storage,
+      this.store,
     ),
     new TextFilter(),
     Presenter.DENYLIST_PROPERTY_NAMES,
@@ -133,7 +133,7 @@ the default for its data type.`,
 
   constructor(
     traces: Traces,
-    storage: Readonly<Store>,
+    store: Readonly<Store>,
     notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
   ) {
     const uiData = new UiData();
@@ -142,7 +142,7 @@ the default for its data type.`,
       icon: TRACE_INFO[TraceType.VIEW_CAPTURE].icon,
       legend: RectLegendFactory.makeLegendForViewRects(),
     };
-    super(undefined, traces, storage, notifyViewCallback, uiData);
+    super(undefined, traces, store, notifyViewCallback, uiData);
     this.viewCaptureTraces = traces.getTraces(TraceType.VIEW_CAPTURE);
     this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
   }

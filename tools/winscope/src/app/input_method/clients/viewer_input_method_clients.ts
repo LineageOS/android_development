@@ -40,7 +40,7 @@ export class ViewerInputMethodClients extends AbstractHierarchyViewer<
     super(trace, traces, ViewerInputMethodComponent, store);
   }
 
-  override createPresenter(
+  protected override createPresenter(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
     store: Store,

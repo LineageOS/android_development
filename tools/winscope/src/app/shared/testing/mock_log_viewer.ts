@@ -29,17 +29,17 @@ export class MockViewer extends AbstractLogViewer<
   UiDataLog,
   MockPresenter
 > {
-  constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, storage: Store) {
-    super(trace, traces, LogViewerComponentStub, storage);
+  constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
+    super(trace, traces, LogViewerComponentStub, store);
   }
 
   protected override createPresenter(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiDataLog>,
   ): MockPresenter {
-    return new MockPresenter(trace, storage, notifyViewCallback);
+    return new MockPresenter(trace, store, notifyViewCallback);
   }
 
   getPresenter(): MockPresenter {
