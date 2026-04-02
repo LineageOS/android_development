@@ -18,6 +18,7 @@ import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -70,6 +71,10 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
 
   protected override executeSpecializedTests(): void {
     describe('Specialized tests', () => {
+      beforeAll(() => {
+        globalSetupTestEnvironment();
+      });
+
       let dom: DOMTestHelper<ViewerInputComponent>;
       let component: ViewerInputComponent;
 

@@ -15,6 +15,7 @@
  */
 import {RectsComponent} from '@app/shared/rects/rects_component';
 import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {TraceRectType} from '@ui/shared/rects/rect_spec';
@@ -36,6 +37,10 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
 
   protected override executeSpecializedTests() {
     describe('Specialized tests', () => {
+      beforeAll(() => {
+        globalSetupTestEnvironment();
+      });
+
       let dom: DOMTestHelper<ViewerSurfaceFlingerComponent>;
       let component: ViewerSurfaceFlingerComponent;
 

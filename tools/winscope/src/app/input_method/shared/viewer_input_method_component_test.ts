@@ -15,6 +15,7 @@
  */
 
 import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makePropertyNode} from '@tree_node/testing/tree_node_test_helpers';
@@ -36,6 +37,10 @@ class ViewerInputMethodComponentTest extends AbstractHierarchyViewerComponentTes
 
   protected override executeSpecializedTests() {
     describe('Specialized tests', () => {
+      beforeAll(() => {
+        globalSetupTestEnvironment();
+      });
+
       let dom: DOMTestHelper<ViewerInputMethodComponent>;
       let component: ViewerInputMethodComponent;
 
