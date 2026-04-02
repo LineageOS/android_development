@@ -43,14 +43,19 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {RectShowStateChangeDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
 
+import {setupTestEnvironment as globalSetupTestEnvironment} from './test_environment';
+
 export abstract class AbstractHierarchyViewerComponentTest<
   U extends UiDataHierarchy,
   T extends HierarchyViewerComponent<U>,
 > {
   execute() {
     describe('Hierarchy viewer component', () => {
-      let dom: DOMTestHelper<T>;
+      beforeAll(() => {
+        globalSetupTestEnvironment();
+      });
 
+      let dom: DOMTestHelper<T>;
       let component: T;
 
       beforeEach(async () => {

@@ -49,7 +49,7 @@ import {ColumnSpec, LogField, LogFilterChangeDetail, LogHeader, UiDataLog,} from
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
-import {setupTestEnvironment} from './test_environment';
+import {setupTestEnvironment as globalSetupTestEnvironment} from './test_environment';
 
 export abstract class AbstractLogViewerComponentTest<
   T extends LogViewerComponent<U>,
@@ -63,7 +63,7 @@ export abstract class AbstractLogViewerComponentTest<
 
   execute() {
     beforeAll(() => {
-      setupTestEnvironment();
+      globalSetupTestEnvironment();
     });
 
     describe('Log viewer component', () => {
