@@ -29,10 +29,10 @@ import {TraceFile} from '@trace_api/trace_file';
 import {toJSON, TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 
-import {LoadedFiles} from './loaded_files';
+import {LoadedFileReaders} from './loaded_file_readers';
 import {makeWarningTraceHasElapsedTimestamps, makeWarningTraceHasOldData, makeWarningTraceOverridden,} from './warnings';
 
-describe('LoadedFiles', () => {
+describe('LoadedFileReaders', () => {
   const realZeroTimestamp = makeRealTimestamp(0n);
   const elapsedZeroTimestamp = makeElapsedTimestamp(0n);
   const oldTimestamps = [
@@ -129,7 +129,7 @@ describe('LoadedFiles', () => {
     .build();
   const perfettoFilename = 'perfetto trace';
 
-  let loadedFiles: LoadedFiles<FileReader>;
+  let loadedFileReaders: LoadedFileReaders<FileReader>;
   let userNotifierChecker: UserNotifierChecker;
 
   beforeAll(() => {
@@ -137,7 +137,7 @@ describe('LoadedFiles', () => {
   });
 
   beforeEach(() => {
-    loadedFiles = new LoadedFiles();
+    loadedFileReaders = new LoadedFileReaders();
     userNotifierChecker.reset();
   });
 
@@ -479,10 +479,10 @@ describe('LoadedFiles', () => {
     loadReaders([legacyReaderSf0], [], [legacyReaderWm0]);
     expectLoadResult([legacyReaderSf0], [legacyReaderWm0], []);
 
-    loadedFiles.remove(legacyReaderWm0);
+    loadedFileReaders.remove(legacyReaderWm0);
     expectLoadResult([legacyReaderSf0], [], []);
 
-    loadedFiles.remove(legacyReaderSf0);
+    loadedFileReaders.remove(legacyReaderSf0);
     expectLoadResult([], [], []);
   });
 
@@ -585,7 +585,7 @@ describe('LoadedFiles', () => {
     expectLoadResult([], [legacyReaderSf0, legacyReaderWm0], []);
 
     const progressSpy = jasmine.createSpy();
-    await loadedFiles.makeZipArchive({}, progressSpy);
+    await loadedFileReaders.makeZipArchive({}, progressSpy);
 
     expect(progressSpy).toHaveBeenCalledTimes(5);
     expect(progressSpy).toHaveBeenCalledWith(0);
@@ -604,7 +604,7 @@ describe('LoadedFiles', () => {
     perfetto.forEach((file) => {
       spyOn(file, 'getFiles').and.returnValue([perfettoTraceFile]);
     });
-    loadedFiles.addFiles(legacy, nonPerfetto, perfetto);
+    loadedFileReaders.addFiles(legacy, nonPerfetto, perfetto);
   }
 
   function expectLoadResult(
@@ -612,15 +612,15 @@ describe('LoadedFiles', () => {
     expectedNonLegacyReaders: FileReader[],
     expectedWarnings: UserWarning[],
   ) {
-    const legacyReaders = loadedFiles.getLegacyFileReaders();
+    const legacyReaders = loadedFileReaders.getLegacyFileReaders();
     expect(legacyReaders.length).toEqual(expectedLegacyReaders.length);
     expect(new Set([...legacyReaders])).toEqual(
       new Set([...expectedLegacyReaders]),
     );
 
-    const nonLegacyReaders = loadedFiles
+    const nonLegacyReaders = loadedFileReaders
       .getPerfettoFileReaders()
-      .concat(loadedFiles.getNonPerfettoFileReaders());
+      .concat(loadedFileReaders.getNonPerfettoFileReaders());
     expect(nonLegacyReaders.length).toEqual(expectedNonLegacyReaders.length);
     expect(new Set([...nonLegacyReaders])).toEqual(
       new Set([...expectedNonLegacyReaders]),
@@ -633,7 +633,7 @@ describe('LoadedFiles', () => {
     expectedArchiveContents: string[],
     metadata: TraceMetadata = {},
   ): Promise<File[]> {
-    const zipArchive = await loadedFiles.makeZipArchive(metadata);
+    const zipArchive = await loadedFileReaders.makeZipArchive(metadata);
     const archiveContents = await unzipFile(zipArchive);
     const archiveFilenames = archiveContents.map((file) => file.name).sort();
     expect(archiveFilenames).toEqual(expectedArchiveContents);
