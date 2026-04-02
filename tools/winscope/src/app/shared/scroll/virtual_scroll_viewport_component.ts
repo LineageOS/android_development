@@ -221,7 +221,8 @@ export class VirtualScrollViewportComponent {
     contentWrapper.nativeElement.style.top = `${totalHeight}px`;
     let end = start;
     totalHeight += this.heights[end++];
-    const targetTotalHeight = top + this.elementRef.nativeElement.clientHeight;
+    const availableHeight = this.elementRef.nativeElement.clientHeight;
+    const targetTotalHeight = top + availableHeight;
     while (end < itemCount && totalHeight < targetTotalHeight) {
       totalHeight += this.heights[end++];
     }
@@ -252,7 +253,8 @@ export class VirtualScrollViewportComponent {
 
   private updateSpacer() {
     let sum = 0;
-    for (let i = 0; i < this.itemCount(); i++) {
+    const maxI = Math.min(this.itemCount(), this.heights.length);
+    for (let i = 0; i < maxI; i++) {
       sum += this.heights[i];
     }
     this.spacer().nativeElement.style.flexBasis = `${sum}px`;

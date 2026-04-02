@@ -75,9 +75,7 @@ export abstract class AbstractViewer<
 
   setComponentRef(componentRef: ComponentRef<ViewerComponent>) {
     this.componentRef = componentRef;
-    this.addOutputListeners(componentRef.instance, () =>
-      componentRef.changeDetectorRef.detectChanges(),
-    );
+    this.addOutputListeners(componentRef.instance);
     this.presenter.notifyViewChanged();
   }
 
@@ -86,7 +84,6 @@ export abstract class AbstractViewer<
       return;
     }
     this.componentRef.instance.elementRef.nativeElement.style.display = '';
-    this.componentRef.changeDetectorRef.detectChanges();
   }
 
   onHide() {
@@ -94,7 +91,6 @@ export abstract class AbstractViewer<
       return;
     }
     this.componentRef.instance.elementRef.nativeElement.style.display = 'none';
-    this.componentRef.changeDetectorRef.detectChanges();
   }
 
   setEmitEvent(callback: EmitEvent) {
@@ -142,8 +138,5 @@ export abstract class AbstractViewer<
     timestampConverter?: TimestampConverter,
   ): PresenterType;
 
-  protected abstract addOutputListeners(
-    _: ViewerComponent,
-    _changeDetectorCallback: () => void,
-  ): void;
+  protected abstract addOutputListeners(_: ViewerComponent): void;
 }

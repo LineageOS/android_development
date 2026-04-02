@@ -16,7 +16,7 @@
 
 import {OverlayModule} from '@angular/cdk/overlay';
 import {CommonModule} from '@angular/common';
-import {afterNextRender, ApplicationRef, ChangeDetectorRef, Component, computed, createComponent, effect, ElementRef, inject, input, NgZone, signal,} from '@angular/core';
+import {afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, input, NgZone, signal, viewChild, ViewContainerRef,} from '@angular/core';
 import {FormControl, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -77,6 +77,14 @@ export class TraceViewComponent
     Map<TraceType, ParsingErrorType>
   >(new Map());
 
+  readonly overlayContainer = viewChild.required('overlayContainer', {
+    read: ViewContainerRef,
+  });
+  readonly traceViewContentContainer = viewChild.required(
+    'traceViewContentContainer',
+    {read: ViewContainerRef},
+  );
+
   private readonly allFilterPresets = signal<string[]>([]);
   private readonly currentActiveTab = signal<Tab | undefined>(undefined);
   private readonly viewInitialized = signal(false);
@@ -135,10 +143,8 @@ export class TraceViewComponent
   private emitAppEvent: EmitEvent = () => Promise.resolve();
   private filterPresetsStoreKey = 'filterPresets';
 
-  private readonly elementRef = inject(ElementRef);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly ngZone = inject(NgZone);
-  private readonly applicationRef = inject(ApplicationRef);
 
   constructor() {
     const firstViewersChange = effect(() => {
@@ -353,11 +359,9 @@ export class TraceViewComponent
       );
     }
 
+    const overlayContainer = this.overlayContainer();
     overlayViewers.forEach((viewer) => {
-      const container = assertDefined(
-        this.elementRef.nativeElement.querySelector('.overlay-container'),
-      );
-      this.injectComponent(viewer, container);
+      this.injectComponent(viewer, overlayContainer);
     });
   }
 
@@ -371,16 +375,14 @@ export class TraceViewComponent
       }
       return;
     }
+
     if (currentActiveTab) {
       currentActiveTab.viewer.onHide();
     }
 
     const firstSwitch = !tab.addedToDom;
     if (firstSwitch) {
-      const traceViewContent = assertDefined(
-        this.elementRef.nativeElement.querySelector('.trace-view-content'),
-      );
-      this.injectComponent(tab.viewer, traceViewContent);
+      this.injectComponent(tab.viewer, this.traceViewContentContainer());
       tab.addedToDom = true;
     } else {
       tab.viewer.onShow();
@@ -401,16 +403,10 @@ export class TraceViewComponent
     }
   }
 
-  private injectComponent(viewer: AngularViewer, container: HTMLElement) {
-    const environmentInjector = this.applicationRef.injector;
-    const componentRef = createComponent(viewer.getComponentType(), {
-      environmentInjector,
-    });
-    this.applicationRef.attachView(componentRef.hostView);
+  private injectComponent(viewer: AngularViewer, container: ViewContainerRef) {
+    const componentRef = container.createComponent(viewer.getComponentType());
     viewer.setComponentRef(componentRef);
-    container.appendChild(componentRef.location.nativeElement);
     viewer.onShow();
-    componentRef.changeDetectorRef.detectChanges();
   }
 
   private validateFilterPresetName(

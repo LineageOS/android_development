@@ -75,8 +75,9 @@ limitations under the License.
       <ng-template #connectionContent>
         @if (!changingConnection) {
           @if (showAllDevices()) {
+            @let devices = controller.getDevices();
             <div class="devices-connecting">
-              @if (controller.getDevices().length === 0) {
+              @if (devices.length === 0) {
                 <div class="no-device-detected">
                   <span class="mat-body-3 icon">
                     <mat-icon inline fontIcon="phonelink_erase"></mat-icon>
@@ -84,11 +85,11 @@ limitations under the License.
                   <span class="mat-body-1 message">No devices detected</span>
                 </div>
               }
-              @if (controller.getDevices().length > 0) {
+              @if (devices.length > 0) {
                 <div class="device-selection">
                   <p class="mat-body-1 instruction">Select a device:</p>
                   <mat-action-list>
-                    @for (device of controller.getDevices(); track device.id) {
+                    @for (device of devices; track device.id) {
                       <mat-list-item
                         [disabled]="device.state === AdbDeviceState.OFFLINE"
                         (click)="onDeviceClick(device)"

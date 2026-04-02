@@ -133,7 +133,7 @@ async function run() {
       checkPort(8080),
       checkPort(8081),
       checkUrl('http://localhost:8081/index.html'),
-      checkUrl('http://localhost:8080/index.html'),
+      checkUrl('http://localhost:8080/index'),
       checkUrl('http://localhost:8080/mock/index.html'),
     ]);
     log('Services are ready!');

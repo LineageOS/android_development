@@ -31,7 +31,6 @@ export abstract class AbstractLogViewer<
 
   protected override addOutputListeners(
     component: LogViewerComponent<UiDataType>,
-    changeDetectorCallback: () => void,
   ) {
     component.onLogFilterChange.subscribe(async (detail) => {
       await this.presenter.onSelectFilterChange(detail.header, detail.value);
@@ -65,7 +64,6 @@ export abstract class AbstractLogViewer<
       }
       event.preventDefault();
       await this.presenter.onPositionChangeByKeyPress(event);
-      changeDetectorCallback();
     };
     document.addEventListener('keydown', this.handleKeyDown);
 

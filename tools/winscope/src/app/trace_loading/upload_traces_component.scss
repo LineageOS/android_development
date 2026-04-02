@@ -99,29 +99,6 @@
   margin: 0;
 }
 
-.div-progress {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  justify-content: center;
-  align-content: center;
-  align-items: center;
-}
-
-.div-progress p {
-  opacity: 0.6;
-}
-
-.div-progress mat-icon {
-  font-size: 3rem;
-  width: unset;
-  height: unset;
-}
-
-.div-progress mat-progress-bar {
-  max-width: 250px;
-}
-
 mat-mdc-card-content {
   flex-grow: 1;
 }
@@ -177,3 +154,4 @@ mat-mdc-card-content {
   align-items: center;
   justify-content: end;
 }
+

@@ -22,7 +22,7 @@ import {getDefaultTransform, TransformTypeFlags,} from '@common/geometry/transfo
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {equal} from '@common/typed_array';
 import * as THREE from 'three';
-import {CSS2DObject} from 'three/examples/jsm/renderers/CSS2DRenderer';
+import {CSS2DObject} from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 import {Camera} from './camera';
 import {Canvas} from './canvas';

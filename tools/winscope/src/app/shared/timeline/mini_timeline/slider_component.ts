@@ -71,10 +71,10 @@ export class SliderComponent {
 
   ngAfterViewInit(): void {
     this.viewInitialized = true;
-    this.syncCursorPositionTo(this.currentPosition().timestamp);
   }
 
   ngAfterViewChecked() {
+    this.syncCursorPositionTo(this.currentPosition().timestamp);
     this.syncDragPositionTo(this.zoomRange());
     this.cdr.detectChanges();
   }

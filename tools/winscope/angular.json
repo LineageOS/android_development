@@ -15,23 +15,42 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/winscope",
+            "outputPath": {
+              "base": "dist/winscope"
+            },
             "index": "src/index.html",
-            "main": "src/main_dev.ts",
-            "polyfills": "src/polyfills.ts",
+            "polyfills": [
+              "src/polyfills.ts"
+            ],
             "tsConfig": "tsconfig.dev.json",
             "assets": [
               "src/favicon.ico",
               "src/assets",
-              { "glob": "*", "input": "deps_build/trace_processor/to_be_served/", "output": "/" },
-              { "glob": "winscope_proxy.py", "input": "src/adb/", "output": "/" },
+              {
+                "glob": "*",
+                "input": "deps_build/trace_processor/to_be_served/",
+                "output": "/"
+              },
+              {
+                "glob": "winscope_proxy.py",
+                "input": "src/adb/",
+                "output": "/"
+              },
               { "glob": "logo_page_tab.svg", "input": "src/", "output": "/" },
               { "glob": "logo_light_mode.svg", "input": "src/", "output": "/" },
               { "glob": "logo_dark_mode.svg", "input": "src/", "output": "/" },
-              { "glob": "cube_partial_shade.svg", "input": "src/app/shared/rects/", "output": "/" },
-              { "glob": "cube_full_shade.svg", "input": "src/app/shared/rects/", "output": "/" },
+              {
+                "glob": "cube_partial_shade.svg",
+                "input": "src/app/shared/rects/",
+                "output": "/"
+              },
+              {
+                "glob": "cube_full_shade.svg",
+                "input": "src/app/shared/rects/",
+                "output": "/"
+              },
               {
                 "glob": "trackpad_right_click.svg",
                 "input": "src/app/shared/shortcuts_panel/",
@@ -89,7 +108,8 @@
               "@protos/protos/transitions/udc/wm_shell_transition_trace_pb",
               "@protos/protos/viewcapture/udc/view_capture_pb",
               "@protos/protos/windowmanager/udc/windowmanagertrace_pb"
-            ]
+            ],
+            "browser": "src/main_dev.ts"
           },
           "configurations": {
             "production": {
@@ -104,8 +124,6 @@
               "sourceMap": false,
               "namedChunks": false,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -119,16 +137,25 @@
                 }
               ],
               "tsConfig": "tsconfig.prod.json",
-              "outputPath": "dist/prod"
+              "outputPath": {
+                "base": "dist/prod"
+              }
             }
           }
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
+            "hmr": false,
             "buildTarget": "winscope:build",
             "port": 8080,
-            "proxyConfig": "proxy.conf.json"
+            "proxyConfig": "proxy.conf.json",
+            "prebundle": {
+              "exclude": [
+                "google-protobuf",
+                "google-protobuf/google/protobuf/descriptor_pb.js"
+              ]
+            }
           },
           "configurations": {
             "production": {
@@ -158,9 +185,21 @@
             "assets": [
               "src/favicon.ico",
               "src/assets",
-              { "glob": "**/*", "input": "src/test/fixtures", "output": "/src/test/fixtures" },
-              { "glob": "*", "input": "deps_build/trace_processor/to_be_served/", "output": "/" },
-              { "glob": "winscope_proxy.py", "input": "src/adb/", "output": "/" },
+              {
+                "glob": "**/*",
+                "input": "src/test/fixtures",
+                "output": "/src/test/fixtures"
+              },
+              {
+                "glob": "*",
+                "input": "deps_build/trace_processor/to_be_served/",
+                "output": "/"
+              },
+              {
+                "glob": "winscope_proxy.py",
+                "input": "src/adb/",
+                "output": "/"
+              },
               { "glob": "logo_page_tab.svg", "input": "src/", "output": "/" },
               { "glob": "logo_light_mode.svg", "input": "src/", "output": "/" },
               { "glob": "logo_dark_mode.svg", "input": "src/", "output": "/" },
@@ -213,18 +252,22 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/remote_tool_mock",
+            "outputPath": {
+              "base": "dist/remote_tool_mock"
+            },
             "index": "src/test/remote_tool_mock/index.html",
-            "main": "src/test/remote_tool_mock/main.ts",
-            "polyfills": "src/test/remote_tool_mock/polyfills.ts",
+            "polyfills": [
+              "src/test/remote_tool_mock/polyfills.ts"
+            ],
             "tsConfig": "src/test/remote_tool_mock/tsconfig.remote_tool.json",
             "assets": [],
             "styles": [],
             "scripts": [],
             "sourceMap": true,
-            "optimization": false
+            "optimization": false,
+            "browser": "src/test/remote_tool_mock/main.ts"
           },
           "configurations": {
             "production": {
@@ -232,9 +275,7 @@
               "outputHashing": "all",
               "sourceMap": false,
               "namedChunks": false,
-              "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true
+              "extractLicenses": true
             }
           }
         },

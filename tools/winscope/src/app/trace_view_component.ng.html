@@ -14,7 +14,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-<div class="overlay-container" [style.pointer-events]="'all'"></div>
+<div class="overlay-container" [style.pointer-events]="'all'">
+  <ng-container #overlayContainer></ng-container>
+</div>
 <div class="header-items-wrapper">
   <div class="trace-tabs-wrapper header-items-wrapper">
     <nav mat-tab-nav-bar [tabPanel]="tabPanel" class="tabs-navigation-bar">
@@ -141,4 +143,4 @@ limitations under the License.
 </div>
 <mat-divider></mat-divider>
 <mat-tab-nav-panel #tabPanel></mat-tab-nav-panel>
-<div class="trace-view-content"></div>
+<div class="trace-view-content"><ng-container #traceViewContentContainer></ng-container></div>

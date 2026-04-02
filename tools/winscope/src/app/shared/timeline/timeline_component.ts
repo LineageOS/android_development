@@ -104,8 +104,6 @@ export class TimelineComponent
   private collapsedTimelineRef =
     viewChild<ElementRef<HTMLElement>>('collapsedTimeline');
   miniTimeline = viewChild<MiniTimelineComponent>('miniTimeline');
-  private thumbnailVideo =
-    viewChild<ElementRef<HTMLCanvasElement>>('thumbnailVideo');
   private frameCanvasElement = viewChild<ElementRef<HTMLCanvasElement>>(
     'frameCanvasElementTimeline',
   );
@@ -221,6 +219,10 @@ export class TimelineComponent
   private sanitizer = inject(DomSanitizer);
   private changeDetectorRef = inject(ChangeDetectorRef);
 
+  private resizeObserver = new ResizeObserver(() => {
+    this.updateCollapsedTimelineHeight();
+  });
+
   constructor() {
     effect(() => {
       const element = this.frameCanvasElement();
@@ -231,9 +233,10 @@ export class TimelineComponent
     });
 
     afterNextRender(() => {
-      const height = assertDefined(this.collapsedTimelineRef()).nativeElement
-        .offsetHeight;
-      this.collapsedTimelineSizeChanged.emit(height);
+      this.updateCollapsedTimelineHeight();
+      this.resizeObserver.observe(
+        assertDefined(this.collapsedTimelineRef()).nativeElement,
+      );
     });
   }
 
@@ -288,6 +291,11 @@ export class TimelineComponent
         timelineData.getFullTimeRange().to,
       );
     }
+  }
+
+  ngOnDestroy() {
+    this.resizeObserver.disconnect();
+    this.collapsedTimelineSizeChanged.emit(0);
   }
 
   setEmitEvent(callback: EmitEvent) {
@@ -431,6 +439,7 @@ export class TimelineComponent
     if (frameCanvasEntry) {
       this.renderFrameInExpandedTimeline(frameCanvasEntry);
     }
+    this.updateCollapsedTimelineHeight();
   }
 
   @HostListener('document:focusin', ['$event'])
@@ -1011,5 +1020,11 @@ export class TimelineComponent
       container.style.maxWidth = `min(150px, (calc(${scaledWidth} * 20vw))`;
     }
     entry.frame.tryDrawOnCanvas(canvas);
+  }
+
+  private updateCollapsedTimelineHeight() {
+    const height = assertDefined(this.collapsedTimelineRef()).nativeElement
+      .offsetHeight;
+    this.collapsedTimelineSizeChanged.emit(height);
   }
 }

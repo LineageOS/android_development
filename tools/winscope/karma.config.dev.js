@@ -30,7 +30,7 @@ const configDev = (config) => {
           '--disable-dev-shm-usage',
           '--enable-unsafe-swiftshader',
         ],
-      }
+      },
     },
   });
 };
