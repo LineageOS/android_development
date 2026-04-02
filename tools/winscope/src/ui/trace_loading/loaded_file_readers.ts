@@ -37,7 +37,7 @@ import {makeWarningTraceHasElapsedTimestamps, makeWarningTraceHasOldData, makeWa
  * collection tries to filter out files with old data that would produce
  * a confusing visualization.
  */
-export class LoadedFiles<T extends FileReader> {
+export class LoadedFileReaders<T extends FileReader> {
   static readonly MAX_ALLOWED_TIME_GAP_BETWEEN_TRACES_NS =
     5n * TIME_UNIT_TO_NANO.m; // 5m
   static readonly MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET =
@@ -297,7 +297,7 @@ export class LoadedFiles<T extends FileReader> {
       if (monotonicOffset && latestMonotonicOffset) {
         const isOldData =
           Math.abs(Number(monotonicOffset - latestMonotonicOffset)) >
-          LoadedFiles.MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET;
+          LoadedFileReaders.MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET;
         if (isOldData) {
           UserNotifier.add(makeWarningTraceHasOldData(reader.getDescriptors()));
           return false;
@@ -308,7 +308,7 @@ export class LoadedFiles<T extends FileReader> {
       if (bootTimeOffset && latestBootTimeOffset) {
         const isOldData =
           Math.abs(Number(bootTimeOffset - latestBootTimeOffset)) >
-          LoadedFiles.MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET;
+          LoadedFileReaders.MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET;
         if (isOldData) {
           UserNotifier.add(makeWarningTraceHasOldData(reader.getDescriptors()));
           return false;
@@ -445,7 +445,7 @@ export class LoadedFiles<T extends FileReader> {
     if (hasReaderWithOffset && hasReaderWithoutOffset) {
       newNonPerfettoReaders.forEach((reader) => {
         if (
-          LoadedFiles.REAL_TIME_TRACES_WITHOUT_RTE_OFFSET.some(
+          LoadedFileReaders.REAL_TIME_TRACES_WITHOUT_RTE_OFFSET.some(
             (traceType) => reader.getTraceType() === traceType,
           )
         ) {
@@ -476,7 +476,7 @@ export class LoadedFiles<T extends FileReader> {
       const curr = rangesSortedByEnd[i];
       const next = rangesSortedByEnd[i + 1];
       const gap = next.startNs - curr.endNs;
-      if (gap > LoadedFiles.MAX_ALLOWED_TIME_GAP_BETWEEN_TRACES_NS) {
+      if (gap > LoadedFileReaders.MAX_ALLOWED_TIME_GAP_BETWEEN_TRACES_NS) {
         return new TimeRange(curr.to, next.from);
       }
     }

@@ -47,7 +47,7 @@ import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
-import {LoadedFiles} from './loaded_files';
+import {LoadedFileReaders} from './loaded_file_readers';
 import {ParsingErrorType} from './parsing_error_type';
 import {makeWarningIncompleteFrameMapping} from './warnings';
 
@@ -63,7 +63,7 @@ export class LoadedFileData {
   private static readonly DEFAULT_DOWNLOAD_ARCHIVE_NAME = 'winscope';
 
   private readonly timestampConverter = new TimestampConverter();
-  private loadedFiles = new LoadedFiles<FileReaderAndParser>();
+  private loadedFileReaders = new LoadedFileReaders<FileReaderAndParser>();
   private downloadArchiveFilename =
     LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
   private lostPerfettoPackets = 0;
@@ -76,10 +76,10 @@ export class LoadedFileData {
   constructor(private readonly logger: Logger = getLogger('LoadedFileData')) {}
 
   onDestroy() {
-    this.loadedFiles.getNonPerfettoFileReaders().forEach((reader) => {
+    this.loadedFileReaders.getNonPerfettoFileReaders().forEach((reader) => {
       reader.onDestroy?.();
     });
-    this.loadedFiles.getPerfettoFileReaders().forEach((reader) => {
+    this.loadedFileReaders.getPerfettoFileReaders().forEach((reader) => {
       reader.onDestroy?.();
     });
   }
@@ -108,26 +108,29 @@ export class LoadedFileData {
       result.nonPerfetto,
       result.perfetto,
     );
-    this.loadedFiles.addFiles(legacy, nonPerfetto, result.perfetto);
+    this.loadedFileReaders.addFiles(legacy, nonPerfetto, result.perfetto);
     await this.tryMergeLegacyTransitions();
     await this.tryMergeInputEvents();
   }
 
   hasConvertibleLegacyTraces(): boolean {
-    return this.loadedFiles.getLegacyFileReaders().length > 0;
+    return this.loadedFileReaders.getLegacyFileReaders().length > 0;
   }
 
   async makeZipArchiveWithLoadedTraceFiles(
     onProgressUpdate?: OnProgressUpdateType,
   ): Promise<Blob> {
-    return this.loadedFiles.makeZipArchive(this.metadata, onProgressUpdate);
+    return this.loadedFileReaders.makeZipArchive(
+      this.metadata,
+      onProgressUpdate,
+    );
   }
 
   getLoadedFileReaders(): FileReader[] {
     return [
-      ...this.loadedFiles.getPerfettoFileReaders(),
-      ...this.loadedFiles.getNonPerfettoFileReaders(),
-      ...this.loadedFiles.getLegacyFileReaders(),
+      ...this.loadedFileReaders.getPerfettoFileReaders(),
+      ...this.loadedFileReaders.getNonPerfettoFileReaders(),
+      ...this.loadedFileReaders.getLegacyFileReaders(),
     ];
   }
 
@@ -139,7 +142,7 @@ export class LoadedFileData {
   }
 
   removeFileReader(reader: FileReader) {
-    this.loadedFiles.remove(reader);
+    this.loadedFileReaders.remove(reader);
   }
 
   getDownloadArchiveFilename(): string {
@@ -159,8 +162,8 @@ export class LoadedFileData {
 
     progressListener?.onProgressUpdate('Building traces...', undefined);
     const parsers = [
-      ...this.loadedFiles.getPerfettoFileReaders(),
-      ...this.loadedFiles.getNonPerfettoFileReaders(),
+      ...this.loadedFileReaders.getPerfettoFileReaders(),
+      ...this.loadedFileReaders.getNonPerfettoFileReaders(),
     ];
     if (parsers.length === 0) {
       return false;
@@ -240,7 +243,7 @@ export class LoadedFileData {
   }
 
   private async tryMergeLegacyTransitions() {
-    const legacyReaders = this.loadedFiles.getLegacyFileReaders();
+    const legacyReaders = this.loadedFileReaders.getLegacyFileReaders();
     const readerShell = legacyReaders.find((r) => {
       return r.getTraceType() === TraceType.SHELL_TRANSITION;
     });
@@ -257,13 +260,13 @@ export class LoadedFileData {
       this.timestampConverter,
     );
     readerTransitions.read();
-    this.loadedFiles.addFiles([readerTransitions], [], []);
-    this.loadedFiles.remove(readerWm);
-    this.loadedFiles.remove(readerShell);
+    this.loadedFileReaders.addFiles([readerTransitions], [], []);
+    this.loadedFileReaders.remove(readerWm);
+    this.loadedFileReaders.remove(readerShell);
   }
 
   private async tryMergeInputEvents() {
-    const perfetto = this.loadedFiles.getPerfettoFileReaders();
+    const perfetto = this.loadedFileReaders.getPerfettoFileReaders();
     const parserKey = perfetto.find((p) => {
       return p.getTraceType() === TraceType.INPUT_KEY_EVENT;
     });
@@ -279,29 +282,29 @@ export class LoadedFileData {
       parserKey?.getFiles() ?? assertDefined(parserMotion?.getFiles()),
     );
     await parserInput.parse();
-    this.loadedFiles.addFiles([], [], [parserInput], false);
+    this.loadedFileReaders.addFiles([], [], [parserInput], false);
     if (parserKey) {
-      this.loadedFiles.remove(parserKey);
+      this.loadedFileReaders.remove(parserKey);
     }
     if (parserMotion) {
-      this.loadedFiles.remove(parserMotion);
+      this.loadedFileReaders.remove(parserMotion);
     }
   }
 
   private async convertLegacyFilesToPerfettoFile(): Promise<
     TraceFile | undefined
   > {
-    const readers = this.loadedFiles.getLegacyFileReaders();
+    const readers = this.loadedFileReaders.getLegacyFileReaders();
     const allReaders = [
       ...readers,
-      ...this.loadedFiles.getPerfettoFileReaders(),
+      ...this.loadedFileReaders.getPerfettoFileReaders(),
     ];
 
     const converter = new LegacyToPerfettoConverter()
       .setLegacyFileReaders(readers)
       .setAllFileReaders(allReaders);
 
-    const perfettoFile = this.loadedFiles.getPerfettoFile();
+    const perfettoFile = this.loadedFileReaders.getPerfettoFile();
     if (perfettoFile) {
       converter.setPerfettoFile(perfettoFile);
     }
@@ -446,7 +449,7 @@ export class LoadedFileData {
   private filterLoadedFilesWithoutVisualization() {
     this.getLoadedFileReaders().forEach((reader) => {
       if (!isTraceTypeWithViewer(reader.getTraceType())) {
-        this.loadedFiles.remove(reader);
+        this.loadedFileReaders.remove(reader);
       }
     });
   }
@@ -489,12 +492,12 @@ export class LoadedFileData {
 
     this.timestampConverter.clear();
     this.updateTimestamps([], [], result.perfetto);
-    this.loadedFiles.addFiles([], [], result.perfetto);
+    this.loadedFileReaders.addFiles([], [], result.perfetto);
     await this.tryMergeInputEvents();
   }
 
   private discardLegacyFiles() {
-    const fileReaders = this.loadedFiles.getLegacyFileReaders();
+    const fileReaders = this.loadedFileReaders.getLegacyFileReaders();
     fileReaders.forEach((reader) => {
       this.removeFileReader(reader);
     });
