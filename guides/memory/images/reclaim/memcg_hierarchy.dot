@@ -1,0 +1,32 @@
+digraph G {
+    rankdir=TB;
+    node [fontname="Helvetica", fontsize=11];
+    edge [color="#666666", arrowsize=0.7];
+
+    // Directories
+    node [shape=folder, style=filled, fillcolor="#fff9c4"];
+    root [label="/sys/fs/cgroup/"];
+    apps [label="apps/"];
+    uid_app [label="uid_10274/\n(com.android.MemoryLab package)"];
+    pid_app [label="pid_11672/\n(com.android.MemoryLab process)"];
+
+    // Files
+    node [shape=note, style=filled, fillcolor="#e1f5fe"];
+    mem_curr [label="memory.current"];
+    mem_stat [label="memory.stat"];
+    mem_recl [label="memory.reclaim"];
+
+    // Hierarchy
+    root -> apps;
+    apps -> uid_app;
+    uid_app -> pid_app;
+
+    pid_app -> mem_curr;
+    pid_app -> mem_stat;
+    pid_app -> mem_recl;
+
+    // Context
+    node [shape=plaintext, fillcolor=none, fontcolor="#666666", fontsize=9];
+    legend [label="Hierarchy mimics the\nAndroid App Process Structure"];
+    {rank=same; root; legend;}
+}
