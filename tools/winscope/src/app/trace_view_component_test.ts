@@ -59,7 +59,7 @@ describe('TraceViewComponent', () => {
     .setDescriptors(['file_1', 'file_1'])
     .build();
   const traceSr = makeEmptyTrace<HierarchyTreeNode>(TraceType.SCREEN_RECORDING);
-  const traceProtolog = makeEmptyTrace<HierarchyTreeNode>(TraceType.PROTO_LOG);
+  const traceCuj = makeEmptyTrace<HierarchyTreeNode>(TraceType.CUJS);
 
   let component: TraceViewComponent;
   let dom: DOMTestHelper<TraceViewComponent>;
@@ -94,7 +94,7 @@ describe('TraceViewComponent', () => {
       new ViewerStub('Title0', 'Content0', traceSf, ViewType.TRACE_TAB),
       new ViewerStub('Title1', 'Content1', traceWm, ViewType.TRACE_TAB),
       new ViewerStub('Title2', 'Content2', traceSr, ViewType.OVERLAY),
-      new ViewerStub('Title3', 'Content3', traceProtolog, ViewType.TRACE_TAB),
+      new ViewerStub('Title3', 'Content3', traceCuj, ViewType.TRACE_TAB),
     ];
 
     traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType>();

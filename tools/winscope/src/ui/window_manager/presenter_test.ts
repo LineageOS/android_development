@@ -176,12 +176,12 @@ the default for its data type.`,
 
   override createPresenter(
     callback: NotifyHierarchyViewCallbackType<UiData>,
-    storage: Store,
+    store: Store,
   ): Presenter {
     const traces = new Traces();
     const trace = assertDefined(this.trace);
     traces.addTrace(trace);
-    return new Presenter(trace, traces, storage, callback);
+    return new Presenter(trace, traces, store, callback);
   }
 
   override getPositionUpdate(): TracePositionUpdate {

@@ -57,10 +57,10 @@ export class Presenter extends AbstractLogViewerPresenter<
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
-    private readonly storage: Store,
+    store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiData>,
   ) {
-    super(trace, notifyViewCallback, UiData.createEmpty());
+    super(trace, store, notifyViewCallback, UiData.createEmpty());
   }
 
   protected override makeHeaders(): LogHeader[] {

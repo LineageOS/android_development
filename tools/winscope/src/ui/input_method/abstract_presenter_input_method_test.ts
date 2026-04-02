@@ -141,13 +141,13 @@ the default for its data type.`,
 
   override createPresenter(
     callback: NotifyHierarchyViewCallbackType<ImeUiData>,
-    storage: Store,
+    store: Store,
   ): AbstractPresenterInputMethod {
     const traces = assertDefined(this.traces);
     const trace = assertDefined(
       traces.getTrace<HierarchyTreeNode>(this.imeTraceType),
     );
-    return new this.PresenterInputMethod(trace, traces, storage, callback);
+    return new this.PresenterInputMethod(trace, traces, store, callback);
   }
 
   override getPositionUpdate(): TracePositionUpdate {

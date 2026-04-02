@@ -79,6 +79,7 @@ limitations under the License.
               <select-with-filter
                 [label]="header.spec.name"
                 [options]="header.filter.options"
+                [value]="header.filter.getFilterValue()"
                 [outerFilterWidth]="header.filter.outerFilterWidthCss"
                 [innerFilterWidth]="header.filter.innerFilterWidthCss"
                 formFieldClass="log-select-filter mat-form-field-appearance-none no-ripple-field"

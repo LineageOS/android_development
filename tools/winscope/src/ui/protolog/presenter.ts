@@ -65,9 +65,9 @@ export class Presenter extends AbstractLogViewerPresenter<
   constructor(
     trace: Trace<HierarchyTreeNode>,
     notifyViewCallback: NotifyLogViewCallbackType<UiData>,
-    private storage: Store,
+    store: Store,
   ) {
-    super(trace, notifyViewCallback, UiData.createEmpty());
+    super(trace, store, notifyViewCallback, UiData.createEmpty());
     const levelOrder = ['VERBOSE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'WTF'];
     this.filterOptionSorters[Presenter.COLUMNS.logLevel.name] = (
       a: string,

@@ -48,6 +48,13 @@ describe('LogFilters', () => {
     expect(new LogSelectFilter([]).keepOnlyMatches()).toBeTrue();
   });
 
+  it('select filter exposes filter value', () => {
+    const filter = new LogSelectFilter([]);
+    expect(filter.getFilterValue()).toEqual([]);
+    filter.updateFilterValue(['match']);
+    expect(filter.getFilterValue()).toEqual(['match']);
+  });
+
   it('select filter filters by exact match', () => {
     const filter = new LogSelectFilter([]);
     let predicate = filter.getFilterPredicate();

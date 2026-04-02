@@ -51,7 +51,7 @@ export class Presenter {
 
   constructor(
     private traces: Traces,
-    private storage: Store,
+    private store: Store,
     private readonly notifyViewCallback: (uiData: UiData) => void,
     private readonly timestampConverter: TimestampConverter,
     private readonly logger: Logger = getLogger('Presenter'),
@@ -59,11 +59,11 @@ export class Presenter {
     this.savedSearches = createPersistentStoreProxy<{searches: ListedSearch[]}>(
       'savedSearches',
       {searches: []},
-      this.storage,
+      this.store,
     );
     this.recentSearches = createPersistentStoreProxy<{
       searches: ListedSearch[];
-    }>('recentSearches', {searches: []}, this.storage);
+    }>('recentSearches', {searches: []}, this.store);
     this.uiData.savedSearches = this.savedSearches.searches.map(
       (s) => new ListedSearch(s.query, s.name, s.timeMs),
     );
@@ -255,6 +255,7 @@ export class Presenter {
 
     const presenter = new SearchResultPresenter(
       newTrace,
+      this.store,
       (result: SearchResult) => {
         if (activeSearch.search.result) {
           activeSearch.search.result.scrollToIndex = result.scrollToIndex;

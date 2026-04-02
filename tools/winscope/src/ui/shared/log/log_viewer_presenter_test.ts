@@ -31,7 +31,7 @@ import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertySource} from '@tree_node/property_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {DarkModeToggled} from '@ui/shared/events/misc_events';
+import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
 import {UiDataLog} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
@@ -45,6 +45,7 @@ describe('AbstractLogViewerPresenter', () => {
   let positionUpdate: TracePositionUpdate;
   let secondPositionUpdate: TracePositionUpdate;
   let lastEntryPositionUpdate: TracePositionUpdate;
+  let storage: InMemoryStorage;
 
   beforeAll(async () => {
     const timestamp1 = makeElapsedTimestamp(1n);
@@ -98,7 +99,8 @@ describe('AbstractLogViewerPresenter', () => {
   });
 
   beforeEach(() => {
-    presenter = new MockPresenter(trace, new InMemoryStorage(), (newData) => {
+    storage = new InMemoryStorage();
+    presenter = new MockPresenter(trace, storage, (newData) => {
       uiData = newData;
     });
   });
@@ -120,8 +122,9 @@ describe('AbstractLogViewerPresenter', () => {
     expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
       (await getPropertiesTree(0)).id,
     );
-    expect(uiData.headers.length).toBe(3);
-    expect((uiData.headers[0].filter as LogSelectFilter).options).toEqual([
+    expect(uiData.headers.length).toBe(4);
+    const header = getHeaderWithStringSelectFilter();
+    expect((header.filter as LogSelectFilter).options).toEqual([
       'stringValue',
       'differentValue',
     ]);
@@ -219,7 +222,7 @@ describe('AbstractLogViewerPresenter', () => {
 
   it('filters entries on select filter change', async () => {
     await sendPositionUpdate(positionUpdate);
-    const header = uiData.headers[1];
+    const header = getHeaderWithNumberFilter();
 
     await presenter.onSelectFilterChange(header, ['0']);
     expect(
@@ -239,7 +242,7 @@ describe('AbstractLogViewerPresenter', () => {
 
   it('filters entries on text filter change', async () => {
     await sendPositionUpdate(positionUpdate);
-    const header = uiData.headers[0];
+    const header = getHeaderWithTextFilter();
     const filter = header.filter as LogTextFilter;
 
     filter.updateFilterValue(['stringValue']);
@@ -267,7 +270,7 @@ describe('AbstractLogViewerPresenter', () => {
     expect(uiData.currentIndex).toBe(3);
     expect(uiData.selectedIndex).toBe(1);
 
-    const header = uiData.headers[1];
+    const header = getHeaderWithNumberFilter();
     await presenter.onSelectFilterChange(header, ['0']);
     expect(uiData.currentIndex).toBe(0);
     expect(uiData.selectedIndex).toBeUndefined();
@@ -437,7 +440,7 @@ describe('AbstractLogViewerPresenter', () => {
     expect(uiData.selectedIndex).toBeUndefined();
     expect(uiData.scrollToIndex).toBeUndefined();
     expect(uiData.currentIndex).toBeUndefined();
-    expect(uiData.headers.length).toBe(3);
+    expect(uiData.headers.length).toBe(4);
     expect(uiData.propertyNodes).toBeUndefined();
     expect(uiData.propertiesUserOptions).toBeDefined();
     expect(uiData.propertiesFilter).toBeDefined();
@@ -464,6 +467,43 @@ describe('AbstractLogViewerPresenter', () => {
     expect(copiedUiData?.checkScrollViewportCount).toBe(1);
   });
 
+  it('handles filter preset requests', async () => {
+    await presenter.onAppEvent(positionUpdate);
+    const saveEvent = new FilterPresetSaveRequest(
+      'TestPreset',
+      TraceType.TEST_TRACE_STRING,
+    );
+    expect(storage.get(saveEvent.name)).toBeUndefined();
+    await presenter.onAppEvent(saveEvent);
+    expect(storage.get(saveEvent.name)).toBeDefined();
+
+    await presenter.onPropertiesUserOptionsChange({});
+    await presenter.onPropertiesFilterChange(new TextFilter('Props Filter'));
+    const textFilterHeader = getHeaderWithTextFilter();
+    await presenter.onTextFilterChange(
+      textFilterHeader,
+      new TextFilter('Log Filter'),
+    );
+    const selectFilterHeader = getHeaderWithNumberFilter();
+    await presenter.onSelectFilterChange(selectFilterHeader, ['0']);
+
+    const applyEvent = new FilterPresetApplyRequest(
+      saveEvent.name,
+      TraceType.TEST_TRACE_STRING,
+    );
+    await presenter.onAppEvent(applyEvent);
+    expect(uiData.propertiesUserOptions?.['showDefaults']).toBeDefined();
+    expect(uiData.propertiesFilter?.filterString).toEqual('');
+
+    const textFilter = getHeaderWithTextFilter().filter as LogTextFilter;
+    expect(textFilter.textFilter.filterString).toEqual('');
+    expect(textFilter.textFilter.flags).toEqual([]);
+
+    const selectFilter = getHeaderWithNumberFilter().filter as LogSelectFilter;
+    expect(selectFilter.options).toEqual(['0', '1', '2', '3']);
+    expect(selectFilter.getFilterValue()).toEqual([]);
+  });
+
   async function sendPositionUpdate(
     update: TracePositionUpdate,
     isFirst = true,
@@ -483,5 +523,23 @@ describe('AbstractLogViewerPresenter', () => {
 
   function makeKeydownEvent(key: string) {
     return new KeyboardEvent('keydown', {key});
+  }
+
+  function getHeaderWithStringSelectFilter() {
+    return assertDefined(
+      uiData.headers.find((h) => h.spec === presenter.stringSelectColumn),
+    );
+  }
+
+  function getHeaderWithTextFilter() {
+    return assertDefined(
+      uiData.headers.find((h) => h.spec === presenter.stringTextFilterColumn),
+    );
+  }
+
+  function getHeaderWithNumberFilter() {
+    return assertDefined(
+      uiData.headers.find((h) => h.spec === presenter.numberColumn),
+    );
   }
 });

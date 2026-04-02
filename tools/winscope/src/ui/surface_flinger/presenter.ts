@@ -77,7 +77,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
           enabled: false,
         },
       },
-      this.storage,
+      this.store,
     ),
     new TextFilter(),
     Presenter.DENYLIST_PROPERTY_NAMES,
@@ -100,7 +100,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
           enabled: false,
         },
       },
-      this.storage,
+      this.store,
     ),
     (tree: HierarchyTreeNode) => {
       if (this.rectSpecs[this.rectSpecIndex].type === TraceRectType.LAYERS) {
@@ -129,7 +129,7 @@ Otherwise, hides all properties whose value is
 the default for its data type.`,
         },
       },
-      this.storage,
+      this.store,
     ),
     new TextFilter(),
     Presenter.DENYLIST_PROPERTY_NAMES,
@@ -166,10 +166,10 @@ the default for its data type.`,
   constructor(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Readonly<Store>,
+    store: Readonly<Store>,
     notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
   ) {
-    super(trace, traces, storage, notifyViewCallback, new UiData());
+    super(trace, traces, store, notifyViewCallback, new UiData());
     this.uiData.allRectSpecs = this.rectSpecs;
     this.wmTrace = traces.getTrace(TraceType.WINDOW_MANAGER);
   }

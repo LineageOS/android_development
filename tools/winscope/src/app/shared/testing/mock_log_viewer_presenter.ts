@@ -46,7 +46,7 @@ the default for its data type.`,
     new TextFilter(),
     [],
   );
-  stringColumn = {
+  stringTextFilterColumn = {
     name: 'String Column',
     cssClass: 'string-column',
   };
@@ -58,13 +58,17 @@ the default for its data type.`,
     name: 'Timestamp Column',
     cssClass: 'timestamp-column',
   };
+  stringSelectColumn = {
+    name: 'Text Column',
+    cssClass: 'text-column',
+  };
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
-    readonly storage: Store,
+    store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiDataLog>,
   ) {
-    super(trace, notifyViewCallback, MockData.createEmpty());
+    super(trace, store, notifyViewCallback, MockData.createEmpty());
   }
 
   protected override async makeUiDataEntries(): Promise<LogEntry[]> {
@@ -73,12 +77,13 @@ the default for its data type.`,
       {
         traceEntry: this.trace.getEntry(0),
         fields: [
-          new LogField(this.stringColumn, 'stringValue'),
+          new LogField(this.stringTextFilterColumn, 'stringValue'),
           new LogField(this.numberColumn, 0),
           new LogField(
             this.timestampColumn,
             this.trace.getEntry(0).getTimestamp(),
           ),
+          new LogField(this.stringSelectColumn, 'stringValue'),
         ],
         getPropertiesTree: async () =>
           (await this.trace.getEntry(0).getValue()).getAllProperties(),
@@ -86,12 +91,13 @@ the default for its data type.`,
       {
         traceEntry: this.trace.getEntry(1),
         fields: [
-          new LogField(this.stringColumn, 'differentValue'),
+          new LogField(this.stringTextFilterColumn, 'differentValue'),
           new LogField(this.numberColumn, 1),
           new LogField(
             this.timestampColumn,
             this.trace.getEntry(1).getTimestamp(),
           ),
+          new LogField(this.stringSelectColumn, 'differentValue'),
         ],
         getPropertiesTree: async () =>
           (await this.trace.getEntry(1).getValue()).getAllProperties(),
@@ -99,12 +105,13 @@ the default for its data type.`,
       {
         traceEntry: this.trace.getEntry(2),
         fields: [
-          new LogField(this.stringColumn, 'stringValue'),
+          new LogField(this.stringTextFilterColumn, 'stringValue'),
           new LogField(this.numberColumn, 2),
           new LogField(
             this.timestampColumn,
             this.trace.getEntry(2).getTimestamp(),
           ),
+          new LogField(this.stringSelectColumn, 'stringValue'),
         ],
         getPropertiesTree: async () =>
           (await this.trace.getEntry(2).getValue()).getAllProperties(),
@@ -112,12 +119,13 @@ the default for its data type.`,
       {
         traceEntry: this.trace.getEntry(3),
         fields: [
-          new LogField(this.stringColumn, 'differentValue'),
+          new LogField(this.stringTextFilterColumn, 'differentValue'),
           new LogField(this.numberColumn, 3),
           new LogField(
             this.timestampColumn,
             this.trace.getEntry(3).getTimestamp(),
           ),
+          new LogField(this.stringSelectColumn, 'differentValue'),
         ],
         getPropertiesTree: async () =>
           (await this.trace.getEntry(3).getValue()).getAllProperties(),
@@ -130,8 +138,9 @@ the default for its data type.`,
     const stringFilter = new LogTextFilter(new TextFilter());
     const numberFilter = new LogSelectFilter(['0', '1', '2', '3']);
     const headers = [
-      new LogHeader(this.stringColumn, stringFilter),
+      new LogHeader(this.stringTextFilterColumn, stringFilter),
       new LogHeader(this.numberColumn, numberFilter),
+      new LogHeader(this.stringSelectColumn, new LogSelectFilter([])),
       new LogHeader(this.timestampColumn),
     ];
     return headers;
@@ -139,7 +148,7 @@ the default for its data type.`,
 
   protected override async updateFiltersInHeaders(headers: LogHeader[]) {
     for (const header of headers) {
-      if (header.spec === this.stringColumn) {
+      if (header.spec === this.stringSelectColumn) {
         (assertDefined(header.filter) as LogSelectFilter).options = [
           'stringValue',
           'differentValue',

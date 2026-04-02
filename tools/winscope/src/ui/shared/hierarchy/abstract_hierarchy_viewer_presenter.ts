@@ -41,12 +41,12 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
-import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOption, UserOptions} from '@ui/shared/user_input/user_options';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 
 import {HierarchyPresenter, HierarchyTraceEntry, SelectedTree,} from './hierarchy_presenter';
-import {PresetHierarchy, TextFilterValues} from './preset_hierarchy';
+import {PresetHierarchy} from './preset_hierarchy';
 import {UiDataHierarchy} from './ui_data_hierarchy';
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
@@ -70,12 +70,12 @@ export abstract class AbstractHierarchyViewerPresenter<
   constructor(
     private readonly trace: Trace<HierarchyTreeNode> | undefined,
     protected readonly traces: Traces,
-    protected readonly storage: Readonly<Store>,
+    protected readonly store: Readonly<Store>,
     private readonly notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
     protected readonly uiData: UiData,
   ) {
     this.logger = getLogger('AbstractHierarchyViewerPresenter');
-    uiData.isDarkMode = storage.get('dark-mode') === 'true';
+    uiData.isDarkMode = store.get('dark-mode') === 'true';
     this.notifyViewChanged();
   }
 
@@ -183,7 +183,6 @@ export abstract class AbstractHierarchyViewerPresenter<
   private async onFilterPresetApplyRequest(event: FilterPresetApplyRequest) {
     const filterPresetName = event.name;
     await this.applyPresetConfig(filterPresetName);
-    this.refreshUIData();
   }
 
   private async onPlaybackStateChangeRequest(
@@ -296,7 +295,7 @@ export abstract class AbstractHierarchyViewerPresenter<
     // do nothing
   }
 
-  protected saveConfigAsPreset(storeKey: string) {
+  private saveConfigAsPreset(storeKey: string) {
     const preset: PresetHierarchy = {
       hierarchyUserOptions: this.uiData.hierarchyUserOptions,
       hierarchyFilter: TextFilterValues.fromTextFilter(
@@ -309,11 +308,11 @@ export abstract class AbstractHierarchyViewerPresenter<
       rectsUserOptions: this.uiData.rectsUserOptions,
       rectIdToShowState: this.uiData.rectIdToShowState,
     };
-    this.storage.add(storeKey, JSON.stringify(preset, stringifyMap));
+    this.store.add(storeKey, JSON.stringify(preset, stringifyMap));
   }
 
-  protected async applyPresetConfig(storeKey: string) {
-    const preset = this.storage.get(storeKey);
+  private async applyPresetConfig(storeKey: string) {
+    const preset = this.store.get(storeKey);
     if (preset) {
       const parsedPreset: PresetHierarchy = JSON.parse(
         preset,
@@ -348,8 +347,8 @@ export abstract class AbstractHierarchyViewerPresenter<
           parsedPreset.rectIdToShowState,
         );
       }
-      this.refreshHierarchyViewerUiData();
     }
+    this.refreshUIData();
   }
 
   protected async applyTracePositionUpdate(event: TracePositionUpdate) {

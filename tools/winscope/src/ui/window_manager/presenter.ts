@@ -71,7 +71,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
           enabled: false,
         },
       },
-      this.storage,
+      this.store,
     ),
     new TextFilter(),
     Presenter.DENYLIST_PROPERTY_NAMES,
@@ -94,7 +94,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
           enabled: false,
         },
       },
-      this.storage,
+      this.store,
     ),
     (tree: HierarchyTreeNode) => makeUiRects(tree),
     this.getDisplays,
@@ -117,7 +117,7 @@ Otherwise, hides all properties whose value is
 the default for its data type.`,
         },
       },
-      this.storage,
+      this.store,
     ),
     new TextFilter(),
     Presenter.DENYLIST_PROPERTY_NAMES,
@@ -134,7 +134,7 @@ the default for its data type.`,
   constructor(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Readonly<Store>,
+    store: Readonly<Store>,
     notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
   ) {
     const uiData = new UiData();
@@ -143,7 +143,7 @@ the default for its data type.`,
       icon: TRACE_INFO[TraceType.WINDOW_MANAGER].icon,
       legend: RectLegendFactory.makeLegendForWindowStateRects(),
     };
-    super(trace, traces, storage, notifyViewCallback, uiData);
+    super(trace, traces, store, notifyViewCallback, uiData);
   }
 
   async onPropagatePropertyClick(node: UiPropertyTreeNode) {

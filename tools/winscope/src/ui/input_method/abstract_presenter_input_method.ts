@@ -47,50 +47,8 @@ export abstract class AbstractPresenterInputMethod extends AbstractHierarchyView
     const where = tree.getEagerPropertyByName('where')?.formattedValue();
     return this.getEntryFormattedTimestamp(entry) + ' - ' + where;
   };
-  protected override hierarchyPresenter = new HierarchyPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'ImeHierarchyOptions',
-      {
-        simplifyNames: {
-          name: 'Simplify names',
-          enabled: true,
-        },
-        showOnlyVisible: {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
-        flat: {
-          name: 'Flat',
-          enabled: false,
-        },
-      },
-      this.storage,
-    ),
-    new TextFilter(),
-    [],
-    true,
-    false,
-    this.getHierarchyTreeNameStrategy,
-    [[TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]]],
-  );
-  protected override propertiesPresenter = new PropertiesPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'ImePropertiesOptions',
-      {
-        showDefaults: {
-          name: 'Show defaults',
-          enabled: false,
-          tooltip: `If checked, shows the value of all properties.
-Otherwise, hides all properties whose value is
-the default for its data type.`,
-        },
-      },
-      this.storage,
-    ),
-    new TextFilter(),
-    [],
-  );
+  protected override hierarchyPresenter: HierarchyPresenter;
+  protected override propertiesPresenter: PropertiesPresenter;
   protected override multiTraceType = undefined;
 
   protected readonly imeTrace: Trace<HierarchyTreeNode>;
@@ -103,19 +61,63 @@ the default for its data type.`,
   constructor(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     notifyViewCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
     super(
       trace,
       traces,
-      storage,
+      store,
       notifyViewCallback,
       new ImeUiData(trace.type as ImeTraceType),
     );
     this.imeTrace = trace;
     this.sfTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
     this.wmTrace = traces.getTrace(TraceType.WINDOW_MANAGER);
+    this.hierarchyPresenter = new HierarchyPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'ImeHierarchyOptions',
+        {
+          simplifyNames: {
+            name: 'Simplify names',
+            enabled: true,
+          },
+          showOnlyVisible: {
+            name: 'Show only',
+            chip: VISIBLE_CHIP,
+            enabled: false,
+          },
+          flat: {
+            name: 'Flat',
+            enabled: false,
+          },
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
+      true,
+      false,
+      this.getHierarchyTreeNameStrategy,
+      [[TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]]],
+    );
+    this.propertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'ImePropertiesOptions',
+        {
+          showDefaults: {
+            name: 'Show defaults',
+            enabled: false,
+            tooltip: `If checked, shows the value of all properties.
+Otherwise, hides all properties whose value is
+the default for its data type.`,
+          },
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
+    );
   }
 
   async onHighlightedNodeChange(node: UiHierarchyTreeNode) {
