@@ -17,6 +17,7 @@
 import {MockPresenter} from '@app/shared/testing/mock_log_viewer_presenter';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
+import {FilterFlag} from '@common/filter_flag';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {makeElapsedTimestamp, makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
@@ -482,7 +483,7 @@ describe('AbstractLogViewerPresenter', () => {
 
     const textFilter = getHeaderWithTextFilter().filter as LogTextFilter;
     expect(textFilter.textFilter.filterString).toEqual('');
-    expect(textFilter.textFilter.flags).toEqual([]);
+    expect(textFilter.textFilter.flags).toEqual([FilterFlag.KEEP_ONLY_MATCHES]);
 
     const selectFilter = getHeaderWithNumberFilter().filter as LogSelectFilter;
     expect(selectFilter.options).toEqual(['0', '1', '2', '3']);
