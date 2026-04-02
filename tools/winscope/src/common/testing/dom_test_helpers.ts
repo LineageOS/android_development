@@ -27,6 +27,10 @@ export class DOMTestHelper<T> {
     private root: HTMLElement,
   ) {}
 
+  markForCheck() {
+    this.fixture.changeDetectorRef.markForCheck();
+  }
+
   detectChanges() {
     this.fixture.detectChanges();
   }

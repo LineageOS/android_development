@@ -15,7 +15,7 @@
  */
 import {CdkOverlayOrigin, OverlayModule} from '@angular/cdk/overlay';
 import {CommonModule} from '@angular/common';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, ElementRef, inject, input, model, NgZone, signal,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, NgZone, signal,} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -77,7 +77,6 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
     this.componentWidth.set(entries[0].contentRect.width);
   });
 
-  private changeDetectorRef = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
   private elementRef = inject(ElementRef);
 
@@ -107,7 +106,7 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
     return Math.ceil(Object.keys(config).length / columns) * 36 + 'px';
   });
 
-  getSortedConfigs(configs: AdvancedConfiguration[]): AdvancedConfiguration[] {
+  getSortedConfigs<T extends AdvancedConfiguration>(configs: T[]): T[] {
     return configs.sort((a, b) => {
       return a.name < b.name ? -1 : 1;
     });

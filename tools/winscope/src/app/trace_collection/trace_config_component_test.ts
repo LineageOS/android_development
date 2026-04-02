@@ -112,8 +112,18 @@ describe('TraceConfigComponent', () => {
 
   it('applies stored config and emits event on init', async () => {
     const traceConfig = component.traceConfig();
-    traceConfig[windowTraceKey].config.enabled = true;
-    await detectNgModelChanges();
+    const updatedTraceConfig = {
+      ...traceConfig,
+      [windowTraceKey]: {
+        ...traceConfig[windowTraceKey],
+        config: {
+          ...traceConfig[windowTraceKey].config,
+          enabled: true,
+        },
+      },
+    };
+    dom.setComponentInput('traceConfig', updatedTraceConfig);
+    await dom.detectChangesAndWaitStable();
 
     getCheckboxConfigSectionForKey(windowTraceKey).findAndClick('input');
     expect(traceConfig[windowTraceKey].config.checkboxConfigs).toEqual([
@@ -161,7 +171,7 @@ describe('TraceConfigComponent', () => {
     newDom.setComponentInput('traceConfig', component.traceConfig());
     newDom.setComponentInput('traceConfigStoreKey', 'TestConfigSettings');
     newDom.setComponentInput('store', component.store());
-    await detectNgModelChanges(newDom, newComponent);
+    await detectNgModelChanges(newDom);
     newDom.detectChanges();
     expect(spy).toHaveBeenCalledTimes(1);
   });
@@ -225,13 +235,12 @@ describe('TraceConfigComponent', () => {
 
   it('changing checkbox config model value causes box to change', async () => {
     const input = getCheckboxConfigSectionForKey(layersTraceKey).get('input');
-    component.traceConfig()[layersTraceKey].config.checkboxConfigs[0].enabled =
-      false;
+    const config = component.traceConfig();
+    config[layersTraceKey].config.checkboxConfigs[0].enabled = false;
     await detectNgModelChanges();
     input.checkInputChecked(false);
 
-    component.traceConfig()[layersTraceKey].config.checkboxConfigs[0].enabled =
-      true;
+    config[layersTraceKey].config.checkboxConfigs[0].enabled = true;
     await detectNgModelChanges();
     input.checkInputChecked(true);
   });
@@ -550,18 +559,15 @@ describe('TraceConfigComponent', () => {
     d.setComponentInput('traceConfig', config);
     d.setComponentInput('traceConfigStoreKey', storeKey);
     d.setComponentInput('store', store);
-    await detectNgModelChanges(d, c);
+    await detectNgModelChanges(d);
     d.detectChanges();
   }
 
   async function detectNgModelChanges(
     d: DOMTestHelper<TraceConfigComponent> = dom,
-    c: TraceConfigComponent = component,
   ) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (c as any).changeDetectorRef.markForCheck();
+    d.markForCheck();
     await d.detectChangesAndWaitStable();
-    d.detectChanges();
   }
 
   function getTraceBoxForKey(

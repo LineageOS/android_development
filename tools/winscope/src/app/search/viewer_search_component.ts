@@ -17,7 +17,7 @@
 import {CdkAccordionItem, CdkAccordionModule} from '@angular/cdk/accordion';
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {CommonModule} from '@angular/common';
-import {afterNextRender, ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, output, signal, TemplateRef, untracked, viewChild, viewChildren,} from '@angular/core';
+import {afterNextRender, Component, computed, effect, ElementRef, HostListener, output, signal, TemplateRef, untracked, viewChild, viewChildren,} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -105,7 +105,7 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   readonly addQueryChange = output<string | undefined>();
   readonly deleteSavedQuery = output<ListedSearch>();
 
-  sections = new CollapsibleSections([
+  readonly collapsibleSections = new CollapsibleSections([
     {
       type: CollapsibleSectionType.GLOBAL_SEARCH,
       label: CollapsibleSectionType.GLOBAL_SEARCH,
@@ -129,9 +129,12 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
 
   private readonly runFromOptions = signal(false);
   private readonly editFromOptions = signal(false);
-  private globalSearchTitleHeight = 48;
-
+  private readonly globalSearchTitleHeight = signal(48);
   private readonly currentSearches = signal<CurrentSearch[] | undefined>([]);
+
+  readonly getTabsHeight = computed(() => {
+    return 'calc(100% - ' + this.globalSearchTitleHeight() + 'px)';
+  });
 
   private readonly editOption: ListItemOption = {
     name: 'Edit',
@@ -180,8 +183,6 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   `;
   readonly SEARCH_VIEWS = SEARCH_VIEWS;
 
-  private changeDetectorRef = inject(ChangeDetectorRef);
-
   constructor() {
     super();
 
@@ -200,10 +201,10 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
     });
 
     afterNextRender(() => {
-      this.globalSearchTitleHeight =
-        this.globalSearchTitle()?.nativeElement.clientHeight ?? 48;
+      this.globalSearchTitleHeight.set(
+        this.globalSearchTitle()?.nativeElement.clientHeight ?? 48,
+      );
       this.saveOption.menu = this.saveQueryField();
-      this.changeDetectorRef.detectChanges();
     });
   }
 
@@ -298,15 +299,11 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
     }
   }
 
-  getTabsHeight(): string {
-    return 'calc(100% - ' + this.globalSearchTitleHeight + 'px)';
-  }
-
   @HostListener('window:resize')
   onResize() {
-    this.globalSearchTitleHeight =
-      this.globalSearchTitle()?.nativeElement.clientHeight ?? 48;
-    this.changeDetectorRef.detectChanges();
+    this.globalSearchTitleHeight.set(
+      this.globalSearchTitle()?.nativeElement.clientHeight ?? 48,
+    );
   }
 
   onResultTabChange(event: MatTabChangeEvent) {

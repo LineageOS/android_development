@@ -169,13 +169,13 @@ describe('RectsComponent', () => {
 
     checkAllSpiesCalled(0);
     setRectAndDisplayGroup0();
-    checkAllSpiesCalled(3); // once for rect/display update, once for store update (updated for signals)
+    checkAllSpiesCalled(2); // once for rect/display update, once for store update
     const newBoundingBox = updateViewPositionSpy.calls.mostRecent().args[1];
     expect(newBoundingBox).not.toEqual(boundingBox);
 
     dom.setComponentInput('rects', [rectGroup0]);
     dom.detectChanges();
-    checkAllSpiesCalled(4);
+    checkAllSpiesCalled(3);
     expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
       newBoundingBox,
     );
@@ -920,7 +920,7 @@ describe('RectsComponent', () => {
 
     const wrapperEl = optionsWrapper.getHTMLElement();
     wrapperEl.style.width = wrapperEl.clientWidth / 2 + 'px';
-    dom.detectChanges(); // halve wrapper width so options no longer all it
+    dom.detectChanges(); // halve wrapper width so options no longer all fit
     const expandButton = legendEl.get('.rect-legend-expand-button');
     expandButton.checkTextExact('more_horiz');
     expandButton.click();

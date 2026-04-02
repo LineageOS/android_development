@@ -62,8 +62,8 @@ limitations under the License.
                     <mat-checkbox
                       color="primary"
                       class="enable-config"
-                      [disabled]="asCheckboxConfiguration(checkboxConfig).disabled ?? false"
-                      [(ngModel)]="asCheckboxConfiguration(checkboxConfig).enabled"
+                      [disabled]="checkboxConfig.disabled ?? false"
+                      [(ngModel)]="checkboxConfig.enabled"
                       >{{ checkboxConfig.name }}</mat-checkbox
                     >
                   }
@@ -140,7 +140,7 @@ limitations under the License.
                             </span>
                           }
                         </div>
-                        @for (option of config.options; track option; let i = $index) {
+                        @for (option of config.options; track option.value; let i = $index) {
                           <mat-option
                             #matOption
                             class="option"

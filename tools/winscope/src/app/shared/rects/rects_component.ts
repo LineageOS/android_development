@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal, untracked,} from '@angular/core';
 import {MatButtonModule, MatIconButton} from '@angular/material/button';
 import {MatButtonToggleChange, MatButtonToggleModule,} from '@angular/material/button-toggle';
 import {MatDividerModule} from '@angular/material/divider';
@@ -127,9 +127,11 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   private static readonly ZOOM_SCROLL_RATIO = 0.3;
 
-  private elementRef: ElementRef<HTMLElement> = inject(ElementRef<HTMLElement>);
-  private matIconRegistry = inject(MatIconRegistry);
-  private domSanitizer = inject(DomSanitizer);
+  private readonly elementRef: ElementRef<HTMLElement> = inject(
+    ElementRef<HTMLElement>,
+  );
+  private readonly matIconRegistry = inject(MatIconRegistry);
+  private readonly domSanitizer = inject(DomSanitizer);
   private changeDetectorRef = inject(ChangeDetectorRef);
 
   constructor() {
@@ -308,10 +310,12 @@ export class RectsComponent implements OnInit, OnDestroy {
       return;
     }
 
+    let currentDisplays: DisplayIdentifier[];
+    untracked(() => {
+      currentDisplays = this.currentDisplays();
+    });
     const curr = this.internalDisplays.filter((display) =>
-      this.currentDisplays().some(
-        (curr) => curr.displayId === display.displayId,
-      ),
+      currentDisplays.some((curr) => curr.displayId === display.displayId),
     );
     if (curr.length > 0) {
       this.updateCurrentDisplays(curr);
@@ -549,7 +553,9 @@ export class RectsComponent implements OnInit, OnDestroy {
         JSON.stringify(displays.map((d) => d.displayId)),
       );
     }
-    this.currentDisplays.set(displays);
+    untracked(() => {
+      this.currentDisplays.set(displays);
+    });
     const groupIds = displays.map((d) => d.groupId);
     this.largeRectsMapper3d.setCurrentGroupIds(groupIds);
   }

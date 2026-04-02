@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, input, output, signal, TemplateRef, viewChild,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, input, output, signal, TemplateRef, untracked, viewChild,} from '@angular/core';
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
@@ -118,9 +118,11 @@ export class TreeComponent<T extends UiTreeNode> {
 
       this.updateRenderedNodes();
 
-      const index = this.filteredRows().findIndex(
-        (n: FlattenedTreeRow<T>) => n.node.id === highlightedItem,
-      );
+      const index = untracked(() => {
+        return this.filteredRows().findIndex(
+          (n: FlattenedTreeRow<T>) => n.node.id === highlightedItem,
+        );
+      });
       if (index === -1) {
         return;
       }

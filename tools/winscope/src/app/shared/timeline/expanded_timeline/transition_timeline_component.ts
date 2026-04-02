@@ -150,12 +150,11 @@ export class TransitionTimelineComponent extends AbstractTimelineRowComponent<Hi
     }
 
     this.hoveringEntry.set(currentHoverEntry);
-
-    if (!this.hoveringEntry()) {
+    if (!currentHoverEntry) {
       return;
     }
 
-    const rects = this.getRectsFromIndex(this.hoveringEntry()!.getIndex());
+    const rects = this.getRectsFromIndex(currentHoverEntry.getIndex());
     if (rects) {
       this.canvasDrawer.drawRectBorder(rects.totalDuration);
     }

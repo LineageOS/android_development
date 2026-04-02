@@ -19,22 +19,24 @@ limitations under the License.
 @if (data) {
   <div class="card-grid">
     <collapsed-sections
-      [class.empty]="sections.areAllSectionsExpanded()"
-      [sections]="sections"
-      (sectionChange)="sections.onCollapseStateChange($event, false)"
+      [class.empty]="collapsibleSections.areAllSectionsExpanded()"
+      [sections]="collapsibleSections"
+      (sectionChange)="collapsibleSections.onCollapseStateChange($event, false)"
     >
     </collapsed-sections>
 
     <div
       class="global-search"
-      [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.GLOBAL_SEARCH)"
+      [class.collapsed]="
+        collapsibleSections.isSectionCollapsed(CollapsibleSectionType.GLOBAL_SEARCH)
+      "
       (click)="onGlobalSearchClick()"
     >
       <div class="title-section" #globalSearchTitle>
         <collapsible-section-title
           [title]="CollapsibleSectionType.GLOBAL_SEARCH"
           (collapseButtonClicked)="
-            sections.onCollapseStateChange(CollapsibleSectionType.GLOBAL_SEARCH, true)
+            collapsibleSections.onCollapseStateChange(CollapsibleSectionType.GLOBAL_SEARCH, true)
           "
         ></collapsible-section-title>
         @if (initializing()) {
@@ -126,13 +128,15 @@ limitations under the License.
 
     <div
       class="search-results"
-      [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.SEARCH_RESULTS)"
+      [class.collapsed]="
+        collapsibleSections.isSectionCollapsed(CollapsibleSectionType.SEARCH_RESULTS)
+      "
     >
       <div class="title-section">
         <collapsible-section-title
           [title]="CollapsibleSectionType.SEARCH_RESULTS"
           (collapseButtonClicked)="
-            sections.onCollapseStateChange(CollapsibleSectionType.SEARCH_RESULTS, true)
+            collapsibleSections.onCollapseStateChange(CollapsibleSectionType.SEARCH_RESULTS, true)
           "
         ></collapsible-section-title>
       </div>
@@ -182,13 +186,15 @@ limitations under the License.
 
     <div
       class="how-to-search"
-      [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.HOW_TO_SEARCH)"
+      [class.collapsed]="
+        collapsibleSections.isSectionCollapsed(CollapsibleSectionType.HOW_TO_SEARCH)
+      "
     >
       <div class="title-section">
         <collapsible-section-title
           [title]="CollapsibleSectionType.HOW_TO_SEARCH"
           (collapseButtonClicked)="
-            sections.onCollapseStateChange(CollapsibleSectionType.HOW_TO_SEARCH, true)
+            collapsibleSections.onCollapseStateChange(CollapsibleSectionType.HOW_TO_SEARCH, true)
           "
         ></collapsible-section-title>
       </div>

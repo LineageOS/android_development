@@ -17,7 +17,6 @@
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {ChangeDetectionStrategy} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -127,11 +126,7 @@ describe('TimelineComponent', () => {
         TransitionTimelineComponent,
         PlaybackControlsComponent,
       ],
-    })
-      .overrideComponent(TimelineComponent, {
-        set: {changeDetection: ChangeDetectionStrategy.Default},
-      })
-      .compileComponents();
+    }).compileComponents();
     resetDom(new InMemoryStorage());
   });
 

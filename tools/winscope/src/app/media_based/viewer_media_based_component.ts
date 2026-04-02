@@ -52,7 +52,7 @@ export class ViewerMediaBasedComponent {
   readonly onOverlayMediaBasedTraceChange = output<number>();
   readonly onOverlayDblClick = output<number>();
 
-  private videoElement =
+  readonly videoElement =
     viewChild<ElementRef<HTMLVideoElement>>('videoElement');
   private canvasElement = viewChild<ElementRef<HTMLCanvasElement>>(
     'frameCanvasElementOverlay',
