@@ -144,14 +144,29 @@ in `Bitmap (nonmalloced)`:
 Bitmap (nonmalloced):        1                          10240  # <--- Shared Bitmap!
 ```
 
-#### Mapped Bitmaps tracking
+#### Shared Bitmaps tracking
 
 On some Android versions and kernel configurations, `dumpsys meminfo` also
 provides high-resolution tracking for bitmaps that are mapped into the process's
-address space via file descriptors:
+address space via file descriptors.
+
+By default, shared bitmaps use a generic name ("bitmap"). To enable detailed
+attribution and unique bitmap tracking (identifying shared bitmaps across
+different processes), you must enable the following system property:
+
+```bash
+adb shell setprop debug.hwui.bitmap_ashmem_long_name true
+```
+
+*Note: You may need to restart the application or the system for this to take
+effect.*
+
+When enabled, the ashmem regions in `/proc/<pid>/smaps` will have more
+descriptive names. `meminfo` will take advantage of that, and the results will
+look like this:
 
 ```none
- Mapped Bitmaps
+ Shared Bitmaps
                          Count                       Size(KB)
                         ------                         ------
               Mapped:        1                          10240
