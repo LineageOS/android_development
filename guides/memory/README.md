@@ -48,6 +48,8 @@ This guide is organized into the following sections, designed to be read sequent
     stacks.
 8.  **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
     LMK, ZRAM swap, and page cache eviction.
+9.  **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
+    charge, and proactive reclaim with `memory.reclaim`.
 
 ## Getting Started: Device Setup
 
