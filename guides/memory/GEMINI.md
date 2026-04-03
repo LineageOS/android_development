@@ -1,3 +1,4 @@
+        <!-- TODO(b/325492212): Consider distilling these steps into a reusable skill for headless screenshots. -->
 # Memory Guide Contributor Guidelines
 
 This directory contains the primary documentation and hands-on sample
@@ -38,13 +39,28 @@ ensure consistency and high quality.
     highly encouraged.
     *   **AHAT Screenshots**: Since AHAT runs as a local web server, screenshots
         can be captured using a headless browser. However, connecting to
-        `localhost` from a headless browser in restricted environments can be
-        unreliable. A more robust method is to:
-        1.  Start `ahat` on a specific port.
-        2.  Use `curl` to save the target page's HTML and the `style.css` to
-            local files.
-        3.  Use `google-chrome --headless=new --screenshot=...
-            file://$PWD/page.html` to capture the image from the local file.
+        `localhost` from a headless browser in restricted environments is often
+        unstable and prone to resource-based kills (Signal 9). Use this robust
+        method:
+        1.  **Start AHAT in Background**: Use the tool-provided background
+            execution (e.g., `is_background: true` in `run_shell_command`) to
+            decouple the JVM from the immediate turn.
+        2.  **Explicit Memory Limits**: Always set a heap limit (e.g.,
+            `java -Xmx1024m -jar ...`) to prevent the JVM from triggering
+            environment-level memory kills.
+        3.  **Wait for Initialization**: Heap processing is intensive. Wait at
+            least 60 seconds (or poll logs for "Server started") before
+            attempting to fetch pages.
+        4.  **Static Capture**: Use `curl` to save target pages (e.g., `/sites`,
+            `/objects?class=...`, or `/object?id=0x...`) to local HTML files.
+        5.  **Dynamic Discovery**: To screenshot a specific object's GC root
+            path, first fetch the class's instances page, then use `grep` to
+            extract a valid object ID from the HTML links.
+        6.  **Headless Screenshot**: Point `google-chrome --headless` at the
+            *local* HTML file rather than a live URL for maximum stability.
+        7.  **Advanced Trimming**: Use appropriate tooling to effectively remove
+            UI elements like scrollbars and extra whitespace. For example, you
+            can use `convert -fuzz 50% -trim +repage`.
     *   **Perfetto Screenshots**: Automatically generating screenshots for
         `ui.perfetto.dev` is challenging. For these, generate the trace
         artifact, add a placeholder image in the markdown, and add a markdown
