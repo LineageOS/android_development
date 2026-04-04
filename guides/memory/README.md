@@ -48,9 +48,11 @@ This guide is organized into the following sections, designed to be read sequent
     dex bloat impact RAM.
 8.  **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
     stacks.
-9.  **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
+9.  **[Memory Locality and Performance](locality.md)**: Understanding how data
+    access patterns affect CPU performance.
+10. **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
     LMK, ZRAM swap, and page cache eviction.
-10. **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
+11. **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
     charge, and proactive reclaim with `memory.reclaim`.
 
 ## Getting Started: Device Setup

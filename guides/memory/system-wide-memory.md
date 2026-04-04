@@ -509,4 +509,4 @@ activity.)*
 
 ________________________________________________________________________________
 
-**[← Threads](threads.md) | [↑ Up](README.md) | [Reclaim →](reclaim.md)**
+**[← Locality](locality.md) | [↑ Up](README.md) | [Reclaim →](reclaim.md)**

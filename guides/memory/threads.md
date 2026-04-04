@@ -101,4 +101,4 @@ in the screenshot.
 
 ________________________________________________________________________________
 
-**[← App Code](app-code.md) | [↑ Up](README.md) | [System-wide →](system-wide-memory.md)**
+**[← App Code](app-code.md) | [↑ Up](README.md) | [Locality →](locality.md)**
