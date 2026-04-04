@@ -306,4 +306,4 @@ specifically when the device is in these stressed states.
 
 ________________________________________________________________________________
 
-**Next: [Analyzing Java Memory](java-memory.md)**
+**[← Concepts](concepts.md) | [↑ Up](README.md) | [Java →](java-memory.md)**

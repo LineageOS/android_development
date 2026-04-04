@@ -384,4 +384,4 @@ if (!exitReasons.isEmpty()) {
 
 ________________________________________________________________________________
 
-**Next: [Bitmaps and Memory](bitmaps.md)**
+**[← Tools](tools-overview.md) | [↑ Up](README.md) | [Bitmaps →](bitmaps.md)**

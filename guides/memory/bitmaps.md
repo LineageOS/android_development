@@ -297,4 +297,4 @@ challenges:
 
 ________________________________________________________________________________
 
-**Next: [Analyzing Native Memory](native-memory.md)**
+**[← Java](java-memory.md) | [↑ Up](README.md) | [Native →](native-memory.md)**

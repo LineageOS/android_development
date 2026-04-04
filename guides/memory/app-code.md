@@ -674,4 +674,4 @@ and try to correlate them to the original source code.
 
 ________________________________________________________________________________
 
-**Next: [Threads and Memory](threads.md)**
+**[← Native](native-memory.md) | [↑ Up](README.md) | [Threads →](threads.md)**

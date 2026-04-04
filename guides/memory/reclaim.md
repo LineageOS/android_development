@@ -232,4 +232,4 @@ Look for the following in the trace:
 
 ________________________________________________________________________________
 
-**[Main page](README.md)**
+**[← System-wide](system-wide-memory.md) | [↑ Up](README.md)**

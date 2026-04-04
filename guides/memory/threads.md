@@ -101,4 +101,4 @@ in the screenshot.
 
 ________________________________________________________________________________
 
-**Next: [System-wide Troubleshooting](system-wide-memory.md)**
+**[← App Code](app-code.md) | [↑ Up](README.md) | [System-wide →](system-wide-memory.md)**

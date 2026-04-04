@@ -509,4 +509,4 @@ activity.)*
 
 ________________________________________________________________________________
 
-**Next: [Memory Reclaim: Eviction and Swap](reclaim.md)**
+**[← Threads](threads.md) | [↑ Up](README.md) | [Reclaim →](reclaim.md)**

@@ -14,10 +14,11 @@ ensure consistency and high quality.
     previous page.
 2.  **Linear Flow**: The `README.md` acts as the Table of Contents. Every page
     must be directly reachable from `README.md`. Each page should end with a
-    distinct `**Next: [Page Name](link.md)**` footer, guiding the reader through
-    the preferred linear learning path, except for the last page in the linear
-    flow which should link back to `README.md`. You may also include links
-    between chapters when it may be helpful for the reader.
+    navigation footer linking to the previous chapter, the table of contents
+    (Up), and the next chapter, using emoji arrows and abbreviated chapter names
+    (e.g., `**[← Concepts](concepts.md) | [↑ Up](README.md) | [Java
+    →](java-memory.md)**`). The first chapter should omit the **Previous** link,
+    and the last chapter should omit the **Next** link.
 3.  **Show, Don't Just Tell**: Every technical concept (e.g., LMKs, GC churn,
     DMA-BUFs) must be paired with a reproducible command-line snippet or a
     reference to an exercise that may be completed using a sample applications.
