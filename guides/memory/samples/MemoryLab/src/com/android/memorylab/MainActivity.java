@@ -106,6 +106,17 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_leak_bitmap).setOnClickListener(v -> allocateBitmaps());
         findViewById(R.id.btn_mmap).setOnClickListener(v -> nativeMmap());
 
+        findViewById(R.id.btn_webview).setOnClickListener(v -> {
+            Intent intent = new Intent(this, WebViewActivity.class);
+            startActivity(intent);
+        });
+        findViewById(R.id.btn_webview_leak).setOnClickListener(v -> {
+            Intent intent = new Intent(this, WebViewActivity.class);
+            intent.putExtra("leak_enabled", true);
+            intent.putExtra("auto_finish", true);
+            startActivity(intent);
+        });
+
         Button btnCreateFile = findViewById(R.id.btn_create_file);
         btnCreateFile.setText("Create Test File (" + TEST_FILE_SIZE_MB + "MB)");
         btnCreateFile.setOnClickListener(v -> {

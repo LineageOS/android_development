@@ -42,13 +42,15 @@ This guide is organized into the following sections, designed to be read sequent
     and using tools to profile them.
 5.  **[Analyzing Native Memory](native-memory.md)**: Profiling C/C++ memory with
     Perfetto and `heapprofd`.
-6.  **[App Code is Memory](app-code.md)**: Understanding how class loading and
+6.  **[WebView and Memory](webview-memory.md)**: Understanding the multi-process
+    architecture and memory footprint of WebViews.
+7.  **[App Code is Memory](app-code.md)**: Understanding how class loading and
     dex bloat impact RAM.
-7.  **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
+8.  **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
     stacks.
-8.  **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
+9.  **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
     LMK, ZRAM swap, and page cache eviction.
-9.  **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
+10. **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
     charge, and proactive reclaim with `memory.reclaim`.
 
 ## Getting Started: Device Setup
