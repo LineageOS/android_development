@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebView Memory Lab</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .box { width: 100px; height: 100px; background: red; margin: 5px; display: inline-block; }
+        button {
+            display: block;
+            width: 100%;
+            padding: 25px;
+            margin: 15px 0;
+            font-size: 24px;
+            font-weight: bold;
+            background-color: #f0f0f0;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <h1>WebView Memory Lab</h1>
+    <p>Use the buttons below to trigger allocations inside the Renderer process.</p>
+    <button onclick="allocateMemory()">Allocate JS Memory (1000 DIVs)</button>
+    <button onclick="createLargeCanvas()">Create Large Canvas (Memory heavy)</button>
+    <div id="container"></div>
+
+    <script>
+        let allocations = [];
+        function allocateMemory() {
+            const container = document.getElementById('container');
+            for (let i = 0; i < 1000; i++) {
+                const div = document.createElement('div');
+                div.className = 'box';
+                div.textContent = i;
+                container.appendChild(div);
+                allocations.push(div);
+            }
+        }
+
+        function createLargeCanvas() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 4000;
+            canvas.height = 4000;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'blue';
+            ctx.fillRect(0, 0, 4000, 4000);
+            document.body.appendChild(canvas);
+            allocations.push(canvas);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+digraph G {
+    fontname="Helvetica,Arial,sans-serif"
+    node [fontname="Helvetica,Arial,sans-serif", shape=box, style=filled]
+    rankdir=BT;
+
+    dram [label="Main Memory (DRAM)\n~100ns / 300+ cycles\nSize: GBs", fillcolor="#eeeeee", width=5]
+    l3   [label="L3 Cache\n~15ns / 45 cycles\nSize: MBs", fillcolor="#ffe0b2", width=4]
+    l2   [label="L2 Cache\n~4ns / 12 cycles\nSize: KBs", fillcolor="#fff9c4", width=3]
+    l1   [label="L1 Cache\n~1ns / 3 cycles\nSize: KBs", fillcolor="#c8e6c9", width=2]
+    regs [label="Registers\n< 1 cycle", fillcolor="#bbdefb", width=1]
+
+    dram -> l3 [label=" Speed Increases "]
+    l3 -> l2
+    l2 -> l1
+    l1 -> regs
+
+    edge [dir=back]
+    dram -> l3 [label=" Capacity Increases "]
+    l3 -> l2
+    l2 -> l1
+    l1 -> regs
+}

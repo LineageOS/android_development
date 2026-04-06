@@ -1,0 +1,29 @@
+digraph G {
+    fontname="Helvetica,Arial,sans-serif"
+    node [fontname="Helvetica,Arial,sans-serif", shape=record]
+    edge [fontname="Helvetica,Arial,sans-serif"]
+    rankdir=LR;
+
+    subgraph cluster_row {
+        label = "Row-major Traversal (Cache Friendly)";
+        style=filled;
+        color=lightgreen;
+        m0 [label="<f0> [0,0]|<f1> [0,1]|<f2> [0,2]|<f3> [0,3]|..."];
+        m1 [label="<f0> [1,0]|<f1> [1,1]|<f2> [1,2]|<f3> [1,3]|..."];
+
+        m0:f0 -> m0:f1 -> m0:f2 -> m0:f3 [color=blue, label="next"];
+        m0:f3 -> m1:f0 [color=blue, style=dashed];
+    }
+
+    subgraph cluster_col {
+        label = "Column-major Traversal (Cache Unfriendly)";
+        style=filled;
+        color=lightpink;
+        c0 [label="<f0> [0,0]|<f1> [0,1]|<f2> [0,2]|<f3> [0,3]|..."];
+        c1 [label="<f0> [1,0]|<f1> [1,1]|<f2> [1,2]|<f3> [1,3]|..."];
+        c2 [label="<f0> [2,0]|<f1> [2,1]|<f2> [2,2]|<f3> [2,3]|..."];
+
+        c0:f0 -> c1:f0 [color=red, label="jump"];
+        c1:f0 -> c2:f0 [color=red, label="jump"];
+    }
+}
