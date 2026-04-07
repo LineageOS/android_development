@@ -23,12 +23,14 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {sql} from '@codemirror/lang-sql';
-import {defaultHighlightStyle, syntaxHighlighting} from '@codemirror/language';
+import {autocompletion} from '@codemirror/autocomplete';
+import {MySQL, sql} from '@codemirror/lang-sql';
+import { defaultHighlightStyle, syntaxHighlighting, } from '@codemirror/language';
 import {EditorState} from '@codemirror/state';
 import {EditorView, keymap} from '@codemirror/view';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
+import SQL_SCHEMA from '@configs/autocomplete_schema.json';
 import {Analytics} from '@logging/analytics';
 import {map} from 'rxjs';
 
@@ -89,9 +91,14 @@ export class ActiveSearchComponent {
         const state = EditorState.create({
           doc: this.searchQueryControl.value || '',
           extensions: [
-            sql(),
+            sql({
+              schema: SQL_SCHEMA,
+              dialect: MySQL,
+              upperCaseKeywords: true,
+            }),
             syntaxHighlighting(defaultHighlightStyle),
             EditorView.lineWrapping,
+            autocompletion(),
             keymap.of([
               {
                 key: 'Ctrl-Enter',
