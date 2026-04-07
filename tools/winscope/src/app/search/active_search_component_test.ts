@@ -26,6 +26,7 @@ import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
+import {Compartment} from '@codemirror/state';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 
 import {ActiveSearchComponent} from './active_search_component';
@@ -77,6 +78,20 @@ describe('ActiveSearchComponent', () => {
 
   it('can be created', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('switches theme on dark mode input change', () => {
+    const spy = spyOn(Compartment.prototype, 'reconfigure').and.callThrough();
+
+    // Switch to dark mode
+    dom.setComponentInput('isDarkMode', true);
+    dom.detectChanges();
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    // Switch back to light mode
+    dom.setComponentInput('isDarkMode', false);
+    dom.detectChanges();
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 
   it('handles search via button', () => {

@@ -25,8 +25,9 @@ import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {autocompletion} from '@codemirror/autocomplete';
 import {MySQL, sql} from '@codemirror/lang-sql';
-import { defaultHighlightStyle, syntaxHighlighting, } from '@codemirror/language';
-import {EditorState} from '@codemirror/state';
+import {defaultHighlightStyle, syntaxHighlighting} from '@codemirror/language';
+import {Compartment, EditorState} from '@codemirror/state';
+import {oneDark} from '@codemirror/theme-one-dark';
 import {EditorView, keymap} from '@codemirror/view';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
@@ -57,6 +58,7 @@ export class ActiveSearchComponent {
   readonly canAdd = input(false);
   readonly isSearchInitialized = input(false);
   readonly lastTraceFailed = input(false);
+  readonly isDarkMode = input(false);
   readonly executedQuery = input<string>();
   readonly label = input<string>();
   readonly lastQueryExecutionTime = input<string>();
@@ -83,6 +85,7 @@ export class ActiveSearchComponent {
     viewChild<ElementRef<HTMLElement>>('editorContainer');
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private editorView?: EditorView;
+  private themeCompartment = new Compartment();
 
   constructor() {
     effect(() => {
@@ -96,7 +99,7 @@ export class ActiveSearchComponent {
               dialect: MySQL,
               upperCaseKeywords: true,
             }),
-            syntaxHighlighting(defaultHighlightStyle),
+            this.themeCompartment.of(this.getThemeExtensions()),
             EditorView.lineWrapping,
             autocompletion(),
             keymap.of([
@@ -136,6 +139,15 @@ export class ActiveSearchComponent {
         });
       }
     });
+
+    effect(() => {
+      this.isDarkMode();
+      if (this.editorView) {
+        this.editorView.dispatch({
+          effects: this.themeCompartment.reconfigure(this.getThemeExtensions()),
+        });
+      }
+    });
   }
 
   updateText(text: string) {
@@ -171,5 +183,13 @@ export class ActiveSearchComponent {
   onSearchQueryClick() {
     Analytics.TraceSearch.logQueryRequested('new');
     this.searchQueryClick.emit(assertDefined(this.searchQueryControl.value));
+  }
+
+  private getThemeExtensions() {
+    if (this.isDarkMode()) {
+      return [oneDark];
+    } else {
+      return [syntaxHighlighting(defaultHighlightStyle)];
+    }
   }
 }
