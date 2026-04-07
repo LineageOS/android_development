@@ -1,20 +1,32 @@
 # AppJankTest
 
-This is a sample Android application for testing jank instrumentation.
+Android application designed for jank instrumentation and performance testing.
 
 ## Features
 
-- **Scrolling Category**:
-  - **ListView**: A basic `ListView` implementation with 1000 items.
-  - **RecyclerView**: A basic `RecyclerView` implementation with 1000 items.
-  - **LazyColumn**: A Jetpack Compose `LazyColumn` implementation with 1000 items.
+- **Scrolling**:
+  - **ListView**: Standard `ListView` implementation with 1000 items.
+  - **RecyclerView**: `RecyclerView` implementation with 1000 items.
+  - **LazyColumn**: Jetpack Compose `LazyColumn` with 1000 items.
+- **Web**:
+  - **WebView**: Activity for testing WebView rendering and interaction performance.
 
-## How to build
+## Build Instructions
 
-This project uses the Gradle build system. To build the project, run:
+### Soong (AOSP)
+
+To build as part of an AOSP tree:
+
+```bash
+source build/envsetup.sh
+lunch <target>
+m AppJankTest
+```
+
+### Gradle
+
+To build using Gradle:
 
 ```bash
 ./gradlew assembleDebug
 ```
-
-(Note: You may need to generate the Gradle wrapper files if they are not present)

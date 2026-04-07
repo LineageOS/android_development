@@ -41,6 +41,9 @@
         <activity
             android:name=".LazyColumnActivity"
             android:label="LazyColumn Test" />
+        <activity
+            android:name=".WebViewActivity"
+            android:label="WebView Test" />
     </application>
 
 </manifest>
