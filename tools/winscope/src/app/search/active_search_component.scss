@@ -24,8 +24,21 @@
   height: fit-content;
 }
 
-.query-field .mat-mdc-form-field-input-control.mdc-text-field__input {
+.codemirror-container {
   height: 300px;
+  border: 1px solid var(--slider-border-color);
+  border-radius: 4px;
+}
+
+.codemirror-container .cm-editor,
+.codemirror-container .cm-scroller {
+  height: 100%;
+}
+
+.error-message {
+  color: var(--error-color);
+  font-size: 12px;
+  padding-top: 4px;
 }
 
 .query-button {

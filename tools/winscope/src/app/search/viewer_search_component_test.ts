@@ -427,14 +427,20 @@ describe('ViewerSearchComponent', () => {
     clickGlobalSearchAndCheckMessage(globalSearch);
     expect(spy).toHaveBeenCalledTimes(1);
 
-    getTextInput().dispatchInput(testQuery);
-    dom.get(searchQuerySelector).checkDisabled(true);
+    const activeSearches = dom.findAllByDirective(ActiveSearchComponent);
+    const activeSearch = activeSearches[0];
+
+    activeSearch.searchQueryControl.setValue(testQuery);
+    dom.detectChanges();
+
+    expect(activeSearch.isSearchInitialized()).toBe(false);
+    expect(activeSearch.searchQueryDisabled()).toBe(true);
 
     data = structuredClone(assertDefined(component.inputData()));
     data.initialized = true;
     updateInputDataAndDetectChanges(data);
     expect(globalSearch.find('.message-with-spinner')).toBeUndefined();
-    dom.get(searchQuerySelector).checkDisabled(false);
+    expect(activeSearch.searchQueryDisabled()).toBe(false);
   });
 
   it('can open SQL view descriptors in how to section', () => {
@@ -472,11 +478,14 @@ describe('ViewerSearchComponent', () => {
   }
 
   function getTextInput(i = 0): DOMTestHelper<ViewerSearchComponent> {
-    return dom.findAll('.query-field textarea')[i];
+    return dom.findAll('.codemirror-container .cm-content')[i];
   }
 
   function runSearchByQueryButton(i = 0) {
-    getTextInput(i).dispatchInput(testQuery);
+    const activeSearches = dom.findAllByDirective(ActiveSearchComponent);
+    const activeSearch = activeSearches[i];
+    activeSearch.searchQueryControl.setValue(testQuery);
+    dom.detectChanges();
     dom.findAndClickByIndex(searchQuerySelector, i);
   }
 
@@ -530,17 +539,17 @@ describe('ViewerSearchComponent', () => {
     updateInputDataAndDetectChanges(data);
     await dom.detectChangesAndWaitStable();
     expect(component.matTabGroups().at(0)?.selectedIndex).toBe(0);
-    getTextInput(0).checkValue('');
-    getTextInput(1).checkValue(testQuery);
+    getTextInput(0).checkTextExact('');
+    getTextInput(1).checkTextExact(testQuery);
   }
 
   async function checkEditQueryFromOptions(tabIndex: number) {
     dom.detectChanges();
     const input = getTextInput();
-    input.checkValue('');
+    input.checkTextExact('');
     await changeTabAndClickEdit(tabIndex);
     expect(component.matTabGroups().at(0)?.selectedIndex).toBe(0);
-    input.checkValue(testQuery);
+    input.checkTextExact(testQuery);
   }
 
   async function changeTabAndClickEdit(tabIndex: number) {
