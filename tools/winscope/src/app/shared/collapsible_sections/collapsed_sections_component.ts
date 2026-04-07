@@ -20,8 +20,8 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
 import {MatIconModule} from '@angular/material/icon';
 
+import {CollapsibleSection} from './collapsible_section';
 import {CollapsibleSectionType} from './collapsible_section_type';
-import {CollapsibleSections} from './collapsible_sections';
 
 @Component({
   selector: 'collapsed-sections',
@@ -31,7 +31,7 @@ import {CollapsibleSections} from './collapsible_sections';
   styleUrls: ['collapsed_sections_component.scss'],
 })
 export class CollapsedSectionsComponent {
-  sections = input.required<CollapsibleSections>();
+  collapsedSections = input.required<CollapsibleSection[]>();
   sectionChange = output<CollapsibleSectionType>();
 
   onCollapsedSectionClick(sectionType: CollapsibleSectionType) {

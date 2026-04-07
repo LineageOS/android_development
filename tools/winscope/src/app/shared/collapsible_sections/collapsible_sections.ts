@@ -14,33 +14,35 @@
  * limitations under the License.
  */
 
-import {signal} from '@angular/core';
+import {computed, signal} from '@angular/core';
 
 import {CollapsibleSection} from './collapsible_section';
 import {CollapsibleSectionType} from './collapsible_section_type';
 
 export class CollapsibleSections {
   readonly sections = signal<CollapsibleSection[]>([]);
+  private readonly sectionsMap = computed(() => {
+    return new Map(this.sections().map((s) => [s.type, s]));
+  });
 
   constructor(sections: CollapsibleSection[]) {
     this.sections.set(sections);
   }
 
-  areAllSectionsExpanded(): boolean {
-    return this.getCollapsedSections().length === 0;
-  }
+  readonly areAllSectionsExpanded = computed(() => {
+    return this.collapsedSections().length === 0;
+  });
 
-  getCollapsedSections(): CollapsibleSection[] {
+  readonly collapsedSections = computed(() => {
     return this.sections().filter((s) => s.isCollapsed);
-  }
+  });
 
   getSection(type: CollapsibleSectionType): CollapsibleSection | undefined {
-    return this.sections().find((s) => s.type === type);
+    return this.sectionsMap().get(type);
   }
 
   isSectionCollapsed(sectionType: CollapsibleSectionType): boolean {
-    const section = this.getSection(sectionType);
-    return section?.isCollapsed ?? false;
+    return this.sectionsMap().get(sectionType)?.isCollapsed ?? false;
   }
 
   onCollapseStateChange(

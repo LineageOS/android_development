@@ -51,7 +51,7 @@ describe('AddDiffsPropertiesTree', () => {
   });
 
   it('returns collapsed sections', () => {
-    expect(collapsibleSections.getCollapsedSections()).toEqual([
+    expect(collapsibleSections.collapsedSections()).toEqual([
       {
         type: CollapsibleSectionType.HIERARCHY,
         label: 'HIERARCHY',

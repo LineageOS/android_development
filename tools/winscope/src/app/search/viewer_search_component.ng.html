@@ -20,7 +20,7 @@ limitations under the License.
   <div class="card-grid">
     <collapsed-sections
       [class.empty]="collapsibleSections.areAllSectionsExpanded()"
-      [sections]="collapsibleSections"
+      [collapsedSections]="collapsibleSections"
       (sectionChange)="collapsibleSections.onCollapseStateChange($event, false)"
     >
     </collapsed-sections>

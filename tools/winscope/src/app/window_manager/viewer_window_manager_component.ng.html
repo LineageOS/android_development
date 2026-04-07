@@ -17,7 +17,7 @@ limitations under the License.
 <div class="card-grid">
   <collapsed-sections
     [class.empty]="sections.areAllSectionsExpanded()"
-    [sections]="sections"
+    [collapsedSections]="sections.collapsedSections()"
     (sectionChange)="sections.onCollapseStateChange($event, false)"
   >
   </collapsed-sections>
@@ -29,7 +29,7 @@ limitations under the License.
     class="rects-view"
     [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.RECTS)"
     [class.disabled-component]="data?.isPlaybackInitializing"
-    [title]="getRectsTitle()"
+    [title]="rectsTitle()"
     [store]="currStore"
     [rects]="data?.rectsToDraw ?? []"
     [displays]="data?.displays ?? []"

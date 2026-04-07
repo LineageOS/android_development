@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {Component} from '@angular/core';
+import {Component, computed} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
 import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';
@@ -40,7 +40,7 @@ import {UiData} from '@ui/window_manager/ui_data';
   styleUrls: ['./viewer_window_manager_component.scss'],
 })
 export class ViewerWindowManagerComponent extends HierarchyViewerComponent<UiData> {
-  sections = new CollapsibleSections([
+  readonly sections = new CollapsibleSections([
     {
       type: CollapsibleSectionType.RECTS,
       label: 'WINDOWS',
@@ -57,14 +57,14 @@ export class ViewerWindowManagerComponent extends HierarchyViewerComponent<UiDat
       isCollapsed: false,
     },
   ]);
-  shadingModes = [
+  readonly shadingModes = [
     ShadingMode.GRADIENT,
     ShadingMode.OPACITY,
     ShadingMode.WIRE_FRAME,
   ];
 
-  getRectsTitle(): string {
+  readonly rectsTitle = computed(() => {
     return assertDefined(this.sections.getSection(CollapsibleSectionType.RECTS))
       .label;
-  }
+  });
 }

@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {Component, effect, output} from '@angular/core';
+import {Component, computed, effect, output} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
 import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';
@@ -47,8 +47,8 @@ import {SurfaceFlingerPropertyGroupsComponent} from './surface_flinger_property_
   styleUrls: ['./viewer_surface_flinger_component.scss'],
 })
 export class ViewerSurfaceFlingerComponent extends HierarchyViewerComponent<UiData> {
-  propertiesTitle = 'PROTO DUMP';
-  sections = new CollapsibleSections([
+  readonly propertiesTitle = 'PROTO DUMP';
+  readonly sections = new CollapsibleSections([
     {
       type: CollapsibleSectionType.RECTS,
       label: 'LAYERS',
@@ -70,7 +70,7 @@ export class ViewerSurfaceFlingerComponent extends HierarchyViewerComponent<UiDa
       isCollapsed: false,
     },
   ]);
-  shadingModes = [
+  readonly shadingModes = [
     ShadingMode.GRADIENT,
     ShadingMode.OPACITY,
     ShadingMode.WIRE_FRAME,
@@ -104,17 +104,17 @@ export class ViewerSurfaceFlingerComponent extends HierarchyViewerComponent<UiDa
     });
   }
 
-  arePropertiesCollapsed(): boolean {
+  readonly arePropertiesCollapsed = computed(() => {
     return (
       this.sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES) &&
       this.sections.isSectionCollapsed(
         CollapsibleSectionType.CURATED_PROPERTIES,
       )
     );
-  }
+  });
 
-  getRectsTitle(): string {
+  readonly rectsTitle = computed(() => {
     return assertDefined(this.sections.getSection(CollapsibleSectionType.RECTS))
       .label;
-  }
+  });
 }
