@@ -32,4 +32,5 @@ export declare interface RequestData {
   timestamp?: string;
   traceType?: TraceType;
   bookmarks?: string[];
+  openedWithArtifacts?: boolean;
 }

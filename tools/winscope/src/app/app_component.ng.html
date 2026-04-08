@@ -155,16 +155,18 @@ limitations under the License.
       <mat-icon> {{ isDarkModeOn() ? 'brightness_5' : 'brightness_4' }} </mat-icon>
     </button>
 
+    @let canShare = canShareLink();
+
     <div
       class="share-btn-wrapper"
       matTooltip="Share functionality is not available for the provided traces"
-      [matTooltipDisabled]="isInsideWinscopeProxyFrame()"
+      [matTooltipDisabled]="canShare"
     >
       <button
         mat-icon-button
         matTooltip="Share"
         class="share-btn"
-        [disabled]="!isInsideWinscopeProxyFrame()"
+        [disabled]="!canShare"
         (click)="updateShareState()"
         [matMenuTriggerFor]="shareMenu"
       >

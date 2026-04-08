@@ -754,7 +754,6 @@ describe('AppComponent', () => {
     });
 
     it('is not shown if not in winscope proxy iframe', () => {
-      isInsideWinscopeProxyFrameSpy.and.returnValue(false);
       dom.detectChanges();
       expect(dom.find('.iframe-settings')).toBeUndefined();
     });
@@ -762,7 +761,7 @@ describe('AppComponent', () => {
     it('is shown if in winscope proxy iframe', () => {
       isInsideWinscopeProxyFrameSpy.and.returnValue(true);
       dom.detectChanges();
-      expect(dom.find('.iframe-settings')).toBeTruthy();
+      expect(dom.find('.iframe-settings')).toBeDefined();
     });
 
     it('sends message to parent on click', () => {
@@ -787,15 +786,12 @@ describe('AppComponent', () => {
   });
 
   describe('share button', () => {
-    let isInsideWinscopeProxyFrameSpy: jasmine.Spy;
+    let canShareLinkSpy: jasmine.Spy;
     let getReportedParentOriginSpy: jasmine.Spy;
     let getReportedRequestSpy: jasmine.Spy;
 
     beforeEach(() => {
-      isInsideWinscopeProxyFrameSpy = spyOn(
-        component,
-        'isInsideWinscopeProxyFrame',
-      ).and.returnValue(false);
+      canShareLinkSpy = spyOn(component, 'canShareLink').and.returnValue(false);
       getReportedParentOriginSpy = spyOn(
         component,
         'getReportedParentOrigin',
@@ -813,7 +809,7 @@ describe('AppComponent', () => {
 
     describe('when not in winscope proxy iframe', () => {
       beforeEach(() => {
-        isInsideWinscopeProxyFrameSpy.and.returnValue(false);
+        canShareLinkSpy.and.returnValue(false);
         dom.detectChanges();
       });
 
@@ -834,10 +830,12 @@ describe('AppComponent', () => {
       const parentOrigin = 'https://winscope.corp.google.com';
       const request: RequestData = {
         artifacts: [{name: 'artifact', invocationId: '123'}],
+        openedWithArtifacts: true,
       };
 
       beforeEach(() => {
-        isInsideWinscopeProxyFrameSpy.and.returnValue(true);
+        canShareLinkSpy.and.callThrough();
+        spyOn(component, 'isInsideWinscopeProxyFrame').and.returnValue(true);
         getReportedParentOriginSpy.and.returnValue(parentOrigin);
         getReportedRequestSpy.and.returnValue(request);
         dom.detectChanges();
@@ -846,6 +844,15 @@ describe('AppComponent', () => {
       it('is enabled', () => {
         const shareButton = dom.get('.share-btn');
         shareButton.checkDisabled(false);
+      });
+
+      it('is disabled when openedWithArtifacts false', () => {
+        getReportedRequestSpy.and.returnValue({
+          artifacts: [{name: 'artifact', invocationId: '123'}],
+          openedWithArtifacts: false,
+        });
+        dom.detectChanges();
+        dom.get('.share-btn').checkDisabled(true);
       });
 
       it('shows "Share" tooltip', async () => {
@@ -881,29 +888,9 @@ describe('AppComponent', () => {
       it('generates correct share link with no artifacts', async () => {
         const request: RequestData = {
           artifacts: [],
+          openedWithArtifacts: true,
         };
         getReportedRequestSpy.and.returnValue(request);
-
-        component.updateShareLink();
-        dom.detectChanges();
-
-        const params = new URLSearchParams();
-        params.set('request', btoa(JSON.stringify({artifacts: []})));
-        const expectedLink = `${parentOrigin}?${params.toString()}`;
-        expect(component.generatedShareLink()).toEqual(expectedLink);
-
-        dom.findAndClick('.share-btn');
-        await dom.whenStable();
-
-        const shareInputElement = document.querySelector(
-          '.share-link-field input',
-        ) as HTMLInputElement;
-        assertDefined(shareInputElement);
-        expect(shareInputElement.value).toEqual(expectedLink);
-      });
-
-      it('generates correct share link when original request is undefined', async () => {
-        getReportedRequestSpy.and.returnValue(undefined);
 
         component.updateShareLink();
         dom.detectChanges();
