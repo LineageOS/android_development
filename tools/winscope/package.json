@@ -89,6 +89,7 @@
     "mp4box": "^2.3.0",
     "prettier": "^3.7.0",
     "protractor": "^7.0.0",
+    "protractor-flake": "^4.0.0",
     "sass": "^1.77.8",
     "ts-protoc-gen": "^0.15.0"
   }
