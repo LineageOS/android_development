@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, Inject} from '@angular/core';
+import {ChangeDetectorRef, Component, inject} from '@angular/core';
 import {assertDefined, assertUnreachable} from '@common/assert';
 import {Timer} from '@common/time/timer';
 import {getLogger, Logger} from '@compat/logging';
@@ -45,9 +45,9 @@ export class AppComponent {
   private onMessagePongReceived: () => void = () => {};
   private readonly logger: Logger = getLogger('AppComponent');
 
-  constructor(
-    @Inject(ChangeDetectorRef) private changeDetectorRef: ChangeDetectorRef,
-  ) {
+  private changeDetectorRef = inject(ChangeDetectorRef);
+
+  constructor() {
     window.addEventListener('message', (event) => {
       this.onMessageReceived(event);
     });

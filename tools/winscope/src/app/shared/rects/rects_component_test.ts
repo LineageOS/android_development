@@ -920,7 +920,7 @@ describe('RectsComponent', () => {
 
     const wrapperEl = optionsWrapper.getHTMLElement();
     wrapperEl.style.width = wrapperEl.clientWidth / 2 + 'px';
-    dom.detectChanges(); // halve wrapper width so options no longer all it
+    dom.detectChanges(); // halve wrapper width so options no longer all fit
     const expandButton = legendEl.get('.rect-legend-expand-button');
     expandButton.checkTextExact('more_horiz');
     expandButton.click();

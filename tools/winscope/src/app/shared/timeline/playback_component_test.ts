@@ -56,7 +56,7 @@ describe('PlaybackControlsComponent', () => {
   });
 
   it('should have default speed selected', () => {
-    expect(component.selectedScale).toBe(1);
+    expect(component.selectedScale()).toBe(1);
   });
 
   it('should emit PlaybackState.FORWARDS when play forwards button is clicked', () => {
@@ -114,7 +114,7 @@ describe('PlaybackControlsComponent', () => {
     await dom.detectChangesAndWaitStable();
 
     expect(spy).toHaveBeenCalledOnceWith(2);
-    expect(component.selectedScale).toBe(2);
+    expect(component.selectedScale()).toBe(2);
 
     dom.get('.mat-mdc-select-value-text').checkText('2');
   });

@@ -290,8 +290,8 @@ describe('AppComponent', () => {
   });
 
   it('displays correct elements when no data loaded', () => {
-    component.dataLoaded = false;
-    component.showDataLoadedElements = false;
+    component.dataLoaded.set(false);
+    component.showDataLoadedElements.set(false);
     dom.detectChanges();
     checkHomepage();
   });
@@ -863,7 +863,7 @@ describe('AppComponent', () => {
           btoa(JSON.stringify({artifacts: request.artifacts})),
         );
         const expectedLink = `${parentOrigin}?${params.toString()}`;
-        expect(component.generatedShareLink).toEqual(expectedLink);
+        expect(component.generatedShareLink()).toEqual(expectedLink);
 
         dom.findAndClick('.share-btn');
         await dom.whenStable();
@@ -890,7 +890,7 @@ describe('AppComponent', () => {
         const params = new URLSearchParams();
         params.set('request', btoa(JSON.stringify({artifacts: []})));
         const expectedLink = `${parentOrigin}?${params.toString()}`;
-        expect(component.generatedShareLink).toEqual(expectedLink);
+        expect(component.generatedShareLink()).toEqual(expectedLink);
 
         dom.findAndClick('.share-btn');
         await dom.whenStable();
@@ -911,7 +911,7 @@ describe('AppComponent', () => {
         const params = new URLSearchParams();
         params.set('request', btoa(JSON.stringify({artifacts: []})));
         const expectedLink = `${parentOrigin}?${params.toString()}`;
-        expect(component.generatedShareLink).toEqual(expectedLink);
+        expect(component.generatedShareLink()).toEqual(expectedLink);
 
         dom.findAndClick('.share-btn');
         await dom.whenStable();
@@ -927,7 +927,7 @@ describe('AppComponent', () => {
         dom.findAndClick('.share-btn');
         await dom.whenStable();
 
-        component.generatedShareLink = '';
+        component.generatedShareLink.set('');
         dom.detectChanges();
 
         const copyButton = dom.getInDocument('.share-link-container button');
@@ -942,8 +942,8 @@ describe('AppComponent', () => {
 
     beforeEach(async () => {
       await buildTraces();
-      component.dataLoaded = true;
-      component.showDataLoadedElements = true;
+      component.dataLoaded.set(true);
+      component.showDataLoadedElements.set(true);
       getReportedRequestSpy = spyOn(
         component,
         'getReportedRequest',
@@ -1095,7 +1095,7 @@ describe('AppComponent', () => {
   async function goToTraceView() {
     await buildTraces();
     await component.timelineData.initialize(new Traces(), undefined, converter);
-    component.dataLoaded = true;
+    component.dataLoaded.set(true);
     showDataLoadedElements();
     dom.detectChanges();
   }
@@ -1153,7 +1153,7 @@ describe('AppComponent', () => {
   }
 
   function showDataLoadedElements() {
-    component.showDataLoadedElements = true;
+    component.showDataLoadedElements.set(true);
     dom.detectChanges();
   }
 

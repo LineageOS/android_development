@@ -16,7 +16,7 @@
 
 import {animate, AnimationTriggerMetadata, state, style, transition, trigger,} from '@angular/animations';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, forwardRef, inject, Injectable, input, NgZone, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, contentChild, ElementRef, forwardRef, inject, Injectable, input, NgZone, ViewEncapsulation,} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Subject} from 'rxjs';
 import {debounceTime, takeUntil} from 'rxjs/operators';
@@ -136,12 +136,10 @@ export class MatDrawerContent /*extends MatDrawerContentBase*/ {
 @Injectable()
 export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
   /** Drawer that belong to this container. */
-  @ContentChild(MatDrawer) drawer: MatDrawer | undefined;
-  @ContentChild(MatDrawer, {read: ElementRef}) drawerView:
-    | ElementRef
-    | undefined;
+  readonly drawer = contentChild(MatDrawer);
+  readonly drawerView = contentChild(MatDrawer, {read: ElementRef});
 
-  @ContentChild(MatDrawerContent) content: MatDrawerContent | undefined;
+  readonly content = contentChild(MatDrawerContent);
 
   readonly contentMarginChanges = new Subject<Margins>();
 
@@ -197,7 +195,7 @@ export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
     let top: number | undefined = 0;
     let bottom: number | undefined = 0;
 
-    const drawer = assertDefined(this.drawer);
+    const drawer = assertDefined(this.drawer());
     const baseHeight = drawer.baseHeight();
     const height = this.getDrawerHeight();
     const shiftAmount =
@@ -221,15 +219,16 @@ export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
         bottom !== this.contentMargins.bottom
       ) {
         this.contentMargins = {top, bottom};
-        assertDefined(this.content).setMargins({top, bottom});
+        assertDefined(this.content()).setMargins({top, bottom});
         this.contentMarginChanges.next({top, bottom});
       }
     });
   }
 
   getDrawerHeight(): number {
-    return this.drawerView?.nativeElement
-      ? this.drawerView.nativeElement.offsetHeight || 0
+    const drawerView = this.drawerView();
+    return drawerView?.nativeElement
+      ? drawerView.nativeElement.offsetHeight || 0
       : 0;
   }
 }

@@ -16,17 +16,20 @@ limitations under the License.
 
 <mat-toolbar class="toolbar">
   <div class="horizontal-align vertical-align fixed logo">
-    <img class="app-title" [src]="getLogoUrl()" />
-    @if (isBeta) {
+    <img class="app-title" [src]="logoUrl()" />
+    @if (isBeta()) {
       <span class="beta-tag">BETA</span>
     }
   </div>
 
   <div class="horizontal-align vertical-align icon-actions small-icon-container">
-    @if (showDataLoadedElements) {
+    @let showDataLoaded = showDataLoadedElements();
+    @if (showDataLoaded) {
       @let parsingWarning = combinedWarning();
+      @let isEditing = isEditingFilename();
+      @let download = downloadProgress();
       @let showFileWarningStyle =
-        downloadProgress === undefined && !isEditingFilename && parsingWarning !== undefined;
+        download === undefined && !isEditing && parsingWarning !== undefined;
       <div class="download-files-section">
         <div class="file-descriptor vertical-align" [class.file-warning]="showFileWarningStyle">
           @if (showCrossToolSyncButton()) {
@@ -48,7 +51,7 @@ limitations under the License.
               >warning</mat-icon
             >
           }
-          @if (!isEditingFilename) {
+          @if (!isEditing) {
             <span class="download-file-info text-no-overflow mat-body-2">
               {{ filenameFormControl.value + '.zip' }}
             </span>
@@ -67,7 +70,7 @@ limitations under the License.
               <span matTextSuffix>.zip</span>
             </mat-form-field>
           }
-          @if (isEditingFilename) {
+          @if (isEditing) {
             <button
               mat-icon-button
               class="check-button"
@@ -76,8 +79,7 @@ limitations under the License.
             >
               <mat-icon>check</mat-icon>
             </button>
-          }
-          @if (!isEditingFilename) {
+          } @else {
             <button
               mat-icon-button
               class="edit-button"
@@ -89,7 +91,7 @@ limitations under the License.
           }
           <button
             mat-icon-button
-            [disabled]="isEditingFilename"
+            [disabled]="isEditing"
             matTooltip="Download all traces"
             class="save-button"
             (click)="onDownloadTracesButtonClick()"
@@ -97,15 +99,15 @@ limitations under the License.
             <mat-icon class="material-symbols-outlined">download</mat-icon>
           </button>
         </div>
-        @if (downloadProgress !== undefined) {
-          <mat-progress-bar mode="determinate" [value]="downloadProgress"> </mat-progress-bar>
+        @if (download !== undefined) {
+          <mat-progress-bar mode="determinate" [value]="download"> </mat-progress-bar>
         }
       </div>
     }
-    @if (showDataLoadedElements) {
+    @if (showDataLoaded) {
       <div class="icon-divider toolbar-icon-divider"></div>
     }
-    @if (showDataLoadedElements && allTracesAreDumps()) {
+    @if (showDataLoaded && allTracesAreDumps()) {
       <button
         color="primary"
         mat-icon-button
@@ -116,7 +118,7 @@ limitations under the License.
         <mat-icon class="material-symbols-outlined">refresh</mat-icon>
       </button>
     }
-    @if (showDataLoadedElements) {
+    @if (showDataLoaded) {
       <button
         mat-icon-button
         matTooltip="Upload or collect new trace"
@@ -147,10 +149,10 @@ limitations under the License.
     <button
       mat-icon-button
       class="dark-mode"
-      matTooltip="Switch to {{ isDarkModeOn ? 'light' : 'dark' }} mode"
+      matTooltip="Switch to {{ isDarkModeOn() ? 'light' : 'dark' }} mode"
       (click)="toggleDarkMode()"
     >
-      <mat-icon> {{ isDarkModeOn ? 'brightness_5' : 'brightness_4' }} </mat-icon>
+      <mat-icon> {{ isDarkModeOn() ? 'brightness_5' : 'brightness_4' }} </mat-icon>
     </button>
 
     <div
@@ -171,11 +173,14 @@ limitations under the License.
     </div>
     <mat-menu #shareMenu="matMenu" (click)="$event.stopPropagation()">
       <div class="share-menu-content" (click)="$event.stopPropagation()">
-        <div class="share-options" *ngIf="showShareOptionsContainer">
+        <div class="share-options" *ngIf="showShareOptionsContainer()">
           <p class="mat-subheading-2" style="margin: 0 0 8px">Select what to share</p>
 
-          <div class="share-option" *ngIf="canShareLocation">
-            <mat-checkbox [(ngModel)]="shareOptions.location" (change)="updateShareLink()">
+          <div class="share-option" *ngIf="canShareLocation()">
+            <mat-checkbox
+              [ngModel]="shareLocation()"
+              (ngModelChange)="shareLocation.set($event); updateShareLink()"
+            >
               Current location</mat-checkbox
             >
             <mat-icon
@@ -184,9 +189,12 @@ limitations under the License.
               >info_outline</mat-icon
             >
           </div>
-          <div class="share-option" *ngIf="canShareBookmarks">
-            <mat-checkbox [(ngModel)]="shareOptions.bookmarks" (change)="updateShareLink()"
-              >Bookmarks</mat-checkbox
+          <div class="share-option" *ngIf="canShareBookmarks()">
+            <mat-checkbox
+              [ngModel]="shareBookmarks()"
+              (ngModelChange)="shareBookmarks.set($event); updateShareLink()"
+            >
+              Bookmarks</mat-checkbox
             >
             <mat-icon
               class="info-icon"
@@ -194,9 +202,12 @@ limitations under the License.
               >info_outline</mat-icon
             >
           </div>
-          <div class="share-option" *ngIf="canShareQueries">
-            <mat-checkbox [(ngModel)]="shareOptions.searchQueries" (change)="updateShareLink()"
-              >Search queries</mat-checkbox
+          <div class="share-option" *ngIf="canShareQueries()">
+            <mat-checkbox
+              [ngModel]="shareSearchQueries()"
+              (ngModelChange)="shareSearchQueries.set($event); updateShareLink()"
+            >
+              Search queries</mat-checkbox
             >
             <mat-icon class="info-icon" matTooltip="Shares your search queries and results."
               >info_outline</mat-icon
@@ -204,17 +215,19 @@ limitations under the License.
           </div>
         </div>
 
+        @let shareLink = generatedShareLink();
+
         <div class="share-link-container">
           <mat-form-field class="share-link-field" subscriptSizing="dynamic">
             <mat-label>Shareable link</mat-label>
-            <input matInput readonly [value]="generatedShareLink" />
+            <input matInput readonly [value]="shareLink" />
           </mat-form-field>
 
           <button
             mat-icon-button
-            [cdkCopyToClipboard]="generatedShareLink"
+            [cdkCopyToClipboard]="shareLink"
             matTooltip="Copy link"
-            [disabled]="!generatedShareLink"
+            [disabled]="!shareLink"
           >
             <mat-icon>content_copy</mat-icon>
           </button>
@@ -244,7 +257,8 @@ limitations under the License.
   [style.background]="'var(--background-color)'"
 >
   <mat-drawer-content>
-    @if (dataLoaded) {
+    @let loaded = dataLoaded();
+    @if (loaded) {
       <trace-view
         class="viewers"
         [viewers]="viewers"
@@ -284,8 +298,8 @@ limitations under the License.
     }
   </mat-drawer-content>
 
-  <mat-drawer #drawer mode="overlay" opened="true" [baseHeight]="collapsedTimelineHeight">
-    @if (dataLoaded) {
+  <mat-drawer #drawer mode="overlay" opened="true" [baseHeight]="collapsedTimelineHeight()">
+    @if (loaded) {
       <timeline
         [allTraces]="loadedFileData.getTraces()"
         [timelineData]="timelineData"

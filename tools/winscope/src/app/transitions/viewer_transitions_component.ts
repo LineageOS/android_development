@@ -17,11 +17,11 @@
 import {CommonModule} from '@angular/common';
 import {Component} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
+import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
+import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
-import {CollapsibleSections} from '@ui/shared/collapsible_sections/collapsible_sections';
 import {UiData} from '@ui/transitions/ui_data';
 
 import {TransitionsHeightPredictor} from './transitions_height_predictor';

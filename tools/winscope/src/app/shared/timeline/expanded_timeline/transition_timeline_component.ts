@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component, input} from '@angular/core';
+import {Component, input, signal} from '@angular/core';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {TimelineSegment} from '@app/shared/timeline/common/segment';
 import {convertLifecycle, getLifecycleForTransition, TransitionLifecycle,} from '@app/shared/timeline/common/transition_timeline_helpers';
@@ -44,7 +44,9 @@ export class TransitionTimelineComponent extends AbstractTimelineRowComponent<Hi
   transitionEntries = input.required<Array<HierarchyTreeNode | undefined>>();
   fullRange = input.required<TimeRange>();
 
-  hoveringEntry?: TraceEntry<HierarchyTreeNode>;
+  readonly hoveringEntry = signal<TraceEntry<HierarchyTreeNode> | undefined>(
+    undefined,
+  );
   rowsToUse = new Map<number, number>();
   maxRowsRequires = 0;
   shouldNotRenderEntries: number[] = [];
@@ -63,11 +65,11 @@ export class TransitionTimelineComponent extends AbstractTimelineRowComponent<Hi
   }
 
   override handleMouseOut(_: MouseEvent) {
-    if (this.hoveringEntry) {
+    if (this.hoveringEntry()) {
       // If undefined there is no current hover effect so no need to clear
       this.redraw();
     }
-    this.hoveringEntry = undefined;
+    this.hoveringEntry.set(undefined);
   }
 
   override drawTimeline() {
@@ -143,17 +145,16 @@ export class TransitionTimelineComponent extends AbstractTimelineRowComponent<Hi
   private drawSegmentHover(mousePoint: Point) {
     const currentHoverEntry = this.getEntryAt(mousePoint);
 
-    if (this.hoveringEntry) {
+    if (this.hoveringEntry()) {
       this.redraw();
     }
 
-    this.hoveringEntry = currentHoverEntry;
-
-    if (!this.hoveringEntry) {
+    this.hoveringEntry.set(currentHoverEntry);
+    if (!currentHoverEntry) {
       return;
     }
 
-    const rects = this.getRectsFromIndex(this.hoveringEntry.getIndex());
+    const rects = this.getRectsFromIndex(currentHoverEntry.getIndex());
     if (rects) {
       this.canvasDrawer.drawRectBorder(rects.totalDuration);
     }

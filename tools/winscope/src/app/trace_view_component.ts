@@ -16,7 +16,7 @@
 
 import {OverlayModule} from '@angular/cdk/overlay';
 import {CommonModule} from '@angular/common';
-import {ApplicationRef, ChangeDetectorRef, Component, computed, createComponent, effect, ElementRef, Inject, input, NgZone, signal,} from '@angular/core';
+import {afterNextRender, ApplicationRef, ChangeDetectorRef, Component, computed, createComponent, effect, ElementRef, inject, input, NgZone, signal,} from '@angular/core';
 import {FormControl, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -71,19 +71,19 @@ interface Tab {
 export class TraceViewComponent
   implements WinscopeEventEmitter, WinscopeEventListener
 {
-  viewers = input.required<AngularViewer[]>();
-  store = input.required<Store>();
-  traceTypesWithParsingErrors = input<Map<TraceType, ParsingErrorType>>(
-    new Map(),
-  );
+  readonly viewers = input.required<AngularViewer[]>();
+  readonly store = input.required<Store>();
+  readonly traceTypesWithParsingErrors = input<
+    Map<TraceType, ParsingErrorType>
+  >(new Map());
 
-  private allFilterPresets = signal<string[]>([]);
-  private currentActiveTab = signal<Tab | undefined>(undefined);
-  private viewInitialized = signal(false);
+  private readonly allFilterPresets = signal<string[]>([]);
+  private readonly currentActiveTab = signal<Tab | undefined>(undefined);
+  private readonly viewInitialized = signal(false);
 
   TRACE_INFO = TRACE_INFO;
-  tabs: Tab[] = [];
-  isFilterPresetsPanelOpen = false;
+  readonly tabs = signal<Tab[]>([]);
+  readonly isFilterPresetsPanelOpen = signal(false);
   filterPresetNameControl = new FormControl(
     '',
     Validators.compose([
@@ -135,15 +135,12 @@ export class TraceViewComponent
   private emitAppEvent: EmitEvent = () => Promise.resolve();
   private filterPresetsStoreKey = 'filterPresets';
 
-  traceTypesWithParsingErrorsWarningTooltip: string = '';
+  private readonly elementRef = inject(ElementRef);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
+  private readonly ngZone = inject(NgZone);
+  private readonly applicationRef = inject(ApplicationRef);
 
-  constructor(
-    @Inject(ElementRef) private readonly elementRef: ElementRef,
-    @Inject(ChangeDetectorRef)
-    private readonly changeDetectorRef: ChangeDetectorRef,
-    @Inject(NgZone) private readonly ngZone: NgZone,
-    @Inject(ApplicationRef) private readonly applicationRef: ApplicationRef,
-  ) {
+  constructor() {
     const firstViewersChange = effect(() => {
       if (!this.viewInitialized()) {
         return;
@@ -162,10 +159,10 @@ export class TraceViewComponent
       }
       firstStoreChange.destroy();
     });
-  }
 
-  ngAfterViewInit() {
-    this.viewInitialized.set(true);
+    afterNextRender(() => {
+      this.viewInitialized.set(true);
+    });
   }
 
   getTabIconColor(tab: Tab): string {
@@ -241,7 +238,7 @@ export class TraceViewComponent
 
   onFilterPresetsClick() {
     this.ngZone.run(() => {
-      this.isFilterPresetsPanelOpen = !this.isFilterPresetsPanelOpen;
+      this.isFilterPresetsPanelOpen.update((v) => !v);
       this.changeDetectorRef.detectChanges();
     });
   }
@@ -292,7 +289,7 @@ export class TraceViewComponent
     this.changeDetectorRef.detectChanges();
   }
 
-  showTraceTypesWithParsingErrorsWarning(tab: Tab): boolean {
+  getTraceParsingErrorWarning(tab: Tab): string {
     const trace = tab.viewer.getTraces().at(0);
     const traceType = trace?.type;
 
@@ -303,40 +300,38 @@ export class TraceViewComponent
           traceTypesWithParsingErrors.get(traceType) ===
           ParsingErrorType.DATA_INCORRECT
         ) {
-          this.traceTypesWithParsingErrorsWarningTooltip =
-            'Trace processor errors occurred - data may be incorrect';
+          return 'Trace processor errors occurred - data may be incorrect';
         } else {
-          this.traceTypesWithParsingErrorsWarningTooltip =
-            'Trace processor errors occurred - data may be incomplete';
+          return 'Trace processor errors occurred - data may be incomplete';
         }
-
-        return true;
       }
     }
-    return false;
+    return '';
   }
 
   private async onTabbedViewSwitchRequest(event: TabbedViewSwitchRequest) {
-    const tab = this.tabs.find((tab) =>
+    const tab = this.tabs().find((tab) =>
       tab.viewer.getTraces().some((trace) => trace === event.newActiveTrace),
     );
     await this.showTab(assertDefined(tab), false, event.metadata);
   }
 
   private renderViewsTab(viewers: AngularViewer[]) {
-    this.tabs = viewers
-      .filter((viewer) => viewer.getViewType() !== ViewType.OVERLAY)
-      .map((viewer) => {
-        return {
-          viewer,
-          addedToDom: false,
-          isTooltipStable: false,
-        };
-      });
+    this.tabs.set(
+      viewers
+        .filter((viewer) => viewer.getViewType() !== ViewType.OVERLAY)
+        .map((viewer) => {
+          return {
+            viewer,
+            addedToDom: false,
+            isTooltipStable: false,
+          };
+        }),
+    );
 
-    if (this.tabs.length > 0) {
+    if (this.tabs().length > 0) {
       const tabToShow = assertDefined(
-        this.tabs.find(
+        this.tabs().find(
           (tab) => tab.viewer.getViewType() !== ViewType.GLOBAL_SEARCH,
         ),
       );

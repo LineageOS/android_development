@@ -24,7 +24,9 @@ import {Analytics} from '@logging/analytics';
  * NOTE: This handler is not triggered for errors that occur within the context of a promise.
  *       Such errors must be handled via a dedicated `.catch(...)` block.
  */
-@Injectable()
+@Injectable({
+  providedIn: 'root',
+})
 export class GlobalErrorHandler implements ErrorHandler {
   private readonly logger: Logger = getLogger('GlobalErrorHandler');
 

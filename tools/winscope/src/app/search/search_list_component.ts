@@ -16,7 +16,7 @@
 
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {CommonModule} from '@angular/common';
-import {Component, input, TemplateRef} from '@angular/core';
+import {Component, input, signal, TemplateRef} from '@angular/core';
 import {FormControl} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
@@ -38,12 +38,12 @@ import {ListedSearch} from '@ui/search/ui_data';
   styleUrls: ['search_list_component.scss'],
 })
 export class SearchListComponent {
-  searches = input.required<ListedSearch[]>();
-  listItemOptions = input.required<ListItemOption[]>();
-  placeholderText = input('');
-  control = input(new FormControl(''));
+  readonly searches = input.required<ListedSearch[]>();
+  readonly listItemOptions = input.required<ListItemOption[]>();
+  readonly placeholderText = input('');
+  readonly control = input(new FormControl(''));
 
-  searchOptionsTarget: ListedSearch | undefined;
+  readonly searchOptionsTarget = signal<ListedSearch | undefined>(undefined);
 
   showTooltip(search: ListedSearch, el: HTMLElement) {
     return search.name !== search.query || isElementOverflowing(el);

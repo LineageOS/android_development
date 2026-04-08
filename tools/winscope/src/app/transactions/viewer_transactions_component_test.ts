@@ -16,6 +16,7 @@
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -180,5 +181,8 @@ class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<
 }
 
 describe('ViewerTransactionsComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
   new ViewerTransactionsComponentTest().execute();
 });

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {Component, inject} from '@angular/core';
+import {Component, inject, signal} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MAT_DIALOG_DATA, MatDialogModule} from '@angular/material/dialog';
@@ -30,26 +30,26 @@ import {MAT_DIALOG_DATA, MatDialogModule} from '@angular/material/dialog';
   styleUrls: ['warning_dialog_component.scss'],
 })
 export class WarningDialogComponent {
-  selectedOptions: string[] = [];
+  readonly selectedOptions = signal<string[]>([]);
 
   data: WarningDialogData = inject(MAT_DIALOG_DATA);
 
   updateSelectedOptions(clickedOption: string) {
-    if (!this.selectedOptions.includes(clickedOption)) {
-      if (this.data.singleSelection) {
-        this.selectedOptions = [clickedOption];
+    this.selectedOptions.update((options) => {
+      if (!options.includes(clickedOption)) {
+        if (this.data.singleSelection) {
+          return [clickedOption];
+        } else {
+          return [...options, clickedOption];
+        }
       } else {
-        this.selectedOptions.push(clickedOption);
+        return options.filter((opt) => opt !== clickedOption);
       }
-    } else {
-      this.selectedOptions = this.selectedOptions.filter(
-        (opt) => opt !== clickedOption,
-      );
-    }
+    });
   }
 
   getDialogResult(closeActionText?: string): WarningDialogResult {
-    return {closeActionText, selectedOptions: this.selectedOptions};
+    return {closeActionText, selectedOptions: this.selectedOptions()};
   }
 }
 

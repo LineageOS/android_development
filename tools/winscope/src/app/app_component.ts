@@ -17,7 +17,7 @@
 import {AbtChromeExtensionProtocol} from '@abt_chrome_extension/abt_chrome_extension_protocol';
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, ErrorHandler, inject, NgZone, viewChild, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, ErrorHandler, inject, NgZone, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -117,26 +117,32 @@ export class AppComponent implements WinscopeEventListener {
   initialTimelineTabTraceType: TraceType | undefined;
   abtChromeExtensionProtocol = new AbtChromeExtensionProtocol();
   crossToolProtocol: CrossToolProtocol;
-  dataLoaded = false;
-  showDataLoadedElements = false;
-  isBeta = /beta(_[a-z]+)?\/index\.html/.test(window.location.href);
-  collapsedTimelineHeight = 0;
-  isEditingFilename = false;
+  readonly dataLoaded = signal(false);
+  readonly showDataLoadedElements = signal(false);
+  readonly isBeta = signal(
+    /beta(_[a-z]+)?\/index\.html/.test(window.location.href),
+  );
+  readonly collapsedTimelineHeight = signal(0);
+  readonly isEditingFilename = signal(false);
   persistentStore = new PersistentStore();
   viewers: AngularViewer[] = [];
-  showShareOptionsContainer = false;
-  canShareLocation = false;
-  canShareBookmarks = false;
-  canShareQueries = false;
+  readonly showShareOptionsContainer = computed(() => {
+    return (
+      this.canShareLocation() ||
+      this.canShareBookmarks() ||
+      this.canShareQueries()
+    );
+  });
+  readonly canShareLocation = signal(false);
+  readonly canShareBookmarks = signal(false);
+  readonly canShareQueries = signal(false);
 
-  shareOptions = {
-    location: true,
-    bookmarks: true,
-    searchQueries: true,
-  };
-  generatedShareLink = '';
+  readonly shareLocation = signal(true);
+  readonly shareBookmarks = signal(true);
+  readonly shareSearchQueries = signal(true);
+  readonly generatedShareLink = signal('');
 
-  isDarkModeOn = false;
+  readonly isDarkModeOn = signal(false);
   changeDetectorRef = inject(ChangeDetectorRef);
   private pageTitle = inject(Title);
   private ngZone = inject(NgZone);
@@ -153,7 +159,7 @@ export class AppComponent implements WinscopeEventListener {
   );
 
   appStorage: Store;
-  downloadProgress: number | undefined;
+  readonly downloadProgress = signal<number | undefined>(undefined);
   downloadRequest: DownloadRequest = (url: string, fileName: string) => {
     downloadFromUrl(url, fileName);
   };
@@ -202,7 +208,7 @@ export class AppComponent implements WinscopeEventListener {
 
     if (isProdMode) {
       window.addEventListener('beforeunload', (event) => {
-        if (this.dataLoaded) {
+        if (this.dataLoaded()) {
           event.preventDefault();
           event.returnValue = '';
         }
@@ -239,33 +245,32 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   onCollapsedTimelineSizeChanged(height: number) {
-    this.collapsedTimelineHeight = height;
-    this.changeDetectorRef.detectChanges();
+    this.collapsedTimelineHeight.set(height);
   }
 
-  getLogoUrl(): string {
-    const logoPath = this.isDarkModeOn
+  readonly logoUrl = computed(() => {
+    const logoPath = this.isDarkModeOn()
       ? 'logo_dark_mode.svg'
       : 'logo_light_mode.svg';
     return getRootUrl() + logoPath;
-  }
+  });
 
   async setDarkMode(enabled: boolean) {
     document.body.classList.toggle('dark-mode', enabled);
     this.persistentStore.add('dark-mode', `${enabled}`);
-    this.isDarkModeOn = enabled;
+    this.isDarkModeOn.set(enabled);
     await this.mediator.onWinscopeEvent(new DarkModeToggled(enabled));
   }
 
   onPencilIconClick() {
-    this.isEditingFilename = true;
+    this.isEditingFilename.set(true);
   }
 
   trySubmitFilename() {
     if (this.filenameFormControl.invalid) {
       return;
     }
-    this.isEditingFilename = false;
+    this.isEditingFilename.set(false);
     this.pageTitle.setTitle(`Winscope | ${this.filenameFormControl.value}`);
   }
 
@@ -280,7 +285,7 @@ export class AppComponent implements WinscopeEventListener {
         },
       );
     const archiveFilename = `${
-      this.showDataLoadedElements
+      this.showDataLoadedElements()
         ? this.filenameFormControl.value
         : this.loadedFileData.getDownloadArchiveFilename()
     }.zip`;
@@ -315,13 +320,13 @@ export class AppComponent implements WinscopeEventListener {
 
   onProgressUpdate(_: string, progressPercentage: number | undefined) {
     this.ngZone.run(() => {
-      this.downloadProgress = progressPercentage;
+      this.downloadProgress.set(progressPercentage);
     });
   }
 
   onOperationFinished(_: boolean) {
     this.ngZone.run(() => {
-      this.downloadProgress = undefined;
+      this.downloadProgress.set(undefined);
     });
   }
 
@@ -366,10 +371,11 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   toggleDarkMode() {
-    if (!this.isDarkModeOn) {
+    const darkMode = this.isDarkModeOn();
+    if (!darkMode) {
       Analytics.Settings.logDarkModeEnabled();
     }
-    this.setDarkMode(!this.isDarkModeOn);
+    this.setDarkMode(!darkMode);
   }
 
   isInsideWinscopeProxyFrame(): boolean {
@@ -467,12 +473,16 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   updateShareLink() {
-    const selectedOptions = Object.entries(this.shareOptions)
+    const selectedOptions = Object.entries({
+      location: this.shareLocation(),
+      bookmarks: this.shareBookmarks(),
+      searchQueries: this.shareSearchQueries(),
+    })
       .filter(([_key, value]) => value)
       .map(([key, _value]) => key);
 
     if (selectedOptions.length === 0) {
-      this.generatedShareLink = '';
+      this.generatedShareLink.set('');
       return;
     }
 
@@ -490,7 +500,7 @@ export class AppComponent implements WinscopeEventListener {
       newRequest.testMode = originalRequest.testMode;
     }
 
-    if (this.shareOptions.location) {
+    if (selectedOptions.includes('location')) {
       newRequest.timestamp = this.mediator
         .getCurrentTimestamp()
         ?.getValueNs()
@@ -498,14 +508,14 @@ export class AppComponent implements WinscopeEventListener {
       newRequest.traceType = this.mediator.getActiveTraceType();
     }
 
-    if (this.shareOptions.searchQueries) {
+    if (selectedOptions.includes('searchQueries')) {
       const searchQueries = this.getTraceSearchQueries();
       if (searchQueries.length > 0) {
         newRequest.searchQueries = searchQueries;
       }
     }
 
-    if (this.shareOptions.bookmarks) {
+    if (selectedOptions.includes('bookmarks')) {
       const bookmarks =
         this.timelineComponent()?.bookmarks.map((bookmark) =>
           bookmark.getValueNs().toString(),
@@ -519,7 +529,7 @@ export class AppComponent implements WinscopeEventListener {
     params.set('request', btoa(JSON.stringify(newRequest)));
 
     const baseUrl = this.getReportedParentOrigin() || getRootUrl();
-    this.generatedShareLink = `${baseUrl}?${params.toString()}`;
+    this.generatedShareLink.set(`${baseUrl}?${params.toString()}`);
   }
 
   allTracesAreDumps(): boolean {
@@ -648,16 +658,16 @@ export class AppComponent implements WinscopeEventListener {
       this.loadedFileData.getDownloadArchiveFilename(),
     );
     this.pageTitle.setTitle(`Winscope | ${this.filenameFormControl.value}`);
-    this.isEditingFilename = false;
+    this.isEditingFilename.set(false);
 
     // some elements e.g. timeline require dataLoaded to be set outside NgZone to render
-    this.dataLoaded = true;
+    this.dataLoaded.set(true);
     this.changeDetectorRef.detectChanges();
 
     // tooltips must be rendered inside ngZone due to limitation of MatTooltip,
     // therefore toolbar elements controlled by a different boolean
     this.ngZone.run(() => {
-      this.showDataLoadedElements = true;
+      this.showDataLoadedElements.set(true);
     });
     this.updateShareState();
 
@@ -677,8 +687,8 @@ export class AppComponent implements WinscopeEventListener {
       new PersistentStore(),
     );
 
-    this.dataLoaded = false;
-    this.showDataLoadedElements = false;
+    this.dataLoaded.set(false);
+    this.showDataLoadedElements.set(false);
     this.pageTitle.setTitle('Winscope');
     this.changeDetectorRef.detectChanges();
     this.updateShareState();
@@ -746,11 +756,9 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   private updateShareOptionsVisibility() {
-    this.canShareLocation = this.hasTimestampToShare();
-    this.canShareBookmarks = this.hasBookmarksToShare();
-    this.canShareQueries = this.hasQueriesToShare();
-    this.showShareOptionsContainer =
-      this.canShareLocation || this.canShareBookmarks || this.canShareQueries;
+    this.canShareLocation.set(this.hasTimestampToShare());
+    this.canShareBookmarks.set(this.hasBookmarksToShare());
+    this.canShareQueries.set(this.hasQueriesToShare());
   }
 
   private goToLink(url: string) {

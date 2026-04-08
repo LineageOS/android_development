@@ -303,7 +303,7 @@ describe('UploadTracesComponent', () => {
     const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
 
     // Initially, no banners should be visible
-    expect(component.warningMessages.length).toBe(0);
+    expect(component.warningMessages().length).toBe(0);
     expect(dom.findAll(warningBannerSelector).length).toBe(0);
 
     // Simulate receiving the first event
@@ -311,7 +311,7 @@ describe('UploadTracesComponent', () => {
     dom.detectChanges();
 
     // Assert first banner visibility and message content
-    expect(component.warningMessages).toEqual([warningMessage1]);
+    expect(component.warningMessages()).toEqual([warningMessage1]);
     let bannerElements = dom.findAll(warningBannerSelector);
     expect(bannerElements.length).toBe(1);
     bannerElements[0]
@@ -323,7 +323,7 @@ describe('UploadTracesComponent', () => {
     dom.detectChanges();
 
     // Assert both banners are visible with correct messages
-    expect(component.warningMessages).toEqual([
+    expect(component.warningMessages()).toEqual([
       warningMessage1,
       warningMessage2,
     ]);
@@ -339,7 +339,7 @@ describe('UploadTracesComponent', () => {
     // Simulate receiving the first event again (should not add duplicate)
     await component.onWinscopeEvent(warningEvent1);
     dom.detectChanges();
-    expect(component.warningMessages).toEqual([
+    expect(component.warningMessages()).toEqual([
       warningMessage1,
       warningMessage2,
     ]);
@@ -390,14 +390,14 @@ describe('UploadTracesComponent', () => {
     await component.onWinscopeEvent(warningEvent1);
     await component.onWinscopeEvent(warningEvent2);
     dom.detectChanges();
-    expect(component.warningMessages.length).toBe(2);
+    expect(component.warningMessages().length).toBe(2);
     expect(dom.findAll(warningBannerSelector).length).toBe(2);
 
     // Click clear all
     dom.findAndClick(clearAllSelector);
 
     // Assert banners are hidden
-    expect(component.warningMessages.length).toBe(0);
+    expect(component.warningMessages().length).toBe(0);
     expect(dom.findAll(warningBannerSelector).length).toBe(0);
   });
 
@@ -411,7 +411,7 @@ describe('UploadTracesComponent', () => {
     await component.onWinscopeEvent(warningEvent1);
     await component.onWinscopeEvent(warningEvent2);
     dom.detectChanges();
-    expect(component.warningMessages.length).toBe(2);
+    expect(component.warningMessages().length).toBe(2);
     expect(dom.findAll(warningBannerSelector).length).toBe(2);
 
     // Start a new progress update
@@ -419,7 +419,7 @@ describe('UploadTracesComponent', () => {
     dom.detectChanges();
 
     // Assert banners are hidden
-    expect(component.warningMessages.length).toBe(2);
+    expect(component.warningMessages().length).toBe(2);
     expect(dom.findAll(warningBannerSelector).length).toBe(2);
   });
 

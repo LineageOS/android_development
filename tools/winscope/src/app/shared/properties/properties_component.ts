@@ -17,13 +17,13 @@ import {CommonModule} from '@angular/common';
 import {Component, computed, ElementRef, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
+import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
 import {TreeComponent} from '@app/shared/tree/tree_component';
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
 import {PersistentStore} from '@common/store/persistent_store';
 import {Analytics} from '@logging/analytics';
 import {TraceType} from '@trace_api/trace_type';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
 import {CuratedProperties} from '@ui/shared/properties/curated_properties';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
@@ -89,7 +89,7 @@ export class PropertiesComponent {
   readonly heightPredictor = new PropertyNodeHeightPredictor(
     this.elementRef,
     (index: number) => {
-      return this.tree()?.filteredRows.at(index);
+      return this.tree()?.filteredRows().at(index);
     },
   );
 

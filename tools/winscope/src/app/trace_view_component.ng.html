@@ -18,7 +18,7 @@ limitations under the License.
 <div class="header-items-wrapper">
   <div class="trace-tabs-wrapper header-items-wrapper">
     <nav mat-tab-nav-bar [tabPanel]="tabPanel" class="tabs-navigation-bar">
-      @for (tab of tabs; track tab; let isLast = $last) {
+      @for (tab of tabs(); track tab; let isLast = $last) {
         <a
           mat-tab-link
           [active]="isCurrentActiveTab(tab)"
@@ -41,11 +41,12 @@ limitations under the License.
             </mat-icon>
             <span class="tab-title"> {{ getTitle(tab.viewer) }} </span>
           </div>
-          @if (showTraceTypesWithParsingErrorsWarning(tab)) {
+          @let warning = getTraceParsingErrorWarning(tab);
+          @if (warning.length > 0) {
             <mat-icon
               class="warning-icon"
               [style]="{marginLeft: '0.5rem'}"
-              [matTooltip]="traceTypesWithParsingErrorsWarningTooltip"
+              [matTooltip]="warning"
               matTooltipClass="multline-tooltip"
               matTooltipPosition="above"
               >warning</mat-icon
@@ -74,7 +75,7 @@ limitations under the License.
   <ng-template
     cdkConnectedOverlay
     [cdkConnectedOverlayOrigin]="filterPresetsTrigger"
-    [cdkConnectedOverlayOpen]="isFilterPresetsPanelOpen"
+    [cdkConnectedOverlayOpen]="isFilterPresetsPanelOpen()"
     [cdkConnectedOverlayHasBackdrop]="true"
     cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
     (backdropClick)="onFilterPresetsClick()"

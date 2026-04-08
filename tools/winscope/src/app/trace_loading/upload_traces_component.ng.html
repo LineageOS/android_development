@@ -19,7 +19,7 @@ limitations under the License.
   <mat-card-header class="card-header">
     <mat-card-title class="title">Upload Traces</mat-card-title>
     @let hasFiles = hasLoadedFiles();
-    @if (!isLoadingFiles && hasFiles) {
+    @if (!isLoadingFiles() && hasFiles) {
       <div class="trace-actions-container">
         <div class="trace-action-buttons trace-action-buttons-top">
           <button
@@ -68,7 +68,7 @@ limitations under the License.
           <mat-checkbox
             class="discard-legacy-traces wrapped-checkbox"
             color="primary"
-            [checked]="!isDiscardTracesDisabled && discardLegacyFiles"
+            [checked]="!isDiscardTracesDisabled && discardLegacyFiles()"
             [disabled]="isDiscardTracesDisabled"
             matTooltip="Discard legacy traces instead of converting to Perfetto to reduce loading time"
             (change)="updateDiscardLegacyTraces()"
@@ -80,7 +80,7 @@ limitations under the License.
     }
   </mat-card-header>
 
-  @for (message of warningMessages; track message; let i = $index) {
+  @for (message of warningMessages(); track message; let i = $index) {
     <div class="warning-banner">
       <div class="warning-content">
         <mat-icon class="warning-icon">warning</mat-icon>
@@ -115,11 +115,12 @@ limitations under the License.
         (change)="onInputFiles($event)"
       />
 
-      @if (isLoadingFiles) {
-        <load-progress [progressPercentage]="progressPercentage" [message]="progressMessage">
+      @let isLoading = isLoadingFiles();
+      @if (isLoading) {
+        <load-progress [progressPercentage]="progressPercentage()" [message]="progressMessage()">
         </load-progress>
       }
-      @if (!isLoadingFiles && hasFiles) {
+      @if (!isLoading && hasFiles) {
         <mat-list class="uploaded-files">
           @for (fileReader of loadedFileReaders(); track $index) {
             @let traceType = fileReader.getTraceType();
@@ -165,7 +166,7 @@ limitations under the License.
           }
         </mat-list>
       }
-      @if (!isLoadingFiles && !hasFiles) {
+      @if (!isLoading && !hasFiles) {
         <div class="drop-info">
           <p class="icon">
             <mat-icon inline fontIcon="upload"></mat-icon>

@@ -40,11 +40,11 @@ import {CoordinatesTableComponent} from './coordinates_table_component';
   styleUrls: ['./ime_additional_properties_component.scss'],
 })
 export class ImeAdditionalPropertiesComponent {
-  additionalProperties = input<ImeAdditionalProperties>();
-  isImeManagerService = input<boolean>(false);
-  highlightedItem = input<string>('');
+  readonly additionalProperties = input<ImeAdditionalProperties>();
+  readonly isImeManagerService = input<boolean>(false);
+  readonly highlightedItem = input<string>('');
 
-  collapseButtonClicked = output();
+  readonly collapseButtonClicked = output();
   readonly highlightedIdChange = output<string>();
   readonly additionalPropertySelected =
     output<AdditionalPropertySelectedDetail>();

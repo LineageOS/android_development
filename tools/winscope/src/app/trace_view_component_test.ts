@@ -258,7 +258,7 @@ describe('TraceViewComponent', () => {
     );
   });
 
-  it('saves preset between sessions', () => {
+  it('saves preset between sessions', async () => {
     savePresetByButton('Test Preset');
 
     // Simulate switching view or component recreation using same store
@@ -270,9 +270,11 @@ describe('TraceViewComponent', () => {
     dom.setComponentInput('viewers', viewers);
     dom.setComponentInput('store', store); // Same store
     dom.detectChanges();
+    await dom.whenStable();
 
     // Switch to same view logic if needed, but defaults to first tab (SF)
-    openFilterPresets();
+    component.isFilterPresetsPanelOpen.set(true);
+    await dom.detectChangesAndWaitStable();
     const existingPresets = dom.getInDocument(
       '.overlay-panel .existing-presets-section',
     );

@@ -56,11 +56,11 @@ import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_co
 export class SelectWithFilterComponent extends AbstractSelectComponent {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
-  options = input<string[]>([]);
-  outerFilterWidth = input<string>('100px');
-  innerFilterWidth = input<string>('100');
-  flex = input<string>('none');
-  value = model<string[]>([]);
+  readonly options = input<string[]>([]);
+  readonly outerFilterWidth = input<string>('100px');
+  readonly innerFilterWidth = input<string>('100');
+  readonly flex = input<string>('none');
+  readonly value = model<string[]>();
 
   readonly selectChange = output<MatSelectChange>();
 
@@ -191,7 +191,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
   selectedOptions(): string[] {
     const select = this.select();
-    return this.options().filter((o) => select.value.includes(o));
+    return this.options().filter((o) => (select.value || []).includes(o));
   }
 
   selectedScrollHeight() {

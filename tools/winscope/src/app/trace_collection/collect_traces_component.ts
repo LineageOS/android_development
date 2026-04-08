@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, Inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatDialog} from '@angular/material/dialog';
@@ -90,22 +90,28 @@ export class CollectTracesComponent
   AdbConnectionType = AdbConnectionType;
   AdbDeviceState = AdbDeviceState;
   ConnectionState = ConnectionState;
-  progressMessage = 'Fetching...';
-  progressIcon = 'sync';
-  progressPercentage: number | undefined;
+
+  readonly progressMessage = signal<string>('Fetching...');
+  readonly progressIcon = signal<string>('sync');
+  readonly progressPercentage = signal<number | undefined>(undefined);
+  readonly targetTabIndex = signal<number>(0);
+  readonly connectionTabIndex = signal<number>(0);
+  readonly traceConfig = signal<TraceConfigurationMap>(
+    makeDefaultTraceConfigMap(),
+  );
+  readonly dumpConfig = signal<TraceConfigurationMap>(
+    makeDefaultDumpConfigMap(),
+  );
+  readonly errorText = signal<string>('');
+  readonly refreshDumps = signal<boolean>(false);
+  readonly state = signal<ConnectionState>(ConnectionState.CONNECTING);
+  readonly isChangingConnection = signal<boolean>(false);
+  private readonly isExternalOperationInProgress = signal<boolean>(false);
+  readonly selectedDevice = signal<AdbDeviceConnection | undefined>(undefined);
+
   lastUiProgressUpdateTimeMs?: number;
-  targetTabIndex = 0;
-  connectionTabIndex = 0;
-  traceConfig = signal<TraceConfigurationMap>(makeDefaultTraceConfigMap());
-  dumpConfig = signal<TraceConfigurationMap>(makeDefaultDumpConfigMap());
   requestedTraceTypes: RequestedTraceTypes[] = [];
   controller: TraceCollectionController | undefined;
-  errorText = '';
-
-  refreshDumps = signal<boolean>(false);
-  state = signal<ConnectionState>(ConnectionState.CONNECTING);
-  isChangingConnection = signal<boolean>(false);
-  private isExternalOperationInProgress = signal<boolean>(false);
 
   readonly storeKeyPrefixTraceConfig = 'TraceSettings.';
   readonly storeKeyPrefixDumpConfig = 'DumpSettings.';
@@ -113,7 +119,6 @@ export class CollectTracesComponent
   private readonly storeKeyLastDevice = 'adb.lastDevice';
   private readonly storeKeyAdbConnectionType = 'adbConnectionType';
 
-  private selectedDevice: AdbDeviceConnection | undefined;
   private emitEvent: EmitEvent = () => Promise.resolve();
 
   private readonly notConnected = [
@@ -129,7 +134,7 @@ export class CollectTracesComponent
     ConnectionState.DUMPING_STATE,
   ];
 
-  store = input.required<Store>();
+  readonly store = input.required<Store>();
   readonly filesCollected = output<AdbFiles>();
 
   readonly isLoadOperationInProgress = computed<boolean>(() => {
@@ -165,11 +170,9 @@ export class CollectTracesComponent
     );
   });
 
-  constructor(
-    @Inject(ChangeDetectorRef) private changeDetectorRef: ChangeDetectorRef,
-    @Inject(MatDialog) private dialog: MatDialog,
-    @Inject(NgZone) private ngZone: NgZone,
-  ) {}
+  private changeDetectorRef = inject(ChangeDetectorRef);
+  private dialog = inject(MatDialog);
+  private ngZone = inject(NgZone);
 
   async ngOnInit() {
     const adbConnectionType = this.store().get(this.storeKeyAdbConnectionType);
@@ -185,7 +188,7 @@ export class CollectTracesComponent
   }
 
   ngOnDestroy() {
-    const selectedDevice = this.selectedDevice;
+    const selectedDevice = this.selectedDevice();
     if (selectedDevice) {
       this.controller?.onDestroy(selectedDevice);
     }
@@ -207,14 +210,14 @@ export class CollectTracesComponent
   }
 
   showTraceCollectionConfig(): boolean {
-    if (this.selectedDevice === undefined) {
+    if (this.selectedDevice() === undefined) {
       return false;
     }
     return this.state() === ConnectionState.IDLE || this.isTracingOrLoading();
   }
 
   selectedDeviceName(): string | undefined {
-    const selectedDevice = this.selectedDevice;
+    const selectedDevice = this.selectedDevice();
     return selectedDevice ? this.getDeviceName(selectedDevice) : undefined;
   }
 
@@ -226,10 +229,9 @@ export class CollectTracesComponent
     if (device.getState() !== AdbDeviceState.AVAILABLE) {
       return;
     }
-    this.selectedDevice = device;
+    this.selectedDevice.set(device);
     this.onDevicesChange(assertDefined(this.controller).getDevices());
     this.store().add(this.storeKeyLastDevice, device.id);
-    this.changeDetectorRef.detectChanges();
   }
 
   onAuthorizeButtonClick(event: MouseEvent, device: AdbDeviceConnection) {
@@ -255,10 +257,9 @@ export class CollectTracesComponent
       return;
     }
     this.isExternalOperationInProgress.set(true);
-    this.progressMessage = message;
-    this.progressPercentage = progressPercentage;
+    this.progressMessage.set(message);
+    this.progressPercentage.set(progressPercentage);
     this.lastUiProgressUpdateTimeMs = Date.now();
-    this.changeDetectorRef.detectChanges();
   }
 
   onOperationFinished(success: boolean) {
@@ -278,41 +279,16 @@ export class CollectTracesComponent
     await controller.restartConnection();
   }
 
-  showAllDevices(): boolean {
-    const controller = assertDefined(this.controller);
-    if (this.state() !== ConnectionState.IDLE) {
-      return false;
-    }
-
-    const devices = controller.getDevices();
-    const lastId = this.store().get(this.storeKeyLastDevice) ?? undefined;
-
-    const selectedDevice = this.selectedDevice;
-    if (selectedDevice) {
-      const newDevice = devices.find((d) => d.id === selectedDevice.id);
-      if (newDevice && newDevice.getState() === AdbDeviceState.AVAILABLE) {
-        this.selectedDevice = newDevice;
-      } else {
-        this.selectedDevice = undefined;
-      }
-    }
-
-    if (this.selectedDevice === undefined && lastId !== undefined) {
-      const device = devices.find((d) => d.id === lastId);
-      if (device && device.getState() === AdbDeviceState.AVAILABLE) {
-        this.selectedDevice = device;
-        this.onDevicesChange(devices);
-        this.store().add(this.storeKeyLastDevice, device.id);
-        return false;
-      }
-    }
-
-    return this.selectedDevice === undefined;
-  }
+  readonly showAllDevices = computed<boolean>(() => {
+    return (
+      this.state() === ConnectionState.IDLE &&
+      this.selectedDevice() === undefined
+    );
+  });
 
   async onChangeDeviceButton() {
     this.store().add(this.storeKeyLastDevice, '');
-    this.selectedDevice = undefined;
+    this.selectedDevice.set(undefined);
     await this.controller?.restartConnection();
   }
 
@@ -403,11 +379,10 @@ export class CollectTracesComponent
     );
 
     const controller = assertDefined(this.controller);
-    const device = assertDefined(this.selectedDevice);
+    const device = assertDefined(this.selectedDevice());
     await this.setState(ConnectionState.DUMPING_STATE);
     await controller.dumpState(device, requestedDumpsWithConfig);
     this.refreshDumps.set(false);
-    this.changeDetectorRef.detectChanges();
     if (this.state() === ConnectionState.DUMPING_STATE) {
       this.filesCollected.emit({
         requested: requestedTraceTypes,
@@ -417,7 +392,7 @@ export class CollectTracesComponent
   }
 
   async endTrace() {
-    const selectedDevice = this.selectedDevice;
+    const selectedDevice = this.selectedDevice();
     if (!selectedDevice) {
       return;
     }
@@ -484,17 +459,35 @@ export class CollectTracesComponent
   }
 
   onDevicesChange(devices: AdbDeviceConnection[]) {
-    const selectedDevice = this.selectedDevice;
-    if (!selectedDevice) {
+    const selectedDevice = this.selectedDevice();
+    if (selectedDevice) {
+      const newDevice = devices.find((d) => d.id === selectedDevice.id);
+      if (newDevice && newDevice.getState() === AdbDeviceState.AVAILABLE) {
+        this.selectedDevice.set(newDevice);
+      } else {
+        this.selectedDevice.set(undefined);
+      }
+    }
+
+    const lastId = this.store().get(this.storeKeyLastDevice) ?? undefined;
+    if (this.selectedDevice() === undefined && lastId !== undefined) {
+      const device = devices.find((d) => d.id === lastId);
+      if (device && device.getState() === AdbDeviceState.AVAILABLE) {
+        this.selectedDevice.set(device);
+        this.store().add(this.storeKeyLastDevice, device.id);
+      }
+    }
+
+    const currentSelected = this.selectedDevice();
+    if (!currentSelected) {
       return;
     }
-    const device = devices.find((d) => d.id === selectedDevice.id);
+    const device = devices.find((d) => d.id === currentSelected.id);
     if (!device) {
       return;
     }
     this.updateMediaBasedConfig(device);
     this.updateProtologConfig(device);
-    this.changeDetectorRef.detectChanges();
   }
 
   async onError(errorText: string) {
@@ -519,7 +512,7 @@ export class CollectTracesComponent
   }
 
   private async onAppRefreshDumpsRequest() {
-    this.targetTabIndex = 1;
+    this.targetTabIndex.set(1);
     this.dumpConfig.set(
       updateConfigsFromStore(
         JSON.parse(JSON.stringify(this.dumpConfig())) as TraceConfigurationMap,
@@ -528,18 +521,17 @@ export class CollectTracesComponent
       ),
     );
     this.refreshDumps.set(true);
-    this.changeDetectorRef.detectChanges();
   }
 
   private async changeHostConnection(adbConnectionType: string) {
-    const selectedDevice = this.selectedDevice;
+    const selectedDevice = this.selectedDevice();
     if (selectedDevice) {
       await this.controller?.onDestroy(selectedDevice);
     }
     this.controller = new TraceCollectionController(adbConnectionType, this);
-    this.connectionTabIndex =
-      adbConnectionType === AdbConnectionType.WINSCOPE_PROXY ? 1 : 0;
-    this.changeDetectorRef.detectChanges();
+    this.connectionTabIndex.set(
+      adbConnectionType === AdbConnectionType.WINSCOPE_PROXY ? 1 : 0,
+    );
     this.store().add(this.storeKeyAdbConnectionType, adbConnectionType);
     await this.controller.restartConnection();
   }
@@ -578,7 +570,7 @@ export class CollectTracesComponent
     const startTimeMs = Date.now();
     await this.setState(ConnectionState.STARTING_TRACE);
     await assertDefined(this.controller).startTrace(
-      assertDefined(this.selectedDevice),
+      assertDefined(this.selectedDevice()),
       requestedTracesWithConfig,
     );
     if (this.state() === ConnectionState.STARTING_TRACE) {
@@ -591,7 +583,7 @@ export class CollectTracesComponent
     await this.setState(ConnectionState.LOADING_DATA);
     const startTimeMs = Date.now();
     const files = await assertDefined(this.controller).fetchLastSessionData(
-      assertDefined(this.selectedDevice),
+      assertDefined(this.selectedDevice()),
     );
     if (files.length === 0) {
       Analytics.Proxy.logNoFilesFound();
@@ -708,8 +700,7 @@ export class CollectTracesComponent
     const controller = assertDefined(this.controller);
 
     this.state.set(newState);
-    this.errorText = errorText;
-    this.changeDetectorRef.detectChanges();
+    this.errorText.set(errorText);
 
     const maybeRefreshDumps =
       this.refreshDumps() &&
@@ -718,7 +709,7 @@ export class CollectTracesComponent
     if (
       maybeRefreshDumps &&
       newState === ConnectionState.IDLE &&
-      this.selectedDevice
+      this.selectedDevice()
     ) {
       await this.dumpState();
     } else if (maybeRefreshDumps) {
@@ -746,7 +737,7 @@ export class CollectTracesComponent
         return;
 
       case ConnectionState.ERROR:
-        Analytics.Error.logProxyError(this.errorText);
+        Analytics.Error.logProxyError(this.errorText());
         return;
 
       case ConnectionState.CONNECTING:
@@ -754,7 +745,7 @@ export class CollectTracesComponent
         return;
 
       case ConnectionState.IDLE: {
-        await this.selectedDevice?.updateAvailableTraces();
+        await this.selectedDevice()?.updateAvailableTraces();
         return;
       }
       default:
@@ -765,25 +756,25 @@ export class CollectTracesComponent
   private updateProgressMessage(newState: ConnectionState) {
     switch (newState) {
       case ConnectionState.STARTING_TRACE:
-        this.progressMessage = 'Starting trace...';
-        this.progressIcon = 'cable';
-        this.progressPercentage = undefined;
+        this.progressMessage.set('Starting trace...');
+        this.progressIcon.set('cable');
+        this.progressPercentage.set(undefined);
         break;
       case ConnectionState.TRACING:
-        this.progressMessage = 'Tracing...';
-        this.progressIcon = 'cable';
-        this.progressPercentage = undefined;
+        this.progressMessage.set('Tracing...');
+        this.progressIcon.set('cable');
+        this.progressPercentage.set(undefined);
         break;
       case ConnectionState.ENDING_TRACE:
-        this.progressMessage = 'Ending trace...';
-        this.progressIcon = 'cable';
+        this.progressMessage.set('Ending trace...');
+        this.progressIcon.set('cable');
         break;
       case ConnectionState.DUMPING_STATE:
-        this.progressMessage = 'Dumping state...';
-        this.progressIcon = 'cable';
+        this.progressMessage.set('Dumping state...');
+        this.progressIcon.set('cable');
         break;
       default:
-        this.progressIcon = 'sync';
+        this.progressIcon.set('sync');
     }
   }
 }

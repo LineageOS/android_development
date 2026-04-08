@@ -30,9 +30,9 @@ import {MatProgressBarModule} from '@angular/material/progress-bar';
   styleUrls: ['load_progress_component.scss'],
 })
 export class LoadProgressComponent {
-  progressPercentage = input<number>();
-  message = input<string>('Loading...');
-  icon = input<string>('sync');
+  readonly progressPercentage = input<number>();
+  readonly message = input<string>('Loading...');
+  readonly icon = input<string>('sync');
 
   private static readonly MIN_UI_UPDATE_PERIOD_MS = 100;
 

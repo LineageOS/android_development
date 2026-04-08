@@ -19,10 +19,10 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
-import {CollapsibleSections} from '@ui/shared/collapsible_sections/collapsible_sections';
 
 import {CollapsedSectionsComponent} from './collapsed_sections_component';
+import {CollapsibleSectionType} from './collapsible_section_type';
+import {CollapsibleSections} from './collapsible_sections';
 
 describe('CollapsedSectionsComponent', () => {
   beforeAll(() => {

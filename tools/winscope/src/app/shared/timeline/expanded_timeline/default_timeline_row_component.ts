@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component} from '@angular/core';
+import {Component, signal} from '@angular/core';
 import {Point} from '@common/geometry/point';
 import {Rect} from '@common/geometry/rect';
 import {Timestamp} from '@common/time/time';
@@ -32,7 +32,7 @@ import {AbstractTimelineRowComponent} from './abstract_timeline_row_component';
   styleUrls: ['default_timeline_row_component.scss'],
 })
 export class DefaultTimelineRowComponent extends AbstractTimelineRowComponent<unknown> {
-  hoveringEntry?: Timestamp;
+  readonly hoveringEntry = signal<Timestamp | undefined>(undefined);
 
   getEntryWidth() {
     return this.canvasDrawer.getScaledCanvasHeight();
@@ -49,11 +49,11 @@ export class DefaultTimelineRowComponent extends AbstractTimelineRowComponent<un
   }
 
   override handleMouseOut(_: MouseEvent) {
-    if (this.hoveringEntry) {
+    if (this.hoveringEntry()) {
       // If undefined there is no current hover effect so no need to clear
       this.redraw();
     }
-    this.hoveringEntry = undefined;
+    this.hoveringEntry.set(undefined);
   }
 
   override drawTimeline() {
@@ -87,22 +87,22 @@ export class DefaultTimelineRowComponent extends AbstractTimelineRowComponent<un
   private drawEntryHover(mousePoint: Point) {
     const currentHoverEntry = this.getEntryAt(mousePoint)?.getTimestamp();
 
-    if (this.hoveringEntry === currentHoverEntry) {
+    if (this.hoveringEntry() === currentHoverEntry) {
       return;
     }
 
-    if (this.hoveringEntry) {
+    if (this.hoveringEntry()) {
       // If null there is no current hover effect so no need to clear
       this.redraw();
     }
 
-    this.hoveringEntry = currentHoverEntry;
+    this.hoveringEntry.set(currentHoverEntry);
 
-    if (!this.hoveringEntry) {
+    if (!this.hoveringEntry()) {
       return;
     }
 
-    const rect = this.entryRect(this.hoveringEntry);
+    const rect = this.entryRect(this.hoveringEntry()!);
 
     this.canvasDrawer.drawRect(rect, this.color(), 1.0);
     this.canvasDrawer.drawRectBorder(rect);

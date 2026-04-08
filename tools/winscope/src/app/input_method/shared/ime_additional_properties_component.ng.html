@@ -37,15 +37,16 @@ limitations under the License.
       </div>
     }
     @let isImms = isImeManagerService();
+    @let wmTree = wmHierarchyTree();
     @if (isImms) {
       <div class="group ime-manager-service">
-        @if (wmHierarchyTree()) {
+        @if (wmTree) {
           <button
-            [color]="getButtonColor(wmHierarchyTree())"
+            [color]="getButtonColor(wmTree)"
             mat-button
             class="group-header"
-            [class]="{selected: isHighlighted(wmHierarchyTree())}"
-            (click)="onClickShowInPropertiesPanelWm(wmHierarchyTree(), 'Window Manager State')"
+            [class]="{selected: isHighlighted(wmTree)}"
+            (click)="onClickShowInPropertiesPanelWm(wmTree, 'Window Manager State')"
           >
             WMState
           </button>
@@ -61,16 +62,15 @@ limitations under the License.
           }
         </div>
       </div>
-      @if (wmInsetsSourceProvider()) {
+      @let insetsProvider = wmInsetsSourceProvider();
+      @if (insetsProvider) {
         <div class="group insets-source-provider">
           <button
-            [color]="getButtonColor(wmInsetsSourceProvider())"
+            [color]="getButtonColor(insetsProvider)"
             mat-button
             class="group-header"
-            [class]="{selected: isHighlighted(wmInsetsSourceProvider())}"
-            (click)="
-              onClickShowInPropertiesPanelWm(wmInsetsSourceProvider(), 'Ime Insets Source Provider')
-            "
+            [class]="{selected: isHighlighted(insetsProvider)}"
+            (click)="onClickShowInPropertiesPanelWm(insetsProvider, 'Ime Insets Source Provider')"
           >
             IME Insets Source Provider
           </button>
@@ -102,14 +102,15 @@ limitations under the License.
           </div>
         </div>
       }
-      @if (wmImeControlTarget()) {
+      @let controlTarget = wmImeControlTarget();
+      @if (controlTarget) {
         <div class="group ime-control-target">
           <button
-            [color]="getButtonColor(wmImeControlTarget())"
+            [color]="getButtonColor(controlTarget)"
             mat-button
             class="group-header ime-control-target-button"
-            [class]="{selected: isHighlighted(wmImeControlTarget())}"
-            (click)="onClickShowInPropertiesPanelWm(wmImeControlTarget(), 'Ime Control Target')"
+            [class]="{selected: isHighlighted(controlTarget)}"
+            (click)="onClickShowInPropertiesPanelWm(controlTarget, 'Ime Control Target')"
           >
             IME Control Target
           </button>
@@ -123,14 +124,15 @@ limitations under the License.
           </div>
         </div>
       }
-      @if (wmImeInputTarget()) {
+      @let inputTarget = wmImeInputTarget();
+      @if (inputTarget) {
         <div class="group ime-input-target">
           <button
-            [color]="getButtonColor(wmImeInputTarget())"
+            [color]="getButtonColor(inputTarget)"
             mat-button
             class="group-header"
-            [class]="{selected: isHighlighted(wmImeInputTarget())}"
-            (click)="onClickShowInPropertiesPanelWm(wmImeInputTarget(), 'Ime Input Target')"
+            [class]="{selected: isHighlighted(inputTarget)}"
+            (click)="onClickShowInPropertiesPanelWm(inputTarget, 'Ime Input Target')"
           >
             IME Input Target
           </button>
@@ -144,14 +146,15 @@ limitations under the License.
           </div>
         </div>
       }
-      @if (wmImeLayeringTarget()) {
+      @let layeringTarget = wmImeLayeringTarget();
+      @if (layeringTarget) {
         <div class="group ime-layering-target">
           <button
-            [color]="getButtonColor(wmImeLayeringTarget())"
+            [color]="getButtonColor(layeringTarget)"
             mat-button
             class="group-header"
-            [class]="{selected: isHighlighted(wmImeLayeringTarget())}"
-            (click)="onClickShowInPropertiesPanelWm(wmImeLayeringTarget(), 'Ime Layering Target')"
+            [class]="{selected: isHighlighted(layeringTarget)}"
+            (click)="onClickShowInPropertiesPanelWm(layeringTarget, 'Ime Layering Target')"
           >
             IME Layering Target
           </button>
@@ -168,13 +171,13 @@ limitations under the License.
     } @else {
       <!-- Ime Client or Ime Service -->
       <div class="group">
-        @if (wmHierarchyTree()) {
+        @if (wmTree) {
           <button
-            [color]="getButtonColor(wmHierarchyTree())"
+            [color]="getButtonColor(wmTree)"
             mat-button
             class="group-header wm-state-button"
-            [class]="{selected: isHighlighted(wmHierarchyTree())}"
-            (click)="onClickShowInPropertiesPanelWm(wmHierarchyTree(), 'Window Manager State')"
+            [class]="{selected: isHighlighted(wmTree)}"
+            (click)="onClickShowInPropertiesPanelWm(wmTree, 'Window Manager State')"
           >
             WMState
           </button>

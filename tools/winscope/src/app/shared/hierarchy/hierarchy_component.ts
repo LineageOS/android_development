@@ -113,7 +113,7 @@ export class HierarchyComponent {
   readonly heightPredictor = new HierarchyNodeHeightPredictor(
     this.elementRef,
     (index: number) => {
-      return this.tree()?.filteredRows.at(index);
+      return this.tree()?.filteredRows().at(index);
     },
   );
 
@@ -123,9 +123,7 @@ export class HierarchyComponent {
     return child.id;
   }
 
-  isFlattened(): boolean {
-    return this.userOptions()['flat']?.enabled;
-  }
+  readonly isFlattened = computed(() => this.userOptions()['flat']?.enabled);
 
   disableTooltip(el: HTMLElement): boolean {
     return !isElementOverflowing(el);

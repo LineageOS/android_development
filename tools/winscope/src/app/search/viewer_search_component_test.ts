@@ -168,8 +168,8 @@ describe('ViewerSearchComponent', () => {
     dom.checkSectionCollapseAndExpand('.how-to-search', 'HOW TO SEARCH');
   });
 
-  it('handles search via search query click', () => {
-    runSearchAndCheckHandled(runSearchByQueryButton, 1);
+  it('handles search via search query click', async () => {
+    await runSearchAndCheckHandled(runSearchByQueryButton, 1);
   });
 
   it('handles search via run query from saved without creating new active search', async () => {
@@ -177,7 +177,10 @@ describe('ViewerSearchComponent', () => {
     inputData.savedSearches = [new ListedSearch(testQuery, 'saved1')];
     dom.detectChanges();
     await changeTab(1);
-    runSearchAndCheckHandled(() => dom.findAndClick(listedSearchSelector), 1);
+    await runSearchAndCheckHandled(
+      () => dom.findAndClick(listedSearchSelector),
+      1,
+    );
   });
 
   it('handles search via run query from recents without creating new active search', async () => {
@@ -185,7 +188,10 @@ describe('ViewerSearchComponent', () => {
     inputData.recentSearches = [new ListedSearch(testQuery)];
     dom.detectChanges();
     await changeTab(2);
-    runSearchAndCheckHandled(() => dom.findAndClick(listedSearchSelector), 1);
+    await runSearchAndCheckHandled(
+      () => dom.findAndClick(listedSearchSelector),
+      1,
+    );
   });
 
   it('handles search via run query from saved creating new active search', async () => {
@@ -224,15 +230,17 @@ describe('ViewerSearchComponent', () => {
     await checkEditQueryFromOptionsWhenResultPresent(2);
   });
 
-  it('handles running query complete', () => {
+  it('handles running query complete', async () => {
     const placeholderCss = '.results-placeholder.placeholder-text';
     expect(dom.find(placeholderCss)).toBeDefined();
 
     dom.get(searchQuerySelector).click();
     runSearchByQueryButton();
+    await dom.whenStable();
     expect(dom.find(placeholderCss)).toBeUndefined();
 
     addCurrentSearchWithResult();
+    await dom.whenStable();
     expect(dom.find('.query-execution-time')).toBeDefined();
     expect(dom.find('log-view')).toBeDefined();
     expect(dom.find(placeholderCss)).toBeUndefined();
@@ -353,11 +361,12 @@ describe('ViewerSearchComponent', () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it('handles running query failure', () => {
+  it('handles running query failure', async () => {
     runSearchByQueryButton();
     const data = structuredClone(assertDefined(component.inputData()));
     data.lastTraceFailed = true;
     updateInputDataAndDetectChanges(data);
+    await dom.whenStable();
     expect(dom.find('.query-execution-time')).toBeDefined();
     expect(dom.find('.running-query-message')).toBeUndefined();
     expect(dom.find('log-view')).toBeUndefined();
@@ -488,13 +497,14 @@ describe('ViewerSearchComponent', () => {
     dom.findAndClick(listedSearchSelector);
     expect(addQuerySpy).toHaveBeenCalledOnceWith(testQuery);
     await changeTab(0);
-    runSearchAndCheckHandled(addCurrentSearchWithResult, 2);
+    await runSearchAndCheckHandled(addCurrentSearchWithResult, 2);
     expect(dom.findAll('active-search').length).toBe(2);
   }
 
-  function runSearchAndCheckHandled(runSearch: () => void, uid: number) {
+  async function runSearchAndCheckHandled(runSearch: () => void, uid: number) {
     const searchQuerySpy = spyOn(component.searchQueryChange, 'emit');
     runSearch();
+    await dom.whenStable();
     expect(searchQuerySpy).toHaveBeenCalledOnceWith(
       new SearchQueryClickDetail(testQuery, uid),
     );

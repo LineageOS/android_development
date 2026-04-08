@@ -131,6 +131,9 @@ describe('ViewerMediaBasedComponent', () => {
     const initialMaxWidth = getContainerMaxWidth();
     dom.setComponentInput('currentTraceEntries', [srFrame]);
     await dom.detectChangesAndWaitStable();
+    await new Timer(1000, 50).wait(() => {
+      return (component.videoElement()?.nativeElement.readyState ?? 0) > 0;
+    });
 
     const videoContainer = dom.get('.video-container');
     expect(videoContainer.find('video')).toBeDefined();
