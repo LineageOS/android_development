@@ -509,4 +509,4 @@ activity.)*
 
 ________________________________________________________________________________
 
-**[← Locality](locality.md) | [↑ Up](README.md) | [Reclaim →](reclaim.md)**
+**[← Service Bindings](service-bindings.md) | [↑ Up](README.md) | [Reclaim →](reclaim.md)**

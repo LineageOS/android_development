@@ -230,4 +230,4 @@ interacts with the physical reality of the CPU's memory subsystem.
 
 ________________________________________________________________________________
 
-**[← Threads](threads.md) | [↑ Up](README.md) | [System-wide →](system-wide-memory.md)**
+**[← Threads](threads.md) | [↑ Up](README.md) | [Service Bindings →](service-bindings.md)**
