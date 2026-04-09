@@ -378,6 +378,14 @@ export class AppComponent implements WinscopeEventListener {
     this.setDarkMode(!darkMode);
   }
 
+  canShareLink(): boolean {
+    if (!this.isInsideWinscopeProxyFrame()) {
+      return false;
+    }
+    const request = this.getReportedRequest();
+    return request?.openedWithArtifacts ?? false;
+  }
+
   isInsideWinscopeProxyFrame(): boolean {
     // NOTE: Technically anyone can pass whatever they want as the origin parameter,
     // but that is fine; in those cases we would just show a settings button that does nothing,
