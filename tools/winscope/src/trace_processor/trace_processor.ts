@@ -15,7 +15,6 @@
  */
 
 import {analyticsLogEvent} from '@common/analytics';
-import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {TraceProcessorConfig} from '@trace_processor/perfetto/engine';
 import {WasmEngineProxy} from '@trace_processor/perfetto/wasm_engine_proxy';
 
@@ -32,54 +31,6 @@ export interface TraceProcessor {
   reset(config: TraceProcessorConfig): Promise<void>;
   parse(data: Uint8Array): Promise<void>;
   notifyEof(): Promise<void>;
-}
-
-/**
- * A wrapper class for `TraceProcessor`. It allows setting a `TraceProcessor`
- * instance dynamically and throws an error if methods are called before an
- * instance is set. Useful for deferring initialization.
- */
-export class TraceProcessorWrapper implements TraceProcessor {
-  private tp: TraceProcessor | undefined;
-
-  setTraceProcessor(value: TraceProcessor) {
-    this.tp = value;
-  }
-
-  async query(sqlQuery: string): Promise<QueryResult> {
-    if (!this.tp) {
-      throw NOT_IMPLEMENTED_ERROR;
-    }
-    return this.tp.query(sqlQuery);
-  }
-
-  async rawQuery(sqlQuery: string): Promise<RawDataQueryResult> {
-    if (!this.tp) {
-      throw NOT_IMPLEMENTED_ERROR;
-    }
-    return this.tp.rawQuery(sqlQuery);
-  }
-
-  async reset(config: TraceProcessorConfig) {
-    if (!this.tp) {
-      throw NOT_IMPLEMENTED_ERROR;
-    }
-    return this.tp.reset(config);
-  }
-
-  async parse(data: Uint8Array) {
-    if (!this.tp) {
-      throw NOT_IMPLEMENTED_ERROR;
-    }
-    return this.tp.parse(data);
-  }
-
-  async notifyEof() {
-    if (!this.tp) {
-      throw NOT_IMPLEMENTED_ERROR;
-    }
-    return this.tp.notifyEof();
-  }
 }
 
 /**

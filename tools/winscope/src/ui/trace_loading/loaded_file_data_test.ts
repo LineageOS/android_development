@@ -39,6 +39,7 @@ import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 import {makeSpyQueryResult} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
+import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
 import {LoadedFileData} from './loaded_file_data';
@@ -403,10 +404,18 @@ describe('LoadedFileData', () => {
       [screenRecordingReader],
     );
     expectLoadResult(2, []);
-    const spies = loadedFileData.getLoadedFileReaders().map((reader) => {
-      const parser = reader as unknown as Parser<unknown>;
-      return spyOn(parser, 'onDestroy');
-    });
+    const spies: jasmine.Spy[] = loadedFileData
+      .getLoadedFileReaders()
+      .map((reader) => {
+        const parser = reader as unknown as Parser<unknown>;
+        return spyOn(parser, 'onDestroy');
+      });
+    spies.push(
+      spyOn(
+        TraceProcessorFactory.getSingleInstance(),
+        'reset',
+      ).and.callThrough(),
+    );
     loadedFileData.onDestroy();
     spies.forEach((spy) => expect(spy).toHaveBeenCalled());
   });

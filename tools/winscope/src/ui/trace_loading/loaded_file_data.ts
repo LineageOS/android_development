@@ -82,6 +82,12 @@ export class LoadedFileData {
     this.loadedFileReaders.getPerfettoFileReaders().forEach((reader) => {
       reader.onDestroy?.();
     });
+    TraceProcessorFactory.getSingleInstance().reset({
+      cropTrackEvents: false,
+      ingestFtraceInRawTable: false,
+      analyzeTraceProtoContent: false,
+      ftraceDropUntilAllCpusValid: false,
+    });
   }
 
   async addFiles(result: FileLoaderResult, source: FilesSource) {
