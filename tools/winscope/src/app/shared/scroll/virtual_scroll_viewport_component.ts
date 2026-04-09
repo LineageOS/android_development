@@ -49,10 +49,13 @@ export class VirtualRow {
 
   constructor(private readonly elementRef: ElementRef<HTMLElement>) {}
 
-  rowIndex = input.required<number>();
+  rowIndex = input<number>();
 
   ngAfterViewChecked() {
-    this.host.updateHeight(this.rowIndex(), this.elementRef);
+    const rowIndex = this.rowIndex();
+    if (rowIndex !== undefined) {
+      this.host.updateHeight(rowIndex, this.elementRef);
+    }
   }
 }
 
