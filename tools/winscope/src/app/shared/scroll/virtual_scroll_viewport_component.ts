@@ -79,7 +79,7 @@ export class VirtualScrollViewportComponent {
   private targetScrollTop = 0;
   private visibleRange: RenderedRange = {start: 0, end: 0};
 
-  itemCount = input.required<number>();
+  itemCount = input<number>(0);
   heightPredictor = input.required<HeightPredictor>();
 
   readonly visibleRangeChanged = output<RenderedRange>();
