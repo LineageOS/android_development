@@ -50,9 +50,11 @@ This guide is organized into the following sections, designed to be read sequent
     stacks.
 9.  **[Memory Locality and Performance](locality.md)**: Understanding how data
     access patterns affect CPU performance.
-10. **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
+10. **[Service Bindings and Process States](service-bindings.md)**: Understanding
+    how cross-process dependencies affect OOM scores.
+11. **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
     LMK, ZRAM swap, and page cache eviction.
-11. **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
+12. **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
     charge, and proactive reclaim with `memory.reclaim`.
 
 ## Getting Started: Device Setup
