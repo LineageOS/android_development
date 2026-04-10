@@ -825,6 +825,7 @@ fn choose_licenses(license: &str) -> Result<Vec<&str>> {
         "MIT OR BSD-3-Clause" => vec!["MIT"],
         "MIT OR LGPL-3.0-or-later" => vec!["MIT"],
         "MIT/BSD-3-Clause" => vec!["MIT"],
+        "BSD-3-Clause/MIT" => vec!["MIT"],
         "MIT AND (MIT OR Apache-2.0)" => vec!["MIT"],
         "0BSD OR MIT OR Apache-2.0" => vec!["Apache-2.0"],
 
