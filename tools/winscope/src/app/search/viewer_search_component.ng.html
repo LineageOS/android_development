@@ -68,6 +68,7 @@ limitations under the License.
                 [executedQuery]="getExecutedQueryForSearchSection(section.uid)"
                 [saveQueryField]="saveQueryField"
                 [lastTraceFailed]="data.lastTraceFailed"
+                [isDarkMode]="data.isDarkMode ?? false"
                 [canAdd]="i === searchSectionsList.length - 1"
                 [label]="getQueryLabel(section.uid)"
                 [saveQueryNameControl]="section.saveQueryNameControl"

@@ -26,6 +26,7 @@ import {InitializeTraceSearchRequest, TraceAddRequest, TracePositionUpdate, Trac
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
+import {DarkModeToggled} from '@ui/shared/events/misc_events';
 import {ActiveSearchQueriesUpdate} from '@ui/shared/events/misc_events';
 import {LogFilterChangeDetail, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
@@ -70,6 +71,7 @@ export class Presenter {
     this.uiData.recentSearches = this.recentSearches.searches.map(
       (s) => new ListedSearch(s.query, s.name, s.timeMs),
     );
+    this.uiData.isDarkMode = this.store.get('dark-mode') === 'true';
     this.addSearch();
   }
 
@@ -98,6 +100,8 @@ export class Presenter {
         return await this.onTraceAddRequest(event as TraceAddRequest);
       case TraceSearchFailed:
         return this.onTraceSearchFailed();
+      case DarkModeToggled:
+        return await this.onDarkModeToggled(event as DarkModeToggled);
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
@@ -105,6 +109,11 @@ export class Presenter {
     for (const activeSearch of this.activeSearches.values()) {
       await activeSearch.resultPresenter?.onAppEvent(event);
     }
+  }
+
+  private async onDarkModeToggled(event: DarkModeToggled) {
+    this.uiData.isDarkMode = event.isDarkMode;
+    this.notifyViewChanged();
   }
 
   async onGlobalSearchSectionClick() {

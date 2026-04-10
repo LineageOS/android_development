@@ -23,6 +23,7 @@ export class UiData {
   lastTraceFailed = false;
   initialized = false;
   searchViews: string[] = [];
+  isDarkMode?: boolean;
 
   static createEmpty() {
     return new UiData();

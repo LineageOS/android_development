@@ -43,6 +43,7 @@
     "@codemirror/lang-sql": "^6.8.0",
     "@codemirror/language": "^6.12.3",
     "@codemirror/state": "^6.4.1",
+    "@codemirror/theme-one-dark": "^6.1.2",
     "@codemirror/view": "^6.34.1",
     "@swc/core": "^1.15.5",
     "auth0": "^5.2.0",
