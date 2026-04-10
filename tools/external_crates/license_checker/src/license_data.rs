@@ -217,8 +217,8 @@ pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
     },
     CrateLicenseSpecialCase {
         crate_name: "ring",
-        cargo_toml_license: None,
-        corrected_license_expr: "MIT AND ISC AND OpenSSL",
+        cargo_toml_license: Some("Apache-2.0"),
+        corrected_license_expr: "Apache-2.0 AND ISC",
     },
     CrateLicenseSpecialCase {
         crate_name: "tonic",
