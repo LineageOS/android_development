@@ -145,6 +145,7 @@ class SearchResultPresenterTest extends AbstractLogViewerPresenterTest<SearchRes
           ),
         ],
         getPropertiesTree: undefined,
+        formatForClipboard: jasmine.any(Function),
       },
     ]);
   }
@@ -216,6 +217,83 @@ class SearchResultPresenterTest extends AbstractLogViewerPresenterTest<SearchRes
           this.spyIter?.get.withArgs('value').and.returnValue(new Uint8Array());
           await presenter.onAppEvent(assertDefined(this.getPositionUpdate()));
           expect(result.entries[0].fields[3].value).toBe('[]');
+        });
+      });
+
+      describe('formatForClipboard', () => {
+        beforeAll(async () => {
+          await this.setUpTestEnvironment();
+        });
+
+        it('formats entries correctly with grid input', async () => {
+          const grid = [
+            [100n, 200000000n, 'test_property', 123, 321000000n],
+            [100n, 200000000n, 'test\nproperty', 123, 321000000n],
+            [100n, 200000000n, 'test\tproperty', 123, 321000000n],
+            [100n, 200000000n, 'test"property', 123, 321000000n],
+          ];
+
+          const ts200 = makeRealTimestamp(200000000n).format(false);
+          const ts321 = makeRealTimestamp(321000000n).format(false);
+
+          const expectedOutputs = [
+            (ts: string) => `${ts}\t${ts200}\ttest_property\t123\t${ts321}`,
+            (ts: string) => `${ts}\t${ts200}\t"test\nproperty"\t123\t${ts321}`,
+            (ts: string) => `${ts}\t${ts200}\t"test\tproperty"\t123\t${ts321}`,
+            (ts: string) => `${ts}\t${ts200}\t"test""property"\t123\t${ts321}`,
+          ];
+
+          for (let i = 0; i < grid.length; i++) {
+            const row = grid[i];
+
+            let valid = true;
+            const mockIter = {
+              valid: () => valid,
+              next: () => {
+                valid = false;
+              },
+              get: (col: string) => {
+                if (col === 'ts_other') return row[1];
+                if (col === 'property') return row[2];
+                if (col === 'value') return row[3];
+                if (col === 'some_time_ns') return row[4];
+                return null;
+              },
+            };
+
+            const mockQueryResult = {
+              columns: () => [
+                'ts',
+                'ts_other',
+                'property',
+                'value',
+                'some_time_ns',
+              ],
+              iter: () => mockIter,
+            } as unknown as QueryResult;
+
+            let result: SearchResult | undefined;
+            const localPresenter = new SearchResultPresenter(
+              assertDefined(this.trace),
+              new InMemoryStorage(),
+              (newResult) => {
+                result = newResult;
+              },
+              (valueNs: bigint) => makeRealTimestamp(valueNs),
+              mockQueryResult,
+            );
+
+            await localPresenter.onAppEvent(
+              assertDefined(this.getPositionUpdate()),
+            );
+            const entry = assertDefined(result).entries[0];
+            const formatted = assertDefined(entry.formatForClipboard)(false);
+
+            const tsPart = entry.fields[0].format(false);
+            const expected = expectedOutputs[i](tsPart);
+
+            expect(formatted).toBe(expected);
+          }
         });
       });
     });

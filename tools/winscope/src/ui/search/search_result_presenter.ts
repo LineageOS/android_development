@@ -97,6 +97,21 @@ export class SearchResultPresenter extends AbstractLogViewerPresenter<
       traceEntry,
       fields,
       getPropertiesTree: undefined,
+      formatForClipboard(timeOnly: boolean): string {
+        return fields
+          .map((field) => {
+            const value = field.format(timeOnly);
+            const needsQuoting =
+              value.includes('\n') ||
+              value.includes('\t') ||
+              value.includes('"');
+            if (needsQuoting) {
+              return `"${value.replace(/"/g, '""')}"`;
+            }
+            return value;
+          })
+          .join('\t');
+      },
     };
   }
 
