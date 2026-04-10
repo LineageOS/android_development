@@ -85,18 +85,32 @@ describe('ActiveSearchComponent', () => {
 
   it('handles search via enter key + ctrl key', () => {
     const runSearch = () => {
-      const textInput = getTextInput();
-      textInput.dispatchInput(testQuery);
-      textInput.keydownEnter({ctrlKey: true});
+      component.searchQueryControl.setValue(testQuery);
+      dom.detectChanges();
+      const contentEl = document.querySelector(
+        '.codemirror-container .cm-content',
+      ) as HTMLElement;
+      contentEl.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          ctrlKey: true,
+          bubbles: true,
+        }),
+      );
     };
     runSearchAndCheckHandled(runSearch);
   });
 
   it('does not handle search on enter key without ctrl key', () => {
     const spy = spyOn(component.searchQueryClick, 'emit');
-    const textInput = getTextInput();
-    textInput.dispatchInput(testQuery);
-    textInput.keydownEnter();
+    component.searchQueryControl.setValue(testQuery);
+    dom.detectChanges();
+    const contentEl = document.querySelector(
+      '.codemirror-container .cm-content',
+    ) as HTMLElement;
+    contentEl.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}),
+    );
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -121,7 +135,8 @@ describe('ActiveSearchComponent', () => {
   it('disables search query until initialized', () => {
     dom.setComponentInput('isSearchInitialized', false);
     dom.detectChanges();
-    getTextInput().dispatchInput(testQuery);
+    component.searchQueryControl.setValue(testQuery);
+    dom.detectChanges();
     getSearchQueryButton().checkDisabled(true);
 
     dom.setComponentInput('isSearchInitialized', true);
@@ -188,16 +203,13 @@ describe('ActiveSearchComponent', () => {
     );
   });
 
-  function getTextInput(): DOMTestHelper<ActiveSearchComponent> {
-    return dom.get('.query-field textarea');
-  }
-
   function getSearchQueryButton(): DOMTestHelper<ActiveSearchComponent> {
     return dom.get('.query-actions .search-button');
   }
 
   function runSearchByQueryButton() {
-    getTextInput().dispatchInput(testQuery);
+    component.searchQueryControl.setValue(testQuery);
+    dom.detectChanges();
     getSearchQueryButton().click();
   }
 

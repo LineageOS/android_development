@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {Component, computed, ElementRef, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
+import {Component, computed, effect, ElementRef, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -23,8 +23,14 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {autocompletion} from '@codemirror/autocomplete';
+import {MySQL, sql} from '@codemirror/lang-sql';
+import { defaultHighlightStyle, syntaxHighlighting, } from '@codemirror/language';
+import {EditorState} from '@codemirror/state';
+import {EditorView, keymap} from '@codemirror/view';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
+import SQL_SCHEMA from '@configs/autocomplete_schema.json';
 import {Analytics} from '@logging/analytics';
 import {map} from 'rxjs';
 
@@ -69,12 +75,77 @@ export class ActiveSearchComponent {
     {initialValue: this.searchQueryControl.invalid},
   );
 
-  private textArea = viewChild(HTMLTextAreaElement);
+  readonly searchQueryValue = toSignal(this.searchQueryControl.valueChanges, {
+    initialValue: this.searchQueryControl.value,
+  });
+
+  readonly editorContainer =
+    viewChild<ElementRef<HTMLElement>>('editorContainer');
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
+  private editorView?: EditorView;
+
+  constructor() {
+    effect(() => {
+      const container = this.editorContainer();
+      if (container && !this.editorView) {
+        const state = EditorState.create({
+          doc: this.searchQueryControl.value || '',
+          extensions: [
+            sql({
+              schema: SQL_SCHEMA,
+              dialect: MySQL,
+              upperCaseKeywords: true,
+            }),
+            syntaxHighlighting(defaultHighlightStyle),
+            EditorView.lineWrapping,
+            autocompletion(),
+            keymap.of([
+              {
+                key: 'Ctrl-Enter',
+                run: () => {
+                  if (!this.searchQueryDisabled()) {
+                    this.onSearchQueryClick();
+                  }
+                  return true;
+                },
+              },
+            ]),
+            EditorView.updateListener.of((update) => {
+              if (update.docChanged) {
+                this.searchQueryControl.setValue(update.state.doc.toString());
+              }
+            }),
+          ],
+        });
+        this.editorView = new EditorView({
+          state,
+          parent: container.nativeElement,
+        });
+      }
+    });
+
+    effect(() => {
+      const value = this.searchQueryValue();
+      if (this.editorView && value !== this.editorView.state.doc.toString()) {
+        this.editorView.dispatch({
+          changes: {
+            from: 0,
+            to: this.editorView.state.doc.length,
+            insert: value || '',
+          },
+        });
+      }
+    });
+  }
 
   updateText(text: string) {
     this.searchQueryControl.setValue(text);
-    this.textArea()?.focus();
+    if (this.editorView) {
+      this.editorView.dispatch({
+        changes: {from: 0, to: this.editorView.state.doc.length, insert: text},
+      });
+      this.editorView.focus();
+    }
   }
 
   readonly searchQueryDisabled = computed(() => {

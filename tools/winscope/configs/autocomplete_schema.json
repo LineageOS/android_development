@@ -1,0 +1,2208 @@
+{
+  "__intrinsic_aggregate_profile": [
+    "id",
+    "scope",
+    "name",
+    "sample_type_type",
+    "sample_type_unit"
+  ],
+  "__intrinsic_aggregate_sample": [
+    "id",
+    "aggregate_profile_id",
+    "callsite_id",
+    "value"
+  ],
+  "__intrinsic_android_cpu_per_uid_track": [
+    "id",
+    "track_id",
+    "uid",
+    "cluster",
+    "total_cpu_millis"
+  ],
+  "__intrinsic_android_dumpstate": [
+    "id",
+    "section",
+    "service",
+    "line"
+  ],
+  "__intrinsic_android_game_intervention_list": [
+    "id",
+    "package_name",
+    "uid",
+    "current_mode",
+    "standard_mode_supported",
+    "standard_mode_downscale",
+    "standard_mode_use_angle",
+    "standard_mode_fps",
+    "perf_mode_supported",
+    "perf_mode_downscale",
+    "perf_mode_use_angle",
+    "perf_mode_fps",
+    "battery_mode_supported",
+    "battery_mode_downscale",
+    "battery_mode_use_angle",
+    "battery_mode_fps"
+  ],
+  "__intrinsic_android_input_event_dispatch": [
+    "id",
+    "event_id",
+    "arg_set_id",
+    "vsync_id",
+    "window_id",
+    "base64_proto_id"
+  ],
+  "__intrinsic_android_key_events": [
+    "id",
+    "event_id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "source",
+    "action",
+    "device_id",
+    "display_id",
+    "key_code"
+  ],
+  "__intrinsic_android_logs": [
+    "id",
+    "ts",
+    "utid",
+    "prio",
+    "tag",
+    "msg"
+  ],
+  "__intrinsic_android_motion_events": [
+    "id",
+    "event_id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "source",
+    "action",
+    "device_id",
+    "display_id"
+  ],
+  "__intrinsic_android_network_packets": [
+    "id",
+    "iface",
+    "direction",
+    "packet_transport",
+    "packet_length",
+    "packet_count",
+    "socket_tag",
+    "socket_tag_str",
+    "socket_uid",
+    "local_port",
+    "remote_port",
+    "packet_icmp_type",
+    "packet_icmp_code",
+    "packet_tcp_flags",
+    "packet_tcp_flags_str"
+  ],
+  "__intrinsic_android_user_list": [
+    "id",
+    "type",
+    "android_user_id"
+  ],
+  "__intrinsic_args": [
+    "id",
+    "arg_set_id",
+    "flat_key",
+    "key",
+    "int_value",
+    "string_value",
+    "real_value",
+    "value_type"
+  ],
+  "__intrinsic_build_flags": [
+    "id",
+    "name",
+    "enabled"
+  ],
+  "__intrinsic_chrome_raw": [
+    "id",
+    "ts",
+    "name",
+    "utid",
+    "arg_set_id"
+  ],
+  "__intrinsic_clock_snapshot": [
+    "id",
+    "ts",
+    "clock_id",
+    "clock_name",
+    "clock_value",
+    "snapshot_id",
+    "machine_id"
+  ],
+  "__intrinsic_counter": [
+    "id",
+    "ts",
+    "track_id",
+    "value",
+    "arg_set_id"
+  ],
+  "__intrinsic_cpu": [
+    "id",
+    "cpu",
+    "cluster_id",
+    "processor",
+    "machine_id",
+    "capacity",
+    "arg_set_id"
+  ],
+  "__intrinsic_cpu_freq": [
+    "id",
+    "ucpu",
+    "freq"
+  ],
+  "__intrinsic_cpu_profile_stack_sample": [
+    "id",
+    "ts",
+    "callsite_id",
+    "utid",
+    "process_priority"
+  ],
+  "__intrinsic_dfs_weight_bounded": [
+    "id",
+    "root_node_id",
+    "node_id",
+    "parent_node_id"
+  ],
+  "__intrinsic_elf_file": [
+    "id",
+    "file_id",
+    "load_bias",
+    "build_id"
+  ],
+  "__intrinsic_etm_v4_chunk": [
+    "id",
+    "session_id",
+    "chunk_set_id",
+    "size"
+  ],
+  "__intrinsic_etm_v4_configuration": [
+    "id",
+    "set_id",
+    "cpu",
+    "cs_trace_stream_id",
+    "core_profile",
+    "arch_version",
+    "major_version",
+    "minor_version",
+    "max_speculation_depth",
+    "bool_flags"
+  ],
+  "__intrinsic_etm_v4_session": [
+    "id",
+    "configuration_id",
+    "start_ts"
+  ],
+  "__intrinsic_experimental_missing_chrome_processes": [
+    "id",
+    "upid",
+    "reliable_from"
+  ],
+  "__intrinsic_file": [
+    "id",
+    "name",
+    "size",
+    "trace_type"
+  ],
+  "__intrinsic_filedescriptor": [
+    "id",
+    "ufd",
+    "fd",
+    "ts",
+    "upid",
+    "path"
+  ],
+  "__intrinsic_flow": [
+    "id",
+    "slice_out",
+    "slice_in",
+    "trace_id",
+    "arg_set_id"
+  ],
+  "__intrinsic_ftrace_event": [
+    "id",
+    "ts",
+    "name",
+    "utid",
+    "arg_set_id",
+    "common_flags",
+    "ucpu"
+  ],
+  "__intrinsic_gpu_counter_group": [
+    "id",
+    "group_id",
+    "track_id"
+  ],
+  "__intrinsic_heap_graph_class": [
+    "id",
+    "name",
+    "deobfuscated_name",
+    "location",
+    "superclass_id",
+    "classloader_id",
+    "kind"
+  ],
+  "__intrinsic_heap_graph_object": [
+    "id",
+    "upid",
+    "graph_sample_ts",
+    "self_size",
+    "native_size",
+    "reference_set_id",
+    "reachable",
+    "heap_type",
+    "type_id",
+    "root_type",
+    "root_distance"
+  ],
+  "__intrinsic_heap_graph_reference": [
+    "id",
+    "reference_set_id",
+    "owner_id",
+    "owned_id",
+    "field_name",
+    "field_type_name",
+    "deobfuscated_field_name"
+  ],
+  "__intrinsic_heap_profile_allocation": [
+    "id",
+    "ts",
+    "upid",
+    "heap_name",
+    "callsite_id",
+    "count",
+    "size"
+  ],
+  "__intrinsic_inputmethod_clients": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id"
+  ],
+  "__intrinsic_inputmethod_manager_service": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id"
+  ],
+  "__intrinsic_inputmethod_service": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id"
+  ],
+  "__intrinsic_instruments_sample": [
+    "id",
+    "ts",
+    "utid",
+    "callsite_id",
+    "cpu"
+  ],
+  "__intrinsic_jit_code": [
+    "id",
+    "create_ts",
+    "estimated_delete_ts",
+    "utid",
+    "start_address",
+    "size",
+    "function_name",
+    "native_code_base64"
+  ],
+  "__intrinsic_jit_frame": [
+    "id",
+    "jit_code_id",
+    "frame_id"
+  ],
+  "__intrinsic_machine": [
+    "id",
+    "raw_id",
+    "sysname",
+    "release",
+    "version",
+    "arch",
+    "num_cpus",
+    "android_build_fingerprint",
+    "android_device_manufacturer",
+    "android_sdk_version",
+    "system_ram_bytes",
+    "system_ram_gb"
+  ],
+  "__intrinsic_memory_snapshot": [
+    "id",
+    "timestamp",
+    "track_id",
+    "detail_level"
+  ],
+  "__intrinsic_memory_snapshot_edge": [
+    "id",
+    "source_node_id",
+    "target_node_id",
+    "importance"
+  ],
+  "__intrinsic_memory_snapshot_node": [
+    "id",
+    "process_snapshot_id",
+    "parent_node_id",
+    "path",
+    "size",
+    "effective_size",
+    "arg_set_id"
+  ],
+  "__intrinsic_metadata": [
+    "id",
+    "name",
+    "key_type",
+    "int_value",
+    "str_value",
+    "machine_id",
+    "trace_id"
+  ],
+  "__intrinsic_mmap_record": [
+    "id",
+    "ts",
+    "upid",
+    "mapping_id",
+    "file_id"
+  ],
+  "__intrinsic_modules": [
+    "id",
+    "name"
+  ],
+  "__intrinsic_package_list": [
+    "id",
+    "package_name",
+    "uid",
+    "debuggable",
+    "profileable_from_shell",
+    "version_code"
+  ],
+  "__intrinsic_perf_counter_set": [
+    "id",
+    "perf_counter_set_id",
+    "counter_id"
+  ],
+  "__intrinsic_perf_sample": [
+    "id",
+    "ts",
+    "utid",
+    "cpu",
+    "cpu_mode",
+    "callsite_id",
+    "unwind_error",
+    "perf_session_id",
+    "counter_set_id"
+  ],
+  "__intrinsic_perf_session": [
+    "id",
+    "cmdline"
+  ],
+  "__intrinsic_process": [
+    "id",
+    "pid",
+    "name",
+    "start_ts",
+    "end_ts",
+    "parent_upid",
+    "uid",
+    "android_appid",
+    "android_user_id",
+    "cmdline",
+    "arg_set_id",
+    "machine_id"
+  ],
+  "__intrinsic_process_memory_snapshot": [
+    "id",
+    "snapshot_id",
+    "upid"
+  ],
+  "__intrinsic_profiler_smaps": [
+    "id",
+    "upid",
+    "ts",
+    "path",
+    "size_kb",
+    "private_dirty_kb",
+    "swap_kb",
+    "file_name",
+    "start_address",
+    "module_timestamp",
+    "module_debugid",
+    "module_debug_path",
+    "protection_flags",
+    "private_clean_resident_kb",
+    "shared_dirty_resident_kb",
+    "shared_clean_resident_kb",
+    "locked_kb",
+    "proportional_resident_kb"
+  ],
+  "__intrinsic_protolog": [
+    "id",
+    "ts",
+    "level",
+    "tag",
+    "message",
+    "stacktrace",
+    "location"
+  ],
+  "__intrinsic_sched_slice": [
+    "id",
+    "ts",
+    "dur",
+    "utid",
+    "end_state",
+    "priority",
+    "ucpu"
+  ],
+  "__intrinsic_slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "thread_ts",
+    "thread_dur",
+    "thread_instruction_count",
+    "thread_instruction_delta"
+  ],
+  "__intrinsic_spe_record": [
+    "id",
+    "ts",
+    "utid",
+    "exception_level",
+    "instruction_frame_id",
+    "operation",
+    "data_virtual_address",
+    "data_physical_address",
+    "total_latency",
+    "issue_latency",
+    "translation_latency",
+    "events_bitmask",
+    "data_source"
+  ],
+  "__intrinsic_spurious_sched_wakeup": [
+    "id",
+    "ts",
+    "thread_state_id",
+    "irq_context",
+    "utid",
+    "waker_utid"
+  ],
+  "__intrinsic_stack_profile_callsite": [
+    "id",
+    "depth",
+    "parent_id",
+    "frame_id"
+  ],
+  "__intrinsic_stack_profile_frame": [
+    "id",
+    "name",
+    "mapping",
+    "rel_pc",
+    "symbol_set_id",
+    "deobfuscated_name"
+  ],
+  "__intrinsic_stack_profile_mapping": [
+    "id",
+    "build_id",
+    "exact_offset",
+    "start_offset",
+    "start",
+    "end",
+    "load_bias",
+    "name"
+  ],
+  "__intrinsic_stack_profile_symbol": [
+    "id",
+    "symbol_set_id",
+    "name",
+    "source_file",
+    "line_number",
+    "inlined"
+  ],
+  "__intrinsic_surfaceflinger_display": [
+    "id",
+    "snapshot_id",
+    "is_on",
+    "is_virtual",
+    "trace_rect_id",
+    "display_id",
+    "display_name"
+  ],
+  "__intrinsic_surfaceflinger_layer": [
+    "id",
+    "snapshot_id",
+    "arg_set_id",
+    "base64_proto_id",
+    "layer_id",
+    "layer_name",
+    "is_visible",
+    "parent",
+    "corner_radius_tl",
+    "corner_radius_tr",
+    "corner_radius_bl",
+    "corner_radius_br",
+    "hwc_composition_type",
+    "is_hidden_by_policy",
+    "z_order_relative_of",
+    "is_missing_z_parent",
+    "layer_rect_id",
+    "input_rect_id"
+  ],
+  "__intrinsic_surfaceflinger_layers_snapshot": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "sequence_id",
+    "has_invalid_elapsed_ts"
+  ],
+  "__intrinsic_surfaceflinger_transaction": [
+    "id",
+    "snapshot_id",
+    "arg_set_id",
+    "base64_proto_id",
+    "transaction_id",
+    "pid",
+    "uid",
+    "layer_id",
+    "display_id",
+    "flags_id",
+    "transaction_type"
+  ],
+  "__intrinsic_surfaceflinger_transaction_flag": [
+    "id",
+    "flags_id",
+    "flag"
+  ],
+  "__intrinsic_surfaceflinger_transactions": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "vsync_id"
+  ],
+  "__intrinsic_thread": [
+    "id",
+    "tid",
+    "name",
+    "start_ts",
+    "end_ts",
+    "upid",
+    "is_main_thread",
+    "is_idle",
+    "machine_id",
+    "arg_set_id"
+  ],
+  "__intrinsic_thread_state": [
+    "id",
+    "ts",
+    "dur",
+    "utid",
+    "state",
+    "io_wait",
+    "blocked_function",
+    "waker_utid",
+    "waker_id",
+    "irq_context",
+    "ucpu"
+  ],
+  "__intrinsic_trace_file": [
+    "id",
+    "parent_id",
+    "name",
+    "size",
+    "trace_type",
+    "processing_order",
+    "is_container"
+  ],
+  "__intrinsic_trace_import_logs": [
+    "id",
+    "trace_id",
+    "ts",
+    "byte_offset",
+    "stat_key",
+    "arg_set_id"
+  ],
+  "__intrinsic_track": [
+    "id",
+    "name",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "type",
+    "dimension_arg_set_id",
+    "track_group_id",
+    "event_type",
+    "counter_unit",
+    "utid",
+    "upid"
+  ],
+  "__intrinsic_track_event_callstacks": [
+    "id",
+    "slice_id",
+    "track_id",
+    "callsite_id",
+    "end_callsite_id"
+  ],
+  "__intrinsic_v8_internal_code": [
+    "id",
+    "jit_code_id",
+    "v8_isolate_id",
+    "function_name",
+    "code_type"
+  ],
+  "__intrinsic_v8_isolate": [
+    "id",
+    "upid",
+    "internal_isolate_id",
+    "embedded_blob_code_start_address",
+    "embedded_blob_code_size",
+    "code_range_base_address",
+    "code_range_size",
+    "shared_code_range",
+    "embedded_blob_code_copy_start_address"
+  ],
+  "__intrinsic_v8_js_code": [
+    "id",
+    "jit_code_id",
+    "v8_js_function_id",
+    "tier",
+    "bytecode_base64"
+  ],
+  "__intrinsic_v8_js_function": [
+    "id",
+    "name",
+    "v8_js_script_id",
+    "is_toplevel",
+    "kind",
+    "line",
+    "col"
+  ],
+  "__intrinsic_v8_js_script": [
+    "id",
+    "v8_isolate_id",
+    "internal_script_id",
+    "script_type",
+    "name",
+    "source"
+  ],
+  "__intrinsic_v8_regexp_code": [
+    "id",
+    "jit_code_id",
+    "v8_isolate_id",
+    "pattern"
+  ],
+  "__intrinsic_v8_wasm_code": [
+    "id",
+    "jit_code_id",
+    "v8_isolate_id",
+    "v8_wasm_script_id",
+    "function_name",
+    "tier",
+    "code_offset_in_module"
+  ],
+  "__intrinsic_v8_wasm_script": [
+    "id",
+    "v8_isolate_id",
+    "internal_script_id",
+    "url",
+    "wire_bytes_base64",
+    "source"
+  ],
+  "__intrinsic_viewcapture": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "package_name",
+    "window_name"
+  ],
+  "__intrinsic_viewcapture_view": [
+    "id",
+    "snapshot_id",
+    "arg_set_id",
+    "base64_proto_id",
+    "node_id",
+    "hashcode",
+    "is_visible",
+    "parent_id",
+    "view_id",
+    "class_name",
+    "trace_rect_id"
+  ],
+  "__intrinsic_vulkan_memory_allocations": [
+    "id",
+    "arg_set_id",
+    "source",
+    "operation",
+    "timestamp",
+    "upid",
+    "device",
+    "device_memory",
+    "memory_type",
+    "heap",
+    "function_name",
+    "object_handle",
+    "memory_address",
+    "memory_size",
+    "scope"
+  ],
+  "__intrinsic_window_manager_shell_transition_handlers": [
+    "id",
+    "handler_id",
+    "handler_name",
+    "base64_proto_id"
+  ],
+  "__intrinsic_window_manager_shell_transition_participants": [
+    "id",
+    "transition_id",
+    "layer_id",
+    "window_id"
+  ],
+  "__intrinsic_window_manager_shell_transition_protos": [
+    "id",
+    "transition_id",
+    "base64_proto_id"
+  ],
+  "__intrinsic_window_manager_shell_transitions": [
+    "id",
+    "ts",
+    "transition_id",
+    "arg_set_id",
+    "transition_type",
+    "send_time_ns",
+    "dispatch_time_ns",
+    "duration_ns",
+    "finish_time_ns",
+    "shell_abort_time_ns",
+    "wm_abort_time_ns",
+    "merge_time_ns",
+    "create_time_ns",
+    "handler",
+    "status",
+    "flags",
+    "start_transaction_id",
+    "finish_transaction_id"
+  ],
+  "__intrinsic_windowmanager": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "focused_display_id",
+    "has_invalid_elapsed_ts"
+  ],
+  "__intrinsic_windowmanager_windowcontainer": [
+    "id",
+    "snapshot_id",
+    "arg_set_id",
+    "base64_proto_id",
+    "title",
+    "token",
+    "parent_token",
+    "child_index",
+    "is_visible",
+    "window_rect_id",
+    "container_type",
+    "name_override"
+  ],
+  "__intrinsic_winscope_fill_region": [
+    "id",
+    "trace_rect_id",
+    "rect_id"
+  ],
+  "__intrinsic_winscope_proto_to_args_with_defaults": [
+    "id",
+    "table_name",
+    "base64_proto_id",
+    "flat_key",
+    "key",
+    "int_value",
+    "string_value",
+    "real_value",
+    "value_type"
+  ],
+  "__intrinsic_winscope_rect": [
+    "id",
+    "x",
+    "y",
+    "w",
+    "h"
+  ],
+  "__intrinsic_winscope_surfaceflinger_hierarchy_path": [
+    "id",
+    "snapshot_id",
+    "layer_id",
+    "ancestor_id"
+  ],
+  "__intrinsic_winscope_trace_rect": [
+    "id",
+    "rect_id",
+    "group_id",
+    "depth",
+    "is_spy",
+    "is_visible",
+    "opacity",
+    "transform_id",
+    "border_width",
+    "border_color"
+  ],
+  "__intrinsic_winscope_transform": [
+    "id",
+    "dsdx",
+    "dtdx",
+    "tx",
+    "dtdy",
+    "dsdy",
+    "ty"
+  ],
+  "_android_input_lifecycle_by_slice_id": [
+    "input_id",
+    "channel",
+    "total_latency",
+    "ts_reader",
+    "ts_dispatch",
+    "ts_receive",
+    "ts_consume",
+    "ts_frame",
+    "id_reader",
+    "track_reader",
+    "dur_reader",
+    "id_dispatch",
+    "track_dispatch",
+    "dur_dispatch",
+    "id_receive",
+    "track_receive",
+    "dur_receive",
+    "id_consume",
+    "track_consume",
+    "dur_consume",
+    "id_frame",
+    "track_frame",
+    "dur_frame",
+    "is_speculative_frame"
+  ],
+  "_app_frame_to_surface_flinger_frame": [
+    "app_surface_frame_token",
+    "surface_flinger_ts",
+    "surface_flinger_dur",
+    "app_ts",
+    "present_type",
+    "upid"
+  ],
+  "_clean_android_frames": [
+    "ts",
+    "dur",
+    "do_frame_id",
+    "do_frame_ts",
+    "do_frame_dur",
+    "utid",
+    "frame_id"
+  ],
+  "_clean_deliver_events": [
+    "id",
+    "ts",
+    "dur",
+    "utid",
+    "process_name",
+    "extracted_input_event_id",
+    "event_action",
+    "consume_time",
+    "finish_time"
+  ],
+  "_distinct_from_expected_timeline_slice_per_process": [
+    "frame_id",
+    "upid",
+    "id"
+  ],
+  "_distinct_layer_actual_timeline_slice_per_process": [
+    "frame_id",
+    "layer_id",
+    "layer_name",
+    "slice_id",
+    "ts",
+    "dur",
+    "upid"
+  ],
+  "_event_seq_to_input_event_id": [
+    "event_seq",
+    "event_channel",
+    "process_name",
+    "input_event_id",
+    "utid",
+    "thread_name"
+  ],
+  "_first_non_dropped_frame_after_input": [
+    "input_event_id",
+    "read_time",
+    "present_time",
+    "frame_id",
+    "event_seq",
+    "event_action",
+    "is_speculative_match"
+  ],
+  "_frame_choreographer_lookup": [
+    "id",
+    "track_id",
+    "ts",
+    "dur",
+    "frame_id"
+  ],
+  "_frames_maxsdk_28": [
+    "frame_id",
+    "ts",
+    "dur",
+    "do_frame_id",
+    "draw_frame_id",
+    "render_thread_utid",
+    "ui_thread_utid",
+    "upid",
+    "process_name",
+    "sdk"
+  ],
+  "_get_frame_table_with_id": [
+    "id",
+    "frame_id",
+    "utid",
+    "upid",
+    "ts"
+  ],
+  "_input_consumers_lookup": [
+    "id",
+    "track_id",
+    "ts",
+    "dur",
+    "cookie"
+  ],
+  "_input_event_frame_association": [
+    "do_frame_id_key",
+    "event_id_key",
+    "is_speculative_match"
+  ],
+  "_input_event_frame_intersections": [
+    "do_frame_id_key",
+    "event_id_key",
+    "is_speculative_match"
+  ],
+  "_input_event_frame_speculative_matches": [
+    "do_frame_id_key",
+    "event_id_key",
+    "is_speculative_match"
+  ],
+  "_input_event_id_to_android_frame": [
+    "input_event_id",
+    "event_action",
+    "consume_time",
+    "finish_time",
+    "utid",
+    "process_name",
+    "frame_id",
+    "frame_ts",
+    "event_channel",
+    "is_speculative_match"
+  ],
+  "_input_events_pending_frame_match": [
+    "id",
+    "ts",
+    "dur",
+    "utid",
+    "process_name",
+    "extracted_input_event_id",
+    "event_action",
+    "consume_time",
+    "finish_time"
+  ],
+  "_input_message_received": [
+    "event_type",
+    "event_seq",
+    "event_channel",
+    "tid",
+    "thread_name",
+    "upid",
+    "pid",
+    "process_name",
+    "ts",
+    "dur",
+    "track_id"
+  ],
+  "_input_message_sent": [
+    "event_type",
+    "event_seq",
+    "event_channel",
+    "tid",
+    "thread_name",
+    "upid",
+    "pid",
+    "process_name",
+    "ts",
+    "dur",
+    "track_id"
+  ],
+  "_input_read_time": [
+    "name",
+    "input_event_id",
+    "read_time"
+  ],
+  "_stat_key_to_severity_and_name": [
+    "key",
+    "severity",
+    "name"
+  ],
+  "_trace_bounds": [
+    "start_ts",
+    "end_ts"
+  ],
+  "_trace_import_logs": [
+    "id",
+    "trace_id",
+    "ts",
+    "byte_offset",
+    "severity",
+    "name",
+    "arg_set_id"
+  ],
+  "_trace_metrics": [
+    "name"
+  ],
+  "_vsync_missed_callback": [
+    "vsync",
+    "sf_callback_missed",
+    "hwui_callback_missed"
+  ],
+  "actual_frame_timeline_slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "display_frame_token",
+    "surface_frame_token",
+    "upid",
+    "layer_name",
+    "present_type",
+    "on_time_finish",
+    "gpu_composition",
+    "jank_type",
+    "jank_severity_type",
+    "prediction_type",
+    "jank_tag",
+    "jank_tag_experimental",
+    "jank_score"
+  ],
+  "ancestor_slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "thread_ts",
+    "thread_dur",
+    "thread_instruction_count",
+    "thread_instruction_delta"
+  ],
+  "android_dumpstate": [
+    "id",
+    "section",
+    "service",
+    "line"
+  ],
+  "android_first_frame_after": [
+    "frame_id",
+    "ts",
+    "dur",
+    "do_frame_id",
+    "draw_frame_id",
+    "actual_frame_timeline_id",
+    "expected_frame_timeline_id",
+    "render_thread_utid",
+    "ui_thread_utid"
+  ],
+  "android_frames": [
+    "frame_id",
+    "ts",
+    "dur",
+    "do_frame_id",
+    "draw_frame_id",
+    "actual_frame_timeline_id",
+    "expected_frame_timeline_id",
+    "render_thread_utid",
+    "ui_thread_utid",
+    "actual_frame_timeline_count",
+    "expected_frame_timeline_count",
+    "draw_frame_count",
+    "upid",
+    "process_name"
+  ],
+  "android_frames_choreographer_do_frame": [
+    "id",
+    "frame_id",
+    "ui_thread_utid",
+    "upid",
+    "ts"
+  ],
+  "android_frames_draw_frame": [
+    "id",
+    "frame_id",
+    "render_thread_utid",
+    "upid"
+  ],
+  "android_frames_layers": [
+    "frame_id",
+    "ts",
+    "dur",
+    "ts_end",
+    "do_frame_id",
+    "draw_frame_id",
+    "actual_frame_timeline_id",
+    "expected_frame_timeline_id",
+    "render_thread_utid",
+    "ui_thread_utid",
+    "layer_id",
+    "layer_name",
+    "upid",
+    "process_name"
+  ],
+  "android_game_intervention_list": [
+    "id",
+    "package_name",
+    "uid",
+    "current_mode",
+    "standard_mode_supported",
+    "standard_mode_downscale",
+    "standard_mode_use_angle",
+    "standard_mode_fps",
+    "perf_mode_supported",
+    "perf_mode_downscale",
+    "perf_mode_use_angle",
+    "perf_mode_fps",
+    "battery_mode_supported",
+    "battery_mode_downscale",
+    "battery_mode_use_angle",
+    "battery_mode_fps"
+  ],
+  "android_input_event_dispatch": [
+    "id",
+    "event_id",
+    "arg_set_id",
+    "vsync_id",
+    "window_id"
+  ],
+  "android_input_events": [
+    "dispatch_latency_dur",
+    "handling_latency_dur",
+    "ack_latency_dur",
+    "total_latency_dur",
+    "end_to_end_latency_dur",
+    "tid",
+    "thread_name",
+    "upid",
+    "pid",
+    "process_name",
+    "event_type",
+    "event_action",
+    "event_seq",
+    "event_channel",
+    "normalized_event_channel",
+    "input_event_id",
+    "read_time",
+    "dispatch_track_id",
+    "dispatch_ts",
+    "dispatch_dur",
+    "receive_ts",
+    "receive_dur",
+    "receive_track_id",
+    "frame_id",
+    "is_speculative_frame"
+  ],
+  "android_inputmethod_clients": [
+    "id",
+    "ts",
+    "arg_set_id"
+  ],
+  "android_inputmethod_manager_service": [
+    "id",
+    "ts",
+    "arg_set_id"
+  ],
+  "android_inputmethod_service": [
+    "id",
+    "ts",
+    "arg_set_id"
+  ],
+  "android_key_events": [
+    "id",
+    "event_id",
+    "ts",
+    "arg_set_id",
+    "source",
+    "action",
+    "device_id",
+    "display_id",
+    "key_code"
+  ],
+  "android_logs": [
+    "id",
+    "ts",
+    "utid",
+    "prio",
+    "tag",
+    "msg"
+  ],
+  "android_motion_events": [
+    "id",
+    "event_id",
+    "ts",
+    "arg_set_id",
+    "source",
+    "action",
+    "device_id",
+    "display_id"
+  ],
+  "android_surfaceflinger_display": [
+    "id",
+    "snapshot_id",
+    "is_on",
+    "is_virtual",
+    "trace_rect_id",
+    "display_id",
+    "display_name"
+  ],
+  "android_surfaceflinger_transaction": [
+    "id",
+    "snapshot_id",
+    "arg_set_id",
+    "transaction_id",
+    "pid",
+    "uid",
+    "layer_id",
+    "display_id",
+    "flags_id",
+    "transaction_type"
+  ],
+  "android_surfaceflinger_transaction_flag": [
+    "flags_id",
+    "flag"
+  ],
+  "android_viewcapture": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "package_name",
+    "window_name"
+  ],
+  "android_viewcapture_view": [
+    "id",
+    "snapshot_id",
+    "arg_set_id",
+    "node_id",
+    "hashcode",
+    "is_visible",
+    "parent_id",
+    "view_id",
+    "class_name",
+    "trace_rect_id"
+  ],
+  "android_window_manager_shell_transition_participants": [
+    "transition_id",
+    "layer_id",
+    "window_id"
+  ],
+  "android_window_manager_shell_transition_protos": [
+    "transition_id",
+    "base64_proto_id"
+  ],
+  "android_windowmanager": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "focused_display_id",
+    "has_invalid_elapsed_ts"
+  ],
+  "android_windowmanager_windowcontainer": [
+    "id",
+    "snapshot_id",
+    "arg_set_id",
+    "base64_proto_id",
+    "title",
+    "token",
+    "parent_token",
+    "child_index",
+    "is_visible",
+    "window_rect_id",
+    "container_type",
+    "name_override"
+  ],
+  "android_winscope_fill_region": [
+    "id",
+    "trace_rect_id",
+    "rect_id"
+  ],
+  "android_winscope_rect": [
+    "id",
+    "x",
+    "y",
+    "w",
+    "h"
+  ],
+  "android_winscope_trace_rect": [
+    "id",
+    "rect_id",
+    "group_id",
+    "depth",
+    "is_spy",
+    "is_visible",
+    "opacity",
+    "transform_id",
+    "border_width",
+    "border_color"
+  ],
+  "android_winscope_transform": [
+    "id",
+    "dsdx",
+    "dtdx",
+    "tx",
+    "dtdy",
+    "dsdy",
+    "ty"
+  ],
+  "args": [
+    "id",
+    "arg_set_id",
+    "flat_key",
+    "key",
+    "int_value",
+    "string_value",
+    "real_value",
+    "value_type",
+    "display_value"
+  ],
+  "clock_snapshot": [
+    "id",
+    "ts",
+    "clock_id",
+    "clock_name",
+    "clock_value",
+    "snapshot_id",
+    "machine_id"
+  ],
+  "counter": [
+    "id",
+    "ts",
+    "track_id",
+    "value",
+    "arg_set_id"
+  ],
+  "counter_track": [
+    "id",
+    "name",
+    "parent_id",
+    "type",
+    "dimension_arg_set_id",
+    "source_arg_set_id",
+    "machine_id",
+    "unit",
+    "description"
+  ],
+  "counters": [
+    "id",
+    "ts",
+    "track_id",
+    "value",
+    "arg_set_id",
+    "name",
+    "unit"
+  ],
+  "cpu": [
+    "id",
+    "ucpu",
+    "cpu",
+    "cluster_id",
+    "processor",
+    "machine_id",
+    "capacity",
+    "arg_set_id"
+  ],
+  "cpu_available_frequencies": [
+    "id",
+    "cpu",
+    "freq",
+    "ucpu"
+  ],
+  "cpu_counter_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "unit",
+    "description",
+    "cpu"
+  ],
+  "cpu_profile_stack_sample": [
+    "id",
+    "ts",
+    "callsite_id",
+    "utid",
+    "process_priority"
+  ],
+  "cpu_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "cpu"
+  ],
+  "descendant_slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "thread_ts",
+    "thread_dur",
+    "thread_instruction_count",
+    "thread_instruction_delta"
+  ],
+  "directly_connected_flow": [
+    "id",
+    "slice_out",
+    "slice_in",
+    "trace_id",
+    "arg_set_id"
+  ],
+  "expected_frame_timeline_slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "display_frame_token",
+    "surface_frame_token",
+    "upid",
+    "layer_name"
+  ],
+  "experimental_ancestor_stack_profile_callsite": [
+    "id",
+    "depth",
+    "parent_id",
+    "frame_id"
+  ],
+  "experimental_annotated_callstack": [
+    "id",
+    "depth",
+    "parent_id",
+    "frame_id",
+    "annotation"
+  ],
+  "experimental_flamegraph": [
+    "id",
+    "profile_type",
+    "ts_in",
+    "ts_constraint",
+    "upid",
+    "upid_group",
+    "focus_str",
+    "ts",
+    "depth",
+    "name",
+    "map_name",
+    "count",
+    "cumulative_count",
+    "size",
+    "cumulative_size",
+    "alloc_count",
+    "cumulative_alloc_count",
+    "alloc_size",
+    "cumulative_alloc_size",
+    "parent_id",
+    "source_file",
+    "line_number"
+  ],
+  "experimental_flat_slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "arg_set_id",
+    "source_id",
+    "start_bound",
+    "end_bound"
+  ],
+  "experimental_missing_chrome_processes": [
+    "id",
+    "upid",
+    "reliable_from"
+  ],
+  "experimental_proto_content": [
+    "id",
+    "path",
+    "path_id",
+    "total_size",
+    "size",
+    "count"
+  ],
+  "experimental_proto_path": [
+    "id",
+    "parent_id",
+    "field_type",
+    "field_name",
+    "arg_set_id"
+  ],
+  "experimental_slice_layout": [
+    "id",
+    "layout_depth"
+  ],
+  "filedescriptor": [
+    "id",
+    "ufd",
+    "fd",
+    "ts",
+    "upid",
+    "path"
+  ],
+  "flow": [
+    "id",
+    "slice_out",
+    "slice_in",
+    "trace_id",
+    "arg_set_id"
+  ],
+  "following_flow": [
+    "id",
+    "slice_out",
+    "slice_in",
+    "trace_id",
+    "arg_set_id"
+  ],
+  "frame_slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "layer_name",
+    "frame_number",
+    "queue_to_acquire_time",
+    "acquire_to_latch_time",
+    "latch_to_present_time"
+  ],
+  "ftrace_event": [
+    "id",
+    "ts",
+    "name",
+    "cpu",
+    "utid",
+    "arg_set_id",
+    "common_flags",
+    "ucpu"
+  ],
+  "gpu_counter_group": [
+    "id",
+    "group_id",
+    "track_id"
+  ],
+  "gpu_counter_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "unit",
+    "description",
+    "gpu_id"
+  ],
+  "gpu_slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "context_id",
+    "render_target",
+    "render_target_name",
+    "render_pass",
+    "render_pass_name",
+    "command_buffer",
+    "command_buffer_name",
+    "frame_id",
+    "submission_id",
+    "hw_queue_id",
+    "upid",
+    "render_subpasses"
+  ],
+  "gpu_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "dimension_arg_set_id",
+    "machine_id",
+    "scope",
+    "description",
+    "context_id"
+  ],
+  "heap_graph_class": [
+    "id",
+    "name",
+    "deobfuscated_name",
+    "location",
+    "superclass_id",
+    "classloader_id",
+    "kind"
+  ],
+  "heap_graph_object": [
+    "id",
+    "upid",
+    "graph_sample_ts",
+    "self_size",
+    "native_size",
+    "reference_set_id",
+    "reachable",
+    "heap_type",
+    "type_id",
+    "root_type",
+    "root_distance"
+  ],
+  "heap_graph_reference": [
+    "id",
+    "reference_set_id",
+    "owner_id",
+    "owned_id",
+    "field_name",
+    "field_type_name",
+    "deobfuscated_field_name"
+  ],
+  "heap_profile_allocation": [
+    "id",
+    "ts",
+    "upid",
+    "heap_name",
+    "callsite_id",
+    "count",
+    "size"
+  ],
+  "instant": [
+    "ts",
+    "track_id",
+    "name",
+    "arg_set_id"
+  ],
+  "instruments_sample": [
+    "id",
+    "ts",
+    "utid",
+    "callsite_id",
+    "cpu"
+  ],
+  "machine": [
+    "id",
+    "raw_id",
+    "sysname",
+    "release",
+    "version",
+    "arch",
+    "num_cpus",
+    "android_build_fingerprint",
+    "android_device_manufacturer",
+    "android_sdk_version",
+    "system_ram_bytes",
+    "system_ram_gb"
+  ],
+  "memory_snapshot": [
+    "id",
+    "timestamp",
+    "track_id",
+    "detail_level"
+  ],
+  "memory_snapshot_edge": [
+    "id",
+    "source_node_id",
+    "target_node_id",
+    "importance"
+  ],
+  "memory_snapshot_node": [
+    "id",
+    "process_snapshot_id",
+    "parent_node_id",
+    "path",
+    "size",
+    "effective_size",
+    "arg_set_id"
+  ],
+  "metadata": [
+    "id",
+    "name",
+    "key_type",
+    "int_value",
+    "str_value",
+    "machine_id",
+    "trace_id"
+  ],
+  "package_list": [
+    "id",
+    "package_name",
+    "uid",
+    "debuggable",
+    "profileable_from_shell",
+    "version_code"
+  ],
+  "perf_counter_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "unit",
+    "description",
+    "perf_session_id",
+    "cpu",
+    "is_timebase"
+  ],
+  "perf_sample": [
+    "id",
+    "ts",
+    "utid",
+    "cpu",
+    "cpu_mode",
+    "callsite_id",
+    "unwind_error",
+    "perf_session_id"
+  ],
+  "perf_session": [
+    "id",
+    "cmdline",
+    "perf_session_id"
+  ],
+  "perfetto_table_info": [
+    "id",
+    "table_name",
+    "name",
+    "col_type",
+    "nullable",
+    "sorted"
+  ],
+  "perfetto_tables": [
+    "name"
+  ],
+  "preceding_flow": [
+    "id",
+    "slice_out",
+    "slice_in",
+    "trace_id",
+    "arg_set_id"
+  ],
+  "process": [
+    "upid",
+    "id",
+    "pid",
+    "name",
+    "start_ts",
+    "end_ts",
+    "parent_upid",
+    "uid",
+    "android_appid",
+    "android_user_id",
+    "cmdline",
+    "arg_set_id",
+    "machine_id"
+  ],
+  "process_counter_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "unit",
+    "description",
+    "upid"
+  ],
+  "process_memory_snapshot": [
+    "id",
+    "snapshot_id",
+    "upid"
+  ],
+  "process_slice": [
+    "id",
+    "ts",
+    "dur",
+    "category",
+    "name",
+    "track_id",
+    "track_name",
+    "process_name",
+    "upid",
+    "pid",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "thread_ts",
+    "thread_dur"
+  ],
+  "process_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "upid"
+  ],
+  "profiler_smaps": [
+    "id",
+    "upid",
+    "ts",
+    "path",
+    "size_kb",
+    "private_dirty_kb",
+    "swap_kb",
+    "file_name",
+    "start_address",
+    "module_timestamp",
+    "module_debugid",
+    "module_debug_path",
+    "protection_flags",
+    "private_clean_resident_kb",
+    "shared_dirty_resident_kb",
+    "shared_clean_resident_kb",
+    "locked_kb",
+    "proportional_resident_kb"
+  ],
+  "protolog": [
+    "id",
+    "ts",
+    "level",
+    "tag",
+    "message",
+    "stacktrace",
+    "location"
+  ],
+  "raw": [
+    "id",
+    "ts",
+    "name",
+    "cpu",
+    "utid",
+    "arg_set_id",
+    "common_flags",
+    "ucpu"
+  ],
+  "sched": [
+    "id",
+    "ts",
+    "dur",
+    "cpu",
+    "utid",
+    "end_state",
+    "priority",
+    "ucpu",
+    "ts_end"
+  ],
+  "sched_slice": [
+    "id",
+    "ts",
+    "dur",
+    "cpu",
+    "utid",
+    "end_state",
+    "priority",
+    "ucpu"
+  ],
+  "slice": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "thread_ts",
+    "thread_dur",
+    "thread_instruction_count",
+    "thread_instruction_delta",
+    "cat",
+    "slice_id"
+  ],
+  "slices": [
+    "id",
+    "ts",
+    "dur",
+    "track_id",
+    "category",
+    "name",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "thread_ts",
+    "thread_dur",
+    "thread_instruction_count",
+    "thread_instruction_delta",
+    "cat",
+    "slice_id"
+  ],
+  "spurious_sched_wakeup": [
+    "id",
+    "ts",
+    "thread_state_id",
+    "irq_context",
+    "utid",
+    "waker_utid"
+  ],
+  "stack_profile_callsite": [
+    "id",
+    "depth",
+    "parent_id",
+    "frame_id"
+  ],
+  "stack_profile_frame": [
+    "id",
+    "name",
+    "mapping",
+    "rel_pc",
+    "symbol_set_id",
+    "deobfuscated_name"
+  ],
+  "stack_profile_mapping": [
+    "id",
+    "build_id",
+    "exact_offset",
+    "start_offset",
+    "start",
+    "end",
+    "load_bias",
+    "name"
+  ],
+  "stack_profile_symbol": [
+    "id",
+    "symbol_set_id",
+    "name",
+    "source_file",
+    "line_number",
+    "inlined"
+  ],
+  "surfaceflinger_layer": [
+    "id",
+    "snapshot_id",
+    "arg_set_id",
+    "base64_proto_id",
+    "layer_id",
+    "layer_name",
+    "is_visible",
+    "parent",
+    "corner_radius_tl",
+    "corner_radius_tr",
+    "corner_radius_bl",
+    "corner_radius_br",
+    "hwc_composition_type",
+    "is_hidden_by_policy",
+    "z_order_relative_of",
+    "is_missing_z_parent",
+    "layer_rect_id",
+    "input_rect_id"
+  ],
+  "surfaceflinger_layers_snapshot": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "sequence_id",
+    "has_invalid_elapsed_ts"
+  ],
+  "surfaceflinger_transactions": [
+    "id",
+    "ts",
+    "arg_set_id",
+    "base64_proto_id",
+    "vsync_id"
+  ],
+  "thread": [
+    "utid",
+    "id",
+    "tid",
+    "name",
+    "start_ts",
+    "end_ts",
+    "upid",
+    "is_main_thread",
+    "is_idle",
+    "machine_id",
+    "arg_set_id"
+  ],
+  "thread_counter_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "unit",
+    "description",
+    "utid"
+  ],
+  "thread_or_process_slice": [
+    "id",
+    "ts",
+    "dur",
+    "category",
+    "name",
+    "track_id",
+    "track_name",
+    "thread_name",
+    "utid",
+    "tid",
+    "process_name",
+    "upid",
+    "pid",
+    "depth",
+    "parent_id",
+    "arg_set_id"
+  ],
+  "thread_slice": [
+    "id",
+    "ts",
+    "dur",
+    "category",
+    "name",
+    "track_id",
+    "track_name",
+    "thread_name",
+    "utid",
+    "tid",
+    "is_main_thread",
+    "process_name",
+    "upid",
+    "pid",
+    "depth",
+    "parent_id",
+    "arg_set_id",
+    "thread_ts",
+    "thread_dur"
+  ],
+  "thread_state": [
+    "id",
+    "ts",
+    "dur",
+    "cpu",
+    "utid",
+    "state",
+    "io_wait",
+    "blocked_function",
+    "waker_utid",
+    "waker_id",
+    "irq_context",
+    "ucpu"
+  ],
+  "thread_track": [
+    "id",
+    "name",
+    "type",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "utid"
+  ],
+  "trace_bounds": [
+    "start_ts",
+    "end_ts"
+  ],
+  "trace_metrics": [
+    "name"
+  ],
+  "track": [
+    "id",
+    "name",
+    "type",
+    "dimension_arg_set_id",
+    "parent_id",
+    "source_arg_set_id",
+    "machine_id",
+    "track_group_id"
+  ],
+  "vulkan_memory_allocations": [
+    "id",
+    "arg_set_id",
+    "source",
+    "operation",
+    "timestamp",
+    "upid",
+    "device",
+    "device_memory",
+    "memory_type",
+    "heap",
+    "function_name",
+    "object_handle",
+    "memory_address",
+    "memory_size",
+    "scope"
+  ],
+  "window_manager_shell_transition_handlers": [
+    "id",
+    "handler_id",
+    "handler_name",
+    "base64_proto_id"
+  ],
+  "window_manager_shell_transitions": [
+    "id",
+    "ts",
+    "transition_id",
+    "arg_set_id",
+    "transition_type",
+    "send_time_ns",
+    "dispatch_time_ns",
+    "duration_ns",
+    "finish_time_ns",
+    "shell_abort_time_ns",
+    "wm_abort_time_ns",
+    "merge_time_ns",
+    "create_time_ns",
+    "handler",
+    "status",
+    "flags",
+    "start_transaction_id",
+    "finish_transaction_id"
+  ]
+}
