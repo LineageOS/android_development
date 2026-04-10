@@ -59,11 +59,25 @@ def main():
         print(f"Error: {soong_ui} not found. Cannot build.", file=sys.stderr)
         sys.exit(1)
 
+    setup_cmd = ""
+    if "TARGET_RELEASE" not in os.environ or "TARGET_PRODUCT" not in os.environ:
+        print(
+            "Environment not set up (missing TARGET_PRODUCT or TARGET_RELEASE).",
+            file=sys.stderr,
+        )
+        print("Sourcing build/envsetup.sh and running lunch...", file=sys.stderr)
+        default_target = "aosp_cf_x86_64_phone-trunk_staging-userdebug"
+        setup_cmd = f"source build/envsetup.sh && lunch {default_target} && "
+
+    build_cmd = f"{setup_cmd}build/soong/soong_ui.bash --make-mode framework-minus-apex-intdefs"
+
     try:
         subprocess.run(
-            [soong_ui, "--make-mode", "framework-minus-apex-intdefs"],
+            build_cmd,
+            shell=True,
             cwd=android_build_top,
             check=True,
+            executable="/bin/bash",
         )
     except subprocess.CalledProcessError as e:
         print(f"Error: Build failed: {e}", file=sys.stderr)
