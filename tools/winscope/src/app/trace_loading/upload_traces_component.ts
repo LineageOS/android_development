@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {Component, computed, inject, input, NgZone, output, signal,} from '@angular/core';
+import {Component, computed, DestroyRef, inject, input, NgZone, output, signal,} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -32,6 +33,8 @@ import {ShowTraceUploadWarning} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {getReasonForNoTraceVisualization, isTraceTypeWithViewer, TraceType,} from '@trace_api/trace_type';
 import {AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Observable} from 'rxjs';
 
 import {LoadProgressComponent} from './load_progress_component';
 
@@ -73,6 +76,7 @@ export class UploadTracesComponent
 
   loadedFileReaders = input.required<FileReader[]>();
   storage = input.required<Store>();
+  progress$ = input.required<Observable<ProgressUpdate>>();
 
   filesUploaded = output<File[]>();
   viewTracesButtonClick = output<boolean>();
@@ -106,9 +110,19 @@ export class UploadTracesComponent
   private readonly discardLegacyStoreKey = 'discardLegacyFiles';
 
   private ngZone = inject(NgZone);
+  private destroyRef = inject(DestroyRef);
 
   ngOnInit() {
     const storage = this.storage();
+    this.progress$()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((update) => {
+        if (update.completed) {
+          this.onOperationFinished();
+        } else {
+          this.onProgressUpdate(update.message, update.percentage);
+        }
+      });
     const storedValue = storage.get(this.discardLegacyStoreKey);
     this.discardLegacyFiles.set(
       storedValue === 'true' || storedValue === undefined,
