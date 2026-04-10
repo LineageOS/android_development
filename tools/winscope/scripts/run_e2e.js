@@ -60,6 +60,13 @@ async function checkUrl(url, timeout = 120000) {
 }
 
 async function run() {
+  const args = process.argv.slice(2);
+  let retries = 0;
+  const retriesIndex = args.indexOf('--retries');
+  if (retriesIndex !== -1 && retriesIndex < args.length - 1) {
+    retries = parseInt(args[retriesIndex + 1], 10);
+  }
+
   const processes = [];
 
   const cleanup = () => {
@@ -113,7 +120,12 @@ async function run() {
     // 7. Run Protractor
     log('Running Protractor...');
     try {
-      execSync('npx protractor protractor.config.js --verbose', { stdio: 'inherit' });
+      if (retries > 0) {
+        const maxAttempts = retries + 1;
+        execSync(`npx -y protractor-flake --max-attempts=${maxAttempts} -- protractor.config.js --verbose`, { stdio: 'inherit' });
+      } else {
+        execSync('npx protractor protractor.config.js --verbose', { stdio: 'inherit' });
+      }
       log('E2E Tests Passed! 🎉');
     } catch (e) {
       error('E2E Tests Failed! 💥');
