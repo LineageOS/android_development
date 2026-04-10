@@ -280,6 +280,7 @@ limitations under the License.
             <collect-traces
               class="collect-traces-card homepage-card"
               [store]="appStorage"
+              [progress$]="mediator.progress$"
               (filesCollected)="onFilesCollected($event)"
             ></collect-traces>
 
@@ -288,6 +289,7 @@ limitations under the License.
               class="upload-traces-card homepage-card"
               [loadedFileReaders]="loadedFileData.getLoadedFileReaders()"
               [storage]="appStorage"
+              [progress$]="mediator.progress$"
               (filesUploaded)="onFilesUploaded($event)"
               (viewTracesButtonClick)="onViewTracesButtonClick($event)"
               (downloadTracesClick)="onDownloadTracesButtonClick(uploadTraces)"

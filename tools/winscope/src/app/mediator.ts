@@ -19,7 +19,6 @@ import {ViewerFactory} from '@app/viewer_factory';
 import {assertDefined} from '@common/assert';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
-import {Timer} from '@common/time/timer';
 import {getLogger, Logger} from '@compat/logging';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
 import {RemoteToolDownloadStart, RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
@@ -43,6 +42,7 @@ import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequ
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
+import {ProgressUpdate} from '@ui/shared/progress_update';
 import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {Viewer, ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
@@ -51,6 +51,8 @@ import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToInitializeTimelineData, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+
+import {Subject} from 'rxjs';
 
 import {AngularViewer} from './shared/angular_viewer';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -80,6 +82,9 @@ export class Mediator {
   private currentProgressListener?: ProgressListener;
   private screenRecordingTrace?: Trace<MediaBasedTraceEntry>;
   private activeSearchQueries: string[] = [];
+
+  private progressSubject = new Subject<ProgressUpdate>();
+  readonly progress$ = this.progressSubject.asObservable();
 
   constructor(
     loadedFileData: LoadedFileData,
@@ -215,20 +220,18 @@ export class Mediator {
   }
 
   private async onRemoteToolWaitingForFiles() {
-    this.currentProgressListener = this.uploadTracesComponent;
-    this.currentProgressListener?.onProgressUpdate(
-      'Opened from external tool. Waiting for files...',
-      undefined,
-    );
+    this.progressSubject.next({
+      message: 'Opened from external tool. Waiting for files...',
+      percentage: undefined,
+    });
   }
 
   private async onRemoteToolDownloadStart() {
     Analytics.Tracing.logOpenFromABT();
-    this.currentProgressListener = this.uploadTracesComponent;
-    this.currentProgressListener?.onProgressUpdate(
-      'Downloading files...',
-      undefined,
-    );
+    this.progressSubject.next({
+      message: 'Downloading files...',
+      percentage: undefined,
+    });
   }
 
   private async onRemoteToolFilesReceived(event: RemoteToolFilesReceived) {
@@ -670,12 +673,10 @@ export class Mediator {
       return;
     }
 
-    // timer#sleepMs() allows the UI to update before making the main thread very busy
-    await new Timer(10, 100).sleepMs();
-    this.currentProgressListener?.onProgressUpdate(
-      'Initializing UI...',
-      undefined,
-    );
+    this.progressSubject.next({
+      message: 'Initializing UI...',
+      percentage: undefined,
+    });
 
     const traces = this.loadedFileData.getTraces();
     const screenRecordingTrace = traces.getTrace<MediaBasedTraceEntry>(

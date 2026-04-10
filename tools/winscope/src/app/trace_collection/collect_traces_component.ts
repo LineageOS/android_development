@@ -15,7 +15,8 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, DestroyRef, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatDialog} from '@angular/material/dialog';
@@ -47,7 +48,9 @@ import {UiTraceTarget} from '@trace_collection/ui/ui_trace_target';
 import {UserRequest, UserRequestConfig} from '@trace_collection/user_request';
 import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';
+import {ProgressUpdate} from '@ui/shared/progress_update';
 import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
+import {Observable} from 'rxjs';
 
 import {TraceConfigComponent} from './trace_config_component';
 import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from './warning_dialog_component';
@@ -136,6 +139,7 @@ export class CollectTracesComponent
 
   readonly store = input.required<Store>();
   readonly filesCollected = output<AdbFiles>();
+  readonly progress$ = input.required<Observable<ProgressUpdate>>();
 
   readonly isLoadOperationInProgress = computed<boolean>(() => {
     return (
@@ -173,8 +177,19 @@ export class CollectTracesComponent
   private changeDetectorRef = inject(ChangeDetectorRef);
   private dialog = inject(MatDialog);
   private ngZone = inject(NgZone);
+  private destroyRef = inject(DestroyRef);
 
   async ngOnInit() {
+    this.progress$()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((update) => {
+        if (update.completed) {
+          this.onOperationFinished(true);
+        } else {
+          this.onProgressUpdate(update.message, update.percentage);
+        }
+      });
+
     const adbConnectionType = this.store().get(this.storeKeyAdbConnectionType);
     if (adbConnectionType !== undefined) {
       await this.changeHostConnection(adbConnectionType);
