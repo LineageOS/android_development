@@ -14,16 +14,18 @@
  * limitations under the License.
  */
 
-import {browser, by, element} from 'protractor';
+import {By, WebDriver} from 'selenium-webdriver';
 
-import {applyStateToHierarchyOptions, changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByName, checkTimelineTraceSelector, checkWinscopeRealTimestamp, collapseAdditionalProperties, loadTraceAndCheckViewer, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {applyStateToHierarchyOptions, changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByName, checkTimelineTraceSelector, checkWinscopeRealTimestamp, collapseAdditionalProperties, getDriver, loadTraceAndCheckViewer, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Input Method Service', () => {
   const viewerSelector = 'viewer-input-method';
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace from zip and navigates correctly', async () => {
@@ -54,8 +56,8 @@ describe('Viewer Input Method Service', () => {
 
   async function checkHierarchy() {
     await collapseAdditionalProperties(viewerSelector);
-    const nodes = await element.all(
-      by.css(`${viewerSelector} hierarchy-view .node`),
+    const nodes = await driver.findElements(
+      By.css(`${viewerSelector} hierarchy-view .node`),
     );
     expect(nodes.length).toBe(4);
     expect(await nodes[0].getText()).toContain(

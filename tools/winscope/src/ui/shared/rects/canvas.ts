@@ -1021,7 +1021,8 @@ export class Canvas {
       );
     }
 
-    const innerDiv = text.element.querySelector<HTMLElement>('.rect-label-inner');
+    const innerDiv =
+      text.element.querySelector<HTMLElement>('.rect-label-inner');
     if (innerDiv) {
       innerDiv.style.transform = `scale(${this.currentZoomFactor})`;
     }
