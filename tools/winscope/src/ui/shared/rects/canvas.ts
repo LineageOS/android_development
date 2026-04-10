@@ -84,6 +84,7 @@ export class Canvas {
   private lastAssignedDefaultPinnedColor = false;
   private firstDraw = true;
   private lastScene: SceneState;
+  private currentZoomFactor = 1;
 
   constructor(
     private canvasRects: HTMLElement,
@@ -154,6 +155,7 @@ export class Canvas {
     const scaleFactor =
       (Canvas.TARGET_SCENE_DIAGONAL / bounds.diagonal) * camera.zoomFactor;
     this.scene.scale.set(scaleFactor, -scaleFactor, scaleFactor);
+    this.currentZoomFactor = camera.zoomFactor;
 
     const translatedPos = new Point3D(
       scaleFactor * -(bounds.depth * camera.rotationAngleX + bounds.center.x) +
@@ -936,8 +938,15 @@ export class Canvas {
     div.className = 'rect-label';
     div.style.display = 'inline';
     div.style.whiteSpace = 'nowrap';
-    div.appendChild(spanText);
-    div.appendChild(spanPlaceholder);
+
+    const innerDiv: HTMLElement = document.createElement('div');
+    innerDiv.className = 'rect-label-inner';
+    innerDiv.style.transform = `scale(${this.currentZoomFactor})`;
+    innerDiv.style.transformOrigin = 'center';
+    innerDiv.appendChild(spanText);
+    innerDiv.appendChild(spanPlaceholder);
+
+    div.appendChild(innerDiv);
 
     div.style.marginTop = '5px';
     if (!label.isHighlighted) {
@@ -1010,6 +1019,11 @@ export class Canvas {
         newLabel.textCenter.y,
         newLabel.textCenter.z,
       );
+    }
+
+    const innerDiv = text.element.querySelector<HTMLElement>('.rect-label-inner');
+    if (innerDiv) {
+      innerDiv.style.transform = `scale(${this.currentZoomFactor})`;
     }
 
     return {label: newLabel, circle, line, text};
