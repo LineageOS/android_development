@@ -13,18 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {browser, by, element} from 'protractor';
+import {By, WebDriver} from 'selenium-webdriver';
 
-import {checkServerIsUp, WINSCOPE_URL} from './helpers';
+import {checkServerIsUp, getDriver, WINSCOPE_URL} from './helpers';
 
 describe('winscope', () => {
+  let driver: WebDriver;
+
   beforeAll(async () => {
     await checkServerIsUp('Winscope', WINSCOPE_URL);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('has title', async () => {
-    const title = element(by.css('.app-title'));
-    expect(await title.isPresent()).toBeTruthy();
+    const titlePresent =
+      (await driver.findElements(By.css('.app-title'))).length > 0;
+    expect(titlePresent).toBeTruthy();
   });
 });

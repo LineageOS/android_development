@@ -13,17 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {browser, by, element} from 'protractor';
+import {By, WebDriver} from 'selenium-webdriver';
 
-import {clickViewTracesButton, closeSnackBar, setTimeouts, uploadFixture, WINSCOPE_URL,} from './helpers';
+import {clickViewTracesButton, closeSnackBar, getDriver, setTimeouts, uploadFixture, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Screenshot', () => {
   const viewerSelector = 'viewer-media-based';
   const canvasSelector = '#frameCanvasElementOverlay';
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes file and renders view', async () => {
@@ -31,11 +33,13 @@ describe('Viewer Screenshot', () => {
     await closeSnackBar();
     await clickViewTracesButton(false);
 
-    const viewer = element(by.css(viewerSelector));
-    expect(await viewer.isPresent()).toBeTruthy();
+    const viewers = await driver.findElements(By.css(viewerSelector));
+    expect(viewers.length > 0).toBeTruthy();
 
-    const img = element(by.css(`${viewerSelector} ${canvasSelector}`));
-    expect(await img.isPresent()).toBeTruthy();
+    const img = await driver.findElement(
+      By.css(`${viewerSelector} ${canvasSelector}`),
+    );
+    expect(img).toBeTruthy();
     expect(await img.getAttribute('height')).toBe('2400');
     expect(await img.getAttribute('width')).toBe('1080');
   });
@@ -48,26 +52,27 @@ describe('Viewer Screenshot', () => {
     await closeSnackBar();
     await clickViewTracesButton(false);
 
-    const viewer = element(by.css(viewerSelector));
-    expect(await viewer.isPresent()).toBeTruthy();
+    const viewers = await driver.findElements(By.css(viewerSelector));
+    expect(viewers.length > 0).toBeTruthy();
 
-    const img = element(by.css(`${viewerSelector} ${canvasSelector}`));
-    expect(await img.isPresent()).toBeTruthy();
+    const img = await driver.findElement(
+      By.css(`${viewerSelector} ${canvasSelector}`),
+    );
     expect(await img.getAttribute('height')).toBe('2400');
     expect(await img.getAttribute('width')).toBe('1080');
 
-    const overlayTitle = element(by.css(`${viewerSelector} .overlay-title`));
+    const overlayTitle = await driver.findElement(
+      By.css(`${viewerSelector} .overlay-title`),
+    );
     expect(await overlayTitle.getText()).toBe('screenshot');
 
-    const selectTrigger = element(
-      by.css(`${viewerSelector} .mat-mdc-select-trigger`),
+    const selectTrigger = await driver.findElement(
+      By.css(`${viewerSelector} .mat-mdc-select-trigger`),
     );
-    expect(await selectTrigger.isPresent()).toBeTruthy();
     await selectTrigger.click();
-    const option2 = element.all(by.css('.mat-mdc-option')).last();
+    const options = await driver.findElements(By.css('.mat-mdc-option'));
+    const option2 = options[options.length - 1];
     await option2.click();
-
-    expect(await img.isPresent()).toBeTruthy();
     expect(await img.getAttribute('height')).toBe('2152');
     expect(await img.getAttribute('width')).toBe('2076');
     expect(await overlayTitle.getText()).toBe('screenshot_2');
