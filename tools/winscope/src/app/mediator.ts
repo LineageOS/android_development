@@ -23,7 +23,7 @@ import {getLogger, Logger} from '@compat/logging';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
 import {RemoteToolDownloadStart, RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
 import {Analytics} from '@logging/analytics';
-import {ProgressListener} from '@messaging/progress_listener';
+import {ProgressUpdateListener} from '@messaging/progress_listener';
 import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventEmitter} from '@messaging/winscope_event_emitter';
@@ -52,7 +52,7 @@ import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToInitializeTimelineData, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
 
-import {Subject} from 'rxjs';
+import {concatMap, delay, of, Subject} from 'rxjs';
 
 import {AngularViewer} from './shared/angular_viewer';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -64,8 +64,9 @@ export class Mediator {
   private abtChromeExtensionProtocol: WinscopeEventEmitter &
     WinscopeEventListener;
   private crossToolProtocol: CrossToolProtocol;
-  private uploadTracesComponent?: WinscopeEventListener & ProgressListener;
-  private collectTracesComponent?: ProgressListener &
+  private uploadTracesComponent?: WinscopeEventListener &
+    ProgressUpdateListener;
+  private collectTracesComponent?: ProgressUpdateListener &
     WinscopeEventEmitter &
     WinscopeEventListener;
   private traceViewComponent?: WinscopeEventEmitter & WinscopeEventListener;
@@ -79,12 +80,18 @@ export class Mediator {
   private focusedTabView: undefined | Viewer;
   private areViewersLoaded = false;
   private lastRemoteToolDeferredTimestampReceived?: () => Timestamp | undefined;
-  private currentProgressListener?: ProgressListener;
   private screenRecordingTrace?: Trace<MediaBasedTraceEntry>;
   private activeSearchQueries: string[] = [];
 
   private progressSubject = new Subject<ProgressUpdate>();
-  readonly progress$ = this.progressSubject.asObservable();
+  private readonly progress$ = this.progressSubject.asObservable().pipe(
+    concatMap((v) => {
+      if (v.forceRender) {
+        return of(v).pipe(delay(100));
+      }
+      return of(v);
+    }),
+  );
 
   constructor(
     loadedFileData: LoadedFileData,
@@ -113,14 +120,14 @@ export class Mediator {
   }
 
   setUploadTracesComponent(
-    component: (WinscopeEventListener & ProgressListener) | undefined,
+    component: (WinscopeEventListener & ProgressUpdateListener) | undefined,
   ) {
     this.uploadTracesComponent = component;
   }
 
   setCollectTracesComponent(
     component:
-      | (ProgressListener & WinscopeEventEmitter & WinscopeEventListener)
+      | (ProgressUpdateListener & WinscopeEventEmitter & WinscopeEventListener)
       | undefined,
   ) {
     this.collectTracesComponent = component;
@@ -160,17 +167,25 @@ export class Mediator {
   }
 
   private async onAppFilesUploaded(event: AppFilesUploaded) {
-    this.currentProgressListener = this.uploadTracesComponent;
+    this.uploadTracesComponent?.progress$?.set(this.progress$);
     await this.loadFiles(event.files, FilesSource.UPLOADED);
-    this.currentProgressListener?.onOperationFinished(true);
+    this.progressSubject.next({
+      message: '',
+      success: true,
+    });
+    this.uploadTracesComponent?.progress$?.set(undefined);
     UserNotifier.notify();
   }
 
   private async onAppFilesCollected(event: AppFilesCollected) {
-    this.currentProgressListener = this.collectTracesComponent;
+    this.collectTracesComponent?.progress$?.set(this.progress$);
 
     if (event.files.collected.length === 0) {
-      this.currentProgressListener?.onOperationFinished(false);
+      this.progressSubject.next({
+        message: '',
+        success: false,
+      });
+      this.collectTracesComponent?.progress$?.set(undefined);
       UserNotifier.add(makeWarningNoValidFiles()).notify();
       return;
     }
@@ -178,7 +193,11 @@ export class Mediator {
     await this.loadFiles(event.files.collected, FilesSource.COLLECTED);
     const loadedReaders = this.loadedFileData.getLoadedFileReaders();
     if (loadedReaders.length === 0) {
-      this.currentProgressListener?.onOperationFinished(false);
+      this.progressSubject.next({
+        message: '',
+        success: false,
+      });
+      this.collectTracesComponent?.progress$?.set(undefined);
       UserNotifier.notify();
       return;
     }
@@ -220,17 +239,19 @@ export class Mediator {
   }
 
   private async onRemoteToolWaitingForFiles() {
+    this.collectTracesComponent?.progress$?.set(undefined);
+    this.uploadTracesComponent?.progress$?.set(this.progress$);
     this.progressSubject.next({
       message: 'Opened from external tool. Waiting for files...',
-      percentage: undefined,
     });
   }
 
   private async onRemoteToolDownloadStart() {
     Analytics.Tracing.logOpenFromABT();
+    this.collectTracesComponent?.progress$?.set(undefined);
+    this.uploadTracesComponent?.progress$?.set(this.progress$);
     this.progressSubject.next({
       message: 'Downloading files...',
-      percentage: undefined,
     });
   }
 
@@ -527,7 +548,7 @@ export class Mediator {
     const result = await this.activeFileLoader.load(
       files,
       source,
-      this.currentProgressListener,
+      this.progressSubject,
     );
     this.activeFileLoader = undefined;
     Analytics.Loading.logLoadFilesTime(Date.now() - startTimeMs, source);
@@ -655,9 +676,13 @@ export class Mediator {
   }
 
   private async processRemoteFilesReceived(files: File[], source: FilesSource) {
-    this.currentProgressListener = this.uploadTracesComponent;
+    this.uploadTracesComponent?.progress$?.set(this.progress$);
     await this.loadFiles(files, source);
-    this.currentProgressListener?.onOperationFinished(true);
+    this.progressSubject.next({
+      message: '',
+      success: true,
+    });
+    this.uploadTracesComponent?.progress$?.set(undefined);
     UserNotifier.notify();
   }
 
@@ -666,16 +691,19 @@ export class Mediator {
 
     const success = await this.loadedFileData.buildTraces(
       discardLegacyFiles,
-      this.currentProgressListener,
+      this.progressSubject,
     );
     if (!success) {
-      this.currentProgressListener?.onOperationFinished(false);
+      this.progressSubject.next({
+        message: '',
+        success: false,
+      });
       return;
     }
 
     this.progressSubject.next({
       message: 'Initializing UI...',
-      percentage: undefined,
+      forceRender: true,
     });
 
     const traces = this.loadedFileData.getTraces();
@@ -691,7 +719,10 @@ export class Mediator {
         timestampConverter,
       );
     } catch {
-      this.currentProgressListener?.onOperationFinished(false);
+      this.progressSubject.next({
+        message: '',
+        success: false,
+      });
       UserNotifier.add(makeWarningFailedToInitializeTimelineData());
       return;
     }

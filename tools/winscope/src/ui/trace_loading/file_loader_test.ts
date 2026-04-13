@@ -18,7 +18,6 @@ import {createZipArchive} from '@common/io';
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {ASIA_TIMEZONE_INFO, makeConverterNoRteOffsets, timestampEqualityTester,} from '@common/time/testing/test_helpers';
 import {TimezoneInfo} from '@common/time/time';
-import {ProgressListenerStub} from '@messaging/progress_listener_stub';
 import {UserWarning} from '@messaging/user_warning';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
@@ -29,6 +28,8 @@ import {TraceType} from '@trace_api/trace_type';
 import {makeSpyQueryResult, makeSpyRowIterator,} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
 import {BugreportFileSelected} from '@ui/shared/events/misc_events';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Subject} from 'rxjs';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
 import {ParsingErrorType} from './parsing_error_type';
@@ -45,7 +46,7 @@ describe('FileLoader', () => {
   let perfettoFileProtolog: File;
   let elapsedFile: File;
 
-  let progressListener: ProgressListenerStub;
+  let progressSubject: Subject<ProgressUpdate>;
   let fileLoader: FileLoader;
   let userNotifierChecker: UserNotifierChecker;
 
@@ -81,8 +82,8 @@ describe('FileLoader', () => {
   beforeEach(async () => {
     jasmine.addCustomEqualityTester(timestampEqualityTester);
 
-    progressListener = new ProgressListenerStub();
-    spyOn(progressListener, 'onProgressUpdate');
+    progressSubject = new Subject<ProgressUpdate>();
+    spyOn(progressSubject, 'next');
     fileLoader = new FileLoader(makeConverterNoRteOffsets());
   });
 
@@ -353,7 +354,7 @@ describe('FileLoader', () => {
     files: File[],
     source: FilesSource = FilesSource.TEST,
   ): Promise<FileLoaderResult> {
-    return await fileLoader.load(files, source, progressListener);
+    return await fileLoader.load(files, source, progressSubject);
   }
 
   function getAllReaders(result: FileLoaderResult): FileReader[] {

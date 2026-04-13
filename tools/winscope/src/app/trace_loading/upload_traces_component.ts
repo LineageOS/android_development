@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {Component, computed, DestroyRef, inject, input, NgZone, output, signal,} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject, input, output, signal,} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -76,7 +76,6 @@ export class UploadTracesComponent
 
   loadedFileReaders = input.required<FileReader[]>();
   storage = input.required<Store>();
-  progress$ = input.required<Observable<ProgressUpdate>>();
 
   filesUploaded = output<File[]>();
   viewTracesButtonClick = output<boolean>();
@@ -109,20 +108,35 @@ export class UploadTracesComponent
 
   private readonly discardLegacyStoreKey = 'discardLegacyFiles';
 
-  private ngZone = inject(NgZone);
   private destroyRef = inject(DestroyRef);
+
+  readonly progress$ = signal<Observable<ProgressUpdate> | undefined>(
+    undefined,
+  );
+
+  constructor() {
+    effect((onCleanup) => {
+      const progress = this.progress$();
+      if (!progress) {
+        return;
+      }
+      const sub = progress
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((update) => {
+          if (update.success !== undefined) {
+            this.onOperationFinished();
+          } else {
+            this.onProgressUpdate(update.message, update.percentage);
+          }
+        });
+      onCleanup(() => {
+        sub.unsubscribe();
+      });
+    });
+  }
 
   ngOnInit() {
     const storage = this.storage();
-    this.progress$()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((update) => {
-        if (update.completed) {
-          this.onOperationFinished();
-        } else {
-          this.onProgressUpdate(update.message, update.percentage);
-        }
-      });
     const storedValue = storage.get(this.discardLegacyStoreKey);
     this.discardLegacyFiles.set(
       storedValue === 'true' || storedValue === undefined,

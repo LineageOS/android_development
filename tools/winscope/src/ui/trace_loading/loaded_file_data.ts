@@ -26,7 +26,6 @@ import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
 import {FileReaderTransitions} from '@legacy_file_readers/transitions/file_reader_transitions';
 import {Analytics} from '@logging/analytics';
-import {ProgressListener} from '@messaging/progress_listener';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidLegacyTrace} from '@parsers/helpers/warnings';
@@ -45,6 +44,8 @@ import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Subject} from 'rxjs';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
 import {LoadedFileReaders} from './loaded_file_readers';
@@ -161,12 +162,14 @@ export class LoadedFileData {
 
   async buildTraces(
     discardLegacy: boolean,
-    progressListener: ProgressListener | undefined,
+    progressSubject?: Subject<ProgressUpdate>,
   ): Promise<boolean> {
     this.filterLoadedFilesWithoutVisualization();
-    await this.handleLegacyFileReaders(discardLegacy, progressListener);
+    await this.handleLegacyFileReaders(discardLegacy, progressSubject);
 
-    progressListener?.onProgressUpdate('Building traces...', undefined);
+    progressSubject?.next({
+      message: 'Building traces...',
+    });
     const parsers = [
       ...this.loadedFileReaders.getPerfettoFileReaders(),
       ...this.loadedFileReaders.getNonPerfettoFileReaders(),
@@ -462,15 +465,14 @@ export class LoadedFileData {
 
   private async handleLegacyFileReaders(
     discardLegacy: boolean,
-    progressListener: ProgressListener | undefined,
+    progressSubject?: Subject<ProgressUpdate>,
   ) {
     if (discardLegacy) {
       this.discardLegacyFiles();
     } else {
-      progressListener?.onProgressUpdate(
-        'Converting legacy files to perfetto...',
-        undefined,
-      );
+      progressSubject?.next({
+        message: 'Converting legacy files to perfetto...',
+      });
       await this.convertLegacyTracesToPerfetto();
     }
   }

@@ -17,7 +17,6 @@
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
-import {ProgressListener} from '@messaging/progress_listener';
 import {buildTraceGeometryData, TraceGeometryData,} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
 import {ParserConstructor} from '@parsers/perfetto/parser_constructor';
@@ -26,6 +25,8 @@ import {TraceFile} from '@trace_api/trace_file';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Subject} from 'rxjs';
 
 import {FileReaderAndParser} from './file_reader_and_parser';
 
@@ -51,11 +52,11 @@ export class PerfettoParserFactory {
   async processFile(
     traceFile: TraceFile,
     timestampConverter: ParserTimestampConverter,
-    progressListener?: ProgressListener,
+    progressSubject?: Subject<ProgressUpdate>,
   ): Promise<ProcessedFile> {
     const traceProcessor = await this.initializeTraceProcessor();
     try {
-      await this.loadFileInTp(traceFile.file, traceProcessor, progressListener);
+      await this.loadFileInTp(traceFile.file, traceProcessor, progressSubject);
       await traceProcessor.notifyEof();
     } catch (e) {
       this.logger.error('Trace processor failed to parse data:', e);
@@ -66,10 +67,9 @@ export class PerfettoParserFactory {
       };
     }
 
-    progressListener?.onProgressUpdate(
-      'Reading from trace processor...',
-      undefined,
-    );
+    progressSubject?.next({
+      message: 'Reading from trace processor...',
+    });
 
     await this.processGeometryTables(traceProcessor);
     const traceGeometryData = await buildTraceGeometryData(traceProcessor);
@@ -154,17 +154,17 @@ export class PerfettoParserFactory {
   private async loadFileInTp(
     file: File,
     traceProcessor: TraceProcessor,
-    progressListener?: ProgressListener,
+    progressSubject?: Subject<ProgressUpdate>,
   ) {
     for (
       let chunkStart = 0;
       chunkStart < file.size;
       chunkStart += PerfettoParserFactory.CHUNK_SIZE_BYTES
     ) {
-      progressListener?.onProgressUpdate(
-        'Loading perfetto trace...',
-        (chunkStart / file.size) * 100,
-      );
+      progressSubject?.next({
+        message: 'Loading perfetto trace...',
+        percentage: (chunkStart / file.size) * 100,
+      });
       const chunkEnd = chunkStart + PerfettoParserFactory.CHUNK_SIZE_BYTES;
       const data = await file.slice(chunkStart, chunkEnd).arrayBuffer();
       await traceProcessor.parse(new Uint8Array(data));

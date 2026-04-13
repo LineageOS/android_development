@@ -32,7 +32,6 @@ import {FileReaderViewCapture} from '@legacy_file_readers/view_capture/file_read
 import {FileReaderWindowManager} from '@legacy_file_readers/window_manager/file_reader_window_manager';
 import {FileReaderWindowManagerDump} from '@legacy_file_readers/window_manager/file_reader_window_manager_dump';
 import {Analytics} from '@logging/analytics';
-import {ProgressListener} from '@messaging/progress_listener';
 import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
@@ -59,6 +58,8 @@ import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Subject} from 'rxjs';
 
 import {NonPerfettoParserFactory} from './non_perfetto_parser_factory';
 import {ParsingErrorType} from './parsing_error_type';
@@ -105,9 +106,9 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   async load(
     files: File[],
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<FileLoaderResult> {
-    const unzippedFiles = await this.unzipFiles(files, progressListener);
+    const unzippedFiles = await this.unzipFiles(files, progressSubject);
     if (unzippedFiles.length === 0) {
       UserNotifier.add(makeWarningNoValidFiles());
       return {
@@ -127,7 +128,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       lostPerfettoPackets,
       traceTypesWithParsingErrors,
       warnings,
-    } = await this.loadUnzippedFiles(unzippedFiles, source, progressListener);
+    } = await this.loadUnzippedFiles(unzippedFiles, source, progressSubject);
 
     return {
       legacy: identifiedFiles.legacy,
@@ -144,7 +145,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   private async loadUnzippedFiles(
     unzippedFiles: TraceFile[],
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<{
     identifiedFiles: IdentifiedFiles<FileReaderAndParser>;
     lostPerfettoPackets: number;
@@ -154,7 +155,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
     const warnings: UserWarning[] = [];
 
     const tryIdentifyLegacy = (files: TraceFile[]) => {
-      return this.processLegacyFiles(files, source, progressListener);
+      return this.processLegacyFiles(files, source, progressSubject);
     };
 
     const tryIdentifyNonPerfetto = (
@@ -165,7 +166,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
         files,
         metadata,
         source,
-        progressListener,
+        progressSubject,
       );
     };
 
@@ -173,7 +174,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       return this.processPerfettoFile(
         file,
         source,
-        progressListener,
+        progressSubject,
         makeWarningUnsupportedFileFormat(file.getDescriptor()),
       );
     };
@@ -208,13 +209,13 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   private async processLegacyFiles(
     files: TraceFile[],
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<ProcessedFiles<LegacyFileReader>> {
     const startTimeMs = Date.now();
     const processed = await this.createFileReaderFactory().processFiles(
       files,
       assertDefined(this.timestampConverter),
-      progressListener,
+      progressSubject,
     );
 
     Analytics.Loading.logFileParsingTime(
@@ -231,14 +232,14 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
     files: TraceFile[],
     metadata: TraceMetadata,
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<ProcessedFiles<FileReaderAndParser>> {
     const startTimeMs = Date.now();
     const processed = await new NonPerfettoParserFactory().processFiles(
       files,
       assertDefined(this.timestampConverter),
       metadata,
-      progressListener,
+      progressSubject,
     );
 
     Analytics.Loading.logFileParsingTime(
@@ -254,14 +255,14 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   private async processPerfettoFile(
     file: TraceFile,
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
     onFailureWarning: UserWarning,
   ): Promise<Array<FileReaderAndParser<HierarchyTreeNode>>> {
     const startTimeMs = Date.now();
     const processedFile = await this.createPerfettoParserFactory().processFile(
       file,
       assertDefined(this.timestampConverter),
-      progressListener,
+      progressSubject,
     );
     Analytics.Loading.logFileParsingTime(
       'perfetto',
@@ -292,12 +293,12 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
 
   private async unzipFiles(
     files: File[],
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<TraceFile[]> {
     const unzippedFiles: TraceFile[] = [];
     const progressMessage = 'Unzipping files...';
 
-    progressListener?.onProgressUpdate(progressMessage, 0);
+    progressSubject?.next({message: progressMessage, percentage: 0});
 
     for (let i = 0; i < files.length; i++) {
       let file = files[i];
@@ -305,7 +306,10 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       const onSubProgressUpdate = (subPercentage: number) => {
         const totalPercentage =
           (100 * i) / files.length + subPercentage / files.length;
-        progressListener?.onProgressUpdate(progressMessage, totalPercentage);
+        progressSubject?.next({
+          message: progressMessage,
+          percentage: totalPercentage,
+        });
       };
 
       if (await isGZipFile(file)) {
@@ -327,7 +331,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
         unzippedFiles.push(new TraceFile(file));
       }
     }
-    progressListener?.onProgressUpdate(progressMessage, 100);
+    progressSubject?.next({message: progressMessage, percentage: 100});
 
     return unzippedFiles;
   }

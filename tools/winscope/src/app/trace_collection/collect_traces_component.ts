@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, DestroyRef, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, DestroyRef, effect, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -139,7 +139,6 @@ export class CollectTracesComponent
 
   readonly store = input.required<Store>();
   readonly filesCollected = output<AdbFiles>();
-  readonly progress$ = input.required<Observable<ProgressUpdate>>();
 
   readonly isLoadOperationInProgress = computed<boolean>(() => {
     return (
@@ -179,27 +178,42 @@ export class CollectTracesComponent
   private ngZone = inject(NgZone);
   private destroyRef = inject(DestroyRef);
 
-  async ngOnInit() {
-    this.progress$()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((update) => {
-        if (update.completed) {
-          this.onOperationFinished(true);
-        } else {
-          this.onProgressUpdate(update.message, update.percentage);
-        }
-      });
+  readonly progress$ = signal<Observable<ProgressUpdate> | undefined>(
+    undefined,
+  );
 
+  constructor() {
+    effect((onCleanup) => {
+      const progress = this.progress$();
+      if (!progress) {
+        return;
+      }
+      const sub = progress
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((update) => {
+          if (update.success !== undefined) {
+            this.onOperationFinished(update.success);
+          } else {
+            this.onProgressUpdate(update.message, update.percentage);
+          }
+        });
+      onCleanup(() => {
+        sub.unsubscribe();
+      });
+    });
+  }
+
+  getConnectionType(): AdbConnectionType | undefined {
+    return this.controller?.getConnectionType();
+  }
+
+  async ngOnInit() {
     const adbConnectionType = this.store().get(this.storeKeyAdbConnectionType);
     if (adbConnectionType !== undefined) {
       await this.changeHostConnection(adbConnectionType);
     } else {
       await this.changeHostConnection(AdbConnectionType.WDP);
     }
-  }
-
-  getConnectionType(): AdbConnectionType | undefined {
-    return this.controller?.getConnectionType();
   }
 
   ngOnDestroy() {

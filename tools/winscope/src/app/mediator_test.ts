@@ -30,7 +30,7 @@ import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
 import {RemoteToolDownloadStart, RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
 import {ProgressListener} from '@messaging/progress_listener';
-import {ProgressListenerStub} from '@messaging/progress_listener_stub';
+import {ProgressListenerStub, ProgressUpdateListenerStub,} from '@messaging/progress_listener_stub';
 import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEventEmitter} from '@messaging/winscope_event_emitter';
 import {WinscopeEventEmitterStub} from '@messaging/winscope_event_emitter_stub';
@@ -50,7 +50,6 @@ import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequ
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
-import {ProgressUpdate} from '@ui/shared/progress_update';
 import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
@@ -60,7 +59,7 @@ import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
 
-fdescribe('Mediator', () => {
+describe('Mediator', () => {
   const TIMESTAMP_INVALID = makeRealTimestamp(BigInt(-1));
   const TIMESTAMP_10 = makeRealTimestamp(BigInt(10));
   const TIMESTAMP_11 = makeRealTimestamp(BigInt(11));
@@ -91,8 +90,11 @@ fdescribe('Mediator', () => {
   let crossToolProtocol: CrossToolProtocol;
   let appComponent: WinscopeEventListener;
   let timelineComponent: WinscopeEventEmitter & WinscopeEventListener;
-  let uploadTracesComponent: WinscopeEventListenerStub & ProgressListenerStub;
+  let uploadTracesComponent: WinscopeEventListenerStub &
+    ProgressUpdateListenerStub &
+    ProgressListenerStub;
   let collectTracesComponent: ProgressListenerStub &
+    ProgressUpdateListenerStub &
     WinscopeEventEmitterStub &
     WinscopeEventListenerStub;
   let traceViewComponent: WinscopeEventEmitter & WinscopeEventListener;
@@ -112,7 +114,6 @@ fdescribe('Mediator', () => {
   const viewerDump = new ViewerStub('TitleDump', undefined, traceDump);
   const viewers = [viewerStub0, viewerStub1, viewerOverlay, viewerDump];
   let tracePositionUpdateListeners: WinscopeEventListener[];
-  let progressEvents: ProgressUpdate[] = [];
 
   beforeAll(async () => {
     inputFiles = [
@@ -156,13 +157,40 @@ fdescribe('Mediator', () => {
       new WinscopeEventListenerStub(),
     );
     uploadTracesComponent = mixin(
-      new ProgressListenerStub(),
+      mixin(new ProgressListenerStub(), new ProgressUpdateListenerStub()),
       new WinscopeEventListenerStub(),
     );
+    spyOn(uploadTracesComponent.progress$, 'set').and.callFake((v) => {
+      v?.subscribe((update) => {
+        if (update.success !== undefined) {
+          uploadTracesComponent.onOperationFinished(update.success);
+        } else {
+          uploadTracesComponent.onProgressUpdate(
+            update.message,
+            update.percentage,
+          );
+        }
+      });
+    });
     collectTracesComponent = mixin(
-      mixin(new ProgressListenerStub(), new WinscopeEventListenerStub()),
+      mixin(
+        mixin(new ProgressListenerStub(), new ProgressUpdateListenerStub()),
+        new WinscopeEventListenerStub(),
+      ),
       new WinscopeEventEmitterStub(),
     );
+    spyOn(collectTracesComponent.progress$, 'set').and.callFake((v) => {
+      v?.subscribe((update) => {
+        if (update.success !== undefined) {
+          collectTracesComponent.onOperationFinished(update.success);
+        } else {
+          collectTracesComponent.onProgressUpdate(
+            update.message,
+            update.percentage,
+          );
+        }
+      });
+    });
     traceViewComponent = mixin(
       new WinscopeEventEmitterStub(),
       new WinscopeEventListenerStub(),
@@ -175,8 +203,6 @@ fdescribe('Mediator', () => {
       appComponent,
       new InMemoryStorage(),
     );
-    progressEvents = [];
-    mediator.progress$.subscribe((update) => progressEvents.push(update));
     mediator.setTimelineComponent(timelineComponent);
     mediator.setUploadTracesComponent(uploadTracesComponent);
     mediator.setCollectTracesComponent(collectTracesComponent);
@@ -380,36 +406,39 @@ fdescribe('Mediator', () => {
   //      (b/262269229).
 
   it('handles initialized event from remote tool', async () => {
-    expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(0);
+    expect(uploadTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
 
     await mediator.onWinscopeEvent(new RemoteToolInitialized());
     expect(uploadTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
-  fit('handles waiting for files event from remote tool', async () => {
-    expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(0);
+  it('handles waiting for files event from remote tool', async () => {
+    expect(uploadTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
 
     await mediator.onWinscopeEvent(new RemoteToolWaitingForFiles());
     expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(1);
+    expect(collectTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
-  fit('handles start download event from remote tool', async () => {
-    expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(0);
+  it('handles start download event from remote tool', async () => {
+    expect(uploadTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
 
     await mediator.onWinscopeEvent(new RemoteToolDownloadStart());
     expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(1);
+    expect(collectTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
   it('handles empty downloaded files from remote tool', async () => {
-    expect(uploadTracesComponent.onOperationFinished).toHaveBeenCalledTimes(0);
+    expect(uploadTracesComponent.onOperationFinished).not.toHaveBeenCalled();
 
     // Pass files even if empty so that the upload component will update the progress bar
     // and display error messages
     await mediator.onWinscopeEvent(new RemoteToolFilesReceived([]));
     expect(uploadTracesComponent.onOperationFinished).toHaveBeenCalledTimes(1);
+    expect(collectTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
   });
 
   it('notifies overlay viewer of expanded timeline toggle change', async () => {

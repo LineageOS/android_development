@@ -19,6 +19,7 @@
  */
 export interface ProgressUpdate {
   message: string;
-  percentage: number | undefined;
-  completed?: boolean;
+  percentage?: number;
+  success?: boolean;
+  forceRender?: boolean;
 }

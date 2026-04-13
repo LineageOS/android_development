@@ -14,6 +14,10 @@
  * limitations under the License.
  */
 
+import {WritableSignal} from '@angular/core';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Observable} from 'rxjs';
+
 /**
  * An interface for listening to progress updates.
  */
@@ -22,7 +26,8 @@ export declare interface ProgressListener {
    * Called when the progress of an operation has been updated.
    *
    * @param message A message describing the current progress.
-   * @param progressPercentage The progress percentage, or undefined if the progress is indeterminate.
+   * @param progressPercentage The progress percentage, or undefined if the progress
+   * is indeterminate.
    */
   onProgressUpdate(
     message: string,
@@ -35,4 +40,15 @@ export declare interface ProgressListener {
    * @param success True if the operation was successful, false otherwise.
    */
   onOperationFinished(success: boolean): void;
+}
+
+/**
+ * An interface for listening to progress updates as an Observable.
+ */
+export declare interface ProgressUpdateListener {
+  /**
+   * Used to pipe progress updates to a UI progress listener, allowing for
+   * optional delay to force render changes.
+   */
+  progress$: WritableSignal<Observable<ProgressUpdate> | undefined>;
 }

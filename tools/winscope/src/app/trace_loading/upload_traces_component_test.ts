@@ -1,4 +1,3 @@
-import {ProgressMessage} from '@trace_api/progress_message';
 /*
  * Copyright (C) 2022 The Android Open Source Project
  *
@@ -35,8 +34,10 @@ import {TestLegacyFileReaderBuilder} from '@legacy_file_readers/testing/test_leg
 import {ShowTraceUploadWarning} from '@trace_api/trace_events';
 import {TraceFile} from '@trace_api/trace_file';
 import {getReasonForNoTraceVisualization, TraceType,} from '@trace_api/trace_type';
-import {Subject} from 'rxjs';
 import {AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+
+import {Subject} from 'rxjs';
 
 import {LoadProgressComponent} from './load_progress_component';
 import {UploadTracesComponent} from './upload_traces_component';
@@ -59,7 +60,6 @@ describe('UploadTracesComponent', () => {
   let component: UploadTracesComponent;
   let dom: DOMTestHelper<UploadTracesComponent>;
   let validSfFile: File;
-  let progress$: Subject<ProgressMessage>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -83,8 +83,6 @@ describe('UploadTracesComponent', () => {
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('loadedFileReaders', []);
     dom.setComponentInput('storage', new InMemoryStorage());
-    progress$ = new Subject<ProgressMessage>();
-    dom.setComponentInput('progress$', progress$);
     dom.detectChanges();
     validSfFile = await getFixtureFile(
       'traces/elapsed_timestamp/SurfaceFlinger.pb',
@@ -119,7 +117,7 @@ describe('UploadTracesComponent', () => {
   });
 
   it('displays only load progress bar on progress update (no existing files)', () => {
-    progress$.next({message: undefined, percentage: undefined});
+    component.onProgressUpdate(undefined, undefined);
     dom.detectChanges();
     checkOnlyProgressBarShowing();
 
@@ -131,7 +129,7 @@ describe('UploadTracesComponent', () => {
 
   it('displays only load progress bar on progress update (existing files)', async () => {
     loadFiles([TraceType.SURFACE_FLINGER]);
-    progress$.next({message: undefined, percentage: undefined});
+    component.onProgressUpdate(undefined, undefined);
     dom.detectChanges();
     checkOnlyProgressBarShowing();
 
@@ -144,26 +142,26 @@ describe('UploadTracesComponent', () => {
 
   it('shows progress bar with custom message', () => {
     const customMessage = 'Updating';
-    progress$.next({message: customMessage, percentage: undefined});
+    component.onProgressUpdate(customMessage, undefined);
     dom.detectChanges();
     checkOnlyProgressBarShowing(customMessage);
   });
 
   it('updates progress bar percentage only if sufficient time has passed', () => {
-    progress$.next({message: undefined, percentage: 10});
+    component.onProgressUpdate('', 10);
     dom.detectChanges();
     const progressBar = assertDefined(
       dom.findByDirective(LoadProgressComponent),
     );
     expect(progressBar.progressPercentage()).toBe(10);
 
-    progress$.next({message: undefined, percentage: 20});
+    component.onProgressUpdate('', 20);
     dom.detectChanges();
     expect(progressBar.progressPercentage()).toBe(10);
 
     const now = Date.now();
     spyOn(Date, 'now').and.returnValue(now + 500);
-    progress$.next({message: undefined, percentage: 20});
+    component.onProgressUpdate('', 20);
     dom.detectChanges();
     expect(progressBar.progressPercentage()).toBe(20);
   });
@@ -232,7 +230,6 @@ describe('UploadTracesComponent', () => {
     const newDom = new DOMTestHelper(newFixture, newFixture.nativeElement);
     newDom.setComponentInput('storage', component.storage());
     newDom.setComponentInput('loadedFileReaders', []);
-    newDom.setComponentInput('progress$', new Subject<ProgressMessage>());
     newDom.detectChanges();
 
     loadLegacySfFile(newDom);
@@ -420,13 +417,36 @@ describe('UploadTracesComponent', () => {
     expect(component.warningMessages().length).toBe(2);
     expect(dom.findAll(warningBannerSelector).length).toBe(2);
 
-    // Start a new progress update
-    progress$.next({message: 'Loading new files...', percentage: 0});
+    // Start a new external progress update
+    const progressSubject = new Subject<ProgressUpdate>();
+    component.progress$.set(progressSubject);
+    dom.detectChanges();
+    progressSubject.next({message: 'Loading new files...', percentage: 0});
     dom.detectChanges();
 
     // Assert banners are hidden
     expect(component.warningMessages().length).toBe(2);
     expect(dom.findAll(warningBannerSelector).length).toBe(2);
+  });
+
+  it('responds to external progress updates', async () => {
+    const progressSubject = new Subject<ProgressUpdate>();
+    component.progress$.set(progressSubject);
+    dom.detectChanges();
+    expect(dom.find('load-progress')).toBeUndefined();
+
+    progressSubject.next({message: 'Test update', percentage: 50});
+    dom.detectChanges();
+    dom.get('load-progress').checkTextExact('Test update');
+    progressSubject.next({message: '', percentage: 100, success: true});
+    dom.detectChanges();
+    expect(dom.find('load-progress')).toBeUndefined();
+
+    component.progress$.set(undefined);
+    dom.detectChanges();
+    progressSubject.next({message: 'Test update', percentage: 50});
+    dom.detectChanges();
+    expect(dom.find('load-progress')).toBeUndefined();
   });
 
   function loadLegacySfFile(testDom = dom) {
