@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
                                     "RecyclerView" -> Intent(this, RecyclerViewActivity::class.java)
                                     "LazyColumn" -> Intent(this, LazyColumnActivity::class.java)
                                     "WebView" -> Intent(this, WebViewActivity::class.java)
+                                    "IME" -> Intent(this, ImeJankActivity::class.java)
                                     else -> null
                                 }
                             intent?.let { startActivity(it) }
@@ -77,6 +78,7 @@ fun MainMenuScreen(onOptionClick: (String) -> Unit) {
         listOf(
             Category("Scrolling", listOf("ListView", "RecyclerView", "LazyColumn")),
             Category("Web", listOf("WebView")),
+            Category("Input", listOf("IME")),
         )
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
