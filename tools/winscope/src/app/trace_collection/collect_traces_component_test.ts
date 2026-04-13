@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import {Subject} from 'rxjs';
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {OverlayModule} from '@angular/cdk/overlay';
 import {CommonModule} from '@angular/common';
@@ -71,6 +72,7 @@ describe('CollectTracesComponent', () => {
   let mockDevice: MockAdbDeviceConnection;
   let mockDeviceWatch: MockAdbDeviceConnection;
   let storage: InMemoryStorage;
+  let progress$: Subject<any>;
   const testFile = new File([], 'test_file');
 
   beforeAll(() => {
@@ -116,6 +118,8 @@ describe('CollectTracesComponent', () => {
     storage = new InMemoryStorage();
     storage.add('adbConnectionType', AdbConnectionType.MOCK);
     dom.setComponentInput('store', storage);
+    progress$ = new Subject();
+    dom.setComponentInput('progress$', progress$);
     await dom.detectChangesAndWaitStable();
     mockDevice = new MockAdbDeviceConnection(
       '35562',
@@ -526,6 +530,7 @@ describe('CollectTracesComponent', () => {
     const newComponent = newFixture.componentInstance;
     const newDom = new DOMTestHelper(newFixture, newFixture.nativeElement);
     newDom.setComponentInput('store', storage);
+    newDom.setComponentInput('progress$', new Subject<any>());
     await newDom.detectChangesAndWaitStable();
     const controller = assertDefined(newComponent.controller);
     const spy = spyOn(controller, 'dumpState');
@@ -658,6 +663,7 @@ describe('CollectTracesComponent', () => {
     const newFixture = TestBed.createComponent(CollectTracesComponent);
     const newDom = new DOMTestHelper(newFixture, newFixture.nativeElement);
     newDom.setComponentInput('store', storage);
+    newDom.setComponentInput('progress$', new Subject<any>());
     await newDom.detectChangesAndWaitStable();
     const newComponent = newFixture.componentInstance;
     expect(newComponent.controller?.getConnectionType()).toEqual(
@@ -696,6 +702,7 @@ describe('CollectTracesComponent', () => {
       component = fixture.componentInstance;
       dom = new DOMTestHelper(fixture, fixture.nativeElement);
       dom.setComponentInput('store', storage);
+      dom.setComponentInput('progress$', new Subject<any>());
       await dom.detectChangesAndWaitStable();
       await dom.whenRenderingDone();
       component.state.set(ConnectionState.UNAUTH);
@@ -742,6 +749,7 @@ describe('CollectTracesComponent', () => {
       component = fixture.componentInstance;
       dom = new DOMTestHelper(fixture, fixture.nativeElement);
       dom.setComponentInput('store', storage);
+      dom.setComponentInput('progress$', new Subject<any>());
       await dom.detectChangesAndWaitStable();
       component.state.set(ConnectionState.UNAUTH);
       dom.detectChanges();

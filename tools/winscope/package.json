@@ -72,6 +72,7 @@
     "@types/jasmine": "~5.1.4",
     "@types/jquery": "^3.5.30",
     "@types/node": "^24.10.0",
+    "@types/selenium-webdriver": "^3.0.17",
     "@types/three": "^0.182.0",
     "@types/w3c-web-usb": "^1.0.10",
     "@typescript-eslint/eslint-plugin": "^8.40.0",

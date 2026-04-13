@@ -31,6 +31,7 @@ const configCi = (config) => {
       'karma-jasmine',
       'karma-spec-reporter',
       'karma-coverage',
+      require('@angular-devkit/build-angular/plugins/karma'),
     ],
     reporters: ['progress', 'spec', 'coverage'],
     coverageReporter: {

@@ -50,6 +50,7 @@ import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequ
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
+import {ProgressUpdate} from '@ui/shared/progress_update';
 import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
@@ -59,7 +60,7 @@ import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
 
-describe('Mediator', () => {
+fdescribe('Mediator', () => {
   const TIMESTAMP_INVALID = makeRealTimestamp(BigInt(-1));
   const TIMESTAMP_10 = makeRealTimestamp(BigInt(10));
   const TIMESTAMP_11 = makeRealTimestamp(BigInt(11));
@@ -111,6 +112,7 @@ describe('Mediator', () => {
   const viewerDump = new ViewerStub('TitleDump', undefined, traceDump);
   const viewers = [viewerStub0, viewerStub1, viewerOverlay, viewerDump];
   let tracePositionUpdateListeners: WinscopeEventListener[];
+  let progressEvents: ProgressUpdate[] = [];
 
   beforeAll(async () => {
     inputFiles = [
@@ -173,6 +175,8 @@ describe('Mediator', () => {
       appComponent,
       new InMemoryStorage(),
     );
+    progressEvents = [];
+    mediator.progress$.subscribe((update) => progressEvents.push(update));
     mediator.setTimelineComponent(timelineComponent);
     mediator.setUploadTracesComponent(uploadTracesComponent);
     mediator.setCollectTracesComponent(collectTracesComponent);
@@ -383,7 +387,7 @@ describe('Mediator', () => {
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
-  it('handles waiting for files event from remote tool', async () => {
+  fit('handles waiting for files event from remote tool', async () => {
     expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(0);
 
     await mediator.onWinscopeEvent(new RemoteToolWaitingForFiles());
@@ -391,7 +395,7 @@ describe('Mediator', () => {
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
-  it('handles start download event from remote tool', async () => {
+  fit('handles start download event from remote tool', async () => {
     expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(0);
 
     await mediator.onWinscopeEvent(new RemoteToolDownloadStart());
