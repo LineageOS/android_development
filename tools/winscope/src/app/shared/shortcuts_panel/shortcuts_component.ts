@@ -19,7 +19,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatDialogModule} from '@angular/material/dialog';
 import {MatIconModule, MatIconRegistry} from '@angular/material/icon';
 import {DomSanitizer} from '@angular/platform-browser';
-import {getRootUrl} from '@common/window';
+import {trustedResourceUrl} from '@compat/safevalues';
 
 /**
  * A component for displaying a list of essential keyboard shortcuts.
@@ -39,19 +39,19 @@ export class ShortcutsComponent {
     this.matIconRegistry.addSvgIcon(
       'trackpad_right_click',
       this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'trackpad_right_click.svg',
+        trustedResourceUrl('./trackpad_right_click.svg'),
       ),
     );
     this.matIconRegistry.addSvgIcon(
       'trackpad_vertical_scroll',
       this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'trackpad_vertical_scroll.svg',
+        trustedResourceUrl('./trackpad_vertical_scroll.svg'),
       ),
     );
     this.matIconRegistry.addSvgIcon(
       'trackpad_horizontal_scroll',
       this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'trackpad_horizontal_scroll.svg',
+        trustedResourceUrl('./trackpad_horizontal_scroll.svg'),
       ),
     );
   }

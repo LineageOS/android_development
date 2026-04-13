@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {getLogger} from "@compat/logging";
+import {getLogger} from '@compat/logging';
 
 export type ErrorHandler = (err: string) => void;
 

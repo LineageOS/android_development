@@ -47,7 +47,7 @@
 // the next batch (if any) within the QueryResultImpl.
 // This object is part of the API exposed to tracks / controllers.
 
-import {getLogger, Logger} from "@compat/logging";
+import {getLogger, Logger} from '@compat/logging';
 
 import {defer, Deferred} from './deferred';
 import {assertExists, assertFalse, assertTrue} from './logging';
@@ -642,7 +642,10 @@ class ResultBatch {
             // When using the production code in trace_processor's rpc.cc, the
             // float64 should be 8-bytes aligned. The slow-path case is only for
             // tests.
-            const slice = (batchBytes.buffer as ArrayBuffer).slice(f64Off, f64Off + f64Len);
+            const slice = (batchBytes.buffer as ArrayBuffer).slice(
+              f64Off,
+              f64Off + f64Len,
+            );
             this.float64Cells = new Float64Array(slice);
           }
           reader.pos += f64Len;
@@ -677,7 +680,9 @@ class ResultBatch {
           break;
 
         default:
-          this.logger.trace(`Unexpected QueryResult.CellsBatch field ${tag >>> 3}`);
+          this.logger.trace(
+            `Unexpected QueryResult.CellsBatch field ${tag >>> 3}`,
+          );
           reader.skipType(tag & 7);
           break;
       } // switch(tag)
@@ -994,7 +999,6 @@ class WaitableQueryResultImpl
 
   // PromiseLike<QueryResult> implementation.
 
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   then(onfulfilled: any, onrejected: any): any {
     assertFalse(this.thenCalled);
@@ -1002,12 +1006,10 @@ class WaitableQueryResultImpl
     return this.impl.ensureAllRowsPromise().then(onfulfilled, onrejected);
   }
 
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   catch(error: any): any {
     return this.impl.ensureAllRowsPromise().catch(error);
   }
-
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   finally(callback: () => void): any {

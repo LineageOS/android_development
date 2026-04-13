@@ -1178,8 +1178,19 @@ describe('TimelineComponent', () => {
   });
 
   it('shows hover video thumbnail', async () => {
-    const thumbnail = new Thumbnail(10, 2, 4, new Blob(), 2, 40);
-    const entry = new VideoEntry(new Blob(), 0, thumbnail);
+    const thumbnail = new Thumbnail(
+      10,
+      2,
+      4,
+      new Blob([], {type: 'video/mp4'}),
+      2,
+      40,
+    );
+    const entry = new VideoEntry(
+      new Blob([], {type: 'video/mp4'}),
+      0,
+      thumbnail,
+    );
     const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
       .setType(TraceType.SCREEN_RECORDING)
       .setDescriptors(['mock_screen_recording'])
@@ -1499,7 +1510,7 @@ describe('TimelineComponent', () => {
           ['mock_screen_recording'],
         )
         .setEntries(TraceType.SCREEN_RECORDING, [
-          new VideoEntry(new Blob(), 0),
+          new VideoEntry(new Blob([], {type: 'video/mp4'}), 0),
         ]);
     }
 

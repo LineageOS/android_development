@@ -31,9 +31,9 @@ import {oneDark} from '@codemirror/theme-one-dark';
 import {EditorView, keymap} from '@codemirror/view';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
-import SQL_SCHEMA from '@configs/autocomplete_schema.json';
+import {SQL_SCHEMA} from '@compat/autocomplete';
 import {Analytics} from '@logging/analytics';
-import {map} from 'rxjs';
+import {map} from 'rxjs/operators';
 
 @Component({
   selector: 'active-search',
