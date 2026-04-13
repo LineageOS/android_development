@@ -25,7 +25,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
@@ -62,7 +62,6 @@ describe('TraceConfigComponent', () => {
         MatFormFieldModule,
         MatInputModule,
         MatSelectModule,
-        BrowserAnimationsModule,
         FormsModule,
         ReactiveFormsModule,
         MatTooltipModule,
@@ -75,7 +74,7 @@ describe('TraceConfigComponent', () => {
     const fixture = TestBed.createComponent(TraceConfigComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    await setComponentInputs(component);
+    await setComponentInputs();
   });
 
   it('can be created', () => {
@@ -125,7 +124,8 @@ describe('TraceConfigComponent', () => {
     dom.setComponentInput('traceConfig', updatedTraceConfig);
     await dom.detectChangesAndWaitStable();
 
-    getCheckboxConfigSectionForKey(windowTraceKey).findAndClick('input');
+    const box = await getCheckboxConfigSectionForKey(windowTraceKey);
+    box.findAndClick('input');
     expect(traceConfig[windowTraceKey].config.checkboxConfigs).toEqual([
       {name: 'extra', key: 'extra', enabled: true},
     ]);
@@ -147,7 +147,7 @@ describe('TraceConfigComponent', () => {
     const newComponent = newFixture.componentInstance;
     const newDom = new DOMTestHelper(newFixture, newFixture.nativeElement);
     const spy = spyOn(newComponent.traceConfig, 'set').and.callThrough();
-    await setComponentInputs(newComponent, newDom, commonStore);
+    await setComponentInputs(newDom, commonStore);
     expect(spy).toHaveBeenCalledTimes(1);
 
     const newConfig = newComponent.traceConfig();
@@ -215,15 +215,15 @@ describe('TraceConfigComponent', () => {
     box.checkText(traceKey);
   });
 
-  it('disables checkbox for disabled checkbox config', () => {
+  it('disables checkbox for disabled checkbox config', async () => {
     const traceKey = 'disabled_checkbox_trace';
-    const box = getCheckboxConfigSectionForKey(traceKey);
-    box.checkInnerHTML('disabled="true"');
+    const box = await getCheckboxConfigSectionForKey(traceKey);
     box.get('mat-checkbox').checkText('extra');
+    box.get('input').checkDisabled(true);
   });
 
-  it('checkbox and select configs show', () => {
-    const panel = getAdvancedSettingsPanelForKey(layersTraceKey);
+  it('checkbox and select configs show', async () => {
+    const panel = await getAdvancedSettingsPanelForKey(layersTraceKey);
     const checkboxConfigSection = panel.get('.enable-config-opt');
     checkboxConfigSection.checkInnerHTML('trace buffers');
     checkboxConfigSection.checkInnerHTML('tracing level', false);
@@ -234,19 +234,25 @@ describe('TraceConfigComponent', () => {
   });
 
   it('changing checkbox config model value causes box to change', async () => {
-    const input = getCheckboxConfigSectionForKey(layersTraceKey).get('input');
-    const config = component.traceConfig();
-    config[layersTraceKey].config.checkboxConfigs[0].enabled = false;
+    const box = await getCheckboxConfigSectionForKey(layersTraceKey);
+    const input = box.get('input');
+    component.traceConfig.update((currentConfig) => {
+      currentConfig[layersTraceKey].config.checkboxConfigs[0].enabled = false;
+      return {...currentConfig};
+    });
     await detectNgModelChanges();
     input.checkInputChecked(false);
 
-    config[layersTraceKey].config.checkboxConfigs[0].enabled = true;
+    component.traceConfig.update((currentConfig) => {
+      currentConfig[layersTraceKey].config.checkboxConfigs[0].enabled = true;
+      return {...currentConfig};
+    });
     await detectNgModelChanges();
     input.checkInputChecked(true);
   });
 
   it('changing selected config causes select to change', async () => {
-    const settingsPanel = getAdvancedSettingsPanelForKey(layersTraceKey);
+    const settingsPanel = await getAdvancedSettingsPanelForKey(layersTraceKey);
     await settingsPanel.openMatSelect();
     const panel = dom.getMatSelectPanel();
     dom.clickMatOption();
@@ -254,14 +260,14 @@ describe('TraceConfigComponent', () => {
   });
 
   it('clicking None button clears optional single selection config value', async () => {
-    const settingsPanel = getAdvancedSettingsPanelForKey(optSelectKey);
+    const settingsPanel = await getAdvancedSettingsPanelForKey(optSelectKey);
     await settingsPanel.openMatSelect();
 
     dom.clickMatOption();
     checkSelectionConfigValue(optSelectKey, '12345');
 
-    const panel = dom.getMatSelectPanel();
-    panel.findAndClick('.user-option');
+    await settingsPanel.openMatSelect();
+    dom.getMatSelectPanel().findAndClick('.user-option');
     checkSelectionConfigValue(optSelectKey, '');
   });
 
@@ -282,7 +288,7 @@ describe('TraceConfigComponent', () => {
   });
 
   it('shows tooltip for all button', async () => {
-    const settingsPanel = getAdvancedSettingsPanelForKey(multSelectKey);
+    const settingsPanel = await getAdvancedSettingsPanelForKey(multSelectKey);
     await settingsPanel.openMatSelect();
     await dom.whenRenderingDone();
 
@@ -291,7 +297,7 @@ describe('TraceConfigComponent', () => {
   });
 
   it('shows tooltip for options', async () => {
-    const settingsPanel = getAdvancedSettingsPanelForKey(optSelectKey);
+    const settingsPanel = await getAdvancedSettingsPanelForKey(optSelectKey);
     await settingsPanel.openMatSelect();
 
     const panel = dom.getMatSelectPanel();
@@ -307,23 +313,25 @@ describe('TraceConfigComponent', () => {
   });
 
   it('disables selection field if no options', async () => {
-    component.traceConfig()[optSelectKey].config.selectionConfigs[0].options =
-      [];
+    component.traceConfig.update((currentConfig) => {
+      currentConfig[optSelectKey].config.selectionConfigs[0].options = [];
+      return {...currentConfig};
+    });
     await detectNgModelChanges();
 
-    const panel = getAdvancedSettingsPanelForKey(optSelectKey);
+    const panel = await getAdvancedSettingsPanelForKey(optSelectKey);
     await panel.openMatSelect();
     expect(dom.isMatSelectOpen()).toBeFalse();
   });
 
-  it('shows config desc', () => {
-    const panel = getAdvancedSettingsPanelForKey(layersTraceKey);
+  it('shows config desc', async () => {
+    const panel = await getAdvancedSettingsPanelForKey(layersTraceKey);
     const configDesc = panel.get('.config-desc');
     expect(configDesc.getText()).toBe('Layers trace config description');
   });
 
   it('applies chip configuration changes', async () => {
-    const settingsPanel = getAdvancedSettingsPanelForKey(layersTraceKey);
+    const settingsPanel = await getAdvancedSettingsPanelForKey(layersTraceKey);
     await settingsPanel.openMatSelect();
     const panel = dom.getMatSelectPanel();
     expect(panel.get('.option').find('.user-option')).toBeUndefined();
@@ -353,7 +361,8 @@ describe('TraceConfigComponent', () => {
   });
 
   it('applies filter inside select correctly', async () => {
-    const settingsPanel = getAdvancedSettingsPanelForKey(optMultSelectKey);
+    const settingsPanel =
+      await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
 
     const hiddenCss = 'hidden-option';
@@ -371,7 +380,8 @@ describe('TraceConfigComponent', () => {
   });
 
   it('handles shift+click', async () => {
-    const settingsPanel = getAdvancedSettingsPanelForKey(optMultSelectKey);
+    const settingsPanel =
+      await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
     const allOptions = dom.getMatSelectPanel().findAll('.option');
 
@@ -387,7 +397,8 @@ describe('TraceConfigComponent', () => {
   });
 
   it('calls default select keydown handler for non CTRL+A events', async () => {
-    const settingsPanel = getAdvancedSettingsPanelForKey(optMultSelectKey);
+    const settingsPanel =
+      await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
     await dom.whenRenderingDone();
     dom.getMatSelectPanel().keydownSpace();
@@ -395,7 +406,7 @@ describe('TraceConfigComponent', () => {
   });
 
   async function checkToggleAllNoFilter(toggle: () => void) {
-    const settingsPanel = getAdvancedSettingsPanelForKey(multSelectKey);
+    const settingsPanel = await getAdvancedSettingsPanelForKey(multSelectKey);
     await settingsPanel.openMatSelect();
     await dom.whenRenderingDone();
 
@@ -407,7 +418,8 @@ describe('TraceConfigComponent', () => {
   }
 
   async function checkToggleAllWithFilter(toggle: () => void) {
-    const settingsPanel = getAdvancedSettingsPanelForKey(optMultSelectKey);
+    const settingsPanel =
+      await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
     await dom.whenRenderingDone();
 
@@ -424,7 +436,6 @@ describe('TraceConfigComponent', () => {
   }
 
   async function setComponentInputs(
-    c: TraceConfigComponent,
     d: DOMTestHelper<TraceConfigComponent> = dom,
     store: Store = new InMemoryStorage(),
   ) {
@@ -568,6 +579,7 @@ describe('TraceConfigComponent', () => {
   ) {
     d.markForCheck();
     await d.detectChangesAndWaitStable();
+    await d.detectChangesAndWaitStable();
   }
 
   function getTraceBoxForKey(
@@ -579,20 +591,22 @@ describe('TraceConfigComponent', () => {
     return dom.findAll('.trace-checkbox')[index];
   }
 
-  function getAdvancedSettingsPanelForKey(
+  async function getAdvancedSettingsPanelForKey(
     configKey: string,
-  ): DOMTestHelper<TraceConfigComponent> {
+  ): Promise<DOMTestHelper<TraceConfigComponent>> {
     const index = component
       .getSortedTraceKeys()
       .findIndex((key) => key === configKey);
     dom.findAll('.trace-checkbox')[index].findAndClick(advancedSettingsButton);
+    await dom.detectChangesAndWaitStable();
     return dom.getInDocument('.overlay-panel');
   }
 
-  function getCheckboxConfigSectionForKey(
+  async function getCheckboxConfigSectionForKey(
     configKey: string,
-  ): DOMTestHelper<TraceConfigComponent> {
-    const panel = getAdvancedSettingsPanelForKey(configKey);
+  ): Promise<DOMTestHelper<TraceConfigComponent>> {
+    const panel = await getAdvancedSettingsPanelForKey(configKey);
+    await dom.detectChangesAndWaitStable();
     return panel.get('.enable-config-opt');
   }
 

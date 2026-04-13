@@ -50,6 +50,7 @@ import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequ
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
+import {ProgressUpdate} from '@ui/shared/progress_update';
 import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
@@ -58,6 +59,7 @@ import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {concatMap, Observable, of} from 'rxjs';
 
 describe('Mediator', () => {
   const TIMESTAMP_INVALID = makeRealTimestamp(BigInt(-1));
@@ -97,6 +99,8 @@ describe('Mediator', () => {
     ProgressUpdateListenerStub &
     WinscopeEventEmitterStub &
     WinscopeEventListenerStub;
+  let uploadProgressObservable: Observable<ProgressUpdate> | undefined;
+  let collectProgressObservable: Observable<ProgressUpdate> | undefined;
   let traceViewComponent: WinscopeEventEmitter & WinscopeEventListener;
   let mediator: Mediator;
   let spies: Array<jasmine.Spy<jasmine.Func>>;
@@ -161,7 +165,12 @@ describe('Mediator', () => {
       new WinscopeEventListenerStub(),
     );
     spyOn(uploadTracesComponent.progress$, 'set').and.callFake((v) => {
-      v?.subscribe((update) => {
+      uploadProgressObservable = v;
+      v?.pipe(
+        concatMap((n) => {
+          return uploadProgressObservable === undefined ? of() : of(n);
+        }),
+      ).subscribe((update) => {
         if (update.success !== undefined) {
           uploadTracesComponent.onOperationFinished(update.success);
         } else {
@@ -180,7 +189,12 @@ describe('Mediator', () => {
       new WinscopeEventEmitterStub(),
     );
     spyOn(collectTracesComponent.progress$, 'set').and.callFake((v) => {
-      v?.subscribe((update) => {
+      collectProgressObservable = v;
+      v?.pipe(
+        concatMap((n) => {
+          return collectProgressObservable === undefined ? of() : of(n);
+        }),
+      ).subscribe((update) => {
         if (update.success !== undefined) {
           collectTracesComponent.onOperationFinished(update.success);
         } else {

@@ -15,7 +15,7 @@
  */
 import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
@@ -39,7 +39,7 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         MatButtonModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         PropertyTreeNodeDataViewComponent,
       ],
     }).compileComponents();

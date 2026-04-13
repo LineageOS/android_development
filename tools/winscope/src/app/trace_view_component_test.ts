@@ -26,7 +26,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatTabsModule} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {AngularViewer} from '@app/shared/angular_viewer';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {ViewerStub} from '@app/shared/viewer_stub';
@@ -80,7 +80,6 @@ describe('TraceViewComponent', () => {
         MatButtonModule,
         MatIconModule,
         MatFormFieldModule,
-        BrowserAnimationsModule,
         MatInputModule,
         ReactiveFormsModule,
         TraceViewComponent,
@@ -110,6 +109,7 @@ describe('TraceViewComponent', () => {
       traceTypesWithParsingErrors,
     );
     dom.detectChanges();
+    dom.detectChanges();
   });
 
   it('can be created', () => {
@@ -128,6 +128,7 @@ describe('TraceViewComponent', () => {
     viewers[0].onShow = jasmine.createSpy();
     dom.setComponentInput('viewers', viewers);
     dom.setComponentInput('store', store);
+    dom.detectChanges();
     dom.detectChanges();
     expect(viewers[0].onShow).toHaveBeenCalledTimes(1);
   });
@@ -210,7 +211,7 @@ describe('TraceViewComponent', () => {
     filterPresets.checkDisabled(true);
   });
 
-  it('saves preset by button', () => {
+  it('saves preset by button', async () => {
     const emitAppEvent = jasmine.createSpy();
     component.setEmitEvent(emitAppEvent);
     openFilterPresets();
@@ -327,6 +328,7 @@ describe('TraceViewComponent', () => {
       new ViewerStub('Title1', 'Content1', traceWm, ViewType.TRACE_TAB),
     ]);
     dom.setComponentInput('store', store);
+    dom.detectChanges();
     dom.detectChanges();
     expect(getVisibleTabContents()).toEqual(['Content1']);
   });

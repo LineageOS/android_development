@@ -16,7 +16,7 @@
 
 import {By, until, WebDriver} from 'selenium-webdriver';
 
-import {areMessagesEmitted, changeRealTimestampInWinscope, getDriver, getWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {areMessagesEmitted, changeRealTimestampInWinscope, closeSnackBar, getDriver, getWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Playback', () => {
   let driver: WebDriver;
@@ -64,6 +64,7 @@ describe('Playback', () => {
       'Surface Flinger',
       'viewer-surface-flinger',
     );
+    await closeSnackBar();
   }
 
   async function getRootNodeText(): Promise<string> {

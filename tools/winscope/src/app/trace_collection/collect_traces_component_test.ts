@@ -31,7 +31,7 @@ import {MatProgressBarModule} from '@angular/material/progress-bar';
 import {MatSelectModule} from '@angular/material/select';
 import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
 import {MatTabGroup, MatTabsModule} from '@angular/material/tabs';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {LoadProgressComponent} from '@app/trace_loading/load_progress_component';
 import {assertDefined} from '@common/assert';
@@ -92,7 +92,6 @@ describe('CollectTracesComponent', () => {
         MatButtonModule,
         MatDividerModule,
         MatProgressBarModule,
-        BrowserAnimationsModule,
         MatSnackBarModule,
         MatDialogModule,
         MatCheckboxModule,

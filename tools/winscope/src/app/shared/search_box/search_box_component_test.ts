@@ -21,7 +21,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {FilterFlag} from '@common/filter_flag';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -44,7 +44,7 @@ describe('SearchBoxComponent', () => {
         MatInputModule,
         FormsModule,
         MatButtonModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         MatIconModule,
         MatTooltipModule,
         SearchBoxComponent,

@@ -28,7 +28,7 @@ import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
 import {MatSliderModule} from '@angular/material/slider';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {HierarchyComponent} from '@app/shared/hierarchy/hierarchy_component';
 import {HierarchyViewerComponent} from '@app/shared/hierarchy/hierarchy_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
@@ -283,7 +283,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
         MatSliderModule,
         MatFormFieldModule,
         MatInputModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         FormsModule,
         MatTooltipModule,
         MatButtonModule,

@@ -167,6 +167,7 @@ export class Mediator {
   }
 
   private async onAppFilesUploaded(event: AppFilesUploaded) {
+    this.collectTracesComponent?.progress$?.set(undefined);
     this.uploadTracesComponent?.progress$?.set(this.progress$);
     await this.loadFiles(event.files, FilesSource.UPLOADED);
     this.progressSubject.next({
@@ -178,6 +179,7 @@ export class Mediator {
   }
 
   private async onAppFilesCollected(event: AppFilesCollected) {
+    this.uploadTracesComponent?.progress$?.set(undefined);
     this.collectTracesComponent?.progress$?.set(this.progress$);
 
     if (event.files.collected.length === 0) {
@@ -230,6 +232,8 @@ export class Mediator {
   }
 
   private async onAppTraceViewRequest(event: AppTraceViewRequest) {
+    this.collectTracesComponent?.progress$?.set(undefined);
+    this.uploadTracesComponent?.progress$?.set(this.progress$);
     await this.loadViewers(FilesSource.UPLOADED, event.discardLegacyFiles);
     UserNotifier.notify();
   }
@@ -676,6 +680,7 @@ export class Mediator {
   }
 
   private async processRemoteFilesReceived(files: File[], source: FilesSource) {
+    this.collectTracesComponent?.progress$?.set(undefined);
     this.uploadTracesComponent?.progress$?.set(this.progress$);
     await this.loadFiles(files, source);
     this.progressSubject.next({

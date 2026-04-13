@@ -26,7 +26,7 @@ import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {CanvasDrawer} from '@app/shared/timeline/expanded_timeline/canvas_drawer';
@@ -109,7 +109,7 @@ describe('TimelineComponent', () => {
         MatSelectModule,
         MatTooltipModule,
         ReactiveFormsModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         DragDropModule,
         ClipboardModule,
         CdkMenuModule,
@@ -186,8 +186,9 @@ describe('TimelineComponent', () => {
 
     expect(dom.find('#time-selector')).toBeDefined();
     const shownSelection = dom.get('#trace-selector .shown-selection');
-    shownSelection.checkInnerHTML('Window Manager');
-    shownSelection.checkInnerHTML('Surface Flinger', false);
+    const icons = shownSelection.findAll('.trace-icon');
+    expect(icons.length).toBe(1);
+    await checkTooltips(icons, ['Window Manager']);
 
     const errorMessageContainer = dom.get('.no-timeline-msg');
     errorMessageContainer.checkText('No timeline to show!');
@@ -779,12 +780,9 @@ describe('TimelineComponent', () => {
     await loadTracesWithOneTimestamp();
 
     const shownSelection = dom.get('#trace-selector .shown-selection');
-    expect(shownSelection.getHTMLElement().innerHTML).toContain(
-      'Window Manager',
-    );
-    expect(shownSelection.getHTMLElement().innerHTML).not.toContain(
-      'Surface Flinger',
-    );
+    const icons = shownSelection.findAll('.trace-icon');
+    expect(icons.length).toBe(1);
+    await checkTooltips(icons, ['Window Manager']);
   });
 
   it('does not store traces based on active view trace type', async () => {

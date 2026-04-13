@@ -20,7 +20,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DownloadRequest} from '@common/download';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -44,7 +44,6 @@ describe('WinscopeProxySetupComponent', () => {
         MatIconModule,
         MatFormFieldModule,
         MatInputModule,
-        BrowserAnimationsModule,
         MatButtonModule,
         FormsModule,
         WinscopeProxySetupComponent,

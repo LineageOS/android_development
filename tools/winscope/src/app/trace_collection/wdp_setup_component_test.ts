@@ -17,7 +17,7 @@ import {CommonModule} from '@angular/common';
 import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {ConnectionState} from '@trace_collection/connection_state';
@@ -38,7 +38,6 @@ describe('WdpSetupComponent', () => {
         NoopAnimationsModule,
         CommonModule,
         MatIconModule,
-        BrowserAnimationsModule,
         MatButtonModule,
         WdpSetupComponent,
       ],
