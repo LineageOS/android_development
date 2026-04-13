@@ -110,19 +110,21 @@ To capture a heap dump for the MemoryLab app using Perfetto, you can use the
 following command:
 
 ```bash
-external/perfetto/tools/record_android_trace -o java_heap.perfetto-trace -t 10s \
-  -c - <<EOF
+# Create a temp file for the configuration
+cat > /tmp/java_heap.pbtx <<EOF
 data_sources: {
     config {
         name: "android.java_hprof"
         java_hprof_config {
-            process_shard_config {
-                package_name: "com.android.memorylab"
-            }
+            process_cmdline: "com.android.memorylab"
         }
     }
 }
 EOF
+
+# Run trace command referencing the file
+external/perfetto/tools/record_android_trace -o java_heap.perfetto-trace -t 10s \
+  -c /tmp/java_heap.pbtx
 ```
 
 See:
