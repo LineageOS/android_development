@@ -44,6 +44,10 @@
         <activity
             android:name=".WebViewActivity"
             android:label="WebView Test" />
+        <activity
+            android:name=".ImeJankActivity"
+            android:label="IME Jank Test"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>
