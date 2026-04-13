@@ -115,30 +115,31 @@ export class GraphComponent implements AfterViewInit, OnChanges {
     const actualDataPoints = actualFeature?.data_points ?? [];
     const expectedDataPoints = expectedFeature?.data_points ?? [];
 
-    const combinedLength = Math.max(
-      actualDataPoints.length,
-      expectedDataPoints.length
-    );
+    const totalActualFrames = this.actualData?.frame_ids?.length ?? 0;
+    const totalExpectedFrames = this.expectedData?.frame_ids?.length ?? 0;
 
     const frameIdSource =
-      (actualDataPoints.length >= expectedDataPoints.length)
+      (totalActualFrames >= totalExpectedFrames)
         ? this.actualData
         : this.expectedData;
 
     if (!frameIdSource?.frame_ids)
       return;
 
-    for (let i = 0; i < combinedLength; i++) {
+    const maxFrames = frameIdSource.frame_ids.length;
+
+    for (let i = 0; i < maxFrames; i++) {
       const actualDataPoint = actualDataPoints[i];
       const expectedDataPoint = expectedDataPoints[i];
 
       let x = -1;
-      if (frameIdSource?.frame_ids[i] === 'after') {
-        x = (frameIdSource?.frame_ids[i - 1] as number) + 50;
-      } else if (frameIdSource?.frame_ids[i] === 'before') {
-        x = (frameIdSource?.frame_ids[i + 1] as number) - 50;
+      const frameId = frameIdSource.frame_ids[i];
+      if (frameId === 'after') {
+        x = (frameIdSource.frame_ids[i - 1] as number) + 50;
+      } else if (frameId === 'before') {
+        x = (frameIdSource.frame_ids[i + 1] as number) - 50;
       } else {
-        x = frameIdSource?.frame_ids[i] as number;
+        x = frameId as number;
       }
 
       const newPoint: DataPoint = { x };
