@@ -811,6 +811,7 @@ fn choose_licenses(license: &str) -> Result<Vec<&str>> {
         // Multiple licenses.
         "(Apache-2.0 OR MIT) AND BSD-3-Clause" => vec!["Apache-2.0", "BSD-3-Clause"],
         "(MIT OR Apache-2.0) AND Unicode-DFS-2016" => vec!["Apache-2.0", "Unicode-DFS-2016"],
+        "BSD-3-Clause AND MIT" => vec!["BSD-3-Clause", "MIT"],
         "MIT AND BSD-3-Clause" => vec!["BSD-3-Clause", "MIT"],
         // Usually we interpret "/" as "OR", but in the case of libfuzzer-sys, closer
         // inspection of the terms indicates the correct interpretation is "(MIT OR APACHE) AND NCSA".
@@ -824,6 +825,7 @@ fn choose_licenses(license: &str) -> Result<Vec<&str>> {
         "MIT OR BSD-3-Clause" => vec!["MIT"],
         "MIT OR LGPL-3.0-or-later" => vec!["MIT"],
         "MIT/BSD-3-Clause" => vec!["MIT"],
+        "BSD-3-Clause/MIT" => vec!["MIT"],
         "MIT AND (MIT OR Apache-2.0)" => vec!["MIT"],
         "0BSD OR MIT OR Apache-2.0" => vec!["Apache-2.0"],
 
