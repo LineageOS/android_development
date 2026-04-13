@@ -19,7 +19,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef,} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 
@@ -41,7 +41,6 @@ describe('WarningDialogComponent', () => {
         MatDialogModule,
         MatCheckboxModule,
         MatButtonModule,
-        BrowserAnimationsModule,
         WarningDialogComponent,
         TestHostComponent,
       ],
@@ -56,13 +55,13 @@ describe('WarningDialogComponent', () => {
     dom.detectChanges();
   });
 
-  it('can be created', () => {
+  it('can be created', async () => {
     expect(dom.findInDocument('warning-dialog')).toBeUndefined();
-    openAndReturnDialog();
+    await openAndReturnDialog();
   });
 
-  it('renders warning message, action boxes and buttons', () => {
-    const dialog = openAndReturnDialog();
+  it('renders warning message, action boxes and buttons', async () => {
+    const dialog = await openAndReturnDialog();
 
     const content = dialog.get('.warning-content');
     content.get('.warning-message').checkText('test message');
@@ -78,7 +77,7 @@ describe('WarningDialogComponent', () => {
   });
 
   it('provides action text and selected options as dialog result on close', async () => {
-    const dialog = openAndReturnDialog();
+    const dialog = await openAndReturnDialog();
     await dialog.clickAndWaitStable('.warning-action-buttons button');
     expect(component.dialogResult).toEqual({
       closeActionText: 'action1',
@@ -87,7 +86,7 @@ describe('WarningDialogComponent', () => {
   });
 
   it('provides close text and selected options as dialog result on close', async () => {
-    const dialog = openAndReturnDialog();
+    const dialog = await openAndReturnDialog();
     await dialog.clickLastAndWaitStable('.warning-action-buttons button');
     expect(component.dialogResult).toEqual({
       closeActionText: 'close message',
@@ -108,8 +107,10 @@ describe('WarningDialogComponent', () => {
     await checkSelection(['option2']);
   });
 
-  function openAndReturnDialog(): DOMTestHelper<TestHostComponent> {
-    dom.findAndClick('button');
+  async function openAndReturnDialog(): Promise<
+    DOMTestHelper<TestHostComponent>
+  > {
+    await dom.clickAndWaitStable('button');
     return dom.getInDocument('warning-dialog');
   }
 
@@ -117,8 +118,9 @@ describe('WarningDialogComponent', () => {
     expectedOptions: string[],
     optionsToSelect = [0, 1],
   ) {
-    const dialog = openAndReturnDialog();
+    const dialog = await openAndReturnDialog();
     const options = dialog.findAll('.warning-action-boxes mat-checkbox');
+    dom.detectChanges();
     for (const i of optionsToSelect) {
       options[i].dispatchEvent(new Event('change'));
       await dom.whenStable();

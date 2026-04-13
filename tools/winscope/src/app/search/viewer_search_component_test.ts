@@ -28,7 +28,7 @@ import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {MatTabsModule} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {LogComponent} from '@app/shared/log_view/log_component';
@@ -105,7 +105,7 @@ describe('ViewerSearchComponent', () => {
         CommonModule,
         MatFormFieldModule,
         MatInputModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         FormsModule,
         ReactiveFormsModule,
         MatButtonModule,
@@ -180,6 +180,7 @@ describe('ViewerSearchComponent', () => {
     await runSearchAndCheckHandled(
       () => dom.findAndClick(listedSearchSelector),
       1,
+      false,
     );
   });
 
@@ -191,6 +192,7 @@ describe('ViewerSearchComponent', () => {
     await runSearchAndCheckHandled(
       () => dom.findAndClick(listedSearchSelector),
       1,
+      false,
     );
   });
 
@@ -510,17 +512,25 @@ describe('ViewerSearchComponent', () => {
     expect(dom.findAll('active-search').length).toBe(2);
   }
 
-  async function runSearchAndCheckHandled(runSearch: () => void, uid: number) {
+  async function runSearchAndCheckHandled(
+    runSearch: () => void,
+    uid: number,
+    onSearchTab = true,
+  ) {
     const searchQuerySpy = spyOn(component.searchQueryChange, 'emit');
     runSearch();
     await dom.whenStable();
     expect(searchQuerySpy).toHaveBeenCalledOnceWith(
       new SearchQueryClickDetail(testQuery, uid),
     );
-    dom.get(searchQuerySelector).checkDisabled(true);
-    const runningQueryMessage = dom.get('.running-query-message');
-    runningQueryMessage.checkTextExact('timer Calculating results');
-    expect(runningQueryMessage.find('mat-spinner')).toBeDefined();
+    if (onSearchTab) {
+      dom.get(searchQuerySelector).checkDisabled(true);
+      const runningQueryMessage = dom.get('.running-query-message');
+      runningQueryMessage.checkTextExact('timer Calculating results');
+      expect(runningQueryMessage.find('mat-spinner')).toBeDefined();
+    } else {
+      expect(dom.find('active-search')).toBeUndefined();
+    }
   }
 
   async function checkEditQueryFromOptionsWhenResultPresent(tabIndex: number) {

@@ -424,18 +424,6 @@ export class DOMTestHelper<T> {
     this.dispatchEvent(new Event('mouseleave'));
     await this.detectChangesAndWaitStable();
     await this.whenRenderingDone();
-
-    if (panel) {
-      // tooltip hide animation must be manually ended for the tooltip to be
-      // removed from the DOM
-      const animationEnd = new AnimationEvent('animationend', {
-        animationName: 'mat-mdc-tooltip-hide',
-      });
-      panel.get('.mat-mdc-tooltip-hide').dispatchEvent(animationEnd);
-      await this.detectChangesAndWaitStable();
-      await this.whenRenderingDone();
-      expect(this.findMatTooltipPanel()).toBeUndefined();
-    }
   }
 
   setComponentInput(name: string, value: unknown) {

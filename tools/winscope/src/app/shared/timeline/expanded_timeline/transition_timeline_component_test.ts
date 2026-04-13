@@ -24,7 +24,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {PENDING_TO_PLAY_COLOR} from '@app/shared/timeline/common/transition_timeline_helpers';
 import {Rect} from '@common/geometry/rect';
@@ -77,7 +77,6 @@ describe('TransitionTimelineComponent', () => {
         MatSelectModule,
         MatTooltipModule,
         ReactiveFormsModule,
-        BrowserAnimationsModule,
         DragDropModule,
         TransitionTimelineComponent,
       ],

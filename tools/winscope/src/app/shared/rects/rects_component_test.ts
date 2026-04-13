@@ -25,7 +25,7 @@ import {MatIconTestingModule} from '@angular/material/icon/testing';
 import {MatSelectModule} from '@angular/material/select';
 import {MatSliderModule} from '@angular/material/slider';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
@@ -105,7 +105,7 @@ describe('RectsComponent', () => {
         MatIconModule,
         MatIconTestingModule,
         MatSelectModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         MatFormFieldModule,
         MatButtonToggleModule,
         RectsComponent,

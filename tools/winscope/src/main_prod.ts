@@ -20,7 +20,7 @@ import {globalConfig} from '@compat/global_config';
 globalConfig.enableProdMode();
 
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
-import {enableProdMode, ErrorHandler} from '@angular/core';
+import {enableProdMode, ErrorHandler, provideZoneChangeDetection,} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import {provideAnimations} from '@angular/platform-browser/animations';
 import {AppComponent} from '@app/app_component';
@@ -31,6 +31,7 @@ enableProdMode();
 
 bootstrapApplication(AppComponent, {
   providers: [
+    provideZoneChangeDetection({eventCoalescing: true}),
     provideAnimations(),
     provideHttpClient(withInterceptorsFromDi()),
     {provide: ErrorHandler, useClass: GlobalErrorHandler},
