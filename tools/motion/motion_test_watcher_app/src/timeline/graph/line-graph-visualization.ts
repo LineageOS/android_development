@@ -44,6 +44,7 @@ export class LineGraphVisualization implements Visualization {
     });
     this.previewService.showMarker$.subscribe((showMarker) => {
       this.currentShowMarkerState = showMarker;
+      if (!this.graph) return;
       this.graph.selectAll('.currentFrameLine').remove();
       if (!showMarker) return;
       this.addMarker(this.graph, this.xScale(this.firstValidDataPoint));
