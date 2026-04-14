@@ -30,6 +30,7 @@ import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
 import {assertDefined} from '@common/assert';
 import {Distance} from '@common/geometry/distance';
+import {MouseEventButton} from '@common/mouse_event_button';
 import {Store} from '@common/store/store';
 import {getRootUrl} from '@common/window';
 import {Analytics} from '@logging/analytics';
@@ -124,6 +125,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   private largeRectsLabelsElement?: HTMLElement;
   private mouseMoveListener = (event: MouseEvent) => this.onMouseMove(event);
   private mouseUpListener = () => this.onMouseUp();
+  private activeDragButton?: number;
 
   private static readonly ZOOM_SCROLL_RATIO = 0.3;
 
@@ -270,8 +272,8 @@ export class RectsComponent implements OnInit, OnDestroy {
       () => this.isDarkMode(),
       (id) => this.highlightedIdChange.emit(id),
     );
-    this.largeRectsCanvasElement.addEventListener('mousedown', () =>
-      this.onCanvasMouseDown(),
+    this.largeRectsCanvasElement.addEventListener('mousedown', (event) =>
+      this.onCanvasMouseDown(event),
     );
 
     this.largeRectsMapper3d.increaseZoomFactor(this.zoomFactor() - 1);
@@ -413,19 +415,31 @@ export class RectsComponent implements OnInit, OnDestroy {
     }
   }
 
-  onCanvasMouseDown() {
+  onCanvasMouseDown(event: MouseEvent) {
+    this.activeDragButton = event.button;
     document.addEventListener('mousemove', this.mouseMoveListener);
     document.addEventListener('mouseup', this.mouseUpListener);
   }
 
   onMouseMove(event: MouseEvent) {
     this.panning.set(true);
-    const distance: Distance = {dx: event.movementX, dy: event.movementY};
-    this.largeRectsMapper3d.addPanScreenDistance(distance);
-    this.updateLargeRectsPosition();
+    if (
+      this.activeDragButton === MouseEventButton.AUXILIARY ||
+      this.activeDragButton === MouseEventButton.SECONDARY
+    ) {
+      const currentRotation = this.largeRectsMapper3d.getCameraRotationFactor();
+      const newRotation = currentRotation + event.movementX * 0.005;
+      this.largeRectsMapper3d.setCameraRotationFactor(newRotation);
+      this.updateLargeRectsPositionAndLabels();
+    } else {
+      const distance: Distance = {dx: event.movementX, dy: event.movementY};
+      this.largeRectsMapper3d.addPanScreenDistance(distance);
+      this.updateLargeRectsPosition();
+    }
   }
 
   onMouseUp() {
+    this.activeDragButton = undefined;
     document.removeEventListener('mousemove', this.mouseMoveListener);
     document.removeEventListener('mouseup', this.mouseUpListener);
   }

@@ -622,6 +622,26 @@ describe('RectsComponent', () => {
     expect(highlightedIdSpy).toHaveBeenCalledOnceWith(testString);
   });
 
+  it('rotates view with right click', () => {
+    setRectAndDisplayGroup0();
+    const cameraBefore = updateViewPositionSpy.calls.mostRecent().args[0];
+    const boundingBoxBefore = updateViewPositionSpy.calls.mostRecent().args[1];
+    resetSpies();
+
+    rotateView();
+    expect(updateViewPositionSpy).toHaveBeenCalledTimes(1);
+    expect(updateRectsSpy).not.toHaveBeenCalled();
+    // Labels are updated on rotation, unlike pan
+    expect(updateLabelsSpy).toHaveBeenCalledTimes(1);
+    expect(renderViewSpy).toHaveBeenCalled();
+
+    const [cameraAfter, boundingBoxAfter] =
+      updateViewPositionSpy.calls.mostRecent().args;
+    expect(cameraAfter.rotationAngleX).not.toBe(cameraBefore.rotationAngleX);
+    expect(cameraAfter.rotationAngleY).not.toBe(cameraBefore.rotationAngleY);
+    expect(boundingBoxAfter).toEqual(boundingBoxBefore);
+  });
+
   it('handles window resize', async () => {
     setRectAndDisplayGroup0();
     const boundingBox = updateViewPositionSpy.calls.mostRecent().args[1];
@@ -1060,6 +1080,16 @@ describe('RectsComponent', () => {
     const mouseMoveEvent = new MouseEvent('mousemove');
     Object.defineProperty(mouseMoveEvent, 'movementX', {value: 5});
     Object.defineProperty(mouseMoveEvent, 'movementY', {value: 10});
+    dom.dispatchEventInDocument(mouseMoveEvent);
+    dom.dispatchEventInDocument(new MouseEvent('mouseup'));
+  }
+
+  function rotateView() {
+    const canvas = dom.get(largeRectsCanvasSelector);
+    canvas.dispatchEvent(new MouseEvent('mousedown', {button: 2}));
+    const mouseMoveEvent = new MouseEvent('mousemove');
+    Object.defineProperty(mouseMoveEvent, 'movementX', {value: 100});
+    Object.defineProperty(mouseMoveEvent, 'movementY', {value: 100});
     dom.dispatchEventInDocument(mouseMoveEvent);
     dom.dispatchEventInDocument(new MouseEvent('mouseup'));
   }

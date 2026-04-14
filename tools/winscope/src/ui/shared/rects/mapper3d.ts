@@ -75,7 +75,7 @@ class Mapper3D {
   }
 
   setCameraRotationFactor(factor: number) {
-    this.cameraRotationFactor = Math.min(Math.max(factor, 0), 1);
+    this.cameraRotationFactor = Math.min(Math.max(factor, -1.5), 1.5);
   }
 
   getZSpacingFactor(): number {
@@ -213,10 +213,13 @@ class Mapper3D {
   }
 
   private getCameraRotationAngles(): {angleX: number; angleY: number} {
-    const angleX = (this.cameraRotationFactor * Math.PI * 45) / 360;
+    const angleX = (Math.abs(this.cameraRotationFactor) * Math.PI * 45) / 360;
+    const angleY =
+      ((this.cameraRotationFactor * Math.PI * 45) / 360) *
+      Mapper3D.Y_AXIS_ROTATION_FACTOR;
     return {
       angleX,
-      angleY: angleX * Mapper3D.Y_AXIS_ROTATION_FACTOR,
+      angleY,
     };
   }
 
