@@ -304,7 +304,7 @@ recording a trace, ensure that **Memory Counters** are enabled along with the
 1.  **Launch the app**:
 
     ```bash
-    adb shell am start -W -n com.android.memorylab/.MainActivity`
+    adb shell am start -W -n com.android.memorylab/.MainActivity
     ```
 
 2.  **Start a Perfetto trace**: Run a targeted trace command focused
