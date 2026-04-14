@@ -149,9 +149,12 @@ export class RectExtractor {
       const displayIdString = displayId.toString();
       const isActiveDisplay =
         snapshotIter.get('is_on') && !snapshotIter.get('is_virtual');
-      const name = assertStringOrUndefined(
+      let name = assertStringOrUndefined(
         snapshotIter.get('display_name') ?? undefined,
       );
+      if (name?.length === 0) {
+        name = undefined;
+      }
       const rectId = assertBigIntOrUndefined(
         snapshotIter.get('rect_id') ?? undefined,
       );

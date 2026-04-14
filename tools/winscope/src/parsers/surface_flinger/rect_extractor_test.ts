@@ -756,6 +756,14 @@ describe('SurfaceFlinger RectExtractor', () => {
       checkDisplaysExtracted([expectedRect]);
     });
 
+    it('extracts display rect with empty name', () => {
+      setupMockIteratorWithRows(snapshotIter, [
+        defaultDisplayRow({display_name: ''}),
+      ]);
+      const expectedRect = makeExpectedDisplayRect('Unknown Display');
+      checkDisplaysExtracted([expectedRect]);
+    });
+
     it('extracts 2 displays for same snapshot id', () => {
       const display1Values = defaultDisplayRow();
       const display2Values = {
