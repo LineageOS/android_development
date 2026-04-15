@@ -16,7 +16,6 @@
 
 import {CdkAccordionItem, CdkAccordionModule} from '@angular/cdk/accordion';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {CommonModule} from '@angular/common';
 import {afterNextRender, Component, computed, effect, ElementRef, HostListener, output, signal, TemplateRef, untracked, viewChild, viewChildren,} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -53,7 +52,6 @@ import {SEARCH_VIEWS} from './trace_search_initializer';
 @Component({
   standalone: true,
   imports: [
-    CommonModule,
     CollapsedSectionsComponent,
     CollapsibleSectionTitleComponent,
     LogComponent,

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {ChangeDetectionStrategy, Component, input, output, signal,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -28,7 +27,6 @@ import {PlaybackState} from '@ui/shared/playback/playback_state';
   selector: 'playback-controls',
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     MatIconModule,
     MatSelectModule,

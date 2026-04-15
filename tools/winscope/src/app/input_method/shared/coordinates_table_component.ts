@@ -13,14 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, computed, input} from '@angular/core';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
 @Component({
   selector: 'coordinates-table',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './coordinates_table_component.ng.html',
   styleUrls: ['coordinates_table_component.scss'],
 })

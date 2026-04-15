@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, computed, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {assertDefined} from '@common/assert';
@@ -26,7 +26,7 @@ import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 @Component({
   selector: 'property-tree-node-data-view',
   standalone: true,
-  imports: [CommonModule, MatButtonModule],
+  imports: [MatButtonModule],
   templateUrl: './property_tree_node_data_view_component.ng.html',
   styleUrls: ['property_tree_node_data_view_component.scss'],
 })

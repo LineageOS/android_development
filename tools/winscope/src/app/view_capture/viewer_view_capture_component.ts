@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {ChangeDetectionStrategy, Component, output} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
@@ -35,7 +34,6 @@ import {ViewCapturePropertyGroupsComponent} from './view_capture_property_groups
   selector: 'viewer-view-capture',
   standalone: true,
   imports: [
-    CommonModule,
     CollapsedSectionsComponent,
     RectsComponent,
     HierarchyComponent,

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, inject} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialogModule} from '@angular/material/dialog';
@@ -27,7 +27,7 @@ import {trustedResourceUrl} from '@compat/safevalues';
 @Component({
   selector: 'shortcuts-panel',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatIconModule, MatButtonModule],
+  imports: [MatDialogModule, MatIconModule, MatButtonModule],
   templateUrl: './shortcuts_component.ng.html',
   styleUrls: ['shortcuts_component.scss'],
 })

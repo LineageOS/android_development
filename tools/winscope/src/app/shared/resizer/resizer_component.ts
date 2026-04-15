@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, computed, effect, ElementRef, HostListener, inject, input,} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MouseEventButton} from '@common/mouse_event_button';
@@ -23,7 +22,7 @@ import {Store} from '@common/store/store';
 @Component({
   selector: 'resizer',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [MatIconModule],
   templateUrl: './resizer_component.ng.html',
   styleUrls: ['./resizer_component.scss'],
 })

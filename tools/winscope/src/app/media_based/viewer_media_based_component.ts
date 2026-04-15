@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import {DragDropModule} from '@angular/cdk/drag-drop';
-import {CommonModule} from '@angular/common';
 import {afterNextRender, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, output, viewChild,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -31,7 +30,6 @@ import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
   selector: 'viewer-media-based',
   standalone: true,
   imports: [
-    CommonModule,
     DragDropModule,
     MatCardModule,
     MatButtonModule,

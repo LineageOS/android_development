@@ -15,7 +15,6 @@
  */
 
 import {OverlayModule} from '@angular/cdk/overlay';
-import {CommonModule} from '@angular/common';
 import {afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, input, NgZone, signal, viewChild, ViewContainerRef,} from '@angular/core';
 import {FormControl, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -54,7 +53,6 @@ interface Tab {
   selector: 'trace-view',
   standalone: true,
   imports: [
-    CommonModule,
     MatTabsModule,
     MatTooltipModule,
     MatIconModule,

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, HostListener, input, output, viewChildren,} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -34,7 +33,6 @@ import {TransitionTimelineComponent} from './transition_timeline_component';
   selector: 'expanded-timeline',
   standalone: true,
   imports: [
-    CommonModule,
     MatIconModule,
     MatTooltipModule,
     TransitionTimelineComponent,

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {ChangeDetectorRef, Component, inject} from '@angular/core';
 import {assertDefined, assertUnreachable} from '@common/assert';
 import {Timer} from '@common/time/timer';
@@ -26,7 +25,6 @@ import {Message, MessageBugReport, MessageFiles, MessagePing, MessageTimestamp, 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './app_component.ng.html',
 })
 /**

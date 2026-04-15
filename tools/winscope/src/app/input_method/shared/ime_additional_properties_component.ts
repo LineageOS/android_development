@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, computed, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
@@ -31,7 +31,6 @@ import {CoordinatesTableComponent} from './coordinates_table_component';
   selector: 'ime-additional-properties',
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     CollapsibleSectionTitleComponent,
     CoordinatesTableComponent,

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {CommonModule} from '@angular/common';
 import {Component, input, output, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -34,7 +33,6 @@ import {VERSION} from '@trace_collection/winscope_proxy/utils';
   selector: 'winscope-proxy-setup',
   standalone: true,
   imports: [
-    CommonModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,

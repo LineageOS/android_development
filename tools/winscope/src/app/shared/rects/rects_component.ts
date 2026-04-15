@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal, untracked,} from '@angular/core';
 import {MatButtonModule, MatIconButton} from '@angular/material/button';
 import {MatButtonToggleChange, MatButtonToggleModule,} from '@angular/material/button-toggle';
@@ -48,7 +47,6 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
   selector: 'rects-view',
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     MatButtonToggleModule,
     MatDividerModule,

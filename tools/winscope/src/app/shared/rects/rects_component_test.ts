@@ -990,7 +990,7 @@ describe('RectsComponent', () => {
   ) {
     await dom.detectChangesAndWaitStable();
     dom.detectChanges();
-    const displaySelect = dom.get('.displays-select');
+    const displaySelect = dom.get('.displays-select .mat-mdc-select-trigger');
     displaySelect.checkTextExact(
       displayNumbers
         .map((displayNumber) => `Display ${displayNumber}`)

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, computed, ElementRef, inject, input, output, viewChild,} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatIconModule} from '@angular/material/icon';
@@ -48,7 +47,6 @@ import {PropertiesTableComponent} from './properties_table_component';
   selector: 'hierarchy-view',
   standalone: true,
   imports: [
-    CommonModule,
     MatDividerModule,
     MatIconModule,
     MatTooltipModule,

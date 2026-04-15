@@ -16,7 +16,6 @@
 import {CdkAccordionModule} from '@angular/cdk/accordion';
 import {ListRange} from '@angular/cdk/collections';
 import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
-import {CommonModule} from '@angular/common';
 import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, input, model, output, signal, viewChild,} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -34,7 +33,6 @@ import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_co
   selector: 'select-with-filter',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     MatFormFieldModule,
     MatInputModule,

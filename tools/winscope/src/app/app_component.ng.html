@@ -175,47 +175,54 @@ limitations under the License.
     </div>
     <mat-menu #shareMenu="matMenu" (click)="$event.stopPropagation()">
       <div class="share-menu-content" (click)="$event.stopPropagation()">
-        <div class="share-options" *ngIf="showShareOptionsContainer()">
-          <p class="mat-subheading-2" style="margin: 0 0 8px">Select what to share</p>
-
-          <div class="share-option" *ngIf="canShareLocation()">
-            <mat-checkbox
-              [ngModel]="shareLocation()"
-              (ngModelChange)="shareLocation.set($event); updateShareLink()"
-            >
-              Current location</mat-checkbox
-            >
-            <mat-icon
-              class="info-icon"
-              matTooltip="Shares the active position in the timeline and the tab of the active trace being viewed. The shared URL will jump to this trace and timestamp when opened."
-              >info_outline</mat-icon
-            >
+        @if (showShareOptionsContainer()) {
+          <div class="share-options">
+            <p class="mat-subheading-2" style="margin: 0 0 8px">Select what to share</p>
+            @if (canShareLocation()) {
+              <div class="share-option">
+                <mat-checkbox
+                  [ngModel]="shareLocation()"
+                  (ngModelChange)="shareLocation.set($event); updateShareLink()"
+                >
+                  Current location</mat-checkbox
+                >
+                <mat-icon
+                  class="info-icon"
+                  matTooltip="Shares the active position in the timeline and the tab of the active trace being viewed. The shared URL will jump to this trace and timestamp when opened."
+                  >info_outline</mat-icon
+                >
+              </div>
+            }
+            @if (canShareBookmarks()) {
+              <div class="share-option">
+                <mat-checkbox
+                  [ngModel]="shareBookmarks()"
+                  (ngModelChange)="shareBookmarks.set($event); updateShareLink()"
+                >
+                  Bookmarks</mat-checkbox
+                >
+                <mat-icon
+                  class="info-icon"
+                  matTooltip="Shares any bookmarks you have added to the timeline."
+                  >info_outline</mat-icon
+                >
+              </div>
+            }
+            @if (canShareQueries()) {
+              <div class="share-option">
+                <mat-checkbox
+                  [ngModel]="shareSearchQueries()"
+                  (ngModelChange)="shareSearchQueries.set($event); updateShareLink()"
+                >
+                  Search queries</mat-checkbox
+                >
+                <mat-icon class="info-icon" matTooltip="Shares your search queries and results."
+                  >info_outline</mat-icon
+                >
+              </div>
+            }
           </div>
-          <div class="share-option" *ngIf="canShareBookmarks()">
-            <mat-checkbox
-              [ngModel]="shareBookmarks()"
-              (ngModelChange)="shareBookmarks.set($event); updateShareLink()"
-            >
-              Bookmarks</mat-checkbox
-            >
-            <mat-icon
-              class="info-icon"
-              matTooltip="Shares any bookmarks you have added to the timeline."
-              >info_outline</mat-icon
-            >
-          </div>
-          <div class="share-option" *ngIf="canShareQueries()">
-            <mat-checkbox
-              [ngModel]="shareSearchQueries()"
-              (ngModelChange)="shareSearchQueries.set($event); updateShareLink()"
-            >
-              Search queries</mat-checkbox
-            >
-            <mat-icon class="info-icon" matTooltip="Shares your search queries and results."
-              >info_outline</mat-icon
-            >
-          </div>
-        </div>
+        }
 
         @let shareLink = generatedShareLink();
 

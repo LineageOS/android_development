@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
@@ -27,7 +26,7 @@ type LogCallback = (key: string, state: boolean, name: string) => void;
 @Component({
   selector: 'user-options',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule],
   templateUrl: './user_options_component.ng.html',
   styleUrls: ['user_options_component.scss'],
 })

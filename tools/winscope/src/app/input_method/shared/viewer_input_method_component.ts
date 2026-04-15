@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, computed, output} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
@@ -32,7 +31,6 @@ import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_comp
   selector: 'viewer-input-method',
   standalone: true,
   imports: [
-    CommonModule,
     CollapsedSectionsComponent,
     HierarchyComponent,
     PropertiesComponent,

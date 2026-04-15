@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
@@ -28,7 +27,7 @@ import {ConnectionState} from '@trace_collection/connection_state';
 @Component({
   selector: 'wdp-setup',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule],
   templateUrl: './wdp_setup_component.ng.html',
   styleUrls: ['./proxy_setup.scss'],
 })

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, ElementRef, inject, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -30,7 +30,6 @@ import {TransformMatrixComponent} from './transform_matrix_component';
   selector: 'surface-flinger-property-groups',
   standalone: true,
   imports: [
-    CommonModule,
     MatDividerModule,
     MatButtonModule,
     MatTooltipModule,

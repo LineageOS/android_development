@@ -400,8 +400,9 @@ describe('TraceConfigComponent', () => {
     const settingsPanel =
       await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
+    await dom.detectChangesAndWaitStable();
     await dom.whenRenderingDone();
-    dom.getMatSelectPanel().keydownSpace();
+    settingsPanel.get('mat-select').keydownSpace();
     checkSelectionConfigValue(optMultSelectKey, ['12345']);
   });
 

@@ -708,6 +708,7 @@ describe('TimelineComponent', () => {
       TraceType.VIEW_CAPTURE,
     ]);
     await dom.openMatSelect();
+    dom.detectChanges();
     clickTraceFromSelectPanel(2);
     clickTraceFromSelectPanel(3);
     clickTraceFromSelectPanel(4);
@@ -724,10 +725,13 @@ describe('TimelineComponent', () => {
       TraceType.SURFACE_FLINGER,
     ]);
 
+    await dom.openMatSelect();
+    dom.detectChanges();
     clickTraceFromSelectPanel(2);
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
     ]);
 
     resetDom(store);

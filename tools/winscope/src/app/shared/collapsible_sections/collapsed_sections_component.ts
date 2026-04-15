@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
@@ -26,7 +25,7 @@ import {CollapsibleSectionType} from './collapsible_section_type';
 @Component({
   selector: 'collapsed-sections',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatRippleModule],
+  imports: [MatButtonModule, MatIconModule, MatRippleModule],
   templateUrl: './collapsed_sections_component.ng.html',
   styleUrls: ['collapsed_sections_component.scss'],
 })

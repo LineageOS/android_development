@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, input, output, signal, TemplateRef, untracked, viewChild,} from '@angular/core';
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {assertDefined} from '@common/assert';
@@ -31,12 +31,7 @@ import {TreeNodeHeightPredictor} from './tree_node_height_predictor';
 @Component({
   selector: 'tree-view',
   standalone: true,
-  imports: [
-    CommonModule,
-    VirtualScrollViewportComponent,
-    VirtualRow,
-    TreeNodeComponent,
-  ],
+  imports: [VirtualScrollViewportComponent, VirtualRow, TreeNodeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tree_component.ng.html',
   styleUrls: ['tree_component.scss'],

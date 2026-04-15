@@ -15,7 +15,6 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {CommonModule} from '@angular/common';
 import {afterNextRender, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -69,7 +68,6 @@ import {PlaybackControlsComponent} from './playback_component';
   encapsulation: ViewEncapsulation.None,
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     MatIconModule,
     ExpandedTimelineComponent,

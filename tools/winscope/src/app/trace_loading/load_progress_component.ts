@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, input} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
@@ -25,7 +24,7 @@ import {MatProgressBarModule} from '@angular/material/progress-bar';
 @Component({
   selector: 'load-progress',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatProgressBarModule],
+  imports: [MatIconModule, MatProgressBarModule],
   templateUrl: './load_progress_component.ng.html',
   styleUrls: ['load_progress_component.scss'],
 })

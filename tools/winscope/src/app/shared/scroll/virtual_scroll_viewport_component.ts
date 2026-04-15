@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, HostListener, inject, InjectionToken, input, NgZone, output, viewChild,} from '@angular/core';
 import {fromEvent, Observable, ReplaySubject, Subject} from 'rxjs';
 import {debounceTime, map, takeUntil} from 'rxjs/operators';
@@ -62,7 +61,6 @@ export class VirtualRow {
 @Component({
   selector: 'virtual-scroll-viewport',
   standalone: true,
-  imports: [CommonModule],
   providers: [{provide: HOST, useExisting: VirtualScrollViewportComponent}],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './virtual_scroll_viewport_component.ng.html',

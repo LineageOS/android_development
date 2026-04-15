@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, inject, signal} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -25,7 +25,7 @@ import {MAT_DIALOG_DATA, MatDialogModule} from '@angular/material/dialog';
 @Component({
   selector: 'warning-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatCheckboxModule, MatButtonModule],
+  imports: [MatDialogModule, MatCheckboxModule, MatButtonModule],
   templateUrl: './warning_dialog_component.ng.html',
   styleUrls: ['warning_dialog_component.scss'],
 })

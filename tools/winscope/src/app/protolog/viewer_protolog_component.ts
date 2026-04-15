@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component} from '@angular/core';
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
@@ -24,7 +24,7 @@ import {ProtologHeightPredictor} from './protolog_height_predictor';
 @Component({
   selector: 'viewer-protolog',
   standalone: true,
-  imports: [CommonModule, LogComponent],
+  imports: [LogComponent],
   templateUrl: './viewer_protolog_component.ng.html',
   styleUrls: ['./viewer_protolog_component.scss'],
 })

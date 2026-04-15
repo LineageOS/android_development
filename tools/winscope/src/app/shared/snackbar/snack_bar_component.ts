@@ -15,7 +15,6 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {CommonModule} from '@angular/common';
 import {Component, ElementRef, inject} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MAT_SNACK_BAR_DATA, MatSnackBarRef} from '@angular/material/snack-bar';
@@ -26,7 +25,7 @@ import {MAT_SNACK_BAR_DATA, MatSnackBarRef} from '@angular/material/snack-bar';
 @Component({
   selector: 'snack-bar',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, ClipboardModule],
+  imports: [MatButtonModule, ClipboardModule],
   templateUrl: './snack_bar_component.ng.html',
   styleUrls: ['snack_bar_component.scss'],
 })

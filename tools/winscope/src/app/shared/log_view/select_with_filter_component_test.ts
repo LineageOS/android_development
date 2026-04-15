@@ -182,7 +182,7 @@ describe('SelectWithFilterComponent', () => {
     await dom.openMatSelect();
     await dom.detectChangesAndWaitStable();
     await dom.whenRenderingDone();
-    dom.getMatSelectPanel().keydownSpace();
+    dom.get('mat-select').keydownSpace();
     await checkSelectValue(['0']);
   });
 

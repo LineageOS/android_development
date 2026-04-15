@@ -15,10 +15,13 @@
  */
 
 import '@angular/compiler';
+import {provideZoneChangeDetection} from '@angular/core';
 // organize-imports-ignore
 import {bootstrapApplication} from '@angular/platform-browser';
 import {getLogger} from '@compat/logging';
 
 import {AppComponent} from './app_component';
 
-bootstrapApplication(AppComponent).catch((e) => getLogger('main').error(e));
+bootstrapApplication(AppComponent, {
+  providers: [provideZoneChangeDetection()],
+}).catch((e) => getLogger('main').error(e));

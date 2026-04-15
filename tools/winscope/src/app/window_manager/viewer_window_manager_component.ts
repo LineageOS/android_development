@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, computed} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
@@ -30,7 +30,6 @@ import {UiData} from '@ui/window_manager/ui_data';
   selector: 'viewer-window-manager',
   standalone: true,
   imports: [
-    CommonModule,
     CollapsedSectionsComponent,
     RectsComponent,
     HierarchyComponent,

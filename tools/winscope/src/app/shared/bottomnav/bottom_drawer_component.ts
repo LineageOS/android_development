@@ -15,7 +15,6 @@
  */
 
 import {animate, AnimationTriggerMetadata, state, style, transition, trigger,} from '@angular/animations';
-import {CommonModule} from '@angular/common';
 import {ChangeDetectionStrategy, ChangeDetectorRef, Component, contentChild, ElementRef, forwardRef, inject, Injectable, input, NgZone, ViewEncapsulation,} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Subject} from 'rxjs';
@@ -62,7 +61,6 @@ const transformDrawer: AnimationTriggerMetadata =
   selector: 'mat-drawer',
   exportAs: 'matDrawer',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './bottom_drawer_component.ng.html',
   styleUrls: ['bottom_drawer_component.scss'],
   animations: [transformDrawer],
@@ -85,7 +83,6 @@ export class MatDrawer {
 @Component({
   selector: 'mat-drawer-content',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './bottom_drawer_component_mat_drawer_content.ng.html',
   styleUrls: ['bottom_drawer_component_mat_drawer_content.scss'],
   host: {
@@ -124,7 +121,6 @@ export class MatDrawerContent /*extends MatDrawerContentBase*/ {
   selector: 'mat-drawer-container',
   exportAs: 'matDrawerContainer',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './bottom_drawer_component_mat_drawer_container.ng.html',
   styleUrls: ['bottom_drawer_component_mat_drawer_container.scss'],
   host: {

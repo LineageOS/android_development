@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import {CdkOverlayOrigin, OverlayModule} from '@angular/cdk/overlay';
-import {CommonModule} from '@angular/common';
 import {afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, NgZone, signal,} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -39,7 +38,6 @@ import {AdvancedConfiguration, CheckboxConfiguration, SelectionConfiguration, Se
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     MatCheckboxModule,
     FormsModule,
     MatButtonModule,

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
@@ -28,12 +28,7 @@ import {TransactionsHeightPredictor} from './transactions_height_predictor';
 @Component({
   selector: 'viewer-transactions',
   standalone: true,
-  imports: [
-    CommonModule,
-    CollapsedSectionsComponent,
-    LogComponent,
-    PropertiesComponent,
-  ],
+  imports: [CollapsedSectionsComponent, LogComponent, PropertiesComponent],
   templateUrl: './viewer_transactions_component.ng.html',
   styleUrls: ['./viewer_transactions_component.scss'],
 })

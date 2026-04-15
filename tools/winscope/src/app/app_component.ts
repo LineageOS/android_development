@@ -16,7 +16,6 @@
 
 import {AbtChromeExtensionProtocol} from '@abt_chrome_extension/abt_chrome_extension_protocol';
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {CommonModule} from '@angular/common';
 import {ChangeDetectorRef, Component, computed, ErrorHandler, inject, NgZone, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -85,7 +84,6 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
   standalone: true,
   imports: [
     ClipboardModule,
-    CommonModule,
     FormsModule,
     MatToolbarModule,
     MatButtonModule,
