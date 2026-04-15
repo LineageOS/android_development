@@ -32,7 +32,7 @@ import {assertDefined} from '@common/assert';
 import {Distance} from '@common/geometry/distance';
 import {MouseEventButton} from '@common/mouse_event_button';
 import {Store} from '@common/store/store';
-import {getRootUrl} from '@common/window';
+import {trustedResourceUrl} from '@compat/safevalues';
 import {Analytics} from '@logging/analytics';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
@@ -140,13 +140,13 @@ export class RectsComponent implements OnInit, OnDestroy {
     this.matIconRegistry.addSvgIcon(
       'cube_full_shade',
       this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'cube_full_shade.svg',
+        trustedResourceUrl('./cube_full_shade.svg'),
       ),
     );
     this.matIconRegistry.addSvgIcon(
       'cube_partial_shade',
       this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'cube_partial_shade.svg',
+        trustedResourceUrl('./cube_partial_shade.svg'),
       ),
     );
 

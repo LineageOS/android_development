@@ -182,7 +182,7 @@ export class TimelineComponent
   readonly currentScreenRecordingTrace = signal<
     Trace<MediaBasedTraceEntry> | undefined
   >(undefined);
-  readonly videoUrl = signal<SafeUrl | undefined>(undefined);
+  readonly videoUrl = signal<SafeUrl | string | undefined>(undefined);
   initialZoom: TimeRange | undefined = undefined;
   readonly sortedTraces = signal<Array<Trace<unknown>>>([]);
   selectedTracesFormControl = new FormControl<Array<Trace<unknown>>>([]);

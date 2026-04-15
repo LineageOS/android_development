@@ -12,8 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
-
 // TextDecoder/Decoder requires the full DOM and isn't available in all types
 // of tests. Use fallback implementation if needed.
 let Utf8Decoder: {decode: (buf: Uint8Array) => string};
@@ -33,7 +31,7 @@ export function base64Encode(buffer: Uint8Array): string {
     let binary = '';
     const len = buffer.byteLength;
     for (let i = 0; i < len; i++) {
-        binary += String.fromCharCode(buffer[i]);
+      binary += String.fromCharCode(buffer[i]);
     }
     return btoa(binary);
   }
@@ -49,7 +47,7 @@ export function base64Decode(str: string): Uint8Array {
     const len = binary_string.length;
     const bytes = new Uint8Array(len);
     for (let i = 0; i < len; i++) {
-        bytes[i] = binary_string.charCodeAt(i);
+      bytes[i] = binary_string.charCodeAt(i);
     }
     return bytes;
   }
