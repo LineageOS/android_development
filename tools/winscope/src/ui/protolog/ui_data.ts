@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {Timestamp} from '@common/time/time';
 import {TraceEntry} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {ColumnSpec, LogEntry, LogField, LogFieldValue, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
@@ -46,15 +45,12 @@ export class ProtologEntry implements LogEntry {
   ) {}
 
   formatForClipboard(timeOnly: boolean): string {
-    const timestamp = this.traceEntry.getTimestamp();
+    const timestamp = this.traceEntry.getTimestamp().format(timeOnly);
 
     const fieldValues = this.fields.map((field) => {
       const value = field.value;
       let stringValue: string;
-
-      if (value === null || value === undefined) {
-        stringValue = ' ';
-      } else if (Array.isArray(value)) {
+      if (Array.isArray(value)) {
         stringValue = value
           .map((item) => {
             if (typeof item === 'string') {
@@ -63,17 +59,14 @@ export class ProtologEntry implements LogEntry {
             return item.propertyValue;
           })
           .join(', ');
-      } else if (value instanceof Timestamp) {
-        stringValue = value.format(timeOnly);
       } else {
-        stringValue = value.toString();
+        stringValue = field.format(timeOnly);
       }
 
       return stringValue.replace(/\n/g, '\t');
     });
 
-    const allColumns = [timestamp, ...fieldValues];
-
+    const allColumns: string[] = [timestamp, ...fieldValues];
     return allColumns.join('\t');
   }
 }

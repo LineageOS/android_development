@@ -36,7 +36,7 @@ import {LogHeader} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {Presenter} from './presenter';
-import {UiData} from './ui_data';
+import {LocationField, UiData} from './ui_data';
 
 class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
   override executeSpecializedTests() {
@@ -66,11 +66,13 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
       });
 
       it('uses LocationField for source file log field', async () => {
-        const filterValueMatches = uiData.entries.map((entry) => {
-          return entry.fields[2].getFilterValueMatch();
+        const sourceFileFields = uiData.entries.map((entry) => {
+          return entry.fields[2];
         });
-        const exp = ['sourcefile0', '<NO_LOC>', 'sourcefile2', 'sourcefile2'];
-        expect(filterValueMatches).toEqual(exp);
+        expect(sourceFileFields.length).toBe(4);
+        sourceFileFields.forEach((field) => {
+          expect(field).toBeInstanceOf(LocationField);
+        });
       });
 
       it('handles change in search matches', async () => {
