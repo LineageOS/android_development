@@ -26,6 +26,9 @@ pub struct CrateConfig {
 
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     update_with: Vec<String>,
+
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    notpermitted: Option<String>,
 }
 
 /// Error types for the 'crate_config' crate.
@@ -60,6 +63,10 @@ impl CrateConfig {
     /// Get an iterator of crates that also need to be updated at the same time as this crate.
     pub fn update_with(&self) -> impl Iterator<Item = &str> {
         self.update_with.iter().map(|d| d.as_str())
+    }
+    /// Returns the reason why the crate is not permitted for updates, if any.
+    pub fn notpermitted(&self) -> Option<&str> {
+        self.notpermitted.as_deref()
     }
 }
 
