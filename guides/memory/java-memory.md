@@ -312,8 +312,9 @@ recording a trace, ensure that **Memory Counters** are enabled along with the
     thread names (like `HeapTaskDaemon`) are properly captured:
 
     ```bash
-    external/perfetto/tools/record_android_trace -o java_churn.perfetto-trace \
-    -t 15s -b 32mb dalvik am res memory sched
+   external/perfetto/tools/record_android_trace -c \
+   development/guides/memory/configs/java_churn.pbtxt \
+   -o java_churn.perfetto-trace
     ```
 
 3.  **Generate Churn**: While the trace is running, tap the **Generate Java
