@@ -52,6 +52,8 @@ limitations under the License.
         class="search-tabs"
         [style.height]="getTabsHeight()"
         (animationDone)="onSearchTabChanged()"
+        [selectedIndex]="searchTabIndex()"
+        (selectedIndexChange)="onSearchTabIndexChange($event)"
       >
         <mat-tab label="Search">
           <div class="body">
@@ -155,7 +157,12 @@ limitations under the License.
           <mat-tab [label]="getQueryLabel(curr.uid)">
             <div class="result">
               <div class="result-actions">
-                <button mat-stroked-button color="primary" (click)="exportToCsv(curr)">
+                <button
+                  mat-stroked-button
+                  color="primary"
+                  (click)="exportToCsv(curr)"
+                  class="export-to-csv-button"
+                >
                   <mat-icon>download</mat-icon>
                   Export to CSV
                 </button>
