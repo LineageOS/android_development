@@ -17,20 +17,19 @@
 use super::{Crate, CrateType, Extern, ExternType};
 use crate::config::VariantConfig;
 use anyhow::{bail, Context, Result};
+use cargo_platform::{Cfg, CfgExpr, Ident};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
-/// `cfg` strings for dependencies which should be considered enabled. It would be better to parse
-/// them properly, but this is good enough in practice so far.
-const ENABLED_CFGS: [&str; 6] = [
-    r#"unix"#,
-    r#"not(windows)"#,
-    r#"any(unix, target_os = "wasi")"#,
-    r#"not(all(target_family = "wasm", target_os = "unknown"))"#,
-    r#"not(target_family = "wasm")"#,
-    r#"any(target_os = "linux", target_os = "android")"#,
-];
+/// `cfg` values which should be considered enabled.
+static ENABLED_CFGS: LazyLock<Vec<Cfg>> = LazyLock::new(|| {
+    vec![
+        Cfg::Name(Ident { name: "unix".to_string(), raw: false }),
+        Cfg::KeyPair(Ident { name: "target_os".to_string(), raw: false }, "android".to_string()),
+    ]
+});
 
 /// `cargo metadata` output.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
@@ -68,7 +67,13 @@ impl DependencyMetadata {
         if let Some(target) = &self.target {
             if target.starts_with("cfg(") && target.ends_with(')') {
                 let target_cfg = &target[4..target.len() - 1];
-                if !ENABLED_CFGS.contains(&target_cfg) && !cfgs.contains(&target_cfg.to_string()) {
+                let target_cfg_expr = target_cfg.parse().unwrap();
+                let mut enabled_cfgs = ENABLED_CFGS.clone();
+                enabled_cfgs
+                    .extend(cfgs.iter().map(|cfg_name| {
+                        Cfg::Name(Ident { name: cfg_name.to_owned(), raw: false })
+                    }));
+                if !evaluate_cfg(&target_cfg_expr, &enabled_cfgs) {
                     return false;
                 }
             }
@@ -383,6 +388,17 @@ fn add_feature_and_dependencies(
     }
 }
 
+fn evaluate_cfg(expr: &CfgExpr, values: &[Cfg]) -> bool {
+    match expr {
+        CfgExpr::Not(expr) => !evaluate_cfg(expr, values),
+        CfgExpr::All(exprs) => exprs.iter().all(|expr| evaluate_cfg(expr, values)),
+        CfgExpr::Any(exprs) => exprs.iter().any(|expr| evaluate_cfg(expr, values)),
+        CfgExpr::True => true,
+        CfgExpr::False => false,
+        CfgExpr::Value(value) => values.contains(value),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -391,6 +407,7 @@ mod tests {
     use googletest::matchers::eq;
     use googletest::prelude::assert_that;
     use std::fs::{read_to_string, File};
+    use std::str::FromStr;
 
     #[test]
     fn extract_package_dir_from_id() -> Result<()> {
@@ -767,5 +784,36 @@ mod tests {
                 .collect::<Vec<Vec<Crate>>>();
             assert_that!(format!("{crates:#?}"), eq(&format!("{expected_crates:#?}")));
         }
+    }
+
+    #[test]
+    fn cargo_platform_cfg_expr() {
+        assert_eq!(
+            CfgExpr::from_str(r#"unix"#).unwrap(),
+            CfgExpr::Value(Cfg::Name(Ident { name: "unix".to_string(), raw: false }))
+        );
+        assert_eq!(
+            CfgExpr::from_str(r#"not(windows)"#).unwrap(),
+            CfgExpr::Not(Box::new(CfgExpr::Value(Cfg::Name(Ident {
+                name: "windows".to_string(),
+                raw: false
+            }))))
+        );
+    }
+
+    #[test]
+    fn cargo_platform_eval_enabled() {
+        assert!(evaluate_cfg(&r#"unix"#.parse().unwrap(), &ENABLED_CFGS));
+        assert!(evaluate_cfg(&r#"not(windows)"#.parse().unwrap(), &ENABLED_CFGS));
+        assert!(evaluate_cfg(&r#"any(unix, target_os = "wasi")"#.parse().unwrap(), &ENABLED_CFGS));
+        assert!(evaluate_cfg(
+            &r#"not(all(target_family = "wasm", target_os = "unknown"))"#.parse().unwrap(),
+            &ENABLED_CFGS
+        ));
+        assert!(evaluate_cfg(&r#"not(target_family = "wasm")"#.parse().unwrap(), &ENABLED_CFGS));
+        assert!(evaluate_cfg(
+            &r#"any(target_os = "linux", target_os = "android")"#.parse().unwrap(),
+            &ENABLED_CFGS
+        ));
     }
 }
