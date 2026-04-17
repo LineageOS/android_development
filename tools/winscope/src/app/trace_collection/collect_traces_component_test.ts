@@ -55,7 +55,6 @@ import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
-
 import {Subject} from 'rxjs';
 
 import {CollectTracesComponent} from './collect_traces_component';
@@ -188,7 +187,7 @@ describe('CollectTracesComponent', () => {
     el.checkText('No devices detected');
 
     spy.and.returnValue([mockDevice]);
-    await dom.detectChangesAndWaitStable();
+    component.onDevicesChange([mockDevice]);
     el.checkText('Select a device: smartphone Pixel 6 (35562)');
   });
 
@@ -739,20 +738,21 @@ describe('CollectTracesComponent', () => {
       expect(restartSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('does not show authorize device button', () => {
+    it('does not show authorize device button', async () => {
       const device = new WinscopeProxyDeviceConnection('35562', component, []);
-      const stateSpy = spyOn(device, 'getState');
       setSpyWithDevices([device]);
-      stateSpy.and.returnValue(AdbDeviceState.OFFLINE);
-      dom.detectChanges();
+      const stateSpy = spyOn(device, 'getState').and.returnValue(
+        AdbDeviceState.OFFLINE,
+      );
+      component.onDevicesChange([device]);
       expect(dom.find('.authorize-btn')).toBeUndefined();
 
       stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
-      dom.detectChanges();
+      component.onDevicesChange([device]);
       expect(dom.find('.authorize-btn')).toBeUndefined();
 
       stateSpy.and.returnValue(AdbDeviceState.UNAUTHORIZED);
-      dom.detectChanges();
+      component.onDevicesChange([device]);
       expect(dom.find('.authorize-btn')).toBeUndefined();
     });
   });
@@ -790,47 +790,48 @@ describe('CollectTracesComponent', () => {
       expect(restartSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('tries to authorize device on list item click', () => {
+    it('tries to authorize device on list item click', async () => {
       const device = new WdpDeviceConnection('35562', component);
       const authorizeSpy = spyOn(device, 'tryAuthorize');
-      const stateSpy = spyOn(device, 'getState');
       setSpyWithDevices([device]);
-      stateSpy.and.returnValue(AdbDeviceState.OFFLINE);
-      dom.detectChanges();
 
-      dom.findAndClick('.available-device');
-      expect(authorizeSpy).not.toHaveBeenCalled();
-
-      stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
+      const stateSpy = spyOn(device, 'getState').and.returnValue(
+        AdbDeviceState.OFFLINE,
+      );
       dom.detectChanges();
       dom.findAndClick('.available-device');
       expect(authorizeSpy).not.toHaveBeenCalled();
 
       stateSpy.and.returnValue(AdbDeviceState.UNAUTHORIZED);
-      component.onDevicesChange([device]);
+      dom.detectChanges();
+      dom.findAndClick('.available-device');
+      expect(authorizeSpy).toHaveBeenCalledTimes(1);
+
+      stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
       dom.detectChanges();
       dom.findAndClick('.available-device');
       expect(authorizeSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('tries to authorize device on authorize button click', () => {
+    it('tries to authorize device on authorize button click', async () => {
       const device = new WdpDeviceConnection('35562', component);
       const authorizeSpy = spyOn(device, 'tryAuthorize');
-      const stateSpy = spyOn(device, 'getState');
       setSpyWithDevices([device]);
-      stateSpy.and.returnValue(AdbDeviceState.OFFLINE);
-      dom.detectChanges();
 
-      expect(dom.find('.authorize-btn')).toBeUndefined();
-
-      stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
-      dom.detectChanges();
+      const stateSpy = spyOn(device, 'getState').and.returnValue(
+        AdbDeviceState.OFFLINE,
+      );
+      component.onDevicesChange([device]);
       expect(dom.find('.authorize-btn')).toBeUndefined();
 
       stateSpy.and.returnValue(AdbDeviceState.UNAUTHORIZED);
-      dom.detectChanges();
+      component.onDevicesChange([device]);
       dom.findAndClick('.authorize-btn');
       expect(authorizeSpy).toHaveBeenCalledTimes(1);
+
+      stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
+      component.onDevicesChange([device]);
+      expect(dom.find('.authorize-btn')).toBeUndefined();
     });
   });
 
@@ -841,7 +842,7 @@ describe('CollectTracesComponent', () => {
     const controller = assertDefined(c.controller);
     c.state.set(ConnectionState.IDLE);
     const spy = spyOn(controller, 'getDevices').and.returnValue(devices);
-    dom.detectChanges();
+    c.onDevicesChange(devices);
     return spy;
   }
 

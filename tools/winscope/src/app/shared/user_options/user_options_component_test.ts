@@ -89,7 +89,7 @@ describe('UserOptionsComponent', () => {
     option.checkDisabled(false);
     const userOptions = component.userOptions();
     userOptions['option1'].isUnavailable = true;
-    dom.setComponentInput('userOptions', userOptions);
+    dom.setComponentInput('userOptions', {...userOptions});
     dom.detectChanges();
     option.checkDisabled(true);
   });

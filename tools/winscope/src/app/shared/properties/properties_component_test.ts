@@ -211,7 +211,7 @@ describe('PropertiesComponent', () => {
     expect(dom.find('.test-class-name')).toBeUndefined();
     expect(dom.find('.tree')).toBeDefined();
 
-    textFilter.filterString = '';
+    dom.setComponentInput('textFilter', new TextFilter(''));
     dom.detectChanges();
     expect(dom.get('.test-class-name').getText()).toBe('test class');
     expect(dom.find('.tree')).toBeUndefined();

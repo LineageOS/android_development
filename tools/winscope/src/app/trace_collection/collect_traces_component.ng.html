@@ -90,13 +90,14 @@ limitations under the License.
                   <p class="mat-body-1 instruction">Select a device:</p>
                   <mat-action-list>
                     @for (device of devices; track device.id) {
+                      @let deviceState = device.getState();
                       <mat-list-item
-                        [disabled]="device.state === AdbDeviceState.OFFLINE"
+                        [disabled]="deviceState === AdbDeviceState.OFFLINE"
                         (click)="onDeviceClick(device)"
                         class="available-device"
                       >
                         <mat-icon matListItemIcon>
-                          {{ getDeviceStateIcon(device.state) }}
+                          {{ getDeviceStateIcon(deviceState) }}
                         </mat-icon>
                         <p matListItemTitle>{{ getDeviceName(device) }}</p>
                         @if (deviceNeedsAuthFromWinscope(device)) {

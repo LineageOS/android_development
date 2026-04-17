@@ -93,15 +93,19 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
       });
 
       it('shows rects view when rects are defined', () => {
-        const inputData = assertDefined(component.inputData());
-        inputData.rectsToDraw = [];
+        const data = assertDefined(component.inputData());
+        data.rectsToDraw = [];
+        const inputData = Object.assign({}, data);
+        dom.setComponentInput('inputData', inputData);
         dom.detectChanges();
         expect(dom.find('.rects-view')).toBeDefined();
       });
 
       it('hides rects view when rects are not defined', () => {
-        const inputData = assertDefined(component.inputData());
-        inputData.rectsToDraw = undefined;
+        const data = assertDefined(component.inputData());
+        data.rectsToDraw = undefined;
+        const inputData = Object.assign({}, data);
+        dom.setComponentInput('inputData', inputData);
         dom.detectChanges();
         expect(dom.find('.rects-view')).toBeUndefined();
       });
