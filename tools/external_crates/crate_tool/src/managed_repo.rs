@@ -677,6 +677,15 @@ We apologize for the inconvenience."#,
         let managed_crate = self.managed_crate_for(crate_name)?;
         let android_version = managed_crate.android_version();
 
+        if let Some(reason) = managed_crate.config().notpermitted() {
+            return Err(anyhow!(
+                "Crate {} is marked as not permitted for updates in {}: {}",
+                crate_name,
+                crate_config::CONFIG_FILE_NAME,
+                reason
+            ));
+        }
+
         if !allow_older && *android_version >= version {
             return Err(anyhow!("The requested version {version} of {crate_name} is not younger than the current version {android_version}. If this is intentional, please pass the flag --allow-older."));
         }
