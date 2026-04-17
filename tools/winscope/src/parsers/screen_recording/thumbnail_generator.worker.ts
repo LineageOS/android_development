@@ -18,7 +18,7 @@ import {assertDefined} from '@common/assert';
 import {parseWebCodecData} from '@trace/media_based/helpers';
 import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
 
-addEventListener('message', async (event) => {
+self.addEventListener('message', async (event) => {
   const thumbnail = await generateThumbnail(event.data);
   postMessage({thumbnail});
 });
