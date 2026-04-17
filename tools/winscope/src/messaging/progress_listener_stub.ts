@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {signal} from '@angular/core';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {Observable} from 'rxjs';
 
@@ -34,7 +33,7 @@ export class ProgressListenerStub implements ProgressListener {
 }
 
 export class ProgressUpdateListenerStub implements ProgressUpdateListener {
-  readonly progress$ = signal<Observable<ProgressUpdate> | undefined>(
-    undefined,
-  );
+  setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {
+    // do nothing
+  }
 }

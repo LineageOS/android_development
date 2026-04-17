@@ -693,7 +693,7 @@ describe('CollectTracesComponent', () => {
   it('responds to external progress updates', async () => {
     goToConfigSection();
     const progressSubject = new Subject<ProgressUpdate>();
-    component.progress$.set(progressSubject);
+    component.setProgressObservable(progressSubject);
     dom.detectChanges();
     expect(dom.find('load-progress')).toBeUndefined();
 
@@ -704,7 +704,7 @@ describe('CollectTracesComponent', () => {
     dom.detectChanges();
     expect(dom.find('load-progress')).toBeUndefined();
 
-    component.progress$.set(undefined);
+    component.setProgressObservable(undefined);
     dom.detectChanges();
     progressSubject.next({message: 'Test update', percentage: 50});
     dom.detectChanges();

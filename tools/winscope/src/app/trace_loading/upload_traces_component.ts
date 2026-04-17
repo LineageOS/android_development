@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component, computed, DestroyRef, effect, inject, input, output, signal,} from '@angular/core';
+import {Component, computed, DestroyRef, inject, input, output, signal,} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -34,7 +34,7 @@ import {TRACE_INFO} from '@trace_api/trace_info';
 import {getReasonForNoTraceVisualization, isTraceTypeWithViewer, TraceType,} from '@trace_api/trace_type';
 import {AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
-import {Observable} from 'rxjs';
+import {Observable, Subscription} from 'rxjs';
 
 import {LoadProgressComponent} from './load_progress_component';
 
@@ -109,29 +109,19 @@ export class UploadTracesComponent
 
   private destroyRef = inject(DestroyRef);
 
-  readonly progress$ = signal<Observable<ProgressUpdate> | undefined>(
-    undefined,
-  );
+  private progressSub?: Subscription;
 
-  constructor() {
-    effect((onCleanup) => {
-      const progress = this.progress$();
-      if (!progress) {
-        return;
-      }
-      const sub = progress
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((update) => {
-          if (update.success !== undefined) {
-            this.onOperationFinished();
-          } else {
-            this.onProgressUpdate(update.message, update.percentage);
-          }
-        });
-      onCleanup(() => {
-        sub.unsubscribe();
+  setProgressObservable(obs: Observable<ProgressUpdate> | undefined): void {
+    this.progressSub?.unsubscribe();
+    this.progressSub = obs
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((update) => {
+        if (update.success !== undefined) {
+          this.onOperationFinished();
+        } else {
+          this.onProgressUpdate(update.message, update.percentage);
+        }
       });
-    });
   }
 
   ngOnInit() {

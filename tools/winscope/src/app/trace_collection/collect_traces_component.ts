@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, DestroyRef, effect, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, DestroyRef, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -50,7 +50,7 @@ import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
-import {Observable} from 'rxjs';
+import {Observable, Subscription} from 'rxjs';
 
 import {TraceConfigComponent} from './trace_config_component';
 import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from './warning_dialog_component';
@@ -178,29 +178,19 @@ export class CollectTracesComponent
   private ngZone = inject(NgZone);
   private destroyRef = inject(DestroyRef);
 
-  readonly progress$ = signal<Observable<ProgressUpdate> | undefined>(
-    undefined,
-  );
+  private progressSub?: Subscription;
 
-  constructor() {
-    effect((onCleanup) => {
-      const progress = this.progress$();
-      if (!progress) {
-        return;
-      }
-      const sub = progress
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((update) => {
-          if (update.success !== undefined) {
-            this.onOperationFinished(update.success);
-          } else {
-            this.onProgressUpdate(update.message, update.percentage);
-          }
-        });
-      onCleanup(() => {
-        sub.unsubscribe();
+  setProgressObservable(obs: Observable<ProgressUpdate> | undefined): void {
+    this.progressSub?.unsubscribe();
+    this.progressSub = obs
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((update) => {
+        if (update.success !== undefined) {
+          this.onOperationFinished(update.success);
+        } else {
+          this.onProgressUpdate(update.message, update.percentage);
+        }
       });
-    });
   }
 
   getConnectionType(): AdbConnectionType | undefined {

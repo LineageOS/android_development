@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {WritableSignal} from '@angular/core';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {Observable} from 'rxjs';
 
@@ -45,10 +44,10 @@ export declare interface ProgressListener {
 /**
  * An interface for listening to progress updates as an Observable.
  */
-export declare interface ProgressUpdateListener {
+export interface ProgressUpdateListener {
   /**
    * Used to pipe progress updates to a UI progress listener, allowing for
    * optional delay to force render changes.
    */
-  progress$: WritableSignal<Observable<ProgressUpdate> | undefined>;
+  setProgressObservable(obs: Observable<ProgressUpdate> | undefined): void;
 }

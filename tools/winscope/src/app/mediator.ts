@@ -168,27 +168,27 @@ export class Mediator {
   }
 
   private async onAppFilesUploaded(event: AppFilesUploaded) {
-    this.collectTracesComponent?.progress$?.set(undefined);
-    this.uploadTracesComponent?.progress$?.set(this.progress$);
+    this.collectTracesComponent?.setProgressObservable(undefined);
+    this.uploadTracesComponent?.setProgressObservable(this.progress$);
     await this.loadFiles(event.files, FilesSource.UPLOADED);
     this.progressSubject.next({
       message: '',
       success: true,
     });
-    this.uploadTracesComponent?.progress$?.set(undefined);
+    this.uploadTracesComponent?.setProgressObservable(undefined);
     UserNotifier.notify();
   }
 
   private async onAppFilesCollected(event: AppFilesCollected) {
-    this.uploadTracesComponent?.progress$?.set(undefined);
-    this.collectTracesComponent?.progress$?.set(this.progress$);
+    this.uploadTracesComponent?.setProgressObservable(undefined);
+    this.collectTracesComponent?.setProgressObservable(this.progress$);
 
     if (event.files.collected.length === 0) {
       this.progressSubject.next({
         message: '',
         success: false,
       });
-      this.collectTracesComponent?.progress$?.set(undefined);
+      this.collectTracesComponent?.setProgressObservable(undefined);
       UserNotifier.add(makeWarningNoValidFiles()).notify();
       return;
     }
@@ -200,7 +200,7 @@ export class Mediator {
         message: '',
         success: false,
       });
-      this.collectTracesComponent?.progress$?.set(undefined);
+      this.collectTracesComponent?.setProgressObservable(undefined);
       UserNotifier.notify();
       return;
     }
@@ -233,8 +233,8 @@ export class Mediator {
   }
 
   private async onAppTraceViewRequest(event: AppTraceViewRequest) {
-    this.collectTracesComponent?.progress$?.set(undefined);
-    this.uploadTracesComponent?.progress$?.set(this.progress$);
+    this.collectTracesComponent?.setProgressObservable(undefined);
+    this.uploadTracesComponent?.setProgressObservable(this.progress$);
     await this.loadViewers(FilesSource.UPLOADED, event.discardLegacyFiles);
     UserNotifier.notify();
   }
@@ -244,8 +244,8 @@ export class Mediator {
   }
 
   private async onRemoteToolWaitingForFiles() {
-    this.collectTracesComponent?.progress$?.set(undefined);
-    this.uploadTracesComponent?.progress$?.set(this.progress$);
+    this.collectTracesComponent?.setProgressObservable(undefined);
+    this.uploadTracesComponent?.setProgressObservable(this.progress$);
     this.progressSubject.next({
       message: 'Opened from external tool. Waiting for files...',
     });
@@ -253,8 +253,8 @@ export class Mediator {
 
   private async onRemoteToolDownloadStart() {
     Analytics.Tracing.logOpenFromABT();
-    this.collectTracesComponent?.progress$?.set(undefined);
-    this.uploadTracesComponent?.progress$?.set(this.progress$);
+    this.collectTracesComponent?.setProgressObservable(undefined);
+    this.uploadTracesComponent?.setProgressObservable(this.progress$);
     this.progressSubject.next({
       message: 'Downloading files...',
     });
@@ -681,14 +681,14 @@ export class Mediator {
   }
 
   private async processRemoteFilesReceived(files: File[], source: FilesSource) {
-    this.collectTracesComponent?.progress$?.set(undefined);
-    this.uploadTracesComponent?.progress$?.set(this.progress$);
+    this.collectTracesComponent?.setProgressObservable(undefined);
+    this.uploadTracesComponent?.setProgressObservable(this.progress$);
     await this.loadFiles(files, source);
     this.progressSubject.next({
       message: '',
       success: true,
     });
-    this.uploadTracesComponent?.progress$?.set(undefined);
+    this.uploadTracesComponent?.setProgressObservable(undefined);
     UserNotifier.notify();
   }
 

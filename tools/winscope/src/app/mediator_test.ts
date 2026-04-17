@@ -164,7 +164,7 @@ describe('Mediator', () => {
       mixin(new ProgressListenerStub(), new ProgressUpdateListenerStub()),
       new WinscopeEventListenerStub(),
     );
-    spyOn(uploadTracesComponent.progress$, 'set').and.callFake((v) => {
+    spyOn(uploadTracesComponent, 'setProgressObservable').and.callFake((v) => {
       uploadProgressObservable = v;
       v?.pipe(
         concatMap((n) => {
@@ -188,7 +188,7 @@ describe('Mediator', () => {
       ),
       new WinscopeEventEmitterStub(),
     );
-    spyOn(collectTracesComponent.progress$, 'set').and.callFake((v) => {
+    spyOn(collectTracesComponent, 'setProgressObservable').and.callFake((v) => {
       collectProgressObservable = v;
       v?.pipe(
         concatMap((n) => {
