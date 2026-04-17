@@ -57,8 +57,14 @@ export async function parseMp4(videoData: Uint8Array, onReady: MP4FileOnReady) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const createFileAny = createFile as any;
   const mp4File: MP4File = createFileAny(true, undefined);
-  await new Promise<void>((resolve) => {
-    mp4File.onReady = (info) => onReady(info, mp4File, resolve);
+  await new Promise<void>((resolve, reject) => {
+    const timeoutId = setTimeout(() => {
+      reject(new Error('parseMp4 timeout'));
+    }, 15000);
+    mp4File.onReady = (info) => {
+      clearTimeout(timeoutId);
+      onReady(info, mp4File, resolve);
+    };
     const buffer = arrayBuffer as MP4ArrayBuffer;
     buffer.fileStart = 0;
     mp4File.appendBuffer(buffer);
@@ -152,6 +158,7 @@ export async function parseWebCodecData(
     };
 
     mp4File.setExtractionOptions(videoTrack.id);
+    mp4File.start();
   };
 
   await parseMp4(videoData, onReady);

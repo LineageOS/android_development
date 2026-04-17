@@ -121,7 +121,9 @@ export class ThumbnailGenerator {
         .setTotalSprites(assertDefined(workerData.totalSprites))
         .setSpriteHeight(assertDefined(workerData.rotatedSpriteHeight))
         .setSpriteWidth(assertDefined(workerData.rotatedSpriteWidth))
-        .setSpriteSheet(new Blob([assertDefined(workerData.buffer)]))
+        .setSpriteSheet(
+          new Blob([assertDefined(workerData.buffer)], {type: 'image/png'}),
+        )
         .setSheetHeight(assertDefined(workerData.sheetHeight))
         .setSheetWidth(assertDefined(workerData.sheetWidth))
         .build();
