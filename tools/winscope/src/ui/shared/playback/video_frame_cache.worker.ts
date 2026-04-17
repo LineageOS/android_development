@@ -34,7 +34,7 @@ interface Tracker {
 
 const trackers = new Map<number, Tracker>();
 
-addEventListener('message', async (event) => {
+self.addEventListener('message', async (event) => {
   if (event.data.videoDecoderConfig) {
     return onVideoDecoderConfig(event.data);
   }

@@ -35,7 +35,7 @@ interface WorkerMessage {
   visibleRectsMap: RectsForTrace;
 }
 
-addEventListener('message', async (event: MessageEvent<WorkerMessage>) => {
+self.addEventListener('message', async (event: MessageEvent<WorkerMessage>) => {
   await Registry.getInstance().loadDefaultDescriptors();
 
   const traceGeometryData = event.data.traceGeometryData;
