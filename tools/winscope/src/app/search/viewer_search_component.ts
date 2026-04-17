@@ -33,11 +33,10 @@ import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {ViewerComponent} from '@app/shared/viewers/viewer_component';
 import {assertDefined} from '@common/assert';
-import {downloadFromUrl} from '@common/download';
 import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
-import {objectUrlFromSafeSource, unwrapSafeUrl} from '@compat/safevalues';
+import {Downloader} from '@compat/download';
 import {Analytics} from '@logging/analytics';
 import {UserNotifier} from '@services/user_notifier';
 import {CurrentSearch, ListedSearch, UiData} from '@ui/search/ui_data';
@@ -124,6 +123,7 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   readonly initializing = signal(false);
   menuSaveQueryNameControl = this.makeSaveQueryNameControl();
   readonly runningQueryUid = signal<number | undefined>(undefined);
+  readonly searchTabIndex = signal(0);
 
   private readonly runFromOptions = signal(false);
   private readonly editFromOptions = signal(false);
@@ -206,7 +206,7 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
     });
   }
 
-  ngAfterContentChecked() {
+  ngAfterViewChecked() {
     this.tryPropagateEditFromOptions();
   }
 
@@ -292,7 +292,7 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
     const finalComponent = activeSearchComponents.at(
       activeSearchComponents.length - 1,
     );
-    if (this.matTabGroups().at(0)?.selectedIndex === 0) {
+    if (this.searchTabIndex() === 0) {
       finalComponent?.elementRef.nativeElement.scrollIntoView();
     }
   }
@@ -312,7 +312,12 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
     res.checkScrollViewportCount++;
   }
 
-  exportToCsv(search: CurrentSearch, download = downloadFromUrl) {
+  async exportToCsv(
+    search: CurrentSearch,
+    downloadCsv = async (csvContent: string, fileName: string) => {
+      await new Downloader().downloadCsv(csvContent, fileName);
+    },
+  ) {
     try {
       const result = search.result;
       if (result == null) return;
@@ -359,11 +364,11 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
         ...rows.map((r) => r.join(',')),
       ].join('\n');
 
-      const blob = new Blob(['\ufeff' + csvContent], {
-        type: 'text/csv;charset=utf-8;',
-      });
-      const url = unwrapSafeUrl(objectUrlFromSafeSource(blob));
-      download(url, `search_results_${search.uid}.csv`);
+      await downloadCsv(
+        '\ufeff' + csvContent,
+        `search_results_${search.uid}.csv`,
+      );
+
       Analytics.TraceSearch.logQueryExportedToCsv();
     } catch (e) {
       UserNotifier.add(
@@ -371,6 +376,10 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
       ).notify();
       Analytics.TraceSearch.logQueryExportFailed();
     }
+  }
+
+  onSearchTabIndexChange(index: number) {
+    this.searchTabIndex.set(index);
   }
 
   private escapeCsv(value: string): string {
@@ -437,10 +446,11 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   }
 
   private updateLastSectionTextAndShowTab(text: string) {
-    assertDefined(
+    const section = assertDefined(
       this.activeSearchComponents().at(this.searchSections().length - 1),
-    ).updateText(text);
-    assertDefined(this.matTabGroups())[0].selectedIndex = 0;
+    );
+    section.updateText(text);
+    this.searchTabIndex.set(0);
   }
 
   private tryHandleQueryCompleted() {

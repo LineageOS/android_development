@@ -95,10 +95,14 @@ describe('SearchListComponent', () => {
     await queryName2.checkTooltip(undefined);
 
     // shows tooltip when element is overflowing
-    const query2El = queryName2.getHTMLElement();
-    query2El.style.maxWidth = query2El.offsetWidth / 2 + 'px';
+    const componentEl = dom.getHTMLElement();
+    componentEl.style.maxWidth = '10px';
     dom.detectChanges();
-    await queryName2.checkTooltip('query2');
+
+    dom.setComponentInput('searches', [new ListedSearch('query3', 'query3')]);
+    dom.detectChanges();
+    const queryName3 = dom.get('.listed-search-name');
+    await queryName3.checkTooltip('query3');
   });
 
   it('formats search dates', () => {

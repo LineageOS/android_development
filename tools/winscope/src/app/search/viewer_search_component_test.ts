@@ -37,6 +37,7 @@ import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
+import {Downloader} from '@compat/download';
 import {Analytics} from '@logging/analytics';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -175,7 +176,7 @@ describe('ViewerSearchComponent', () => {
   it('handles search via run query from saved without creating new active search', async () => {
     const inputData = assertDefined(component.inputData());
     inputData.savedSearches = [new ListedSearch(testQuery, 'saved1')];
-    dom.detectChanges();
+    await dom.detectChangesAndWaitStable();
     await changeTab(1);
     await runSearchAndCheckHandled(
       () => dom.findAndClick(listedSearchSelector),
@@ -187,7 +188,7 @@ describe('ViewerSearchComponent', () => {
   it('handles search via run query from recents without creating new active search', async () => {
     const inputData = assertDefined(component.inputData());
     inputData.recentSearches = [new ListedSearch(testQuery)];
-    dom.detectChanges();
+    await dom.detectChangesAndWaitStable();
     await changeTab(2);
     await runSearchAndCheckHandled(
       () => dom.findAndClick(listedSearchSelector),
@@ -253,54 +254,47 @@ describe('ViewerSearchComponent', () => {
   it('exports search results to csv', async () => {
     const analyticsSpy = spyOn(Analytics.TraceSearch, 'logQueryExportedToCsv');
     const downloadSpy = jasmine.createSpy();
-    const createObjectURLSpy = spyOn(URL, 'createObjectURL').and.callFake(
-      (_) => 'blob:url',
-    );
+    await component.exportToCsv(search, downloadSpy);
 
-    component.exportToCsv(search, downloadSpy);
-
-    const expectedCsv = [
-      'Column 1,"Column, 2"',
-      'value 1,"value ""2"""',
-      '"value 3\nwith newline","1970-01-01, 00:00:00.000"',
-    ].join('\n');
+    const expectedCsv =
+      '\ufeff' +
+      [
+        'Column 1,"Column, 2"',
+        'value 1,"value ""2"""',
+        '"value 3\nwith newline","1970-01-01, 00:00:00.000"',
+      ].join('\n');
 
     expect(downloadSpy).toHaveBeenCalledWith(
-      'blob:url',
+      expectedCsv,
       'search_results_1.csv',
     );
     expect(analyticsSpy).toHaveBeenCalled();
-
-    const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
-    expect(await blob.text()).toEqual(expectedCsv);
   });
 
-  it('notifies user on export failure', () => {
+  it('notifies user on export failure', async () => {
     const userNotifierChecker = new UserNotifierChecker();
     const analyticsSpy = spyOn(Analytics.TraceSearch, 'logQueryExportFailed');
     const errorMessage = 'Export error';
-    spyOn(URL, 'createObjectURL').and.throwError(errorMessage);
-
-    component.exportToCsv(search);
-
+    spyOn(Downloader.prototype, 'downloadCsv').and.throwError(errorMessage);
+    await component.exportToCsv(search);
     userNotifierChecker.expectNotified([
       makeWarningFailedToExportToCsv(errorMessage),
     ]);
     expect(analyticsSpy).toHaveBeenCalled();
   });
 
-  it('notifies user on empty results export', () => {
+  it('notifies user on empty results export', async () => {
     const userNotifierChecker = new UserNotifierChecker();
     const search = new CurrentSearch(1, 'query', new SearchResult([], []));
-    component.exportToCsv(search);
+    await component.exportToCsv(search);
     userNotifierChecker.expectNotified([makeWarningNoResultsToExport()]);
   });
 
-  it('notifies user on too large results export', () => {
+  it('notifies user on too large results export', async () => {
     const userNotifierChecker = new UserNotifierChecker();
     const entries = new Array(100001).fill({});
     const search = new CurrentSearch(1, 'query', new SearchResult([], entries));
-    component.exportToCsv(search);
+    await component.exportToCsv(search);
     userNotifierChecker.expectNotified([makeWarningExportTooLarge(100000)]);
   });
 
@@ -411,6 +405,7 @@ describe('ViewerSearchComponent', () => {
     const data = structuredClone(assertDefined(component.inputData()));
     data.savedSearches = [search];
     updateInputDataAndDetectChanges(data);
+    await dom.whenStable();
 
     await changeTab(1);
     dom.findAndClickByIndex(listedSearchSelector, 2);
@@ -492,8 +487,7 @@ describe('ViewerSearchComponent', () => {
   }
 
   async function changeTab(index: number) {
-    const matTabGroups = component.matTabGroups();
-    matTabGroups[0].selectedIndex = index;
+    component.searchTabIndex.set(index);
     await dom.detectChangesAndWaitStable();
   }
 
@@ -503,6 +497,7 @@ describe('ViewerSearchComponent', () => {
     data.currentSearches[0].result = new SearchResult([], []);
     const addQuerySpy = spyOn(component.addQueryChange, 'emit');
     updateInputDataAndDetectChanges(data);
+    await dom.whenStable();
 
     await changeTab(tabIndex);
     dom.findAndClick(listedSearchSelector);
@@ -537,28 +532,31 @@ describe('ViewerSearchComponent', () => {
     let data = structuredClone(assertDefined(component.inputData()));
     data.currentSearches[0].result = new SearchResult([], []);
     updateInputDataAndDetectChanges(data);
+    await dom.whenStable();
 
     const spy = spyOn(component.addQueryChange, 'emit');
 
     await changeTabAndClickEdit(tabIndex);
-    expect(component.matTabGroups().at(0)?.selectedIndex).toEqual(tabIndex);
+    await dom.detectChangesAndWaitStable();
+    expect(component.searchTabIndex()).toEqual(tabIndex);
     expect(spy).toHaveBeenCalledOnceWith(testQuery);
 
     data = structuredClone(assertDefined(component.inputData()));
     data.currentSearches.push(new CurrentSearch(2, testQuery));
     updateInputDataAndDetectChanges(data);
+    await dom.whenStable();
     await dom.detectChangesAndWaitStable();
-    expect(component.matTabGroups().at(0)?.selectedIndex).toBe(0);
+    expect(component.searchTabIndex()).toBe(0);
     getTextInput(0).checkTextExact('');
     getTextInput(1).checkTextExact(testQuery);
   }
 
   async function checkEditQueryFromOptions(tabIndex: number) {
-    dom.detectChanges();
+    await dom.detectChangesAndWaitStable();
     const input = getTextInput();
     input.checkTextExact('');
     await changeTabAndClickEdit(tabIndex);
-    expect(component.matTabGroups().at(0)?.selectedIndex).toBe(0);
+    expect(component.searchTabIndex()).toBe(0);
     input.checkTextExact(testQuery);
   }
 
