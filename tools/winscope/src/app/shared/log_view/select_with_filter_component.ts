@@ -158,11 +158,11 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
     this.selectChange.emit(event);
   }
 
-  onSelectOpened(filter: HTMLInputElement) {
+  onSelectOpened() {
     this.handleSelectOpened(this.select());
     this.onFilterStringChange();
-    filter.focus();
     this.allOptionsViewport()?.checkViewportSize();
+    this.changeDetectorRef.detectChanges();
   }
 
   onSelectClosed() {

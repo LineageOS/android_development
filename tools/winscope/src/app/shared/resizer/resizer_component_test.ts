@@ -151,17 +151,17 @@ describe('ResizerComponent', () => {
     checkNoStylesApplied();
 
     const store = new InMemoryStorage();
-    component.store = store;
+    dom.setComponentInput('store', store);
     dom.detectChanges();
     checkNoStylesApplied();
 
-    component.store = undefined;
-    component.storeKey = 'test';
+    dom.setComponentInput('store', undefined);
+    dom.setComponentInput('storeKey', 'test');
     dom.detectChanges();
     checkNoStylesApplied();
 
     store.add('test', '123');
-    component.store = store;
+    dom.setComponentInput('store', store);
     dom.detectChanges();
     checkDependentViewStyles(dragAxis, 123);
   }
@@ -202,8 +202,8 @@ describe('ResizerComponent', () => {
           [dragAxis]="dragAxis()"
           [dependentView]="getDependentView()"
           [minSize]="minSize"
-          [store]="store"
-          [storeKey]="storeKey">
+          [store]="store()"
+          [storeKey]="storeKey()">
         </resizer>
         <div #after>after</div>
       </div>
@@ -218,8 +218,8 @@ describe('ResizerComponent', () => {
     afterView = viewChild.required<ElementRef<HTMLElement>>('after');
 
     minSize = 0;
-    store: Store | undefined;
-    storeKey: string | undefined;
+    store = input<Store>();
+    storeKey = input<string>('');
 
     getDependentView(): HTMLElement {
       return this.beforeView().nativeElement;

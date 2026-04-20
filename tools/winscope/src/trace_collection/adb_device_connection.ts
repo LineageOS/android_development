@@ -30,7 +30,7 @@ export interface AdbDeviceConnectionListener {
 
 export abstract class AdbDeviceConnection {
   private static readonly MULTI_DISPLAY_SCREENRECORD_VERSION = '1.4';
-  state = AdbDeviceState.OFFLINE;
+  protected state = AdbDeviceState.OFFLINE;
   protected model = '';
   protected displays: string[] = [];
   protected multiDisplayScreenRecording = false;
@@ -42,7 +42,7 @@ export abstract class AdbDeviceConnection {
     protected logger: Logger,
   ) {}
 
-  getState() {
+  getState(): AdbDeviceState {
     return this.state;
   }
 
@@ -50,7 +50,7 @@ export abstract class AdbDeviceConnection {
     return this.multiDisplayScreenRecording;
   }
 
-  getDisplays() {
+  getDisplays(): string[] {
     return this.displays;
   }
 

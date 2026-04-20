@@ -267,12 +267,13 @@ describe('HierarchyComponent', () => {
     const warningEl = dom.get('.warning');
     const msgEl = dom.get('.warning-message').getHTMLElement();
 
-    const spy = spyOnProperty(msgEl, 'scrollWidth').and.returnValue(
-      msgEl.clientWidth,
-    );
+    msgEl.style.maxWidth = msgEl.clientWidth + 'px';
+    dom.detectChanges();
     await checkTooltips([warningEl], [undefined]);
 
-    spy.and.returnValue(msgEl.clientWidth + 1);
+    msgEl.style.maxWidth = '10px';
+    dom.detectChanges();
+    dom.setComponentInput('nodeRows', rows.slice());
     dom.detectChanges();
     await checkTooltips([warningEl], [warning.message]);
   });

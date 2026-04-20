@@ -49,13 +49,19 @@ describe('HierarchyTreeNodeDataViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows node heading if set', () => {
+  it('shows node heading if set', async () => {
     dom.setComponentInput('node', testNode);
-    dom.detectChanges();
+    await dom.detectChangesAndWaitStable();
     dom.checkTextExact('1 - test node');
-    testNode.setShowHeading(false);
+
+    const testNodeNoHeading = makeUiHierarchyNode({
+      id: 2,
+      name: 'test node no heading',
+    });
+    testNodeNoHeading.setShowHeading(false);
+    dom.setComponentInput('node', testNodeNoHeading);
     dom.detectChanges();
-    dom.checkTextExact('test node');
+    dom.checkTextExact('test node no heading');
   });
 
   it('shows display name if set, with full name on hover', async () => {

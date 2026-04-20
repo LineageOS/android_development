@@ -242,7 +242,7 @@ export class CollectTracesComponent
 
   onDeviceClick(device: AdbDeviceConnection) {
     if (this.deviceNeedsAuthFromWinscope(device)) {
-      device.tryAuthorize();
+      void device.tryAuthorize();
       return;
     }
     if (device.getState() !== AdbDeviceState.AVAILABLE) {
@@ -255,7 +255,7 @@ export class CollectTracesComponent
 
   onAuthorizeButtonClick(event: MouseEvent, device: AdbDeviceConnection) {
     event.stopPropagation();
-    device.tryAuthorize();
+    void device.tryAuthorize();
   }
 
   async onWinscopeEvent(event: WinscopeEvent) {
@@ -498,15 +498,14 @@ export class CollectTracesComponent
     }
 
     const currentSelected = this.selectedDevice();
-    if (!currentSelected) {
-      return;
+    if (currentSelected) {
+      const device = devices.find((d) => d.id === currentSelected.id);
+      if (device) {
+        this.updateMediaBasedConfig(device);
+        this.updateProtologConfig(device);
+      }
     }
-    const device = devices.find((d) => d.id === currentSelected.id);
-    if (!device) {
-      return;
-    }
-    this.updateMediaBasedConfig(device);
-    this.updateProtologConfig(device);
+    this.changeDetectorRef.detectChanges();
   }
 
   async onError(errorText: string) {

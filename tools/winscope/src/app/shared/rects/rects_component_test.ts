@@ -941,6 +941,8 @@ describe('RectsComponent', () => {
     const wrapperEl = optionsWrapper.getHTMLElement();
     wrapperEl.style.width = wrapperEl.clientWidth / 2 + 'px';
     dom.detectChanges(); // halve wrapper width so options no longer all fit
+    dom.setComponentInput('rectSpec', {...component.rectSpec()});
+    dom.detectChanges();
     const expandButton = legendEl.get('.rect-legend-expand-button');
     expandButton.checkTextExact('more_horiz');
     expandButton.click();
@@ -955,6 +957,8 @@ describe('RectsComponent', () => {
 
     wrapperEl.style.width = '';
     dom.detectChanges(); // button disappears now that options all fit in available space
+    dom.setComponentInput('rectSpec', {...component.rectSpec()});
+    dom.detectChanges();
     expect(legendEl.find('.rect-legend-expand-button')).toBeUndefined();
   });
 
