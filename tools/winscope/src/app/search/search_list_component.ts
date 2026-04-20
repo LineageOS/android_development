@@ -16,7 +16,7 @@
 
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {CommonModule} from '@angular/common';
-import {Component, input, signal, TemplateRef} from '@angular/core';
+import {ChangeDetectionStrategy, Component, input, signal, TemplateRef,} from '@angular/core';
 import {FormControl} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
@@ -36,6 +36,7 @@ import {ListedSearch} from '@ui/search/ui_data';
   ],
   templateUrl: './search_list_component.ng.html',
   styleUrls: ['search_list_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class SearchListComponent {
   readonly searches = input.required<ListedSearch[]>();

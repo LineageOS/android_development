@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal, untracked,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal, untracked,} from '@angular/core';
 import {MatButtonModule, MatIconButton} from '@angular/material/button';
 import {MatButtonToggleChange, MatButtonToggleModule,} from '@angular/material/button-toggle';
 import {MatDividerModule} from '@angular/material/divider';
@@ -46,6 +46,7 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 @Component({
   selector: 'rects-view',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatButtonModule,
     MatButtonToggleModule,

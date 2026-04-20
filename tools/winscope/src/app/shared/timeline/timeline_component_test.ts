@@ -207,20 +207,20 @@ describe('TimelineComponent', () => {
     const prevEntryButton = dom.get(prevEntrySelector);
 
     component.selectedTraces.set([getLoadedTrace(TraceType.SURFACE_FLINGER)]);
-    dom.detectChanges();
-    checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
+    await dom.detectChangesAndWaitStable();
+    await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
 
     // setting same trace as active does not affect selected traces
     await updateActiveTrace(TraceType.SURFACE_FLINGER);
     expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
-    checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
+    await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
 
     await updateActiveTrace(TraceType.SCREEN_RECORDING);
     expectSelectedTraceTypes([
       TraceType.SURFACE_FLINGER,
       TraceType.SCREEN_RECORDING,
     ]);
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       prevEntryButton,
       position110,
       BigInt(110),
@@ -232,7 +232,7 @@ describe('TimelineComponent', () => {
       TraceType.SCREEN_RECORDING,
       TraceType.WINDOW_MANAGER,
     ]);
-    checkActiveTraceWindowManager(nextEntryButton, prevEntryButton);
+    await checkActiveTraceWindowManager(nextEntryButton, prevEntryButton);
 
     await updateActiveTrace(TraceType.PROTO_LOG);
     expectSelectedTraceTypes([
@@ -241,7 +241,7 @@ describe('TimelineComponent', () => {
       TraceType.WINDOW_MANAGER,
       TraceType.PROTO_LOG,
     ]);
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       nextEntryButton,
       position100,
       BigInt(100),
@@ -256,7 +256,7 @@ describe('TimelineComponent', () => {
       TraceType.WINDOW_MANAGER,
       TraceType.PROTO_LOG,
     ]);
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       nextEntryButton,
       position110,
       BigInt(110),
@@ -293,8 +293,8 @@ describe('TimelineComponent', () => {
     const spy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');
 
     await updateActiveTrace(TraceType.SURFACE_FLINGER);
-    dom.detectChanges();
-    checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
+    await dom.detectChangesAndWaitStable();
+    await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
     expect(spy).toHaveBeenCalled();
   });
 
@@ -444,7 +444,7 @@ describe('TimelineComponent', () => {
     nextEntryButton.checkDisabled(false);
   });
 
-  it('changes timestamp on next entry button press', () => {
+  it('changes timestamp on next entry button press', async () => {
     loadSfWmTraces();
 
     expect(
@@ -452,36 +452,40 @@ describe('TimelineComponent', () => {
     ).toBe(BigInt(100));
     const nextEntryButton = dom.get(nextEntrySelector);
 
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       nextEntryButton,
       position105,
       BigInt(110),
     );
 
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       nextEntryButton,
       position100,
       BigInt(110),
     );
 
-    testCurrentTimestampOnButtonClick(nextEntryButton, position90, BigInt(100));
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position90,
+      BigInt(100),
+    );
 
     // No change when we are already on the last timestamp of the active trace
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       nextEntryButton,
       position110,
       BigInt(110),
     );
 
     // No change when we are after the last entry of the active trace
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       nextEntryButton,
       position112,
       BigInt(112),
     );
   });
 
-  it('changes timestamp on previous entry button press', () => {
+  it('changes timestamp on previous entry button press', async () => {
     loadSfWmTraces();
 
     expect(
@@ -491,34 +495,38 @@ describe('TimelineComponent', () => {
 
     // In this state we are already on the first entry at timestamp 100, so
     // there is no entry to move to before and we just don't update the timestamp
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       prevEntryButton,
       position105,
       BigInt(105),
     );
 
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       prevEntryButton,
       position110,
       BigInt(100),
     );
 
     // Active entry here should be 110 so moving back means moving to 100.
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       prevEntryButton,
       position112,
       BigInt(100),
     );
 
     // No change when we are already on the first timestamp of the active trace
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       prevEntryButton,
       position100,
       BigInt(100),
     );
 
     // No change when we are before the first entry of the active trace
-    testCurrentTimestampOnButtonClick(prevEntryButton, position90, BigInt(90));
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position90,
+      BigInt(90),
+    );
   });
 
   it('performs expected action on arrow key press depending on input form focus', async () => {
@@ -1585,7 +1593,6 @@ describe('TimelineComponent', () => {
   async function updateActiveTrace(type: TraceType) {
     const trace = getLoadedTrace(type);
     component.timelineData().trySetActiveTrace(trace);
-
     await component.onWinscopeEvent(new ActiveTraceChanged(trace));
   }
 
@@ -1597,15 +1604,16 @@ describe('TimelineComponent', () => {
     expect(actual).toEqual(expected);
   }
 
-  function testCurrentTimestampOnButtonClick(
+  async function testCurrentTimestampOnButtonClick(
     button: DOMTestHelper<TimelineComponent>,
     pos: TracePosition,
     expectedNs: bigint,
   ) {
     const timelineData = component.timelineData();
     timelineData.setPosition(pos);
-    dom.detectChanges();
+    await dom.detectChangesAndWaitStable();
     button.click();
+    await dom.whenStable();
     expect(timelineData.getCurrentPosition()?.timestamp.getValueNs()).toEqual(
       expectedNs,
     );
@@ -1633,18 +1641,18 @@ describe('TimelineComponent', () => {
     dom.getMatSelectPanel().findAndClickByIndex('mat-option', index);
   }
 
-  function checkActiveTraceSurfaceFlinger(
+  async function checkActiveTraceSurfaceFlinger(
     nextEntryButton: DOMTestHelper<TimelineComponent>,
     prevEntryButton: DOMTestHelper<TimelineComponent>,
   ) {
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       prevEntryButton,
       position110,
       BigInt(100),
     );
     prevEntryButton.checkDisabled(true);
     nextEntryButton.checkDisabled(false);
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       nextEntryButton,
       position100,
       BigInt(110),
@@ -1653,17 +1661,25 @@ describe('TimelineComponent', () => {
     nextEntryButton.checkDisabled(true);
   }
 
-  function checkActiveTraceWindowManager(
+  async function checkActiveTraceWindowManager(
     nextEntryButton: DOMTestHelper<TimelineComponent>,
     prevEntryButton: DOMTestHelper<TimelineComponent>,
   ) {
-    testCurrentTimestampOnButtonClick(prevEntryButton, position90, BigInt(90));
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position90,
+      BigInt(90),
+    );
     prevEntryButton.checkDisabled(true);
     nextEntryButton.checkDisabled(false);
-    testCurrentTimestampOnButtonClick(nextEntryButton, position90, BigInt(101));
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position90,
+      BigInt(101),
+    );
     prevEntryButton.checkDisabled(false);
     nextEntryButton.checkDisabled(false);
-    testCurrentTimestampOnButtonClick(
+    await testCurrentTimestampOnButtonClick(
       nextEntryButton,
       position110,
       BigInt(112),

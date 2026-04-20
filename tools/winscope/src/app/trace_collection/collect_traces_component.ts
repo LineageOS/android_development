@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, DestroyRef, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, DestroyRef, inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -81,6 +81,7 @@ import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
   templateUrl: './collect_traces_component.ng.html',
   styleUrls: ['collect_traces_component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CollectTracesComponent
   implements

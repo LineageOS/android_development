@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component, computed, ElementRef, inject, input, output, viewChild,} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, viewChild,} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -60,6 +60,7 @@ import {PropertiesTableComponent} from './properties_table_component';
   ],
   templateUrl: './hierarchy_component.ng.html',
   styleUrls: ['hierarchy_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class HierarchyComponent {
   isHighlighted = isHighlighted;

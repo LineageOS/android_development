@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component, input, output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {TRACE_INFO} from '@trace_api/trace_info';
@@ -29,6 +29,7 @@ type LogCallback = (key: string, state: boolean, name: string) => void;
   imports: [MatButtonModule, MatIconModule],
   templateUrl: './user_options_component.ng.html',
   styleUrls: ['user_options_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class UserOptionsComponent {
   objectKeys = Object.keys;

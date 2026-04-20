@@ -273,8 +273,6 @@ describe('HierarchyComponent', () => {
 
     msgEl.style.maxWidth = '10px';
     dom.detectChanges();
-    dom.setComponentInput('nodeRows', rows.slice());
-    dom.detectChanges();
     await checkTooltips([warningEl], [warning.message]);
   });
 });

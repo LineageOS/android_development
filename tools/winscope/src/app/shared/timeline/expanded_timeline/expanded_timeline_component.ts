@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component, HostListener, input, output, viewChildren,} from '@angular/core';
+import {ChangeDetectionStrategy, Component, HostListener, input, output, viewChildren,} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Trace} from '@trace_api/trace';
@@ -40,6 +40,7 @@ import {TransitionTimelineComponent} from './transition_timeline_component';
   ],
   templateUrl: './expanded_timeline_component.ng.html',
   styleUrls: ['expanded_timeline_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ExpandedTimelineComponent {
   timelineData = input.required<TimelineData>();
