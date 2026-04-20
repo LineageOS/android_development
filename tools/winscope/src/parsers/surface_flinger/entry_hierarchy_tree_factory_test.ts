@@ -19,6 +19,7 @@ import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningDuplicateLayerIds, makeWarningMissingLayerIds, makeWarningRecursiveLayerIds,} from '@parsers/helpers/warnings';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
 import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
@@ -31,6 +32,10 @@ import {makeEntryHierarchyTrees as sfMakeEntryHierarchyTrees} from './entry_hier
 import {RectExtractor} from './rect_extractor';
 
 describe('EntryHierarchyTreeFactory', () => {
+  beforeAll(async () => {
+    await Registry.getInstance().loadDefaultDescriptors();
+  });
+
   const traceProcessor = jasmine.createSpyObj<TraceProcessor>(
     'traceProcessor',
     ['query'],

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component} from '@angular/core';
+import {ChangeDetectionStrategy, Component,} from '@angular/core';
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {UiData} from '@ui/jank_cujs/ui_data';
@@ -25,5 +25,6 @@ import {UiData} from '@ui/jank_cujs/ui_data';
   imports: [LogComponent],
   templateUrl: './viewer_jank_cujs_component.ng.html',
   styleUrls: ['./viewer_jank_cujs_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ViewerJankCujsComponent extends LogViewerComponent<UiData> {}

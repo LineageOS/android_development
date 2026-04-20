@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component} from '@angular/core';
+import {ChangeDetectionStrategy, Component,} from '@angular/core';
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {UiData} from '@ui/protolog/ui_data';
@@ -27,6 +27,7 @@ import {ProtologHeightPredictor} from './protolog_height_predictor';
   imports: [LogComponent],
   templateUrl: './viewer_protolog_component.ng.html',
   styleUrls: ['./viewer_protolog_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ViewerProtologComponent extends LogViewerComponent<UiData> {
   readonly heightPredictor = new ProtologHeightPredictor(
