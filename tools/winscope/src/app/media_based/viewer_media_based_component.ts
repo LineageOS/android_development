@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {DragDropModule} from '@angular/cdk/drag-drop';
-import {afterNextRender, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, output, viewChild,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, output, viewChild,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
@@ -39,6 +39,7 @@ import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
   ],
   templateUrl: './viewer_media_based_component.ng.html',
   styleUrls: ['viewer_media_based_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ViewerMediaBasedComponent {
   safeUrl: SafeUrl | undefined = undefined;

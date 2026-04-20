@@ -196,8 +196,8 @@ describe('ViewerMediaBasedComponent', () => {
 
   it('video frame updated on selector entry change', () => {
     dom.setComponentInput('currentTraceEntries', [
-      new VideoEntry(new Blob(), 0),
-      new VideoEntry(new Blob(), 0),
+      new VideoEntry(makeVideoBlob(), 0),
+      new VideoEntry(makeVideoBlob(), 0),
     ]);
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
     dom.detectChanges();
@@ -316,8 +316,8 @@ describe('ViewerMediaBasedComponent', () => {
 
   it('disables select if in playback mode', () => {
     dom.setComponentInput('currentTraceEntries', [
-      new VideoEntry(new Blob(), 0),
-      new VideoEntry(new Blob(), 0),
+      new VideoEntry(makeVideoBlob(), 0),
+      new VideoEntry(makeVideoBlob(), 0),
     ]);
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
     dom.setComponentInput('isInPlaybackMode', true);
@@ -369,5 +369,9 @@ describe('ViewerMediaBasedComponent', () => {
 
   function makeSpyImage(): jasmine.SpyObj<ImageBitmap> {
     return jasmine.createSpyObj<ImageBitmap>('image', ['close']);
+  }
+
+  function makeVideoBlob(): Blob {
+    return new Blob([], {type: 'video/mp4'});
   }
 });

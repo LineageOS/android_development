@@ -40,16 +40,16 @@ import {TimelineComponent} from '@app/shared/timeline/timeline_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
 import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/trace_collection/warning_dialog_component';
 import {UploadTracesComponent} from '@app/trace_loading/upload_traces_component';
-import {downloadFromUrl, DownloadRequest} from '@common/download';
 import {DOWNLOAD_FILENAME_REGEX} from '@common/io';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {PersistentStore} from '@common/store/persistent_store';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {getRootUrl} from '@common/window';
+import {Downloader} from '@compat/download';
 import {globalConfig} from '@compat/global_config';
 import {getLogger} from '@compat/logging';
-import {objectUrlFromSafeSource, trySanitizeUrl, unwrapSafeUrl,} from '@compat/safevalues';
+import {trySanitizeUrl} from '@compat/safevalues';
 import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
 import {RequestData} from '@cross_tool/g3_proxy';
@@ -158,8 +158,11 @@ export class AppComponent implements WinscopeEventListener {
 
   appStorage: Store;
   readonly downloadProgress = signal<number | undefined>(undefined);
-  downloadRequest: DownloadRequest = (url: string, fileName: string) => {
-    downloadFromUrl(url, fileName);
+  downloadZip: (blob: Blob, fileName: string) => Promise<void> = async (
+    blob: Blob,
+    fileName: string,
+  ) => {
+    await new Downloader().downloadZip(blob, fileName);
   };
 
   private sendRefreshDumpsRequest = false;
@@ -287,7 +290,7 @@ export class AppComponent implements WinscopeEventListener {
         ? this.filenameFormControl.value
         : this.loadedFileData.getDownloadArchiveFilename()
     }.zip`;
-    this.downloadTraces(archiveBlob, archiveFilename);
+    await this.downloadTraces(archiveBlob, archiveFilename);
     progressListener.onOperationFinished(true);
   }
 
@@ -681,7 +684,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   private async onViewersUnloaded() {
-    this.loadedFileData.onDestroy();
+    await this.loadedFileData.onDestroy();
     this.loadedFileData = this.createNewLoadedFileData();
     this.timelineData = new TimelineData();
     this.mediator = new Mediator(
@@ -775,9 +778,8 @@ export class AppComponent implements WinscopeEventListener {
     return status ? 'ON' : 'OFF';
   }
 
-  private downloadTraces(blob: Blob, filename: string) {
-    const url = unwrapSafeUrl(objectUrlFromSafeSource(blob));
-    this.downloadRequest(url, filename);
+  private async downloadTraces(blob: Blob, filename: string) {
+    await this.downloadZip(blob, filename);
   }
 
   private createNewLoadedFileData(): LoadedFileData {

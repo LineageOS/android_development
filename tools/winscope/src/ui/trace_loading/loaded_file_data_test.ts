@@ -416,7 +416,7 @@ describe('LoadedFileData', () => {
         'reset',
       ).and.callThrough(),
     );
-    loadedFileData.onDestroy();
+    await loadedFileData.onDestroy();
     spies.forEach((spy) => expect(spy).toHaveBeenCalled());
   });
 

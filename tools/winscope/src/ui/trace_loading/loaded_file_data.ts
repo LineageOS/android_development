@@ -76,14 +76,14 @@ export class LoadedFileData {
 
   constructor(private readonly logger: Logger = getLogger('LoadedFileData')) {}
 
-  onDestroy() {
+  async onDestroy() {
     this.loadedFileReaders.getNonPerfettoFileReaders().forEach((reader) => {
       reader.onDestroy?.();
     });
     this.loadedFileReaders.getPerfettoFileReaders().forEach((reader) => {
       reader.onDestroy?.();
     });
-    TraceProcessorFactory.getSingleInstance().reset({
+    await TraceProcessorFactory.getSingleInstance().reset({
       cropTrackEvents: false,
       ingestFtraceInRawTable: false,
       analyzeTraceProtoContent: false,

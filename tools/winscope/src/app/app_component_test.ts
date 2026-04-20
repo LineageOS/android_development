@@ -265,8 +265,8 @@ describe('AppComponent', () => {
     spyOn(TimelineData.prototype, 'hasTimestamps').and.returnValue(false);
 
     downloadTracesSpy = jasmine.createSpy('fromUrl');
-    component.downloadRequest = (url: string, fileName: string) => {
-      downloadTracesSpy(url, fileName);
+    component.downloadZip = async (blob: Blob, fileName: string) => {
+      downloadTracesSpy(blob, fileName);
     };
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
 
@@ -308,8 +308,8 @@ describe('AppComponent', () => {
   it('returns to homepage on upload new button click', async () => {
     await goToTraceView();
     checkTraceViewPage();
+    spyOn(component.loadedFileData, 'onDestroy');
     await dom.clickAndWaitStable('.upload-new');
-    await dom.detectChangesAndWaitStable();
     checkHomepage();
   });
 
@@ -317,6 +317,7 @@ describe('AppComponent', () => {
     spyOn(component, 'allTracesAreDumps').and.returnValue(true);
     await goToTraceView();
     checkTraceViewPage();
+    spyOn(component.loadedFileData, 'onDestroy');
 
     const winscopeEventSpy = spyOn(
       Mediator.prototype,
@@ -359,7 +360,7 @@ describe('AppComponent', () => {
     updateFilenameInputAndDownloadTraces('Winscope2', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
-      jasmine.any(String),
+      jasmine.any(Blob),
       'Winscope2.zip',
     );
 
@@ -370,12 +371,13 @@ describe('AppComponent', () => {
     updateFilenameInputAndDownloadTraces('win_scope', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
-      jasmine.any(String),
+      jasmine.any(Blob),
       'win_scope.zip',
     );
   });
 
   it('changes page title based on archive name', async () => {
+    spyOn(component.loadedFileData, 'onDestroy');
     const pageTitle = TestBed.inject(Title);
     await component.onWinscopeEvent(new ViewersUnloaded());
     expect(pageTitle.getTitle()).toBe('Winscope');
@@ -472,7 +474,7 @@ describe('AppComponent', () => {
     updateFilenameInputAndDownloadTraces('Winscope2', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
-      jasmine.any(String),
+      jasmine.any(Blob),
       'Winscope2.zip',
     );
     downloadTracesSpy.calls.reset();
@@ -484,7 +486,7 @@ describe('AppComponent', () => {
     updateFilenameInputAndDownloadTraces('win.scope', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
-      jasmine.any(String),
+      jasmine.any(Blob),
       'win.scope.zip',
     );
   });

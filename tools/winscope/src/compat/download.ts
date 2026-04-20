@@ -27,6 +27,14 @@ export class Downloader {
     const blob = new Blob([inputData], {
       type: 'text/csv;charset=utf-8;',
     });
+    this.downloadBlob(blob, fileName);
+  }
+
+  async downloadZip(inputData: Blob, fileName: string) {
+    this.downloadBlob(inputData, fileName);
+  }
+
+  private downloadBlob(blob: Blob, fileName: string) {
     const url = unwrapSafeUrl(objectUrlFromSafeSource(blob));
     downloadFromUrl(url, fileName);
   }
