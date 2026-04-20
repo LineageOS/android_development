@@ -232,15 +232,15 @@ export class AppComponent implements WinscopeEventListener {
     }
   }
 
-  onRemoveTrace(reader: FileReader) {
+  async onRemoveTrace(reader: FileReader) {
     this.loadedFileData.removeFileReader(reader);
     if (this.loadedFileData.getLoadedFileReaders().length === 0) {
-      this.onRemoveAllTraces();
+      await this.onRemoveAllTraces();
     }
   }
 
-  onRemoveAllTraces() {
-    this.loadedFileData.onDestroy();
+  async onRemoveAllTraces() {
+    await this.loadedFileData.onDestroy();
     this.loadedFileData = this.createNewLoadedFileData();
     this.mediator.setLoadedFileData(this.loadedFileData);
   }

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component, output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, output,} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
 import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';
@@ -39,6 +39,7 @@ import {InputHeightPredictor} from './input_height_predictor';
   ],
   templateUrl: './viewer_input_component.ng.html',
   styleUrls: ['./viewer_input_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ViewerInputComponent extends LogViewerComponent<UiData> {
   rectsTitle = 'INPUT WINDOWS';

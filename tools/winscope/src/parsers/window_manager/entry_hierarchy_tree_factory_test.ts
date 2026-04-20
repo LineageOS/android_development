@@ -17,6 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
 import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
@@ -29,6 +30,10 @@ import {makeEntryHierarchyTrees, makeTreeNodeId, makeTreeNodeName,} from './entr
 
 describe('EntryHierarchyTreeFactory', () => {
   describe('makeEntryHierarchyTrees', () => {
+    beforeAll(async () => {
+      await Registry.getInstance().loadDefaultDescriptors();
+    });
+
     const traceProcessor = jasmine.createSpyObj<TraceProcessor>(
       'traceProcessor',
       ['query'],
