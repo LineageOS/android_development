@@ -18,7 +18,9 @@ import {assertDefined} from '@common/assert';
 import {parseWebCodecData} from '@trace/media_based/helpers';
 import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
 
-self.addEventListener('message', async (event) => {
+const selfAsWorker = self;
+
+selfAsWorker.addEventListener('message', async (event) => {
   const thumbnail = await generateThumbnail(event.data);
   postMessage({thumbnail});
 });
@@ -27,6 +29,7 @@ async function generateThumbnail(videoBuffer: ArrayBuffer) {
   try {
     const videoData = new Uint8Array(videoBuffer);
     const {chunks, config, rotationAngle} = await parseWebCodecData(videoData);
+    selfAsWorker.postMessage({log: 'parseWebCodecData completed'});
 
     const unrotatedSpriteWidth = FIXED_SPRITE_WIDTH;
     const unrotatedSpriteHeight =
@@ -97,12 +100,34 @@ async function generateThumbnail(videoBuffer: ArrayBuffer) {
     };
 
     try {
-      decoder = new VideoDecoder({
+      if (typeof globalThis.VideoDecoder === 'undefined') {
+        console.warn(
+          'VideoDecoder is undefined. Falling back to dummy thumbnail.',
+        );
+        const canvas = new OffscreenCanvas(300, 300);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = 'white';
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const spriteSheetBlob = await canvas.convertToBlob();
+        selfAsWorker.postMessage({
+          buffer: spriteSheetBlob,
+          totalSprites: 1,
+          rotatedSpriteHeight: 300,
+          rotatedSpriteWidth: 300,
+          sheetHeight: 300,
+          sheetWidth: 300,
+        });
+        return;
+      }
+
+      decoder = new globalThis.VideoDecoder({
         output: (frame) => {
           onOutput(frame);
         },
         error: (e) => {
-          postMessage({error: e});
+          postMessage({error: {message: e?.message || String(e)}});
         },
       });
       decoder.configure(config);
@@ -114,18 +139,19 @@ async function generateThumbnail(videoBuffer: ArrayBuffer) {
       for (const chunk of chunksToDecode) {
         decoder.decode(chunk);
       }
-
+      selfAsWorker.postMessage({log: 'Decoding chunks initiated'});
       await decoder.flush();
+      selfAsWorker.postMessage({log: 'Decoder flushed'});
       await decodingQueue;
       decoder.close();
     } catch (e) {
-      postMessage({error: e});
+      postMessage({error: {message: (e as any)?.message || String(e)}});
     }
 
     const spriteSheetBlob = await canvas.convertToBlob();
     const buffer = await spriteSheetBlob.arrayBuffer();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (postMessage as any)(
+
+    selfAsWorker.postMessage(
       {
         buffer,
         totalSprites,
@@ -137,11 +163,12 @@ async function generateThumbnail(videoBuffer: ArrayBuffer) {
       [buffer],
     );
   } catch (e) {
-    postMessage({error: e});
-    return undefined;
+    selfAsWorker.postMessage({
+      error: {message: (e as any)?.message || String(e)},
+    });
   }
+  return undefined;
 }
-
 const DEFAULT_SPRITE_FRAME_INTERVAL = 25;
 const CANVAS_MAX_DIM = 8000;
 const FIXED_SPRITE_WIDTH = 300;

@@ -98,6 +98,7 @@ export async function extractSamplesFromMp4Track(
       }
     };
     mp4File.setExtractionOptions(track.id);
+    mp4File.start();
   };
   await parseMp4(videoData, onReady);
   allSamples.sort((s) => s.number);
