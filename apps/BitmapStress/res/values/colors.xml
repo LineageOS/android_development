@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="google_blue">#4285F4</color>
+    <color name="google_red">#EA4335</color>
+    <color name="google_yellow">#FBBC05</color>
+    <color name="google_green">#34A853</color>
+    <color name="primary">#4285F4</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="surface">#F8F9FA</color>
+    <color name="on_surface">#202124</color>
+    <color name="on_surface_variant">#5F6368</color>
+    <color name="outline_variant">#DADCE0</color>
+</resources>
