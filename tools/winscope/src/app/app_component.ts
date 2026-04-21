@@ -49,6 +49,7 @@ import {getRootUrl} from '@common/window';
 import {Downloader} from '@compat/download';
 import {globalConfig} from '@compat/global_config';
 import {getLogger} from '@compat/logging';
+import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/protobuf';
 import {trySanitizeUrl} from '@compat/safevalues';
 import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
@@ -218,7 +219,10 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   async ngAfterViewInit() {
-    await Registry.getInstance().loadDefaultDescriptors();
+    const registry = Registry.getInstance();
+    registry.setTypedefExtension(PerfettoTypedefExtension);
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     this.setComponentsToMediator();
     await this.mediator.onWinscopeEvent(new AppInitialized());
   }

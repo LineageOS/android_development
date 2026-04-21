@@ -16,11 +16,12 @@
 
 import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
 import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
@@ -31,7 +32,8 @@ import {makeEntryHierarchyTrees, makeTreeNodeId, makeTreeNodeName,} from './entr
 describe('EntryHierarchyTreeFactory', () => {
   describe('makeEntryHierarchyTrees', () => {
     beforeAll(async () => {
-      await Registry.getInstance().loadDefaultDescriptors();
+      const {name, descriptors} = await getPerfettoTraceDescriptors();
+      Registry.getInstance().parseDescriptors(name, descriptors);
     });
 
     const traceProcessor = jasmine.createSpyObj<TraceProcessor>(

@@ -35,6 +35,7 @@ import {LayersSnapshotProto as PerfettoLayersSnapshotProto} from '@protos/protos
 import {HwcCompositionType as PerfettoHwcCompositionType} from '@protos/protos/perfetto/trace/android/surfaceflinger_layers_pb';
 import {TransactionTraceEntry as PerfettoTransactionTraceEntry, TransactionTraceFile as PerfettoTransactionTraceFile,} from '@protos/protos/perfetto/trace/android/surfaceflinger_transactions_pb';
 import {LayerState as PerfettoLayerState} from '@protos/protos/perfetto/trace/android/surfaceflinger_transactions_pb';
+import {typedef as PerfettoTypedefExtension} from '@protos/protos/perfetto/trace/android/typedef_pb';
 import {ViewCapture as PerfettoViewCapture} from '@protos/protos/perfetto/trace/android/viewcapture_pb';
 import {WindowManagerTraceEntry as PerfettoWindowManagerTraceEntry} from '@protos/protos/perfetto/trace/android/windowmanager_pb';
 import {WinscopeExtensionsImpl} from '@protos/protos/perfetto/trace/android/winscope_extensions_impl_pb';
@@ -54,8 +55,14 @@ import {WindowManagerTraceFileProto as WindowManagerTraceFileProtoUdc, WindowMan
 import {BinaryReader} from 'google-protobuf';
 import {DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescriptorSet,} from 'google-protobuf/google/protobuf/descriptor_pb';
 
-export async function getPerfettoTraceDescriptors(): Promise<FileDescriptorSet> {
-  return FileDescriptorSet.deserializeBinary(perfettoTraceDescriptorsBin);
+export async function getPerfettoTraceDescriptors(): Promise<{
+  name: string;
+  descriptors: FileDescriptorSet;
+}> {
+  const descriptors = FileDescriptorSet.deserializeBinary(
+    perfettoTraceDescriptorsBin,
+  );
+  return {name: 'perfetto_descriptors', descriptors};
 }
 
 export function byteStringAsUint8Array(data: string | Uint8Array): Uint8Array {
@@ -66,54 +73,25 @@ export function byteStringAsUint8Array(data: string | Uint8Array): Uint8Array {
 }
 
 export {
-  PerfettoTracePacket,
-  PerfettoClockSnapshot,
-  PerfettoTrace,
-  WinscopeExtensionsImpl,
   InputMethodServiceTraceProtoUdc,
   InputMethodServiceTraceFileProtoUdc,
-  WinscopeExtensions,
-  PerfettoInputMethodServiceTraceProto,
   InputMethodClientsTraceProtoUdc,
   InputMethodClientsTraceFileProtoUdc,
-  PerfettoInputMethodClientsTraceProto,
-  PerfettoTransactionTraceEntry,
-  PerfettoTransactionTraceFile,
-  PerfettoProtoLogViewerConfig,
-  PerfettoInternedString,
-  PerfettoInternedData,
-  PerfettoLayersSnapshotProto,
   LayersTraceFileProtoUdc,
   LayersTraceProtoUdc,
-  PerfettoShellHandlerMapping,
-  PerfettoShellHandlerMappings,
-  PerfettoShellTransition,
   ShellHandlerMappingUdc,
   ShellTransitionProtoUdc,
   WmShellTransitionTraceProtoUdc,
-  PerfettoProtoLogMessage,
   ProtoLogFileProtoUdc,
   ProtoLogMessageUdc,
-  PerfettoHwcCompositionType,
-  PerfettoProtoLogLevel,
-  PerfettoQueryArgs,
-  PerfettoRegisterSqlPackageArgs,
-  PerfettoResetTraceProcessorArgs,
-  PerfettoTraceProcessorRpc,
-  PerfettoTraceProcessorRpcStream,
-  PerfettoLayerState,
-  PerfettoWindowManagerServiceDumpProto,
-  PerfettoWindowManagerTraceEntry,
   WindowManagerTraceFileProtoUdc,
   WindowManagerTraceProtoUdc,
   ExportedDataUdc,
   WindowDataUdc,
   FrameDataUdc,
   ViewNodeUdc,
-  PerfettoViewCapture,
   InputMethodManagerServiceTraceProtoUdc,
   InputMethodManagerServiceTraceFileProtoUdc,
-  PerfettoInputMethodManagerServiceTraceProto,
   EditorInfoProtoUdc,
   InputConnectionCallProtoUdc,
   InputMethodServiceProtoUdc,
@@ -126,4 +104,34 @@ export {
   DescriptorProto,
   EnumDescriptorProto,
   BinaryReader,
+  PerfettoTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoTrace,
+  WinscopeExtensionsImpl,
+  WinscopeExtensions,
+  PerfettoInputMethodServiceTraceProto,
+  PerfettoInputMethodClientsTraceProto,
+  PerfettoTransactionTraceEntry,
+  PerfettoTransactionTraceFile,
+  PerfettoProtoLogViewerConfig,
+  PerfettoInternedString,
+  PerfettoInternedData,
+  PerfettoLayersSnapshotProto,
+  PerfettoShellHandlerMapping,
+  PerfettoShellHandlerMappings,
+  PerfettoShellTransition,
+  PerfettoProtoLogMessage,
+  PerfettoHwcCompositionType,
+  PerfettoProtoLogLevel,
+  PerfettoQueryArgs,
+  PerfettoRegisterSqlPackageArgs,
+  PerfettoResetTraceProcessorArgs,
+  PerfettoTraceProcessorRpc,
+  PerfettoTraceProcessorRpcStream,
+  PerfettoTypedefExtension,
+  PerfettoLayerState,
+  PerfettoWindowManagerServiceDumpProto,
+  PerfettoWindowManagerTraceEntry,
+  PerfettoViewCapture,
+  PerfettoInputMethodManagerServiceTraceProto,
 };

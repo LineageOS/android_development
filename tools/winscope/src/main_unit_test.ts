@@ -20,9 +20,13 @@ import 'zone.js';
 import 'zone.js/testing';
 /* eslint-enable winscope/sort-imports */
 import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/protobuf';
 
 beforeAll(async () => {
-  await Registry.getInstance().loadDefaultDescriptors();
+  const registry = Registry.getInstance();
+  const {name, descriptors} = await getPerfettoTraceDescriptors();
+  registry.setTypedefExtension(PerfettoTypedefExtension);
+  registry.parseDescriptors(name, descriptors);
 });
 
 jasmine.DEFAULT_TIMEOUT_INTERVAL = 300000;

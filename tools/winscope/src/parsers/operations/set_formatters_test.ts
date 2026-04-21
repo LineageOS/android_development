@@ -31,7 +31,8 @@ describe('SetFormatters', () => {
   let field: TamperedProtoField;
 
   beforeAll(async () => {
-    Registry.getInstance().parseDescriptors(await getFakeProtoDescriptors());
+    const {name, descriptors} = await getFakeProtoDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
   });
 
   beforeEach(() => {

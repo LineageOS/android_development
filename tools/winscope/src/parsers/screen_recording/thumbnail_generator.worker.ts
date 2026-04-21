@@ -145,6 +145,7 @@ async function generateThumbnail(videoBuffer: ArrayBuffer) {
       await decodingQueue;
       decoder.close();
     } catch (e) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       postMessage({error: {message: (e as any)?.message || String(e)}});
     }
 
@@ -160,10 +161,12 @@ async function generateThumbnail(videoBuffer: ArrayBuffer) {
         sheetHeight: canvas.height,
         sheetWidth: canvas.width,
       },
-      [buffer],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      [buffer] as any,
     );
   } catch (e) {
     selfAsWorker.postMessage({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       error: {message: (e as any)?.message || String(e)},
     });
   }

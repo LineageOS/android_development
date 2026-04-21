@@ -16,6 +16,7 @@
 
 import {assertDefined} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeEntryHierarchyTrees as sfMakeEntryHierarchyTrees} from '@parsers/surface_flinger/entry_hierarchy_tree_factory';
 import {makeEntryHierarchyTrees as wmMakeEntryHierarchyTrees} from '@parsers/window_manager/entry_hierarchy_tree_factory';
@@ -36,7 +37,8 @@ interface WorkerMessage {
 }
 
 self.addEventListener('message', async (event: MessageEvent<WorkerMessage>) => {
-  await Registry.getInstance().loadDefaultDescriptors();
+  const {name, descriptors} = await getPerfettoTraceDescriptors();
+  Registry.getInstance().parseDescriptors(name, descriptors);
 
   const traceGeometryData = event.data.traceGeometryData;
   Object.setPrototypeOf(traceGeometryData, TraceGeometryData.prototype);
