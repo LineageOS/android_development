@@ -291,3 +291,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+flag {
+    name: "platform_beta_release_config_test_flag"
+    namespace: "gantry"
+    description: "A test flag to verify platform beta release config"
+    bug: "469177872"
+    is_fixed_read_only: false
+}
