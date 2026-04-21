@@ -36,6 +36,9 @@ export abstract class ViewerMediaBased extends AbstractViewer<
 
   constructor(traces: Traces, store: Store) {
     super(undefined, traces, ViewerMediaBasedComponent, store);
+    this.traces = traces.getTraces(this.getTraceTypeForViewTitle()) as Array<
+      Trace<MediaBasedTraceEntry>
+    >;
   }
 
   override getTraces(): Array<Trace<MediaBasedTraceEntry>> {

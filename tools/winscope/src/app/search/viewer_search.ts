@@ -43,6 +43,7 @@ export class ViewerSearch extends AbstractViewer<
     timestampConverter: TimestampConverter,
   ) {
     super(undefined, traces, ViewerSearchComponent, store, timestampConverter);
+    this.traces = traces;
   }
 
   override getTraces(): Array<Trace<QueryResult>> {
