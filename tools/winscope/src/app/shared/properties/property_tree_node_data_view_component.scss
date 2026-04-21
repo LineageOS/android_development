@@ -14,9 +14,6 @@
  * limitations under the License.
  */
 
-@use '../styles/time_button';
-@use '../styles/inline_button';
-
 .node-property {
   display: flex;
   flex-direction: row;
@@ -33,42 +30,4 @@
   position: relative;
   display: inline-block;
   vertical-align: top;
-}
-
-.old-value {
-  color: var(--gray-text-color);
-}
-
-.property-value .old-value {
-  display: flex;
-}
-
-.property-value .new-value {
-  display: flex;
-}
-
-.diff-value-parts {
-  display: block;
-}
-
-.diff-value-parts .old-value,
-.diff-value-parts .new-value,
-.diff-value-parts .unchanged-value {
-  display: inline;
-}
-
-.value.null {
-  color: var(--gray-text-color);
-}
-
-.value.true {
-  color: var(--green-text-color);
-}
-
-.value.false {
-  color: var(--red-text-color);
-}
-
-.property-value button {
-  white-space: normal;
 }
