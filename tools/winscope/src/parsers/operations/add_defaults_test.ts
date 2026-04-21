@@ -28,7 +28,8 @@ describe('AddDefaults', () => {
   let rootField: TamperedProtoField;
 
   beforeAll(async () => {
-    Registry.getInstance().parseDescriptors(await getFakeProtoDescriptors());
+    const {name, descriptors} = await getFakeProtoDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
   });
   beforeEach(() => {
     rootField = (

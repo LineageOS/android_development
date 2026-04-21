@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {typedef as TestTypedefExtension} from '@protos/protos/test/typedef_pb';
 import {descriptors as fakeProtoDescriptorsBin} from '@protos/test/fake_proto/descriptors';
 import {descriptors as intdefDescriptorsBin} from '@protos/test/intdef_translation/descriptors';
 import {FileDescriptorSet} from 'google-protobuf/google/protobuf/descriptor_pb';
@@ -22,10 +23,22 @@ export function setupJspbTesting() {
   // no-op, only for compat
 }
 
-export async function getFakeProtoDescriptors(): Promise<FileDescriptorSet> {
-  return FileDescriptorSet.deserializeBinary(fakeProtoDescriptorsBin);
+export async function getFakeProtoDescriptors(): Promise<{
+  name: string;
+  descriptors: FileDescriptorSet;
+}> {
+  const descriptors = FileDescriptorSet.deserializeBinary(
+    fakeProtoDescriptorsBin,
+  );
+  return {name: 'fake_proto_descriptors', descriptors};
 }
 
-export async function getIntdefDescriptors(): Promise<FileDescriptorSet> {
-  return FileDescriptorSet.deserializeBinary(intdefDescriptorsBin);
+export async function getIntdefDescriptors(): Promise<{
+  name: string;
+  descriptors: FileDescriptorSet;
+}> {
+  const descriptors = FileDescriptorSet.deserializeBinary(intdefDescriptorsBin);
+  return {name: 'intdef_descriptors', descriptors};
 }
+
+export {TestTypedefExtension};

@@ -17,12 +17,13 @@
 import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningDuplicateLayerIds, makeWarningMissingLayerIds, makeWarningRecursiveLayerIds,} from '@parsers/helpers/warnings';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
 import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
@@ -33,7 +34,8 @@ import {RectExtractor} from './rect_extractor';
 
 describe('EntryHierarchyTreeFactory', () => {
   beforeAll(async () => {
-    await Registry.getInstance().loadDefaultDescriptors();
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
   });
 
   const traceProcessor = jasmine.createSpyObj<TraceProcessor>(
@@ -236,6 +238,7 @@ describe('EntryHierarchyTreeFactory', () => {
       snapshotIter.get.withArgs('arg_set_id').and.returnValue(1n);
       snapshotIter.get.withArgs('id').and.returnValue(100n);
     });
+
     it('handles missing layer ids', () => {
       const rows = [
         defaultLayerData({

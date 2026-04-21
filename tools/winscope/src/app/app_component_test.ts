@@ -404,7 +404,7 @@ describe('AppComponent', () => {
     expect(component.mediator).not.toBe(mediator);
   });
 
-  it('handles removeTrace from upload traces component - files still remaining', () => {
+  it('handles removeTrace from upload traces component - files still remaining', async () => {
     const loadedFileData = component.loadedFileData;
     (
       LoadedFileData.prototype.getLoadedFileReaders as jasmine.Spy
@@ -417,7 +417,7 @@ describe('AppComponent', () => {
     ).and.callThrough();
 
     component.uploadTracesComponent()?.removeTrace.emit(reader);
-    dom.detectChanges();
+    await dom.detectChangesAndWaitStable();
 
     expect(removeReaderSpy).toHaveBeenCalledOnceWith(reader);
     expect(onDestroySpy).not.toHaveBeenCalled();

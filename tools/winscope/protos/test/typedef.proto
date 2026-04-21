@@ -16,7 +16,7 @@
 
 syntax = "proto2";
 
-package perfetto.protos;
+package winscope.test2;
 
 import "google/protobuf/descriptor.proto";
 
