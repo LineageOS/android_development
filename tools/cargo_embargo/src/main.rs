@@ -283,7 +283,11 @@ fn add_to_path(extra_path: PathBuf) -> Result<()> {
     paths.push_front(extra_path);
     let new_path = env::join_paths(paths)?;
     debug!("Set PATH to {new_path:?}");
-    std::env::set_var("PATH", new_path);
+    // SAFETY: Single-threaded program.
+    // Note: set_var and remove_var have always been unsound when called in
+    // a multi-threaded context. They are marked unsafe in edition 2024.
+    // See https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html#stdenvset_var-remove_var
+    unsafe { std::env::set_var("PATH", new_path) };
     Ok(())
 }
 
