@@ -19,6 +19,7 @@ import {Transform} from '@common/geometry/transform';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getParserInput} from '@parsers/testing/fixture_utils';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
@@ -32,6 +33,7 @@ import {Traces} from '@trace_api/traces';
 import {FixedStringFormatter} from '@trace/formatters';
 import {InputColumnType} from '@trace/input/input_column_type';
 import {InputEventType} from '@trace/input/input_event_type';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {TraceRectBuilder} from '@tree_node/trace_rect_builder';
@@ -157,6 +159,8 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   }
 
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     if (!this.parser) {
       this.parser = await getParserInput(
         'traces/perfetto/input-events.perfetto-trace',

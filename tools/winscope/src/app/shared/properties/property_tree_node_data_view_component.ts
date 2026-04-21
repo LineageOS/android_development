@@ -15,6 +15,7 @@
  */
 
 import {Component, computed, input, output} from '@angular/core';
+import {MatButtonModule} from '@angular/material/button';
 import {Timestamp} from '@common/time/time';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';

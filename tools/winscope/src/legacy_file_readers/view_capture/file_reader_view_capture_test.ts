@@ -16,11 +16,12 @@
 import {assertDefined} from '@common/assert';
 import {utf8Encode} from '@common/string_helpers';
 import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {byteStringAsUint8Array, PerfettoClockSnapshot, PerfettoTracePacket, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {byteStringAsUint8Array, getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoTracePacket, WinscopeExtensionsImpl,} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
 import {TraceType} from '@trace_api/trace_type';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 
 import {FileReaderViewCapture} from './file_reader_view_capture';
 
@@ -28,6 +29,8 @@ describe('FileReaderViewCapture', () => {
   let reader: LegacyFileReader;
 
   beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     reader = await new LegacyFileReaderProvider([

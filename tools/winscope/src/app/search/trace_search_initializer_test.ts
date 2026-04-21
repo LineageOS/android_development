@@ -15,16 +15,23 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Parser} from '@trace_api/parser';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {runQueryAndGetResult} from '@trace_processor/testing/test_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 
 import {SEARCH_VIEWS, TraceSearchInitializer} from './trace_search_initializer';
 
 describe('TraceSearchInitializer', () => {
+  beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
+  });
+
   it('robust to no searchable traces', async () => {
     const views = await TraceSearchInitializer.createSearchViews(new Traces());
     expect(views).toEqual([]);

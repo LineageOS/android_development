@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component,} from '@angular/core';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
 import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';

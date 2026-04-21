@@ -16,6 +16,7 @@
 
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {makeConverterNoRteOffsets} from '@common/time/testing/test_helpers';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
@@ -33,11 +34,17 @@ import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 
 import {PerfettoParserFactory} from './perfetto_parser_factory';
 
 describe('PerfettoParserFactory', () => {
   const emptyGeometryData = new TraceGeometryData();
+
+  beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
+  });
 
   describe('is robust to', () => {
     it('invalid perfetto file', async () => {

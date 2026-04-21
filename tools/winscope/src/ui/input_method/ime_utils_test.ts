@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 import {assertDefined} from '@common/assert';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceType} from '@trace_api/trace_type';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {getImeTraceEntries} from '@ui/input_method/testing/fixture_utils';
 
@@ -26,6 +28,8 @@ describe('ImeUtils', () => {
   let entries: Map<TraceType, HierarchyTreeNode>;
 
   beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
     entries = (await getImeTraceEntries())[0];
   });
