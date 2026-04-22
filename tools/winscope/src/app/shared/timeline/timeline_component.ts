@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, ViewEncapsulation,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, DoCheck, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
@@ -87,7 +87,7 @@ import {PlaybackControlsComponent} from './playback_component';
   styleUrls: ['timeline_component.scss'],
 })
 export class TimelineComponent
-  implements WinscopeEventEmitter, WinscopeEventListener
+  implements WinscopeEventEmitter, WinscopeEventListener, DoCheck
 {
   readonly TOGGLE_BUTTON_CLASS: string = 'button-toggle-expansion';
   readonly MAX_SELECTED_TRACES = 3;
@@ -203,6 +203,9 @@ export class TimelineComponent
   disabledMessage: string = 'Timeline disabled due to ongoing search query';
 
   readonly expanded = signal(false);
+  readonly isPrevButtonDisabled = signal(true);
+  readonly isNextButtonDisabled = signal(true);
+
   private emitEvent: EmitEvent = () => Promise.resolve();
   readonly expandedTimelineScrollEvent = signal<WheelEvent | undefined>(
     undefined,
@@ -399,16 +402,18 @@ export class TimelineComponent
     );
   }
 
-  isPrevButtonDisabled() {
-    return (
-      !this.hasPrevEntry() || this.playbackState() !== PlaybackState.PAUSED
-    );
-  }
+  ngDoCheck() {
+    const isPrevDisabled =
+      !this.hasPrevEntry() || this.playbackState() !== PlaybackState.PAUSED;
+    if (this.isPrevButtonDisabled() !== isPrevDisabled) {
+      this.isPrevButtonDisabled.set(isPrevDisabled);
+    }
 
-  isNextButtonDisabled() {
-    return (
-      !this.hasNextEntry() || this.playbackState() !== PlaybackState.PAUSED
-    );
+    const isNextDisabled =
+      !this.hasNextEntry() || this.playbackState() !== PlaybackState.PAUSED;
+    if (this.isNextButtonDisabled() !== isNextDisabled) {
+      this.isNextButtonDisabled.set(isNextDisabled);
+    }
   }
 
   applyNewTraceSelection(clickedTrace: Trace<unknown>) {
@@ -938,6 +943,7 @@ export class TimelineComponent
     }
     this.updateTimeInputValuesToCurrentTimestamp();
     await this.updateScreenRecordingVisualization(event.prefetchedEntries);
+    this.changeDetectorRef.detectChanges();
   }
 
   private async onActiveTraceChanged(event: ActiveTraceChanged) {

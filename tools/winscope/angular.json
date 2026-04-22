@@ -174,7 +174,9 @@
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
             "main": "src/main_unit_test.ts",
-            "polyfills": "src/polyfills.ts",
+            "polyfills": [
+              "src/polyfills.ts"
+            ],
             "tsConfig": "tsconfig.karma.json",
             "karmaConfig": "karma.config.dev.js",
             "styles": [

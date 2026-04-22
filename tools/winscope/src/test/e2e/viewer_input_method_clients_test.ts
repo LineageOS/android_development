@@ -23,7 +23,7 @@ describe('Viewer Input Method Clients', () => {
   let driver: WebDriver;
 
   beforeEach(async () => {
-    await setTimeouts(1000, 60000);
+    await setTimeouts(1000);
     driver = await getDriver();
     await driver.get(WINSCOPE_URL);
   });

@@ -58,7 +58,8 @@ export async function quitDriver() {
 
 export const WINSCOPE_URL = 'http://localhost:8080';
 export const REMOTE_TOOL_MOCK_URL = 'http://localhost:8081';
-const JASMINE_DEFAULT_TIMEOUT_MS = 40000;
+
+jasmine.DEFAULT_TIMEOUT_INTERVAL = 40000;
 
 /**
  * Set jasmine and webdriver timeouts.
@@ -66,11 +67,7 @@ const JASMINE_DEFAULT_TIMEOUT_MS = 40000;
  * @param defaultTimeoutMs Webdriver's timeout in ms.
  * @param jasmineTimeoutMs Jasmine's timeout in ms.
  */
-export async function setTimeouts(
-  defaultTimeoutMs: number,
-  jasmineTimeoutMs = JASMINE_DEFAULT_TIMEOUT_MS,
-) {
-  jasmine.DEFAULT_TIMEOUT_INTERVAL = jasmineTimeoutMs;
+export async function setTimeouts(defaultTimeoutMs: number) {
   const driver = await getDriver();
   await driver.manage().timeouts().implicitlyWait(defaultTimeoutMs);
   await checkServerIsUp('Winscope', WINSCOPE_URL);
@@ -151,8 +148,8 @@ export async function areMessagesEmitted(
  * @param forceKeepLegacy Whether to un-check the "Discard legacy traces" checkbox.
  */
 export async function clickViewTracesButton(forceKeepLegacy: boolean) {
-  await waitForElement('.discard-legacy-traces');
   const driver = await getDriver();
+  await waitForElement('.discard-legacy-traces');
   const discardTracesBox = await driver.findElement(
     By.css('.discard-legacy-traces'),
   );

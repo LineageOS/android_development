@@ -25,7 +25,6 @@
  * will put import in the top of bundle, so user need to create a separate file
  * in this directory (for example: zone-flags.ts), and put the following flags
  * into that file, and then add the following code before importing zone.js.
- * import './zone-flags';
  *
  * The flags allowed in zone-flags.ts are listed here.
  *
@@ -41,11 +40,9 @@
  *  (window as any).__Zone_enable_cross_context_check = true;
  *
  */
-import 'zone.js';
 /***************************************************************************************************
  * Zone JS is required by default for Angular itself.
  */
-import './zone-flags.ts'; // Included with Angular CLI.
 
 /***************************************************************************************************
  * APPLICATION IMPORTS

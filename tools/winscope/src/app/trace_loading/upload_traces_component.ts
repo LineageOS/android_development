@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component, computed, DestroyRef, inject, input, output, signal,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, DestroyRef, inject, input, output, signal,} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -60,6 +60,7 @@ export class UploadTracesComponent
   implements WinscopeEventListener, ProgressListener
 {
   TRACE_INFO = TRACE_INFO;
+  private changeDetectorRef = inject(ChangeDetectorRef);
   readonly isLoadingFiles = signal(false);
   readonly progressMessage = signal('');
   readonly progressPercentage = signal<number | undefined>(undefined);
@@ -176,11 +177,13 @@ export class UploadTracesComponent
     this.progressMessage.set(message ? message : 'Loading...');
     this.progressPercentage.set(progressPercentage);
     this.lastUiProgressUpdateTimeMs = Date.now();
+    this.changeDetectorRef.markForCheck();
   }
 
   onOperationFinished() {
     this.isLoadingFiles.set(false);
     this.lastUiProgressUpdateTimeMs = undefined;
+    this.changeDetectorRef.markForCheck();
   }
 
   onInputFiles(event: Event) {

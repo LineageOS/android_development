@@ -19,7 +19,7 @@ import {globalConfig} from '@compat/global_config';
 globalConfig.enableDevMode();
 
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
-import {ErrorHandler, provideZoneChangeDetection} from '@angular/core';
+import {ErrorHandler, provideZonelessChangeDetection} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import {provideAnimations} from '@angular/platform-browser/animations';
 import {AppComponent} from '@app/app_component';
@@ -28,7 +28,7 @@ import {getLogger} from '@compat/logging';
 
 bootstrapApplication(AppComponent, {
   providers: [
-    provideZoneChangeDetection({eventCoalescing: true}),
+    provideZonelessChangeDetection(),
     provideAnimations(),
     provideHttpClient(withInterceptorsFromDi()),
     {provide: ErrorHandler, useClass: GlobalErrorHandler},

@@ -241,12 +241,14 @@ export class AppComponent implements WinscopeEventListener {
     if (this.loadedFileData.getLoadedFileReaders().length === 0) {
       await this.onRemoveAllTraces();
     }
+    this.changeDetectorRef.detectChanges();
   }
 
   async onRemoveAllTraces() {
     await this.loadedFileData.onDestroy();
     this.loadedFileData = this.createNewLoadedFileData();
     this.mediator.setLoadedFileData(this.loadedFileData);
+    this.changeDetectorRef.detectChanges();
   }
 
   onCollapsedTimelineSizeChanged(height: number) {
@@ -300,10 +302,12 @@ export class AppComponent implements WinscopeEventListener {
 
   async onFilesCollected(files: AdbFiles) {
     await this.mediator.onWinscopeEvent(new AppFilesCollected(files));
+    this.changeDetectorRef.detectChanges();
   }
 
   async onFilesUploaded(files: File[]) {
     await this.mediator.onWinscopeEvent(new AppFilesUploaded(files));
+    this.changeDetectorRef.detectChanges();
   }
 
   async onRefreshDumpsButtonClick() {
