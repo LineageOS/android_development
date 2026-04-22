@@ -26,6 +26,7 @@ import {mixin} from '@common/mixin_helpers';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
 import {RemoteToolDownloadStart, RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
@@ -45,6 +46,7 @@ import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange,
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
@@ -120,6 +122,8 @@ describe('Mediator', () => {
   let tracePositionUpdateListeners: WinscopeEventListener[];
 
   beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     inputFiles = [
       await getFixtureFile(
         'traces/elapsed_and_real_timestamp/SurfaceFlinger.pb',
