@@ -114,6 +114,13 @@ export class DOMTestHelper<T> {
     this.detectChanges();
   }
 
+  secondaryClick() {
+    this.root.dispatchEvent(
+      new MouseEvent('click', {button: MouseEventButton.SECONDARY}),
+    );
+    this.detectChanges();
+  }
+
   findAndClick(selector: string): DOMTestHelper<T> {
     const element = this.get(selector);
     element.click();

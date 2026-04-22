@@ -148,10 +148,10 @@ describe('PresenterMediaBased', () => {
     const spy = jasmine.createSpy();
     presenter.setEmitEvent(spy);
 
-    presenter.onOverlayDblClick(3);
+    presenter.onSetActiveTrace(3);
     expect(spy).not.toHaveBeenCalled();
 
-    presenter.onOverlayDblClick(1);
+    presenter.onSetActiveTrace(1);
     expect(spy).toHaveBeenCalledWith(new ActiveTraceChanged(trace2));
   });
 

@@ -75,7 +75,7 @@ export class Presenter {
     }
   }
 
-  onOverlayDblClick(index: number) {
+  onSetActiveTrace(index: number) {
     const currTrace = this.traces.at(index);
     if (currTrace) {
       this.emitWinscopeEvent(new ActiveTraceChanged(currTrace));

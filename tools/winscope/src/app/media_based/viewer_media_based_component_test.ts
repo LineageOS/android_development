@@ -255,7 +255,7 @@ describe('ViewerMediaBasedComponent', () => {
   });
 
   it('emits event on double click', () => {
-    const emitSpy = spyOn(component.onOverlayDblClick, 'emit');
+    const emitSpy = spyOn(component.onSetActiveTrace, 'emit');
     expect(dom.find('.info-icon')).toBeUndefined();
     const container = dom.get('.container');
     container.doubleClick();
@@ -269,13 +269,27 @@ describe('ViewerMediaBasedComponent', () => {
   });
 
   it('does not emit event on double click if in playback mode', () => {
-    const emitSpy = spyOn(component.onOverlayDblClick, 'emit');
+    const emitSpy = spyOn(component.onSetActiveTrace, 'emit');
     dom.setComponentInput('enableDoubleClick', true);
     dom.setComponentInput('isInPlaybackMode', true);
     dom.detectChanges();
     const container = dom.get('.container');
     container.doubleClick();
     expect(emitSpy).not.toHaveBeenCalled();
+  });
+
+  it('emits event on context menu click', () => {
+    const emitSpy = spyOn(component.onSetActiveTrace, 'emit');
+    dom.get('.container').openContextMenu();
+    dom.findAndClickInDocument('.context-menu-item');
+    expect(emitSpy).toHaveBeenCalledOnceWith(0);
+  });
+
+  it('does not open context menu if in playback mode', () => {
+    dom.setComponentInput('isInPlaybackMode', true);
+    dom.detectChanges();
+    dom.get('.container').openContextMenu();
+    expect(dom.findInDocument('.context-menu')).toBeUndefined();
   });
 
   it('shows loading message', async () => {

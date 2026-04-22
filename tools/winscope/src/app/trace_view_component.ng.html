@@ -25,7 +25,8 @@ limitations under the License.
           mat-tab-link
           [active]="isCurrentActiveTab(tab)"
           [class.active]="isCurrentActiveTab(tab)"
-          (click)="onTabClick(tab)"
+          (click)="onTabClick($event, tab)"
+          [cdkContextMenuTriggerFor]="tabContextMenu"
           (focus)="$any($event.target).blur()"
           [class.last]="isLast"
           class="tab text-no-overflow"
@@ -55,6 +56,15 @@ limitations under the License.
             >
           }
         </a>
+        <ng-template #tabContextMenu>
+          <div class="context-menu" cdkMenu>
+            <div class="context-menu-item-container">
+              <span class="context-menu-item" (click)="setActiveTrace(tab)" cdkMenuItem
+                >Set as active timeline</span
+              >
+            </div>
+          </div>
+        </ng-template>
       }
     </nav>
   </div>
