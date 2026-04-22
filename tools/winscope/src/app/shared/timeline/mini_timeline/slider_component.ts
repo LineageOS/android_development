@@ -140,13 +140,13 @@ export class SliderComponent {
 
       this.onZoomChanged.emit(new TimeRange(from, to));
     };
-    addEventListener('mousemove', listener);
+    window.addEventListener('mousemove', listener);
 
     const mouseUpListener = () => {
-      removeEventListener('mousemove', listener);
-      removeEventListener('mouseup', mouseUpListener);
+      window.removeEventListener('mousemove', listener);
+      window.removeEventListener('mouseup', mouseUpListener);
     };
-    addEventListener('mouseup', mouseUpListener);
+    window.addEventListener('mouseup', mouseUpListener);
   }
 
   startMoveRight(e: MouseEvent) {
@@ -170,13 +170,13 @@ export class SliderComponent {
 
       this.onZoomChanged.emit(new TimeRange(from, to));
     };
-    addEventListener('mousemove', listener);
+    window.addEventListener('mousemove', listener);
 
     const mouseUpListener = () => {
-      removeEventListener('mousemove', listener);
-      removeEventListener('mouseup', mouseUpListener);
+      window.removeEventListener('mousemove', listener);
+      window.removeEventListener('mouseup', mouseUpListener);
     };
-    addEventListener('mouseup', mouseUpListener);
+    window.addEventListener('mouseup', mouseUpListener);
   }
 
   private syncDragPositionTo(zoomRange: TimeRange) {
