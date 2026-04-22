@@ -20,6 +20,7 @@ import {DOWNLOAD_FILENAME_REGEX, getFileExtension, unzipFile} from '@common/io';
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {ASIA_TIMEZONE_INFO, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
 import {TimezoneInfo} from '@common/time/time';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
 import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_file_reader_and_parser_builder';
@@ -40,6 +41,7 @@ import {TraceType} from '@trace_api/trace_type';
 import {makeSpyQueryResult} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
 import {LoadedFileData} from './loaded_file_data';
@@ -98,6 +100,8 @@ describe('LoadedFileData', () => {
   let userNotifierChecker: UserNotifierChecker;
 
   beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
   });
 
