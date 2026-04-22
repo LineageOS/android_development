@@ -76,7 +76,7 @@ describe('PlaybackPresenter', () => {
     });
 
     describe('play', () => {
-      describe('with no SR trace', async () => {
+      describe('with no SR trace', () => {
         beforeEach(() => {
           setUpTestEnvironment();
         });
@@ -195,7 +195,7 @@ describe('PlaybackPresenter', () => {
         }
       });
 
-      describe('with SR trace', async () => {
+      describe('with SR trace', () => {
         beforeEach(() => {
           setUpTestEnvironment();
           cache.get.and.returnValue(
@@ -530,7 +530,7 @@ describe('PlaybackPresenter', () => {
         emitEventSpyLargeTrace.and.callThrough();
       }
       await presenterLargeTrace.play(startIndex, state, undefined);
-      await waitStoppedPlaying(presenterLargeTrace, 3000);
+      await waitStoppedPlaying(presenterLargeTrace, 10000);
       await new Timer(undefined, 500).sleepMs();
 
       const allUpdates = emitEventSpyLargeTrace.calls

@@ -237,9 +237,12 @@ export class VideoFrameCache {
   ): Promise<{frame: ImageBitmap; rotationAngle: number}> {
     try {
       await new Timer(10000, 100).wait(
-        () => this.cache.has(target),
+        () => {
+          return this.cache.has(target);
+        },
         () => `Timed out waiting for SR frame ${target} to be decoded.`,
       );
+
       const frame = assertDefined(
         this.cache.get(target),
         () => 'could not find ' + target,
