@@ -32,61 +32,71 @@ interface Tracker {
   frameDecoder?: VideoDecoder;
 }
 
+interface MessageData {
+  videoDecoderConfig?: VideoDecoderConfig;
+  initialBatchSize?: number;
+  pendingBatchSize?: number;
+  cancelFetch?: boolean;
+  keyFrameIndex?: number;
+  fetchNextBatch?: boolean;
+  startKeyFrameIndex?: number;
+  target?: number;
+  chunks?: EncodedVideoChunk[];
+}
+
 const trackers = new Map<number, Tracker>();
 
 self.addEventListener('message', async (event) => {
-  if (event.data.videoDecoderConfig) {
-    return onVideoDecoderConfig(event.data);
+  const data = event.data as MessageData;
+  if (data.videoDecoderConfig) {
+    return onVideoDecoderConfig(data.videoDecoderConfig);
   }
 
-  if (event.data.initialBatchSize !== undefined) {
-    return onInitialBatchSize(event.data);
+  if (data.initialBatchSize !== undefined) {
+    return onInitialBatchSize(data.initialBatchSize);
   }
 
-  if (event.data.pendingBatchSize !== undefined) {
-    return onPendingBatchSize(event.data);
+  if (data.pendingBatchSize !== undefined) {
+    return onPendingBatchSize(data.pendingBatchSize);
   }
 
-  if (event.data.cancelFetch) {
-    return onCancelFetch(event.data);
+  if (data.cancelFetch && data.keyFrameIndex !== undefined) {
+    return onCancelFetch(data.keyFrameIndex);
   }
 
-  if (event.data.fetchNextBatch) {
-    return onFetchNextBatch(event.data);
+  if (data.fetchNextBatch && data.startKeyFrameIndex !== undefined) {
+    return onFetchNextBatch(data.startKeyFrameIndex);
   }
 
-  if (event.data.chunks) {
-    return onChunks(event.data as EncodedVideoChunk);
+  if (
+    data.chunks &&
+    data.startKeyFrameIndex !== undefined &&
+    data.target !== undefined
+  ) {
+    return onChunks(data.startKeyFrameIndex, data.target, data.chunks);
   }
 });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function onVideoDecoderConfig(data: any) {
-  videoDecoderConfig = data.videoDecoderConfig;
+function onVideoDecoderConfig(config: VideoDecoderConfig) {
+  videoDecoderConfig = config;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function onInitialBatchSize(data: any) {
-  initialBatchSize = data.initialBatchSize;
+function onInitialBatchSize(size: number) {
+  initialBatchSize = size;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function onPendingBatchSize(data: any) {
-  pendingBatchSize = data.pendingBatchSize;
+function onPendingBatchSize(size: number) {
+  pendingBatchSize = size;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function onCancelFetch(data: any) {
+function onCancelFetch(keyFrameIndex: number) {
   cancelQueue = cancelQueue.then(async () => {
-    trackers.get(data.keyFrameIndex)?.frameDecoder?.close();
-    trackers.delete(data.keyFrameIndex);
+    trackers.get(keyFrameIndex)?.frameDecoder?.close();
+    trackers.delete(keyFrameIndex);
   });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function onFetchNextBatch(data: any) {
-  const startKeyFrameIndex = data.startKeyFrameIndex;
-
+function onFetchNextBatch(startKeyFrameIndex: number) {
   decodingQueue = decodingQueue
     .then(async () => {
       const tracker = trackers.get(startKeyFrameIndex);
@@ -123,12 +133,11 @@ function onFetchNextBatch(data: any) {
     });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function onChunks(data: any) {
-  const startKeyFrameIndex = data.startKeyFrameIndex;
-  const target = data.target;
-  const chunks = data.chunks;
-
+function onChunks(
+  startKeyFrameIndex: number,
+  target: number,
+  chunks: EncodedVideoChunk[],
+) {
   const decode = async () => {
     await cancelQueue;
     await startDecodingChunks(startKeyFrameIndex, target, chunks);
@@ -185,9 +194,9 @@ async function startDecodingChunks(
   tracker.frameDecoder = createFrameDecoder(onOutput);
   trackers.set(startKeyFrameIndex, tracker);
 
-  let i;
   const batchEnd = target - startKeyFrameIndex + initialBatchSize + 1;
-  for (i = 0; i < Math.min(batchEnd, tracker.chunks.length); i++) {
+  const chunksToDecode = Math.min(batchEnd, tracker.chunks.length);
+  for (let i = 0; i < chunksToDecode; i++) {
     if (tracker.frameDecoder.state === 'closed') {
       break;
     }
