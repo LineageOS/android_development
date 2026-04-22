@@ -343,5 +343,4 @@ cost to the system's memory health.
 ________________________________________________________________________________
 
 **[← Locality](locality.md) | [↑ Up](README.md) |
-[System-wide →](system-wide-memory.md)** |
 [System-wide →](system-wide-memory.md)**
