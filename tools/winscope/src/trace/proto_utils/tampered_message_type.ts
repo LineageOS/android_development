@@ -16,7 +16,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {assertDefined} from '@common/assert';
-import {DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescriptorSet,} from '@compat/protobuf';
+import {DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescriptorSet, PerfettoTypedefExtension,} from '@compat/protobuf';
 
 export class TamperedProtoField {
   constructor(
@@ -70,7 +70,7 @@ export class Registry {
   enums = new Map<string, ProtobufEnum>();
 
   private loadedDescriptorSets = new Set<string>();
-  private typedef: unknown = undefined;
+  private typedef: unknown = PerfettoTypedefExtension;
 
   static getInstance(): Registry {
     const instance = Registry.instance ?? new Registry();
