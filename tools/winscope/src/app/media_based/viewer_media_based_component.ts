@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import {DragDropModule} from '@angular/cdk/drag-drop';
+import {CdkMenuModule} from '@angular/cdk/menu';
 import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, output, viewChild,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -36,6 +37,7 @@ import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
     MatIconModule,
     MatSelectModule,
     MatTooltipModule,
+    CdkMenuModule,
   ],
   templateUrl: './viewer_media_based_component.ng.html',
   styleUrls: ['viewer_media_based_component.scss'],
@@ -49,7 +51,7 @@ export class ViewerMediaBasedComponent {
   keepCanvasAlive = false;
 
   readonly onOverlayMediaBasedTraceChange = output<number>();
-  readonly onOverlayDblClick = output<number>();
+  readonly onSetActiveTrace = output<number>();
 
   readonly videoElement =
     viewChild<ElementRef<HTMLVideoElement>>('videoElement');
@@ -166,8 +168,14 @@ export class ViewerMediaBasedComponent {
   }
 
   onOverlayDoubleClicked() {
-    if (this.enableDoubleClick() && !this.isInPlaybackMode()) {
-      this.onOverlayDblClick.emit(this.index);
+    if (this.enableDoubleClick()) {
+      this.onSetAsActiveTimeline();
+    }
+  }
+
+  onSetAsActiveTimeline() {
+    if (!this.isInPlaybackMode()) {
+      this.onSetActiveTrace.emit(this.index);
     }
   }
 

@@ -52,9 +52,9 @@ describe('ViewerScreenRecording', () => {
     viewer.setComponentRef(componentRef);
   });
 
-  it('adds component output listener for onOverlayDblClick', async () => {
-    const spy = spyOn(Presenter.prototype, 'onOverlayDblClick');
-    componentRef.instance.onOverlayDblClick.emit(1);
+  it('adds component output listener for onSetActiveTrace', async () => {
+    const spy = spyOn(Presenter.prototype, 'onSetActiveTrace');
+    componentRef.instance.onSetActiveTrace.emit(1);
     expect(spy).toHaveBeenCalledOnceWith(1);
   });
 

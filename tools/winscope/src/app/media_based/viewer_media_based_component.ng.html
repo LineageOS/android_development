@@ -20,7 +20,18 @@ limitations under the License.
     cdkDrag
     cdkDragBoundary=".overlay"
     (dblclick)="onOverlayDoubleClicked()"
+    [cdkContextMenuDisabled]="isInPlaybackMode()"
+    [cdkContextMenuTriggerFor]="overlayContextMenu"
   >
+    <ng-template #overlayContextMenu>
+      <div class="context-menu" cdkMenu>
+        <div class="context-menu-item-container">
+          <span class="context-menu-item" (click)="onSetAsActiveTimeline()" cdkMenuItem
+            >Set as active timeline</span
+          >
+        </div>
+      </div>
+    </ng-template>
     <mat-card-title class="header">
       <button mat-button class="button-drag draggable" cdkDragHandle>
         <mat-icon class="drag-icon">drag_indicator</mat-icon>

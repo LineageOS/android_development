@@ -74,8 +74,8 @@ export abstract class ViewerMediaBased extends AbstractViewer<
   }
 
   protected override addOutputListeners(component: ViewerMediaBasedComponent) {
-    component.onOverlayDblClick.subscribe((detail) => {
-      this.presenter.onOverlayDblClick(detail);
+    component.onSetActiveTrace.subscribe((detail) => {
+      this.presenter.onSetActiveTrace(detail);
     });
     this.addViewerSpecificListeners(component);
   }

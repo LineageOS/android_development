@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {CdkMenuModule} from '@angular/cdk/menu';
 import {OverlayModule} from '@angular/cdk/overlay';
 import {afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, input, NgZone, signal, viewChild, ViewContainerRef,} from '@angular/core';
 import {FormControl, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
@@ -26,6 +27,7 @@ import {MatTabsModule} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {AngularViewer} from '@app/shared/angular_viewer';
 import {assertDefined} from '@common/assert';
+import {MouseEventButton} from '@common/mouse_event_button';
 import {Store} from '@common/store/store';
 import {getLogger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
@@ -62,6 +64,7 @@ interface Tab {
     MatInputModule,
     ReactiveFormsModule,
     MatDividerModule,
+    CdkMenuModule,
   ],
   templateUrl: './trace_view_component.ng.html',
   styleUrls: ['trace_view_component.scss'],
@@ -201,8 +204,18 @@ export class TraceViewComponent
     });
   }
 
-  async onTabClick(tab: Tab) {
+  async onTabClick(event: MouseEvent, tab: Tab) {
+    if (event.button !== MouseEventButton.MAIN) {
+      return;
+    }
     await this.showTab(tab, false);
+  }
+
+  async setActiveTrace(tab: Tab) {
+    const trace = tab.viewer.getTraces().at(0);
+    if (trace) {
+      await this.emitAppEvent(new ActiveTraceChanged(trace));
+    }
   }
 
   async onWinscopeEvent(event: WinscopeEvent) {

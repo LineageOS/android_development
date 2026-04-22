@@ -158,7 +158,10 @@ describe('TraceViewComponent', () => {
     const switchTab1 = async () => {
       tabs[1].click();
     };
-    await checkTabSwitches(switchTab0, switchTab1);
+    const secondaryClick = async () => {
+      tabs[1].secondaryClick();
+    };
+    await checkTabSwitches(switchTab0, switchTab1, secondaryClick);
   });
 
   it("emits 'view switched' events", () => {
@@ -354,9 +357,20 @@ describe('TraceViewComponent', () => {
     );
   });
 
+  it('opens context menu on right click and sets active trace', () => {
+    getTabs()[1].openContextMenu();
+    const emitAppEvent = jasmine.createSpy();
+    component.setEmitEvent(emitAppEvent);
+    dom.findAndClickInDocument('.context-menu-item');
+    expect(emitAppEvent).toHaveBeenCalledOnceWith(
+      new ActiveTraceChanged(traceWm),
+    );
+  });
+
   async function checkTabSwitches(
     switchTab0: () => Promise<void>,
     switchTab1: () => Promise<void>,
+    secondaryClickTab1?: () => void,
   ) {
     // Initially tab 0
     expect(getVisibleTabContents()).toEqual(['Content0']);
@@ -366,6 +380,16 @@ describe('TraceViewComponent', () => {
     const showTab1 = spyOn(viewers[1], 'onShow');
     const hideTab0 = spyOn(viewers[0], 'onHide');
     const hideTab1 = spyOn(viewers[1], 'onHide');
+
+    if (secondaryClickTab1) {
+      // Click without main button, no change
+      secondaryClickTab1();
+      expect(getVisibleTabContents()).toEqual(['Content0']);
+      expect(showTab0).not.toHaveBeenCalled();
+      expect(showTab1).not.toHaveBeenCalled();
+      expect(hideTab0).not.toHaveBeenCalled();
+      expect(hideTab1).not.toHaveBeenCalled();
+    }
 
     // Switch to tab 1
     await switchTab1();
