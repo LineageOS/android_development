@@ -17,6 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderWindowManager} from '@legacy_file_readers/window_manager/file_reader_window_manager';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -26,6 +27,7 @@ import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {makeNodeFilter} from '@tree_node/helpers';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
@@ -132,6 +134,8 @@ the default for its data type.`,
     'com.google.(...).NexusLauncherActivity';
 
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     const parser = await parseAndConvertToPerfettoTrace(
       'traces/elapsed_and_real_timestamp/WindowManager.pb',
       [FileReaderWindowManager.createInstance],

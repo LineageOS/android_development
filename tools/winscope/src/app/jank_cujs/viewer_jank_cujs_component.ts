@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component,} from '@angular/core';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {UiData} from '@ui/jank_cujs/ui_data';

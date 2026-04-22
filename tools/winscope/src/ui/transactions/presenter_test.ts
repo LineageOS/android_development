@@ -17,6 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Timer} from '@common/time/timer';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderTransactions} from '@legacy_file_readers/transactions/file_reader_transactions';
 import {CustomQueryType} from '@trace_api/custom_query';
@@ -25,6 +26,7 @@ import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {NotifyLogViewCallbackType} from '@ui/shared/log/abstract_log_viewer_presenter';
@@ -238,6 +240,8 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
   }
 
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     const parser = await parseAndConvertToPerfettoTrace(
       'traces/elapsed_and_real_timestamp/Transactions.pb',
       [FileReaderTransactions.createInstance],

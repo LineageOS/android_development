@@ -15,6 +15,7 @@
  */
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {makeConverterNoRteOffsets} from '@common/time/testing/test_helpers';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {LegacyFileReaderFactory} from '@legacy_file_readers/common/legacy_file_reader_factory';
 import {FileReaderInputMethodClients} from '@legacy_file_readers/input_method/file_reader_input_method_clients';
 import {FileReaderInputMethodManagerService} from '@legacy_file_readers/input_method/file_reader_input_method_manager_service';
@@ -29,6 +30,7 @@ import {FileReaderWindowManager} from '@legacy_file_readers/window_manager/file_
 import {FileReaderWindowManagerDump} from '@legacy_file_readers/window_manager/file_reader_window_manager_dump';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 
 function createLegacyFileReaderFactory() {
   return new LegacyFileReaderFactory()
@@ -46,6 +48,11 @@ function createLegacyFileReaderFactory() {
 }
 
 describe('LegacyFileReaderFactory', () => {
+  beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
+  });
+
   describe('is robust to', () => {
     it('empty trace file', async () => {
       await checkRobustToFile('invalid_files/empty.pb', true);

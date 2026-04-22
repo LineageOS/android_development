@@ -18,6 +18,7 @@ import {createZipArchive} from '@common/io';
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {ASIA_TIMEZONE_INFO, makeConverterNoRteOffsets, timestampEqualityTester,} from '@common/time/testing/test_helpers';
 import {TimezoneInfo} from '@common/time/time';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {UserWarning} from '@messaging/user_warning';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
@@ -27,8 +28,10 @@ import {ScreenRecordingOffsets} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 import {makeSpyQueryResult, makeSpyRowIterator,} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {BugreportFileSelected} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
+
 import {Subject} from 'rxjs';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
@@ -51,6 +54,8 @@ describe('FileLoader', () => {
   let userNotifierChecker: UserNotifierChecker;
 
   beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
     legacySfFile = await getFixtureFile(
       'traces/elapsed_and_real_timestamp/SurfaceFlinger.pb',
