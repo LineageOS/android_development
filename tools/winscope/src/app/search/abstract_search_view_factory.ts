@@ -21,7 +21,7 @@ import {TraceProcessor} from '@trace_processor/trace_processor';
  * An abstract factory for creating search views.
  */
 export abstract class AbstractSearchViewFactory {
-  protected static readonly BASE_DOCS_URL =
+  static readonly BASE_DOCS_URL =
     'https://source.android.com/docs/core/graphics/winscope/analyze/search#';
 
   abstract readonly traceType: TraceType;
