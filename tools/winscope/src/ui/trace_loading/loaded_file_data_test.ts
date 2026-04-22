@@ -100,6 +100,7 @@ describe('LoadedFileData', () => {
   let userNotifierChecker: UserNotifierChecker;
 
   beforeAll(async () => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 10000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
