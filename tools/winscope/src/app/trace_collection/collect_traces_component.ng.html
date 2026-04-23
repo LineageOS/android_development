@@ -25,11 +25,11 @@ limitations under the License.
   @if (controller) {
     <mat-card-content class="collect-card-content">
       <mat-tab-group
+        animationDuration="0ms"
         [mat-stretch-tabs]="false"
         class="connection-tabs"
         [selectedIndex]="connectionTabIndex()"
         (selectedTabChange)="onConnectionChange($event.tab.textLabel)"
-        (animationDone)="onConnectionTabAnimationDone()"
       >
         <mat-tab [disabled]="disableTraceSection()" [label]="AdbConnectionType.WDP">
           <ng-template mat-tab-label>

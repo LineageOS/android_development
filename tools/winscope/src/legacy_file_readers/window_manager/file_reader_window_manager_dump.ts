@@ -56,7 +56,7 @@ export class FileReaderWindowManagerDump extends AbstractFileReader<PerfettoWind
       throw new TypeError('Empty buffer');
     }
     const decoded =
-      PerfettoWindowManagerServiceDumpProto.deserializeBinary(buffer)
+      PerfettoWindowManagerServiceDumpProto.deserializeBinary(buffer);
 
     // This parser is prone to accepting invalid inputs because it lacks a magic
     // number. Reduce the chances of accepting invalid inputs by ensuring that the

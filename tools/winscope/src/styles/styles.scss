@@ -133,7 +133,7 @@ body.dark-mode
 }
 
 .applied-field.highlighted:not(.mat-focused) .mdc-line-ripple,
-.no-ripple-field .mdc-line-ripple {
+.no-ripple-field .mdc-line-ripple:not(.no-ripple-field .inner-field .mdc-line-ripple) {
   display: none;
 }
 

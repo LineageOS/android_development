@@ -29,6 +29,7 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 import {LoadProgressComponent} from '@app/trace_loading/load_progress_component';
 import {assertDefined, assertTrue, assertUnreachable} from '@common/assert';
 import {Store} from '@common/store/store';
+import {Timer} from '@common/time/timer';
 import {equal} from '@common/typed_array';
 import {getLogger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
@@ -50,6 +51,7 @@ import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
+
 import {Observable, Subscription} from 'rxjs';
 
 import {TraceConfigComponent} from './trace_config_component';
@@ -221,10 +223,9 @@ export class CollectTracesComponent
   async onConnectionChange(adbConnectionType: string) {
     this.isChangingConnection.set(true);
     this.changeDetectorRef.detectChanges();
+    const timer = new Timer(500, 500).sleepMs();
     await this.changeHostConnection(adbConnectionType);
-  }
-
-  onConnectionTabAnimationDone() {
+    await timer;
     this.isChangingConnection.set(false);
     this.changeDetectorRef.detectChanges();
   }

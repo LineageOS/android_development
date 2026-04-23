@@ -30,7 +30,7 @@ import {MatListModule} from '@angular/material/list';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
 import {MatSelectModule} from '@angular/material/select';
 import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
-import {MatTabGroup, MatTabsModule} from '@angular/material/tabs';
+import {MatTabsModule} from '@angular/material/tabs';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {LoadProgressComponent} from '@app/trace_loading/load_progress_component';
@@ -38,6 +38,7 @@ import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
+import {Timer} from '@common/time/timer';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceType} from '@trace_api/trace_type';
@@ -55,6 +56,7 @@ import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
+
 import {Subject} from 'rxjs';
 
 import {CollectTracesComponent} from './collect_traces_component';
@@ -625,28 +627,35 @@ describe('CollectTracesComponent', () => {
   });
 
   it('changes host type on mat tab change', async () => {
-    const tabGroup = assertDefined(dom.findByDirective(MatTabGroup));
-    const emitter = tabGroup.animationDone;
-    const animationSpy = spyOn(emitter, 'emit');
-    const checks = () => {
+    let resolveConnectionChange: () => void;
+    let promise = new Promise<void>((resolve) => {
+      resolveConnectionChange = resolve;
+    });
+    const spy = spyOn(Timer.prototype, 'sleepMs').and.returnValue(promise);
+    const checks = async () => {
+      dom.detectChanges();
       expect(dom.find('.changing-connection-progress')).toBeDefined();
       expect(dom.find('wdp-setup')).toBeUndefined();
       expect(dom.find('winscope-proxy-setup')).toBeUndefined();
-      component.onConnectionTabAnimationDone();
+      resolveConnectionChange();
+      await dom.detectChangesAndWaitStable();
       expect(dom.find('.changing-connection-progress')).toBeUndefined();
     };
 
     await changeConnection(1);
-    await waitToBeCalled(animationSpy, 1, checks);
+    await waitToBeCalled(spy, 1, checks);
     expect(component.controller?.getConnectionType()).toEqual(
       AdbConnectionType.WINSCOPE_PROXY,
     );
     expect(dom.find('winscope-proxy-setup')).toBeDefined();
     expect(dom.find('wdp-setup')).toBeUndefined();
-
+    promise = new Promise<void>((resolve) => {
+      resolveConnectionChange = resolve;
+    });
+    spy.and.returnValue(promise);
     await changeConnection(0);
-    await waitToBeCalled(animationSpy, 2, checks);
-    expect(animationSpy.calls.count()).toBe(2);
+    await waitToBeCalled(spy, 2, checks);
+    expect(spy.calls.count()).toBe(2);
     expect(component.controller?.getConnectionType()).toEqual(
       AdbConnectionType.WDP,
     );
