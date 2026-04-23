@@ -24,7 +24,8 @@
       "main_src": "src/lib.rs",
       "license": "MIT/Apache-2.0",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     },
     {
       "name": "rustc_demangle",
@@ -50,7 +51,8 @@
       "main_src": "src/lib.rs",
       "license": "MIT/Apache-2.0",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     }
   ]
 ]

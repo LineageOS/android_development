@@ -36,7 +36,8 @@
       "main_src": "src/lib.rs",
       "license": "MIT OR Apache-2.0",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     }
   ]
 ]
