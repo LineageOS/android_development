@@ -15,7 +15,6 @@
  */
 
 import {DragDropModule} from '@angular/cdk/drag-drop';
-import {ChangeDetectionStrategy} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -80,11 +79,7 @@ describe('TransitionTimelineComponent', () => {
         DragDropModule,
         TransitionTimelineComponent,
       ],
-    })
-      .overrideComponent(TransitionTimelineComponent, {
-        set: {changeDetection: ChangeDetectionStrategy.Default},
-      })
-      .compileComponents();
+    }).compileComponents();
     const fixture = TestBed.createComponent(TransitionTimelineComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -244,12 +239,11 @@ describe('TransitionTimelineComponent', () => {
 
     const mouseoutEvent = new MouseEvent('mouseout');
     component.getCanvas().dispatchEvent(mouseoutEvent);
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
     expect(drawRectSpy).not.toHaveBeenCalled();
 
     await dispatchMousemoveEvent();
     component.getCanvas().dispatchEvent(mouseoutEvent);
-    await dom.detectChangesAndRenderingDone();
 
     expect(drawRectSpy).toHaveBeenCalledOnceWith(
       getExpectedBorderedRect(),
@@ -427,7 +421,7 @@ describe('TransitionTimelineComponent', () => {
 
     const drawRectSpy = spyOn(component.canvasDrawer, 'drawRect');
 
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
     expect(drawRectSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -448,13 +442,13 @@ describe('TransitionTimelineComponent', () => {
     Object.defineProperty(mouseMoveEvent, 'target', {value: canvas});
     Object.defineProperty(mouseMoveEvent, 'offsetX', {value: 100});
     canvas.dispatchEvent(mouseMoveEvent);
-    dom.detectChanges();
+    await dom.whenStable();
 
     expect(spy).toHaveBeenCalledWith(100 / canvas.offsetWidth);
 
     const mouseLeaveEvent = new MouseEvent('mouseleave');
     canvas.dispatchEvent(mouseLeaveEvent);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledWith(undefined);
   });
 
@@ -472,7 +466,7 @@ describe('TransitionTimelineComponent', () => {
     if (setSelectedEntry) {
       dom.setComponentInput('selectedEntry', trace.getEntry(0));
     }
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
   }
 
   function makeTransition(
@@ -511,7 +505,8 @@ describe('TransitionTimelineComponent', () => {
     dom.setComponentInput('trace', trace);
     dom.setComponentInput('transitionEntries', transitions);
     dom.setComponentInput('selectionRange', range);
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
+    await dom.whenRenderingDone();
   }
 
   function getExpectedBorderedRect(): Rect {
@@ -534,6 +529,5 @@ describe('TransitionTimelineComponent', () => {
     );
     spyOnProperty(mousemoveEvent, 'offsetY').and.returnValue(25 / 2);
     component.getCanvas().dispatchEvent(mousemoveEvent);
-    await dom.detectChangesAndRenderingDone();
   }
 });

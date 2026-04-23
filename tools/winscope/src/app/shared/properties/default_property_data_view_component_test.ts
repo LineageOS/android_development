@@ -45,7 +45,7 @@ describe('DefaultPropertyDataViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows old value if diff modified', () => {
+  it('shows old value if diff modified', async () => {
     const node = UiPropertyTreeNode.from(
       new PropertyTreeBuilder()
         .setRootId('test node')
@@ -57,20 +57,20 @@ describe('DefaultPropertyDataViewComponent', () => {
     node.setDiff(DiffType.MODIFIED);
     node.setOldValue('54321');
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.new-value').checkTextExact('12345');
     dom.get('s.old-value').checkTextExact('54321');
   });
 
-  it('adds correct css class for property value', () => {
-    checkValueClass('number', true, 12345);
-    checkValueClass('null');
-    checkValueClass('true');
-    checkValueClass('false');
-    checkValueClass('test', false);
+  it('adds correct css class for property value', async () => {
+    await checkValueClass('number', true, 12345);
+    await checkValueClass('null');
+    await checkValueClass('true');
+    await checkValueClass('false');
+    await checkValueClass('test', false);
   });
 
-  function checkValueClass(
+  async function checkValueClass(
     valueClass: string,
     hasClass = true,
     value?: number,
@@ -87,7 +87,7 @@ describe('DefaultPropertyDataViewComponent', () => {
       .build();
     const uiNode = UiPropertyTreeNode.from(node);
     dom.setComponentInput('node', uiNode);
-    dom.detectChanges();
+    await dom.whenStable();
     const valueElement = dom.get('.new-value');
     valueElement.checkTextExact(propertyValue.toString());
     ['null', 'true', 'false', 'number'].forEach((c) => {

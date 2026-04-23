@@ -16,7 +16,6 @@
 
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {ChangeDetectionStrategy} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -104,11 +103,7 @@ describe('MiniTimelineComponent', () => {
         SliderComponent,
         MiniTimelineComponent,
       ],
-    })
-      .overrideComponent(MiniTimelineComponent, {
-        set: {changeDetection: ChangeDetectionStrategy.Default},
-      })
-      .compileComponents();
+    }).compileComponents();
     const fixture = TestBed.createComponent(MiniTimelineComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -127,41 +122,41 @@ describe('MiniTimelineComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('redraws on resize', () => {
-    dom.detectChanges();
+  it('redraws on resize', async () => {
+    await dom.whenStable();
     const spy = spyOn(assertDefined(component.drawer), 'draw');
     expect(spy).not.toHaveBeenCalled();
 
     window.dispatchEvent(new Event('resize'));
-    dom.detectChanges();
+    await dom.whenStable();
 
     expect(spy).toHaveBeenCalled();
   });
 
-  it('resets zoom to full time range on reset button click if initial zoom unavailable', () => {
+  it('resets zoom to full time range on reset button click if initial zoom unavailable', async () => {
     const expectedZoomRange = new TimeRange(timestamp15, timestamp16);
     timelineData.setZoom(expectedZoomRange);
     const fullRange = timelineData.getFullTimeRange();
     const zoomRange = timelineData.getZoomRange();
     expect(zoomRange).toEqual(expectedZoomRange);
     expect(zoomRange).not.toEqual(fullRange);
-    dom.detectChanges();
-    dom.findAndClick(resetButtonSelector);
+    await dom.whenStable();
+    await dom.findAndClick(resetButtonSelector);
     expect(timelineData.getZoomRange()).toEqual(fullRange);
   });
 
-  it('resets zoom to initial zoom on reset button click if available', () => {
+  it('resets zoom to initial zoom on reset button click if available', async () => {
     const initialZoom = new TimeRange(timestamp15, timestamp16);
     dom.setComponentInput('initialZoom', initialZoom);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(timelineData.getZoomRange()).toEqual(initialZoom);
 
     const newZoom = new TimeRange(timestamp10, timestamp16);
     timelineData.setZoom(newZoom);
     expect(timelineData.getZoomRange()).toEqual(newZoom);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    dom.findAndClick(resetButtonSelector);
+    await dom.findAndClick(resetButtonSelector);
     expect(timelineData.getZoomRange()).toEqual(initialZoom);
     expect(timelineData.getFullTimeRange()).not.toEqual(initialZoom);
   });
@@ -175,10 +170,10 @@ describe('MiniTimelineComponent', () => {
     expect(window.getComputedStyle(zoomButton).visibility).toBe('visible');
   });
 
-  it('shows zoom controls when zoomed in', () => {
+  it('shows zoom controls when zoomed in', async () => {
     const zoom = new TimeRange(timestamp15, timestamp16);
     timelineData.setZoom(zoom);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const zoomControlDiv = dom.get(zoomControlSelector).getHTMLElement();
     expect(window.getComputedStyle(zoomControlDiv).visibility).toEqual(
@@ -188,33 +183,33 @@ describe('MiniTimelineComponent', () => {
     expect(window.getComputedStyle(zoomButton).visibility).toBe('visible');
   });
 
-  it('loads with initial zoom', () => {
+  it('loads with initial zoom', async () => {
     const initialZoom = new TimeRange(timestamp15, timestamp16);
     dom.setComponentInput('initialZoom', initialZoom);
-    dom.detectChanges();
+    await dom.whenStable();
     const timelineData = component.timelineData();
     const zoomRange = timelineData.getZoomRange();
     expect(zoomRange.from).toEqual(initialZoom.from);
     expect(zoomRange.to).toEqual(initialZoom.to);
   });
 
-  it('updates timelineData on zoom changed', () => {
-    dom.detectChanges();
+  it('updates timelineData on zoom changed', async () => {
+    await dom.whenStable();
     const zoom = new TimeRange(timestamp15, timestamp16);
     component.onZoomChanged(zoom);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(timelineData.getZoomRange()).toBe(zoom);
   });
 
-  it('creates an appropriately sized canvas', () => {
-    dom.detectChanges();
+  it('creates an appropriately sized canvas', async () => {
+    await dom.whenStable();
     const canvas = component.getCanvas();
     expect(canvas.width).toBeGreaterThan(100);
     expect(canvas.height).toBeGreaterThan(10);
   });
 
-  it('getTracesToShow returns traces targeted by selectedTraces', () => {
-    dom.detectChanges();
+  it('getTracesToShow returns traces targeted by selectedTraces', async () => {
+    await dom.whenStable();
     const selectedTraces = component.selectedTraces();
     const selectedTracesTypes = selectedTraces.map((trace) => trace.type);
 
@@ -224,13 +219,13 @@ describe('MiniTimelineComponent', () => {
     expect(new Set(tracesToShowTypes)).toEqual(new Set(selectedTracesTypes));
   });
 
-  it('getTracesToShow adds traces in correct order', () => {
+  it('getTracesToShow adds traces in correct order', async () => {
     dom.setComponentInput('selectedTraces', [
       traceWm,
       traceSf,
       traceTransactions,
     ]);
-    dom.detectChanges();
+    await dom.whenStable();
     const tracesToShowTypes = component
       .getTracesToShow()
       .map((trace) => trace.type);
@@ -241,17 +236,17 @@ describe('MiniTimelineComponent', () => {
     ]);
   });
 
-  it('updates zoom when slider moved', () => {
-    dom.detectChanges();
+  it('updates zoom when slider moved', async () => {
+    await dom.whenStable();
     const initialZoom = new TimeRange(timestamp15, timestamp16);
     component.onZoomChanged(initialZoom);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const slider = dom.get('.slider .handle');
     const sliderEl = slider.getHTMLElement();
     expect(window.getComputedStyle(sliderEl).visibility).toBe('visible');
 
-    slider.dragElement(100, 8);
+    await slider.dragElement(100, 8);
     const finalZoom = timelineData.getZoomRange();
     expect(finalZoom).not.toBe(initialZoom);
   });
@@ -262,13 +257,13 @@ describe('MiniTimelineComponent', () => {
     const initialZoom = new TimeRange(timestamp700, timestamp810);
     component.onZoomChanged(initialZoom);
     dom.setComponentInput('currentTracePosition', position800);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    dom.findAndClick(zoomInSelector);
+    await dom.findAndClick(zoomInSelector);
     const zoomedIn = timelineData.getZoomRange();
     checkZoomDifference(initialZoom, zoomedIn);
 
-    dom.findAndClick(zoomOutSelector);
+    await dom.findAndClick(zoomOutSelector);
     const zoomedOut = timelineData.getZoomRange();
     checkZoomDifference(zoomedOut, zoomedIn);
   });
@@ -280,15 +275,15 @@ describe('MiniTimelineComponent', () => {
     component.onZoomChanged(initialZoom);
 
     timelineData.setPosition(position800);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    dom.findAndClick(zoomOutSelector);
+    await dom.findAndClick(zoomOutSelector);
     let finalZoom = timelineData.getZoomRange();
     expect(finalZoom.startNs).toEqual(initialZoom.startNs);
     expect(finalZoom.endNs).toEqual(initialZoom.endNs);
 
     setCanvasZeroXOffset();
-    zoomOutByScrollWheel();
+    await zoomOutByScrollWheel();
     finalZoom = timelineData.getZoomRange();
     expect(finalZoom.startNs).toEqual(initialZoom.startNs);
     expect(finalZoom.endNs).toEqual(initialZoom.endNs);
@@ -298,18 +293,18 @@ describe('MiniTimelineComponent', () => {
     await initializeTraces();
     let initialZoom = new TimeRange(timestamp10, timestamp1000);
     component.onZoomChanged(initialZoom);
-    dom.detectChanges();
+    await dom.whenStable();
     setCanvasZeroXOffset();
 
     for (let i = 0; i < 10; i++) {
-      zoomInByScrollWheel();
+      await zoomInByScrollWheel();
       const finalZoom = timelineData.getZoomRange();
       checkZoomDifference(initialZoom, finalZoom);
       initialZoom = finalZoom;
     }
 
     for (let i = 0; i < 9; i++) {
-      zoomOutByScrollWheel();
+      await zoomOutByScrollWheel();
       const finalZoom = timelineData.getZoomRange();
       checkZoomDifference(finalZoom, initialZoom);
       initialZoom = finalZoom;
@@ -321,7 +316,7 @@ describe('MiniTimelineComponent', () => {
 
     const initialZoom = new TimeRange(timestamp10, timestamp1000);
     component.onZoomChanged(initialZoom);
-    dom.detectChanges();
+    await dom.whenStable();
 
     dom.setComponentInput('expandedTimelineScrollEvent', {
       deltaY: -200,
@@ -329,63 +324,64 @@ describe('MiniTimelineComponent', () => {
       x: 10, // scrolling on pos
       target: component.getCanvas(),
     } as unknown as WheelEvent);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const finalZoom = timelineData.getZoomRange();
     checkZoomDifference(initialZoom, finalZoom);
   });
 
-  it('opens context menu', () => {
-    dom.detectChanges();
+  it('opens context menu', async () => {
+    await dom.whenStable();
     expect(dom.findInDocument('.context-menu')).toBeUndefined();
 
-    openContextMenu(component);
+    await openContextMenu(component);
     const options = getContextMenuItems();
     expect(options.length).toBe(2);
   });
 
-  it('adds bookmark', () => {
-    dom.detectChanges();
+  it('adds bookmark', async () => {
+    await dom.whenStable();
     spyOnProperty(component.getCanvas(), 'width').and.returnValue(1732);
     const spy = spyOn(component.onToggleBookmark, 'emit');
 
-    openContextMenu(component);
+    await openContextMenu(component);
     const options = getContextMenuItems();
     options[0].checkText('Add bookmark');
 
-    options[0].click();
+    await options[0].click();
     expect(spy).toHaveBeenCalledWith({
       range: new TimeRange(timestamp10, timestamp10),
       rangeContainsBookmark: false,
     });
   });
 
-  it('removes bookmark', () => {
+  it('removes bookmark', async () => {
     dom.setComponentInput('bookmarks', [timestamp10]);
-    dom.detectChanges();
+    await dom.whenStable();
     spyOnProperty(component.getCanvas(), 'width').and.returnValue(1732);
     const spy = spyOn(component.onToggleBookmark, 'emit');
 
-    openContextMenu(component);
+    await openContextMenu(component);
     const options = getContextMenuItems();
     options[0].checkText('Remove bookmark');
-    options[0].click();
+
+    await options[0].click();
     expect(spy).toHaveBeenCalledWith({
       range: new TimeRange(timestamp10, timestamp10),
       rangeContainsBookmark: true,
     });
   });
 
-  it('removes all bookmarks', () => {
+  it('removes all bookmarks', async () => {
     dom.setComponentInput('bookmarks', [timestamp10, timestamp1000]);
-    dom.detectChanges();
+    await dom.whenStable();
     const spy = spyOn(component.onRemoveAllBookmarks, 'emit');
 
-    openContextMenu(component);
+    await openContextMenu(component);
     const options = getContextMenuItems();
     options[1].checkText('Remove all bookmarks');
 
-    options[1].click();
+    await options[1].click();
     expect(spy).toHaveBeenCalled();
   });
 
@@ -394,13 +390,13 @@ describe('MiniTimelineComponent', () => {
 
     const initialZoom = new TimeRange(timestamp1000, timestamp2000);
     dom.setComponentInput('initialZoom', initialZoom);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    zoomInByKeyW();
+    await zoomInByKeyW();
     const zoomedIn = timelineData.getZoomRange();
     checkZoomDifference(initialZoom, zoomedIn);
 
-    zoomOutByKeyS();
+    await zoomOutByKeyS();
     const zoomedOut = timelineData.getZoomRange();
     checkZoomDifference(zoomedOut, zoomedIn);
   });
@@ -410,10 +406,10 @@ describe('MiniTimelineComponent', () => {
 
     const initialZoom = new TimeRange(timestamp1000, timestamp2000);
     dom.setComponentInput('initialZoom', initialZoom);
-    dom.detectChanges();
+    await dom.whenStable();
 
     while (timelineData.getZoomRange().to !== timestamp4000) {
-      dom.dispatchEventInDocument(
+      await dom.dispatchEventInDocument(
         new KeyboardEvent('keydown', {code: KeyboardEventCode.D}),
       );
       const zoomRange = timelineData.getZoomRange();
@@ -424,13 +420,13 @@ describe('MiniTimelineComponent', () => {
 
     // cannot move past end of trace
     const finalZoom = timelineData.getZoomRange();
-    dom.dispatchEventInDocument(
+    await dom.dispatchEventInDocument(
       new KeyboardEvent('keydown', {code: KeyboardEventCode.D}),
     );
     expect(timelineData.getZoomRange()).toEqual(finalZoom);
 
     while (timelineData.getZoomRange().from !== timestamp1000) {
-      dom.dispatchEventInDocument(
+      await dom.dispatchEventInDocument(
         new KeyboardEvent('keydown', {code: KeyboardEventCode.A}),
       );
       const zoomRange = timelineData.getZoomRange();
@@ -440,7 +436,7 @@ describe('MiniTimelineComponent', () => {
     }
 
     // cannot move before start of trace
-    dom.dispatchEventInDocument(
+    await dom.dispatchEventInDocument(
       new KeyboardEvent('keydown', {code: KeyboardEventCode.A}),
     );
     expect(timelineData.getZoomRange()).toEqual(initialZoom);
@@ -460,15 +456,16 @@ describe('MiniTimelineComponent', () => {
       '1000px';
     dom.get('#mini-timeline-wrapper').getHTMLElement().style.maxWidth =
       '1000px';
-    dom.detectChanges();
+    await dom.whenStable();
+
     const drawer = assertDefined(component.drawer);
     const usableRange = drawer.getUsableRange();
-    dispatchMouseMoveToCanvas(
+    await dispatchMouseMoveToCanvas(
       (usableRange.to - usableRange.from) * 0.25 + drawer.getPadding().left,
     );
 
     const fullRangeQuarterTimestamp = timestamp1750;
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeQuarterTimestamp,
       BigInt(1),
       BigInt(4),
@@ -477,7 +474,7 @@ describe('MiniTimelineComponent', () => {
     );
 
     setCanvasZeroXOffset();
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeQuarterTimestamp,
       BigInt(1),
       BigInt(4),
@@ -494,10 +491,10 @@ describe('MiniTimelineComponent', () => {
       'currentTracePosition',
       TracePosition.fromTimestamp(timestamp1750),
     );
-    dom.detectChanges();
+    await dom.whenStable();
 
     const fullRangeQuarterTimestamp = timestamp1750;
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeQuarterTimestamp,
       BigInt(1),
       BigInt(4),
@@ -507,15 +504,15 @@ describe('MiniTimelineComponent', () => {
 
     const zoomInButton = dom.get(zoomInSelector);
     const zoomOutButton = dom.get(zoomOutSelector);
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeQuarterTimestamp,
       BigInt(1),
       BigInt(4),
-      () => {
-        zoomInButton.click();
+      async () => {
+        await zoomInButton.click();
       },
-      () => {
-        zoomOutButton.click();
+      async () => {
+        await zoomOutButton.click();
       },
     );
   });
@@ -528,15 +525,15 @@ describe('MiniTimelineComponent', () => {
       'currentTracePosition',
       TracePosition.fromTimestamp(timestamp1750),
     );
-    dom.detectChanges();
+    await dom.whenStable();
 
     const drawer = assertDefined(component.drawer);
     const usableRange = drawer.getUsableRange();
-    dispatchMouseMoveToCanvas((usableRange.to - usableRange.from) * 0.5);
-    dispatchMouseLeaveToCanvas();
+    await dispatchMouseMoveToCanvas((usableRange.to - usableRange.from) * 0.5);
+    await dispatchMouseLeaveToCanvas();
 
     const fullRangeQuarterTimestamp = timestamp1750;
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeQuarterTimestamp,
       BigInt(1),
       BigInt(4),
@@ -546,15 +543,15 @@ describe('MiniTimelineComponent', () => {
 
     const zoomInButton = dom.get(zoomInSelector);
     const zoomOutButton = dom.get(zoomOutSelector);
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeQuarterTimestamp,
       BigInt(1),
       BigInt(4),
-      () => {
-        zoomInButton.click();
+      async () => {
+        await zoomInButton.click();
       },
-      () => {
-        zoomOutButton.click();
+      async () => {
+        await zoomOutButton.click();
       },
     );
   });
@@ -567,10 +564,10 @@ describe('MiniTimelineComponent', () => {
       'currentTracePosition',
       TracePosition.fromTimestamp(timestamp1750),
     );
-    dom.detectChanges();
+    await dom.whenStable();
 
     const fullRangeMiddleTimestamp = timestamp3000;
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeMiddleTimestamp,
       BigInt(1),
       BigInt(2),
@@ -579,7 +576,7 @@ describe('MiniTimelineComponent', () => {
     );
 
     setCanvasZeroXOffset();
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeMiddleTimestamp,
       BigInt(1),
       BigInt(2),
@@ -589,15 +586,15 @@ describe('MiniTimelineComponent', () => {
 
     const zoomInButton = dom.get(zoomInSelector);
     const zoomOutButton = dom.get(zoomOutSelector);
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeMiddleTimestamp,
       BigInt(1),
       BigInt(2),
-      () => {
-        zoomInButton.click();
+      async () => {
+        await zoomInButton.click();
       },
-      () => {
-        zoomOutButton.click();
+      async () => {
+        await zoomOutButton.click();
       },
     );
   });
@@ -606,16 +603,17 @@ describe('MiniTimelineComponent', () => {
     await initializeTracesForWASDZoom();
     const initialZoom = new TimeRange(timestamp1000, timestamp4000);
     dom.setComponentInput('initialZoom', initialZoom);
-    dom.detectChanges();
+    await dom.whenStable();
+
     dom.setComponentInput(
       'currentTracePosition',
       TracePosition.fromTimestamp(timestamp2000),
     );
     dom.setComponentInput('expandedTimelineMouseXRatio', 0.25);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const fullRangeQuarterTimestamp = timestamp1750;
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeQuarterTimestamp,
       BigInt(1),
       BigInt(4),
@@ -625,7 +623,7 @@ describe('MiniTimelineComponent', () => {
     );
 
     setCanvasZeroXOffset();
-    checkZoomOnTimestamp(
+    await checkZoomOnTimestamp(
       fullRangeQuarterTimestamp,
       BigInt(1),
       BigInt(4),
@@ -643,13 +641,13 @@ describe('MiniTimelineComponent', () => {
       'currentTracePosition',
       TracePosition.fromTimestamp(timestamp2000),
     );
-    dom.detectChanges();
+    await dom.whenStable();
 
     const drawer = assertDefined(component.drawer);
     const spy = spyOn(drawer, 'updateHover');
     const ratio = 0.25;
     dom.setComponentInput('expandedTimelineMouseXRatio', ratio);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledOnceWith({x: ratio * drawer.getWidth(), y: 0});
   });
 
@@ -661,7 +659,7 @@ describe('MiniTimelineComponent', () => {
       'currentTracePosition',
       TracePosition.fromTimestamp(timestamp2000),
     );
-    dom.detectChanges();
+    await dom.whenStable();
 
     const miniTimelineElement = component.miniTimelineWrapper().nativeElement;
     const spy = spyOn(component.onHoverPositionUpdate, 'emit');
@@ -674,7 +672,7 @@ describe('MiniTimelineComponent', () => {
       timelineData.getTimestampConverter(),
     ).untransform(offsetX);
 
-    dispatchMouseMoveToCanvas(offsetX);
+    await dispatchMouseMoveToCanvas(offsetX);
     expect(spy).toHaveBeenCalledTimes(1);
     const args = assertDefined(spy.calls.mostRecent().args[0]);
     expect(args.posX).toBeCloseTo(
@@ -685,12 +683,12 @@ describe('MiniTimelineComponent', () => {
     expect(args.xRatio).toBeCloseTo(xRatio, 0.001);
 
     spy.calls.reset();
-    dispatchMouseLeaveToCanvas();
+    await dispatchMouseLeaveToCanvas();
     expect(spy).toHaveBeenCalledOnceWith(undefined);
   });
 
   it('shows help button tooltip', async () => {
-    dom.detectChanges();
+    await dom.whenStable();
     await dom.get('#help-btn').checkTooltip(component.miniTimelineHelpTooltip);
   });
 
@@ -709,7 +707,7 @@ describe('MiniTimelineComponent', () => {
       'timelineData',
       await createAndInitializeTimelineData(traces),
     );
-    dom.detectChanges();
+    await dom.whenStable();
   }
 
   async function initializeTracesForWASDZoom() {
@@ -737,41 +735,40 @@ describe('MiniTimelineComponent', () => {
     expect(smallerRange.endNs).toBeLessThanOrEqual(Number(biggerRange.endNs));
   }
 
-  function zoomInByKeyW() {
-    dom.dispatchEventInDocument(
+  async function zoomInByKeyW() {
+    await dom.dispatchEventInDocument(
       new KeyboardEvent('keydown', {code: KeyboardEventCode.W}),
     );
   }
 
-  function zoomOutByKeyS() {
-    dom.dispatchEventInDocument(
+  async function zoomOutByKeyS() {
+    await dom.dispatchEventInDocument(
       new KeyboardEvent('keydown', {code: KeyboardEventCode.S}),
     );
   }
 
-  function zoomInByScrollWheel() {
+  async function zoomInByScrollWheel() {
     const wheelEvent = new WheelEvent('wheel');
     spyOnProperty(wheelEvent, 'x').and.returnValue(10);
     spyOnProperty(wheelEvent, 'deltaY').and.returnValue(-200);
-    zoomByScroll(wheelEvent);
+    await zoomByScroll(wheelEvent);
   }
 
-  function zoomOutByScrollWheel() {
+  async function zoomOutByScrollWheel() {
     const wheelEvent = new WheelEvent('wheel');
     spyOnProperty(wheelEvent, 'y').and.returnValue(10);
     spyOnProperty(wheelEvent, 'deltaY').and.returnValue(200);
-    zoomByScroll(wheelEvent);
+    await zoomByScroll(wheelEvent);
   }
 
-  function zoomByScroll(wheelEvent: WheelEvent) {
+  async function zoomByScroll(wheelEvent: WheelEvent) {
     const spy = spyOn(wheelEvent, 'preventDefault').and.callThrough();
     spyOnProperty(wheelEvent, 'deltaX').and.returnValue(0);
 
     const canvas = component.getCanvas();
     spyOnProperty(wheelEvent, 'target').and.returnValue(canvas);
 
-    dom.dispatchEvent(wheelEvent);
-    dom.detectChanges();
+    await dom.dispatchEvent(wheelEvent);
     expect(spy).toHaveBeenCalledTimes(1);
   }
 
@@ -779,17 +776,17 @@ describe('MiniTimelineComponent', () => {
     return dom.getInDocument('.context-menu')?.findAll('.context-menu-item');
   }
 
-  function checkZoomOnTimestamp(
+  async function checkZoomOnTimestamp(
     zoomOnTimestamp: Timestamp,
     ratioNom: bigint,
     ratioDenom: bigint,
-    zoomInAction: () => void,
-    zoomOutAction: () => void,
+    zoomInAction: () => Promise<void>,
+    zoomOutAction: () => Promise<void>,
     scaleFactor = 1,
   ) {
     let currentZoom = timelineData.getZoomRange();
     for (let i = 0; i < 5; i++) {
-      zoomInAction();
+      await zoomInAction();
 
       const zoomedIn = timelineData.getZoomRange();
       checkZoomDifference(currentZoom, zoomedIn);
@@ -804,7 +801,7 @@ describe('MiniTimelineComponent', () => {
       ).toBeLessThanOrEqual(5000 * scaleFactor);
     }
     for (let i = 0; i < 4; i++) {
-      zoomOutAction();
+      await zoomOutAction();
 
       const zoomedOut = timelineData.getZoomRange();
       checkZoomDifference(zoomedOut, currentZoom);
@@ -820,11 +817,11 @@ describe('MiniTimelineComponent', () => {
     }
   }
 
-  function openContextMenu(miniTimelineComponent: MiniTimelineComponent) {
+  async function openContextMenu(miniTimelineComponent: MiniTimelineComponent) {
     miniTimelineComponent
       .getCanvas()
       .dispatchEvent(new MouseEvent('contextmenu'));
-    dom.detectChanges();
+    await dom.whenStable();
   }
 
   function setCanvasZeroXOffset() {
@@ -832,19 +829,18 @@ describe('MiniTimelineComponent', () => {
     spyOnProperty(canvas, 'offsetLeft').and.returnValue(0);
   }
 
-  function dispatchMouseMoveToCanvas(offsetX: number) {
+  async function dispatchMouseMoveToCanvas(offsetX: number) {
     const canvas = component.getCanvas();
     const mouseMoveEvent = new MouseEvent('mousemove');
     Object.defineProperty(mouseMoveEvent, 'target', {value: canvas});
     Object.defineProperty(mouseMoveEvent, 'offsetX', {
       value: offsetX,
     });
-    canvas.dispatchEvent(mouseMoveEvent);
-    dom.detectChanges();
+    await canvas.dispatchEvent(mouseMoveEvent);
   }
 
-  function dispatchMouseLeaveToCanvas() {
+  async function dispatchMouseLeaveToCanvas() {
     component.getCanvas().dispatchEvent(new MouseEvent('mouseleave'));
-    dom.detectChanges();
+    await dom.whenStable();
   }
 });

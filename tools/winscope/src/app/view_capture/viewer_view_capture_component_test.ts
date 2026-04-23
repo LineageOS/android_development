@@ -63,7 +63,7 @@ class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTes
         );
         const uiData = new UiData(undefined, curatedProperties);
         dom.setComponentInput('inputData', uiData);
-        dom.detectChanges();
+        await dom.whenStable();
         expect(
           dom.find('.properties-view view-capture-property-groups'),
         ).toBeDefined();

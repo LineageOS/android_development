@@ -70,17 +70,17 @@ describe('TreeComponent', () => {
     spyOn(component.highlightedChange, 'emit').and.callFake(
       (node: UiTreeNode) => {
         dom.setComponentInput('highlightedItem', node.id);
-        dom.detectChanges();
       },
     );
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     scrollSpy = undefined;
+    await dom.whenStable();
   });
 
-  it('can be created', () => {
-    dom.detectChanges();
+  it('can be created', async () => {
+    await dom.whenStable();
     expect(component).toBeTruthy();
   });
 
@@ -94,16 +94,16 @@ describe('TreeComponent', () => {
     const treeNode = dom.get('tree-node');
     treeNode.checkClassName('child-selected', false);
     dom.setComponentInput('highlightedItem', '2 Child2');
-    dom.detectChanges();
+    await dom.whenStable();
     treeNode.checkClassName('child-selected', true);
   });
 
   it('highlights node and inner node upon click', async () => {
     await waitForNodeStability();
     const treeNodes = dom.findAll('tree-node');
-    treeNodes[0].click();
+    await treeNodes[0].click();
     expect(component.highlightedItem()).toBe(component.nodeRows()[0].node.id);
-    treeNodes[1].click();
+    await treeNodes[1].click();
     expect(component.highlightedItem()).toBe(component.nodeRows()[1].node.id);
   });
 
@@ -112,7 +112,7 @@ describe('TreeComponent', () => {
     const toggleButton = dom.get('.toggle-tree-btn');
     toggleButton.checkTextExact('arrow_drop_down');
     checkIsExpanded(true);
-    doubleClickFirstNode();
+    await doubleClickFirstNode();
     toggleButton.checkTextExact('chevron_right');
     checkIsExpanded(false);
   });
@@ -122,36 +122,36 @@ describe('TreeComponent', () => {
     expect(dom.find('#nodeChild1')).toBeDefined();
 
     const nestedNodeToggle = dom.get('tree-node#nodeChild0 .toggle-tree-btn');
-    nestedNodeToggle.click();
+    await nestedNodeToggle.click();
     expect(dom.find('#nodeChild1')).toBeUndefined();
 
     const rootNodeToggle = dom.get('.toggle-tree-btn');
-    rootNodeToggle.click();
+    await rootNodeToggle.click();
     checkIsExpanded(false);
 
-    rootNodeToggle.click();
+    await rootNodeToggle.click();
     expect(dom.find('#nodeChild1')).toBeUndefined();
   });
 
   it('does not toggle tree in flat mode on double click', async () => {
     dom.setComponentInput('isFlattened', true);
     await waitForNodeStability();
-    doubleClickFirstNode();
+    await doubleClickFirstNode();
     checkIsExpanded(true);
   });
 
   it('pins node on click', async () => {
     await waitForNodeStability();
     const spy = spyOn(component.pinnedItemChange, 'emit');
-    dom.findAndClick('.pin-node-btn');
+    await dom.findAndClick('.pin-node-btn');
     expect(spy).toHaveBeenCalled();
   });
 
   it('expands tree on expand tree button click', async () => {
     await waitForNodeStability();
-    doubleClickFirstNode();
+    await doubleClickFirstNode();
     checkIsExpanded(false);
-    dom.findAndClick('.expand-tree-btn');
+    await dom.findAndClick('.expand-tree-btn');
     checkIsExpanded(true);
   });
 
@@ -159,17 +159,17 @@ describe('TreeComponent', () => {
     await waitForNodeStability();
     expect(dom.find('#nodeChild1')).toBeDefined();
 
-    dom.get('tree-node#nodeChild0 .toggle-tree-btn').click();
+    await dom.get('tree-node#nodeChild0 .toggle-tree-btn').click();
     expect(dom.find('#nodeChild1')).toBeUndefined();
 
-    dom.get('.toggle-tree-btn').click();
-    dom.get('.expand-tree-btn').click();
+    await dom.get('.toggle-tree-btn').click();
+    await dom.get('.expand-tree-btn').click();
     expect(dom.find('#nodeChild1')).toBeDefined();
   });
 
   it('expands any hidden parents on node selection', async () => {
     await waitForNodeStability();
-    doubleClickFirstNode();
+    await doubleClickFirstNode();
     checkIsExpanded(false);
     dom.setComponentInput('highlightedItem', '79 Child79');
     await waitForNodeStability();
@@ -177,13 +177,13 @@ describe('TreeComponent', () => {
   });
 
   it('scrolls selected node only if not in view', async () => {
-    restrictElementHeight();
+    await restrictElementHeight();
     await waitForNodeStability();
     await checkNodeScrolling();
   });
 
   it('scrolls selected node if not in view even if pinned', async () => {
-    restrictElementHeight();
+    await restrictElementHeight();
 
     const nodeRows = component.nodeRows();
     dom.setComponentInput('pinnedItems', [
@@ -211,12 +211,12 @@ describe('TreeComponent', () => {
     checkIsExpanded(true);
 
     // tree collapsed
-    doubleClickFirstNode();
+    await doubleClickFirstNode();
     checkIsExpanded(false);
 
     // tree collapsed state retained
     dom.setComponentInput('nodeRows', makeNodeRows(makeTree()));
-    dom.detectChanges();
+    await dom.whenStable();
     checkIsExpanded(false);
   });
 
@@ -229,14 +229,14 @@ describe('TreeComponent', () => {
       'rectIdToShowState',
       new Map([[id, RectShowState.HIDE]]),
     );
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.toggle-rect-show-state-btn').checkTextExact('visibility_off');
 
     dom.setComponentInput(
       'rectIdToShowState',
       new Map([[id, RectShowState.SHOW]]),
     );
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.toggle-rect-show-state-btn').checkTextExact('visibility');
   });
 
@@ -255,9 +255,9 @@ describe('TreeComponent', () => {
       id = detail.rectId;
       component.rectIdToShowState()?.set(detail.rectId, detail.state);
     });
-    button.click();
+    await button.click();
     expect(component.rectIdToShowState()?.get(id)).toEqual(RectShowState.SHOW);
-    button.click();
+    await button.click();
     expect(component.rectIdToShowState()?.get(id)).toEqual(RectShowState.HIDE);
   });
 
@@ -270,7 +270,7 @@ describe('TreeComponent', () => {
       'rectIdToShowState',
       new Map([[node.id, RectShowState.SHOW]]),
     );
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.node.full-opacity')).toBeDefined();
 
     const tree = new MockUiTreeBuilder()
@@ -279,7 +279,7 @@ describe('TreeComponent', () => {
       .build();
     tree.setHasShowState(false);
     dom.setComponentInput('nodeRows', makeNodeRows(tree));
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.node.full-opacity')).toBeDefined();
   });
 
@@ -292,7 +292,7 @@ describe('TreeComponent', () => {
       'rectIdToShowState',
       new Map([[component.nodeRows()[0].node.id, RectShowState.HIDE]]),
     );
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.node.full-opacity')).toBeUndefined();
   });
 
@@ -307,77 +307,77 @@ describe('TreeComponent', () => {
     await waitForNodeStability();
 
     const spy = spyOn(component, 'onNodeClick');
-    dom.findAndClick('.icon-wrapper-copy button');
+    await dom.findAndClick('.icon-wrapper-copy button');
     expect(mockCopyText).toHaveBeenCalledWith('copy text');
     expect(spy).not.toHaveBeenCalled();
   });
 
   it('handles arrow down press', async () => {
     dom.setComponentInput('handleArrowPress', true);
-    dom.detectChanges();
-    dom.keydownArrowDown(true);
+    await dom.whenStable();
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
-    dom.keydownArrowDown(true);
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('0 Child0');
-    dom.keydownArrowDown(true);
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('1 Child1');
-    dom.keydownArrowDown(true);
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('2 Child2');
   });
 
   it('handles arrow down press when on last row', async () => {
     dom.setComponentInput('handleArrowPress', true);
     dom.setComponentInput('highlightedItem', '79 Child79');
-    dom.detectChanges();
-    dom.keydownArrowDown(true);
+    await dom.whenStable();
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('79 Child79');
   });
 
   it('handles arrow up press', async () => {
     dom.setComponentInput('handleArrowPress', true);
-    dom.detectChanges();
-    dom.keydownArrowUp(true);
+    await dom.whenStable();
+    await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('79 Child79');
-    dom.keydownArrowUp(true);
+    await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('78 Child78');
-    dom.keydownArrowUp(true);
+    await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('77 Child77');
   });
 
   it('handles arrow up press when on first row', async () => {
     dom.setComponentInput('handleArrowPress', true);
     dom.setComponentInput('highlightedItem', 'RootNode Root node');
-    dom.detectChanges();
-    dom.keydownArrowUp(true);
+    await dom.whenStable();
+    await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
   });
 
-  it('arrow press robust to no current trees', () => {
+  it('arrow press robust to no current trees', async () => {
     dom.setComponentInput('handleArrowPress', true);
     dom.setComponentInput('nodeRows', []);
-    dom.detectChanges();
-    dom.keydownArrowDown(true);
+    await dom.whenStable();
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('');
-    dom.keydownArrowUp(true);
+    await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('');
   });
 
-  it('arrow press skips nodes hidden by collapsed parent', () => {
+  it('arrow press skips nodes hidden by collapsed parent', async () => {
     dom.setComponentInput('handleArrowPress', true);
-    dom.detectChanges();
-    dom.get('#nodeChild0 .toggle-tree-btn').click();
-    dom.keydownArrowDown(true);
+    await dom.whenStable();
+    await dom.get('#nodeChild0 .toggle-tree-btn').click();
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
-    dom.keydownArrowDown(true);
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('0 Child0');
-    dom.keydownArrowDown(true);
+    await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('2 Child2');
-    dom.keydownArrowUp(true);
+    await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('0 Child0');
   });
 
   it('passes input template for data view to tree node', async () => {
-    restrictElementHeight();
+    await restrictElementHeight();
     const templateFixture = TestBed.createComponent(TestTemplateComponent);
     const templateComponent = templateFixture.componentInstance;
     templateFixture.detectChanges();
@@ -415,9 +415,10 @@ describe('TreeComponent', () => {
       .build();
   }
 
-  function doubleClickFirstNode() {
-    dom.get('tree-node').dispatchEvent(new MouseEvent('click', {detail: 2}));
-    dom.detectChanges();
+  async function doubleClickFirstNode() {
+    await dom
+      .get('tree-node')
+      .dispatchEvent(new MouseEvent('click', {detail: 2}));
   }
 
   function checkIsExpanded(isExpanded: boolean) {
@@ -439,7 +440,7 @@ describe('TreeComponent', () => {
     expect(spy).toHaveBeenCalledTimes(1);
 
     dom.setComponentInput('highlightedItem', '78 Child78');
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledTimes(1);
   }
 
@@ -454,16 +455,16 @@ describe('TreeComponent', () => {
   }
 
   async function waitForNodeStability() {
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
     await getScrollSpy().calls.mostRecent()?.returnValue;
   }
 
-  function restrictElementHeight() {
+  async function restrictElementHeight() {
     const htmlElement = dom.getHTMLElement();
     htmlElement.style.height = '500px';
     htmlElement.style.display = 'flex';
     htmlElement.style.flexDirection = 'column';
-    dom.detectChanges();
+    await dom.whenStable();
   }
 });
 

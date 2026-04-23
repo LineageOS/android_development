@@ -46,12 +46,12 @@ describe('CoordinatesTableComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows null if no coordinates', () => {
-    dom.detectChanges();
+  it('shows null if no coordinates', async () => {
+    await dom.whenStable();
     expect(dom.getText()).toEqual('null');
   });
 
-  it('shows coordinates', () => {
+  it('shows coordinates', async () => {
     const coordinates = new PropertyTreeBuilder()
       .setRootId('')
       .setName('coordinates')
@@ -64,7 +64,7 @@ describe('CoordinatesTableComponent', () => {
       ])
       .build();
     dom.setComponentInput('coordinates', coordinates);
-    dom.detectChanges();
+    await dom.whenStable();
     const headers = dom
       .get('.header-row')
       .findAll('td')

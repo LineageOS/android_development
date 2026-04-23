@@ -44,9 +44,9 @@ describe('PropertiesTableComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('renders defined table properties', () => {
+  it('renders defined table properties', async () => {
     dom.setComponentInput('properties', {prop1: 'value1', prop2: 'value2'});
-    dom.detectChanges();
+    await dom.whenStable();
     const rows = dom.findAll('tr');
     expect(rows.length).toEqual(2);
     rows[0].get('.table-cell-name').checkTextExact('prop1');
@@ -55,9 +55,9 @@ describe('PropertiesTableComponent', () => {
     rows[1].get('.table-cell-value').checkTextExact('value2');
   });
 
-  it('renders undefined table properties', () => {
+  it('renders undefined table properties', async () => {
     dom.setComponentInput('properties', {prop: undefined});
-    dom.detectChanges();
+    await dom.whenStable();
     const rows = dom.findAll('tr');
     expect(rows.length).toEqual(1);
     rows[0].get('.table-cell-name').checkTextExact('prop');

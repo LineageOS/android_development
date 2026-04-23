@@ -50,7 +50,7 @@ describe('PropagateDataViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('can emit propagatable node', () => {
+  it('can emit propagatable node', async () => {
     const spy = spyOn(component.propagatePropertyClick, 'emit');
     const node = UiPropertyTreeNode.from(
       new PropertyTreeBuilder()
@@ -62,15 +62,15 @@ describe('PropagateDataViewComponent', () => {
     );
     node.setCanPropagate(true);
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const button = dom.get('.inline button');
     button.checkTextExact('0x3039');
-    button.click();
+    await button.click();
     expect(spy).toHaveBeenCalledOnceWith(node);
   });
 
-  it('shows old value if diff modified', () => {
+  it('shows old value if diff modified', async () => {
     const node = UiPropertyTreeNode.from(
       new PropertyTreeBuilder()
         .setRootId('test node')
@@ -83,7 +83,7 @@ describe('PropagateDataViewComponent', () => {
     node.setDiff(DiffType.MODIFIED);
     node.setOldValue('0x5432');
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const button = dom.get('.inline button');
     button.checkTextExact('0x3039');

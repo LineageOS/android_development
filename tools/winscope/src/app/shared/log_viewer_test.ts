@@ -153,33 +153,33 @@ describe('AbstractLogViewer', () => {
   it('adds component output listener for onPositionChangeByKeyPress', async () => {
     const htmlElement = dom.getHTMLElement();
     htmlElement.style.display = 'none';
-    dom.detectChanges();
+    await dom.whenStable();
 
     // element not visible, no spy called
     const spy = spyOn(presenter, 'onPositionChangeByKeyPress');
-    dom.keydownArrowLeft(true);
-    dom.keydownArrowRight(true);
-    dom.keydownArrowUp(true);
+    await dom.keydownArrowLeft(true);
+    await dom.keydownArrowRight(true);
+    await dom.keydownArrowUp(true);
     expect(spy).not.toHaveBeenCalled();
 
     // element is visible, spy called
     htmlElement.style.display = '';
-    dom.detectChanges();
-    dom.keydownArrowLeft(true);
+    await dom.whenStable();
+    await dom.keydownArrowLeft(true);
     expect(spy).toHaveBeenCalledTimes(1);
-    dom.keydownArrowRight(true);
+    await dom.keydownArrowRight(true);
     expect(spy).toHaveBeenCalledTimes(2);
 
     // arrow up does not signify position change, spy not called
-    dom.keydownArrowUp(true);
+    await dom.keydownArrowUp(true);
     expect(spy).toHaveBeenCalledTimes(2);
 
     // keydown on input field, spy not called
     const inputElement = document.createElement('input');
     inputElement.type = 'text';
-    dom.keydownArrowLeft(true, inputElement);
-    dom.keydownArrowRight(true, inputElement);
-    dom.keydownArrowUp(true, inputElement);
+    await dom.keydownArrowLeft(true, inputElement);
+    await dom.keydownArrowRight(true, inputElement);
+    await dom.keydownArrowUp(true, inputElement);
     expect(spy).toHaveBeenCalledTimes(2);
   });
 });

@@ -52,8 +52,11 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
         expect(dom.find('.property-groups')).toBeDefined();
       });
 
-      it('handles property groups section collapse/expand', () => {
-        dom.checkSectionCollapseAndExpand('.property-groups', 'PROPERTIES');
+      it('handles property groups section collapse/expand', async () => {
+        await dom.checkSectionCollapseAndExpand(
+          '.property-groups',
+          'PROPERTIES',
+        );
       });
 
       it('binds rects view events to output signals', () => {
@@ -80,7 +83,7 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
         expect(spy).toHaveBeenCalledOnceWith(id);
       });
 
-      it('handles rect type change in input', () => {
+      it('handles rect type change in input', async () => {
         let uiData = new UiData(undefined);
         uiData.rectSpec = {
           type: TraceRectType.LAYERS,
@@ -88,9 +91,9 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
           legend: [],
         };
         dom.setComponentInput('inputData', uiData);
-        dom.detectChanges();
+        await dom.whenStable();
 
-        dom.checkSectionCollapseAndExpand(
+        await dom.checkSectionCollapseAndExpand(
           '.rects-view',
           TraceRectType.LAYERS.toUpperCase(),
         );
@@ -102,8 +105,8 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
           legend: [],
         };
         dom.setComponentInput('inputData', uiData);
-        dom.detectChanges();
-        dom.checkSectionCollapseAndExpand(
+        await dom.whenStable();
+        await dom.checkSectionCollapseAndExpand(
           '.rects-view',
           TraceRectType.INPUT_WINDOWS.toUpperCase(),
         );

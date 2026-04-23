@@ -15,8 +15,7 @@
  */
 
 import {DragDropModule} from '@angular/cdk/drag-drop';
-import {ChangeDetectionStrategy} from '@angular/core';
-import {discardPeriodicTasks, fakeAsync, TestBed} from '@angular/core/testing';
+import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -66,11 +65,7 @@ describe('SliderComponent', () => {
         DragDropModule,
         SliderComponent,
       ],
-    })
-      .overrideComponent(SliderComponent, {
-        set: {changeDetection: ChangeDetectionStrategy.Default},
-      })
-      .compileComponents();
+    }).compileComponents();
     const fixture = TestBed.createComponent(SliderComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -81,7 +76,7 @@ describe('SliderComponent', () => {
       TracePosition.fromTimestamp(time150),
     );
     dom.setComponentInput('timestampConverter', converter);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -94,11 +89,11 @@ describe('SliderComponent', () => {
     expect(component.dragPosition.x).toEqual(sliderWidth / 4);
   });
 
-  it('has min width', () => {
+  it('has min width', async () => {
     dom.getHTMLElement().style.width = '1600px';
     dom.setComponentInput('fullRange', new TimeRange(time100, time200));
     dom.setComponentInput('zoomRange', new TimeRange(time125, time126));
-    dom.detectChanges();
+    await dom.whenStable();
 
     const sliderWidth = component.sliderBox().nativeElement.offsetWidth;
     expect(component.sliderWidth).toEqual(MIN_SLIDER_WIDTH);
@@ -107,10 +102,9 @@ describe('SliderComponent', () => {
     );
   });
 
-  it('repositions slider on resize', () => {
+  it('repositions slider on resize', async () => {
     const slider = dom.get('.slider').getHTMLElement();
     const cursor = dom.get('.cursor').getHTMLElement();
-    dom.detectChanges();
     const initialSliderXPos = slider.getBoundingClientRect().left;
     const initialCursorXPos = cursor.getBoundingClientRect().left;
 
@@ -120,7 +114,7 @@ describe('SliderComponent', () => {
 
     slider.style.width = '587px';
     window.dispatchEvent(new Event('resize'));
-    dom.detectChanges();
+    await dom.whenStable();
     expect(initialSliderXPos).not.toEqual(slider.getBoundingClientRect().left);
     expect(initialCursorXPos).not.toEqual(cursor.getBoundingClientRect().left);
   });
@@ -135,8 +129,7 @@ describe('SliderComponent', () => {
     );
   });
 
-  it('moving slider around updates zoom', () => {
-    dom.detectChanges();
+  it('moving slider around updates zoom', async () => {
     const initialZoom = component.zoomRange();
 
     let lastZoomUpdate: TimeRange | undefined;
@@ -149,7 +142,7 @@ describe('SliderComponent', () => {
     const slider = dom.get('.slider .handle');
     checkVisible(slider.getHTMLElement());
 
-    slider.dragElement(100, 8);
+    await slider.dragElement(100, 8);
     expect(zoomChangedSpy).toHaveBeenCalled();
     const finalZoom = assertDefined(lastZoomUpdate);
     expect(finalZoom.from).not.toEqual(initialZoom.from);
@@ -159,8 +152,7 @@ describe('SliderComponent', () => {
     );
   });
 
-  it('moving slider left pointer around updates zoom', fakeAsync(() => {
-    dom.detectChanges();
+  it('moving slider left pointer around updates zoom', async () => {
     const initialZoom = component.zoomRange();
 
     let lastZoomUpdate: TimeRange | undefined;
@@ -173,17 +165,15 @@ describe('SliderComponent', () => {
     const leftCropper = dom.get(leftCropperSelector);
     checkVisible(leftCropper.getHTMLElement());
 
-    leftCropper.dragElement(5, 0);
+    await leftCropper.dragElement(5, 0);
     expect(zoomChangedSpy).toHaveBeenCalled();
 
     const finalZoom = assertDefined(lastZoomUpdate);
     expect(finalZoom.from).not.toBe(initialZoom.from);
     expect(finalZoom.to).toBe(initialZoom.to);
-    discardPeriodicTasks();
-  }));
+  });
 
-  it('moving slider right pointer around updates zoom', fakeAsync(async () => {
-    dom.detectChanges();
+  it('moving slider right pointer around updates zoom', async () => {
     const initialZoom = component.zoomRange();
 
     let lastZoomUpdate: TimeRange | undefined;
@@ -196,114 +186,109 @@ describe('SliderComponent', () => {
     const rightCropper = dom.get(rightCropperSelector);
     checkVisible(rightCropper.getHTMLElement());
 
-    rightCropper.dragElement(5, 0);
+    await rightCropper.dragElement(5, 0);
     expect(zoomChangedSpy).toHaveBeenCalled();
 
     const finalZoom = assertDefined(lastZoomUpdate);
     expect(finalZoom.from).toBe(initialZoom.from);
     expect(finalZoom.to).not.toBe(initialZoom.to);
-    discardPeriodicTasks();
-  }));
+  });
 
-  it('cannot slide left cropper past edges', fakeAsync(() => {
-    component.zoomRange = component.fullRange;
-    dom.detectChanges();
-    const initialZoom = component.zoomRange();
-
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
-
-    const leftCropper = dom.get(leftCropperSelector);
-    checkVisible(leftCropper.getHTMLElement());
-
-    leftCropper.dragElement(-5, 0);
-    expect(zoomChangedSpy).toHaveBeenCalled();
-
-    const finalZoom = assertDefined(lastZoomUpdate);
-    expect(finalZoom.startNs).toEqual(initialZoom.startNs);
-    expect(finalZoom.endNs).toEqual(initialZoom.endNs);
-    discardPeriodicTasks();
-  }));
-
-  it('cannot slide right cropper past edges', fakeAsync(() => {
-    component.zoomRange = component.fullRange;
-    dom.detectChanges();
-    const initialZoom = component.zoomRange();
-
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
-
-    const rightCropper = dom.get(rightCropperSelector);
-    checkVisible(rightCropper.getHTMLElement());
-
-    rightCropper.dragElement(5, 0);
-    expect(zoomChangedSpy).toHaveBeenCalled();
-
-    const finalZoom = assertDefined(lastZoomUpdate);
-    expect(finalZoom.startNs).toEqual(initialZoom.startNs);
-    expect(finalZoom.endNs).toEqual(initialZoom.endNs);
-    discardPeriodicTasks();
-  }));
-
-  it('cannot slide left cropper past right cropper', fakeAsync(() => {
-    dom.setComponentInput('zoomRange', new TimeRange(time125, time125));
-    dom.detectChanges();
-    const initialZoom = component.zoomRange();
-
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
-
-    const leftCropper = dom.get(leftCropperSelector);
-    checkVisible(leftCropper.getHTMLElement());
-
-    leftCropper.dragElement(100, 0);
-    expect(zoomChangedSpy).toHaveBeenCalled();
-
-    const finalZoom = assertDefined(lastZoomUpdate);
-    expect(finalZoom.startNs).toEqual(initialZoom.startNs);
-    expect(finalZoom.endNs).toEqual(initialZoom.endNs);
-    discardPeriodicTasks();
-  }));
-
-  it('cannot slide right cropper past left cropper', fakeAsync(() => {
-    dom.setComponentInput('zoomRange', new TimeRange(time125, time125));
-    dom.detectChanges();
-    const initialZoom = component.zoomRange();
-
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
-
-    const rightCropper = dom.get(rightCropperSelector);
-    checkVisible(rightCropper.getHTMLElement());
-
-    rightCropper.dragElement(-100, 0);
-    expect(zoomChangedSpy).toHaveBeenCalled();
-
-    const finalZoom = assertDefined(lastZoomUpdate);
-    expect(finalZoom.startNs).toEqual(initialZoom.startNs);
-    expect(finalZoom.endNs).toEqual(initialZoom.endNs);
-    discardPeriodicTasks();
-  }));
-
-  it('cannot move slider past edges', () => {
+  it('cannot slide left cropper past edges', async () => {
     dom.setComponentInput('zoomRange', component.fullRange());
-    dom.detectChanges();
+    await dom.whenStable();
+    const initialZoom = component.zoomRange();
+
+    let lastZoomUpdate: TimeRange | undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
+      (zoom) => {
+        lastZoomUpdate = zoom;
+      },
+    );
+
+    const leftCropper = dom.get(leftCropperSelector);
+    checkVisible(leftCropper.getHTMLElement());
+
+    await leftCropper.dragElement(-5, 0);
+    expect(zoomChangedSpy).toHaveBeenCalled();
+
+    const finalZoom = assertDefined(lastZoomUpdate);
+    expect(finalZoom.startNs).toEqual(initialZoom.startNs);
+    expect(finalZoom.endNs).toEqual(initialZoom.endNs);
+  });
+
+  it('cannot slide right cropper past edges', async () => {
+    dom.setComponentInput('zoomRange', component.fullRange());
+    await dom.whenStable();
+    const initialZoom = component.zoomRange();
+
+    let lastZoomUpdate: TimeRange | undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
+      (zoom) => {
+        lastZoomUpdate = zoom;
+      },
+    );
+
+    const rightCropper = dom.get(rightCropperSelector);
+    checkVisible(rightCropper.getHTMLElement());
+
+    await rightCropper.dragElement(5, 0);
+    expect(zoomChangedSpy).toHaveBeenCalled();
+
+    const finalZoom = assertDefined(lastZoomUpdate);
+    expect(finalZoom.startNs).toEqual(initialZoom.startNs);
+    expect(finalZoom.endNs).toEqual(initialZoom.endNs);
+  });
+
+  it('cannot slide left cropper past right cropper', async () => {
+    dom.setComponentInput('zoomRange', new TimeRange(time125, time125));
+    await dom.whenStable();
+    const initialZoom = component.zoomRange();
+
+    let lastZoomUpdate: TimeRange | undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
+      (zoom) => {
+        lastZoomUpdate = zoom;
+      },
+    );
+
+    const leftCropper = dom.get(leftCropperSelector);
+    checkVisible(leftCropper.getHTMLElement());
+
+    await leftCropper.dragElement(100, 0);
+    expect(zoomChangedSpy).toHaveBeenCalled();
+
+    const finalZoom = assertDefined(lastZoomUpdate);
+    expect(finalZoom.startNs).toEqual(initialZoom.startNs);
+    expect(finalZoom.endNs).toEqual(initialZoom.endNs);
+  });
+
+  it('cannot slide right cropper past left cropper', async () => {
+    dom.setComponentInput('zoomRange', new TimeRange(time125, time125));
+    await dom.whenStable();
+    const initialZoom = component.zoomRange();
+
+    let lastZoomUpdate: TimeRange | undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
+      (zoom) => {
+        lastZoomUpdate = zoom;
+      },
+    );
+
+    const rightCropper = dom.get(rightCropperSelector);
+    checkVisible(rightCropper.getHTMLElement());
+
+    await rightCropper.dragElement(-100, 0);
+    expect(zoomChangedSpy).toHaveBeenCalled();
+
+    const finalZoom = assertDefined(lastZoomUpdate);
+    expect(finalZoom.startNs).toEqual(initialZoom.startNs);
+    expect(finalZoom.endNs).toEqual(initialZoom.endNs);
+  });
+
+  it('cannot move slider past edges', async () => {
+    dom.setComponentInput('zoomRange', component.fullRange());
+    await dom.whenStable();
     const initialZoom = component.zoomRange();
 
     let lastZoomUpdate: TimeRange | undefined;
@@ -316,7 +301,7 @@ describe('SliderComponent', () => {
     const slider = dom.get('.slider .handle');
     checkVisible(slider.getHTMLElement());
 
-    slider.dragElement(100, 8);
+    await slider.dragElement(100, 8);
     expect(zoomChangedSpy).toHaveBeenCalled();
 
     const finalZoom = assertDefined(lastZoomUpdate);

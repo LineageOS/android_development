@@ -52,7 +52,7 @@ describe('WarningDialogComponent', () => {
     const fixture = TestBed.createComponent(TestHostComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', async () => {
@@ -78,7 +78,7 @@ describe('WarningDialogComponent', () => {
 
   it('provides action text and selected options as dialog result on close', async () => {
     const dialog = await openAndReturnDialog();
-    await dialog.clickAndWaitStable('.warning-action-buttons button');
+    await dialog.findAndClick('.warning-action-buttons button');
     expect(component.dialogResult).toEqual({
       closeActionText: 'action1',
       selectedOptions: [],
@@ -110,7 +110,7 @@ describe('WarningDialogComponent', () => {
   async function openAndReturnDialog(): Promise<
     DOMTestHelper<TestHostComponent>
   > {
-    await dom.clickAndWaitStable('button');
+    await dom.findAndClick('button');
     return dom.getInDocument('warning-dialog');
   }
 
@@ -120,10 +120,8 @@ describe('WarningDialogComponent', () => {
   ) {
     const dialog = await openAndReturnDialog();
     const options = dialog.findAll('.warning-action-boxes mat-checkbox');
-    dom.detectChanges();
     for (const i of optionsToSelect) {
-      options[i].dispatchEvent(new Event('change'));
-      await dom.whenStable();
+      await options[i].dispatchEvent(new Event('change'));
     }
     await dialog.clickLastAndWaitStable('.warning-action-buttons button');
     expect(component.dialogResult).toEqual({

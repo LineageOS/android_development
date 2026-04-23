@@ -15,7 +15,6 @@
  */
 
 import {DragDropModule} from '@angular/cdk/drag-drop';
-import {ChangeDetectionStrategy} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -73,11 +72,7 @@ describe('ExpandedTimelineComponent', () => {
         TransitionTimelineComponent,
         DefaultTimelineRowComponent,
       ],
-    })
-      .overrideComponent(ExpandedTimelineComponent, {
-        set: {changeDetection: ChangeDetectionStrategy.Default},
-      })
-      .compileComponents();
+    }).compileComponents();
     const fixture = TestBed.createComponent(ExpandedTimelineComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -118,8 +113,8 @@ describe('ExpandedTimelineComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('renders all timelines', () => {
-    dom.detectChanges();
+  it('renders all timelines', async () => {
+    await dom.whenStable();
 
     const timelineElements = dom.findAll('.timeline.row single-timeline');
     expect(timelineElements.length).toBe(4);
@@ -128,8 +123,8 @@ describe('ExpandedTimelineComponent', () => {
     expect(transitionElement.length).toBe(1);
   });
 
-  it('passes initial selectedEntry of correct type into each timeline', () => {
-    dom.detectChanges();
+  it('passes initial selectedEntry of correct type into each timeline', async () => {
+    await dom.whenStable();
 
     const singleTimelines = component.singleTimelines();
     expect(singleTimelines.length).toBe(4);
@@ -148,10 +143,10 @@ describe('ExpandedTimelineComponent', () => {
     assertDefined(transitionTimeline.selectedEntry());
   });
 
-  it('passes selectedEntry of correct type into each timeline on position change', () => {
+  it('passes selectedEntry of correct type into each timeline on position change', async () => {
     // 3 out of the 5 traces have timestamps before or at 11n
     component.timelineData().setPosition(TracePosition.fromTimestamp(time11));
-    dom.detectChanges();
+    await dom.whenStable();
 
     const singleTimelines = component.singleTimelines();
     expect(singleTimelines.length).toBe(4);
