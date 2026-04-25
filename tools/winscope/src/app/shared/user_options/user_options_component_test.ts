@@ -87,19 +87,23 @@ describe('UserOptionsComponent', () => {
   it('disables option if unavailable', () => {
     const option = dom.get('.user-option');
     option.checkDisabled(false);
-    const userOptions = component.userOptions();
-    userOptions['option1'].isUnavailable = true;
+    component.userOptions.update((opts) => ({
+      ...opts,
+      option1: {
+        ...opts['option1'],
+        isUnavailable: true,
+      },
+    }));
     dom.detectChanges();
     option.checkDisabled(true);
   });
 
-  it('emits event on user option change', () => {
-    const emitSpy = spyOn(component.optionsChange, 'emit');
+  it('updates option on user option change', () => {
     const logSpy = jasmine.createSpy();
     dom.setComponentInput('logCallback', logSpy);
+    dom.detectChanges();
     dom.findAndClick('.user-option');
-    expect(emitSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy.calls.mostRecent().args[0]['option1'].enabled).toBeTrue();
+    expect(component.userOptions()['option1'].enabled).toBeTrue();
     expect(logSpy).toHaveBeenCalledTimes(1);
   });
 });
