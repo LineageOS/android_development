@@ -23,12 +23,12 @@ export async function waitToBeCalled(
   return new Promise<void>((resolve, reject) => {
     let called = spy.calls.count();
     if (called >= times) {
-      checks?.().then(() => resolve());
+      checks?.().then(() => resolve()) ?? resolve();
     }
     spy.and.callThrough().and.callFake(() => {
       called++;
       if (called === times) {
-        checks?.().then(() => resolve());
+        checks?.().then(() => resolve()) ?? resolve();
       }
     });
 
