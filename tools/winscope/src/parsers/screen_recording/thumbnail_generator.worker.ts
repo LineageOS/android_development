@@ -100,28 +100,6 @@ async function generateThumbnail(videoBuffer: ArrayBuffer) {
     };
 
     try {
-      if (typeof globalThis.VideoDecoder === 'undefined') {
-        console.warn(
-          'VideoDecoder is undefined. Falling back to dummy thumbnail.',
-        );
-        const canvas = new OffscreenCanvas(300, 300);
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = 'white';
-          ctx.fillRect(0, 0, 1, 1);
-        }
-        const spriteSheetBlob = await canvas.convertToBlob();
-        selfAsWorker.postMessage({
-          buffer: spriteSheetBlob,
-          totalSprites: 1,
-          rotatedSpriteHeight: 300,
-          rotatedSpriteWidth: 300,
-          sheetHeight: 300,
-          sheetWidth: 300,
-        });
-        return;
-      }
-
       decoder = new globalThis.VideoDecoder({
         output: (frame) => {
           onOutput(frame);

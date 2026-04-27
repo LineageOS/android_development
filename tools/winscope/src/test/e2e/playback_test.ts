@@ -98,13 +98,12 @@ describe('Playback', () => {
     await driver.sleep(1000);
     await driver.findElement(By.css('#pause-playback-button')).click();
 
-    const propertiesDisabledMsgs = await driver.findElements(
-      By.css('.disabled-message'),
-    );
-    expect(
-      propertiesDisabledMsgs.length === 0 ||
-        !(await propertiesDisabledMsgs[0].isDisplayed()),
-    ).toBeTruthy();
+    await driver.wait(async () => {
+      const propertiesDisabledMsgs = await driver.findElements(
+        By.css('.disabled-message'),
+      );
+      return propertiesDisabledMsgs.length === 0;
+    }, 1000);
   }
 
   async function checkPlaybackHasStopped(

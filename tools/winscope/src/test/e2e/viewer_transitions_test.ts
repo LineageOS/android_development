@@ -67,9 +67,17 @@ describe('Viewer Transitions', () => {
   }
 
   async function checkCurrentEntry() {
-    const current = await driver.findElement(
-      By.css(`${viewerSelector} .scroll .current`),
+    const locator = By.css(`${viewerSelector} .scroll .current`);
+    await driver.wait(
+      async () => {
+        const current = await driver.findElement(locator);
+        const id = await current.findElement(By.css('.transition-id'));
+        return (await id.getText()) === '33';
+      },
+      1000,
+      `Current entry not transition 33`,
     );
+    const current = await driver.findElement(locator);
     await checkEntryColumns(current, [
       '33',
       'TO_FRONT',
