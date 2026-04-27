@@ -100,7 +100,7 @@ async function generateThumbnail(videoBuffer: ArrayBuffer) {
     };
 
     try {
-      decoder = new globalThis.VideoDecoder({
+      decoder = new VideoDecoder({
         output: (frame) => {
           onOutput(frame);
         },
