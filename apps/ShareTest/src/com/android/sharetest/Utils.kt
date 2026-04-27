@@ -76,11 +76,11 @@ private fun createModifyShareAction(
     count: Int,
 ): ChooserAction {
     val pendingIntent =
-        PendingIntent.getBroadcast(
+        PendingIntent.getActivity(
             context,
             1,
-            Intent(CustomActionFactory.BROADCAST_ACTION).apply { this.isInitial = isInitial },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
+            Intent(context, ModifyShareActivity::class.java).apply { this.isInitial = isInitial },
+            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
         )
     return ChooserAction.Builder(
             Icon.createWithResource(context, R.drawable.testicon),
