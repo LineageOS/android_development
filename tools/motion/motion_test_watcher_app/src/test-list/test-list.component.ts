@@ -46,8 +46,8 @@ export class TestListComponent implements OnChanges {
   @Output() showCheckBoxesChange = new EventEmitter<boolean>();
   @Output() selectedTestNameChange = new EventEmitter<PresubmitTest>();
   @Output() refreshRequest = new EventEmitter<boolean>();
-  @Output() selectedGoldenChange = new EventEmitter<MotionGolden>();
-  selectedGolden: MotionGolden | null = null;
+  @Output() selectedGoldenChange = new EventEmitter<MotionGolden | null>();
+  @Input() selectedGolden: MotionGolden | null = null;
   selectedPresubmitTest: PresubmitTest | null = null;
   selectedGoldenIds: Set<string> = new Set<string>();
   isUpdating: boolean = false;
@@ -108,9 +108,9 @@ export class TestListComponent implements OnChanges {
   }
 
   panelClosed(golden: MotionGolden): void {
-    if (this.selectedGolden && this.selectedGolden.id === golden.id) {
+    if (this.selectedGolden === golden) {
       this.selectedGolden = null;
-      this.selectedGoldenChange.emit(undefined);
+      this.selectedGoldenChange.emit(null);
     }
   }
 
@@ -204,22 +204,25 @@ export class TestListComponent implements OnChanges {
   }
 
   isGoldenOpened(golden: MotionGolden): boolean {
-    return this.selectedGolden?.testMethodName == golden.testMethodName;
+    return this.selectedGolden === golden;
   }
 
   isGoldenSelected(golden: MotionGolden): boolean {
-    return this.selectedGoldenIds.has(golden.id);
+    return this.selectedGoldenIds.has(this.getUniqueId(golden));
+  }
+
+  private getUniqueId(golden: MotionGolden): string {
+    return `${golden.id}|${golden.testTime}`;
   }
 
   toggleGoldenSelection(golden: MotionGolden, event: any): void {
     const isChecked = event.checked;
+    const uniqueId = this.getUniqueId(golden);
     if (isChecked) {
-      if (!this.isGoldenSelected(golden)) {
-        this.selectedGoldenIds.add(golden.id);
-      }
+      this.selectedGoldenIds.add(uniqueId);
     }
     else {
-      this.selectedGoldenIds.delete(golden.id)
+      this.selectedGoldenIds.delete(uniqueId);
     }
   }
 
@@ -234,14 +237,14 @@ export class TestListComponent implements OnChanges {
   toggleAllBoxesSelection(event: any): void {
     const isChecked = event.target.checked;
     if (isChecked) {
-      this.selectedGoldenIds = new Set(this.filteredGoldens.flatMap((item) => item.value.map((golden) => golden.id)));
+      this.selectedGoldenIds = new Set(this.filteredGoldens.flatMap((item) => item.value.map((golden) => this.getUniqueId(golden))));
     } else {
       this.selectedGoldenIds.clear();
     }
   }
 
   updateSelectedGoldens(): void {
-    const goldensToUpdate = this.goldens.filter(g => this.selectedGoldenIds.has(g.id));
+    const goldensToUpdate = this.goldens.filter(g => this.selectedGoldenIds.has(this.getUniqueId(g)));
     if (goldensToUpdate.length === 0) {
       this.goldenActionService.updateSelectedGoldens([]).subscribe();
       return;
@@ -258,11 +261,8 @@ export class TestListComponent implements OnChanges {
     });
   }
 
-  retryGolden(goldenId: string): void {
-    const goldenToRetry = this.goldens.find(g => g.id === goldenId);
-    if (goldenToRetry) {
-      this.goldenActionService.updateGolden(goldenToRetry).subscribe();
-    }
+  retryGolden(golden: MotionGolden): void {
+    this.goldenActionService.updateGolden(golden).subscribe();
   }
 
   get shouldShowRefreshButton(): boolean {
