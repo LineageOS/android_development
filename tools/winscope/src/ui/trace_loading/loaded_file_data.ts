@@ -83,12 +83,14 @@ export class LoadedFileData {
     this.loadedFileReaders.getPerfettoFileReaders().forEach((reader) => {
       reader.onDestroy?.();
     });
-    await TraceProcessorFactory.getSingleInstance().reset({
-      cropTrackEvents: false,
-      ingestFtraceInRawTable: false,
-      analyzeTraceProtoContent: false,
-      ftraceDropUntilAllCpusValid: false,
-    });
+    if (TraceProcessorFactory.isInitialized()) {
+      await TraceProcessorFactory.getSingleInstance().reset({
+        cropTrackEvents: false,
+        ingestFtraceInRawTable: false,
+        analyzeTraceProtoContent: false,
+        ftraceDropUntilAllCpusValid: false,
+      });
+    }
   }
 
   async addFiles(result: FileLoaderResult, source: FilesSource) {

@@ -176,6 +176,11 @@ export async function clickClearAllButton() {
   const driver = await getDriver();
   const button = await driver.findElement(By.css('.clear-all-btn'));
   await button.click();
+  await driver.wait(
+    until.stalenessOf(button),
+    1000,
+    'Clear all button failed to disappear',
+  );
 }
 
 /**

@@ -34,4 +34,8 @@ export class TraceProcessorFactory {
     }
     return TraceProcessorFactory.tp;
   }
+
+  static isInitialized(): boolean {
+    return TraceProcessorFactory.tp !== undefined;
+  }
 }
