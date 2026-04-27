@@ -254,7 +254,7 @@ describe('PerfettoParserTransactions', () => {
       ).toBe('PIXEL_FORMAT_RGBA_1010102');
     });
 
-    it("decodes 'what' field", async () => {
+    it('decodes "what" field', async () => {
       {
         const entry = await parser.getEntry(0);
         const layerChanges0 = await entry

@@ -96,7 +96,7 @@ describe('FileReaderTransactions', () => {
         expect(timestamps.slice(0, 3)).toEqual(expected);
       });
 
-      it("decodes 'what' field in proto", async () => {
+      it('decodes "what" field in proto', async () => {
         {
           const entry = await perfettoParser.getEntry(0);
           const [transaction0, transaction1] = await Promise.all(

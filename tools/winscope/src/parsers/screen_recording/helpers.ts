@@ -90,7 +90,7 @@ export async function extractSamplesFromMp4Track(
   const allSamples: Sample[] = [];
   const onReady: MP4FileOnReady = (info, mp4File, resolve) => {
     const track = chooseTrack(info);
-    mp4File.onSamples = (id, user, samples) => {
+    mp4File.onSamples = (id: number, user: unknown, samples: Sample[]) => {
       allSamples.push(...samples);
       const lastIndex = samples.at(samples.length - 1)?.number ?? -1;
       if (lastIndex === track.nb_samples - 1) {
@@ -101,7 +101,7 @@ export async function extractSamplesFromMp4Track(
     mp4File.start();
   };
   await parseMp4(videoData, onReady);
-  allSamples.sort((s) => s.number);
+  allSamples.sort((s1, s2) => s1.number - s2.number);
   return allSamples;
 }
 

@@ -17,12 +17,14 @@
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {ImeTraceType, TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {PresenterInputMethodClients} from '@ui/input_method/clients/presenter_input_method_clients';
@@ -196,6 +198,8 @@ the default for its data type.`,
       let userNotifierChecker: UserNotifierChecker;
 
       beforeAll(async () => {
+        const {name, descriptors} = await getPerfettoTraceDescriptors();
+        Registry.getInstance().parseDescriptors(name, descriptors);
         jasmine.addCustomEqualityTester(treeNodeEqualityTester);
         userNotifierChecker = new UserNotifierChecker();
         Presenter = this.PresenterInputMethod;

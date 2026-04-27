@@ -41,6 +41,9 @@ export class ParserMetadataV3 implements ScreenRecordingParser {
 
     const timestamps: bigint[] = [];
     samples.forEach((sample: Sample) => {
+      if (!sample.data) {
+        throw new Error('Sample data is undefined');
+      }
       let offset = 0;
       if (startsWithMagicNumber(sample.data, WINSCOPE_MAGIC_STRING)) {
         // magic string + version number (int)
