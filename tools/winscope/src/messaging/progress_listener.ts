@@ -44,7 +44,7 @@ export declare interface ProgressListener {
 /**
  * An interface for listening to progress updates as an Observable.
  */
-export interface ProgressUpdateListener {
+export declare interface ProgressUpdateListener {
   /**
    * Used to pipe progress updates to a UI progress listener, allowing for
    * optional delay to force render changes.

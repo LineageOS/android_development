@@ -61,7 +61,8 @@ import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
-import {concatMap, Observable, of} from 'rxjs';
+import {Observable, of} from 'rxjs';
+import {concatMap} from 'rxjs/operators';
 
 describe('Mediator', () => {
   const TIMESTAMP_INVALID = makeRealTimestamp(BigInt(-1));
@@ -597,7 +598,7 @@ describe('Mediator', () => {
       );
     });
 
-    it("doesn't propagate timestamp back to remote tool", async () => {
+    it('does not propagate timestamp back to remote tool', async () => {
       await loadFiles();
       await loadTraceView();
 

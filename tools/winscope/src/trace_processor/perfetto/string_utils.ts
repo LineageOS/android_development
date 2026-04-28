@@ -14,15 +14,8 @@
 
 // TextDecoder/Decoder requires the full DOM and isn't available in all types
 // of tests. Use fallback implementation if needed.
-let Utf8Decoder: {decode: (buf: Uint8Array) => string};
-let Utf8Encoder: {encode: (str: string) => Uint8Array};
-
-if (typeof TextDecoder !== 'undefined' && typeof TextEncoder !== 'undefined') {
-  Utf8Decoder = new TextDecoder('utf-8');
-  Utf8Encoder = new TextEncoder();
-} else {
-  throw new Error('TextEncoder/TextDecoder not available');
-}
+const Utf8Decoder = new TextDecoder('utf-8');
+const Utf8Encoder = new TextEncoder();
 
 export function base64Encode(buffer: Uint8Array): string {
   if (typeof Buffer !== 'undefined') {

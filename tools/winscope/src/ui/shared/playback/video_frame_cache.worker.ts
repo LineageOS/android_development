@@ -46,7 +46,9 @@ interface MessageData {
 
 const trackers = new Map<number, Tracker>();
 
-self.addEventListener('message', async (event) => {
+const selfAsWorker = self;
+
+selfAsWorker.addEventListener('message', async (event) => {
   const data = event.data as MessageData;
   if (data.videoDecoderConfig) {
     return onVideoDecoderConfig(data.videoDecoderConfig);
@@ -122,14 +124,14 @@ function onFetchNextBatch(startKeyFrameIndex: number) {
       }
 
       if (end > tracker.chunks.length) {
-        postMessage({
+        selfAsWorker.postMessage({
           fetchingPendingRange: true,
           target: startKeyFrameIndex + tracker.chunks.length,
         });
       }
     })
     .catch((e) => {
-      postMessage({log: e});
+      selfAsWorker.postMessage({log: e});
     });
 }
 
@@ -144,7 +146,7 @@ function onChunks(
   };
   decodingQueue = decodingQueue.then(decode);
   decodingQueue.catch((e) => {
-    postMessage({error: e});
+    selfAsWorker.postMessage({error: e});
   });
 }
 
@@ -172,11 +174,16 @@ async function startDecodingChunks(
       createImageBitmap(frame)
         .then((buffer) => {
           frame.close();
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (postMessage as any)({imageIndex, image: buffer}, [buffer]);
+
+          selfAsWorker.postMessage({imageIndex, image: buffer}, [
+            buffer,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          ] as any);
         })
         .catch((e) =>
-          postMessage({error: e.stack || e.message || e.toString()}),
+          selfAsWorker.postMessage({
+            error: e.stack || e.message || e.toString(),
+          }),
         );
     } else {
       frame.close();
@@ -218,7 +225,7 @@ function createFrameDecoder(onOutput: (frame: VideoFrame) => boolean) {
       }
     },
     error: (e) => {
-      postMessage({error: e});
+      selfAsWorker.postMessage({error: e});
     },
   });
   decoder.configure(videoDecoderConfig);

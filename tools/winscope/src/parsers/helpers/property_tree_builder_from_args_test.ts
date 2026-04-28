@@ -37,7 +37,7 @@ describe('PropertyTreeBuilderFromArgs', () => {
   beforeAll(async () => {
     const registry = Registry.getInstance();
     const {name, descriptors} = await getFakeProtoDescriptors();
-    Registry.getInstance().parseDescriptors(name, descriptors);
+    registry.parseDescriptors(name, descriptors);
     messageType = assertDefined(registry.getType('winscope.test.Entry'));
   });
   describe('without transformation', () => {
