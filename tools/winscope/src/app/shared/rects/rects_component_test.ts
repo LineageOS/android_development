@@ -959,12 +959,13 @@ describe('RectsComponent', () => {
   });
 
   it('handles change in user options', () => {
-    const userOptions = assertDefined(
+    const userOptionsComponent = assertDefined(
       dom.findByDirective(UserOptionsComponent),
     );
     const spy = spyOn(component.optionsChange, 'emit');
     const options = {opt: {name: 'opt', enabled: true}};
-    userOptions.optionsChange.emit(options);
+    userOptionsComponent.userOptions.set(options);
+    dom.detectChanges();
     expect(spy).toHaveBeenCalledOnceWith(options);
   });
 

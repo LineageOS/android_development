@@ -33,7 +33,7 @@ limitations under the License.
     <user-options
       class="view-controls"
       [userOptions]="userOptions()"
-      (optionsChange)="optionsChange.emit($event)"
+      (userOptionsChange)="optionsChange.emit($event)"
       [traceType]="traceType()"
       [logCallback]="Analytics.Navigation.logPropertiesSettingsChanged"
     >
