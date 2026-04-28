@@ -644,6 +644,7 @@ export async function getLastScrollEntryItemId(
   viewerSelector: string,
 ): Promise<string> {
   const driver = await getDriver();
+  await driver.sleep(100);
   const entries = await driver.findElements(
     By.css(`${viewerSelector} .scroll .entry`),
   );
