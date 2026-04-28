@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {CdkMenuModule} from '@angular/cdk/menu';
+import {CdkMenuModule, CdkMenuTrigger} from '@angular/cdk/menu';
 import {ScrollingModule} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
 import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, viewChildren,} from '@angular/core';
@@ -136,6 +136,11 @@ export class LogComponent {
         );
       }
     });
+  }
+
+  openTimeControlsMenu(menuTrigger: CdkMenuTrigger) {
+    menuTrigger.open();
+    this.changeDetectorRef.markForCheck();
   }
 
   onVisibleRangeChanged() {

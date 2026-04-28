@@ -20,7 +20,7 @@ import {ChangeDetectionStrategy, Component, input, signal, TemplateRef,} from '@
 import {FormControl} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {MatTooltipModule} from '@angular/material/tooltip';
+import {MatTooltip, MatTooltipModule} from '@angular/material/tooltip';
 import {isElementOverflowing} from '@common/dom';
 import {ListedSearch} from '@ui/search/ui_data';
 
@@ -58,6 +58,15 @@ export class SearchListComponent {
   formatTimeMs(timeMs: number) {
     const time = new Date(timeMs);
     return time.toTimeString().slice(0, 5) + '\n' + time.toLocaleDateString();
+  }
+
+  onListItemOptionClick(
+    tooltip: MatTooltip,
+    option: ListItemOption,
+    search: ListedSearch,
+  ) {
+    tooltip.hide();
+    option.onClickCallback?.(search);
   }
 }
 

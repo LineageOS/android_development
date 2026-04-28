@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, DoCheck, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, ViewEncapsulation,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
@@ -87,7 +87,7 @@ import {PlaybackControlsComponent} from './playback_component';
   styleUrls: ['timeline_component.scss'],
 })
 export class TimelineComponent
-  implements WinscopeEventEmitter, WinscopeEventListener, DoCheck
+  implements WinscopeEventEmitter, WinscopeEventListener
 {
   readonly TOGGLE_BUTTON_CLASS: string = 'button-toggle-expansion';
   readonly MAX_SELECTED_TRACES = 3;
@@ -197,7 +197,7 @@ export class TimelineComponent
   TRACE_INFO = TRACE_INFO;
   isInputFormFocused = false;
   storeKeyDeselectedTraces = 'miniTimeline.deselectedTraces';
-  bookmarks: Timestamp[] = [];
+  readonly bookmarks = signal<Timestamp[]>([]);
   readonly isDisabled = signal(false);
   readonly playbackState = signal<PlaybackState>(PlaybackState.PAUSED);
   disabledMessage: string = 'Timeline disabled due to ongoing search query';
@@ -680,7 +680,9 @@ export class TimelineComponent
   currentPositionBookmarked(): boolean {
     const currentTimestampNs =
       this.getCurrentTracePosition().timestamp.getValueNs();
-    return this.bookmarks.some((bm) => bm.getValueNs() === currentTimestampNs);
+    return this.bookmarks().some(
+      (bm) => bm.getValueNs() === currentTimestampNs,
+    );
   }
 
   toggleBookmarkCurrentPosition(event: PointerEvent) {
@@ -691,36 +693,40 @@ export class TimelineComponent
 
   toggleBookmarkRange(range: TimeRange, rangeContainsBookmark?: boolean) {
     if (rangeContainsBookmark === undefined) {
-      rangeContainsBookmark = this.bookmarks.some((bookmark) =>
+      rangeContainsBookmark = this.bookmarks().some((bookmark) =>
         range.containsTimestamp(bookmark),
       );
     }
     const clickedNs = (range.startNs + range.endNs) / BigInt(2);
     if (rangeContainsBookmark) {
-      const closestBookmark = this.bookmarks.reduce((prev, curr) => {
+      const closestBookmark = this.bookmarks().reduce((prev, curr) => {
         if (clickedNs - curr.getValueNs() < 0) return prev;
         return Math.abs(Number(curr.getValueNs() - clickedNs)) <
           Math.abs(Number(prev.getValueNs() - clickedNs))
           ? curr
           : prev;
       });
-      this.bookmarks = this.bookmarks.filter(
-        (bm) => bm.getValueNs() !== closestBookmark.getValueNs(),
+      this.bookmarks.update((bookmarks) =>
+        bookmarks.filter(
+          (bm) => bm.getValueNs() !== closestBookmark.getValueNs(),
+        ),
       );
     } else {
-      this.bookmarks = this.bookmarks.concat([
-        this.timelineData()
-          .getTimestampConverter()
-          .makeTimestampFromNs(clickedNs),
-      ]);
+      this.bookmarks.update((bookmarks) =>
+        bookmarks.concat([
+          this.timelineData()
+            .getTimestampConverter()
+            .makeTimestampFromNs(clickedNs),
+        ]),
+      );
     }
-    this.emitEvent(new BookmarksChanged(this.bookmarks));
+    this.emitEvent(new BookmarksChanged(this.bookmarks()));
     Analytics.Navigation.logTimeBookmark();
   }
 
   removeAllBookmarks() {
-    this.bookmarks = [];
-    this.emitEvent(new BookmarksChanged(this.bookmarks));
+    this.bookmarks.set([]);
+    this.emitEvent(new BookmarksChanged(this.bookmarks()));
   }
 
   async onMiniTimelineTraceClicked(eventData: [Trace<unknown>, Timestamp]) {

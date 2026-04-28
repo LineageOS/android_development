@@ -464,7 +464,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   hasBookmarksToShare(): boolean {
-    return (this.timelineComponent()?.bookmarks?.length ?? 0) > 0;
+    return (this.timelineComponent()?.bookmarks()?.length ?? 0) > 0;
   }
 
   hasTimestampToShare(): boolean {
@@ -534,9 +534,9 @@ export class AppComponent implements WinscopeEventListener {
 
     if (selectedOptions.includes('bookmarks')) {
       const bookmarks =
-        this.timelineComponent()?.bookmarks.map((bookmark) =>
-          bookmark.getValueNs().toString(),
-        ) ?? [];
+        this.timelineComponent()
+          ?.bookmarks()
+          .map((bookmark) => bookmark.getValueNs().toString()) ?? [];
       if (bookmarks.length > 0) {
         newRequest.bookmarks = bookmarks;
       }
@@ -735,11 +735,13 @@ export class AppComponent implements WinscopeEventListener {
     if (request.bookmarks && timelineComponent) {
       const converter = this.timelineData.getTimestampConverter();
       if (converter) {
-        timelineComponent.bookmarks = request.bookmarks.map((b) =>
-          converter.makeTimestampFromNs(BigInt(b)),
+        timelineComponent.bookmarks.set(
+          request.bookmarks.map((b) =>
+            converter.makeTimestampFromNs(BigInt(b)),
+          ),
         );
         await this.mediator.onWinscopeEvent(
-          new BookmarksChanged(timelineComponent.bookmarks),
+          new BookmarksChanged(timelineComponent.bookmarks()),
         );
       }
     }

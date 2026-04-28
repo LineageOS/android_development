@@ -13,6 +13,5 @@
     "src/main_prod.ts",
     "src/trace_processor/perfetto/bigint_math.ts",
     "src/trace_processor/perfetto/protos.ts",
-    "src/zone-flags.ts"
   ]
 }

@@ -116,9 +116,6 @@ export class RectsComponent implements OnInit, OnDestroy {
   private miniRectsMapper3d = new Mapper3D();
   private largeRectsCanvas?: Canvas;
   private miniRectsCanvas?: Canvas;
-  private resizeObserver = new ResizeObserver((_) => {
-    this.updateLargeRectsPosition();
-  });
   private largeRectsCanvasElement?: HTMLCanvasElement;
   private miniRectsCanvasElement?: HTMLCanvasElement;
   private largeRectsLabelsElement?: HTMLElement;
@@ -257,7 +254,6 @@ export class RectsComponent implements OnInit, OnDestroy {
         '.rects-content',
       ),
     );
-    this.resizeObserver.observe(canvasContainer);
 
     this.largeRectsCanvasElement = assertDefined(
       canvasContainer.querySelector<HTMLCanvasElement>('.large-rects-canvas'),
@@ -288,7 +284,6 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.resizeObserver?.disconnect();
     this.largeRectsCanvas?.onDestroy();
     this.miniRectsCanvas?.onDestroy();
     this.largeRectsCanvasElement?.getContext('2d')?.reset();
@@ -412,6 +407,11 @@ export class RectsComponent implements OnInit, OnDestroy {
         this.doZoomIn(RectsComponent.ZOOM_SCROLL_RATIO);
       }
     }
+  }
+
+  @HostListener('window:resize')
+  onResize() {
+    this.updateLargeRectsPosition();
   }
 
   onCanvasMouseDown(event: MouseEvent) {

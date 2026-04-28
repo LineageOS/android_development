@@ -51,7 +51,6 @@ module.exports = {
   mode: 'development',
 
   entry: {
-    polyfills: __dirname + '/polyfills.ts',
     app: __dirname + '/main.ts',
   },
 

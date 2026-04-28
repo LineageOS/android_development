@@ -37,7 +37,8 @@ limitations under the License.
             class="listed-search-option icon-button-small"
             [matTooltip]="opt.name"
             [matTooltipShowDelay]="500"
-            (click)="opt.onClickCallback(search)"
+            (click)="onListItemOptionClick(optionTooltip, opt, search)"
+            #optionTooltip="matTooltip"
           >
             <mat-icon class="material-symbols-outlined">{{ opt.icon }}</mat-icon>
           </button>
