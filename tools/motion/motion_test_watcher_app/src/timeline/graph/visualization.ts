@@ -11,6 +11,7 @@ export interface DataPoint {
   x: number;
   actualValue?: number;
   expectedValue?: number;
+  label: string | number;
 }
 
 

@@ -61,6 +61,7 @@ describe('GraphComponent', () => {
     expect(data.length).toBe(5);
     expect(data[0].x).toBe(0);
     expect(data[0].actualValue).toBe(1.0);
+    expect(data[0].label).toBe(0);
     expect(data[2].actualValue).toBe(3.0);
     expect(data[3].actualValue).toBeUndefined();
     expect(data[4].actualValue).toBeUndefined();

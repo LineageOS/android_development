@@ -144,7 +144,7 @@ export class GraphComponent implements AfterViewInit, OnChanges {
       }
       if (isNaN(x)) x = i * 16;
 
-      const newPoint: DataPoint = { x };
+      const newPoint: DataPoint = { x, label: frameId };
       if (typeof actualDataPoint === 'number') {
         newPoint.actualValue = actualDataPoint;
       }

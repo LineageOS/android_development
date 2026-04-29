@@ -334,6 +334,10 @@ export class LineGraphVisualization implements Visualization {
           YmarkerLine.attr('x1', snappedXPos).attr('x2', snappedXPos);
 
           tooltipText
+            .text(`Frame: ${dataPoint.label}`)
+            .append('tspan')
+            .attr('x', 0)
+            .attr('dy', '1.2em')
             .text(`${this.solidLineLegend}: ${dataPoint.actualValue}`)
             .append('tspan')
             .attr('x', 0)
