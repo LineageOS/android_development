@@ -7,8 +7,11 @@ import {
   OnInit,
   SimpleChanges,
   ViewChild,
-  ChangeDetectorRef
+  ChangeDetectorRef,
+  DestroyRef,
+  inject
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MotionGolden } from '../model/golden';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { NgIf } from '@angular/common';
@@ -33,6 +36,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 export class PreviewComponent implements OnInit, OnChanges, OnDestroy {
   private _frames: Array<string | number> | null = null;
   videoFrameIndices: number[] = [];
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private sanitizer: DomSanitizer,
@@ -71,9 +75,20 @@ export class PreviewComponent implements OnInit, OnChanges, OnDestroy {
   videoPlayer!: ElementRef<HTMLVideoElement>;
 
   ngOnInit(): void {
-    this.previewService.frameCount$.subscribe((frames) => {
+    this.previewService.frameCount$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((frames) => {
       this.frames = frames;
     });
+
+    this.previewService.seekRequest$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((frameTime) => {
+        if (this.videoFrameIndices.length > 0) {
+          const frameIndex = this._frames?.indexOf(frameTime);
+          if (frameIndex !== undefined && frameIndex !== -1) {
+            this.performManualSeek(frameTime / 1000, frameIndex);
+          }
+        }
+      });
   }
 
   ngOnDestroy(): void {

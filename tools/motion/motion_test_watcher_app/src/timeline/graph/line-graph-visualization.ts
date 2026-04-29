@@ -351,6 +351,13 @@ export class LineGraphVisualization implements Visualization {
         XmarkerLine.style('opacity', 0);
         tooltip.style('opacity', 0);
       })
+      .on('click', (event: MouseEvent) => {
+        const xPos = d3.pointer(event, g.node())[0];
+        const dataPoint = this.getDataPointAtX(xPos, data);
+        if (dataPoint && typeof dataPoint.label === 'number') {
+          this.previewService.requestSeek(dataPoint.label);
+        }
+      })
       .on('mousemove', (event: MouseEvent) => {
         const xPos = d3.pointer(event, g.node())[0];
         const yPos = d3.pointer(event, g.node())[1];

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -11,11 +11,16 @@ export class PreviewService {
     this.frameCountSource.next(frames);
   }
 
-
   private currentFrameFromView = new BehaviorSubject<number | null>(null);
   currentFrameFromView$ = this.currentFrameFromView.asObservable();
   setCurrentFrameFromView(frame: number | null) {
     this.currentFrameFromView.next(frame);
+  }
+
+  private seekRequestSource = new Subject<number>();
+  seekRequest$ = this.seekRequestSource.asObservable();
+  requestSeek(frame: number) {
+    this.seekRequestSource.next(frame);
   }
 
   private showMarker = new BehaviorSubject<boolean | false>(false);
