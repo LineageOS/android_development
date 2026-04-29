@@ -17,7 +17,7 @@
 import {Directive} from '@angular/core';
 import {MatOption} from '@angular/material/core';
 import {MatSelect} from '@angular/material/select';
-import {KeyboardEventCode} from '@common/dom';
+import {isInputTextField, KeyboardEventCode} from '@common/dom';
 
 import {AbstractFormFieldComponent} from './abstract_form_field_component';
 
@@ -37,10 +37,19 @@ export abstract class AbstractSelectComponent<
   protected handleSelectOpened(select: MatSelect, context?: T) {
     const defaultHandleKeydown = select._handleKeydown.bind(select);
     select._handleKeydown = (event) => {
-      if (event.code === KeyboardEventCode.A && event.ctrlKey) {
+      const keydownOnInputField =
+        event.target instanceof HTMLElement && isInputTextField(event.target);
+      if (
+        event.code === KeyboardEventCode.A &&
+        event.ctrlKey &&
+        !keydownOnInputField
+      ) {
         event.preventDefault();
         event.stopPropagation();
         this.onToggleAll(select, context);
+        return;
+      }
+      if (keydownOnInputField) {
         return;
       }
       defaultHandleKeydown(event);
