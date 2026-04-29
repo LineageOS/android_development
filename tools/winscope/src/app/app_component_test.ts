@@ -878,11 +878,10 @@ describe('AppComponent', () => {
 
         await dom.findAndClick('.share-btn');
 
-        const shareInputElement = document.querySelector(
+        const shareInputElement = dom.getInDocument(
           '.share-link-field input',
-        ) as HTMLInputElement;
-        assertDefined(shareInputElement);
-        expect(shareInputElement.value).toEqual(expectedLink);
+        );
+        shareInputElement.checkValue(expectedLink);
 
         const copyButton = dom.getInDocument('.share-link-container button');
         copyButton.checkDisabled(false);
@@ -905,11 +904,10 @@ describe('AppComponent', () => {
 
         await dom.findAndClick('.share-btn');
 
-        const shareInputElement = document.querySelector(
+        const shareInputElement = dom.getInDocument(
           '.share-link-field input',
-        ) as HTMLInputElement;
-        assertDefined(shareInputElement);
-        expect(shareInputElement.value).toEqual(expectedLink);
+        );
+        shareInputElement.checkValue(expectedLink);
       });
 
       it('disables copy button when no link is generated', async () => {

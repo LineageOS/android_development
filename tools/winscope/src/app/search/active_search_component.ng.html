@@ -30,7 +30,12 @@ limitations under the License.
 </span>
 @let currRunningQuery = runningQuery();
 <div class="query-field">
-  <div #editorContainer class="codemirror-container"></div>
+  <div
+    #editorContainer
+    class="codemirror-container"
+    (click)="onEditorClick()"
+    (keydown)="onTextAreaKeydown($event)"
+  ></div>
   @if (searchQueryControl.invalid && searchQueryControl.value) {
     <div class="error-message">Enter valid SQL query.</div>
   }

@@ -86,6 +86,7 @@ export class ActiveSearchComponent {
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private editorView?: EditorView;
   private themeCompartment = new Compartment();
+  private readOnlyCompartment = new Compartment();
 
   constructor() {
     effect(() => {
@@ -100,6 +101,7 @@ export class ActiveSearchComponent {
               upperCaseKeywords: true,
             }),
             this.themeCompartment.of(this.getThemeExtensions()),
+            this.readOnlyCompartment.of(EditorView.editable.of(true)),
             EditorView.lineWrapping,
             autocompletion(),
             keymap.of([
@@ -148,6 +150,15 @@ export class ActiveSearchComponent {
         });
       }
     });
+
+    effect(() => {
+      const isRunning = !!this.runningQuery();
+      this.editorView?.dispatch({
+        effects: this.readOnlyCompartment.reconfigure(
+          EditorView.editable.of(!isRunning),
+        ),
+      });
+    });
   }
 
   updateText(text: string) {
@@ -178,6 +189,10 @@ export class ActiveSearchComponent {
       event.preventDefault();
       this.onSearchQueryClick();
     }
+  }
+
+  onEditorClick() {
+    this.editorView?.focus();
   }
 
   onSearchQueryClick() {

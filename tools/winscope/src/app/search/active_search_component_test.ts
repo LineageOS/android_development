@@ -102,17 +102,10 @@ describe('ActiveSearchComponent', () => {
     const runSearch = async () => {
       component.searchQueryControl.setValue(testQuery);
       await dom.whenStable();
-      const contentEl = document.querySelector(
+      const content = dom.getInDocument(
         '.codemirror-container .cm-content',
-      ) as HTMLElement;
-      contentEl.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: 'Enter',
-          ctrlKey: true,
-          bubbles: true,
-        }),
       );
-      await dom.whenStable();
+      await content.keydownEnter({ctrlKey: true});
     };
     await runSearchAndCheckHandled(runSearch);
   });
@@ -121,13 +114,10 @@ describe('ActiveSearchComponent', () => {
     const spy = spyOn(component.searchQueryClick, 'emit');
     component.searchQueryControl.setValue(testQuery);
     await dom.whenStable();
-    const contentEl = document.querySelector(
+    const content = dom.getInDocument(
       '.codemirror-container .cm-content',
-    ) as HTMLElement;
-    contentEl.dispatchEvent(
-      new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}),
     );
-    await dom.whenStable();
+    await content.keydownEnter();
     expect(spy).not.toHaveBeenCalled();
   });
 
