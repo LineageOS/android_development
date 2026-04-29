@@ -211,11 +211,6 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
     uiData.rectsToDraw = [];
     uiData.entries = Array.from({length: 200}, () => this.createInputEntry());
 
-    spyOn(
-      InputHeightPredictor.prototype,
-      'getSourceColumnWidth',
-    ).and.returnValue(80);
-
     return await this.initializeTestEnvironment(uiData, ViewerInputComponent, [
       RectsComponent,
       UserOptionsComponent,

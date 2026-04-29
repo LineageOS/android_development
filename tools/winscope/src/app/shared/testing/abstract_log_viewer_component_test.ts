@@ -230,6 +230,9 @@ export abstract class AbstractLogViewerComponentTest<
           });
 
           it('should scroll to index in large jumps', async () => {
+            await dom.whenStable();
+            await dom.whenRenderingDone();
+
             const viewport = assertDefined(
               component.logComponent()?.virtualScrollViewport(),
             );
