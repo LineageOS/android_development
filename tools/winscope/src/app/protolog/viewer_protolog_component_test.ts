@@ -29,6 +29,7 @@ import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogField, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
+import {ProtologHeightPredictor} from './protolog_height_predictor';
 import {ViewerProtologComponent} from './viewer_protolog_component';
 
 class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<
@@ -79,6 +80,11 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<
       ViewerProtologComponent,
     ]
   > {
+    spyOn(
+      ProtologHeightPredictor.prototype,
+      'getTextColumnWidth',
+    ).and.returnValue(800);
+
     const tree = new HierarchyTreeBuilder()
       .setId('Protolog')
       .setName('tree')

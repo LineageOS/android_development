@@ -54,7 +54,7 @@ limitations under the License.
                 color="primary"
                 [cdkMenuTriggerFor]="timeControlsMenu"
                 #menuTrigger="cdkMenuTriggerFor"
-                (mouseenter)="menuTrigger.open()"
+                (mouseenter)="openTimeControlsMenu(menuTrigger)"
                 [cdkMenuTriggerData]="{trigger: menuTrigger}"
                 [cdkMenuPosition]="[
                   {originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom'},

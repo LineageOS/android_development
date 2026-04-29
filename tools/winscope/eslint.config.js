@@ -119,5 +119,5 @@ module.exports = defineConfig([
       'no-restricted-imports': 'off',
     },
   },
-  globalIgnores(['**/webpack.config.js', '**/zone*.ts']),
+  globalIgnores(['**/webpack.config.js']),
 ]);

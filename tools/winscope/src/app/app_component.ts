@@ -241,12 +241,14 @@ export class AppComponent implements WinscopeEventListener {
     if (this.loadedFileData.getLoadedFileReaders().length === 0) {
       await this.onRemoveAllTraces();
     }
+    this.changeDetectorRef.detectChanges();
   }
 
   async onRemoveAllTraces() {
     await this.loadedFileData.onDestroy();
     this.loadedFileData = this.createNewLoadedFileData();
     this.mediator.setLoadedFileData(this.loadedFileData);
+    this.changeDetectorRef.detectChanges();
   }
 
   onCollapsedTimelineSizeChanged(height: number) {
@@ -300,10 +302,12 @@ export class AppComponent implements WinscopeEventListener {
 
   async onFilesCollected(files: AdbFiles) {
     await this.mediator.onWinscopeEvent(new AppFilesCollected(files));
+    this.changeDetectorRef.detectChanges();
   }
 
   async onFilesUploaded(files: File[]) {
     await this.mediator.onWinscopeEvent(new AppFilesUploaded(files));
+    this.changeDetectorRef.detectChanges();
   }
 
   async onRefreshDumpsButtonClick() {
@@ -460,7 +464,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   hasBookmarksToShare(): boolean {
-    return (this.timelineComponent()?.bookmarks?.length ?? 0) > 0;
+    return (this.timelineComponent()?.bookmarks()?.length ?? 0) > 0;
   }
 
   hasTimestampToShare(): boolean {
@@ -530,9 +534,9 @@ export class AppComponent implements WinscopeEventListener {
 
     if (selectedOptions.includes('bookmarks')) {
       const bookmarks =
-        this.timelineComponent()?.bookmarks.map((bookmark) =>
-          bookmark.getValueNs().toString(),
-        ) ?? [];
+        this.timelineComponent()
+          ?.bookmarks()
+          .map((bookmark) => bookmark.getValueNs().toString()) ?? [];
       if (bookmarks.length > 0) {
         newRequest.bookmarks = bookmarks;
       }
@@ -731,11 +735,13 @@ export class AppComponent implements WinscopeEventListener {
     if (request.bookmarks && timelineComponent) {
       const converter = this.timelineData.getTimestampConverter();
       if (converter) {
-        timelineComponent.bookmarks = request.bookmarks.map((b) =>
-          converter.makeTimestampFromNs(BigInt(b)),
+        timelineComponent.bookmarks.set(
+          request.bookmarks.map((b) =>
+            converter.makeTimestampFromNs(BigInt(b)),
+          ),
         );
         await this.mediator.onWinscopeEvent(
-          new BookmarksChanged(timelineComponent.bookmarks),
+          new BookmarksChanged(timelineComponent.bookmarks()),
         );
       }
     }

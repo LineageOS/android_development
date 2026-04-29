@@ -61,14 +61,14 @@ describe('CollapsedSectionsComponent', () => {
       'collapsedSections',
       collapsibleSections.collapsedSections(),
     );
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
 
-  it('displays only collapsed sections', () => {
+  it('displays only collapsed sections', async () => {
     let sections = dom.findAll('.collapsed-section');
     expect(sections.length).toBe(1);
     sections[0].checkText('HIERARCHY');
@@ -82,7 +82,7 @@ describe('CollapsedSectionsComponent', () => {
       'collapsedSections',
       collapsibleSections.collapsedSections(),
     );
-    dom.detectChanges();
+    await dom.whenStable();
     sections = dom.findAll('.collapsed-section');
     expect(sections.length).toBe(2);
     sections[0].checkText('RECTS');
@@ -91,9 +91,9 @@ describe('CollapsedSectionsComponent', () => {
     expect(sections[1].find('.mat-icon')).toBeDefined();
   });
 
-  it('emits sectionChange event', () => {
+  it('emits sectionChange event', async () => {
     const spy = spyOn(component.sectionChange, 'emit');
-    dom.findAndClick('.collapsed-section');
+    await dom.findAndClick('.collapsed-section');
     expect(spy).toHaveBeenCalledOnceWith(CollapsibleSectionType.HIERARCHY);
   });
 });

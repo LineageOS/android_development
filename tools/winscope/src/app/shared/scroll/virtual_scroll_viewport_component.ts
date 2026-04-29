@@ -27,7 +27,7 @@ const HOST = new InjectionToken<VirtualScrollViewportHost>(
 );
 
 function nextAnimationFrame(): Promise<DOMHighResTimeStamp> {
-  return new Promise((resolve) => requestAnimationFrame(resolve));
+  return new Promise((resolve) => window.requestAnimationFrame(resolve));
 }
 
 export interface HeightPredictor {

@@ -14,13 +14,8 @@
  * limitations under the License.
  */
 
-/* eslint-disable winscope/sort-imports */
-// zone.js and zone.js/testing must be imported before any other Angular imports
-import 'zone.js';
-import 'zone.js/testing';
-/* eslint-enable winscope/sort-imports */
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/protobuf';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 
 beforeAll(async () => {
   const registry = Registry.getInstance();

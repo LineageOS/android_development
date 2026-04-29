@@ -115,7 +115,7 @@ limitations under the License.
                                 @let allSelected = allOptionsSelected(matSelect, config);
                                 <button
                                   mat-flat-button
-                                  class="user-option"
+                                  class="user-option all-button"
                                   [color]="allSelected ? 'primary' : undefined"
                                   [class.not-enabled]="!allSelected"
                                   (click)="onAllButtonClick(matSelect, config)"
@@ -129,7 +129,7 @@ limitations under the License.
                               @if (config.optional && !matSelect.multiple) {
                                 <button
                                   mat-flat-button
-                                  class="user-option"
+                                  class="user-option none-button"
                                   [color]="matSelect.value.length === 0 ? 'primary' : undefined"
                                   [class.not-enabled]="matSelect.value.length > 0"
                                   (click)="onNoneButtonClick(matSelect, config)"
@@ -160,7 +160,7 @@ limitations under the License.
                               @if (option.chip) {
                                 <button
                                   mat-flat-button
-                                  class="user-option"
+                                  class="user-option chip-button"
                                   [disabled]="!config.value.includes(option.value)"
                                   [color]="option.chip.enabled ? 'primary' : undefined"
                                   [class.not-enabled]="!option.chip.enabled"

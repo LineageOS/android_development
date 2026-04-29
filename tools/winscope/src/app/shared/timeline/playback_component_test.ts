@@ -39,7 +39,7 @@ describe('PlaybackControlsComponent', () => {
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('currentState', PlaybackState.PAUSED);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   afterEach(() => {
@@ -59,59 +59,56 @@ describe('PlaybackControlsComponent', () => {
     expect(component.selectedScale()).toBe(1);
   });
 
-  it('should emit PlaybackState.FORWARDS when play forwards button is clicked', () => {
+  it('should emit PlaybackState.FORWARDS when play forwards button is clicked', async () => {
     expect(component.currentState()).toEqual(PlaybackState.PAUSED);
     const spy = spyOn(component.playbackStateChange, 'emit');
-    dom.findAndClick('#start-playback-button');
+    await dom.findAndClick('#start-playback-button');
     expect(spy).toHaveBeenCalledOnceWith(PlaybackState.FORWARDS);
   });
 
-  it('should emit PlaybackState.BACKWARDS when play backwards button is clicked', () => {
+  it('should emit PlaybackState.BACKWARDS when play backwards button is clicked', async () => {
     const spy = spyOn(component.playbackStateChange, 'emit');
-    dom.findAndClick('#start-reverse-playback-button');
+    await dom.findAndClick('#start-reverse-playback-button');
     expect(spy).toHaveBeenCalledOnceWith(PlaybackState.BACKWARDS);
   });
 
-  it('should emit PlaybackState.PAUSED when pause button is clicked', () => {
+  it('should emit PlaybackState.PAUSED when pause button is clicked', async () => {
     dom.setComponentInput('currentState', PlaybackState.FORWARDS);
-    dom.detectChanges();
+    await dom.whenStable();
     const spy = spyOn(component.playbackStateChange, 'emit');
 
     const pauseButton = dom.get('#pause-playback-button');
     pauseButton.checkDisabled(false);
 
-    pauseButton.click();
+    await pauseButton.click();
     expect(spy).toHaveBeenCalledOnceWith(PlaybackState.PAUSED);
   });
 
-  it('should disable pause button when currentState is PAUSED', () => {
+  it('should disable pause button when currentState is PAUSED', async () => {
     const pauseButton = dom.get('#pause-playback-button');
     pauseButton.checkDisabled(true);
   });
 
-  it('should enable pause button when currentState is not PAUSED', () => {
+  it('should enable pause button when currentState is not PAUSED', async () => {
     dom.setComponentInput('currentState', PlaybackState.FORWARDS);
-    dom.detectChanges();
+    await dom.whenStable();
     const pauseButton = dom.get('#pause-playback-button');
     pauseButton.checkDisabled(false);
 
     dom.setComponentInput('currentState', PlaybackState.BACKWARDS);
-    dom.detectChanges();
+    await dom.whenStable();
     pauseButton.checkDisabled(false);
   });
 
   it('should emit speedChange event when speed selection changes', async () => {
     const spy = spyOn(component.speedChange, 'emit');
-    await dom.clickAndWaitStable(
-      '.playback-speed-selector .mat-mdc-select-trigger',
-    );
+    await dom.findAndClick('.playback-speed-selector .mat-mdc-select-trigger');
 
     const selectPanel = dom.getMatSelectPanel();
     const options = selectPanel.findAll('mat-option');
     expect(options.length).toBe(component.playbackSpeedSelection.length);
 
-    options[3].click();
-    await dom.detectChangesAndWaitStable();
+    await options[3].click();
 
     expect(spy).toHaveBeenCalledOnceWith(2);
     expect(component.selectedScale()).toBe(2);

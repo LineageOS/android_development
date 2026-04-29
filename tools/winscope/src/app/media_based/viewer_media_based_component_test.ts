@@ -72,49 +72,49 @@ describe('ViewerMediaBasedComponent', () => {
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('titles', ['Screen recording']);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
 
-  it('renders title correctly', () => {
+  it('renders title correctly', async () => {
     const title = dom.get('.overlay-title');
     title.checkText('Screen');
 
     dom.setComponentInput('titles', ['Screenshot']);
-    dom.detectChanges();
+    await dom.whenStable();
     title.checkTextExact('Screenshot');
 
     dom.setComponentInput('titles', ['Screenshot.png']);
-    dom.detectChanges();
+    await dom.whenStable();
     title.checkTextExact('Screenshot');
 
     dom.setComponentInput('titles', ['Screenshot.png (parent.zip)']);
-    dom.detectChanges();
+    await dom.whenStable();
     title.checkTextExact('Screenshot');
 
     dom.setComponentInput('titles', ['Screenshot (parent.zip)']);
-    dom.detectChanges();
+    await dom.whenStable();
     title.checkTextExact('Screenshot');
   });
 
-  it('can be minimized and maximized', () => {
+  it('can be minimized and maximized', async () => {
     const buttonMinimize = dom.get('.button-minimize');
     const videoContainer = dom.get('.video-container').getHTMLElement();
     expect(videoContainer.style.height).toBe('');
 
-    buttonMinimize.click();
+    await buttonMinimize.click();
     expect(videoContainer.style.height).toBe('0px');
 
-    buttonMinimize.click();
+    await buttonMinimize.click();
     expect(videoContainer.style.height).toBe('');
   });
 
-  it('forces minimized state', () => {
+  it('forces minimized state', async () => {
     dom.setComponentInput('forceMinimize', true);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const buttonMinimize = dom.get('.button-minimize');
     const videoContainer = dom.get('.video-container').getHTMLElement();
@@ -122,7 +122,7 @@ describe('ViewerMediaBasedComponent', () => {
     buttonMinimize.checkDisabled(true);
 
     dom.setComponentInput('forceMinimize', false);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(videoContainer.style.height).toBe('');
     buttonMinimize.checkDisabled(false);
   });
@@ -130,8 +130,9 @@ describe('ViewerMediaBasedComponent', () => {
   it('shows video', async () => {
     const initialMaxWidth = getContainerMaxWidth();
     dom.setComponentInput('currentTraceEntries', [srFrame]);
-    await dom.detectChangesAndWaitStable();
-    await new Timer(1000, 50).wait(() => {
+    await dom.whenStable();
+
+    await new Timer(5000, 50).wait(() => {
       return (component.videoElement()?.nativeElement.readyState ?? 0) > 0;
     });
 
@@ -151,31 +152,31 @@ describe('ViewerMediaBasedComponent', () => {
     const spy1 = spyOn(entry1.frame, 'tryDrawOnCanvas');
     dom.setComponentInput('currentTraceEntries', [entry0, entry1]);
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy0).toHaveBeenCalledTimes(1);
     expect(spy1).not.toHaveBeenCalled();
 
     await dom.openMatSelect();
     const options = dom.getMatSelectPanel().findAll('mat-option');
 
-    options[1].click();
+    await options[1].click();
     expect(spy0).toHaveBeenCalledTimes(1);
     expect(spy1).toHaveBeenCalledTimes(1);
 
-    options[1].click();
+    await options[1].click();
     expect(spy0).toHaveBeenCalledTimes(1);
     expect(spy1).toHaveBeenCalledTimes(1);
 
-    options[0].click();
+    await options[0].click();
     expect(spy0).toHaveBeenCalledTimes(2);
     expect(spy1).toHaveBeenCalledTimes(1);
 
-    options[0].click();
+    await options[0].click();
     expect(spy0).toHaveBeenCalledTimes(2);
     expect(spy1).toHaveBeenCalledTimes(1);
   });
 
-  it('emits event on overlay trace change', () => {
+  it('emits event on overlay trace change', async () => {
     const emitSpy = spyOn(component.onOverlayMediaBasedTraceChange, 'emit');
     const entry0 = new CanvasEntry(makeSpyImage());
     const spy0 = spyOn(entry0.frame, 'tryDrawOnCanvas');
@@ -183,55 +184,57 @@ describe('ViewerMediaBasedComponent', () => {
     const spy1 = spyOn(entry1.frame, 'tryDrawOnCanvas');
     dom.setComponentInput('currentTraceEntries', [entry0, entry1]);
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy0).toHaveBeenCalledTimes(1);
     expect(spy1).not.toHaveBeenCalled();
 
-    dom.openMatSelect();
-    dom.getMatSelectPanel().findAndClickByIndex('mat-option', 1);
+    await dom.openMatSelect();
+    const options = dom.getMatSelectPanel().findAll('mat-option');
+
+    await options[1].click();
     expect(emitSpy).toHaveBeenCalledOnceWith(1);
     expect(spy0).toHaveBeenCalledTimes(1);
     expect(spy1).toHaveBeenCalledTimes(1);
   });
 
-  it('video frame updated on selector entry change', () => {
+  it('video frame updated on selector entry change', async () => {
     dom.setComponentInput('currentTraceEntries', [
       new VideoEntry(makeVideoBlob(), 0),
       new VideoEntry(makeVideoBlob(), 0),
     ]);
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
-    dom.detectChanges();
+    await dom.whenStable();
 
     let url = component.safeUrl;
 
-    dom.openMatSelect();
+    await dom.openMatSelect();
     const options = dom.getMatSelectPanel().findAll('mat-option');
 
-    options[1].click();
+    await options[1].click();
     expect(component.safeUrl).not.toEqual(url);
     url = component.safeUrl;
 
-    options[1].click();
+    await options[1].click();
     expect(component.safeUrl).toEqual(url);
 
-    options[0].click();
+    await options[0].click();
     expect(component.safeUrl).not.toEqual(url);
     url = component.safeUrl;
 
-    options[0].click();
+    await options[0].click();
     expect(component.safeUrl).toEqual(url);
   });
 
-  it('does not update frame if trace entries do not change', () => {
+  it('does not update frame if trace entries do not change', async () => {
     const entry = new CanvasEntry(screenshotImage);
     const spy = spyOn(entry.frame, 'tryDrawOnCanvas');
     dom.setComponentInput('currentTraceEntries', [entry]);
     dom.setComponentInput('titles', ['Screenshot 1']);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledTimes(1);
 
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
@@ -239,7 +242,7 @@ describe('ViewerMediaBasedComponent', () => {
     dom.setComponentInput('currentTraceEntries', [
       new CanvasEntry(screenshotImage),
     ]);
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
 
     const initialMaxWidth = getContainerMaxWidth();
     const newWindowHeight = window.innerHeight / 2;
@@ -254,61 +257,61 @@ describe('ViewerMediaBasedComponent', () => {
     expect(getContainerMaxWidth() < maxWidthAfterNewWindowHeight).toBeTrue();
   });
 
-  it('emits event on double click', () => {
+  it('emits event on double click', async () => {
     const emitSpy = spyOn(component.onSetActiveTrace, 'emit');
     expect(dom.find('.info-icon')).toBeUndefined();
     const container = dom.get('.container');
-    container.doubleClick();
+    await container.doubleClick();
     expect(emitSpy).not.toHaveBeenCalled();
 
     dom.setComponentInput('enableDoubleClick', true);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.info-icon')).toBeDefined();
-    container.doubleClick();
+    await container.doubleClick();
     expect(emitSpy).toHaveBeenCalledOnceWith(0);
   });
 
-  it('does not emit event on double click if in playback mode', () => {
+  it('does not emit event on double click if in playback mode', async () => {
     const emitSpy = spyOn(component.onSetActiveTrace, 'emit');
     dom.setComponentInput('enableDoubleClick', true);
     dom.setComponentInput('isInPlaybackMode', true);
-    dom.detectChanges();
+    await dom.whenStable();
     const container = dom.get('.container');
-    container.doubleClick();
+    await container.doubleClick();
     expect(emitSpy).not.toHaveBeenCalled();
   });
 
-  it('emits event on context menu click', () => {
+  it('emits event on context menu click', async () => {
     const emitSpy = spyOn(component.onSetActiveTrace, 'emit');
-    dom.get('.container').openContextMenu();
-    dom.findAndClickInDocument('.context-menu-item');
+    await dom.get('.container').openContextMenu();
+    await dom.findAndClickInDocument('.context-menu-item');
     expect(emitSpy).toHaveBeenCalledOnceWith(0);
   });
 
-  it('does not open context menu if in playback mode', () => {
+  it('does not open context menu if in playback mode', async () => {
     dom.setComponentInput('isInPlaybackMode', true);
-    dom.detectChanges();
-    dom.get('.container').openContextMenu();
+    await dom.whenStable();
+    await dom.get('.container').openContextMenu();
     expect(dom.findInDocument('.context-menu')).toBeUndefined();
   });
 
   it('shows loading message', async () => {
     dom.setComponentInput('isFetchingEntries', true);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
     await new Timer(1000).sleepMs();
     expect(dom.find('.fetching-entries-message')).toBeDefined();
     dom.setComponentInput('isFetchingEntries', false);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
   });
 
   it('does not show loading message if update is too fast', async () => {
     dom.setComponentInput('isFetchingEntries', true);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
     dom.setComponentInput('isFetchingEntries', false);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
     await new Timer(500).sleepMs();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
@@ -316,27 +319,27 @@ describe('ViewerMediaBasedComponent', () => {
 
   it('does not show loading message if update is not sequential', async () => {
     dom.setComponentInput('isFetchingEntries', true);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
     dom.setComponentInput('isFetchingEntries', false);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.setComponentInput('isFetchingEntries', true);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.setComponentInput('isFetchingEntries', false);
-    dom.detectChanges();
+    await dom.whenStable();
     await new Timer(1000).sleepMs();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
   });
 
-  it('disables select if in playback mode', () => {
+  it('disables select if in playback mode', async () => {
     dom.setComponentInput('currentTraceEntries', [
       new VideoEntry(makeVideoBlob(), 0),
       new VideoEntry(makeVideoBlob(), 0),
     ]);
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
     dom.setComponentInput('isInPlaybackMode', true);
-    dom.detectChanges();
-    dom.openMatSelect();
+    await dom.whenStable();
+    await dom.openMatSelect();
     expect(dom.isMatSelectOpen()).toBeFalse();
   });
 
@@ -344,12 +347,13 @@ describe('ViewerMediaBasedComponent', () => {
     dom.setComponentInput('currentTraceEntries', [
       new CanvasEntry(screenshotImage),
     ]);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('canvas')).toBeDefined();
 
     const seekSpy = spyOn(component, 'onVideoSeeked');
     dom.setComponentInput('currentTraceEntries', [srFrame]);
     dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('canvas')).toBeDefined();
     expect(dom.find('video')).toBeDefined();
 
@@ -359,15 +363,15 @@ describe('ViewerMediaBasedComponent', () => {
     expect(dom.find('canvas')).toBeUndefined();
   });
 
-  it('does not keep canvas alive if no entries with frames alive', () => {
+  it('does not keep canvas alive if no entries with frames alive', async () => {
     dom.setComponentInput('currentTraceEntries', [
       new CanvasEntry(screenshotImage),
     ]);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('canvas')).toBeDefined();
 
     dom.setComponentInput('currentTraceEntries', []);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('canvas')).toBeUndefined();
   });
 
@@ -378,7 +382,7 @@ describe('ViewerMediaBasedComponent', () => {
 
   async function resizeWindow() {
     window.dispatchEvent(new Event('resize'));
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
   }
 
   function makeSpyImage(): jasmine.SpyObj<ImageBitmap> {

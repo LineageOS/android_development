@@ -45,7 +45,7 @@ describe('TransformMatrixComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('displays matrix', () => {
+  it('displays matrix', async () => {
     const matrix = new PropertyTreeBuilder()
       .setRootId('')
       .setName('matrix')
@@ -58,7 +58,7 @@ describe('TransformMatrixComponent', () => {
       ])
       .build();
     dom.setComponentInput('matrix', matrix);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.findAll('p').map((el) => el.getText())).toEqual([
       '1',
       '2',

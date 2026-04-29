@@ -51,7 +51,7 @@ describe('TimestampDataViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('can emit timestamp', () => {
+  it('can emit timestamp', async () => {
     const spy = spyOn(component.timestampClick, 'emit');
     const ts = makeRealTimestamp(BigInt('1659126889102158832'));
     const node = UiPropertyTreeNode.from(
@@ -63,9 +63,9 @@ describe('TimestampDataViewComponent', () => {
         .build(),
     );
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    dom.get('.time-button').click();
+    await dom.get('.time-button').click();
 
     expect(spy).toHaveBeenCalledOnceWith(
       new TimestampClickDetail(undefined, ts),

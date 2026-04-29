@@ -113,7 +113,7 @@ describe('HierarchyComponent', () => {
     dom.setComponentInput('userOptions', userOptions);
     dom.setComponentInput('textFilter', new TextFilter());
     dom.setComponentInput('store', new PersistentStore());
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -137,18 +137,18 @@ describe('HierarchyComponent', () => {
     treeView.checkText('Child node');
   });
 
-  it('renders pinned nodes', () => {
+  it('renders pinned nodes', async () => {
     expect(dom.find('.pinned-items')).toBeUndefined();
     dom.setComponentInput('pinnedItems', [component.nodeRows()[0].node]);
-    dom.detectChanges();
+    await dom.whenStable();
     const treeNode = dom.get('.pinned-items tree-node');
     treeNode.checkTextExact('RootNode1 - Root node');
   });
 
-  it('renders placeholder text', () => {
+  it('renders placeholder text', async () => {
     dom.setComponentInput('nodeRows', []);
     dom.setComponentInput('placeholderText', 'Placeholder text.');
-    dom.detectChanges();
+    await dom.whenStable();
 
     const placeholderText = dom.get('.placeholder-text');
     placeholderText.checkTextExact(
@@ -160,7 +160,7 @@ describe('HierarchyComponent', () => {
     );
 
     dom.setComponentInput('dependencies', []);
-    dom.detectChanges();
+    await dom.whenStable();
     placeholderText.checkTextExact(
       'Placeholder text.' +
         ' There may be no state for this trace associated with the current state in the active trace.' +
@@ -168,23 +168,23 @@ describe('HierarchyComponent', () => {
     );
   });
 
-  it('handles pinned node click', () => {
+  it('handles pinned node click', async () => {
     const node = component.nodeRows()[0].node;
     dom.setComponentInput('pinnedItems', [node]);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const spy = spyOn(component.highlightedNodeChange, 'emit');
-    dom.findAndClick('.pinned-items tree-node');
+    await dom.findAndClick('.pinned-items tree-node');
     expect(spy).toHaveBeenCalledOnceWith(node);
   });
 
-  it('handles pinned item change from tree', () => {
+  it('handles pinned item change from tree', async () => {
     const spy = spyOn(component.pinnedItemChange, 'emit');
     const child = component.nodeRows()[1].node;
     dom.setComponentInput('pinnedItems', [child]);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    dom.findAndClick('.pinned-items tree-node .pin-node-btn');
+    await dom.findAndClick('.pinned-items tree-node .pin-node-btn');
     expect(spy).toHaveBeenCalledOnceWith(child);
   });
 
@@ -196,10 +196,10 @@ describe('HierarchyComponent', () => {
     expect(spy).toHaveBeenCalledOnceWith(rectShowState);
   });
 
-  it('handles change in filter', () => {
+  it('handles change in filter', async () => {
     const spy = spyOn(component.filterChange, 'emit');
-    dom.findAndClick('.search-box button');
-    dom.findAndDispatchInput('.title-section', 'Root');
+    await dom.findAndClick('.search-box button');
+    await dom.findAndDispatchInput('.title-section', 'Root');
     expect(spy).toHaveBeenCalledWith(
       new TextFilter('Root', [FilterFlag.MATCH_CASE]),
     );
@@ -216,13 +216,13 @@ describe('HierarchyComponent', () => {
     expect(spy).toHaveBeenCalledOnceWith(options);
   });
 
-  it('handles collapse button click', () => {
+  it('handles collapse button click', async () => {
     const spy = spyOn(component.collapseButtonClicked, 'emit');
-    dom.findAndClick('collapsible-section-title button');
+    await dom.findAndClick('collapsible-section-title button');
     expect(spy).toHaveBeenCalled();
   });
 
-  it('shows warnings from all trees', () => {
+  it('shows warnings from all trees', async () => {
     expect(dom.find('.warning')).toBeUndefined();
 
     const newRows = [
@@ -243,7 +243,7 @@ describe('HierarchyComponent', () => {
       ),
     ];
     dom.setComponentInput('nodeRows', newRows);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const warning1 = makeWarningDuplicateLayerIds([123]);
     const rows = component.nodeRows().slice();
@@ -251,7 +251,7 @@ describe('HierarchyComponent', () => {
     const warning2 = makeWarningMissingLayerIds();
     spyOn(rows[1].node, 'getWarnings').and.returnValue([warning2]);
     dom.setComponentInput('nodeRows', rows);
-    dom.detectChanges();
+    await dom.whenStable();
     const warnings = dom.findAll('.warning');
     expect(warnings.length).toBe(2);
     warnings[0].checkTextExact('warning ' + warning1.message);
@@ -263,17 +263,17 @@ describe('HierarchyComponent', () => {
     const rows = component.nodeRows().slice();
     spyOn(rows[0].node, 'getWarnings').and.returnValue([warning]);
     dom.setComponentInput('nodeRows', rows);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const warningEl = dom.get('.warning');
     const msgEl = dom.get('.warning-message').getHTMLElement();
 
     msgEl.style.maxWidth = msgEl.clientWidth + 'px';
-    dom.detectChanges();
+    await dom.whenStable();
     await checkTooltips([warningEl], [undefined]);
 
     msgEl.style.maxWidth = '10px';
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     await checkTooltips([warningEl], [warning.message]);
   });
 });

@@ -43,7 +43,7 @@ export abstract class AbstractTimelineRowComponent<T> {
   readonly onTracePositionUpdate = output<TracePosition>();
   readonly onMouseXRatioUpdate = output<number | undefined>();
 
-  canvasRef = viewChild.required<ElementRef>('canvas');
+  canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   wrapperRef = viewChild.required<ElementRef>('wrapper');
 
   readonly backgroundColor = computed(() => {
@@ -113,7 +113,7 @@ export abstract class AbstractTimelineRowComponent<T> {
       context.scale(window.devicePixelRatio, window.devicePixelRatio);
     }
 
-    this.canvasDrawer.setCanvas(this.getCanvas());
+    this.canvasDrawer.setCanvas(canvas);
     this.redraw();
 
     canvas.addEventListener('mousemove', (event: MouseEvent) => {

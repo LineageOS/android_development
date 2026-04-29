@@ -66,7 +66,7 @@ describe('ViewCapturePropertyGroupsComponent', () => {
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('properties', properties);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {

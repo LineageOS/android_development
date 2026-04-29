@@ -27,7 +27,7 @@ describe('Cross-Tool Protocol', () => {
     await quitDriver();
     driver = await getDriver();
     await driver.manage().timeouts().setScriptTimeout(DEFAULT_TIMEOUT_MS);
-    await setTimeouts(DEFAULT_TIMEOUT_MS, DEFAULT_TIMEOUT_MS);
+    await setTimeouts(DEFAULT_TIMEOUT_MS);
     await checkServerIsUp('Remote tool mock', REMOTE_TOOL_MOCK_URL);
     await driver.get(REMOTE_TOOL_MOCK_URL);
     await driver.wait(

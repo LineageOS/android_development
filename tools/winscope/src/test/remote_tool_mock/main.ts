@@ -15,7 +15,7 @@
  */
 
 import '@angular/compiler';
-import {provideZoneChangeDetection} from '@angular/core';
+import {provideZonelessChangeDetection} from '@angular/core';
 // organize-imports-ignore
 import {bootstrapApplication} from '@angular/platform-browser';
 import {getLogger} from '@compat/logging';
@@ -23,5 +23,5 @@ import {getLogger} from '@compat/logging';
 import {AppComponent} from './app_component';
 
 bootstrapApplication(AppComponent, {
-  providers: [provideZoneChangeDetection()],
+  providers: [provideZonelessChangeDetection()],
 }).catch((e) => getLogger('main').error(e));

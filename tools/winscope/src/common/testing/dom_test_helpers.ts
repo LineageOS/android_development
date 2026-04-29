@@ -27,12 +27,21 @@ export class DOMTestHelper<T> {
     private root: HTMLElement,
   ) {}
 
+  // only to be used when by design the component does not know that a variable has
+  // been changed e.g. a spy return value has been set in a test
   markForCheck() {
     this.fixture.changeDetectorRef.markForCheck();
   }
 
+  // only to be used when by design the component does not know that a variable has
+  // been changed e.g. an HTML element style has been changed
   detectChanges() {
     this.fixture.detectChanges();
+  }
+
+  async markForCheckAndWaitStable() {
+    this.markForCheck();
+    await this.whenStable();
   }
 
   async whenStable() {
@@ -41,16 +50,6 @@ export class DOMTestHelper<T> {
 
   async whenRenderingDone() {
     await this.fixture.whenRenderingDone();
-  }
-
-  async detectChangesAndWaitStable() {
-    this.detectChanges();
-    await this.whenStable();
-  }
-
-  async detectChangesAndRenderingDone() {
-    this.detectChanges();
-    await this.whenRenderingDone();
   }
 
   find(selector: string): DOMTestHelper<T> | undefined {
@@ -94,81 +93,78 @@ export class DOMTestHelper<T> {
     return assertDefined(this.findInDocument(selector));
   }
 
-  click() {
+  async click() {
     this.root.click();
-    this.detectChanges();
+    await this.whenStable();
   }
 
-  openContextMenu() {
-    this.root.dispatchEvent(new MouseEvent('contextmenu'));
-    this.detectChanges();
+  async openContextMenu() {
+    await this.dispatchEvent(new MouseEvent('contextmenu'));
   }
 
-  shiftAndClick() {
+  async shiftAndClick() {
     const shiftAndClick = new MouseEvent('click', {shiftKey: true});
-    this.dispatchEvent(shiftAndClick);
+    await this.dispatchEvent(shiftAndClick);
   }
 
-  doubleClick() {
+  async doubleClick() {
     this.root.dispatchEvent(new MouseEvent('dblclick'));
-    this.detectChanges();
+    await this.whenStable();
   }
 
-  secondaryClick() {
+  async secondaryClick() {
     this.root.dispatchEvent(
       new MouseEvent('click', {button: MouseEventButton.SECONDARY}),
     );
-    this.detectChanges();
-  }
-
-  findAndClick(selector: string): DOMTestHelper<T> {
-    const element = this.get(selector);
-    element.click();
-    return element;
-  }
-
-  findAndClickByIndex(selector: string, index: number): DOMTestHelper<T> {
-    const element = this.findAll(selector)[index];
-    element.click();
-    return element;
-  }
-
-  findAndClickInDocument(selector: string): DOMTestHelper<T> {
-    const element = this.getInDocument(selector);
-    element.click();
-    return element;
-  }
-
-  async clickAndWaitStable(selector: string) {
-    const element = this.get(selector);
-    element.click();
     await this.whenStable();
+  }
+
+  async findAndClick(selector: string): Promise<DOMTestHelper<T>> {
+    const element = this.get(selector);
+    await element.click();
+    return element;
+  }
+
+  async findAndClickByIndex(
+    selector: string,
+    index: number,
+  ): Promise<DOMTestHelper<T>> {
+    const element = this.findAll(selector)[index];
+    await element.click();
+    return element;
+  }
+
+  async findAndClickInDocument(selector: string): Promise<DOMTestHelper<T>> {
+    const element = this.getInDocument(selector);
+    await element.click();
+    return element;
   }
 
   async clickByIndexAndWaitStable(selector: string, index: number) {
     const element = this.findAll(selector)[index];
-    element.click();
-    await this.whenStable();
+    await element.click();
   }
 
   async clickLastAndWaitStable(selector: string) {
     const elements = this.findAll(selector);
     const element = elements[elements.length - 1];
-    element.click();
-    await this.whenStable();
+    await element.click();
   }
 
-  clickBackdrop() {
-    this.findAndClickInDocument('.cdk-overlay-backdrop');
+  async clickBackdrop() {
+    await this.findAndClickInDocument('.cdk-overlay-backdrop');
   }
 
-  findAndDispatchInput(field: string, value: string): DOMTestHelper<T> {
+  async findAndDispatchInput(
+    field: string,
+    value: string,
+  ): Promise<DOMTestHelper<T>> {
     const input = this.get(field + ' input');
-    input.dispatchInput(value);
+    await input.dispatchInput(value);
     return input;
   }
 
-  dispatchInput(value: string) {
+  async dispatchInput(value: string) {
     if (
       !(
         this.root instanceof HTMLInputElement ||
@@ -178,8 +174,7 @@ export class DOMTestHelper<T> {
       throw new Error('cannot dispatch input on node ' + this.root.nodeName);
     }
     this.root.value = value;
-    this.root.dispatchEvent(new Event('input'));
-    this.detectChanges();
+    await this.dispatchEvent(new Event('input'));
   }
 
   isMatSelectOpen(): boolean {
@@ -192,13 +187,13 @@ export class DOMTestHelper<T> {
   async openMatSelect() {
     const trigger =
       this.find('.mat-select-trigger') ?? this.get('.mat-mdc-select-trigger');
-    trigger.click();
-    await trigger.whenStable();
+    await trigger.click();
+    await trigger.whenRenderingDone();
   }
 
-  clickMatOption() {
+  async clickMatOption() {
     const panel = this.getMatSelectPanel();
-    panel.findAndClick('mat-option');
+    await panel.findAndClick('mat-option');
   }
 
   getMatSelectPanel(): DOMTestHelper<T> {
@@ -223,67 +218,83 @@ export class DOMTestHelper<T> {
     this.root.addEventListener(event, listener);
   }
 
-  keydownEnter(init?: KeyboardEventInit) {
+  async keydownEnter(init?: KeyboardEventInit) {
     const params = {key: KeyboardEventKey.ENTER};
     Object.assign(params, init);
     const event = new KeyboardEvent('keydown', params);
-    this.dispatchEvent(event);
+    await this.dispatchEvent(event);
   }
 
-  keydownEsc() {
-    this.keydownByKey(KeyboardEventKey.ESCAPE);
+  async keydownEsc() {
+    await this.keydownByKey(KeyboardEventKey.ESCAPE);
   }
 
-  keydownSpace() {
+  async keydownSpace() {
     const event = new KeyboardEvent('keydown', {
       keyCode: KeyboardEventKeyCode.SPACE,
       bubbles: true,
     });
-    this.dispatchEvent(event);
+    await this.dispatchEvent(event);
   }
 
-  keydownMediaTrackNext(toDocument = false) {
-    this.keydownByKey(KeyboardEventKey.MEDIA_TRACK_NEXT, toDocument);
+  async keydownMediaTrackNext(toDocument = false) {
+    await this.keydownByKey(KeyboardEventKey.MEDIA_TRACK_NEXT, toDocument);
   }
 
-  keydownMediaTrackPrevious(toDocument = false) {
-    this.keydownByKey(KeyboardEventKey.MEDIA_TRACK_PREVIOUS, toDocument);
+  async keydownMediaTrackPrevious(toDocument = false) {
+    await this.keydownByKey(KeyboardEventKey.MEDIA_TRACK_PREVIOUS, toDocument);
   }
 
-  keydownArrowLeft(toDocument = false, target?: HTMLElement) {
-    this.keydownByKey(KeyboardEventKey.ARROW_LEFT, toDocument, target);
+  async keydownArrowLeft(toDocument = false, target?: HTMLElement) {
+    await this.keydownByKey(KeyboardEventKey.ARROW_LEFT, toDocument, target);
   }
 
-  keydownArrowRight(toDocument = false, target?: HTMLElement) {
-    this.keydownByKey(KeyboardEventKey.ARROW_RIGHT, toDocument, target);
+  async keydownArrowRight(toDocument = false, target?: HTMLElement) {
+    await this.keydownByKey(KeyboardEventKey.ARROW_RIGHT, toDocument, target);
   }
 
-  keydownArrowUp(toDocument = false, target?: HTMLElement) {
-    this.keydownByKey(KeyboardEventKey.ARROW_UP, toDocument, target);
+  async keydownArrowUp(toDocument = false, target?: HTMLElement) {
+    await this.keydownByKey(KeyboardEventKey.ARROW_UP, toDocument, target);
   }
 
-  keydownArrowDown(toDocument = false) {
-    this.keydownByKey(KeyboardEventKey.ARROW_DOWN, toDocument);
+  async keydownArrowDown(toDocument = false) {
+    await this.keydownByKey(KeyboardEventKey.ARROW_DOWN, toDocument);
   }
 
-  keydownCtrlAToSelectPanel() {
+  async keydownCtrlAToSelectPanel() {
     const keydownCtrlA = new KeyboardEvent('keydown', {
       code: KeyboardEventCode.A,
       ctrlKey: true,
     });
     const panel = this.getMatSelectPanel();
-    panel.dispatchEvent(keydownCtrlA);
+    await panel.dispatchEvent(keydownCtrlA);
   }
 
-  focusOut() {
-    this.dispatchEvent(new FocusEvent('focusout'));
+  async focusOut() {
+    await this.dispatchEvent(new FocusEvent('focusout'));
   }
 
-  dragElement(x: number, y: number, button = MouseEventButton.MAIN) {
+  async dragElement(x: number, y: number, button = MouseEventButton.MAIN) {
     const {left, top} = this.root.getBoundingClientRect();
-    this.dispatchMouseEvent(this.root, 'mousedown', left, top, 0, 0, button);
-    this.dispatchMouseEvent(document, 'mousemove', left + 1, top, 1, y, button);
-    this.dispatchMouseEvent(
+    await this.dispatchMouseEvent(
+      this.root,
+      'mousedown',
+      left,
+      top,
+      0,
+      0,
+      button,
+    );
+    await this.dispatchMouseEvent(
+      document,
+      'mousemove',
+      left + 1,
+      top,
+      1,
+      y,
+      button,
+    );
+    await this.dispatchMouseEvent(
       document,
       'mousemove',
       left + x,
@@ -292,7 +303,7 @@ export class DOMTestHelper<T> {
       y,
       button,
     );
-    this.dispatchMouseEvent(
+    await this.dispatchMouseEvent(
       document,
       'mouseup',
       left + x,
@@ -303,14 +314,18 @@ export class DOMTestHelper<T> {
     );
   }
 
-  dispatchEvent(event: Event) {
+  async dispatchEvent(event: Event, detectChanges = false) {
     this.root.dispatchEvent(event);
-    this.detectChanges();
+    if (detectChanges) {
+      this.markForCheck();
+      this.detectChanges();
+    }
+    await this.whenStable();
   }
 
-  dispatchEventInDocument(event: Event) {
+  async dispatchEventInDocument(event: Event) {
     document.dispatchEvent(event);
-    this.detectChanges();
+    await this.whenStable();
   }
 
   getHTMLElement<T extends HTMLElement>() {
@@ -379,16 +394,16 @@ export class DOMTestHelper<T> {
     (this.root as HTMLInputElement).value = value;
   }
 
-  checkSectionCollapseAndExpand(selector: string, sectionTitle: string) {
+  async checkSectionCollapseAndExpand(selector: string, sectionTitle: string) {
     const section = this.get(selector);
     section
       .get('collapsible-section-title .section-title')
       .checkTextExact(sectionTitle);
-    section.findAndClick('collapsible-section-title button');
+    await section.findAndClick('collapsible-section-title button');
     section.checkClassName('collapsed');
     const collapsedSection = this.get('collapsed-sections .collapsed-section');
     collapsedSection.checkTextExact(sectionTitle + '  arrow_right');
-    collapsedSection.click();
+    await collapsedSection.click();
     this.checkNoCollapsedSectionButtons();
   }
 
@@ -398,28 +413,27 @@ export class DOMTestHelper<T> {
   }
 
   async hover(): Promise<void> {
-    this.dispatchEvent(
+    await this.dispatchEvent(
       new MouseEvent('mouseenter', {bubbles: true, cancelable: true}),
     );
-    this.dispatchEvent(
+    await this.dispatchEvent(
       new MouseEvent('mouseover', {bubbles: true, cancelable: true}),
     );
-    await this.detectChangesAndRenderingDone();
+    await this.whenRenderingDone();
   }
 
   async unhover(): Promise<void> {
-    this.dispatchEvent(
+    await this.dispatchEvent(
       new MouseEvent('mouseleave', {bubbles: true, cancelable: true}),
     );
-    this.dispatchEvent(
+    await this.dispatchEvent(
       new MouseEvent('mouseout', {bubbles: true, cancelable: true}),
     );
-    await this.detectChangesAndRenderingDone();
+    await this.whenRenderingDone();
   }
 
   async checkTooltip(text: string | undefined) {
-    this.dispatchEvent(new Event('mouseenter'));
-    await this.detectChangesAndWaitStable();
+    await this.dispatchEvent(new Event('mouseenter'));
     await this.whenRenderingDone();
 
     const panel = this.findMatTooltipPanel();
@@ -428,8 +442,7 @@ export class DOMTestHelper<T> {
     } else {
       expect(panel).toBeUndefined();
     }
-    this.dispatchEvent(new Event('mouseleave'));
-    await this.detectChangesAndWaitStable();
+    await this.dispatchEvent(new Event('mouseleave'));
     await this.whenRenderingDone();
   }
 
@@ -441,7 +454,7 @@ export class DOMTestHelper<T> {
     this.fixture.destroy();
   }
 
-  private dispatchMouseEvent(
+  private async dispatchMouseEvent(
     source: Node,
     type: string,
     screenX: number,
@@ -464,18 +477,22 @@ export class DOMTestHelper<T> {
       button,
     });
     source.dispatchEvent(event);
-    this.detectChanges();
+    await this.whenStable();
   }
 
-  private keydownByKey(key: string, toDocument = false, target?: HTMLElement) {
+  private async keydownByKey(
+    key: string,
+    toDocument = false,
+    target?: HTMLElement,
+  ) {
     const event = new KeyboardEvent('keydown', {key});
     if (target) {
       spyOnProperty(event, 'target').and.returnValue(target);
     }
     if (toDocument) {
-      this.dispatchEventInDocument(event);
+      await this.dispatchEventInDocument(event);
     } else {
-      this.dispatchEvent(event);
+      await this.dispatchEvent(event);
     }
   }
 }

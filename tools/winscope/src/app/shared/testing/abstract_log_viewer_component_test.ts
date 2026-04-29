@@ -18,7 +18,7 @@ import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {Type} from '@angular/core';
-import {ComponentFixtureAutoDetect, fakeAsync, TestBed, tick,} from '@angular/core/testing';
+import {ComponentFixtureAutoDetect, TestBed} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -45,6 +45,7 @@ import {TreeNodeComponent} from '@app/shared/tree/tree_node_component';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
+import {Timer} from '@common/time/timer';
 import {ColumnSpec, LogField, LogFilterChangeDetail, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
@@ -69,12 +70,12 @@ export abstract class AbstractLogViewerComponentTest<
     describe('Log viewer component', () => {
       describe('common', () => {
         let dom: DOMTestHelper<T>;
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        let viewport: VirtualScrollViewportComponent;
         let component: T;
 
         beforeEach(async () => {
-          [dom, viewport, component] = await this.setUpTestEnvironment();
+          const res = await this.setUpTestEnvironment();
+          dom = res[0];
+          component = res[2];
         });
 
         it('can be created', () => {
@@ -141,7 +142,7 @@ export abstract class AbstractLogViewerComponentTest<
           ).toEqual(this.hasTimeControls);
         });
 
-        it('passes data to log component', () => {
+        it('passes data to log component', async () => {
           const logComponent = assertDefined(component.logComponent());
           expect(logComponent.isFetchingData()).toBeFalse();
           expect(logComponent.checkScrollViewportCount()).toBe(0);
@@ -155,7 +156,7 @@ export abstract class AbstractLogViewerComponentTest<
           inputData.selectedIndex = 10;
           inputData.scrollToIndex = 20;
           inputData.currentIndex = 30;
-          dom.detectChanges();
+          await dom.markForCheckAndWaitStable();
 
           expect(logComponent.isFetchingData()).toBeTrue();
           expect(logComponent.checkScrollViewportCount()).toBe(1);
@@ -191,17 +192,17 @@ export abstract class AbstractLogViewerComponentTest<
             dom.checkNoCollapsedSectionButtons();
           });
 
-          it('handles properties section collapse/expand', () => {
-            dom.checkSectionCollapseAndExpand(
+          it('handles properties section collapse/expand', async () => {
+            await dom.checkSectionCollapseAndExpand(
               '.properties-view',
               assertDefined(this.propertiesSectionTitle),
             );
           });
 
-          it('shows message when no entry is selected', () => {
+          it('shows message when no entry is selected', async () => {
             const data = assertDefined(component.inputData());
             (data as UiDataLog).propertyNodes = undefined;
-            dom.detectChanges();
+            await dom.markForCheckAndWaitStable();
             dom
               .get('.properties-view .placeholder-text')
               .checkTextExact(assertDefined(this.propertiesPlaceholder));
@@ -228,33 +229,34 @@ export abstract class AbstractLogViewerComponentTest<
             );
           });
 
-          it('should scroll to index in large jumps', fakeAsync(() => {
-            component
-              .logComponent()
-              ?.virtualScrollViewport()
-              .checkViewportSize();
-            dom.whenStable();
-            dom.whenRenderingDone();
-            tick(100);
+          it('should scroll to index in large jumps', async () => {
+            const viewport = assertDefined(
+              component.logComponent()?.virtualScrollViewport(),
+            );
+            viewport.checkViewportSize();
+            await dom.whenStable();
+            await dom.whenRenderingDone();
 
             expect(dom.find(`.entry[item-id="25"]`)).toBeUndefined();
-            checkScrollToIndex(25);
-            tick(100);
+            await checkScrollToIndex(25);
             expect(dom.find(`.entry[item-id="25"]`)).toBeDefined();
 
             expect(dom.find(`.entry[item-id="70"]`)).toBeUndefined();
-            checkScrollToIndex(70);
-            tick(100);
+            await checkScrollToIndex(70);
             expect(dom.find(`.entry[item-id="70"]`)).toBeDefined();
-          }));
+          });
 
           async function checkScrollToIndex(i: number): Promise<void> {
             const uiData = assertDefined(component.inputData());
+
+            await Promise.resolve();
             uiData.scrollToIndex = i;
-            dom.setComponentInput('inputData', uiData);
-            dom.detectChanges();
-            await dom.whenStable();
-            await dom.whenRenderingDone();
+            await dom.markForCheckAndWaitStable();
+            await new Timer(5000, 50).wait(() => {
+              dom.markForCheck();
+              dom.detectChanges();
+              return dom.find(`.entry[item-id="${i}"]`) !== undefined;
+            });
           }
         });
       }
@@ -320,7 +322,7 @@ export abstract class AbstractLogViewerComponentTest<
     const component = fixture.componentInstance;
     const dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('inputData', initialUiData);
-    dom.detectChanges();
+    await dom.whenStable();
     const scrollElement = dom.get('.scroll').getHTMLElement();
     scrollElement.style.minHeight = '360px';
     scrollElement.style.maxHeight = '360px';
@@ -331,12 +333,12 @@ export abstract class AbstractLogViewerComponentTest<
     logElement.style.maxHeight = '360px';
     logElement.style.minWidth = '1440px';
     logElement.style.maxWidth = '1440px';
-    dom.detectChanges();
+    await dom.whenStable();
     const viewport = assertDefined(
       component.logComponent()?.virtualScrollViewport(),
     );
     viewport.checkViewportSize();
-    dom.detectChanges();
+    await dom.whenStable();
     return [dom, viewport, component];
   }
 

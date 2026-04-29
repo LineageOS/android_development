@@ -197,12 +197,15 @@ export class TimelineComponent
   TRACE_INFO = TRACE_INFO;
   isInputFormFocused = false;
   storeKeyDeselectedTraces = 'miniTimeline.deselectedTraces';
-  bookmarks: Timestamp[] = [];
+  readonly bookmarks = signal<Timestamp[]>([]);
   readonly isDisabled = signal(false);
   readonly playbackState = signal<PlaybackState>(PlaybackState.PAUSED);
   disabledMessage: string = 'Timeline disabled due to ongoing search query';
 
   readonly expanded = signal(false);
+  readonly isPrevButtonDisabled = signal(true);
+  readonly isNextButtonDisabled = signal(true);
+
   private emitEvent: EmitEvent = () => Promise.resolve();
   readonly expandedTimelineScrollEvent = signal<WheelEvent | undefined>(
     undefined,
@@ -399,16 +402,18 @@ export class TimelineComponent
     );
   }
 
-  isPrevButtonDisabled() {
-    return (
-      !this.hasPrevEntry() || this.playbackState() !== PlaybackState.PAUSED
-    );
-  }
+  ngDoCheck() {
+    const isPrevDisabled =
+      !this.hasPrevEntry() || this.playbackState() !== PlaybackState.PAUSED;
+    if (this.isPrevButtonDisabled() !== isPrevDisabled) {
+      this.isPrevButtonDisabled.set(isPrevDisabled);
+    }
 
-  isNextButtonDisabled() {
-    return (
-      !this.hasNextEntry() || this.playbackState() !== PlaybackState.PAUSED
-    );
+    const isNextDisabled =
+      !this.hasNextEntry() || this.playbackState() !== PlaybackState.PAUSED;
+    if (this.isNextButtonDisabled() !== isNextDisabled) {
+      this.isNextButtonDisabled.set(isNextDisabled);
+    }
   }
 
   applyNewTraceSelection(clickedTrace: Trace<unknown>) {
@@ -675,7 +680,9 @@ export class TimelineComponent
   currentPositionBookmarked(): boolean {
     const currentTimestampNs =
       this.getCurrentTracePosition().timestamp.getValueNs();
-    return this.bookmarks.some((bm) => bm.getValueNs() === currentTimestampNs);
+    return this.bookmarks().some(
+      (bm) => bm.getValueNs() === currentTimestampNs,
+    );
   }
 
   toggleBookmarkCurrentPosition(event: PointerEvent) {
@@ -686,36 +693,40 @@ export class TimelineComponent
 
   toggleBookmarkRange(range: TimeRange, rangeContainsBookmark?: boolean) {
     if (rangeContainsBookmark === undefined) {
-      rangeContainsBookmark = this.bookmarks.some((bookmark) =>
+      rangeContainsBookmark = this.bookmarks().some((bookmark) =>
         range.containsTimestamp(bookmark),
       );
     }
     const clickedNs = (range.startNs + range.endNs) / BigInt(2);
     if (rangeContainsBookmark) {
-      const closestBookmark = this.bookmarks.reduce((prev, curr) => {
+      const closestBookmark = this.bookmarks().reduce((prev, curr) => {
         if (clickedNs - curr.getValueNs() < 0) return prev;
         return Math.abs(Number(curr.getValueNs() - clickedNs)) <
           Math.abs(Number(prev.getValueNs() - clickedNs))
           ? curr
           : prev;
       });
-      this.bookmarks = this.bookmarks.filter(
-        (bm) => bm.getValueNs() !== closestBookmark.getValueNs(),
+      this.bookmarks.update((bookmarks) =>
+        bookmarks.filter(
+          (bm) => bm.getValueNs() !== closestBookmark.getValueNs(),
+        ),
       );
     } else {
-      this.bookmarks = this.bookmarks.concat([
-        this.timelineData()
-          .getTimestampConverter()
-          .makeTimestampFromNs(clickedNs),
-      ]);
+      this.bookmarks.update((bookmarks) =>
+        bookmarks.concat([
+          this.timelineData()
+            .getTimestampConverter()
+            .makeTimestampFromNs(clickedNs),
+        ]),
+      );
     }
-    this.emitEvent(new BookmarksChanged(this.bookmarks));
+    this.emitEvent(new BookmarksChanged(this.bookmarks()));
     Analytics.Navigation.logTimeBookmark();
   }
 
   removeAllBookmarks() {
-    this.bookmarks = [];
-    this.emitEvent(new BookmarksChanged(this.bookmarks));
+    this.bookmarks.set([]);
+    this.emitEvent(new BookmarksChanged(this.bookmarks()));
   }
 
   async onMiniTimelineTraceClicked(eventData: [Trace<unknown>, Timestamp]) {
@@ -938,6 +949,7 @@ export class TimelineComponent
     }
     this.updateTimeInputValuesToCurrentTimestamp();
     await this.updateScreenRecordingVisualization(event.prefetchedEntries);
+    this.changeDetectorRef.detectChanges();
   }
 
   private async onActiveTraceChanged(event: ActiveTraceChanged) {

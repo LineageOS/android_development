@@ -28,6 +28,7 @@ export async function waitToBeCalled(
       } else {
         resolve();
       }
+      return;
     }
     spy.and.callThrough().and.callFake(() => {
       called++;

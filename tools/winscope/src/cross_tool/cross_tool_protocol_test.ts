@@ -20,6 +20,7 @@ import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
+import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 
 import {CrossToolProtocol} from './cross_tool_protocol';
 import {MessageTestFailureInfo, MessageType} from './messages';
@@ -31,6 +32,10 @@ describe('CrossToolProtocol', () => {
   let protocol: CrossToolProtocol;
   let timestampConverter: TimestampConverter;
   let emitSpy: jasmine.Spy<EmitEvent>;
+
+  beforeAll(() => {
+    new UserNotifierChecker().reset();
+  });
 
   describe('handles debug info', () => {
     beforeEach(() => {

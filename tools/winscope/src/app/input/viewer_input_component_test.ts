@@ -34,6 +34,7 @@ import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
+import {InputHeightPredictor} from './input_height_predictor';
 import {ViewerInputComponent} from './viewer_input_component';
 
 class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
@@ -82,39 +83,42 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
         [dom, , component] = await this.setUpTestEnvironment();
       });
 
-      it('handles collapse/expand', () => {
-        dom.checkSectionCollapseAndExpand('.rects-view', 'INPUT WINDOWS');
-        dom.checkSectionCollapseAndExpand('.event-properties', 'EVENT DETAILS');
-        dom.checkSectionCollapseAndExpand(
+      it('handles collapse/expand', async () => {
+        await dom.checkSectionCollapseAndExpand('.rects-view', 'INPUT WINDOWS');
+        await dom.checkSectionCollapseAndExpand(
+          '.event-properties',
+          'EVENT DETAILS',
+        );
+        await dom.checkSectionCollapseAndExpand(
           '.dispatch-properties',
           'DISPATCH DETAILS',
         );
-        dom.checkSectionCollapseAndExpand('.log-view', 'EVENT LOG');
+        await dom.checkSectionCollapseAndExpand('.log-view', 'EVENT LOG');
       });
 
-      it('shows rects view when rects are defined', () => {
+      it('shows rects view when rects are defined', async () => {
         const data = assertDefined(component.inputData());
         data.rectsToDraw = [];
         const inputData = Object.assign({}, data);
         dom.setComponentInput('inputData', inputData);
-        dom.detectChanges();
+        await dom.whenStable();
         expect(dom.find('.rects-view')).toBeDefined();
       });
 
-      it('hides rects view when rects are not defined', () => {
+      it('hides rects view when rects are not defined', async () => {
         const data = assertDefined(component.inputData());
         data.rectsToDraw = undefined;
         const inputData = Object.assign({}, data);
         dom.setComponentInput('inputData', inputData);
-        dom.detectChanges();
+        await dom.whenStable();
         expect(dom.find('.rects-view')).toBeUndefined();
       });
 
-      it('shows message when no event is selected', () => {
+      it('shows message when no event is selected', async () => {
         const inputData = assertDefined(component.inputData());
         inputData.propertyNodes = undefined;
         inputData.dispatchPropertyNodes = undefined;
-        dom.detectChanges();
+        await dom.markForCheckAndWaitStable();
         dom
           .get('.event-properties .placeholder-text')
           .checkTextExact('No selected entry.');
@@ -207,6 +211,11 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
     uiData.rectsToDraw = [];
     uiData.entries = Array.from({length: 200}, () => this.createInputEntry());
 
+    spyOn(
+      InputHeightPredictor.prototype,
+      'getSourceColumnWidth',
+    ).and.returnValue(80);
+
     return await this.initializeTestEnvironment(uiData, ViewerInputComponent, [
       RectsComponent,
       UserOptionsComponent,
@@ -222,9 +231,9 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
         this.testField,
         new LogField(
           {
-            name: 'Test Column Action',
-            cssClass: 'test-class-action',
-            columnType: InputColumnType.ACTION,
+            name: 'Test Column Source',
+            cssClass: 'test-class-source',
+            columnType: InputColumnType.SOURCE,
           },
           'VALUE',
         ),

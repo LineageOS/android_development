@@ -45,11 +45,11 @@ export class ProtologHeightPredictor extends ItemHeightPredictor<LogEntry> {
     return Math.max(textHeight, sourceFileHeight);
   }
 
-  private getTextColumnWidth(): number {
+  getTextColumnWidth(): number {
     return this.getElementWidth('.headers .text', 350);
   }
 
-  private getSourceFileColumnWidth(): number {
+  getSourceFileColumnWidth(): number {
     return this.getElementWidth('.headers .source-file', 150);
   }
 }

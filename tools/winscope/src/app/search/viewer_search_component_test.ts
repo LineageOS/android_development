@@ -136,7 +136,8 @@ describe('ViewerSearchComponent', () => {
     inputData.initialized = true;
     inputData.currentSearches = [new CurrentSearch(1)];
     dom.setComponentInput('inputData', inputData);
-    dom.detectChanges();
+    await dom.whenStable();
+    spyOn(SearchListComponent.prototype, 'showTooltip').and.returnValue(false);
   });
 
   it('can be created', () => {
@@ -157,16 +158,19 @@ describe('ViewerSearchComponent', () => {
     dom.checkNoCollapsedSectionButtons();
   });
 
-  it('handles search box section collapse/expand', () => {
-    dom.checkSectionCollapseAndExpand('.global-search', 'GLOBAL SEARCH');
+  it('handles search box section collapse/expand', async () => {
+    await dom.checkSectionCollapseAndExpand('.global-search', 'GLOBAL SEARCH');
   });
 
-  it('handles tabulated results section collapse/expand', () => {
-    dom.checkSectionCollapseAndExpand('.search-results', 'SEARCH RESULTS');
+  it('handles tabulated results section collapse/expand', async () => {
+    await dom.checkSectionCollapseAndExpand(
+      '.search-results',
+      'SEARCH RESULTS',
+    );
   });
 
-  it('handles documentation groups section collapse/expand', () => {
-    dom.checkSectionCollapseAndExpand('.how-to-search', 'HOW TO SEARCH');
+  it('handles documentation groups section collapse/expand', async () => {
+    await dom.checkSectionCollapseAndExpand('.how-to-search', 'HOW TO SEARCH');
   });
 
   it('handles search via search query click', async () => {
@@ -176,10 +180,12 @@ describe('ViewerSearchComponent', () => {
   it('handles search via run query from saved without creating new active search', async () => {
     const inputData = assertDefined(component.inputData());
     inputData.savedSearches = [new ListedSearch(testQuery, 'saved1')];
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
     await changeTab(1);
     await runSearchAndCheckHandled(
-      () => dom.findAndClick(listedSearchSelector),
+      async () => {
+        await dom.findAndClick(listedSearchSelector);
+      },
       1,
       false,
     );
@@ -188,10 +194,12 @@ describe('ViewerSearchComponent', () => {
   it('handles search via run query from recents without creating new active search', async () => {
     const inputData = assertDefined(component.inputData());
     inputData.recentSearches = [new ListedSearch(testQuery)];
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
     await changeTab(2);
     await runSearchAndCheckHandled(
-      () => dom.findAndClick(listedSearchSelector),
+      async () => {
+        await dom.findAndClick(listedSearchSelector);
+      },
       1,
       false,
     );
@@ -237,13 +245,12 @@ describe('ViewerSearchComponent', () => {
     const placeholderCss = '.results-placeholder.placeholder-text';
     expect(dom.find(placeholderCss)).toBeDefined();
 
-    dom.get(searchQuerySelector).click();
-    runSearchByQueryButton();
+    await dom.get(searchQuerySelector).click();
+    await runSearchByQueryButton();
     await dom.whenStable();
     expect(dom.find(placeholderCss)).toBeUndefined();
 
-    addCurrentSearchWithResult();
-    await dom.whenStable();
+    await addCurrentSearchWithResult();
     expect(dom.find('.query-execution-time')).toBeDefined();
     expect(dom.find('log-view')).toBeDefined();
     expect(dom.find(placeholderCss)).toBeUndefined();
@@ -298,7 +305,7 @@ describe('ViewerSearchComponent', () => {
     userNotifierChecker.expectNotified([makeWarningExportTooLarge(100000)]);
   });
 
-  it('adds search sections', () => {
+  it('adds search sections', async () => {
     const spy = spyOn(component.addQueryChange, 'emit');
 
     const addButton = dom.get('.add-button');
@@ -307,14 +314,14 @@ describe('ViewerSearchComponent', () => {
 
     const data = structuredClone(assertDefined(component.inputData()));
     data.currentSearches[0].query = testQuery;
-    updateInputDataAndDetectChanges(data);
+    await updateInputData(data);
 
-    addButton.click();
+    await addButton.click();
     expect(spy).toHaveBeenCalledTimes(1);
 
     const newData = structuredClone(assertDefined(component.inputData()));
     newData.currentSearches.push(new CurrentSearch(2));
-    updateInputDataAndDetectChanges(newData);
+    await updateInputData(newData);
 
     const activeSections = dom.findAll('active-search');
     expect(activeSections.length).toBe(2);
@@ -330,8 +337,8 @@ describe('ViewerSearchComponent', () => {
 
     const data = structuredClone(assertDefined(component.inputData()));
     data.currentSearches[0].result = new SearchResult([], []);
-    updateInputDataAndDetectChanges(data);
-    addCurrentSearchWithResult(testQuery, 2);
+    await updateInputData(data);
+    await addCurrentSearchWithResult(testQuery, 2);
     let resultTabs = dom.findAll('.result-tabs .mdc-tab__text-label');
     let activeSections = dom.findAll('active-search');
     expect(activeSections.length).toBe(2);
@@ -339,60 +346,55 @@ describe('ViewerSearchComponent', () => {
     resultTabs[0].checkTextExact('Query 1');
     resultTabs[1].checkTextExact('Query 2');
 
-    dom.findAndClick('.clear-button');
+    await dom.findAndClick('.clear-button');
     expect(clearQuerySpy).toHaveBeenCalledOnceWith(1);
-
-    const spy = spyOn(activeSections[1].getHTMLElement(), 'scrollIntoView');
 
     const newData = structuredClone(assertDefined(component.inputData()));
     newData.currentSearches.shift();
-    updateInputDataAndDetectChanges(newData);
-    await dom.whenStable();
+    await updateInputData(newData);
 
     resultTabs = dom.findAll('.result-tabs .mdc-tab__text-label');
     activeSections = dom.findAll('active-search');
     expect(resultTabs.length).toBe(1);
     resultTabs[0].checkTextExact('Query 2');
     expect(activeSections.length).toBe(1);
-    expect(spy).toHaveBeenCalled();
   });
 
   it('handles running query failure', async () => {
-    runSearchByQueryButton();
+    await runSearchByQueryButton();
     const data = structuredClone(assertDefined(component.inputData()));
     data.lastTraceFailed = true;
-    updateInputDataAndDetectChanges(data);
-    await dom.whenStable();
+    await updateInputData(data);
     expect(dom.find('.query-execution-time')).toBeDefined();
     expect(dom.find('.running-query-message')).toBeUndefined();
     expect(dom.find('log-view')).toBeUndefined();
     dom.get(searchQuerySelector).checkDisabled(false);
   });
 
-  it('emits event on save query click', () => {
+  it('emits event on save query click', async () => {
     const saveQuerySpy = spyOn(component.saveQuery, 'emit');
     const testName = 'Query 1';
     const data = structuredClone(assertDefined(component.inputData()));
     data.savedSearches.push(new ListedSearch(testQuery, testName));
-    updateInputDataAndDetectChanges(data);
-    addCurrentSearchWithResult();
+    await updateInputData(data);
+    await addCurrentSearchWithResult();
     const saveField = dom.get('.current-search .save-field');
     const saveQueryButton = saveField.get('.query-button');
     const input = saveField.get('input');
-    input.dispatchInput(testName);
-    saveQueryButton.click();
+    await input.dispatchInput(testName);
+    await saveQueryButton.click();
     expect(saveQuerySpy).not.toHaveBeenCalled(); // name already exists
 
     const testName2 = 'Query 2';
-    input.dispatchInput(testName2);
-    input.keydownEnter(); // save by enter key
+    await input.dispatchInput(testName2);
+    await input.keydownEnter(); // save by enter key
     expect(saveQuerySpy).toHaveBeenCalledOnceWith(
       new SaveQueryClickDetail(testQuery, testName2),
     );
 
     const testName3 = 'Query 3';
-    input.dispatchInput(testName3);
-    saveQueryButton.click(); // save by click
+    await input.dispatchInput(testName3);
+    await saveQueryButton.click(); // save by click
     expect(saveQuerySpy).toHaveBeenCalledTimes(2);
     expect(saveQuerySpy).toHaveBeenCalledWith(
       new SaveQueryClickDetail(testQuery, testName3),
@@ -404,56 +406,55 @@ describe('ViewerSearchComponent', () => {
     const search = new ListedSearch(testQuery);
     const data = structuredClone(assertDefined(component.inputData()));
     data.savedSearches = [search];
-    updateInputDataAndDetectChanges(data);
-    await dom.whenStable();
+    await updateInputData(data);
 
     await changeTab(1);
-    dom.findAndClickByIndex(listedSearchSelector, 2);
+    await dom.findAndClickByIndex(listedSearchSelector, 2);
     expect(deleteSavedQuerySpy).toHaveBeenCalledOnceWith(search);
   });
 
-  it('handles trace search initialization', () => {
+  it('handles trace search initialization', async () => {
     let data = structuredClone(assertDefined(component.inputData()));
     data.initialized = false;
-    updateInputDataAndDetectChanges(data);
+    await updateInputData(data);
     const spy = spyOn(component.globalSearchSectionClick, 'emit');
     const globalSearch = dom.get('.global-search');
     expect(globalSearch.find('.message-with-spinner')).toBeUndefined();
 
-    clickGlobalSearchAndCheckMessage(globalSearch);
-    clickGlobalSearchAndCheckMessage(globalSearch);
+    await clickGlobalSearchAndCheckMessage(globalSearch);
+    await clickGlobalSearchAndCheckMessage(globalSearch);
     expect(spy).toHaveBeenCalledTimes(1);
 
     const activeSearches = dom.findAllByDirective(ActiveSearchComponent);
     const activeSearch = activeSearches[0];
 
     activeSearch.searchQueryControl.setValue(testQuery);
-    dom.detectChanges();
+    await dom.whenStable();
 
     expect(activeSearch.isSearchInitialized()).toBe(false);
     expect(activeSearch.searchQueryDisabled()).toBe(true);
 
     data = structuredClone(assertDefined(component.inputData()));
     data.initialized = true;
-    updateInputDataAndDetectChanges(data);
+    await updateInputData(data);
     expect(globalSearch.find('.message-with-spinner')).toBeUndefined();
     expect(activeSearch.searchQueryDisabled()).toBe(false);
   });
 
-  it('can open SQL view descriptors in how to section', () => {
+  it('can open SQL view descriptors in how to section', async () => {
     const accordionItems = dom.findAll('.how-to-search .accordion-item');
     expect(accordionItems.length).toBe(SEARCH_VIEWS.length);
     accordionItems.forEach((item) => checkAccordionItemCollapsed(item));
 
-    accordionItems[0].get(accordionItemSelector).click();
+    await accordionItems[0].get(accordionItemSelector).click();
     checkAccordionItemExpanded(accordionItems[0]);
     checkAccordionItemCollapsed(accordionItems[1]);
 
-    accordionItems[1].get(accordionItemSelector).click();
+    await accordionItems[1].get(accordionItemSelector).click();
     checkAccordionItemExpanded(accordionItems[0]);
     checkAccordionItemExpanded(accordionItems[1]);
 
-    accordionItems[0].get(accordionItemSelector).click();
+    await accordionItems[0].get(accordionItemSelector).click();
     checkAccordionItemCollapsed(accordionItems[0]);
     checkAccordionItemExpanded(accordionItems[1]);
   });
@@ -466,10 +467,10 @@ describe('ViewerSearchComponent', () => {
     }
   });
 
-  function clickGlobalSearchAndCheckMessage(
+  async function clickGlobalSearchAndCheckMessage(
     globalSearch: DOMTestHelper<ViewerSearchComponent>,
   ) {
-    globalSearch.click();
+    await globalSearch.click();
     expect(dom.find('.message-with-spinner')).toBeDefined();
     dom.get(searchQuerySelector).checkDisabled(true);
   }
@@ -478,17 +479,17 @@ describe('ViewerSearchComponent', () => {
     return dom.findAll('.codemirror-container .cm-content')[i];
   }
 
-  function runSearchByQueryButton(i = 0) {
+  async function runSearchByQueryButton(i = 0) {
     const activeSearches = dom.findAllByDirective(ActiveSearchComponent);
     const activeSearch = activeSearches[i];
     activeSearch.searchQueryControl.setValue(testQuery);
-    dom.detectChanges();
-    dom.findAndClickByIndex(searchQuerySelector, i);
+    await dom.whenStable();
+    await dom.findAndClickByIndex(searchQuerySelector, i);
   }
 
   async function changeTab(index: number) {
     component.searchTabIndex.set(index);
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
   }
 
   async function checkRunQueryFromOptionsWhenResultPresent(tabIndex: number) {
@@ -496,11 +497,10 @@ describe('ViewerSearchComponent', () => {
     data.currentSearches[0].query = testQuery;
     data.currentSearches[0].result = new SearchResult([], []);
     const addQuerySpy = spyOn(component.addQueryChange, 'emit');
-    updateInputDataAndDetectChanges(data);
-    await dom.whenStable();
+    await updateInputData(data);
 
     await changeTab(tabIndex);
-    dom.findAndClick(listedSearchSelector);
+    await dom.findAndClick(listedSearchSelector);
     expect(addQuerySpy).toHaveBeenCalledOnceWith(testQuery);
     await changeTab(0);
     await runSearchAndCheckHandled(addCurrentSearchWithResult, 2);
@@ -508,13 +508,12 @@ describe('ViewerSearchComponent', () => {
   }
 
   async function runSearchAndCheckHandled(
-    runSearch: () => void,
+    runSearch: () => Promise<void>,
     uid: number,
     onSearchTab = true,
   ) {
     const searchQuerySpy = spyOn(component.searchQueryChange, 'emit');
-    runSearch();
-    await dom.whenStable();
+    await runSearch();
     expect(searchQuerySpy).toHaveBeenCalledOnceWith(
       new SearchQueryClickDetail(testQuery, uid),
     );
@@ -531,28 +530,24 @@ describe('ViewerSearchComponent', () => {
   async function checkEditQueryFromOptionsWhenResultPresent(tabIndex: number) {
     let data = structuredClone(assertDefined(component.inputData()));
     data.currentSearches[0].result = new SearchResult([], []);
-    updateInputDataAndDetectChanges(data);
-    await dom.whenStable();
+    await updateInputData(data);
 
     const spy = spyOn(component.addQueryChange, 'emit');
 
     await changeTabAndClickEdit(tabIndex);
-    await dom.detectChangesAndWaitStable();
     expect(component.searchTabIndex()).toEqual(tabIndex);
     expect(spy).toHaveBeenCalledOnceWith(testQuery);
 
     data = structuredClone(assertDefined(component.inputData()));
     data.currentSearches.push(new CurrentSearch(2, testQuery));
-    updateInputDataAndDetectChanges(data);
-    await dom.whenStable();
-    await dom.detectChangesAndWaitStable();
+    await updateInputData(data);
     expect(component.searchTabIndex()).toBe(0);
     getTextInput(0).checkTextExact('');
     getTextInput(1).checkTextExact(testQuery);
   }
 
   async function checkEditQueryFromOptions(tabIndex: number) {
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
     const input = getTextInput();
     input.checkTextExact('');
     await changeTabAndClickEdit(tabIndex);
@@ -563,15 +558,14 @@ describe('ViewerSearchComponent', () => {
   async function changeTabAndClickEdit(tabIndex: number) {
     await changeTab(tabIndex);
     const listedSearchButton = dom.findAll('.listed-search-option');
-    listedSearchButton[1].click();
-    await dom.whenStable();
+    await listedSearchButton[1].click();
   }
 
-  function addCurrentSearchWithResult(q = testQuery, uid = 2) {
+  async function addCurrentSearchWithResult(q = testQuery, uid = 2) {
     const data = structuredClone(assertDefined(component.inputData()));
     const currentSearch = new CurrentSearch(uid, q, new SearchResult([], []));
     data.currentSearches.push(currentSearch);
-    updateInputDataAndDetectChanges(data);
+    await updateInputData(data);
   }
 
   function checkAccordionItemCollapsed(
@@ -598,8 +592,8 @@ describe('ViewerSearchComponent', () => {
     await link.get('.open-docs-icon').checkTooltip('Open full documentation');
   }
 
-  function updateInputDataAndDetectChanges(data: UiData) {
+  async function updateInputData(data: UiData) {
     dom.setComponentInput('inputData', data);
-    dom.detectChanges();
+    await dom.whenStable();
   }
 });

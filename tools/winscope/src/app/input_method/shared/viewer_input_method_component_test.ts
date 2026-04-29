@@ -72,8 +72,8 @@ class ViewerInputMethodComponentTest extends AbstractHierarchyViewerComponentTes
         expect(additionalPropertySpy).toHaveBeenCalledOnceWith(detail);
       });
 
-      it('handles ime additional properties section collapse/expand', () => {
-        dom.checkSectionCollapseAndExpand(
+      it('handles ime additional properties section collapse/expand', async () => {
+        await dom.checkSectionCollapseAndExpand(
           '.ime-additional-properties',
           'WM & SF PROPERTIES',
         );

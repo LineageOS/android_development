@@ -60,7 +60,7 @@ describe('UserOptionsComponent', () => {
     };
     dom.setComponentInput('userOptions', userOptions);
     dom.setComponentInput('traceType', TraceType.SURFACE_FLINGER);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -84,7 +84,7 @@ describe('UserOptionsComponent', () => {
     options[2].get('.mat-icon').checkTextExact('visibility');
   });
 
-  it('disables option if unavailable', () => {
+  it('disables option if unavailable', async () => {
     const option = dom.get('.user-option');
     option.checkDisabled(false);
     component.userOptions.update((opts) => ({
@@ -94,15 +94,15 @@ describe('UserOptionsComponent', () => {
         isUnavailable: true,
       },
     }));
-    dom.detectChanges();
+    await dom.whenStable();
     option.checkDisabled(true);
   });
 
-  it('updates option on user option change', () => {
+  it('updates option on user option change', async () => {
     const logSpy = jasmine.createSpy();
     dom.setComponentInput('logCallback', logSpy);
-    dom.detectChanges();
-    dom.findAndClick('.user-option');
+    await dom.whenStable();
+    await dom.findAndClick('.user-option');
     expect(component.userOptions()['option1'].enabled).toBeTrue();
     expect(logSpy).toHaveBeenCalledTimes(1);
   });

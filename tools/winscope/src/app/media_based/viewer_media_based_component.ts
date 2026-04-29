@@ -196,6 +196,7 @@ export class ViewerMediaBasedComponent {
     const canvas = canvasElement.nativeElement;
     entry.frame.tryDrawOnCanvas(canvas);
     this.keepCanvasAlive = true;
+    this.changeDetectorRef.detectChanges();
   }
 
   private resetFrameSizeWorker() {

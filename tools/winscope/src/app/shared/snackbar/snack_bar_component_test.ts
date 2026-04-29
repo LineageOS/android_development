@@ -52,7 +52,7 @@ describe('SnackBarComponent', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(SnackBarComponent);
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('shows all messages', () => {
@@ -62,13 +62,13 @@ describe('SnackBarComponent', () => {
     messageElements[1].checkTextExact(messages[1]);
   });
 
-  it('dismisses snackbar on close button click', () => {
-    dom.findAndClick('.snack-bar-actions .close-button');
+  it('dismisses snackbar on close button click', async () => {
+    await dom.findAndClick('.snack-bar-actions .close-button');
     expect(mockSnackbarRef.dismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('copies messages on copy button click', () => {
-    dom.findAndClick('.snack-bar-actions .copy-button');
+  it('copies messages on copy button click', async () => {
+    await dom.findAndClick('.snack-bar-actions .copy-button');
     expect(mockCopyText).toHaveBeenCalledOnceWith(messages.join('\n\n'));
   });
 });

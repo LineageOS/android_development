@@ -77,7 +77,7 @@ describe('DefaultTimelineRowComponent', () => {
       component.canvasDrawer,
       'drawRect',
     ).and.callThrough();
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
 
     const rectHeight = component.canvasDrawer.getScaledCanvasHeight();
     const rectWidth = rectHeight;
@@ -114,7 +114,7 @@ describe('DefaultTimelineRowComponent', () => {
   it('can draw entries zoomed in', async () => {
     setTraceAndSelectionRange(BigInt(60), BigInt(85));
     const drawRectSpy = spyOn(component.canvasDrawer, 'drawRect');
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
 
     const rectHeight = component.canvasDrawer.getScaledCanvasHeight();
     const rectWidth = rectHeight;
@@ -133,7 +133,8 @@ describe('DefaultTimelineRowComponent', () => {
 
   it('can draw hovering entry', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(110));
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
+    await dom.whenRenderingDone();
 
     const drawRectSpy = spyOn(
       component.canvasDrawer,
@@ -144,20 +145,13 @@ describe('DefaultTimelineRowComponent', () => {
       'drawRectBorder',
     ).and.callThrough();
 
-    const waitPromises = [
-      waitToBeCalled(drawRectBorderSpy, 1),
-      waitToBeCalled(drawRectSpy, 1),
-    ];
-
     const event = new MouseEvent('mousemove');
     spyOnProperty(event, 'offsetX').and.returnValue(5);
     spyOnProperty(event, 'offsetY').and.returnValue(
       component.canvasDrawer.getScaledCanvasHeight() / 2,
     );
     component.getCanvas().dispatchEvent(event);
-
-    await dom.detectChangesAndRenderingDone();
-    await Promise.all(waitPromises);
+    await dom.whenStable();
 
     const rectHeight = component.canvasDrawer.getScaledCanvasHeight();
     const rectWidth = rectHeight;
@@ -180,14 +174,14 @@ describe('DefaultTimelineRowComponent', () => {
 
   it('can draw correct entry on click of first entry', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(110));
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
     // 9 rect draws - 4 entry rects present + 4 for redraw + 1 for selected entry
     await drawCorrectEntryOnClick(0, BigInt(10), 9);
   });
 
   it('can draw correct entry on click of middle entry', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(110));
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
 
     const canvasWidth = Math.floor(
       component.canvasDrawer.getScaledCanvasWidth() -
@@ -201,7 +195,7 @@ describe('DefaultTimelineRowComponent', () => {
 
   it('can draw correct entry on click when timeline zoomed in near start', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(15));
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
 
     const canvasWidth = Math.floor(
       component.canvasDrawer.getScaledCanvasWidth() -
@@ -215,7 +209,7 @@ describe('DefaultTimelineRowComponent', () => {
 
   it('can draw correct entry on click when timeline zoomed in near end', async () => {
     setTraceAndSelectionRange(BigInt(60), BigInt(80));
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
 
     const canvasWidth = Math.floor(
       component.canvasDrawer.getScaledCanvasWidth() -
@@ -229,15 +223,15 @@ describe('DefaultTimelineRowComponent', () => {
 
   it('emits scroll event', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(110));
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
     const spy = spyOn(component.onScrollEvent, 'emit');
-    dom.dispatchEvent(new WheelEvent('wheel'));
+    await dom.dispatchEvent(new WheelEvent('wheel'));
     expect(spy).toHaveBeenCalled();
   });
 
   it('tracks mouse position', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(110));
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
 
     const spy = spyOn(component.onMouseXRatioUpdate, 'emit');
     const canvas = component.canvasRef().nativeElement;
@@ -246,13 +240,13 @@ describe('DefaultTimelineRowComponent', () => {
     Object.defineProperty(mouseMoveEvent, 'target', {value: canvas});
     Object.defineProperty(mouseMoveEvent, 'offsetX', {value: 100});
     canvas.dispatchEvent(mouseMoveEvent);
-    dom.detectChanges();
+    await dom.whenStable();
 
     expect(spy).toHaveBeenCalledWith(100 / canvas.offsetWidth);
 
     const mouseLeaveEvent = new MouseEvent('mouseleave');
     canvas.dispatchEvent(mouseLeaveEvent);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledWith(undefined);
   });
 
@@ -299,7 +293,7 @@ describe('DefaultTimelineRowComponent', () => {
       component.canvasDrawer.getScaledCanvasHeight() / 2,
     );
     component.getCanvas().dispatchEvent(event);
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
 
     await Promise.all(waitPromises);
 

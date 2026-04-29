@@ -167,15 +167,15 @@ export abstract class AbstractHierarchyViewerComponentTest<
         dom.checkNoCollapsedSectionButtons();
       });
 
-      it('handles hierarchy section collapse/expand', () => {
-        dom.checkSectionCollapseAndExpand(
+      it('handles hierarchy section collapse/expand', async () => {
+        await dom.checkSectionCollapseAndExpand(
           '.hierarchy-view',
           this.hierarchyTitle,
         );
       });
 
-      it('handles properties section collapse/expand', () => {
-        dom.checkSectionCollapseAndExpand(
+      it('handles properties section collapse/expand', async () => {
+        await dom.checkSectionCollapseAndExpand(
           this.propertiesSelector,
           this.propertiesTitle,
         );
@@ -186,8 +186,8 @@ export abstract class AbstractHierarchyViewerComponentTest<
           expect(dom.find('.rects-view')).toBeDefined();
         });
 
-        it('handles rects section collapse/expand', () => {
-          dom.checkSectionCollapseAndExpand(
+        it('handles rects section collapse/expand', async () => {
+          await dom.checkSectionCollapseAndExpand(
             '.rects-view',
             assertDefined(this.rectsTitle),
           );
@@ -219,7 +219,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
           let inputData = assertDefined(this.getUiDataForPlaybackTests?.());
           inputData.isPlaybackPlaying = true;
           dom.setComponentInput('inputData', inputData);
-          dom.detectChanges();
+          await dom.whenStable();
           const properties = dom.find('.properties');
           expect(properties).toBeDefined();
           assertDefined(properties).checkClassName('disabled-component');
@@ -227,7 +227,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
           inputData = assertDefined(this.getUiDataForPlaybackTests?.());
           inputData.isPlaybackPlaying = false;
           dom.setComponentInput('inputData', inputData);
-          dom.detectChanges();
+          await dom.whenStable();
           expect(properties).toBeDefined();
           assertDefined(properties).checkClassName('disabled-component', false);
         });
@@ -237,7 +237,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
           uiData.isPlaybackPlaying = false;
           uiData.isPlaybackInitializing = true;
           dom.setComponentInput('inputData', uiData);
-          dom.detectChanges();
+          await dom.whenStable();
 
           const properties = dom.get('.properties');
           properties.checkClassName('disabled-component');
@@ -252,7 +252,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
           uiData.isPlaybackPlaying = true;
           uiData.isPlaybackInitializing = false;
           dom.setComponentInput('inputData', uiData);
-          dom.detectChanges();
+          await dom.whenStable();
 
           properties.checkClassName('disabled-component', true);
           hierarchy.checkClassName('disabled-component', false);
@@ -294,7 +294,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
     const fixture = TestBed.createComponent<U>(typeofViewer);
     const component = fixture.componentInstance;
     const dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    dom.detectChanges();
+    await dom.whenStable();
     return [dom, component];
   }
 

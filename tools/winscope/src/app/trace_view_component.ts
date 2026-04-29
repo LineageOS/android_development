@@ -170,6 +170,10 @@ export class TraceViewComponent
     afterNextRender(() => {
       this.viewInitialized.set(true);
     });
+
+    this.filterPresetNameControl.valueChanges.subscribe(() => {
+      this.changeDetectorRef.markForCheck();
+    });
   }
 
   getTabIconColor(tab: Tab): string {
@@ -199,7 +203,7 @@ export class TraceViewComponent
     this.ngZone.run(() => {
       (event.target as HTMLElement).dispatchEvent(new Event('mouseleave'));
       tab.isTooltipStable = true;
-      this.changeDetectorRef.detectChanges();
+      this.changeDetectorRef.markForCheck();
       (event.target as HTMLElement)?.dispatchEvent(new Event('mouseenter'));
     });
   }
@@ -256,7 +260,7 @@ export class TraceViewComponent
   onFilterPresetsClick() {
     this.ngZone.run(() => {
       this.isFilterPresetsPanelOpen.update((v) => !v);
-      this.changeDetectorRef.detectChanges();
+      this.changeDetectorRef.markForCheck();
     });
   }
 
@@ -276,7 +280,7 @@ export class TraceViewComponent
       );
 
       this.filterPresetNameControl.reset();
-      this.changeDetectorRef.detectChanges();
+      this.changeDetectorRef.markForCheck();
       await this.emitAppEvent(
         new FilterPresetSaveRequest(presetName, currentTabTraceType),
       );
@@ -303,7 +307,6 @@ export class TraceViewComponent
       JSON.stringify(this.allFilterPresets()),
     );
     this.filterPresetNameControl.updateValueAndValidity();
-    this.changeDetectorRef.detectChanges();
   }
 
   getTraceParsingErrorWarning(tab: Tab): string {

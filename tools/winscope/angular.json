@@ -21,9 +21,6 @@
               "base": "dist/winscope"
             },
             "index": "src/index.html",
-            "polyfills": [
-              "src/polyfills.ts"
-            ],
             "tsConfig": "tsconfig.dev.json",
             "assets": [
               "src/favicon.ico",
@@ -174,7 +171,6 @@
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
             "main": "src/main_unit_test.ts",
-            "polyfills": "src/polyfills.ts",
             "tsConfig": "tsconfig.karma.json",
             "karmaConfig": "karma.config.dev.js",
             "styles": [
@@ -258,9 +254,6 @@
               "base": "dist/remote_tool_mock"
             },
             "index": "src/test/remote_tool_mock/index.html",
-            "polyfills": [
-              "src/test/remote_tool_mock/polyfills.ts"
-            ],
             "tsConfig": "src/test/remote_tool_mock/tsconfig.remote_tool.json",
             "assets": [],
             "styles": [],

@@ -44,7 +44,7 @@ describe('ShortcutsComponent', () => {
     const fixture = TestBed.createComponent(ShortcutsComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {

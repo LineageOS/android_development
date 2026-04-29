@@ -36,7 +36,7 @@ export class InputHeightPredictor extends ItemHeightPredictor<LogEntry> {
     return this.subItemHeight(source, this.getSourceColumnWidth());
   }
 
-  private getSourceColumnWidth(): number {
+  getSourceColumnWidth(): number {
     return this.getElementWidth('.headers .input-source', 50);
   }
 }

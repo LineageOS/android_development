@@ -44,7 +44,7 @@ describe('DiffDataViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('renders diff values parts', () => {
+  it('renders diff values parts', async () => {
     const node = UiPropertyTreeNode.from(
       new PropertyTreeBuilder()
         .setRootId('test node')
@@ -59,7 +59,7 @@ describe('DiffDataViewComponent', () => {
       {isOld: true, isNew: false, value: 'f3'},
     ]);
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const diffValueParts = dom.get('.diff-value-parts');
     diffValueParts.checkTextExact('f1 | f2 | f3');

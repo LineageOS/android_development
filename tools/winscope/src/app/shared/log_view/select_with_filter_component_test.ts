@@ -68,23 +68,19 @@ describe('SelectWithFilterComponent', () => {
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('options', ['0', '1', '2']);
-    dom.detectChanges();
+    await dom.whenStable();
     selectChangeSpy = spyOn(component.selectChange, 'emit');
-  });
-
-  afterAll(() => {
-    dom.detectChanges();
   });
 
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
 
-  it('changes label', () => {
+  it('changes label', async () => {
     const testFilter = 'TEST FILTER';
     dom.get('mat-label').checkTextExact('Filter');
     dom.setComponentInput('label', testFilter);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('mat-label').checkTextExact(testFilter);
   });
 
@@ -94,10 +90,10 @@ describe('SelectWithFilterComponent', () => {
     checkOptions(getOptions(), [0, 1, 2]);
 
     const panel = dom.getMatSelectPanel();
-    const input = panel.findAndDispatchInput(filterInputField, '2');
+    const input = await panel.findAndDispatchInput(filterInputField, '2');
     checkOptions(getOptions(), [2]);
 
-    input.dispatchInput('');
+    await input.dispatchInput('');
     checkOptions(getOptions(), [0, 1, 2]);
   });
 
@@ -108,32 +104,28 @@ describe('SelectWithFilterComponent', () => {
     checkOptions(options, [0, 1, 2]);
 
     // select '0'
-    options[0].click();
-    await dom.whenStable();
+    await options[0].click();
     await checkSelectValue(['0']);
 
     // filter options to list just '2'
     const panel = dom.getMatSelectPanel();
-    const input = panel.findAndDispatchInput(filterInputField, '2');
+    const input = await panel.findAndDispatchInput(filterInputField, '2');
     options = getOptions();
     await dom.whenStable();
     checkOptions(options, [2]);
 
     // select '2'
-    options[0].click();
-    await dom.whenStable();
+    await options[0].click();
     await checkSelectValue(['2', '0'], ['0', '2']);
 
     // remove filter on options
-    input.dispatchInput('');
-    await dom.whenStable();
+    await input.dispatchInput('');
     options = getOptions();
     checkOptions(options, [0, 1, 2]);
     await checkSelectValue(['2', '0'], ['0', '2']);
 
     // select '1'
-    options[1].click();
-    await dom.whenStable();
+    await options[1].click();
     await checkSelectValue(['0', '1', '2']);
   });
 
@@ -141,10 +133,10 @@ describe('SelectWithFilterComponent', () => {
     await dom.openMatSelect();
     const options = getOptions();
 
-    options[0].click();
+    await options[0].click();
     await checkSelectValue(['0']);
 
-    options[0].click();
+    await options[0].click();
     await checkSelectValue([]);
   });
 
@@ -152,12 +144,12 @@ describe('SelectWithFilterComponent', () => {
     await dom.openMatSelect();
 
     const options = getOptions();
-    options[0].click();
+    await options[0].click();
     await checkSelectValue(['0']);
 
     const pinnedOptions = await getPinnedOptions();
     expect(pinnedOptions.length).toBe(1);
-    pinnedOptions[0].click();
+    await pinnedOptions[0].click();
     await checkSelectValue([]);
     expect((await getPinnedOptions()).length).toBe(0);
   });
@@ -167,11 +159,10 @@ describe('SelectWithFilterComponent', () => {
 
     checkOptions(getOptions(), [0, 1, 2]);
 
-    dom.getMatSelectPanel().findAndDispatchInput(filterInputField, 'A');
+    await dom.getMatSelectPanel().findAndDispatchInput(filterInputField, 'A');
     checkOptions(getOptions(), []);
 
-    dom.clickBackdrop();
-    await dom.whenStable();
+    await dom.clickBackdrop();
     await dom.whenRenderingDone();
 
     await dom.openMatSelect();
@@ -180,21 +171,20 @@ describe('SelectWithFilterComponent', () => {
 
   it('calls default select keydown handler', async () => {
     await dom.openMatSelect();
-    await dom.detectChangesAndWaitStable();
     await dom.whenRenderingDone();
-    dom.get('mat-select').keydownSpace();
+    await dom.get('mat-select').keydownSpace();
     await checkSelectValue(['0']);
   });
 
   it('toggles all with button', async () => {
-    const toggle = () => {
-      dom.getMatSelectPanel().findAndClick('.user-option');
+    const toggle = async () => {
+      await dom.getMatSelectPanel().findAndClick('.user-option');
     };
     await checkToggleAll(toggle);
   });
 
   it('toggles all with CTRL+A', async () => {
-    await checkToggleAll(() => dom.keydownCtrlAToSelectPanel());
+    await checkToggleAll(async () => dom.keydownCtrlAToSelectPanel());
   });
 
   it('shows tooltip for all button', async () => {
@@ -209,16 +199,16 @@ describe('SelectWithFilterComponent', () => {
     await dom.openMatSelect();
     const options = getOptions();
 
-    options[0].shiftAndClick();
+    await options[0].shiftAndClick();
     expect(selectChangeSpy).toHaveBeenCalledTimes(1);
 
-    options[1].shiftAndClick();
+    await options[1].shiftAndClick();
     expect(selectChangeSpy).toHaveBeenCalledTimes(2);
 
-    options[0].shiftAndClick();
+    await options[0].shiftAndClick();
     expect(selectChangeSpy).toHaveBeenCalledTimes(3);
 
-    options[1].click();
+    await options[1].click();
     expect(selectChangeSpy).toHaveBeenCalledTimes(4);
   });
 
@@ -227,94 +217,94 @@ describe('SelectWithFilterComponent', () => {
     await dom.whenRenderingDone();
     const options = getOptions();
 
-    options[0].click();
+    await options[0].click();
     selectChangeSpy.calls.reset();
 
-    options[2].shiftAndClick();
+    await options[2].shiftAndClick();
     expect(selectChangeSpy).toHaveBeenCalledTimes(2);
     await checkSelectValue(['0', '2', '1'], ['0', '1', '2']);
     selectChangeSpy.calls.reset();
 
-    options[0].shiftAndClick();
+    await options[0].shiftAndClick();
     expect(selectChangeSpy).toHaveBeenCalledTimes(2);
     await checkSelectValue([]);
   });
 
   it('sets in-between options to value of clicked option, regardless of current state', async () => {
     dom.setComponentInput('options', ['0', '1', '2', '3']);
-    dom.detectChanges();
+    await dom.whenStable();
     await dom.openMatSelect();
     await dom.whenRenderingDone();
     const options = getOptions();
 
-    options[2].click();
-    options[3].click();
+    await options[2].click();
+    await options[3].click();
     await checkSelectValue(['2', '3']);
     selectChangeSpy.calls.reset();
 
-    options[0].shiftAndClick();
+    await options[0].shiftAndClick();
     expect(selectChangeSpy).toHaveBeenCalledTimes(2);
     await checkSelectValue(['0', '2', '3', '1'], ['0', '1', '2', '3']);
 
-    options[2].click();
-    options[3].click();
+    await options[2].click();
+    await options[3].click();
     await checkSelectValue(['0', '1']);
     selectChangeSpy.calls.reset();
 
-    options[0].shiftAndClick();
+    await options[0].shiftAndClick();
     expect(selectChangeSpy).toHaveBeenCalledTimes(2);
     await checkSelectValue([]);
   });
 
   it('only toggles non-hidden options between last and current clicks', async () => {
     dom.setComponentInput('options', ['0', '1', '2', '10']);
-    dom.detectChanges();
+    await dom.whenStable();
     await dom.openMatSelect();
-    dom.getMatSelectPanel().findAndDispatchInput(filterInputField, '1');
+    await dom.getMatSelectPanel().findAndDispatchInput(filterInputField, '1');
 
     const options = getOptions();
-    options[0].click();
+    await options[0].click();
     selectChangeSpy.calls.reset();
 
-    options[1].shiftAndClick();
+    await options[1].shiftAndClick();
     await checkSelectValue(['1', '10']);
     expect(selectChangeSpy).toHaveBeenCalledTimes(2);
   });
 
   it('updates select value based on component input "value"', async () => {
     dom.setComponentInput('value', ['0', '1']);
-    dom.detectChanges();
+    await dom.whenStable();
     await checkSelectValue(['0', '1']);
     expect(selectChangeSpy).toHaveBeenCalledTimes(1);
 
     dom.setComponentInput('value', ['0']);
-    dom.detectChanges();
+    await dom.whenStable();
     await checkSelectValue(['0']);
     expect(selectChangeSpy).toHaveBeenCalledTimes(2);
 
-    getOptions()[2].click();
+    await getOptions()[2].click();
     await checkSelectValue(['0', '2']);
     expect(selectChangeSpy).toHaveBeenCalledTimes(3);
 
     dom.setComponentInput('value', ['1']);
-    dom.detectChanges();
+    await dom.whenStable();
     await checkSelectValue(['1']);
     expect(selectChangeSpy).toHaveBeenCalledTimes(4);
   });
 
-  it('disables select if multiple options not present', () => {
+  it('disables select if multiple options not present', async () => {
     checkSelectDisabled(false);
 
     dom.setComponentInput('options', ['0']);
-    dom.detectChanges();
+    await dom.whenStable();
     checkSelectDisabled(true);
 
     dom.setComponentInput('options', []);
-    dom.detectChanges();
+    await dom.whenStable();
     checkSelectDisabled(true);
 
     dom.setComponentInput('options', ['0', '1']);
-    dom.detectChanges();
+    await dom.whenStable();
     checkSelectDisabled(false);
   });
 
@@ -343,8 +333,7 @@ describe('SelectWithFilterComponent', () => {
   > {
     const panel = dom.getMatSelectPanel();
     if (!panel.find('.accordion-item-body')) {
-      panel.find('.accordion-item-header')?.click();
-      await dom.whenStable();
+      await panel.find('.accordion-item-header')?.click();
     }
     return panel.findAll('.selected-options .selected-option');
   }
@@ -371,33 +360,33 @@ describe('SelectWithFilterComponent', () => {
     }
   }
 
-  async function checkToggleAll(toggle: () => void) {
+  async function checkToggleAll(toggle: () => Promise<void>) {
     await dom.openMatSelect();
     await dom.whenRenderingDone();
 
-    toggle();
+    await toggle();
     await checkSelectValue(['0', '1', '2']);
 
-    toggle();
+    await toggle();
     await checkSelectValue([]);
 
-    toggle();
+    await toggle();
     // filters out '0' and '1' while all selected
-    const inputEl = dom
+    const inputEl = await dom
       .getMatSelectPanel()
       .findAndDispatchInput(filterInputField, '2');
 
-    toggle();
+    await toggle();
     await checkSelectValue(['0', '1']);
 
-    toggle();
+    await toggle();
     await checkSelectValue(['0', '1', '2']);
 
-    toggle();
+    await toggle();
     // removes filter while '0' and '1' selected
-    inputEl.dispatchInput('');
+    await inputEl.dispatchInput('');
 
-    toggle();
+    await toggle();
     await checkSelectValue(['0', '1', '2']);
   }
 

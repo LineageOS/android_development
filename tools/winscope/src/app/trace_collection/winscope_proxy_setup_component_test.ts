@@ -60,22 +60,22 @@ describe('WinscopeProxySetupComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('correct connecting message', () => {
-    dom.detectChanges();
+  it('correct connecting message', async () => {
+    await dom.whenStable();
     dom.get('.connecting-message').checkText('Connecting...');
   });
 
-  it('correct icon and message displays if no proxy', () => {
+  it('correct icon and message displays if no proxy', async () => {
     dom.setComponentInput('state', ConnectionState.NOT_FOUND);
-    dom.detectChanges();
+    await dom.whenStable();
     dom
       .get('.further-adb-info-text')
       .checkText('Launch the Winscope ADB Connect proxy');
   });
 
-  it('correct icon and message displays if invalid proxy', () => {
+  it('correct icon and message displays if invalid proxy', async () => {
     dom.setComponentInput('state', ConnectionState.INVALID_VERSION);
-    dom.detectChanges();
+    await dom.whenStable();
     const infoText = dom.get('.further-adb-info-text');
     infoText.checkText(
       'Your local proxy version is incompatible with Winscope.',
@@ -86,14 +86,14 @@ describe('WinscopeProxySetupComponent', () => {
     dom.get('.adb-icon').checkTextExact('update');
   });
 
-  it('correct icon and message displays if unauthorized proxy', () => {
+  it('correct icon and message displays if unauthorized proxy', async () => {
     dom.setComponentInput('state', ConnectionState.UNAUTH);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.adb-info').checkText('Proxy authorization required.');
     dom.get('.adb-icon').checkTextExact('lock');
   });
 
-  it('download proxy button downloads proxy', () => {
+  it('download proxy button downloads proxy', async () => {
     dom.setComponentInput('state', ConnectionState.NOT_FOUND);
     const spy: DownloadRequest = jasmine.createSpy('fromUrl');
     dom.setComponentInput(
@@ -102,47 +102,47 @@ describe('WinscopeProxySetupComponent', () => {
         spy(url, fileName);
       },
     );
-    dom.detectChanges();
-    dom.findAndClick('.download-proxy-btn');
+    await dom.whenStable();
+    await dom.findAndClick('.download-proxy-btn');
     expect(spy).toHaveBeenCalledWith(
       component.downloadProxyUrl,
       'winscope_proxy.py',
     );
   });
 
-  it('retry button emits event', () => {
+  it('retry button emits event', async () => {
     dom.setComponentInput('state', ConnectionState.NOT_FOUND);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const spy = spyOn(component.retryConnection, 'emit');
-    dom.findAndClick('.retry');
+    await dom.findAndClick('.retry');
     expect(spy).toHaveBeenCalledWith('');
   });
 
-  it('input proxy token saved as expected', () => {
+  it('input proxy token saved as expected', async () => {
     const spy = spyOn(component.retryConnection, 'emit');
     dom.setComponentInput('state', ConnectionState.UNAUTH);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    dom.findAndClick('.retry');
+    await dom.findAndClick('.retry');
     expect(spy).not.toHaveBeenCalled();
 
-    dom.findAndDispatchInput('.proxy-token-input-field', '12345');
+    await dom.findAndDispatchInput('.proxy-token-input-field', '12345');
     expect(spy).not.toHaveBeenCalled();
 
-    dom.findAndClick('.retry');
+    await dom.findAndClick('.retry');
     expect(spy).toHaveBeenCalledWith('12345');
   });
 
-  it('emits event on enter key', () => {
+  it('emits event on enter key', async () => {
     const spy = spyOn(component.retryConnection, 'emit');
     dom.setComponentInput('state', ConnectionState.UNAUTH);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    dom.findAndDispatchInput('.proxy-token-input-field', '12345');
+    await dom.findAndDispatchInput('.proxy-token-input-field', '12345');
     expect(spy).not.toHaveBeenCalled();
 
-    dom.get('.proxy-token-input-field').keydownEnter();
+    await dom.get('.proxy-token-input-field').keydownEnter();
     expect(spy).toHaveBeenCalledWith('12345');
   });
 });

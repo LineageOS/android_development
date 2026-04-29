@@ -16,7 +16,7 @@
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
-import {Component, input, output} from '@angular/core';
+import {Component, input, output, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -67,12 +67,14 @@ import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {AppRefreshDumpsRequest, AppResetRequest,} from '@ui/shared/events/app_events';
 import {BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest,} from '@ui/shared/events/misc_events';
+import {ProgressUpdate} from '@ui/shared/progress_update';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {Observable} from 'rxjs';
 
 import {AppComponent} from './app_component';
 import {TraceViewComponent} from './trace_view_component';
@@ -105,7 +107,7 @@ class MockTimelineComponent {
   allTraces = input.required<Traces>();
   store = input.required<Store>();
   initialTabTraceType = input<TraceType>();
-  bookmarks: Timestamp[] = [];
+  readonly bookmarks = signal<Timestamp[]>([]);
   setEmitEvent(_: EmitEvent) {}
   async onWinscopeEvent(_: WinscopeEvent) {}
 }
@@ -122,6 +124,7 @@ class MockCollectTracesComponent {
   store = input.required<Store>();
   setEmitEvent(_: EmitEvent) {}
   async onWinscopeEvent(_: WinscopeEvent) {}
+  setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {}
 }
 
 @Component({
@@ -141,6 +144,7 @@ class MockUploadTracesComponent {
   removeAllTraces = output<void>();
   setEmitEvent(_: EmitEvent) {}
   async onWinscopeEvent(_: WinscopeEvent) {}
+  setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {}
 }
 @Component({
   selector: 'mat-drawer',
@@ -183,6 +187,10 @@ describe('AppComponent', () => {
   let downloadTracesSpy: jasmine.Spy;
   let dom: DOMTestHelper<AppComponent>;
   let matDialogSpy: jasmine.SpyObj<MatDialog>;
+  let getTracesSpy: jasmine.Spy;
+  let loadedReadersSpy: jasmine.Spy;
+  let perfettoPacketSpy: jasmine.Spy;
+  let parsingErrorsSpy: jasmine.Spy;
 
   beforeEach(async () => {
     matDialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
@@ -246,16 +254,22 @@ describe('AppComponent', () => {
     component = fixture.componentInstance;
 
     // Spy on prototype to capture all instances
-    spyOn(LoadedFileData.prototype, 'getTraces').and.returnValue(new Traces());
-    spyOn(LoadedFileData.prototype, 'getLoadedFileReaders').and.returnValue([]);
+    getTracesSpy = spyOn(LoadedFileData.prototype, 'getTraces').and.returnValue(
+      new Traces(),
+    );
+    loadedReadersSpy = spyOn(
+      LoadedFileData.prototype,
+      'getLoadedFileReaders',
+    ).and.returnValue([]);
     spyOn(
       LoadedFileData.prototype,
       'getDownloadArchiveFilename',
     ).and.returnValue('winscope');
-    spyOn(LoadedFileData.prototype, 'getLostPerfettoPackets').and.returnValue(
-      0,
-    );
-    spyOn(
+    perfettoPacketSpy = spyOn(
+      LoadedFileData.prototype,
+      'getLostPerfettoPackets',
+    ).and.returnValue(0);
+    parsingErrorsSpy = spyOn(
       LoadedFileData.prototype,
       'getTraceTypesWithParsingErrors',
     ).and.returnValue(new Map());
@@ -274,11 +288,17 @@ describe('AppComponent', () => {
     spyOn(dialog, 'open').and.callThrough();
     matDialogSpy = dialog as jasmine.SpyObj<MatDialog>;
 
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
+  });
+
+  afterEach(async () => {
+    await dom.whenStable();
+    await dom.whenRenderingDone();
+    dom.destroy();
   });
 
   it('can be created', () => {
-    expect(component).toBeTruthy();
+    expect(component).toBeDefined();
   });
 
   it('has the expected title', () => {
@@ -289,10 +309,10 @@ describe('AppComponent', () => {
     checkPermanentHeaderItems();
   });
 
-  it('displays correct elements when no data loaded', () => {
+  it('displays correct elements when no data loaded', async () => {
     component.dataLoaded.set(false);
     component.showDataLoadedElements.set(false);
-    dom.detectChanges();
+    await dom.whenStable();
     checkHomepage();
   });
 
@@ -301,15 +321,15 @@ describe('AppComponent', () => {
     checkTraceViewPage();
 
     spyOn(component, 'allTracesAreDumps').and.returnValue(true);
-    dom.detectChanges();
-    expect(dom.find('.refresh-dumps')).toBeTruthy();
+    await dom.whenStable();
+    expect(dom.find('.refresh-dumps')).toBeDefined();
   });
 
   it('returns to homepage on upload new button click', async () => {
     await goToTraceView();
     checkTraceViewPage();
     spyOn(component.loadedFileData, 'onDestroy');
-    await dom.clickAndWaitStable('.upload-new');
+    await dom.findAndClick('.upload-new');
     checkHomepage();
   });
 
@@ -323,40 +343,40 @@ describe('AppComponent', () => {
       Mediator.prototype,
       'onWinscopeEvent',
     ).and.callThrough();
-    await dom.clickAndWaitStable('.refresh-dumps');
-    expect(winscopeEventSpy).toHaveBeenCalledWith(new AppResetRequest());
-    await dom.detectChangesAndWaitStable();
+    await dom.findAndClick('.refresh-dumps');
+    expect(winscopeEventSpy).toHaveBeenCalledTimes(2);
     checkHomepage();
+    expect(winscopeEventSpy).toHaveBeenCalledWith(new AppResetRequest());
     expect(winscopeEventSpy).toHaveBeenCalledWith(new AppRefreshDumpsRequest());
   });
 
-  it('shows download progress bar', () => {
-    showDataLoadedElements();
+  it('shows download progress bar', async () => {
+    await showDataLoadedElements();
     expect(
       dom.find('.download-files-section mat-progress-bar'),
     ).toBeUndefined();
 
     component.onProgressUpdate('Progress update', 10);
-    dom.detectChanges();
-    expect(dom.find('.download-files-section mat-progress-bar')).toBeTruthy();
+    await dom.whenStable();
+    expect(dom.find('.download-files-section mat-progress-bar')).toBeDefined();
 
     component.onOperationFinished(true);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(
       dom.find('.download-files-section mat-progress-bar'),
     ).toBeUndefined();
   });
 
   it('downloads traces on download button click and shows download progress bar', async () => {
-    showDataLoadedElements();
-    clickDownloadTracesButton();
-    expect(dom.find('.download-files-section mat-progress-bar')).toBeTruthy();
+    await showDataLoadedElements();
+    await clickDownloadTracesButton();
+    expect(dom.find('.download-files-section mat-progress-bar')).toBeDefined();
     await waitToBeCalled(downloadTracesSpy);
   });
 
   it('downloads traces after valid file name change', async () => {
-    showDataLoadedElements();
-    clickEditFilenameButton();
+    await showDataLoadedElements();
+    await clickEditFilenameButton();
     updateFilenameInputAndDownloadTraces('Winscope2', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
@@ -367,7 +387,7 @@ describe('AppComponent', () => {
     downloadTracesSpy.calls.reset();
 
     // check it works twice in a row
-    clickEditFilenameButton();
+    await clickEditFilenameButton();
     updateFilenameInputAndDownloadTraces('win_scope', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
@@ -406,9 +426,7 @@ describe('AppComponent', () => {
 
   it('handles removeTrace from upload traces component - files still remaining', async () => {
     const loadedFileData = component.loadedFileData;
-    (
-      LoadedFileData.prototype.getLoadedFileReaders as jasmine.Spy
-    ).and.returnValue([reader]);
+    loadedReadersSpy.and.returnValue([reader]);
     const removeReaderSpy = spyOn(loadedFileData, 'removeFileReader');
     const onDestroySpy = spyOn(loadedFileData, 'onDestroy');
     const mediatorSpy = spyOn(
@@ -417,7 +435,7 @@ describe('AppComponent', () => {
     ).and.callThrough();
 
     component.uploadTracesComponent()?.removeTrace.emit(reader);
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
 
     expect(removeReaderSpy).toHaveBeenCalledOnceWith(reader);
     expect(onDestroySpy).not.toHaveBeenCalled();
@@ -426,9 +444,7 @@ describe('AppComponent', () => {
   });
 
   it('handles removeTrace from upload traces component - all files removed', async () => {
-    (
-      LoadedFileData.prototype.getLoadedFileReaders as jasmine.Spy
-    ).and.returnValue([]);
+    loadedReadersSpy.and.returnValue([]);
     const loadedFileData = component.loadedFileData;
     const removeReaderSpy = spyOn(loadedFileData, 'removeFileReader');
     const onDestroySpy = spyOn(loadedFileData, 'onDestroy');
@@ -438,7 +454,7 @@ describe('AppComponent', () => {
     ).and.callThrough();
 
     component.uploadTracesComponent()?.removeTrace.emit(reader);
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
 
     expect(removeReaderSpy).toHaveBeenCalledOnceWith(reader);
     expect(onDestroySpy).toHaveBeenCalledTimes(1);
@@ -455,23 +471,23 @@ describe('AppComponent', () => {
     ).and.callThrough();
 
     component.uploadTracesComponent()?.removeAllTraces.emit();
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
     expect(spyLoadedFileData).toHaveBeenCalledTimes(1);
     expect(component.loadedFileData).not.toBe(loadedFileData);
     expect(spyMediator).toHaveBeenCalledOnceWith(component.loadedFileData);
   });
 
-  it('does not download traces if invalid file name chosen', () => {
-    showDataLoadedElements();
-    clickEditFilenameButton();
+  it('does not download traces if invalid file name chosen', async () => {
+    await showDataLoadedElements();
+    await clickEditFilenameButton();
     updateFilenameInputAndDownloadTraces('w?n$cope', false);
     expect(downloadTracesSpy).not.toHaveBeenCalled();
   });
 
   it('behaves as expected when entering valid then invalid then valid file names', async () => {
-    showDataLoadedElements();
-    clickEditFilenameButton();
-    updateFilenameInputAndDownloadTraces('Winscope2', true);
+    await showDataLoadedElements();
+    await clickEditFilenameButton();
+    await updateFilenameInputAndDownloadTraces('Winscope2', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
       jasmine.any(Blob),
@@ -479,11 +495,11 @@ describe('AppComponent', () => {
     );
     downloadTracesSpy.calls.reset();
 
-    clickEditFilenameButton();
-    updateFilenameInputAndDownloadTraces('w?n$cope', false);
+    await clickEditFilenameButton();
+    await updateFilenameInputAndDownloadTraces('w?n$cope', false);
     expect(downloadTracesSpy).not.toHaveBeenCalled();
 
-    updateFilenameInputAndDownloadTraces('win.scope', true);
+    await updateFilenameInputAndDownloadTraces('win.scope', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
       jasmine.any(Blob),
@@ -491,40 +507,38 @@ describe('AppComponent', () => {
     );
   });
 
-  it('validates filename on enter key, escape key or focus out', () => {
+  it('validates filename on enter key, escape key or focus out', async () => {
     const spy = spyOn(component, 'trySubmitFilename');
-    showDataLoadedElements();
-    clickEditFilenameButton();
+    await showDataLoadedElements();
+    await clickEditFilenameButton();
     const inputField = dom.get('.file-name-input-field');
     inputField.get('input').updateValue('valid_file_name');
 
-    inputField.keydownEnter();
+    await inputField.keydownEnter();
     expect(spy).toHaveBeenCalledTimes(1);
 
-    inputField.keydownEsc();
+    await inputField.keydownEsc();
     expect(spy).toHaveBeenCalledTimes(2);
 
-    inputField.focusOut();
+    await inputField.focusOut();
     expect(spy).toHaveBeenCalledTimes(3);
   });
 
-  it('downloads traces from upload traces section', () => {
-    (
-      component.loadedFileData.getLoadedFileReaders as jasmine.Spy
-    ).and.returnValue([reader]);
-    dom.detectChanges();
+  it('downloads traces from upload traces section', async () => {
+    loadedReadersSpy.and.returnValue([reader]);
+    await dom.whenStable();
     const downloadButtonClickSpy = spyOn(
       component,
       'onDownloadTracesButtonClick',
     );
-    dom.findAndClick('upload-traces .download-btn');
+    await dom.findAndClick('upload-traces .download-btn');
     expect(downloadButtonClickSpy).toHaveBeenCalledOnceWith(
       component.uploadTracesComponent(),
     );
   });
 
   it('shows cross tool sync button', async () => {
-    showDataLoadedElements();
+    await showDataLoadedElements();
     const fileDescriptor = dom.get('.file-descriptor');
     expect(fileDescriptor.find('.cross-tool-sync-button')).toBeUndefined();
 
@@ -532,91 +546,83 @@ describe('AppComponent', () => {
       component.crossToolProtocol,
       'isAllowedTimestampSync',
     ).and.returnValue(true);
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     const syncButton = fileDescriptor.get('.cross-tool-sync-button');
     await syncButton.checkTooltip('Cross Tool Sync OFF (Click to turn ON)');
     syncButton.checkClassName('mat-accent', true);
     syncButton.checkClassName('mat-primary', false);
 
-    syncButton.click();
+    await syncButton.click();
     await syncButton.checkTooltip('Cross Tool Sync ON (Click to turn OFF)');
     syncButton.checkClassName('mat-primary', true);
     syncButton.checkClassName('mat-accent', false);
 
-    syncButton.click();
+    await syncButton.click();
     await syncButton.checkTooltip('Cross Tool Sync OFF (Click to turn ON)');
     syncButton.checkClassName('mat-accent', true);
     syncButton.checkClassName('mat-primary', false);
   });
 
   it('shows warning icon for packet loss', async () => {
-    showDataLoadedElements();
+    await showDataLoadedElements();
     const fileDescriptor = dom.get('.file-descriptor');
     fileDescriptor.checkClassName('file-warning', false);
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
-    const spy = component.loadedFileData.getLostPerfettoPackets as jasmine.Spy;
-    spy.and.returnValue(1);
-    dom.detectChanges();
+    perfettoPacketSpy.and.returnValue(1);
+    await dom.markForCheckAndWaitStable();
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
     await warningIcon.checkTooltip(
       '1 Perfetto packet lost during tracing - data may be incomplete',
     );
 
-    spy.and.returnValue(4);
-    dom.detectChanges();
+    perfettoPacketSpy.and.returnValue(4);
+    await dom.markForCheckAndWaitStable();
     await warningIcon.checkTooltip(
       '4 Perfetto packets lost during tracing - data may be incomplete',
     );
   });
 
   it('shows warning icon for trace processor errors', async () => {
-    showDataLoadedElements();
+    await showDataLoadedElements();
     const fileDescriptor = dom.get('.file-descriptor');
     fileDescriptor.checkClassName('file-warning', false);
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
-    const spy = component.loadedFileData
-      .getTraceTypesWithParsingErrors as jasmine.Spy;
-    spy.and.returnValue(
+    parsingErrorsSpy.and.returnValue(
       new Map([[TraceType.PROTO_LOG, ParsingErrorType.DATA_INCOMPLETE]]),
     );
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
     await warningIcon.checkTooltip(
       'Trace processor errors occurred - data may be incomplete',
     );
 
-    spy.and.returnValue(
+    parsingErrorsSpy.and.returnValue(
       new Map([
         [TraceType.INPUT_METHOD_CLIENTS, ParsingErrorType.DATA_INCORRECT],
         [TraceType.PROTO_LOG, ParsingErrorType.DATA_INCOMPLETE],
       ]),
     );
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     await warningIcon.checkTooltip(
       'Trace processor errors occurred - data may be incorrect',
     );
   });
 
   it('shows combined warning message for incorrect data', async () => {
-    showDataLoadedElements();
+    await showDataLoadedElements();
     const fileDescriptor = dom.get('.file-descriptor');
     fileDescriptor.checkClassName('file-warning', false);
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
-    const spy1 = component.loadedFileData
-      .getTraceTypesWithParsingErrors as jasmine.Spy;
-    spy1.and.returnValue(
+    parsingErrorsSpy.and.returnValue(
       new Map([[TraceType.PROTO_LOG, ParsingErrorType.DATA_INCORRECT]]),
     );
-
-    const spy2 = component.loadedFileData.getLostPerfettoPackets as jasmine.Spy;
-    spy2.and.returnValue(1);
-
-    dom.detectChanges();
+    perfettoPacketSpy.and.returnValue(1);
+    await dom.markForCheckAndWaitStable();
 
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
@@ -626,21 +632,16 @@ describe('AppComponent', () => {
   });
 
   it('shows combined warning message for incomplete data', async () => {
-    showDataLoadedElements();
+    await showDataLoadedElements();
     const fileDescriptor = dom.get('.file-descriptor');
     fileDescriptor.checkClassName('file-warning', false);
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
-    const spy1 = component.loadedFileData
-      .getTraceTypesWithParsingErrors as jasmine.Spy;
-    spy1.and.returnValue(
+    parsingErrorsSpy.and.returnValue(
       new Map([[TraceType.PROTO_LOG, ParsingErrorType.DATA_INCOMPLETE]]),
     );
-
-    const spy2 = component.loadedFileData.getLostPerfettoPackets as jasmine.Spy;
-    spy2.and.returnValue(1);
-
-    dom.detectChanges();
+    perfettoPacketSpy.and.returnValue(1);
+    await dom.markForCheckAndWaitStable();
 
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
@@ -654,11 +655,12 @@ describe('AppComponent', () => {
     expect(matDialogSpy.open).toHaveBeenCalled();
   });
 
-  it('sets snackbar opener to global user notifier', () => {
+  it('sets snackbar opener to global user notifier', async () => {
     expect(dom.findInDocument('snack-bar')).toBeUndefined();
     UserNotifier.add(makeWarningNoValidFiles());
     UserNotifier.notify();
-    expect(dom.findInDocument('snack-bar')).toBeTruthy();
+    await dom.whenStable();
+    expect(dom.findInDocument('snack-bar')).toBeDefined();
   });
 
   it('does not open new snackbar until existing snackbar has been dismissed', async () => {
@@ -666,24 +668,25 @@ describe('AppComponent', () => {
     const firstMessage = makeWarningNoValidFiles();
     UserNotifier.add(firstMessage);
     UserNotifier.notify();
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenRenderingDone();
     let snackbar = dom.getSnackBar();
     snackbar.checkText(firstMessage.message);
 
     const secondMessage = makeWarningFailedToInitializeTimelineData();
     UserNotifier.add(secondMessage);
     UserNotifier.notify();
-    await dom.detectChangesAndRenderingDone();
+    await dom.whenStable();
+    await dom.whenRenderingDone();
     snackbar = dom.getSnackBar();
     snackbar.checkText(firstMessage.message);
 
-    snackbar.findAndClick('.snack-bar-actions .close-button');
+    await snackbar.findAndClick('.snack-bar-actions .close-button');
 
     // Wait for the second snackbar to appear
     // We cannot use dom.whenStable() because it waits for the snackbar duration timer (5s)
     for (let i = 0; i < 50; i++) {
       await new Promise((resolve) => setTimeout(resolve, 50));
-      dom.detectChanges();
+      await dom.whenStable();
       if (
         document
           .querySelector('snack-bar')
@@ -719,15 +722,13 @@ describe('AppComponent', () => {
     );
     option1.checkTextExact('f1');
     option2.checkTextExact('f2');
-    option2.dispatchEvent(new Event('change'));
-    await dom.whenStable();
+    await option2.dispatchEvent(new Event('change'));
     expect(eventHandled).toBeFalse();
 
     const mediatorSpy = spyOn(component.mediator, 'onWinscopeEvent');
     const actions = dialog.findAll('.warning-action-buttons button');
     expect(actions.length).toBe(1);
-    actions[0].click();
-    await dom.whenStable();
+    await actions[0].click();
     expect(eventHandled).toBeTrue();
     expect(mediatorSpy).toHaveBeenCalledOnceWith(
       new BugreportFileSelected('f2'),
@@ -755,23 +756,23 @@ describe('AppComponent', () => {
       ).and.returnValue(false);
     });
 
-    it('is not shown if not in winscope proxy iframe', () => {
-      dom.detectChanges();
+    it('is not shown if not in winscope proxy iframe', async () => {
+      await dom.whenStable();
       expect(dom.find('.iframe-settings')).toBeUndefined();
     });
 
-    it('is shown if in winscope proxy iframe', () => {
+    it('is shown if in winscope proxy iframe', async () => {
       isInsideWinscopeProxyFrameSpy.and.returnValue(true);
-      dom.detectChanges();
+      await dom.markForCheckAndWaitStable();
       expect(dom.find('.iframe-settings')).toBeDefined();
     });
 
-    it('sends message to parent on click', () => {
+    it('sends message to parent on click', async () => {
       const parentOrigin = 'https://allowed.origin';
       isInsideWinscopeProxyFrameSpy.and.returnValue(true);
       getReportedParentOriginSpy.and.returnValue(parentOrigin);
       isSupportedParentOriginSpy.and.returnValue(true);
-      dom.detectChanges();
+      await dom.markForCheckAndWaitStable();
       const postMessageSpy: jasmine.Spy<
         (
           message: string,
@@ -779,7 +780,7 @@ describe('AppComponent', () => {
           transfer?: Transferable[],
         ) => void
       > = spyOn(window.parent, 'postMessage');
-      dom.findAndClick('.iframe-settings');
+      await dom.findAndClick('.iframe-settings');
       expect(postMessageSpy).toHaveBeenCalledOnceWith(
         JSON.stringify({action: 'openSettings'}),
         parentOrigin,
@@ -787,7 +788,7 @@ describe('AppComponent', () => {
     });
   });
 
-  describe('share button', () => {
+  describe('share button', async () => {
     let canShareLinkSpy: jasmine.Spy;
     let getReportedParentOriginSpy: jasmine.Spy;
     let getReportedRequestSpy: jasmine.Spy;
@@ -802,17 +803,18 @@ describe('AppComponent', () => {
         component,
         'getReportedRequest',
       ).and.returnValue(undefined);
+      dom.markForCheck();
     });
 
-    it('is always shown', () => {
-      dom.detectChanges();
-      expect(dom.find('.share-btn')).toBeTruthy();
+    it('is always shown', async () => {
+      await dom.markForCheckAndWaitStable();
+      expect(dom.find('.share-btn')).toBeDefined();
     });
 
     describe('when not in winscope proxy iframe', () => {
-      beforeEach(() => {
+      beforeEach(async () => {
         canShareLinkSpy.and.returnValue(false);
-        dom.detectChanges();
+        await dom.markForCheckAndWaitStable();
       });
 
       it('is disabled', () => {
@@ -835,12 +837,12 @@ describe('AppComponent', () => {
         openedWithArtifacts: true,
       };
 
-      beforeEach(() => {
+      beforeEach(async () => {
         canShareLinkSpy.and.callThrough();
         spyOn(component, 'isInsideWinscopeProxyFrame').and.returnValue(true);
         getReportedParentOriginSpy.and.returnValue(parentOrigin);
         getReportedRequestSpy.and.returnValue(request);
-        dom.detectChanges();
+        await dom.markForCheckAndWaitStable();
       });
 
       it('is enabled', () => {
@@ -848,12 +850,12 @@ describe('AppComponent', () => {
         shareButton.checkDisabled(false);
       });
 
-      it('is disabled when openedWithArtifacts false', () => {
+      it('is disabled when openedWithArtifacts false', async () => {
         getReportedRequestSpy.and.returnValue({
           artifacts: [{name: 'artifact', invocationId: '123'}],
           openedWithArtifacts: false,
         });
-        dom.detectChanges();
+        await dom.markForCheckAndWaitStable();
         dom.get('.share-btn').checkDisabled(true);
       });
 
@@ -864,7 +866,7 @@ describe('AppComponent', () => {
 
       it('generates correct share link and shows it in menu', async () => {
         component.updateShareLink();
-        dom.detectChanges();
+        await dom.whenStable();
 
         const params = new URLSearchParams();
         params.set(
@@ -874,8 +876,7 @@ describe('AppComponent', () => {
         const expectedLink = `${parentOrigin}?${params.toString()}`;
         expect(component.generatedShareLink()).toEqual(expectedLink);
 
-        dom.findAndClick('.share-btn');
-        await dom.whenStable();
+        await dom.findAndClick('.share-btn');
 
         const shareInputElement = document.querySelector(
           '.share-link-field input',
@@ -895,15 +896,14 @@ describe('AppComponent', () => {
         getReportedRequestSpy.and.returnValue(request);
 
         component.updateShareLink();
-        dom.detectChanges();
+        await dom.whenStable();
 
         const params = new URLSearchParams();
         params.set('request', btoa(JSON.stringify({artifacts: []})));
         const expectedLink = `${parentOrigin}?${params.toString()}`;
         expect(component.generatedShareLink()).toEqual(expectedLink);
 
-        dom.findAndClick('.share-btn');
-        await dom.whenStable();
+        await dom.findAndClick('.share-btn');
 
         const shareInputElement = document.querySelector(
           '.share-link-field input',
@@ -913,11 +913,10 @@ describe('AppComponent', () => {
       });
 
       it('disables copy button when no link is generated', async () => {
-        dom.findAndClick('.share-btn');
-        await dom.whenStable();
+        await dom.findAndClick('.share-btn');
 
         component.generatedShareLink.set('');
-        dom.detectChanges();
+        await dom.whenStable();
 
         const copyButton = dom.getInDocument('.share-link-container button');
         copyButton.checkDisabled(true);
@@ -949,7 +948,7 @@ describe('AppComponent', () => {
         undefined,
         converter,
       );
-      dom.detectChanges();
+      await dom.whenStable();
       const request: RequestData = {
         artifacts: [],
         bookmarks: ['10', '20'],
@@ -969,7 +968,7 @@ describe('AppComponent', () => {
       expect(bookmarksChangedEvent.bookmarks[1].getValueNs()).toEqual(
         BigInt(20),
       );
-      expect(component.timelineComponent()?.bookmarks.length).toEqual(2);
+      expect(component.timelineComponent()?.bookmarks().length).toEqual(2);
     });
 
     it('processes timestamp', async () => {
@@ -979,7 +978,7 @@ describe('AppComponent', () => {
         ])
         .build();
       await component.timelineData.initialize(traces, undefined, converter);
-      dom.detectChanges();
+      await dom.whenStable();
       component.timelineData.trySetActiveTrace(
         assertDefined(traces.getTrace(TraceType.SURFACE_FLINGER)),
       );
@@ -1013,7 +1012,7 @@ describe('AppComponent', () => {
         undefined,
         converter,
       );
-      dom.detectChanges();
+      await dom.whenStable();
       const request: RequestData = {
         artifacts: [],
         searchQueries: ['query1', 'query2'],
@@ -1044,11 +1043,10 @@ describe('AppComponent', () => {
         .setEntries(TraceType.SURFACE_FLINGER, [])
         .build();
       const trace = assertDefined(traces.getTrace(TraceType.SURFACE_FLINGER));
-      const spy = component.loadedFileData.getTraces as jasmine.Spy;
-      spy.and.returnValue(traces);
+      getTracesSpy.and.returnValue(traces);
 
       await component.timelineData.initialize(traces, undefined, converter);
-      dom.detectChanges();
+      await dom.whenStable();
       const request: RequestData = {
         artifacts: [],
         traceType: TraceType.SURFACE_FLINGER,
@@ -1085,37 +1083,39 @@ describe('AppComponent', () => {
     await buildTraces();
     await component.timelineData.initialize(new Traces(), undefined, converter);
     component.dataLoaded.set(true);
-    showDataLoadedElements();
-    dom.detectChanges();
+    await showDataLoadedElements();
   }
 
-  function updateFilenameInputAndDownloadTraces(name: string, valid: boolean) {
-    dom.findAndDispatchInput('.file-name-input-field', name);
-    dom.findAndClick('.check-button');
+  async function updateFilenameInputAndDownloadTraces(
+    name: string,
+    valid: boolean,
+  ) {
+    await dom.findAndDispatchInput('.file-name-input-field', name);
+    await dom.findAndClick('.check-button');
 
     const saveButton = dom.get('.save-button');
     if (valid) {
-      expect(dom.find('.download-file-info')).toBeTruthy();
+      expect(dom.find('.download-file-info')).toBeDefined();
       saveButton.checkDisabled(false);
-      clickDownloadTracesButton();
+      await clickDownloadTracesButton();
     } else {
       expect(dom.find('.download-file-info')).toBeUndefined();
       saveButton.checkDisabled(true);
     }
   }
 
-  function clickDownloadTracesButton() {
-    dom.findAndClick('.save-button');
+  async function clickDownloadTracesButton() {
+    await dom.findAndClick('.save-button');
   }
 
-  function clickEditFilenameButton() {
-    dom.findAndClick('.edit-button');
+  async function clickEditFilenameButton() {
+    await dom.findAndClick('.edit-button');
   }
 
   function checkHomepage() {
-    expect(dom.find('.welcome-info')).toBeTruthy();
-    expect(dom.find('.collect-traces-card')).toBeTruthy();
-    expect(dom.find('.upload-traces-card')).toBeTruthy();
+    expect(dom.find('.welcome-info')).toBeDefined();
+    expect(dom.find('.collect-traces-card')).toBeDefined();
+    expect(dom.find('.upload-traces-card')).toBeDefined();
     expect(dom.find('.viewers')).toBeUndefined();
     expect(dom.find('.upload-new')).toBeUndefined();
     expect(dom.find('timeline')).toBeUndefined();
@@ -1124,26 +1124,26 @@ describe('AppComponent', () => {
 
   function checkTraceViewPage() {
     expect(dom.find('.welcome-info')).toBeUndefined();
-    expect(dom.find('.save-button')).toBeTruthy();
+    expect(dom.find('.save-button')).toBeDefined();
     expect(dom.find('.collect-traces-card')).toBeUndefined();
     expect(dom.find('.upload-traces-card')).toBeUndefined();
-    expect(dom.find('.viewers')).toBeTruthy();
-    expect(dom.find('.upload-new')).toBeTruthy();
-    expect(dom.find('timeline')).toBeTruthy();
+    expect(dom.find('.viewers')).toBeDefined();
+    expect(dom.find('.upload-new')).toBeDefined();
+    expect(dom.find('timeline')).toBeDefined();
     checkPermanentHeaderItems();
   }
 
   function checkPermanentHeaderItems() {
-    expect(dom.find('.app-title')).toBeTruthy();
-    expect(dom.find('.shortcuts')).toBeTruthy();
-    expect(dom.find('.documentation')).toBeTruthy();
-    expect(dom.find('.report-bug')).toBeTruthy();
-    expect(dom.find('.dark-mode')).toBeTruthy();
+    expect(dom.find('.app-title')).toBeDefined();
+    expect(dom.find('.shortcuts')).toBeDefined();
+    expect(dom.find('.documentation')).toBeDefined();
+    expect(dom.find('.report-bug')).toBeDefined();
+    expect(dom.find('.dark-mode')).toBeDefined();
   }
 
-  function showDataLoadedElements() {
+  async function showDataLoadedElements() {
     component.showDataLoadedElements.set(true);
-    dom.detectChanges();
+    await dom.whenStable();
   }
 
   async function sendOnViewersLoadedEvent(viewers: AngularViewer[] = []) {
