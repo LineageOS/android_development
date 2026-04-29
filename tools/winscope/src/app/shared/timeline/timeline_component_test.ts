@@ -140,7 +140,7 @@ describe('TimelineComponent', () => {
     const traces = new TracesBuilder()
       .setTimestamps(TraceType.SURFACE_FLINGER, [time100, time110])
       .build();
-    component.timelineData().initialize(traces, undefined, converter);
+    await component.timelineData().initialize(traces, undefined, converter);
     await dom.whenStable();
 
     // initially not expanded
