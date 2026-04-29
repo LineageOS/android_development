@@ -26,13 +26,11 @@ describe('TruncatePipe', () => {
 
   it('should truncate in the middle when specified', () => {
     const value = 'Cuttlefish_GMS_x86_64_0.0.0.0:6520';
-    // limit 25, middle true. charsToShow = 22. front 11, back 11.
-    // 'Cuttlefish_' (11) + '...' + '0.0.0.0:6520' (12) -> wait.
+    // limit 25, middle true. charsToShow = 25 - 3 = 22.
     // frontChars = ceil(22/2) = 11. backChars = floor(22/2) = 11.
     // value.substring(0, 11) -> 'Cuttlefish_'
-    // value.substring(33 - 11) -> '0.0.0.0:6520' (34 - 11 = 23? no, length is 34? let's check)
-    // 'Cuttlefish_GMS_x86_64_0.0.0.0:6520'.length -> 34
-    // 34 - 11 = 23. substring(23) -> '0.0.0.0:6520' (11 chars)
-    expect(pipe.transform(value, 25, true)).toBe('Cuttlefish_...0.0.0.0:6520');
+    // value.substring(value.length - 11) -> '.0.0.0:6520'
+    // Result: 'Cuttlefish_' + '...' + '.0.0.0:6520' = 'Cuttlefish_....0.0.0:6520'
+    expect(pipe.transform(value, 25, true)).toBe('Cuttlefish_....0.0.0:6520');
   });
 });

@@ -82,7 +82,7 @@
               </div>
               <div *ngIf="golden.status === GoldenStatus.FailedUpdate"
                 class="flex items-center text-red-600 text-xs font-medium bg-red-50 px-2 py-1 rounded-full cursor-pointer hover:bg-red-100"
-                (click)="retryGolden(golden.id); $event.stopPropagation()"
+                (click)="retryGolden(golden); $event.stopPropagation()"
                 [matTooltip]="'Retry. Error: ' + golden.error">
                 <mat-icon class="text-sm h-4 w-4 mr-1">error</mat-icon>
                 Failed
@@ -156,7 +156,7 @@
       <ng-container *ngFor="let goldenEntry of filteredGoldens">
         <div *ngFor="let golden of goldenEntry.value" (click)="panelOpened(golden)"
           class="p-3 rounded-lg cursor-pointer transition-all duration-200 border border-transparent hover:shadow-sm flex items-center"
-          [ngClass]="{'bg-blue-50 border-blue-200 text-blue-700': selectedGolden?.id === golden.id, 'bg-gray-50 hover:bg-gray-100 text-gray-700': selectedGolden?.id !== golden.id}">
+          [ngClass]="{'bg-blue-50 border-blue-200 text-blue-700': selectedGolden === golden, 'bg-gray-50 hover:bg-gray-100 text-gray-700': selectedGolden !== golden}">
 
           <div class="flex-1 min-w-0">
             <div class="flex items-center overflow-hidden" [matTooltip]="golden.testMethodName">

@@ -55,7 +55,7 @@
     class="transition-all duration-75 h-full rounded-r-md overflow-y-auto" [style.width.px]="testListPanelWidth()"
     #testListPanel>
     <app-test-list [goldens]=" goldens" [testMode]="testMode" (refreshRequest)="refreshGoldens($event)"
-      (selectedGoldenChange)="setSelectedGolden($event)" [presubmitTests]="presubmitTests"
+      [(selectedGolden)]="selectedGolden" [presubmitTests]="presubmitTests"
       (selectedTestNameChange)="setSelectedPresubmitTest($event)" [(showCheckBoxes)]="showCheckBoxes"
       [isRefreshing]="isRefreshing"></app-test-list>
   </div>

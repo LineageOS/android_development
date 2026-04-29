@@ -257,7 +257,7 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
           console.log('AppComponent: Fetched CodeSearch goldens:', goldens);
           this.goldens = goldens;
           if (this.goldens.length > 0) {
-            this.setSelectedGolden(this.goldens[0]);
+            this.selectedGolden = this.goldens[0];
           }
           this.cdr.detectChanges();
         },
@@ -312,7 +312,7 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
 
         this.goldens = [userGolden];
         this.testMode = TestModes.USER;
-        this.setSelectedGolden(userGolden);
+        this.selectedGolden = userGolden;
         console.log('AppComponent: Loaded User JSON golden:', userGolden);
       }
     });
@@ -334,7 +334,14 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
   goldens: MotionGolden[] = [];
   presubmitTests: PresubmitTest[] = [];
   selectedPresubmitTest: PresubmitTest | null = null;
-  selectedGolden: MotionGolden | null = null;
+  private _selectedGolden: MotionGolden | null = null;
+  get selectedGolden(): MotionGolden | null {
+    return this._selectedGolden;
+  }
+  set selectedGolden(golden: MotionGolden | null) {
+    this._selectedGolden = golden;
+    this.previewService.setShowMarker(this.showPreviewComponent && this.isVideoPresent);
+  }
   showTestList: boolean = true;
   showCheckBoxes: boolean = false;
   showPreviewComponent: boolean = true;
@@ -497,7 +504,7 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
       .subscribe((goldens) => {
         this.goldens = goldens;
         if (this.goldens.length > 0) {
-          this.setSelectedGolden(this.goldens[0]);
+          this.selectedGolden = this.goldens[0];
         }
       })
     this.testModes.push(TestModes.GERRIT)
@@ -515,7 +522,7 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
           if (!clear && this.selectedGolden) {
             const prevSelectedGolden = this.selectedGolden;
             this.selectedGolden = this.goldens.find(golden =>
-              golden.testMethodName == prevSelectedGolden?.testMethodName
+              golden.id === prevSelectedGolden?.id && golden.testTime === prevSelectedGolden?.testTime
             ) ?? null;
           } else {
             this.selectedGolden = null;
@@ -534,11 +541,6 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
           });
         },
       });
-  }
-
-  setSelectedGolden(golden: MotionGolden): void {
-    this.selectedGolden = golden;
-    this.previewService.setShowMarker(this.showPreviewComponent && this.isVideoPresent);
   }
 
   setSelectedPresubmitTest(presubmitTest: PresubmitTest): void {
