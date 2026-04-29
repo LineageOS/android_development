@@ -81,7 +81,7 @@ export class LineGraphVisualization implements Visualization {
     // data[0] represents a 'before' state with no corresponding video frame.
     this.firstValidDataPoint = data[1]?.x ?? 0;
 
-    this.drawAxes(g);
+    this.drawAxes(g, data);
     this.drawExpected(g, data);
     this.drawActual(g, data);
     this.drawLegend(g, data);
@@ -91,26 +91,53 @@ export class LineGraphVisualization implements Visualization {
     }
   }
 
-  private drawAxes(g: d3.Selection<SVGGElement, unknown, null, undefined>) {
-    const xAxis = d3.axisBottom(this.xScale);
-    const currentYAxisTicks = this.yScale.ticks().length;
-    const newYAxisTicks = Math.max(1, Math.floor(currentYAxisTicks / 2));
+  private drawAxes(g: d3.Selection<SVGGElement, unknown, null, undefined>, data: DataPoint[]) {
+    // Calculate maximum number of ticks that can fit without overlapping
+    // Assuming each label takes ~70px of space
+    const maxPossibleTicks = Math.max(2, Math.floor(this.chartWidth / 70));
+    const tickStep = Math.max(1, Math.ceil(data.length / maxPossibleTicks));
+
+    const tickValues = data
+      .filter((_, i) => i % tickStep === 0)
+      .map(d => d.x);
+
+    const xAxis = d3.axisBottom(this.xScale)
+      .tickValues(tickValues)
+      .tickFormat((d) => {
+        const point = data.find(p => p.x === d);
+        if (!point) return '';
+        if (point.label === 'before') return 'Before';
+        if (point.label === 'after') return 'After';
+        return `${point.label}ms`;
+      });
+
+    // Calculate maximum number of ticks that can fit without overlapping
+    // Assuming each label takes ~40px of space
+    const maxPossibleYTicks = Math.max(2, Math.floor(this.chartHeight / 40));
     const yAxis = d3.axisLeft(this.yScale)
-      .ticks(newYAxisTicks);
+      .ticks(maxPossibleYTicks);
+
     const xAxisGroup = g.append('g')
       .attr('class', 'x axis')
       .attr('transform', `translate(0, ${this.chartHeight})`)
       .call(xAxis);
-    xAxisGroup.selectAll('path').attr('stroke', COLORS.gray); // Main axis line
-    xAxisGroup.selectAll('line').attr('stroke', COLORS.gray); // Tick marks
-    xAxisGroup.selectAll('text').attr('fill', COLORS.gray); // Labels
+
+    xAxisGroup.selectAll('path').attr('stroke', COLORS.gray);
+    xAxisGroup.selectAll('line').attr('stroke', COLORS.gray);
+    xAxisGroup.selectAll('text')
+      .attr('fill', COLORS.gray)
+      .style('font-size', '10px')
+      .attr('dy', '1em');
 
     const yAxisGroup = g.append('g')
       .attr('class', 'y axis')
       .call(yAxis);
-    yAxisGroup.selectAll('path').attr('stroke', COLORS.gray); // Main axis line
-    yAxisGroup.selectAll('line').attr('stroke', COLORS.gray); // Tick marks
-    yAxisGroup.selectAll('text').attr('fill', COLORS.gray); // Labels
+
+    yAxisGroup.selectAll('path').attr('stroke', COLORS.gray);
+    yAxisGroup.selectAll('line').attr('stroke', COLORS.gray);
+    yAxisGroup.selectAll('text')
+      .attr('fill', COLORS.gray)
+      .style('font-size', '10px');
   }
 
   private drawExpected(
