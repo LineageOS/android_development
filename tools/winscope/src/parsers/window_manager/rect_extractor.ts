@@ -50,7 +50,6 @@ export function extractRect(
     .setIsActiveDisplay(
       isDisplay && row.get('group_id') === row.get('focused_display_id'),
     )
-    .setExtractMatrix(false)
     .build();
 }
 
