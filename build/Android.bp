@@ -53,6 +53,7 @@ android_sdk_repo_host {
         },
         not_windows: {
             deps: [
+                "aac",
                 "aapt",
                 "aapt2",
                 "aidl",
@@ -63,6 +64,7 @@ android_sdk_repo_host {
                 "zipalign",
             ],
             strip_files: [
+                "aac",
                 "aapt",
                 "aapt2",
                 "aidl",
@@ -91,6 +93,7 @@ android_sdk_repo_host {
                 },
                 lib64: {
                     deps: [
+                        "aac",
                         "aapt2",
                         "libwinpthread-1",
                     ],
@@ -104,6 +107,7 @@ android_sdk_repo_host {
             ],
             strip_files: [
                 "*.dll",
+                "aac.exe",
                 "aapt.exe",
                 "aapt2.exe",
                 "aidl.exe",
