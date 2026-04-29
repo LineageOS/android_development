@@ -40,7 +40,8 @@ use anyhow::Context;
 use anyhow::Result;
 use bp::*;
 use cargo::{
-    cargo_out::parse_cargo_out, metadata::parse_cargo_metadata_str, Crate, CrateType, ExternType,
+    cargo_out::parse_cargo_out, metadata::parse_cargo_metadata_str, Crate, CrateType, Extern,
+    ExternType,
 };
 use clap::Parser;
 use clap::Subcommand;
@@ -1198,19 +1199,7 @@ fn crate_to_bp_modules(
         let flags = crate_.codegens.iter().map(|codegen| format!("-C {codegen}")).collect();
         m.props.set_if_nonempty("flags", flags);
 
-        let mut rust_libs = Vec::new();
-        let mut proc_macro_libs = Vec::new();
-        let mut aliases = Vec::new();
-        for extern_dep in &crate_.externs {
-            match extern_dep.extern_type {
-                ExternType::Rust => rust_libs.push(extern_dep.lib_name.clone()),
-                ExternType::ProcMacro => proc_macro_libs.push(extern_dep.lib_name.clone()),
-            }
-            if extern_dep.name != extern_dep.lib_name {
-                let crate_name = extern_dep.name.replace("-", "_");
-                aliases.push(format!("{}:{}", extern_dep.lib_name, crate_name));
-            }
-        }
+        let (rust_libs, proc_macro_libs, aliases) = libs_for_externs(&crate_.externs);
 
         // Add "lib" prefix and apply name overrides.
         let process_lib_deps = |libs: Vec<String>| -> Vec<String> {
@@ -1272,6 +1261,14 @@ fn crate_to_bp_modules(
             m.props.object("target").object("windows").set("enabled", true);
         }
 
+        for (platform, addition) in &crate_.platform_additions {
+            let (rust_libs, proc_macro_libs, aliases) = libs_for_externs(&addition.externs);
+            let platform_object = m.props.object("target").object(platform);
+            platform_object.set_if_nonempty("rustlibs", process_lib_deps(rust_libs));
+            platform_object.set_if_nonempty("proc_macros", process_lib_deps(proc_macro_libs));
+            platform_object.set_if_nonempty("aliases", aliases);
+        }
+
         if crate_type.is_test() {
             if let Some(data) =
                 package_cfg.test_data.get(crate_.main_src.to_string_lossy().as_ref())
@@ -1302,6 +1299,24 @@ fn crate_to_bp_modules(
         modules.push(m);
     }
     Ok(modules)
+}
+
+fn libs_for_externs(externs: &[Extern]) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let mut rust_libs = Vec::new();
+    let mut proc_macro_libs = Vec::new();
+    let mut aliases = Vec::new();
+    for extern_dep in externs {
+        match extern_dep.extern_type {
+            ExternType::Rust => rust_libs.push(extern_dep.lib_name.clone()),
+            ExternType::ProcMacro => proc_macro_libs.push(extern_dep.lib_name.clone()),
+        }
+        if extern_dep.name != extern_dep.lib_name {
+            let crate_name = extern_dep.name.replace("-", "_");
+            aliases.push(format!("{}:{}", extern_dep.lib_name, crate_name));
+        }
+    }
+
+    (rust_libs, proc_macro_libs, aliases)
 }
 
 /// Convert a `Crate` into a rules.mk file.

@@ -32,7 +32,8 @@
       "main_src": "src/lib.rs",
       "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     }
   ],
   [
@@ -67,7 +68,8 @@
       "main_src": "src/lib.rs",
       "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     }
   ],
   [
@@ -101,7 +103,8 @@
       "main_src": "src/lib.rs",
       "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     }
   ],
   [
@@ -135,7 +138,8 @@
       "main_src": "src/lib.rs",
       "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     }
   ]
 ]
