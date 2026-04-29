@@ -89,10 +89,7 @@ export class GraphComponent implements AfterViewInit, OnChanges {
   }
 
   private updateData(): void {
-    if (!this.featureName) {
-      console.log("No feature name provided")
-      return
-    }
+    if (!this.featureName) return;
     this.data = [];
     const actualFeature = this.actualData?.features?.find(
       (f) => f.name === this.featureName
@@ -132,15 +129,20 @@ export class GraphComponent implements AfterViewInit, OnChanges {
       const actualDataPoint = actualDataPoints[i];
       const expectedDataPoint = expectedDataPoints[i];
 
-      let x = -1;
+      let x = 0;
       const frameId = frameIdSource.frame_ids[i];
-      if (frameId === 'after') {
-        x = (frameIdSource.frame_ids[i - 1] as number) + 50;
+      if (typeof frameId === 'number') {
+        x = frameId;
+      } else if (frameId === 'after') {
+        const prev = frameIdSource.frame_ids[i - 1];
+        x = (typeof prev === 'number' ? prev : i * 16) + 50;
       } else if (frameId === 'before') {
-        x = (frameIdSource.frame_ids[i + 1] as number) - 50;
+        const next = frameIdSource.frame_ids[i + 1];
+        x = (typeof next === 'number' ? next : i * 16) - 50;
       } else {
-        x = frameId as number;
+        x = i * 16; // Fallback to estimated ms
       }
+      if (isNaN(x)) x = i * 16;
 
       const newPoint: DataPoint = { x };
       if (typeof actualDataPoint === 'number') {

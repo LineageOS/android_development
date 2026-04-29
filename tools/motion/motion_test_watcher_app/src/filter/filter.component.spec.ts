@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { FilterComponent } from './filter.component';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { of } from 'rxjs';
 
 describe('FilterComponent', () => {
@@ -12,8 +13,9 @@ describe('FilterComponent', () => {
     await TestBed.configureTestingModule({
       imports: [FilterComponent, NoopAnimationsModule],
       providers: [
-        { provide: MatDialogRef, useValue: { backdropClick: () => of() } },
-        { provide: MAT_DIALOG_DATA, useValue: {} },
+        { provide: MatDialogRef, useValue: { backdropClick: () => of(), close: () => {} } },
+        { provide: MAT_DIALOG_DATA, useValue: { allAvailableOptions: [] } },
+        { provide: MatSnackBar, useValue: { open: () => {} } }
       ]
     })
     .compileComponents();

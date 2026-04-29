@@ -3,7 +3,12 @@
     class="flex flex-col h-full w-full max-w-6xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
     <!-- Video Container -->
     <div class="aspect-video flex-grow relative bg-black overflow-hidden w-full min-h-0">
-      <video #videoPlayer [src]="videoUrl" class="absolute inset-0 w-full h-full object-contain">
+      <video #videoPlayer [src]="videoUrl"
+        (play)="onPlay()"
+        (pause)="onPause()"
+        (ended)="onPause()"
+        preload="auto"
+        class="absolute inset-0 w-full h-full object-contain">
         Your browser does not support the video tag.
       </video>
     </div>
@@ -14,14 +19,22 @@
           <button mat-icon-button (click)="goToStart()" matTooltip="Go to Start">
             <mat-icon>first_page</mat-icon>
           </button>
-          <button mat-icon-button (click)="stepBackward()" matTooltip="Step Backward">
+          <button mat-icon-button
+            (mousedown)="startHoldToSeek('backward')"
+            (mouseup)="stopHoldToSeek()"
+            (mouseleave)="stopHoldToSeek()"
+            matTooltip="Step Backward">
             <mat-icon>skip_previous</mat-icon>
           </button>
           <button mat-fab color="primary" (click)="togglePlayPause()" matTooltip="{{ isPlaying ? 'Pause' : 'Play' }}"
             class="scale-90">
             <mat-icon>{{ isPlaying ? 'pause' : 'play_arrow' }}</mat-icon>
           </button>
-          <button mat-icon-button (click)="stepForward()" matTooltip="Step Forward">
+          <button mat-icon-button
+            (mousedown)="startHoldToSeek('forward')"
+            (mouseup)="stopHoldToSeek()"
+            (mouseleave)="stopHoldToSeek()"
+            matTooltip="Step Forward">
             <mat-icon>skip_next</mat-icon>
           </button>
           <button mat-icon-button (click)="goToEnd()" matTooltip="Go to End">

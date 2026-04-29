@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestListComponent } from './test-list.component';
 import { MotionGolden, DataSource } from '../model/golden';
 import { TestResult } from '../model/enums';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { GoldensService, ACCESS_TOKEN, SERVICE_PORT } from '../service/goldens.service';
+import { ACCESS_TOKEN, SERVICE_PORT } from '../service/goldens.service';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 
 describe('TestListComponent', () => {
@@ -36,9 +37,11 @@ describe('TestListComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TestListComponent, NoopAnimationsModule, HttpClientTestingModule, MatSnackBarModule],
+      imports: [TestListComponent, NoopAnimationsModule, MatSnackBarModule],
       providers: [
-        { provide: ACCESS_TOKEN, useValue: 'mock-token' },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ACCESS_TOKEN, useValue: 'test-token' },
         { provide: SERVICE_PORT, useValue: '8080' }
       ]
     }).compileComponents();

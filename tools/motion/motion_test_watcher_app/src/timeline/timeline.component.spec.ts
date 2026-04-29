@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TimelineComponent } from './timeline.component';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ACCESS_TOKEN, SERVICE_PORT } from '../service/goldens.service';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
@@ -10,10 +11,12 @@ describe('TimelineComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TimelineComponent, HttpClientTestingModule, NoopAnimationsModule],
+      imports: [TimelineComponent, NoopAnimationsModule],
       providers: [
-        { provide: ACCESS_TOKEN, useValue: 'mock-token' },
-        { provide: SERVICE_PORT, useValue: '8080' },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ACCESS_TOKEN, useValue: 'test-token' },
+        { provide: SERVICE_PORT, useValue: '8080' }
       ]
     }).compileComponents();
 
