@@ -377,7 +377,7 @@ describe('AppComponent', () => {
   it('downloads traces after valid file name change', async () => {
     await showDataLoadedElements();
     await clickEditFilenameButton();
-    updateFilenameInputAndDownloadTraces('Winscope2', true);
+    await updateFilenameInputAndDownloadTraces('Winscope2', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
       jasmine.any(Blob),
@@ -388,7 +388,7 @@ describe('AppComponent', () => {
 
     // check it works twice in a row
     await clickEditFilenameButton();
-    updateFilenameInputAndDownloadTraces('win_scope', true);
+    await updateFilenameInputAndDownloadTraces('win_scope', true);
     await waitToBeCalled(downloadTracesSpy);
     expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
       jasmine.any(Blob),
@@ -480,7 +480,7 @@ describe('AppComponent', () => {
   it('does not download traces if invalid file name chosen', async () => {
     await showDataLoadedElements();
     await clickEditFilenameButton();
-    updateFilenameInputAndDownloadTraces('w?n$cope', false);
+    await updateFilenameInputAndDownloadTraces('w?n$cope', false);
     expect(downloadTracesSpy).not.toHaveBeenCalled();
   });
 

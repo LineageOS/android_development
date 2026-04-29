@@ -34,7 +34,6 @@ import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
-import {InputHeightPredictor} from './input_height_predictor';
 import {ViewerInputComponent} from './viewer_input_component';
 
 class ViewerInputComponentTest extends AbstractLogViewerComponentTest<

@@ -15,7 +15,7 @@
  */
 
 import {Clipboard, ClipboardModule} from '@angular/cdk/clipboard';
-import { CdkMenuModule} from '@angular/cdk/menu';
+import {CdkMenuModule} from '@angular/cdk/menu';
 import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';

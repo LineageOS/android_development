@@ -170,7 +170,7 @@ describe('TimelineComponent', () => {
     const traces = new TracesBuilder()
       .setEntries(TraceType.SURFACE_FLINGER, [])
       .build();
-    component.timelineData().initialize(traces, undefined, converter);
+    await component.timelineData().initialize(traces, undefined, converter);
     await dom.whenStable();
 
     expect(dom.find('.time-selector')).toBeUndefined();
@@ -1065,10 +1065,15 @@ describe('TimelineComponent', () => {
     await dom.whenStable();
     await dom.whenRenderingDone();
 
-    const drawRectSpies = dom.findAllByDirective(DefaultTimelineRowComponent).map((row) => {
-      return spyOn(row.canvasDrawer, 'drawRect');
-    });
-    const miniDrawSpy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');
+    const drawRectSpies = dom
+      .findAllByDirective(DefaultTimelineRowComponent)
+      .map((row) => {
+        return spyOn(row.canvasDrawer, 'drawRect');
+      });
+    const miniDrawSpy = spyOn(
+      assertDefined(component.miniTimeline()?.drawer),
+      'draw',
+    );
 
     // scroll from expanded timeline
     const wheelEvent = new WheelEvent('wheel');
@@ -1076,9 +1081,11 @@ describe('TimelineComponent', () => {
     spyOnProperty(wheelEvent, 'deltaX').and.returnValue(0);
     spyOnProperty(wheelEvent, 'y').and.returnValue(10);
     dispatchEventAndDetectChanges(dom.get('single-timeline'), wheelEvent);
-    expect(drawRectSpies.reduce((tot, spy) => {
-      return tot += spy.calls.count();
-    }, 0)).toEqual(5); // 3 entries total + 2 selected
+    expect(
+      drawRectSpies.reduce((tot, spy) => {
+        return (tot += spy.calls.count());
+      }, 0),
+    ).toEqual(5); // 3 entries total + 2 selected
     expect(miniDrawSpy).toHaveBeenCalledTimes(1); // all on one canvas so spy called once
 
     // scroll from mini timeline
@@ -1090,9 +1097,11 @@ describe('TimelineComponent', () => {
     );
 
     dispatchEventAndDetectChanges(dom.get('mini-timeline'), wheelEvent);
-    expect(drawRectSpies.reduce((tot, spy) => {
-      return tot += spy.calls.count();
-    }, 0)).toEqual(4); // 2 entries total + 2 selected
+    expect(
+      drawRectSpies.reduce((tot, spy) => {
+        return (tot += spy.calls.count());
+      }, 0),
+    ).toEqual(4); // 2 entries total + 2 selected
     expect(miniDrawSpy).toHaveBeenCalledTimes(1);
     await dom.whenRenderingDone();
   });
@@ -1103,18 +1112,28 @@ describe('TimelineComponent', () => {
     await openExpandedTimeline();
     await dom.whenRenderingDone();
 
-    const drawRectSpies = dom.findAllByDirective(DefaultTimelineRowComponent).map((row) => {
-      return spyOn(row.canvasDrawer, 'drawRect');
-    });
-    const miniDrawSpy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');
+    const drawRectSpies = dom
+      .findAllByDirective(DefaultTimelineRowComponent)
+      .map((row) => {
+        return spyOn(row.canvasDrawer, 'drawRect');
+      });
+    const miniDrawSpy = spyOn(
+      assertDefined(component.miniTimeline()?.drawer),
+      'draw',
+    );
 
     const clickEvent = new MouseEvent('mousedown');
     spyOnProperty(clickEvent, 'offsetX').and.returnValue(0);
     spyOnProperty(clickEvent, 'offsetY').and.returnValue(0);
-    dispatchEventAndDetectChanges(dom.get('single-timeline #canvas'), clickEvent);
-    expect(drawRectSpies.reduce((tot, spy) => {
-      return tot += spy.calls.count();
-    }, 0)).toEqual(3); // redraws SF timeline row
+    dispatchEventAndDetectChanges(
+      dom.get('single-timeline #canvas'),
+      clickEvent,
+    );
+    expect(
+      drawRectSpies.reduce((tot, spy) => {
+        return (tot += spy.calls.count());
+      }, 0),
+    ).toEqual(3); // redraws SF timeline row
     expect(miniDrawSpy).toHaveBeenCalledTimes(1); // all on one canvas so spy called once
   });
 
@@ -1519,7 +1538,7 @@ describe('TimelineComponent', () => {
       .build();
 
     const timelineData = c.timelineData();
-    timelineData.initialize(traces, undefined, converter);
+    await timelineData.initialize(traces, undefined, converter);
     timelineData.setPosition(position100);
     domHelper.setComponentInput('allTraces', c.timelineData().getTraces());
     await domHelper.whenStable();
@@ -1573,7 +1592,7 @@ describe('TimelineComponent', () => {
       });
     }
 
-    component
+    await component
       .timelineData()
       .initialize(timelineDataTraces, undefined, converter);
     dom.setComponentInput('allTraces', traces);
@@ -1597,7 +1616,7 @@ describe('TimelineComponent', () => {
       .build();
 
     const timelineData = component.timelineData();
-    timelineData.initialize(traces, undefined, converter);
+    await timelineData.initialize(traces, undefined, converter);
     timelineData.setPosition(position100);
     dom.setComponentInput('allTraces', timelineData.getTraces());
     await dom.whenStable();
@@ -1784,7 +1803,10 @@ describe('TimelineComponent', () => {
     await dom.findAndClick(`.${component.TOGGLE_BUTTON_CLASS}`);
   }
 
-  function dispatchEventAndDetectChanges(domHelper: DOMTestHelper<unknown>, event: Event) {
+  function dispatchEventAndDetectChanges(
+    domHelper: DOMTestHelper<unknown>,
+    event: Event,
+  ) {
     domHelper.getHTMLElement().dispatchEvent(event);
     domHelper.detectChanges();
   }

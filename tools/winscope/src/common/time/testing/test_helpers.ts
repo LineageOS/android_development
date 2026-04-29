@@ -30,7 +30,7 @@ export const ASIA_TIMEZONE_INFO: TimezoneInfo = {
  * A TimestampConverter with zero-set real-to-elapsed offsets. This converter
  * can make real timestamps.
  */
-export function makeConverterZeroRteOffsets() {
+export function makeConverterZeroRteOffsets(): TimestampConverter {
   return new TimestampConverter(0n, 0n);
 }
 
@@ -39,7 +39,7 @@ export function makeConverterZeroRteOffsets() {
  * make real timestamps until a real-to-elapsed offset is set (either bootttime
  * or monotonic).
  */
-export function makeConverterNoRteOffsets() {
+export function makeConverterNoRteOffsets(): TimestampConverter {
   return new TimestampConverter();
 }
 

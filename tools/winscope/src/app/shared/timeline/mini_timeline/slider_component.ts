@@ -110,7 +110,7 @@ export class SliderComponent {
     // Calculation to adjust for min width slider
     const from = this.getTransformer()
       .untransform(newX + this.sliderWidth / 2)
-      .minus(zoomRange.to.minus(zoomRange.from).div(2n));
+      .minus(zoomRange.to.minus(zoomRange.from).div(BigInt(2)));
 
     const to = this.timestampConverter().makeTimestampFromNs(
       from.getValueNs() + zoomRange.endNs - zoomRange.startNs,
@@ -182,7 +182,7 @@ export class SliderComponent {
   private syncDragPositionTo(zoomRange: TimeRange) {
     this.sliderWidth = this.computeSliderWidth();
     const middleOfZoomRange = zoomRange.from.add(
-      zoomRange.to.minus(zoomRange.from).div(2n).getValueNs(),
+      zoomRange.to.minus(zoomRange.from).div(BigInt(2)).getValueNs(),
     );
 
     this.dragPosition = {

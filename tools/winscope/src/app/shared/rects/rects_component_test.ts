@@ -429,7 +429,7 @@ describe('RectsComponent', () => {
 
     await dom.openMatSelect();
     const options = getDisplayOptions();
-    options[1].click();
+    await options[1].click();
     await checkSelectedDisplay([0, 1], [0, 1]);
 
     // selects both display 0 and display 1 from store
@@ -516,11 +516,9 @@ describe('RectsComponent', () => {
     dom.setComponentInput('miniRects', [rectGroup2]);
     await dom.whenStable();
     checkAllSpiesCalled(2);
-    expect(
-      updateRectsSpy.calls
-        .all()
-        .forEach((call) => expect(call.args[0].length).toBe(1)),
-    );
+    updateRectsSpy.calls
+      .all()
+      .forEach((call) => expect(call.args[0].length).toBe(1));
   });
 
   it('draws mini rects with default spacing, rotation and shading mode', async () => {
@@ -635,7 +633,7 @@ describe('RectsComponent', () => {
     await dom.findAndClick(largeRectsCanvasSelector);
     expect(highlightedIdSpy).not.toHaveBeenCalled();
 
-    dom.findAndClick(largeRectsCanvasSelector);
+    await dom.findAndClick(largeRectsCanvasSelector);
     expect(highlightedIdSpy).toHaveBeenCalledOnceWith(testString);
   });
 

@@ -428,7 +428,7 @@ describe('TransitionTimelineComponent', () => {
   it('emits scroll event', async () => {
     await setDefaultTraceAndSelectionRange();
     const spy = spyOn(component.onScrollEvent, 'emit');
-    dom.dispatchEvent(new WheelEvent('wheel'));
+    await dom.dispatchEvent(new WheelEvent('wheel'));
     expect(spy).toHaveBeenCalled();
   });
 
