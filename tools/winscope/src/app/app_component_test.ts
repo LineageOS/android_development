@@ -878,9 +878,7 @@ describe('AppComponent', () => {
 
         await dom.findAndClick('.share-btn');
 
-        const shareInputElement = dom.getInDocument(
-          '.share-link-field input',
-        );
+        const shareInputElement = dom.getInDocument('.share-link-field input');
         shareInputElement.checkValue(expectedLink);
 
         const copyButton = dom.getInDocument('.share-link-container button');
@@ -904,9 +902,7 @@ describe('AppComponent', () => {
 
         await dom.findAndClick('.share-btn');
 
-        const shareInputElement = dom.getInDocument(
-          '.share-link-field input',
-        );
+        const shareInputElement = dom.getInDocument('.share-link-field input');
         shareInputElement.checkValue(expectedLink);
       });
 
