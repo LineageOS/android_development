@@ -27,6 +27,7 @@ import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
 interface WorkerMessage {
+  perfettoDescriptorsFilePath: string;
   start: number;
   end: number;
   snapshotBatches: Uint8Array[] | undefined;
@@ -34,10 +35,13 @@ interface WorkerMessage {
   type: TraceType;
   traceGeometryData: TraceGeometryData;
   visibleRectsMap: RectsForTrace;
+  bufferRequestId: number;
 }
 
 self.addEventListener('message', async (event: MessageEvent<WorkerMessage>) => {
-  const {name, descriptors} = await getPerfettoTraceDescriptors();
+  const {name, descriptors} = await getPerfettoTraceDescriptors(
+    event.data.perfettoDescriptorsFilePath,
+  );
   Registry.getInstance().parseDescriptors(name, descriptors);
 
   const traceGeometryData = event.data.traceGeometryData;
@@ -59,7 +63,7 @@ self.addEventListener('message', async (event: MessageEvent<WorkerMessage>) => {
     event.data.visibleRectsMap,
     traceGeometryData,
   );
-  postMessage({trees});
+  postMessage({bufferRequestId: event.data.bufferRequestId, trees});
 });
 
 function buildTraceEntryValue(
