@@ -57,7 +57,7 @@
     <app-test-list [goldens]=" goldens" [testMode]="testMode" (refreshRequest)="refreshGoldens($event)"
       [(selectedGolden)]="selectedGolden" [presubmitTests]="presubmitTests"
       (selectedTestNameChange)="setSelectedPresubmitTest($event)" [(showCheckBoxes)]="showCheckBoxes"
-      [isRefreshing]="isRefreshing"></app-test-list>
+      [isRefreshing]="isRefreshing" [isMoreLoading]="isMoreLoading"></app-test-list>
   </div>
 
   <div *ngIf="showTestList" class="w-2 h-full rounded-md opacity-0 hover:opacity-100 shadow-md bg-gray-100

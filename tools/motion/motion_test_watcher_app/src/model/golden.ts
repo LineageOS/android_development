@@ -36,7 +36,13 @@ export interface MotionGolden {
 }
 
 export interface PresubmitTest {
+  status?: string;
   testname: string;
+}
+
+export interface PresubmitTestResponse {
+  tests: PresubmitTest[];
+  nextPageToken?: string;
 }
 
 export enum DataSource {

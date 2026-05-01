@@ -19,7 +19,7 @@ import { Inject, Injectable, InjectionToken } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 
-import { GerritLinkPair, MotionGolden, MotionGoldenData, PresubmitTest, DataSource } from '../model/golden';
+import { GerritLinkPair, MotionGolden, MotionGoldenData, PresubmitTest, PresubmitTestResponse, DataSource } from '../model/golden';
 import { TestResult } from '../model/enums';
 import { RecordedMotion } from '../model/recorded-motion';
 import { Timeline } from '../model/timeline';
@@ -65,16 +65,16 @@ export class GoldensService {
     );
   }
 
-  getPresubmitTestArtifacts(invocation_id: string): Observable<PresubmitTest[]> {
+  getPresubmitTestArtifacts(invocation_id: string, page_token?: string): Observable<PresubmitTestResponse> {
     return this.http
-      .post<ApiResponse<PresubmitTest[]>>(
+      .post<ApiResponse<PresubmitTestResponse>>(
         `${this.serverRoot}/service/presubmit/tests`,
-        { invocation_id },
+        { invocation_id, page_token },
         { headers: this.getHeaders() }
       )
       .pipe(
-        map(response => this.unwrapResponse(response, [])),
-        catchError(this.handleError<PresubmitTest[]>('getPresubmitTestArtifacts', []))
+        map(response => this.unwrapResponse(response, { tests: [], nextPageToken: undefined })),
+        catchError(this.handleError<PresubmitTestResponse>('getPresubmitTestArtifacts', { tests: [], nextPageToken: undefined }))
       );
   }
 

@@ -55,15 +55,15 @@ describe('TestListComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('isGoldenOpened should use reference equality', () => {
+  it('isGoldenOpened should use unique ID (id + testTime)', () => {
     component.selectedGolden = mockGolden1;
 
     // Exact same object should be opened
     expect(component.isGoldenOpened(mockGolden1)).toBeTrue();
 
-    // Object with same ID/name but different reference should NOT be opened
+    // Object with same data but different reference should ALSO be opened
     const sameDataDifferentRef = { ...mockGolden1 };
-    expect(component.isGoldenOpened(sameDataDifferentRef)).toBeFalse();
+    expect(component.isGoldenOpened(sameDataDifferentRef)).toBeTrue();
 
     // Different run of same test should NOT be opened
     expect(component.isGoldenOpened(mockGolden2)).toBeFalse();
