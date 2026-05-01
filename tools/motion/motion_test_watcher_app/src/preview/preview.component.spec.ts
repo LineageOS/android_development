@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
 import { PreviewComponent } from './preview.component';
 import { PreviewService } from '../service/preview.service';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { DomSanitizer } from '@angular/platform-browser';
 import { SimpleChange } from '@angular/core';
 import { DataSource } from '../model/golden';
@@ -12,12 +12,17 @@ describe('PreviewComponent', () => {
   let fixture: ComponentFixture<PreviewComponent>;
   let previewServiceMock: jasmine.SpyObj<PreviewService>;
   let frameCountSubject: BehaviorSubject<Array<string | number> | null>;
+  let seekRequestSubject: Subject<number>;
 
   beforeEach(async () => {
     frameCountSubject = new BehaviorSubject<Array<string | number> | null>(null);
-    previewServiceMock = jasmine.createSpyObj('PreviewService', ['setCurrentFrameFromView'], {
-      frameCount$: frameCountSubject.asObservable()
-    });
+    seekRequestSubject = new Subject<number>();
+
+    previewServiceMock = jasmine.createSpyObj<PreviewService>('PreviewService', [
+      'setCurrentFrameFromView'
+    ]);
+    (previewServiceMock as any).frameCount$ = frameCountSubject.asObservable();
+    (previewServiceMock as any).seekRequest$ = seekRequestSubject.asObservable();
 
     await TestBed.configureTestingModule({
       imports: [PreviewComponent],
@@ -185,6 +190,12 @@ describe('PreviewComponent', () => {
         expect(videoElement.currentTime).toBe(timeAtStop);
         flush();
       }));
+    });
+
+    it('should seek when requested via PreviewService', () => {
+      seekRequestSubject.next(200);
+      expect(videoElement.currentTime).toBe(0.2);
+      expect(component.currentFrame).toBe(3);
     });
   });
 });
