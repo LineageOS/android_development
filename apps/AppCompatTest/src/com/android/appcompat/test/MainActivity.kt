@@ -16,12 +16,27 @@
 
 package com.android.appcompat.test
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.ArrayAdapter
+import android.widget.ListView
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        val features = listOf("Size Constraints", "Presentation API")
+
+        val listView = findViewById<ListView>(R.id.list_view)
+        listView.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, features)
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val intent =
+                Intent(this, FeatureActivity::class.java).apply {
+                    putExtra("EXTRA_FEATURE_NAME", features[position])
+                }
+            startActivity(intent)
+        }
     }
 }
