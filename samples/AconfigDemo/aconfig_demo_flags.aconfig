@@ -304,3 +304,15 @@ flag {
     description: "A flag to test the voyager infra for a rollbacks"
     bug: "456526598"
 }
+flag {
+    name: "test_voyager_internalbeta50_flag"
+    namespace: "gantry"
+    description: "A flag to test the pipeline for internal beta 50"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_beta50_flag"
+    namespace: "gantry"
+    description: "A flag to test the pipeline for beta 50"
+    bug: "456526598"
+}
