@@ -346,8 +346,106 @@ fn run_embargo(args: &Args, config_filename: &Path, intermediates_dir: &Path) ->
         .to_string()
         + "/target.tmp/**/build/*/out/*";
 
-    let cfg = Config::from_file(config_filename)?;
+    let mut cfg = Config::from_file(config_filename)?;
     let crates = make_all_crates(args, &cfg, intermediates_dir)?;
+    let base_variant =
+        cfg.variants.iter().find(|v| v.suffix.is_none()).cloned().unwrap_or_default();
+    let base_crates = make_crates(args, &base_variant, intermediates_dir)?;
+
+    for (i, variant_crates) in crates.iter().enumerate() {
+        let suf = cfg.variants[i].suffix.clone();
+        if let Some(suf) = suf {
+            use std::collections::HashSet;
+            let mut needs_rename = HashSet::new();
+            for c in variant_crates {
+                let module_name = format!("lib{}", c.name);
+                if cfg.variants[i].module_blocklist.contains(&module_name)
+                    || cfg.variants[i].module_blocklist.contains(&c.name)
+                {
+                    needs_rename.remove(&c.package_name);
+                    continue;
+                }
+                let mut features_differ = true;
+                if let Some(c0) = base_crates
+                    .iter()
+                    .find(|x| x.package_name == c.package_name && x.name == c.name)
+                {
+                    if c.features == c0.features {
+                        features_differ = false;
+                    }
+                    // Compare package configs
+                    let var_pkg = cfg.variants[i].package.get(&c.package_name);
+                    let base_pkg = base_variant.package.get(&c.package_name);
+                    if var_pkg != base_pkg {
+                        features_differ = true;
+                    }
+                }
+
+                if features_differ {
+                    needs_rename.insert(c.package_name.clone());
+                }
+            }
+
+            let mut changed = true;
+            while changed {
+                changed = false;
+                for c in variant_crates {
+                    if !needs_rename.contains(&c.package_name) {
+                        for ext in &c.externs {
+                            if let Some(dep) =
+                                variant_crates.iter().find(|x| x.name == ext.lib_name)
+                            {
+                                if needs_rename.contains(&dep.package_name) {
+                                    needs_rename.insert(c.package_name.clone());
+                                    changed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            let variant_cfg = &mut cfg.variants[i];
+            for c in variant_crates {
+                if needs_rename.contains(&c.package_name) {
+                    for crate_type in &c.types {
+                        let raw_names = match crate_type {
+                            CrateType::Bin => vec![c.name.clone()],
+                            CrateType::Lib | CrateType::RLib | CrateType::ProcMacro => {
+                                vec![format!("lib{}", c.name)]
+                            }
+                            CrateType::DyLib => {
+                                vec![format!("lib{}_dylib", c.name)]
+                            }
+                            CrateType::CDyLib => {
+                                vec![format!("lib{}_shared", c.name)]
+                            }
+                            CrateType::StaticLib => {
+                                vec![format!("lib{}_static", c.name)]
+                            }
+                            CrateType::Test | CrateType::TestNoHarness => {
+                                let suffix = c.main_src.to_string_lossy().into_owned();
+                                let suffix = suffix.replace('/', "_").replace(".rs", "");
+                                vec![c.package_name.clone() + "_test_" + &suffix]
+                            }
+                        };
+                        for raw_name in raw_names {
+                            if let Some(existing_override) =
+                                variant_cfg.module_name_overrides.get(&raw_name).cloned()
+                            {
+                                let new_override = format!("{}{}", existing_override, suf);
+                                variant_cfg.module_name_overrides.insert(raw_name, new_override);
+                            } else {
+                                let new_override = format!("{}{}", raw_name, suf);
+                                variant_cfg.module_name_overrides.insert(raw_name, new_override);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     // TODO: Use different directories for different variants.
     // Find out files.
@@ -491,7 +589,10 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
     let verbose_args = ["-v"];
     let target_dir = intermediates_dir.join("target.tmp");
 
+    let variant_name = cfg.suffix.as_deref().unwrap_or("base");
+
     // cargo clean
+    println!("Running cargo clean for variant '{}'...", variant_name);
     run_cargo(Command::new("cargo").arg("clean").arg("--target-dir").arg(&target_dir), true)
         .context("Running cargo clean")?;
 
@@ -520,6 +621,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
     };
 
     // cargo metadata
+    println!("Running cargo metadata for variant '{}'...", variant_name);
     let cargo_metadata = run_cargo(
         Command::new("cargo")
             .arg("metadata")
@@ -540,6 +642,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
         let envs = vec![("RUSTFLAGS", rustflags.join(" "))];
 
         // cargo build
+        println!("Running cargo build for variant '{}'...", variant_name);
         cargo_out += &run_cargo(
             Command::new("cargo")
                 .envs(envs.clone())
@@ -554,6 +657,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
 
         if cfg.tests {
             // cargo build --tests
+            println!("Running cargo build --tests for variant '{}'...", variant_name);
             cargo_out += &run_cargo(
                 Command::new("cargo")
                     .envs(envs.clone())
@@ -580,6 +684,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
         }
     }
 
+    println!("Cargo done");
     Ok(CargoOutput { cargo_metadata, cargo_out })
 }
 

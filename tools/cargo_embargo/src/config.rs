@@ -334,6 +334,9 @@ pub struct VariantConfig {
     /// Generate Trusty build rules at rules.mk and Android.bp if true.
     #[serde(default, skip_serializing_if = "is_false")]
     pub generate_rulesmk: bool,
+    /// Suffix to append to generated modules with different features.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suffix: Option<String>,
 }
 
 impl Default for VariantConfig {
@@ -362,6 +365,7 @@ impl Default for VariantConfig {
             run_cargo: true,
             generate_androidbp: true,
             generate_rulesmk: false,
+            suffix: None,
         }
     }
 }
