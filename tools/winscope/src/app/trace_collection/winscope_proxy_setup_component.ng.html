@@ -114,7 +114,13 @@ limitations under the License.
         subscriptSizing="dynamic"
         (keydown.enter)="onKeydownEnterProxyTokenInput($event)"
       >
-        <input matInput [(ngModel)]="proxyToken" name="proxy-token" />
+        <input
+          matInput
+          aria-label="Proxy token"
+          [value]="proxyToken()"
+          (input)="proxyToken.set($any($event.target).value)"
+          name="proxy-token"
+        />
       </mat-form-field>
       <p class="mat-body-1">
         The proxy token is printed to console on proxy launch, copy and paste it above.

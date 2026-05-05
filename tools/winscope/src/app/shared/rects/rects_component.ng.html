@@ -235,13 +235,13 @@ limitations under the License.
       class="large-rects-canvas"
       (click)="onRectClick($event)"
       (dblclick)="onRectDblClick($event)"
-      oncontextmenu="return false;"
+      (contextmenu)="$event.preventDefault()"
     ></canvas>
     <div class="large-rects-labels"></div>
     <canvas
       class="mini-rects-canvas"
       (dblclick)="onMiniRectDblClick($event)"
-      oncontextmenu="return false;"
+      (contextmenu)="$event.preventDefault()"
     ></canvas>
   </div>
 </div>

@@ -146,7 +146,12 @@ limitations under the License.
                 matIconPrefix
                 >flag</mat-icon
               >
-              <input matInput name="nsTimeInput" [formControl]="selectedNsFormControl" />
+              <input
+                matInput
+                name="nsTimeInput"
+                aria-label="Selected nanoseconds"
+                [formControl]="selectedNsFormControl"
+              />
               <div class="field-suffix" matTextSuffix>
                 <button
                   mat-icon-button

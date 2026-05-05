@@ -181,8 +181,8 @@ limitations under the License.
             @if (canShareLocation()) {
               <div class="share-option">
                 <mat-checkbox
-                  [ngModel]="shareLocation()"
-                  (ngModelChange)="shareLocation.set($event); updateShareLink()"
+                  [checked]="shareLocation()"
+                  (change)="shareLocation.set($event.checked); updateShareLink()"
                 >
                   Current location</mat-checkbox
                 >
@@ -196,8 +196,8 @@ limitations under the License.
             @if (canShareBookmarks()) {
               <div class="share-option">
                 <mat-checkbox
-                  [ngModel]="shareBookmarks()"
-                  (ngModelChange)="shareBookmarks.set($event); updateShareLink()"
+                  [checked]="shareBookmarks()"
+                  (change)="shareBookmarks.set($event.checked); updateShareLink()"
                 >
                   Bookmarks</mat-checkbox
                 >
@@ -211,8 +211,8 @@ limitations under the License.
             @if (canShareQueries()) {
               <div class="share-option">
                 <mat-checkbox
-                  [ngModel]="shareSearchQueries()"
-                  (ngModelChange)="shareSearchQueries.set($event); updateShareLink()"
+                  [checked]="shareSearchQueries()"
+                  (change)="shareSearchQueries.set($event.checked); updateShareLink()"
                 >
                   Search queries</mat-checkbox
                 >

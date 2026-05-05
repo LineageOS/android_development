@@ -15,7 +15,6 @@
  */
 import {CdkOverlayOrigin, OverlayModule} from '@angular/cdk/overlay';
 import {afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, NgZone, signal,} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOption} from '@angular/material/core';
@@ -39,7 +38,6 @@ import {AdvancedConfiguration, CheckboxConfiguration, SelectionConfiguration, Se
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatCheckboxModule,
-    FormsModule,
     MatButtonModule,
     OverlayModule,
     MatIconModule,
