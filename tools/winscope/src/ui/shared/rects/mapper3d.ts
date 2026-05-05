@@ -422,6 +422,12 @@ class Mapper3D {
       circleRadius *= display.w / 1080;
     }
 
+    const oversized = rects3d.find((r) => r.isOversized);
+    if (oversized) {
+      yOffsetScaleFactor *=
+        2400 / Math.abs(oversized.bottomRight.y - oversized.topLeft.y);
+    }
+
     const fixedYOffset =
       y0 + Mapper3D.LABEL_FIRST_Y_OFFSET / firstLabelScaleFactor;
     const multiLabelYOffset = Mapper3D.LABEL_Y_OFFSET / yOffsetScaleFactor;
