@@ -147,13 +147,3 @@ export function makeWarningTraceSearchQueryFailed(errorMessage: string) {
     `Search query failed: ${errorMessage}`,
   );
 }
-
-/**
- * A warning for when browser constraints cause WebCodecs stalls.
- */
-export function makeWarningVideoFrameCacheStall() {
-  return new UserWarning(
-    'video frame cache stall',
-    `Failed to fully load screen recording due to browser constraints.\nIf using Chrome, disable "Hardware-accelerated video decode" at chrome://flags and reload Winscope.`,
-  );
-}

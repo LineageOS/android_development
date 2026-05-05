@@ -17,11 +17,11 @@
 import {assertDefined} from '@common/assert';
 import {Timer} from '@common/time/timer';
 import {getLogger} from '@compat/logging';
-import {makeWarningVideoFrameCacheStall} from '@parsers/helpers/warnings';
 import {UserNotifier} from '@services/user_notifier';
 import {KEY_FRAME_TYPE, WebCodecData} from '@trace/media_based/helpers';
 
 import {PlaybackState} from './playback_state';
+import {makeWarningVideoFrameCacheStall, makeWarningVideoFrameCacheWorkerError,} from './warnings';
 
 /**
  * Decodes and caches video frames for visualization in the UI. Uses an LRU cache
@@ -73,6 +73,7 @@ export class VideoFrameCache {
   async get(
     index: number,
     playbackState: PlaybackState,
+    isRetry = false,
   ): Promise<{frame: ImageBitmap; rotationAngle: number}> {
     const playbackStateChanged = this.currPlaybackState !== playbackState;
     this.currPlaybackState = playbackState;
@@ -94,14 +95,14 @@ export class VideoFrameCache {
         this.currPlaybackState === PlaybackState.BACKWARDS &&
         index < range.decodedEnd;
       if (indexQueuedForwards || indexQueuedBackwards) {
-        return await this.waitForTargetInCache(index, range);
+        return await this.waitForTargetInCache(index, range, isRetry);
       }
     }
 
     this.reset();
     this.updateCache(keyFrameRange, index);
     const cachedRange = this.getCachedRange(keyFrameRange);
-    return await this.waitForTargetInCache(index, cachedRange);
+    return await this.waitForTargetInCache(index, cachedRange, isRetry);
   }
 
   private cancelFetch(keyFrameRange: KeyFrameRange) {
@@ -251,15 +252,14 @@ export class VideoFrameCache {
       return {frame, rotationAngle: this.webCodecData.rotationAngle};
     } catch (e) {
       if (isRetry) {
+        if (!this.videoCacheStall) {
+          UserNotifier.add(makeWarningVideoFrameCacheStall()).notify();
+          this.videoCacheStall = true;
+        }
         throw e;
       }
-      if (!this.videoCacheStall) {
-        UserNotifier.add(makeWarningVideoFrameCacheStall()).notify();
-        this.videoCacheStall = true;
-      }
       this.reset();
-      await this.get(target, this.currPlaybackState);
-      return this.waitForTargetInCache(target, range, true);
+      return await this.get(target, this.currPlaybackState, true);
     }
   }
 
@@ -382,7 +382,9 @@ export class VideoFrameCache {
     };
 
     worker.onerror = (error) => {
-      throw new Error(error.message);
+      UserNotifier.add(
+        makeWarningVideoFrameCacheWorkerError(error.message),
+      ).notify();
     };
 
     // initialize variables to reduce amount of data that needs to be cloned
