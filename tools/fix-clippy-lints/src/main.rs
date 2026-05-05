@@ -14,13 +14,13 @@
 
 //! Tool to automatically fix Clippy lints.
 
-// Usage: RUST_LOG=debug cargo run -- <prebuilt version> <repo>
-//
-// <prebuilt version> should be the name of the directory in prebuilts/rust/linux-x86/.
-// For example, "1.88.0.test"
+// Usage: RUST_LOG=debug cargo run -- <repo>
 //
 // <repo> should be the absolute path to an Android source repo, preferably "main"
 // to ensure that the vendor repos are checked as well.
+//
+// To specify a non-default Rust toolchain version, use --rust_prebuilts_version.
+// For example, --rust_prebuilts_version=1.93.1.test
 
 // Loosely based on https://github.com/rust-lang/cargo/blob/master/crates/rustfix/examples/fix-json.rs
 
@@ -34,13 +34,16 @@ use std::{
 
 use anyhow::{bail, Context, Result};
 use clap::Parser;
-use log::debug;
+use log::{debug, error};
 use regex::Regex;
 
 #[derive(Parser)]
 struct Cli {
-    rust_prebuilts_version: String,
     android_root: PathBuf,
+    #[arg(long)]
+    rust_prebuilts_version: Option<String>,
+    #[arg(long, default_value = "aosp_cf_x86_64_phone")]
+    target_product: String,
 }
 
 pub trait SuccessOrError {
@@ -67,32 +70,53 @@ impl RunAndStreamOutput for Command {
     }
 }
 
-fn build_and_apply_suggestions(rust_prebuilts_version: &str) -> Result<()> {
+fn build_and_apply_suggestions(
+    rust_prebuilts_version: Option<&str>,
+    target_product: &str,
+) -> Result<()> {
     let re = Regex::new(r"[^ ]*\.checkJson\.error")?;
     for _ in 1..1000 {
-        debug!("m -k rustClippyJson");
-        let build_result = Command::new("/usr/bin/bash")
+        debug!("Building rustClippyJson");
+        let mut build_command = Command::new("build/soong/soong_ui.bash");
+        build_command
             .args([
-                "-c",
-                "source build/envsetup.sh && lunch aosp_cf_x86_64_phone-trunk_staging-eng && m -k rustClippyJson"
+                "--make-mode",
+                format!("TARGET_PRODUCT={target_product}").as_str(),
+                "TARGET_RELEASE=trunk_staging",
+                "TARGET_BUILD_VARIANT=userdebug",
+                "-k",
+                "rustClippyJson",
             ])
-            .env_remove("OUT_DIR")
-            .env("RUST_PREBUILTS_VERSION", rust_prebuilts_version)
-            .run_and_stream_output();
+            .env_remove("OUT_DIR");
+        if let Some(v) = rust_prebuilts_version {
+            build_command.env("RUST_PREBUILTS_VERSION", v);
+        }
+        let build_result = build_command.run_and_stream_output();
         if build_result.is_ok() {
             return Ok(());
         }
         let error_log = read_to_string("out/error.log")?;
         let error_files = re.find_iter(&error_log).map(|m| m.as_str()).collect::<BTreeSet<_>>();
         let mut affected_files = BTreeSet::new();
-        for file in error_files {
+        debug!("Applying machine-applicable fixes");
+        for file in &error_files {
             debug!("Checking suggestions in {file}");
             let json_suggestions = read_to_string(file)?;
-            let suggestions = rustfix::get_suggestions_from_json(
+            // Sometimes rustfix fails to parse a JSON suggestions file with an error
+            // like "recursion limit exceeded at line 9 column 71177". So we treat
+            // these errors as non-fatal and skip the file. But it probably means
+            // the fixes in that file will need to be applied manually.
+            let suggestions = match rustfix::get_suggestions_from_json(
                 &json_suggestions,
                 &HashSet::new(),
                 rustfix::Filter::MachineApplicableOnly,
-            )?;
+            ) {
+                Ok(s) => s,
+                Err(e) => {
+                    error!("Skipping {file} due to error: {e}");
+                    continue;
+                }
+            };
             if suggestions
                 .iter()
                 .any(|s| affected_files.contains(&s.solutions[0].replacements[0].snippet.file_name))
@@ -100,12 +124,16 @@ fn build_and_apply_suggestions(rust_prebuilts_version: &str) -> Result<()> {
                 debug!("{file} Contains suggestions for a file we already updated");
                 continue;
             }
-            let mut files = BTreeMap::new();
+            let mut files: BTreeMap<String, Vec<rustfix::Suggestion>> = BTreeMap::new();
             for suggestion in suggestions {
-                affected_files
-                    .insert(suggestion.solutions[0].replacements[0].snippet.file_name.clone());
-                let file = suggestion.solutions[0].replacements[0].snippet.file_name.clone();
-                files.entry(file).or_insert_with(Vec::new).push(suggestion);
+                let file_name = &suggestion.solutions[0].replacements[0].snippet.file_name;
+                // Don't try to fix automatically generated intermediate files.
+                if file_name.starts_with("./out/soong/.intermediates") {
+                    debug!("Skipping generated file {file_name}");
+                    continue;
+                }
+                affected_files.insert(file_name.clone());
+                files.entry(file_name.clone()).or_insert_with(Vec::new).push(suggestion);
             }
             for (source_file, suggestions) in &files {
                 debug!("Applying suggestions to {source_file}");
@@ -132,7 +160,10 @@ fn main() -> Result<()> {
     let args = Cli::parse();
 
     set_current_dir(args.android_root)?;
-    build_and_apply_suggestions(&args.rust_prebuilts_version)?;
+    build_and_apply_suggestions(
+        args.rust_prebuilts_version.as_deref(),
+        args.target_product.as_str(),
+    )?;
 
     Ok(())
 }
