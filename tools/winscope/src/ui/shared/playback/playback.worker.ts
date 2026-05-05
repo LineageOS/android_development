@@ -25,6 +25,7 @@ import {createQueryResult} from '@trace_processor/perfetto/query_result';
 import {QueryResult} from '@trace_processor/query_result';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
+import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 interface WorkerMessage {
   perfettoDescriptorsFilePath: string;
@@ -72,7 +73,7 @@ function buildTraceEntryValue(
   nodeResults: QueryResult,
   rectsMap: RectsForTrace,
   traceGeometryData: TraceGeometryData,
-) {
+): HierarchyTreeNode[] {
   switch (traceType) {
     case TraceType.SURFACE_FLINGER:
       return sfMakeEntryHierarchyTrees(
@@ -123,7 +124,7 @@ function processQueryResults(
   return [snapshotQueryResult, layerQueryResult];
 }
 
-function snapshotQuery(start: number, end: number) {
+function snapshotQuery(start: number, end: number): string {
   return `SELECT
           sfs.id,
           sfs.arg_set_id,
@@ -144,7 +145,7 @@ function snapshotQuery(start: number, end: number) {
           ORDER BY sfs.id, display.id;`;
 }
 
-function layerQuery(start: number, end: number) {
+function layerQuery(start: number, end: number): string {
   return `SELECT
           sfl.snapshot_id,
           sfl.id,
