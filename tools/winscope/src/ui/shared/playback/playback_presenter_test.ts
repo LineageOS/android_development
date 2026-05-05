@@ -111,9 +111,9 @@ describe('PlaybackPresenter', () => {
         });
 
         it('plays from specific starting entry', async () => {
-          stopAtIndex(presenter, 3, emitEventSpy);
+          const stoppedPromise = stopAtIndex(presenter, 3, emitEventSpy);
           await presenter.play(1, PlaybackState.FORWARDS, undefined);
-          await waitStoppedPlaying(presenter);
+          await stoppedPromise;
           const update = emitEventSpy.calls.argsFor(2)[0];
           expect(
             (update as TracePositionUpdate).position.entry?.getIndex(),
@@ -319,9 +319,9 @@ describe('PlaybackPresenter', () => {
       });
 
       it('emits last updated entry as position update with lazy entry', async () => {
-        stopAtIndex(presenter, 1, emitEventSpy);
+        const stoppedPromise = stopAtIndex(presenter, 1, emitEventSpy);
         await presenter.play(0, PlaybackState.FORWARDS, undefined);
-        await waitStoppedPlaying(presenter);
+        await stoppedPromise;
         expect(emitEventSpy.calls.mostRecent().args[0]).toEqual(
           new TracePositionUpdate(
             TracePosition.fromTraceEntry(trace.getEntry(1)),
@@ -524,14 +524,22 @@ describe('PlaybackPresenter', () => {
       state: PlaybackState,
     ) {
       emitEventSpyLargeTrace.calls.reset();
+      let stoppedPromise: Promise<void> | undefined;
       if (finishIndex !== undefined) {
-        stopAtIndex(presenterLargeTrace, finishIndex, emitEventSpyLargeTrace);
+        stoppedPromise = stopAtIndex(
+          presenterLargeTrace,
+          finishIndex,
+          emitEventSpyLargeTrace,
+        );
       } else {
         emitEventSpyLargeTrace.and.callThrough();
       }
       await presenterLargeTrace.play(startIndex, state, undefined);
-      await waitStoppedPlaying(presenterLargeTrace, 10000);
-      await new Timer(undefined, 500).sleepMs();
+      if (stoppedPromise) {
+        await stoppedPromise;
+      } else {
+        await waitStoppedPlaying(presenterLargeTrace, 10000);
+      }
 
       const allUpdates = emitEventSpyLargeTrace.calls
         .all()
@@ -553,16 +561,24 @@ describe('PlaybackPresenter', () => {
     p: PlaybackPresenter,
     index: number,
     emitSpy: jasmine.Spy<EmitEvent>,
-  ) {
+  ): Promise<void> {
+    let stoppedAtIndexResolve: () => void;
+    const stoppedAtIndex = new Promise<void>((resolve) => {
+      stoppedAtIndexResolve = resolve;
+    });
     emitSpy.and.callFake(async (event) => {
       if (
         event instanceof TracePositionUpdate &&
-        event.position.entry?.getIndex() === index
+        event.position.entry?.getIndex() === index &&
+        event.prefetchedEntries !== undefined
       ) {
         await p.pause(false);
+        stoppedAtIndexResolve();
       }
     });
+    return stoppedAtIndex;
   }
+
   async function waitStoppedPlaying(p: PlaybackPresenter, timeout = 3000) {
     await new Timer(timeout, 50).wait(() => !p.isPlaying());
   }

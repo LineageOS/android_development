@@ -18,6 +18,7 @@ import {assertDefined, assertTrue} from '@common/assert';
 import {CornerRadii} from '@common/geometry/corner_radii';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {Timer} from '@common/time/timer';
+import {getPerfettoDescriptorsFilePath} from '@compat/protobuf';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {EntriesRange} from '@trace_api/index_types';
@@ -52,6 +53,10 @@ export class PlaybackPresenter {
   private readonly trace: Trace<HierarchyTreeNode>;
   private readonly worker: Worker;
   private readonly createVideoFrameCacheStrategy: CreateVideoFrameCacheStrategy;
+  private readonly workerPromiseHandlers = new Map<
+    number,
+    {resolve: WorkerResolve; reject: WorkerReject}
+  >();
 
   private entrySleepTime = 50;
   private currState: PlaybackState = PlaybackState.PAUSED;
@@ -63,10 +68,9 @@ export class PlaybackPresenter {
   private currentSr: Trace<MediaBasedTraceEntry> | undefined;
   private videoFrameCache: VideoFrameCache | undefined;
 
+  private currentWorkerRequest = 0;
   private activeBuffer: PlaybackPrefetchedEntries[] = [];
   private pendingBuffer: PlaybackPrefetchedEntries[] = [];
-  private workerPromiseResolve: WorkerResolve | undefined;
-  private workerPromiseReject: WorkerReject | undefined;
   private fetchPendingBufferPromise: Promise<void> | undefined;
   private pendingBufferFirstEntry: number | undefined;
   private activeBufferFirstEntry: number | undefined;
@@ -148,10 +152,14 @@ export class PlaybackPresenter {
       this.trace.lengthEntries,
     );
 
-    return await this.processTraceChunk({
-      start: this.activeBufferFirstEntry,
-      end,
-    });
+    this.currentWorkerRequest++;
+    return await this.processTraceChunk(
+      {
+        start: this.activeBufferFirstEntry,
+        end,
+      },
+      this.currentWorkerRequest,
+    );
   }
 
   async changeSpeed(speedScale: number) {
@@ -351,26 +359,34 @@ export class PlaybackPresenter {
       return;
     }
     this.pendingBufferFirstEntry = nextBufferStartIndex;
-    this.fetchPendingBufferPromise = this.processTraceChunk({
-      start: nextBufferStartIndex,
-      end: Math.min(
-        nextBufferStartIndex + this.traceChunkSize,
-        this.trace.lengthEntries,
-      ),
-    }).then((processedChunk) => {
+    this.currentWorkerRequest++;
+    this.fetchPendingBufferPromise = this.processTraceChunk(
+      {
+        start: nextBufferStartIndex,
+        end: Math.min(
+          nextBufferStartIndex + this.traceChunkSize,
+          this.trace.lengthEntries,
+        ),
+      },
+      this.currentWorkerRequest,
+    ).then((processedChunk) => {
       this.pendingBuffer = processedChunk;
     });
   }
 
   private async processTraceChunk(
     traceRange: EntriesRange,
+    bufferRequestId: number,
   ): Promise<PlaybackPrefetchedEntries[]> {
     if (traceRange.start >= traceRange.end) {
       return [];
     }
 
     // fetch trace entry values for this chunk
-    const trees = await this.fetchTreesFromWorker(traceRange);
+    const trees = await this.fetchTreesFromWorker(traceRange, bufferRequestId);
+    if (this.currentWorkerRequest !== bufferRequestId) {
+      return [];
+    }
     if (trees.length !== traceRange.end - traceRange.start) {
       return [];
     }
@@ -537,28 +553,32 @@ export class PlaybackPresenter {
     });
 
     worker.onmessage = (event: MessageEvent) => {
-      const {trees, error} = event.data;
+      const {bufferRequestId, trees, error} = event.data;
+
+      const promiseHandlers = this.workerPromiseHandlers.get(bufferRequestId);
+      if (!promiseHandlers) {
+        return;
+      }
+      this.workerPromiseHandlers.delete(bufferRequestId);
 
       try {
         if (error) {
-          this.workerPromiseReject?.(new Error(`Worker error: ${error}`));
+          promiseHandlers.reject?.(new Error(`Worker error: ${error}`));
         } else {
-          this.workerPromiseResolve?.(trees);
+          promiseHandlers.resolve(trees);
         }
-      } catch (error) {
-        this.workerPromiseReject?.(error);
-      } finally {
-        this.workerPromiseResolve = undefined;
-        this.workerPromiseReject = undefined;
+      } catch (e) {
+        promiseHandlers.reject?.(e);
       }
     };
 
     worker.onerror = (error) => {
-      this.workerPromiseReject?.(
-        new Error(`Playback worker failed: ${error.message}`),
-      );
-      this.workerPromiseResolve = undefined;
-      this.workerPromiseReject = undefined;
+      this.workerPromiseHandlers.forEach((handlers) => {
+        handlers.reject?.(
+          new Error(`Playback worker failed: ${error.message}`),
+        );
+      });
+      this.workerPromiseHandlers.clear();
     };
 
     return worker;
@@ -566,6 +586,7 @@ export class PlaybackPresenter {
 
   private async fetchTreesFromWorker(
     traceRangeToFetch: EntriesRange,
+    bufferRequestId: number,
   ): Promise<HierarchyTreeNode[]> {
     const queryResults = await this.trace.getQueryResults(
       traceRangeToFetch,
@@ -588,10 +609,10 @@ export class PlaybackPresenter {
     }
 
     return new Promise<HierarchyTreeNode[]>((resolve, reject) => {
-      this.workerPromiseResolve = resolve;
-      this.workerPromiseReject = reject;
+      this.workerPromiseHandlers.set(bufferRequestId, {resolve, reject});
 
       this.worker.postMessage({
+        perfettoDescriptorsFilePath: getPerfettoDescriptorsFilePath(),
         start: traceRangeToFetch.start,
         end: traceRangeToFetch.end,
         snapshotBatches,
@@ -599,6 +620,7 @@ export class PlaybackPresenter {
         type: this.trace.type,
         traceGeometryData: this.traceGeometryData,
         visibleRectsMap: map,
+        bufferRequestId,
       });
     });
   }

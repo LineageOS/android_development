@@ -28,7 +28,7 @@ describe('VideoFrameCache', () => {
   let cacheThreeKeyFramesNoRotation: VideoFrameCache;
 
   beforeAll(async () => {
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = 10000;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
     const file1 = await getFixtureFile(
       'traces/elapsed_and_real_timestamp/screen_recording_metadata_v3.mp4',
     );

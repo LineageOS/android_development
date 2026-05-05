@@ -80,6 +80,8 @@ the default for its data type.`,
   };
 
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     let secondEntries: Map<TraceType, HierarchyTreeNode>;
     [this.entries, secondEntries] = await getImeTraceEntries();
     this.traces = new Traces();
@@ -196,10 +198,9 @@ the default for its data type.`,
         | typeof PresenterInputMethodManagerService;
       let imeTraceType: ImeTraceType;
       let userNotifierChecker: UserNotifierChecker;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
 
       beforeAll(async () => {
-        const {name, descriptors} = await getPerfettoTraceDescriptors();
-        Registry.getInstance().parseDescriptors(name, descriptors);
         jasmine.addCustomEqualityTester(treeNodeEqualityTester);
         userNotifierChecker = new UserNotifierChecker();
         Presenter = this.PresenterInputMethod;

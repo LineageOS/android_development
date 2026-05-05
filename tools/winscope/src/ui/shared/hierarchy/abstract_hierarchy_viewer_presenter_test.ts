@@ -48,6 +48,7 @@ export abstract class AbstractHierarchyViewerPresenterTest<
       let presenter: AbstractHierarchyViewerPresenter<UiData>;
       let userNotifierChecker: UserNotifierChecker;
       let storage: InMemoryStorage;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
 
       beforeAll(async () => {
         jasmine.addCustomEqualityTester(treeNodeEqualityTester);

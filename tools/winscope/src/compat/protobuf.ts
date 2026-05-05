@@ -55,7 +55,11 @@ import {WindowManagerTraceFileProto as WindowManagerTraceFileProtoUdc, WindowMan
 import {BinaryReader} from 'google-protobuf';
 import {DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescriptorSet,} from 'google-protobuf/google/protobuf/descriptor_pb';
 
-export async function getPerfettoTraceDescriptors(): Promise<{
+export function getPerfettoDescriptorsFilePath(): string {
+  return '';
+}
+
+export async function getPerfettoTraceDescriptors(_ = ''): Promise<{
   name: string;
   descriptors: FileDescriptorSet;
 }> {
