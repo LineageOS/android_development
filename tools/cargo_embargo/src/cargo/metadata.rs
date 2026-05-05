@@ -56,6 +56,17 @@ static WINDOWS_CFG: LazyLock<Vec<Cfg>> = LazyLock::new(|| {
         ),
     ]
 });
+/// `cfg` values which should be considered enabled for Darwin host builds.
+static MAC_CFG: LazyLock<Vec<Cfg>> = LazyLock::new(|| {
+    vec![
+        Cfg::Name(Ident { name: "unix".to_string(), raw: false }),
+        Cfg::KeyPair(Ident { name: "target_os".to_string(), raw: false }, "macos".to_string()),
+        Cfg::KeyPair(
+            Ident { name: "target_has_atomic".to_string(), raw: false },
+            "ptr".to_string(),
+        ),
+    ]
+});
 
 /// `cargo metadata` output.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
@@ -169,6 +180,7 @@ fn parse_cargo_metadata(
         }
         if package_variant_cfg.host_supported {
             platforms.insert("host_linux".to_string(), LINUX_CFG.clone());
+            platforms.insert("darwin".to_string(), MAC_CFG.clone());
         }
         if package_variant_cfg.target_windows {
             platforms.insert("windows".to_string(), WINDOWS_CFG.clone());
