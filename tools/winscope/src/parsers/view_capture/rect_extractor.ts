@@ -38,7 +38,6 @@ export function extractRect(
     .setId(rectId + ' ' + rectName)
     .setName(rectName)
     .setExtractOpacity(true)
-    .setExtractMatrix(false)
     .build();
 }
 

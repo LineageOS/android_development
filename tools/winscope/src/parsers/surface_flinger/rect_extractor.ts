@@ -158,26 +158,18 @@ export class RectExtractor {
       const rectId = assertBigIntOrUndefined(
         snapshotIter.get('rect_id') ?? undefined,
       );
-      const transformId = assertBigIntOrUndefined(
-        snapshotIter.get('transform_id') ?? undefined,
-      );
-      if (rectId === undefined || transformId === undefined) {
+      if (rectId === undefined) {
         continue;
       }
       const preprocessedRect = assertDefined(traceGeometryData.getRect(rectId));
-      const preprocessedTransformMatrix = assertDefined(
-        traceGeometryData.getTransform(transformId),
-      );
 
       const rect = new TraceRectBuilderFromQueryRow()
         .setRect(preprocessedRect)
-        .setTransformMatrix(preprocessedTransformMatrix)
         .setRow(snapshotIter)
         .setId('Display - ' + displayIdString)
         .setName(name ?? 'Unknown Display')
         .setIsDisplay(true)
         .setIsActiveDisplay(!!isActiveDisplay)
-        .setExtractMatrix(false)
         .build();
       displayRects.push(rect);
     }
@@ -255,6 +247,7 @@ export class RectExtractor {
     if (rect === undefined || transform === undefined) {
       return undefined;
     }
+
     return new TraceRectBuilderFromQueryRow()
       .setRect(rect)
       .setTransformMatrix(transform)

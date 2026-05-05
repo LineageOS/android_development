@@ -48,10 +48,10 @@ export class Transform {
 /**
  * Converts transform type flags into a human-readable string representation.
  *
- * @param type The transform type flags.
+ * @param type The transform type.
  * @return A string representing the transform type.
  */
-export function getTypeFlags(type: TransformTypeFlags): string {
+export function getTypeFlags(type: number): string {
   const typeFlags: string[] = [];
 
   if (
@@ -118,7 +118,7 @@ export function getTypeFlags(type: TransformTypeFlags): string {
  * @return A new Transform object.
  */
 export function getDefaultTransform(
-  type: TransformTypeFlags,
+  type: number,
   x: number,
   y: number,
 ): Transform {
@@ -233,7 +233,7 @@ export function makeUnknownTransformTypeError(type: TransformTypeFlags): Error {
  * @param type The transform type flags.
  * @return True if the transform is simple, false otherwise.
  */
-export function isSimpleTransform(type: TransformTypeFlags): boolean {
+export function isSimpleTransform(type: number): boolean {
   return isFlagClear(
     type,
     TransformTypeFlags.ROT_INVALID_VAL | TransformTypeFlags.SCALE_VAL,
@@ -247,7 +247,7 @@ export function isSimpleTransform(type: TransformTypeFlags): boolean {
  * @param bits The bits to check.
  * @return True if all specified bits are set, false otherwise.
  */
-function isFlagSet(type: TransformTypeFlags, bits: number): boolean {
+function isFlagSet(type: number, bits: number): boolean {
   type = type || 0;
   return (type & bits) === bits;
 }
@@ -259,6 +259,6 @@ function isFlagSet(type: TransformTypeFlags, bits: number): boolean {
  * @param bits The bits to check.
  * @return True if all specified bits are clear, false otherwise.
  */
-function isFlagClear(type: TransformTypeFlags, bits: number): boolean {
+function isFlagClear(type: number, bits: number): boolean {
   return (type & bits) === 0;
 }

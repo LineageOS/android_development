@@ -125,12 +125,20 @@ describe('TraceRectBuilderFromQueryRow', () => {
     expect(builder.setExtractCornerRadii(true).build()).toEqual(expectedRect);
   });
 
-  it('does not extract matrix', () => {
+  it('applies matrix', () => {
     setDefaultColumnValues();
-    const expectedRect = makeExpectedRect({
-      transformMatrix: TransformMatrix.IDENTITY,
+    const matrix = TransformMatrix.from({
+      dsdx: 1,
+      dtdx: 2,
+      tx: 3,
+      dtdy: 4,
+      dsdy: 5,
+      ty: 6,
     });
-    expect(builder.setExtractMatrix(false).build()).toEqual(expectedRect);
+    const expectedRect = makeExpectedRect({
+      transformMatrix: matrix,
+    });
+    expect(builder.setTransformMatrix(matrix).build()).toEqual(expectedRect);
   });
 
   it('extracts isSpy', () => {
@@ -161,12 +169,6 @@ describe('TraceRectBuilderFromQueryRow', () => {
     row.get.withArgs('group_id').and.returnValue(3n);
     row.get.withArgs('depth').and.returnValue(5n);
     row.get.withArgs('opacity').and.returnValue(0.5);
-    row.get.withArgs('dsdx').and.returnValue(1);
-    row.get.withArgs('dtdx').and.returnValue(2);
-    row.get.withArgs('tx').and.returnValue(3);
-    row.get.withArgs('dtdy').and.returnValue(4);
-    row.get.withArgs('dsdy').and.returnValue(5);
-    row.get.withArgs('ty').and.returnValue(6);
   }
 
   interface ExpectedParams {
@@ -187,14 +189,7 @@ describe('TraceRectBuilderFromQueryRow', () => {
   }
 
   function makeExpectedRect(params?: ExpectedParams) {
-    const defaultMatrix = TransformMatrix.from({
-      dsdx: 1,
-      dtdx: 2,
-      tx: 3,
-      dtdy: 4,
-      dsdy: 5,
-      ty: 6,
-    });
+    const defaultMatrix = TransformMatrix.IDENTITY;
     const builder = new TraceRectBuilder()
       .setX(params?.x ?? 1)
       .setY(params?.y ?? 1)
