@@ -73,11 +73,10 @@ export class UpdateTransforms implements Operation<PropertyTreeNode> {
     transformNode.removeChild(`${transformNode.id}.dtdy`);
   }
 
-  // Adjust the transform node to correct for the transforms that were incorrectly
-  // written to the proto. Any transforms that are newly logged from the platform should
-  // be carefully written to the proto correctly, and should not be adjusted here.
+  // Adjust the transform node to correct for transforms that are incorrectly written
+  // to the proto. Fields written with LayerProtoHelper#writeToProtoDeprecated need
+  // to be updated. See frameworks/native/services/surfaceflinger/LayerProtoHelper.cpp.
   private adjustDeprecatedTransformNode(transformNode: PropertyTreeNode) {
-    // Get the corrected values from the transform node.
     const dsdx = transformNode.getChildByName('dsdx')?.getValue<number>() ?? 0;
     const dtdx = transformNode.getChildByName('dsdy')?.getValue<number>() ?? 0;
     const dtdy = transformNode.getChildByName('dtdx')?.getValue<number>() ?? 0;
