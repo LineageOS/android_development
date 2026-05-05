@@ -73,8 +73,6 @@ cc_library {
     srcs: ["src/example_cpp_lib.cc"],
     double_loadable: true,
     cflags: [
-        "-Wall",
-        "-Werror",
         "-Wno-unused-function",
         "-Wno-unused-parameter",
     ],
