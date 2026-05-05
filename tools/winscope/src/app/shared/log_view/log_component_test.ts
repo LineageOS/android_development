@@ -17,7 +17,7 @@
 import {Clipboard, ClipboardModule} from '@angular/cdk/clipboard';
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {TestBed} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatPseudoCheckboxModule} from '@angular/material/core';
@@ -74,7 +74,6 @@ describe('LogComponent', () => {
 
   const tooltipMessage = 'Test tooltip message';
 
-  let fixture: ComponentFixture<LogComponent>;
   let component: LogComponent;
   let dom: DOMTestHelper<LogComponent>;
   let mockCopyText: jasmine.Spy;
@@ -109,7 +108,7 @@ describe('LogComponent', () => {
         CdkVirtualScrollViewport,
       ],
     }).compileComponents();
-    fixture = TestBed.createComponent(LogComponent);
+    const fixture = TestBed.createComponent(LogComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     await setComponentInputData();
@@ -464,38 +463,28 @@ describe('LogComponent', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('copies formatted log', async () => {
-    const onDocumentCopySpy = spyOn(
-      component,
-      'onDocumentCopy',
-    ).and.callThrough();
+  it('copies formatted selected log on no text selection', async () => {
+    await checkCopy(1, 1, 'formatted log', 0);
+  });
 
-    const entry1 = component.entries()[0];
+  it('falls back to browser copy on single-cell text selection', async () => {
+    spyOnBrowserSelection(1);
+    await checkCopy(0, 0, '');
+  });
 
-    dom.setComponentInput('entries', [
-      {
-        traceEntry: entry1.traceEntry,
-        fields: entry1.fields,
-        getPropertiesTree: entry1.getPropertiesTree,
-        formatForClipboard: (_: boolean) => 'formatted log',
-      },
-    ]);
-    await dom.whenStable();
+  it('falls back to browser copy on text selection not intersecting cells', async () => {
+    spyOnBrowserSelection(0);
+    await checkCopy(0, 0, '');
+  });
 
-    const copyEvent = new ClipboardEvent('copy', {
-      bubbles: true,
-      composed: true,
-    });
+  it('copies formatted log on multi-cell selection', async () => {
+    spyOnBrowserSelection(2);
+    await checkCopy(1, 1, 'formatted log');
+  });
 
-    const preventDefaultSpy = spyOn(copyEvent, 'preventDefault');
-    const stopPropagationSpy = spyOn(copyEvent, 'stopPropagation');
-
-    const entry = await dom.findAndClick('.go-to-first-entry');
-    await entry.dispatchEvent(copyEvent);
-
-    expect(onDocumentCopySpy).toHaveBeenCalledTimes(1);
-    expect(preventDefaultSpy).toHaveBeenCalledTimes(1);
-    expect(stopPropagationSpy).toHaveBeenCalledTimes(1);
+  it('copies formatted logs on multi-row selection', async () => {
+    spyOnBrowserSelection(10);
+    await checkCopy(1, 1, 'formatted log\nformatted log');
   });
 
   it('tooltip message correctly set', async () => {
@@ -709,6 +698,78 @@ describe('LogComponent', () => {
 
   async function toggleAutoScroll() {
     await dom.findAndClick('.toggle-auto-scroll');
+  }
+
+  async function checkCopy(
+    preventDefaultCalls: number,
+    stopPropagationCalls: number,
+    expectedText: string,
+    selectedIndex?: number,
+  ) {
+    const onDocumentCopySpy = spyOn(
+      component,
+      'onDocumentCopy',
+    ).and.callThrough();
+
+    const entries = component.entries().map((e) => {
+      return {
+        traceEntry: e.traceEntry,
+        fields: e.fields,
+        getPropertiesTree: e.getPropertiesTree,
+        formatForClipboard: (_: boolean) => 'formatted log',
+      };
+    });
+
+    dom.setComponentInput('entries', entries);
+    dom.setComponentInput('selectedIndex', selectedIndex);
+    await dom.whenStable();
+
+    const copyEvent = new ClipboardEvent('copy', {
+      bubbles: true,
+      composed: true,
+      clipboardData: new DataTransfer(),
+    });
+
+    const preventDefaultSpy = spyOn(copyEvent, 'preventDefault');
+    const stopPropagationSpy = spyOn(copyEvent, 'stopPropagation');
+
+    const entry = await dom.findAndClick('.go-to-first-entry');
+    await entry.dispatchEvent(copyEvent);
+
+    expect(onDocumentCopySpy).toHaveBeenCalledTimes(1);
+    expect(preventDefaultSpy).toHaveBeenCalledTimes(preventDefaultCalls);
+    expect(stopPropagationSpy).toHaveBeenCalledTimes(stopPropagationCalls);
+
+    expect(copyEvent.clipboardData?.getData('text/plain')).toEqual(
+      expectedText,
+    );
+  }
+
+  function spyOnBrowserSelection(limit: number) {
+    const rangeSpy = jasmine.createSpyObj('Range', ['intersectsNode']);
+    rangeSpy.startContainer = dom.getHTMLElement();
+
+    const intersectedCells = new Set<HTMLElement>();
+    const allCells = dom.findAll('.entry .cell');
+    for (let i = 0; i < Math.min(limit, allCells.length); i++) {
+      intersectedCells.add(allCells[i].getHTMLElement());
+    }
+
+    rangeSpy.intersectsNode.and.callFake((node: HTMLElement) => {
+      if (node.classList?.contains('entry')) {
+        const cells = Array.from(node.querySelectorAll<HTMLElement>('.cell'));
+        return cells.some((cell) => intersectedCells.has(cell));
+      }
+      if (node.classList?.contains('cell')) {
+        return intersectedCells.has(node);
+      }
+      return false;
+    });
+
+    const selectionSpy = jasmine.createSpyObj('Selection', ['getRangeAt']);
+    selectionSpy.rangeCount = 1;
+    selectionSpy.getRangeAt.and.returnValue(rangeSpy);
+    spyOn(window, 'getSelection').and.returnValue(selectionSpy);
   }
 });
 

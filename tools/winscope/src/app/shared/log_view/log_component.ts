@@ -320,7 +320,7 @@ export class LogComponent {
 
     const browserSelection = window.getSelection();
     let entriesFromBrowserSelection: LogEntry[] = [];
-    let isTextSelection = false;
+    let isMultiCellSelection = false;
 
     if (browserSelection && browserSelection.rangeCount > 0) {
       const range = browserSelection.getRangeAt(0);
@@ -331,17 +331,29 @@ export class LogComponent {
           componentElement.contains(range.endContainer) ||
           range.intersectsNode(componentElement)
         ) {
-          entriesFromBrowserSelection =
-            this.getEntriesFromBrowserSelection(range);
+          const cellElements =
+            componentElement.querySelectorAll('.entry .cell');
+          let intersectedCellsCount = 0;
 
-          if (entriesFromBrowserSelection.length > 0) {
-            isTextSelection = true;
+          for (const cell of Array.from(cellElements)) {
+            if (range.intersectsNode(cell)) {
+              intersectedCellsCount++;
+              if (intersectedCellsCount > 1) {
+                entriesFromBrowserSelection =
+                  this.getEntriesFromBrowserSelection(range);
+                isMultiCellSelection = true;
+                break;
+              }
+            }
+          }
+          if (!isMultiCellSelection) {
+            return;
           }
         }
       }
     }
 
-    if (isTextSelection) {
+    if (isMultiCellSelection) {
       this.performCustomCopy(event, entriesFromBrowserSelection);
       return;
     }
