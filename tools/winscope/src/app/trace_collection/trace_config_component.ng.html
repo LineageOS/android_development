@@ -23,7 +23,8 @@ limitations under the License.
       color="primary"
       class="trace-checkbox"
       [disabled]="!config[traceKey].available"
-      [(ngModel)]="config[traceKey].config.enabled"
+      [checked]="config[traceKey].config.enabled"
+      (change)="config[traceKey].config.enabled = $event.checked"
     >
       <span>{{ config[traceKey].name }}</span>
       @if (hasAdvancedConfig(traceKey)) {
@@ -63,7 +64,8 @@ limitations under the License.
                       color="primary"
                       class="enable-config"
                       [disabled]="checkboxConfig.disabled ?? false"
-                      [(ngModel)]="checkboxConfig.enabled"
+                      [checked]="checkboxConfig.enabled"
+                      (change)="checkboxConfig.enabled = $event.checked"
                       >{{ checkboxConfig.name }}</mat-checkbox
                     >
                   }

@@ -54,8 +54,8 @@ limitations under the License.
         <input
           matInput
           #filter
-          [(ngModel)]="filterString"
-          (ngModelChange)="onFilterStringChange()"
+          [value]="filterString()"
+          (input)="filterString.set($any($event.target).value); onFilterStringChange()"
         />
       </mat-form-field>
 

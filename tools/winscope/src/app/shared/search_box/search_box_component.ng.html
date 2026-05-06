@@ -31,8 +31,8 @@ limitations under the License.
     <mat-label>{{ tLabel }}</mat-label>
     <input
       matInput
-      [(ngModel)]="tFilter.filterString"
-      (ngModelChange)="onFilterChange()"
+      [value]="tFilter.filterString"
+      (input)="tFilter.filterString = $any($event.target).value; onFilterChange()"
       [name]="filterName()"
     />
     <div class="field-suffix" matTextSuffix>

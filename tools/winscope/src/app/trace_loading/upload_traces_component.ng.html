@@ -110,7 +110,7 @@ limitations under the License.
         hidden
         type="file"
         multiple
-        onclick="this.value = null"
+        (click)="$any($event.target).value = null"
         #fileDropRef
         (change)="onInputFiles($event)"
       />
