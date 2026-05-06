@@ -34,16 +34,15 @@ export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
   private diffValueParts: DiffValuePart[] | undefined;
 
   static from(node: PropertyTreeNode): UiPropertyTreeNode {
+    const pNode = node as UiPropertyTreeNode;
     const displayNode = new UiPropertyTreeNode(
       node.id,
       node.name,
       node.source,
-      (node as UiPropertyTreeNode).value,
+      pNode.value,
     );
-    if ((node as UiPropertyTreeNode).formatter) {
-      displayNode.setFormatter(
-        assertDefined((node as UiPropertyTreeNode).formatter),
-      );
+    if (pNode.formatter) {
+      displayNode.setFormatter(pNode.formatter);
     }
 
     displayNode.setIsRoot(node.isRoot());
