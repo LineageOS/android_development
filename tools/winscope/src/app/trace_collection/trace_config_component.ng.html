@@ -108,7 +108,11 @@ limitations under the License.
                               subscriptSizing="dynamic"
                             >
                               <mat-label>Filter options</mat-label>
-                              <input matInput [(ngModel)]="config.filterString" />
+                              <input
+                                matInput
+                                [value]="config.filterString"
+                                (input)="config.filterString = $any($event.target).value"
+                              />
                             </mat-form-field>
                           }
                           @if (matSelect.multiple || config.optional) {
