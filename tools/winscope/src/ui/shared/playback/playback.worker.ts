@@ -24,8 +24,8 @@ import {TraceType} from '@trace_api/trace_type';
 import {createQueryResult} from '@trace_processor/perfetto/query_result';
 import {QueryResult} from '@trace_processor/query_result';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {RectsForTrace} from '@tree_node/rect_extractor_result';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
 interface WorkerMessage {
   perfettoDescriptorsFilePath: string;
