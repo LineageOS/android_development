@@ -5,12 +5,14 @@ export interface Visualization {
     width: number,
     height: number
   ): void;
+
+  destroy(): void;
 }
 
 export interface DataPoint {
   x: number;
-  actualValue?: number;
-  expectedValue?: number;
+  actualValue?: number | string;
+  expectedValue?: number | string;
   label: string | number;
 }
 

@@ -9,10 +9,12 @@ import {
   ElementRef,
   Output,
   EventEmitter,
+  OnDestroy,
 } from '@angular/core';
 import { MotionGoldenData, MotionGoldenFeature, DataSource } from '../../model/golden';
 import { Visualization, DataPoint } from './visualization';
 import { LineGraphVisualization } from './line-graph-visualization';
+import { sortCategoricalValues } from './categorical-sorter';
 import * as d3 from 'd3';
 import { NgIf } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -24,7 +26,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
   templateUrl: './graph.component.html',
   styleUrl: './graph.component.css',
 })
-export class GraphComponent implements AfterViewInit, OnChanges {
+export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   constructor(private previewService: PreviewService) { }
 
   @Input() expectedData: MotionGoldenData | undefined;
@@ -37,20 +39,18 @@ export class GraphComponent implements AfterViewInit, OnChanges {
 
   @ViewChild('chartContainer', { static: true })
   chartContainer!: ElementRef<HTMLDivElement>;
-  graphId: string = '';
+  graphId: string = `graph-${Math.random().toString(36).substring(2, 9)}`;
 
-  private svg!: d3.Selection<SVGSVGElement, unknown, null, undefined>;
   private width!: number;
   private height!: number;
   private data: DataPoint[] = [];
-  private visualization!: Visualization;
+  private visualization?: Visualization;
   private resizeObserver: ResizeObserver | null = null;
 
   ngAfterViewInit(): void {
-    this.graphId = `graph-${this.featureName}-${Date.now()}`;
     this.width = this.chartContainer.nativeElement.offsetWidth;
     this.height = this.chartContainer.nativeElement.offsetHeight;
-    this.createChart();
+    this.updateAndRender();
     this.setupResizeObserver();
   }
 
@@ -60,9 +60,7 @@ export class GraphComponent implements AfterViewInit, OnChanges {
       changes['expectedData'] ||
       changes['featureName']
     ) {
-      this.graphId = `graph-${this.featureName}-${Date.now()}`;
-      this.updateData();
-      this.createChart();
+      this.updateAndRender();
     }
   }
 
@@ -84,126 +82,94 @@ export class GraphComponent implements AfterViewInit, OnChanges {
   ngOnDestroy(): void {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
-      this.resizeObserver = null;
     }
+    this.visualization?.destroy();
   }
 
-  private updateData(): void {
-    if (!this.featureName) return;
+  private updateAndRender(): void {
+    if (!this.featureName || !this.chartContainer) return;
+
+    this.visualization?.destroy();
     this.data = [];
-    const actualFeature = this.actualData?.features?.find(
-      (f) => f.name === this.featureName
-    )
-    const expectedFeature = this.expectedData?.features?.find(
-      (f) => f.name === this.featureName
-    )
-    this.visualization = this.createVisualization(actualFeature, expectedFeature);
-    if (this.visualization instanceof LineGraphVisualization) {
-      this.createLineChartData(actualFeature, expectedFeature);
-    } else {
-    }
-  }
 
-  private createLineChartData(
-    actualFeature: MotionGoldenFeature | undefined,
-    expectedFeature: MotionGoldenFeature | undefined
-  ) {
+    const actualFeature = this.actualData?.features?.find(f => f.name === this.featureName);
+    const expectedFeature = this.expectedData?.features?.find(f => f.name === this.featureName);
 
     const actualDataPoints = actualFeature?.data_points ?? [];
     const expectedDataPoints = expectedFeature?.data_points ?? [];
 
     const totalActualFrames = this.actualData?.frame_ids?.length ?? 0;
     const totalExpectedFrames = this.expectedData?.frame_ids?.length ?? 0;
-
-    const frameIdSource =
-      (totalActualFrames >= totalExpectedFrames)
-        ? this.actualData
-        : this.expectedData;
-
-    if (!frameIdSource?.frame_ids)
-      return;
-
-    const maxFrames = frameIdSource.frame_ids.length;
-
-    for (let i = 0; i < maxFrames; i++) {
-      const actualDataPoint = actualDataPoints[i];
-      const expectedDataPoint = expectedDataPoints[i];
-
-      let x = 0;
-      const frameId = frameIdSource.frame_ids[i];
-      if (typeof frameId === 'number') {
-        x = frameId;
-      } else if (frameId === 'after') {
-        const prev = frameIdSource.frame_ids[i - 1];
-        x = (typeof prev === 'number' ? prev : i * 16) + 50;
-      } else if (frameId === 'before') {
-        const next = frameIdSource.frame_ids[i + 1];
-        x = (typeof next === 'number' ? next : i * 16) - 50;
-      } else {
-        x = i * 16; // Fallback to estimated ms
-      }
-      if (isNaN(x)) x = i * 16;
-
-      const newPoint: DataPoint = { x, label: frameId };
-      if (typeof actualDataPoint === 'number') {
-        newPoint.actualValue = actualDataPoint;
-      }
-      if (typeof expectedDataPoint === 'number') {
-        newPoint.expectedValue = expectedDataPoint;
-      }
-      this.data.push(newPoint);
+    const frameIdSource = totalActualFrames >= totalExpectedFrames ? this.actualData : this.expectedData;
+if (frameIdSource?.frame_ids) {
+  for (let i = 0; i < frameIdSource.frame_ids.length; i++) {
+    const frameId = frameIdSource.frame_ids[i];
+    let x = typeof frameId === 'number' ? frameId : 0;
+    if (frameId === 'after') {
+      const prev = frameIdSource.frame_ids[i - 1];
+      x = (typeof prev === 'number' ? prev : i * 16) + 50;
+    } else if (frameId === 'before') {
+      const next = frameIdSource.frame_ids[i + 1];
+      x = (typeof next === 'number' ? next : i * 16) - 50;
+    } else if (typeof frameId !== 'number') {
+      x = i * 16;
     }
+
+    const parseVal = (v: any) => {
+      if (v === 'NaN') return Number.NaN;
+      if (v === 'true' || v === true) return 1;
+      if (v === 'false' || v === false) return 0;
+      if (typeof v === 'string' && !isNaN(Number(v)) && v.trim() !== '') {
+        return Number(v);
+      }
+      return v;
+    };
+
+    const point: DataPoint = { x, label: frameId };
+    if (actualDataPoints[i] !== undefined) point.actualValue = parseVal(actualDataPoints[i]);
+    if (expectedDataPoints[i] !== undefined) point.expectedValue = parseVal(expectedDataPoints[i]);
+    this.data.push(point);
   }
+}
 
-  private createVisualization(
-    actualFeature: MotionGoldenFeature | undefined,
-    expectedFeature: MotionGoldenFeature | undefined = undefined
-  ): Visualization {
-    const name = actualFeature?.name;
-    const type = actualFeature?.type;
+// Determine Visualization
+const allRawPoints = [...actualDataPoints, ...expectedDataPoints];
+const isCategoricalValue = (it: any): it is string => {
+  if (typeof it !== 'string') return false;
+  if (it === 'NaN') return false;
+  if (it === 'true' || it === 'false') return false;
+  if (!isNaN(Number(it)) && it.trim() !== '') return false;
+  return true;
+};
 
-    const actualDataPoints = actualFeature?.data_points ?? [];
-    const expectedDataPoints = expectedFeature?.data_points ?? [];
+const stringValues = Array.from(new Set(allRawPoints.filter(isCategoricalValue)));
+    if (stringValues.length > 0) {      sortCategoricalValues(stringValues);
+      this.visualization = new LineGraphVisualization(0, 0, this.graphId, this.previewService, this.dataSource, stringValues);
+    } else {
+      const numericValues = allRawPoints.filter((it): it is number => typeof it === 'number');
+      let min = Math.min(...numericValues);
+      if (numericValues.length === 0 || isNaN(min)) min = 0;
+      let max = Math.max(...numericValues);
+      if (numericValues.length === 0 || isNaN(max)) max = 1;
 
-    let numericValues: number[] = [];
-    if (actualFeature?.data_points) {
-      numericValues = numericValues.concat(actualFeature.data_points.filter(
-        (it): it is number => typeof it === 'number'
-      ))
-    };
-    if (expectedFeature?.data_points) {
-      numericValues = numericValues.concat(expectedFeature.data_points.filter(
-        (it): it is number => typeof it === 'number'
-      ))
-    };
+      if (min === max) max += 1;
+      if (min !== 0) min -= (max - min) / 10;
 
-    let minValue = Math.min(...numericValues) ?? 0;
-    let maxValue = Math.max(...numericValues) ?? 1;
-
-    if (minValue === maxValue) {
-      maxValue += 1;
-    }
-    if (minValue !== 0) {
-      minValue -= (maxValue - minValue) / 10;
+      this.visualization = new LineGraphVisualization(min, max, this.graphId, this.previewService, this.dataSource);
     }
 
-    return new LineGraphVisualization(
-      minValue,
-      maxValue,
-      this.graphId,
-      this.previewService,
-      this.dataSource
-    );
+    this.createChart();
   }
 
   private createChart(): void {
+    if (!this.visualization) return;
     this.chartContainer.nativeElement.innerHTML = '';
-    this.svg = d3
+    const svg = d3
       .select(this.chartContainer.nativeElement)
       .append('svg')
       .attr('width', this.width)
       .attr('height', this.height);
-    this.visualization.render(this.svg, this.data, this.width, this.height);
+    this.visualization.render(svg, this.data, this.width, this.height);
   }
 
   downloadGraph(): void {

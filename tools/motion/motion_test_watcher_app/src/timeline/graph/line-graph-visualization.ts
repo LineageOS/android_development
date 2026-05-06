@@ -1,7 +1,24 @@
+/*
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { Visualization, DataPoint, COLORS } from './visualization';
 import * as d3 from 'd3';
 import { PreviewService } from '../../service/preview.service';
-import { MotionGolden, DataSource } from '../../model/golden';
+import { DataSource, isNotFound } from '../../model/golden';
+import { Subscription } from 'rxjs';
 
 export class LineGraphVisualization implements Visualization {
   minValue: number;
@@ -10,14 +27,15 @@ export class LineGraphVisualization implements Visualization {
   valueOfUndefinedNumber: number;
   dataSource: DataSource | null = null;
   viewSelectedCurrentFrame: number = 0;
-  graph: any;
+  graph: unknown;
+  private subscriptions = new Subscription();
 
   margin = { top: 20, right: 20, bottom: 30, left: 50 };
   chartWidth = 0;
   chartHeight = 0;
   legendMarginBottom = 50;
   xScale = d3.scaleLinear();
-  yScale = d3.scaleLinear();
+  yScale: unknown = d3.scaleLinear();
   solidLineLegend: string = '';
   dottedLineLegend: string = '';
   undefinedExpectedLegend: string = "Undefined Expected";
@@ -30,25 +48,36 @@ export class LineGraphVisualization implements Visualization {
     maxValue: number,
     graphId: string,
     private previewService: PreviewService,
-    dataSource: DataSource | null = null
+    dataSource: DataSource | null = null,
+    private stringValues: string[] = []
   ) {
     this.minValue = minValue;
     this.maxValue = maxValue;
     this.valueOfUndefinedNumber = minValue - (Math.abs(maxValue - minValue) / 5); // one tick below the minValue
     this.graphId = graphId;
     this.dataSource = dataSource;
-    this.previewService.currentFrameFromView$.subscribe((frame) => {
-      if (this.viewSelectedCurrentFrame === frame) return;
-      this.viewSelectedCurrentFrame = frame ? frame : 0;
-      this.updateMarker();
-    });
-    this.previewService.showMarker$.subscribe((showMarker) => {
-      this.currentShowMarkerState = showMarker;
-      if (!this.graph) return;
-      this.graph.selectAll('.currentFrameLine').remove();
-      if (!showMarker) return;
-      this.addMarker(this.graph, this.xScale(this.firstValidDataPoint));
-    });
+
+    this.subscriptions.add(
+      this.previewService.currentFrameFromView$.subscribe((frame) => {
+        if (this.viewSelectedCurrentFrame === frame) return;
+        this.viewSelectedCurrentFrame = frame ? frame : 0;
+        this.updateMarker();
+      })
+    );
+
+    this.subscriptions.add(
+      this.previewService.showMarker$.subscribe((showMarker) => {
+        this.currentShowMarkerState = showMarker;
+        if (!this.graph) return;
+        (this.graph as d3.Selection<SVGGElement, unknown, null, undefined>).selectAll('.currentFrameLine').remove();
+        if (!showMarker) return;
+        this.addMarker(this.graph as d3.Selection<SVGGElement, unknown, null, undefined>, this.xScale(this.firstValidDataPoint));
+      })
+    );
+  }
+
+  destroy(): void {
+    this.subscriptions.unsubscribe();
   }
 
   render(
@@ -65,10 +94,17 @@ export class LineGraphVisualization implements Visualization {
       .domain(d3.extent(data, (d) => d.x) as [number, number])
       .range([0, this.chartWidth]);
 
-    this.yScale = d3
-      .scaleLinear()
-      .domain([this.minValue, this.maxValue])
-      .range([this.chartHeight, 0]);
+    if (this.stringValues.length > 0) {
+      this.yScale = d3.scalePoint()
+        .domain(this.stringValues)
+        .range([this.chartHeight, 0])
+        .padding(0.5);
+    } else {
+      this.yScale = d3
+        .scaleLinear()
+        .domain([this.minValue, this.maxValue])
+        .range([this.chartHeight, 0]);
+    }
 
     const g = svg
       .append('g')
@@ -104,23 +140,28 @@ export class LineGraphVisualization implements Visualization {
     const xAxis = d3.axisBottom(this.xScale)
       .tickValues(tickValues)
       .tickFormat((d) => {
-        const point = data.find(p => p.x === d);
+        const point = data.find(p => p.x === d as number);
         if (!point) return '';
         if (point.label === 'before') return 'Before';
         if (point.label === 'after') return 'After';
         return `${point.label}ms`;
       });
 
-    // Calculate maximum number of ticks that can fit without overlapping
-    // Assuming each label takes ~40px of space
-    const maxPossibleYTicks = Math.max(2, Math.floor(this.chartHeight / 40));
-    const yAxis = d3.axisLeft(this.yScale)
-      .ticks(maxPossibleYTicks);
+    let yAxis: d3.Axis<string> | d3.Axis<d3.NumberValue>;
+    if (this.stringValues.length > 0) {
+      yAxis = d3.axisLeft(this.yScale as d3.ScalePoint<string>);
+    } else {
+      // Calculate maximum number of ticks that can fit without overlapping
+      // Assuming each label takes ~40px of space
+      const maxPossibleYTicks = Math.max(2, Math.floor(this.chartHeight / 40));
+      yAxis = d3.axisLeft(this.yScale as d3.ScaleLinear<number, number>)
+        .ticks(maxPossibleYTicks);
+    }
 
     const xAxisGroup = g.append('g')
       .attr('class', 'x axis')
       .attr('transform', `translate(0, ${this.chartHeight})`)
-      .call(xAxis);
+      .call(xAxis as any);
 
     xAxisGroup.selectAll('path').attr('stroke', COLORS.gray);
     xAxisGroup.selectAll('line').attr('stroke', COLORS.gray);
@@ -131,7 +172,7 @@ export class LineGraphVisualization implements Visualization {
 
     const yAxisGroup = g.append('g')
       .attr('class', 'y axis')
-      .call(yAxis);
+      .call(yAxis as any);
 
     yAxisGroup.selectAll('path').attr('stroke', COLORS.gray);
     yAxisGroup.selectAll('line').attr('stroke', COLORS.gray);
@@ -144,11 +185,15 @@ export class LineGraphVisualization implements Visualization {
     g: d3.Selection<SVGGElement, unknown, null, undefined>,
     data: DataPoint[]
   ) {
+    const isValueDefined = (val: any) => {
+      return val != null && !isNotFound(val) && !(typeof val === 'number' && isNaN(val));
+    };
+
     const expectedLine = d3
       .line<DataPoint>()
       .x((d) => this.xScale(d.x))
-      .y((d) => this.yScale(d.expectedValue as number))
-      .defined(d => d.expectedValue != null && typeof d.expectedValue === 'number')
+      .y((d) => this.getY(d.expectedValue))
+      .defined(d => isValueDefined(d.expectedValue))
 
     g.append('path')
       .datum(data)
@@ -164,10 +209,10 @@ export class LineGraphVisualization implements Visualization {
       .append('circle')
       .attr('class', 'dot-expected')
       .attr('cx', (d) => this.xScale(d.x))
-      .attr('cy', (d) => this.yScale(d.expectedValue ?? this.valueOfUndefinedNumber))
+      .attr('cy', (d) => this.getY(d.expectedValue))
       .attr('r', 5)
       .attr('fill', 'none')
-      .attr('stroke', (d) => d.expectedValue != undefined ? COLORS.green : COLORS.dark_gray)
+      .attr('stroke', (d) => isValueDefined(d.expectedValue) ? COLORS.green : COLORS.dark_gray)
       .attr('stroke-width', 2);
   }
 
@@ -175,29 +220,26 @@ export class LineGraphVisualization implements Visualization {
     g: d3.Selection<SVGGElement, unknown, null, undefined>,
     data: DataPoint[]
   ) {
-    const isActualDifferentFromExpected = (d: DataPoint): boolean => {
-      if (d.actualValue == null && d.expectedValue == null) {
-        return false;
-      }
-      if (d.actualValue == null || d.expectedValue == null) {
-        return true;
-      }
-      return d.actualValue !== d.expectedValue;
+    const isValueDefined = (val: any) => {
+      return val != null && !isNotFound(val) && !(typeof val === 'number' && isNaN(val));
     };
+
     for (let i = 0; i < data.length - 1; i++) {
       const p1 = data[i];
       const p2 = data[i + 1];
-      if (p1.actualValue == null || p2.actualValue == null) {
+      if (!isValueDefined(p1.actualValue) || !isValueDefined(p2.actualValue)) {
         continue;
       }
       const segmentColor =
-        isActualDifferentFromExpected(p1) || isActualDifferentFromExpected(p2) ? COLORS.red : COLORS.blue;
+        !this.isValueEqual(p1.actualValue, p1.expectedValue) ||
+        !this.isValueEqual(p2.actualValue, p2.expectedValue)
+          ? COLORS.red : COLORS.blue;
 
       g.append('line')
         .attr('x1', this.xScale(p1.x))
-        .attr('y1', this.yScale(p1.actualValue ?? this.valueOfUndefinedNumber))
+        .attr('y1', this.getY(p1.actualValue))
         .attr('x2', this.xScale(p2.x))
-        .attr('y2', this.yScale(p2.actualValue ?? this.valueOfUndefinedNumber))
+        .attr('y2', this.getY(p2.actualValue))
         .attr('stroke', segmentColor)
         .attr('stroke-width', 2.5)
     }
@@ -207,14 +249,37 @@ export class LineGraphVisualization implements Visualization {
       .append('circle')
       .attr('class', 'dot-actual')
       .attr('cx', (d) => this.xScale(d.x))
-      .attr('cy', (d) => this.yScale(d.actualValue ?? this.valueOfUndefinedNumber))
-      .attr('r', (d) => { return isActualDifferentFromExpected(d) ? 4 : 3 })
+      .attr('cy', (d) => this.getY(d.actualValue))
+      .attr('r', (d) => { return !this.isValueEqual(d.actualValue, d.expectedValue) ? 4 : 3 })
       .attr('fill', (d) => {
-        if (d.actualValue != undefined) {
-          return isActualDifferentFromExpected(d) ? COLORS.red : COLORS.blue;
+        if (isValueDefined(d.actualValue)) {
+          return !this.isValueEqual(d.actualValue, d.expectedValue) ? COLORS.red : COLORS.blue;
         }
         return COLORS.dark_gray;
       })
+  }
+
+  private isValueEqual(a: any, b: any): boolean {
+    if (a === b) return true;
+    if (isNotFound(a) && isNotFound(b)) return true;
+    if (Number.isNaN(a) && Number.isNaN(b)) return true;
+    return false;
+  }
+
+  private getY(value: number | string | any | undefined): number {
+    const isUndefinedValue = value == null || isNotFound(value) || (typeof value === 'number' && isNaN(value));
+
+    if (isUndefinedValue) {
+      if (this.stringValues.length > 0) {
+        return this.chartHeight + 20; // Fixed offset below bottom for categorical
+      }
+      return (this.yScale as d3.ScaleLinear<number, number>)(this.valueOfUndefinedNumber);
+    }
+
+    if (this.stringValues.length > 0) {
+      return (this.yScale as d3.ScalePoint<string>)(value as string) ?? (this.chartHeight + 20);
+    }
+    return (this.yScale as d3.ScaleLinear<number, number>)(value as number);
   }
 
   private drawLegend(g: d3.Selection<SVGGElement, unknown, null, undefined>, data: DataPoint[]) {
@@ -392,7 +457,7 @@ export class LineGraphVisualization implements Visualization {
 
           tooltip.attr(
             'transform',
-            `translate(${tooltipX},${this.yScale(dataPoint.actualValue ?? this.valueOfUndefinedNumber)})`
+            `translate(${tooltipX},${this.getY(dataPoint.actualValue)})`
           );
 
           tooltip.style('display', 'block');
@@ -434,10 +499,11 @@ export class LineGraphVisualization implements Visualization {
 
   private updateMarker(): void {
     if (!this.graph) return;
-    this.graph.selectAll('.currentFrameLine').remove();
+    const g = this.graph as d3.Selection<SVGGElement, unknown, null, undefined>;
+    g.selectAll('.currentFrameLine').remove();
     const xPos = this.xScale(this.viewSelectedCurrentFrame);
     if (xPos >= 0 && xPos <= this.chartWidth) {
-      this.addMarker(this.graph, xPos);
+      this.addMarker(g, xPos);
     }
   }
 

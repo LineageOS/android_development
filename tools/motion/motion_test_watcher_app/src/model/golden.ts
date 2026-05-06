@@ -80,7 +80,8 @@ export type DataPoint = DataPointTypes | NotFound;
 
 export function isNotFound(dataPoint: DataPoint) {
   return (
-    dataPoint instanceof Object &&
+    typeof dataPoint === 'object' &&
+    dataPoint !== null &&
     'type' in dataPoint &&
     dataPoint.type === 'not_found'
   );
