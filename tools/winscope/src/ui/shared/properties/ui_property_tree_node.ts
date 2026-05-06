@@ -15,6 +15,7 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {numericStringCollator} from '@common/sort_helpers';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DiffType} from '@ui/shared/tree/diff_type';
 import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
@@ -47,9 +48,9 @@ export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
 
     displayNode.setIsRoot(node.isRoot());
 
-    const children = [...node.getAllChildren()].sort((a, b) =>
-      a.name < b.name ? -1 : 1,
-    );
+    const children = [...node.getAllChildren()].sort((a, b) => {
+      return numericStringCollator.compare(a.name, b.name);
+    });
 
     children.forEach((child) => {
       displayNode.addOrReplaceChild(UiPropertyTreeNode.from(child));

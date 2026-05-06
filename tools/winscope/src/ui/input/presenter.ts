@@ -15,6 +15,7 @@
  */
 
 import {assertBigInt, assertDefined, assertStringOrUndefined,} from '@common/assert';
+import {numericStringCollator} from '@common/sort_helpers';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Analytics} from '@logging/analytics';
@@ -306,7 +307,7 @@ export class Presenter extends AbstractLogViewerPresenter<
       header.filter.options = Array.from(
         assertDefined(uniqueFieldValues.get(header.spec)),
       );
-      header.filter.options.sort();
+      header.filter.options.sort(numericStringCollator.compare);
     });
   }
 
