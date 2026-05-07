@@ -118,9 +118,8 @@ if [[ ${ARCH} = x86 ]]; then
     primary_arch="\"HostArch\":\"x86_64\""
 elif [[ ${ARCH} = arm64 ]]; then
     primary_arch="\"HostArch\":\"arm64\""
-endif
-
 fi
+
 # Setup Soong configuration
 SOONG_OUT="${OUT_DIR}/soong"
 SOONG_HOST_OUT="${OUT_DIR}/host/linux-${ARCH}"
