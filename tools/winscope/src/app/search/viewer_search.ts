@@ -82,6 +82,15 @@ export class ViewerSearch extends AbstractViewer<
     component.onResultTimestampClick.subscribe(async (event) => {
       await this.presenter.onTimestampClick(event.uid, event.detail);
     });
+    component.onToggleValuesAsTimestamps.subscribe(async (event) => {
+      await this.presenter.onToggleValuesAsTimestamps(event.uid, event.detail);
+    });
+    component.onToggleValuesAsTraceTimestamps.subscribe(async (event) => {
+      await this.presenter.onToggleValuesAsTraceTimestamps(
+        event.uid,
+        event.detail,
+      );
+    });
     component.onArrowDownPress.subscribe(async (event) => {
       await this.presenter.onArrowDownPress(event);
     });

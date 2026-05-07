@@ -47,6 +47,9 @@ limitations under the License.
             [matTooltip]="header.spec.name"
             [matTooltipDisabled]="disableHeaderTooltip(headerEl)"
             matTooltipPosition="above"
+            [cdkContextMenuTriggerFor]="headerContextMenu"
+            [cdkContextMenuTriggerData]="{header}"
+            [cdkContextMenuDisabled]="!showColumnOptions()"
           >
             @if (!showTraceTimes && showTimeControls() && $index === 0) {
               <mat-icon
@@ -75,7 +78,13 @@ limitations under the License.
             <span class="text-no-overflow">{{ header.spec.name }}</span>
           </div>
         } @else {
-          <div class="filter mat-body-2" [class]="header.spec.cssClass">
+          <div
+            class="filter mat-body-2"
+            [class]="header.spec.cssClass"
+            [cdkContextMenuTriggerFor]="headerContextMenu"
+            [cdkContextMenuTriggerData]="{header}"
+            [cdkContextMenuDisabled]="!showColumnOptions()"
+          >
             @if (isLogSelectFilter(header.filter)) {
               <select-with-filter
                 [label]="header.spec.name"
@@ -294,6 +303,23 @@ limitations under the License.
             Show only "{{ filterMatchValue }}" entries
           </span>
         }
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #headerContextMenu let-header="header">
+    <div class="context-menu" cdkMenu>
+      <div class="context-menu-item-container">
+        <span class="context-menu-item" (click)="toggleValuesAsTimestamps.emit(header)" cdkMenuItem>
+          <span>Toggle values as timestamps</span>
+        </span>
+        <span
+          class="context-menu-item"
+          (click)="toggleValuesAsTraceTimestamps.emit(header)"
+          cdkMenuItem
+        >
+          <span>Toggle values as trace timestamps</span>
+        </span>
       </div>
     </div>
   </ng-template>

@@ -40,7 +40,7 @@ import {Downloader} from '@compat/download';
 import {Analytics} from '@logging/analytics';
 import {UserNotifier} from '@services/user_notifier';
 import {CurrentSearch, ListedSearch, UiData} from '@ui/search/ui_data';
-import {ClickableProperty, LogFilterChangeDetail, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
+import {ClickableProperty, LogFilterChangeDetail, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
 import {SaveQueryClickDetail, SearchQueryClickDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
 import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNoResultsToExport,} from '@ui/trace_loading/warnings';
 
@@ -94,6 +94,14 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   }>();
   readonly onArrowDownPress = output<number>();
   readonly onArrowUpPress = output<number>();
+  readonly onToggleValuesAsTimestamps = output<{
+    detail: LogHeader;
+    uid: number;
+  }>();
+  readonly onToggleValuesAsTraceTimestamps = output<{
+    detail: LogHeader;
+    uid: number;
+  }>();
 
   readonly globalSearchSectionClick = output<void>();
   readonly searchQueryChange = output<SearchQueryClickDetail>();

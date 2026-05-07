@@ -332,6 +332,26 @@ describe('ViewerSearchComponent', () => {
     activeSections[1].get('.add-button').checkDisabled(true);
   });
 
+  it('emits event onToggleValuesAsTimestamps', async () => {
+    const spy = spyOn(component.onToggleValuesAsTimestamps, 'emit');
+    await runSearchByQueryButton();
+    await addCurrentSearchWithResult();
+    const logView = assertDefined(dom.findByDirective(LogComponent));
+    const header = new LogHeader({name: 'column', cssClass: 'css'});
+    logView.toggleValuesAsTimestamps.emit(header);
+    expect(spy).toHaveBeenCalledOnceWith({uid: 2, detail: header});
+  });
+
+  it('emits event onToggleValuesAsTraceTimestamps', async () => {
+    const spy = spyOn(component.onToggleValuesAsTraceTimestamps, 'emit');
+    await runSearchByQueryButton();
+    await addCurrentSearchWithResult();
+    const logView = assertDefined(dom.findByDirective(LogComponent));
+    const header = new LogHeader({name: 'column', cssClass: 'css'});
+    logView.toggleValuesAsTraceTimestamps.emit(header);
+    expect(spy).toHaveBeenCalledOnceWith({uid: 2, detail: header});
+  });
+
   it('handles multiple results', async () => {
     const clearQuerySpy = spyOn(component.clearQueryChange, 'emit');
 
