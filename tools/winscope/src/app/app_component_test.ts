@@ -584,14 +584,14 @@ describe('AppComponent', () => {
     );
   });
 
-  it('shows warning icon for trace processor errors', async () => {
+  it('shows warning icon for trace processor single error', async () => {
     await showDataLoadedElements();
     const fileDescriptor = dom.get('.file-descriptor');
     fileDescriptor.checkClassName('file-warning', false);
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
     parsingErrorsSpy.and.returnValue(
-      new Map([[TraceType.PROTO_LOG, ParsingErrorType.DATA_INCOMPLETE]]),
+      new Map([[TraceType.PROTO_LOG, [ParsingErrorType.DATA_INCOMPLETE]]]),
     );
     await dom.markForCheckAndWaitStable();
     fileDescriptor.checkClassName('file-warning', true);
@@ -602,24 +602,52 @@ describe('AppComponent', () => {
 
     parsingErrorsSpy.and.returnValue(
       new Map([
-        [TraceType.INPUT_METHOD_CLIENTS, ParsingErrorType.DATA_INCORRECT],
-        [TraceType.PROTO_LOG, ParsingErrorType.DATA_INCOMPLETE],
+        [
+          TraceType.INPUT_METHOD_CLIENTS,
+          [ParsingErrorType.DECODING_HASH_COLLISION],
+        ],
       ]),
     );
     await dom.markForCheckAndWaitStable();
     await warningIcon.checkTooltip(
-      'Trace processor errors occurred - data may be incorrect',
+      'Trace processor errors occurred - decoding hash collision',
     );
   });
 
-  it('shows combined warning message for incorrect data', async () => {
+  it('shows warning icon for trace processor multiple errors', async () => {
     await showDataLoadedElements();
     const fileDescriptor = dom.get('.file-descriptor');
     fileDescriptor.checkClassName('file-warning', false);
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
     parsingErrorsSpy.and.returnValue(
-      new Map([[TraceType.PROTO_LOG, ParsingErrorType.DATA_INCORRECT]]),
+      new Map([
+        [
+          TraceType.INPUT_METHOD_CLIENTS,
+          [
+            ParsingErrorType.DECODING_HASH_COLLISION,
+            ParsingErrorType.DATA_INCOMPLETE,
+          ],
+        ],
+      ]),
+    );
+    await dom.markForCheckAndWaitStable();
+    const warningIcon = fileDescriptor.get('.warning-icon');
+    await warningIcon.checkTooltip(
+      'Trace processor errors occurred - decoding hash collision, data may be incomplete',
+    );
+  });
+
+  it('shows combined warning message for decoding hash collision', async () => {
+    await showDataLoadedElements();
+    const fileDescriptor = dom.get('.file-descriptor');
+    fileDescriptor.checkClassName('file-warning', false);
+    expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
+
+    parsingErrorsSpy.and.returnValue(
+      new Map([
+        [TraceType.PROTO_LOG, ParsingErrorType.DECODING_HASH_COLLISION],
+      ]),
     );
     perfettoPacketSpy.and.returnValue(1);
     await dom.markForCheckAndWaitStable();
@@ -627,7 +655,7 @@ describe('AppComponent', () => {
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
     await warningIcon.checkTooltip(
-      '1 Perfetto packet lost during tracing and trace processor errors occurred - data may be incorrect',
+      '1 Perfetto packet lost during tracing and trace processor errors occurred - decoding hash collision',
     );
   });
 

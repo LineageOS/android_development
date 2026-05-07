@@ -63,6 +63,7 @@ import {Subject} from 'rxjs';
 
 import {NonPerfettoParserFactory} from './non_perfetto_parser_factory';
 import {ParsingErrorType} from './parsing_error_type';
+import {ProtologStatName} from './protolog_stat_name';
 import {IdentifiedFiles, TraceFileIdentifier} from './trace_file_identifier';
 import {makeWarningCorruptedArchive, makeWarningNoValidFiles, makeWarningTraceProcessorError, makeWarningUnsupportedFileFormat,} from './warnings';
 
@@ -71,7 +72,7 @@ export interface FileLoaderResult {
   nonPerfetto: FileReaderAndParser[];
   perfetto: FileReaderAndParser[];
   lostPerfettoPackets: number;
-  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType>;
+  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>;
   traceGeometryData: TraceGeometryData;
   warnings: UserWarning[];
   metadata?: TraceMetadata;
@@ -88,7 +89,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   private fileIdentifier = new TraceFileIdentifier<FileReaderAndParser>();
   private traceGeometryData = new TraceGeometryData();
   private readonly timestampConverter: TimestampConverter;
-  private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType> =
+  private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]> =
     new Map();
 
   constructor(timestampConverter: TimestampConverter) {
@@ -149,7 +150,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   ): Promise<{
     identifiedFiles: IdentifiedFiles<FileReaderAndParser>;
     lostPerfettoPackets: number;
-    traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType>;
+    traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>;
     warnings: UserWarning[];
   }> {
     const warnings: UserWarning[] = [];
@@ -338,10 +339,10 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
 
   /**
    * Checks for trace processor errors.
-   * @return A map of the traces that have processor errors and the type of error: incomplete data or incorrect data.
+   * @return A map of the traces that have processor errors and the type of error.
    */
   private async checkForTraceProcessorErrors(): Promise<
-    Map<TraceType, ParsingErrorType>
+    Map<TraceType, ParsingErrorType[]>
   > {
     const traceProcessor = TraceProcessorFactory.getSingleInstance();
 
@@ -350,7 +351,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0";
 
     const stats = await traceProcessor.query(sql);
-    const errorKewordsByTraceType = new Map<TraceType, string>([
+    const errorKeywordsByTraceType = new Map<TraceType, string>([
       [TraceType.INPUT_METHOD_CLIENTS, 'inputmethod_clients'],
       [TraceType.INPUT_METHOD_MANAGER_SERVICE, 'inputmethod_manager_service'],
       [TraceType.INPUT_METHOD_SERVICE, 'inputmethod_service'],
@@ -375,18 +376,29 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
           continue;
         }
 
-        for (const [traceType, keyword] of errorKewordsByTraceType.entries()) {
+        if (name === ProtologStatName.MESSAGE_COLLISION_RESOLVED) {
+          continue;
+        }
+
+        for (const [traceType, keyword] of errorKeywordsByTraceType.entries()) {
           if (name.includes(keyword)) {
-            if (name === 'winscope_protolog_view_config_collision') {
-              this.traceTypesWithParsingErrors.set(
-                traceType,
-                ParsingErrorType.DATA_INCORRECT,
-              );
+            let newErrorType: ParsingErrorType;
+
+            if (
+              name === ProtologStatName.MESSAGE_COLLISION ||
+              name === ProtologStatName.GROUP_TAG_COLLISION
+            ) {
+              newErrorType = ParsingErrorType.DECODING_HASH_COLLISION;
             } else {
-              this.traceTypesWithParsingErrors.set(
-                traceType,
-                ParsingErrorType.DATA_INCOMPLETE,
-              );
+              newErrorType = ParsingErrorType.DATA_INCOMPLETE;
+            }
+
+            const existingErrors =
+              this.traceTypesWithParsingErrors.get(traceType) || [];
+
+            if (!existingErrors.includes(newErrorType)) {
+              existingErrors.push(newErrorType);
+              this.traceTypesWithParsingErrors.set(traceType, existingErrors);
             }
             break;
           }
