@@ -61,9 +61,7 @@ export class ExpandedTimelineComponent {
   }
 
   getTracesSortedByDisplayOrder(): Array<Trace<unknown>> {
-    const traces = this.timelineData()
-      .getTraces()
-      .mapTrace((trace) => trace);
+    const traces = this.timelineData().getTraces();
     return traces.sort((a, b) => compareByDisplayOrder(a.type, b.type));
   }
 

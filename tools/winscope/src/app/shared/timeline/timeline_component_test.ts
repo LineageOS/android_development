@@ -983,7 +983,6 @@ describe('TimelineComponent', () => {
     const trace = assertDefined(
       component
         .timelineData()
-        .getTraces()
         .getTrace<HierarchyTreeNode>(TraceType.WINDOW_MANAGER),
     );
     spyOn(CanvasRenderingContext2D.prototype, 'isPointInPath').and.returnValue(
@@ -1540,7 +1539,13 @@ describe('TimelineComponent', () => {
     const timelineData = c.timelineData();
     await timelineData.initialize(traces, undefined, converter);
     timelineData.setPosition(position100);
-    domHelper.setComponentInput('allTraces', c.timelineData().getTraces());
+    const allTraces = new Traces();
+    c.timelineData()
+      .getTraces()
+      .forEach((trace) => {
+        allTraces.addTrace(trace);
+      });
+    domHelper.setComponentInput('allTraces', allTraces);
     await domHelper.whenStable();
   }
 
@@ -1618,13 +1623,20 @@ describe('TimelineComponent', () => {
     const timelineData = component.timelineData();
     await timelineData.initialize(traces, undefined, converter);
     timelineData.setPosition(position100);
-    dom.setComponentInput('allTraces', timelineData.getTraces());
+    const allTraces = new Traces();
+    component
+      .timelineData()
+      .getTraces()
+      .forEach((trace) => {
+        allTraces.addTrace(trace);
+      });
+    dom.setComponentInput('allTraces', allTraces);
     await dom.whenStable();
   }
 
   function getLoadedTrace(type: TraceType): Trace<unknown> {
     const timelineData = component.timelineData();
-    return assertDefined(timelineData.getTraces().getTrace(type));
+    return assertDefined(timelineData.getTrace(type));
   }
 
   async function loadTracesWithOneTimestamp(c = component, domHelper = dom) {

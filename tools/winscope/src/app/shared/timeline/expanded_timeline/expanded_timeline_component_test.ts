@@ -178,7 +178,7 @@ describe('ExpandedTimelineComponent', () => {
       component
         .timelineData()
         .getTraces()
-        .mapTrace((trace) => trace.type),
+        .map((trace) => trace.type),
     ).toEqual([
       TraceType.SURFACE_FLINGER,
       TraceType.WINDOW_MANAGER,

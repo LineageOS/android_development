@@ -26,6 +26,7 @@ import {mixin} from '@common/mixin_helpers';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
+import {equal} from '@common/typed_array';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
 import {RemoteToolDownloadStart, RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
@@ -42,7 +43,7 @@ import {makeWarningInvalidLegacyTrace, makeWarningInvalidPerfettoTrace,} from '@
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceEntry} from '@trace_api/trace';
-import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest,} from '@trace_api/trace_events';
+import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest, UpdateSearchTraceRequest,} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
@@ -850,6 +851,31 @@ describe('Mediator', () => {
     expect(timelineComponent.onWinscopeEvent).toHaveBeenCalledWith(
       new TraceSearchCompleted(),
     );
+  });
+
+  it('handles update search trace requests', async () => {
+    const searchViewer = await loadPerfettoFilesAndReturnSearchViewer();
+    await requestSearch('select id, ts from surfaceflinger_layers_snapshot');
+    resetSpyCalls();
+
+    const trace = assertDefined(
+      loadedFileData.getTraces().getTrace(TraceType.SEARCH),
+    );
+    const updateRequest = new UpdateSearchTraceRequest(trace, 'id');
+    await mediator.onWinscopeEvent(updateRequest);
+
+    const searchTraces = loadedFileData.getTraces().getTraces(TraceType.SEARCH);
+    const newTrace = searchTraces[searchTraces.length - 1];
+    const oldTs = trace.mapEntry((e) => e.getTimestamp().getValueNs());
+    const newTs = newTrace.mapEntry((e) => e.getTimestamp().getValueNs());
+    expect(equal(newTs, oldTs)).toBeFalse();
+
+    const traceAdd = new TraceAddRequest(newTrace);
+    expect(timelineData.hasTrace(newTrace)).toBeTrue();
+    expect(timelineComponent.onWinscopeEvent).toHaveBeenCalledOnceWith(
+      traceAdd,
+    );
+    expect(searchViewer.onWinscopeEvent).toHaveBeenCalledWith(traceAdd);
   });
 
   it('handles trace removal requests', async () => {
