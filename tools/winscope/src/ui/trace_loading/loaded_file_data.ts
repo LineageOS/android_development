@@ -235,6 +235,7 @@ export class LoadedFileData {
 
   async tryCreateSearchTrace(
     query: string,
+    tsColumn?: string,
   ): Promise<Trace<QueryResult> | undefined> {
     if (!this.traces) {
       throw new Error(
@@ -242,7 +243,7 @@ export class LoadedFileData {
       );
     }
     try {
-      const parser = new ParserSearch(query, this.timestampConverter);
+      const parser = new ParserSearch(query, this.timestampConverter, tsColumn);
       await parser.parse();
       const trace = Trace.fromParser(parser);
       this.traces.addTrace(trace);
