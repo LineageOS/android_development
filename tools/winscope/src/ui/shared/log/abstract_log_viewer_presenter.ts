@@ -395,7 +395,7 @@ export abstract class AbstractLogViewerPresenter<
     }
   }
 
-  private async makeUiData() {
+  protected async makeUiData() {
     const headers = this.makeHeaders();
     const allEntries = await this.makeUiDataEntries(headers);
     if (this.updateFiltersInHeaders) {

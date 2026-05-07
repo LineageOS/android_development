@@ -82,3 +82,10 @@ export class ActiveTraceChanged implements WinscopeEvent {
 export class ScreenRecordingChange implements WinscopeEvent {
   constructor(readonly trace: Trace<MediaBasedTraceEntry>) {}
 }
+
+export class UpdateSearchTraceRequest implements WinscopeEvent {
+  constructor(
+    readonly trace: Trace<unknown>,
+    readonly tsColumn: string | undefined,
+  ) {}
+}
