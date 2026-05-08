@@ -430,6 +430,24 @@ describe('LoadedFileData', () => {
     await expectAsync(loadedFileData.tryCreateSearchTrace('')).toBeRejected();
   });
 
+  it('can create search trace after initialization', async () => {
+    await checkSearchTrace([1718386905115026232n, 1718386905123057319n]);
+  });
+
+  it('can create search trace with custom timestamp column', async () => {
+    await checkSearchTrace([0n, 1717712131613781209n], 'id');
+  });
+
+  it('returns undefined if query is invalid', async () => {
+    await addNonLegacyReaders(inputTraceReaders, []);
+    await loadedFileData.buildTraces(false, undefined);
+    const trace = await loadedFileData.tryCreateSearchTrace(
+      'select invalid_column from surfaceflinger_layers_snapshot',
+    );
+    expect(trace).toBeUndefined();
+    userNotifierChecker.reset();
+  });
+
   it('builds traces', async () => {
     await addNonLegacyReaders([perfettoProtologReader], []);
     const success = await loadedFileData.buildTraces(false, undefined);
@@ -803,5 +821,21 @@ describe('LoadedFileData', () => {
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expect(loadedFileData.getDownloadArchiveFilename()).toMatch(expectedRegex);
     userNotifierChecker.reset();
+  }
+
+  async function checkSearchTrace(expectedTs: bigint[], col?: string) {
+    await addNonLegacyReaders(inputTraceReaders, []);
+    await loadedFileData.buildTraces(false, undefined);
+    const trace = assertDefined(
+      await loadedFileData.tryCreateSearchTrace(
+        'select id, ts from android_key_events limit 2',
+        col,
+      ),
+    );
+    expect(trace.type).toEqual(TraceType.SEARCH);
+    expect(loadedFileData.getTraces().hasTrace(trace)).toBeTrue();
+    expect(trace.mapEntry((e) => e.getTimestamp().getValueNs())).toEqual(
+      expectedTs,
+    );
   }
 });

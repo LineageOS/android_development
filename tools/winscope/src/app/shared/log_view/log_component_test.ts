@@ -585,6 +585,34 @@ describe('LogComponent', () => {
     expect(arrowDownSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('only shows column header context menu if showColumnOptions is set', async () => {
+    dom.setComponentInput('showColumnOptions', false);
+    await dom.whenStable();
+    const header = dom.get('.headers .test-1');
+    await header.openContextMenu();
+    expect(dom.findInDocument('.context-menu')).toBeUndefined();
+
+    dom.setComponentInput('showColumnOptions', true);
+    await dom.whenStable();
+    await header.openContextMenu();
+    expect(dom.findInDocument('.context-menu')).toBeDefined();
+  });
+
+  it('emits outputs when context menu options are clicked', async () => {
+    dom.setComponentInput('showColumnOptions', true);
+    await dom.whenStable();
+    const tsSpy = spyOn(component.toggleValuesAsTimestamps, 'emit');
+    const traceTsSpy = spyOn(component.toggleValuesAsTraceTimestamps, 'emit');
+
+    let options = await openContextMenuAndGetOptions('.headers .test-1');
+    await options[0].click();
+    expect(tsSpy).toHaveBeenCalledOnceWith(component.headers()[0]);
+
+    options = await openContextMenuAndGetOptions('.headers .test-1');
+    await options[1].click();
+    expect(traceTsSpy).toHaveBeenCalledOnceWith(component.headers()[0]);
+  });
+
   async function setTooltipInputData(message: string | undefined) {
     const entryTime = makeElapsedTimestamp(BigInt(1));
 

@@ -79,6 +79,8 @@ export class LogComponent {
   padEntries = input<boolean>(true);
   isFetchingData = input<boolean>(false);
   checkScrollViewportCount = input<number>(0);
+  showColumnOptions = input<boolean>(false);
+
   heightPredictor = input<ItemHeightPredictor<unknown>>(
     new ItemHeightPredictor(this.elementRef, (index: number) => {
       return this.entries().at(index);
@@ -101,6 +103,8 @@ export class LogComponent {
   readonly logTextFilterChange = output<LogTextFilterChangeDetail>();
   readonly logEntryClick = output<number>();
   readonly timestampClick = output<TimestampClickDetail>();
+  readonly toggleValuesAsTimestamps = output<LogHeader>();
+  readonly toggleValuesAsTraceTimestamps = output<LogHeader>();
   readonly arrowDownPress = output();
   readonly arrowUpPress = output();
 

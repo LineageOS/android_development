@@ -252,8 +252,24 @@ export class TimelineData {
     this.explicitlySetZoomRange = zoomRange;
   }
 
-  getTraces(): Traces {
-    return this.traces;
+  getTraces(): Array<Trace<unknown>> {
+    return this.traces.mapTrace((trace) => trace);
+  }
+
+  getTrace<T>(type: TraceType): Trace<T> | undefined {
+    return this.traces.getTrace<T>(type);
+  }
+
+  addTrace(trace: Trace<unknown>) {
+    this.traces.addTrace(trace);
+    this.firstEntry = this.findFirstEntry();
+    this.lastEntry = this.findLastEntry();
+  }
+
+  deleteTrace(trace: Trace<unknown>) {
+    this.traces.deleteTrace(trace);
+    this.firstEntry = this.findFirstEntry();
+    this.lastEntry = this.findLastEntry();
   }
 
   hasTrace(trace: Trace<unknown>): boolean {

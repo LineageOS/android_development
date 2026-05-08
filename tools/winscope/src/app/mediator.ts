@@ -32,7 +32,7 @@ import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
 import {PlaybackPrefetchedEntries} from '@trace_api/playback_prefetched_entries';
 import {Trace} from '@trace_api/trace';
-import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange, ShowTraceUploadWarning, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest,} from '@trace_api/trace_events';
+import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange, ShowTraceUploadWarning, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest, UpdateSearchTraceRequest,} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
@@ -373,7 +373,7 @@ export class Mediator {
     const newSearchTrace = new TraceAddRequest(trace);
     await searchViewer?.onWinscopeEvent(newSearchTrace);
     if (trace.lengthEntries > 0 && !trace.isDumpWithoutTimestamp()) {
-      this.timelineData.getTraces().addTrace(trace);
+      this.timelineData.addTrace(trace);
       await this.timelineComponent?.onWinscopeEvent(newSearchTrace);
     }
   }
@@ -381,8 +381,28 @@ export class Mediator {
   private async onTraceRemoveRequest(event: TraceRemoveRequest) {
     this.loadedFileData.getTraces().deleteTrace(event.trace);
     if (this.timelineData.hasTrace(event.trace)) {
-      this.timelineData.getTraces().deleteTrace(event.trace);
+      this.timelineData.deleteTrace(event.trace);
       await this.timelineComponent?.onWinscopeEvent(event);
+    }
+  }
+
+  private async onUpdateSearchTraceRequest(event: UpdateSearchTraceRequest) {
+    const query = event.trace.getDescriptors()[0];
+    const newTrace = await this.loadedFileData.tryCreateSearchTrace(
+      query,
+      event.tsColumn,
+    );
+    if (!newTrace) {
+      return;
+    }
+
+    const newSearchTrace = new TraceAddRequest(newTrace);
+    await this.viewers
+      .find((viewer) => viewer.getViewType() === ViewType.GLOBAL_SEARCH)
+      ?.onWinscopeEvent(newSearchTrace);
+    if (newTrace.lengthEntries > 0 && !newTrace.isDumpWithoutTimestamp()) {
+      this.timelineData.addTrace(newTrace);
+      await this.timelineComponent?.onWinscopeEvent(newSearchTrace);
     }
   }
 
@@ -506,6 +526,10 @@ export class Mediator {
         return await this.onTraceRemoveRequest(event as TraceRemoveRequest);
       case InitializeTraceSearchRequest:
         return await this.onInitializeTraceSearchRequest(event);
+      case UpdateSearchTraceRequest:
+        return await this.onUpdateSearchTraceRequest(
+          event as UpdateSearchTraceRequest,
+        );
       case BugreportFileSelected:
         return await this.onBugreportFileSelected(
           event as BugreportFileSelected,

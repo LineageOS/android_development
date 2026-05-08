@@ -178,7 +178,7 @@ export class MiniTimelineDrawerInput {
 
     trace.forEachEntry((entry) => {
       const timestamp = entry.getTimestamp();
-      if (activeEntry === entry) {
+      if (activeEntry?.getIndex() === entry.getIndex()) {
         activePoint = transformer.transform(timestamp);
       } else {
         points.push(transformer.transform(timestamp));

@@ -120,9 +120,7 @@ describe('TimelineData', () => {
 
     it('drops trace if it is a dump (will not display in timeline UI)', async () => {
       await timelineData.initialize(traces, undefined, converter);
-      expect(
-        timelineData.getTraces().getTrace(TraceType.WINDOW_MANAGER),
-      ).toBeUndefined();
+      expect(timelineData.getTrace(TraceType.WINDOW_MANAGER)).toBeUndefined();
       expect(timelineData.getFullTimeRange().from).toBe(timestamp10);
       expect(timelineData.getFullTimeRange().to).toBe(timestamp11);
     });
@@ -136,9 +134,7 @@ describe('TimelineData', () => {
 
   it('drops empty trace', async () => {
     await timelineData.initialize(traces, undefined, converter);
-    expect(
-      timelineData.getTraces().getTrace(TraceType.TRANSACTIONS),
-    ).toBeUndefined();
+    expect(timelineData.getTrace(TraceType.TRANSACTIONS)).toBeUndefined();
   });
 
   it('sets first entry as that with valid timestamp', async () => {
@@ -374,5 +370,35 @@ describe('TimelineData', () => {
       transition,
       undefined,
     ]);
+  });
+
+  it('adds/deletes trace and updates timeline range', async () => {
+    const traces = new Traces();
+    const trace0 = new TraceBuilder<string>()
+      .setType(TraceType.TEST_TRACE_STRING)
+      .setTimestamps([timestamp9, timestamp10])
+      .setEntries(['0', '1'])
+      .build();
+    traces.addTrace(trace0);
+
+    await timelineData.initialize(traces, undefined, converter);
+    const initRange = new TimeRange(timestamp9, timestamp10);
+    expect(timelineData.getFullTimeRange()).toEqual(initRange);
+
+    const trace1 = new TraceBuilder<string>()
+      .setType(TraceType.TEST_TRACE_STRING)
+      .setTimestamps([timestamp5, timestamp11])
+      .setEntries(['0', '1'])
+      .build();
+
+    timelineData.addTrace(trace1);
+    expect(timelineData.getFullTimeRange()).toEqual(
+      new TimeRange(timestamp5, timestamp11),
+    );
+    expect(timelineData.getTraces()).toEqual([trace0, trace1]);
+
+    timelineData.deleteTrace(trace1);
+    expect(timelineData.getFullTimeRange()).toEqual(initRange);
+    expect(timelineData.getTraces()).toEqual([trace0]);
   });
 });

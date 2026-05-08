@@ -828,7 +828,7 @@ export class TimelineComponent
 
     const timelineData = this.timelineData();
 
-    const currentTrace = timelineData.getTraces().getTrace(currentTabTraceType);
+    const currentTrace = timelineData.getTrace(currentTabTraceType);
 
     if (!currentTrace) {
       return undefined;

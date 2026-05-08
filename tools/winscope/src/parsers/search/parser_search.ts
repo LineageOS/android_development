@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertDefined} from '@common/assert';
+import {assertDefined} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {INVALID_TIME_NS, Timestamp} from '@common/time/time';
 import {TimestampConverter} from '@common/time/timestamp_converter';
@@ -33,10 +33,12 @@ import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 export class ParserSearch implements Parser<QueryResult> {
   private queryResult?: QueryResult;
   private timestamps: Timestamp[] = [];
+  private hasValidTimestamps = false;
 
   constructor(
     private readonly query: string,
     private timestampConverter: TimestampConverter,
+    private readonly tsColumn = 'ts',
   ) {}
 
   onDestroy() {
@@ -58,7 +60,7 @@ export class ParserSearch implements Parser<QueryResult> {
   getLengthEntries(): number {
     const queryResult = this.validateQueryResult();
     const numRows = queryResult.numRows();
-    if (numRows === 0 || !this.hasTimestamps()) {
+    if (numRows === 0 || !this.hasValidTimestamps) {
       return 1;
     }
     return numRows;
@@ -108,20 +110,23 @@ export class ParserSearch implements Parser<QueryResult> {
     const tp = TraceProcessorFactory.getSingleInstance();
     try {
       this.queryResult = await tp.query(this.query);
-      if (this.hasTimestamps() && this.queryResult.numRows() > 0) {
+      let hasValidTimestamps = false;
+      if (this.hasTimestampColumn() && this.queryResult.numRows() > 0) {
         for (const it = this.queryResult.iter({}); it.valid(); it.next()) {
-          const ns = assertBigInt(it.get('ts'));
-          if (ns === INVALID_TIME_NS) {
+          const maybeNs = it.get(this.tsColumn);
+          if (typeof maybeNs !== 'bigint' || maybeNs === INVALID_TIME_NS) {
             this.timestamps.push(this.timestampConverter.makeZeroTimestamp());
           } else {
+            hasValidTimestamps = true;
             this.timestamps.push(
-              this.timestampConverter.makeTimestampFromBootTimeNs(ns),
+              this.timestampConverter.makeTimestampFromBootTimeNs(maybeNs),
             );
           }
         }
       } else {
         this.timestamps.push(this.timestampConverter.makeZeroTimestamp());
       }
+      this.hasValidTimestamps = hasValidTimestamps;
     } catch (e) {
       Analytics.TraceSearch.logQueryFailure();
       UserNotifier.add(
@@ -131,8 +136,8 @@ export class ParserSearch implements Parser<QueryResult> {
     }
   }
 
-  private hasTimestamps(): boolean {
-    return this.queryResult?.columns().includes('ts') ?? false;
+  private hasTimestampColumn(): boolean {
+    return this.queryResult?.columns().includes(this.tsColumn) ?? false;
   }
 
   private validateQueryResult(): QueryResult {
