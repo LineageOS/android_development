@@ -329,6 +329,7 @@ export class LoadedFileData {
     source: FilesSource,
   ): string {
     const files = fileReaders.flatMap((reader) => reader.getFiles());
+    const uniqueFiles = Array.from(new Set(files.map((file) => file.file)));
     // set download archive file name, used to download all traces
     let archiveFilename: string;
     const currTime = this.getCurrTimeForFilename();
@@ -346,10 +347,10 @@ export class LoadedFileData {
     } else if (
       this.downloadArchiveFilename ===
         LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME &&
-      files.length === 1
+      uniqueFiles.length === 1
     ) {
       archiveFilename = this.makeArchiveFilenameFromFile(
-        files[0].file.name,
+        uniqueFiles[0].name,
         currTime,
       );
     } else {

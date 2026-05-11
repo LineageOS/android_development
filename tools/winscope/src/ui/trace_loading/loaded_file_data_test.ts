@@ -215,6 +215,41 @@ describe('LoadedFileData', () => {
     expect(DOWNLOAD_FILENAME_REGEX.test(downloadFilename)).toBeTrue();
   });
 
+  it('keeps original filename when single trace produces multiple parsers', async () => {
+    const file = new File([''], 'my_perfetto_trace.perfetto-trace');
+    const traceFile = new TraceFile(file);
+    const perfettoReader1 = new TestFileReaderAndParserBuilder()
+      .setType(TraceType.PROTO_LOG)
+      .setTimestamps([ts1])
+      .setDescriptors(['my_perfetto_trace.perfetto-trace'])
+      .setIsPerfetto(true)
+      .setTraceFile(traceFile)
+      .build();
+    const perfettoReader2 = new TestFileReaderAndParserBuilder()
+      .setType(TraceType.SURFACE_FLINGER)
+      .setTimestamps([ts1])
+      .setDescriptors(['my_perfetto_trace.perfetto-trace'])
+      .setIsPerfetto(true)
+      .setTraceFile(traceFile)
+      .build();
+
+    const res = {
+      legacy: [],
+      perfetto: [perfettoReader1, perfettoReader2],
+      nonPerfetto: [],
+      lostPerfettoPackets: 0,
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
+      traceGeometryData: emptyTraceGeometryData,
+      warnings: [],
+      metadata: {},
+    };
+    await loadedFileData.addFiles(res, FilesSource.TEST);
+    expectLoadResult(2, []);
+    expect(loadedFileData.getDownloadArchiveFilename()).toMatch(
+      new RegExp(`my_perfetto_trace_${filenameTsRegex}`),
+    );
+  });
+
   it('adds source to archive name for download if all files come from same archive', async () => {
     const archive = await getFixtureFile(
       'archives/deployment_full_trace_phone_perfetto.zip',
