@@ -33,5 +33,5 @@ export enum WindowType {
  */
 export enum WindowTypePrefix {
   STARTING = 'Starting ',
-  DEBUGGER = 'Waiting For Debugger: ',
+  DEBUGGER = 'Waiting For Debug',
 }

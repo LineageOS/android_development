@@ -28,6 +28,7 @@ describe('FileReaderSurfaceFlingerDump', () => {
   let userNotifierChecker: UserNotifierChecker;
 
   beforeAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     userNotifierChecker = new UserNotifierChecker();

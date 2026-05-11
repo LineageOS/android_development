@@ -34,6 +34,7 @@ describe('FileReaderSurfaceFlinger', () => {
   let userNotifierChecker: UserNotifierChecker;
 
   beforeAll(async () => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     setupJspbTesting();

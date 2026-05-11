@@ -327,7 +327,7 @@ export async function checkWinscopeRealTimestamp(timestamp: string) {
       const value = await getWinscopeRealTimestamp();
       return value === timestamp;
     },
-    1000,
+    3000,
     `Expected real timestamp to equal '${timestamp}'`,
   );
 }

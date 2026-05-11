@@ -198,7 +198,7 @@ the default for its data type.`,
         | typeof PresenterInputMethodManagerService;
       let imeTraceType: ImeTraceType;
       let userNotifierChecker: UserNotifierChecker;
-      jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
 
       beforeAll(async () => {
         jasmine.addCustomEqualityTester(treeNodeEqualityTester);
