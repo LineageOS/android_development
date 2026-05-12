@@ -65,7 +65,7 @@ describe('TraceViewComponent', () => {
   let dom: DOMTestHelper<TraceViewComponent>;
   let viewers: AngularViewer[];
   let store: InMemoryStorage;
-  let traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType>;
+  let traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -96,11 +96,10 @@ describe('TraceViewComponent', () => {
       new ViewerStub('Title3', 'Content3', traceCuj, ViewType.TRACE_TAB),
     ];
 
-    traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType>();
-    traceTypesWithParsingErrors.set(
-      TraceType.WINDOW_MANAGER,
-      ParsingErrorType.DATA_INCORRECT,
-    );
+    traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType[]>();
+    traceTypesWithParsingErrors.set(TraceType.WINDOW_MANAGER, [
+      ParsingErrorType.DECODING_HASH_COLLISION,
+    ]);
 
     dom.setComponentInput('viewers', viewers);
     dom.setComponentInput('store', store);
@@ -355,7 +354,7 @@ describe('TraceViewComponent', () => {
     const wmTabWarningIcon = wmTab.get('.warning-icon');
     await checkTooltips(
       [wmTabWarningIcon],
-      ['Trace processor errors occurred - data may be incorrect'],
+      ['Trace processor errors occurred - decoding hash collision'],
     );
   });
 

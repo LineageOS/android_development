@@ -36,6 +36,7 @@ import {Subject} from 'rxjs';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
 import {ParsingErrorType} from './parsing_error_type';
+import {ProtologStatName} from './protolog_stat_name';
 import {TraceFileIdentifier} from './trace_file_identifier';
 import {makeWarningCorruptedArchive, makeWarningNoValidFiles, makeWarningTraceProcessorError, makeWarningUnsupportedFileFormat,} from './warnings';
 
@@ -282,7 +283,7 @@ describe('FileLoader', () => {
     result = await loadFiles([perfettoFileProtolog]);
     expect(result.traceTypesWithParsingErrors).toEqual(
       new Map([
-        [TraceType.INPUT_METHOD_CLIENTS, ParsingErrorType.DATA_INCOMPLETE],
+        [TraceType.INPUT_METHOD_CLIENTS, [ParsingErrorType.DATA_INCOMPLETE]],
       ]),
     );
 
@@ -293,14 +294,14 @@ describe('FileLoader', () => {
     userNotifierChecker.reset();
   });
 
-  it('surfaces information about trace processor errors for incorrect data', async () => {
+  it('surfaces information about trace processor errors for decoding hash collision', async () => {
     let result = await loadFiles([perfettoFileProtolog]);
     expect(result.traceTypesWithParsingErrors).toEqual(new Map());
 
     const spyIter = makeSpyRowIterator();
     spyIter.get
       .withArgs('name')
-      .and.returnValue('winscope_protolog_view_config_collision');
+      .and.returnValue(ProtologStatName.MESSAGE_COLLISION);
     const queryResultObj = makeSpyQueryResult(spyIter);
     queryResultObj.numRows.and.returnValue(1);
 
@@ -313,8 +314,89 @@ describe('FileLoader', () => {
       .and.returnValue(Promise.resolve(queryResultObj));
     result = await loadFiles([perfettoFileProtolog]);
     expect(result.traceTypesWithParsingErrors).toEqual(
-      new Map([[TraceType.PROTO_LOG, ParsingErrorType.DATA_INCORRECT]]),
+      new Map([
+        [TraceType.PROTO_LOG, [ParsingErrorType.DECODING_HASH_COLLISION]],
+      ]),
     );
+
+    userNotifierChecker.expectAdded([
+      makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
+    ]);
+
+    userNotifierChecker.reset();
+  });
+
+  it('surfaces information about both decoding hash collision and incomplete data', async () => {
+    let result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(new Map());
+
+    const spyIter = makeSpyRowIterator();
+
+    const names = [
+      ProtologStatName.MESSAGE_DECODING_FAILED,
+      ProtologStatName.MESSAGE_COLLISION_RESOLVED,
+      ProtologStatName.GROUP_TAG_COLLISION,
+      ProtologStatName.MESSAGE_COLLISION,
+    ];
+
+    spyIter.get.withArgs('name').and.returnValues(...names);
+
+    let iterationCount = 0;
+    spyIter.valid.and.callFake(() => iterationCount < 4);
+    spyIter.next.and.callFake(() => {
+      iterationCount++;
+    });
+
+    const queryResultObj = makeSpyQueryResult(spyIter);
+    queryResultObj.numRows.and.returnValue(4);
+
+    const spy = spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
+    spy
+      .withArgs(
+        'SELECT name FROM stats ' +
+          "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0",
+      )
+      .and.returnValue(Promise.resolve(queryResultObj));
+    result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(
+      new Map([
+        [
+          TraceType.PROTO_LOG,
+          [
+            ParsingErrorType.DATA_INCOMPLETE,
+            ParsingErrorType.DECODING_HASH_COLLISION,
+          ],
+        ],
+      ]),
+    );
+
+    userNotifierChecker.expectAdded([
+      makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
+    ]);
+
+    userNotifierChecker.reset();
+  });
+
+  it('does not surface information about trace processor errors for resolved hash collision', async () => {
+    let result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(new Map());
+
+    const spyIter = makeSpyRowIterator();
+    spyIter.get
+      .withArgs('name')
+      .and.returnValue(ProtologStatName.MESSAGE_COLLISION_RESOLVED);
+    const queryResultObj = makeSpyQueryResult(spyIter);
+    queryResultObj.numRows.and.returnValue(1);
+
+    const spy = spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
+    spy
+      .withArgs(
+        'SELECT name FROM stats ' +
+          "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0",
+      )
+      .and.returnValue(Promise.resolve(queryResultObj));
+    result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors.size).toBe(0);
 
     userNotifierChecker.expectAdded([
       makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),

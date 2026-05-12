@@ -585,7 +585,7 @@ export class AppComponent implements WinscopeEventListener {
       : 'accent';
   }
 
-  getTraceTypesWithParsingErrors(): Map<TraceType, ParsingErrorType> {
+  getTraceTypesWithParsingErrors(): Map<TraceType, ParsingErrorType[]> {
     return this.loadedFileData.getTraceTypesWithParsingErrors();
   }
 
@@ -660,12 +660,15 @@ export class AppComponent implements WinscopeEventListener {
       return undefined;
     }
 
-    for (const [_, errorType] of traceTypesWithParsingErrors) {
-      if (errorType === ParsingErrorType.DATA_INCORRECT) {
-        return `Trace processor errors occurred - data may be incorrect`;
-      }
+    const uniqueErrorTypes = new Set(
+      Array.from(traceTypesWithParsingErrors.values()).flatMap(
+        (errorTypes) => errorTypes,
+      ),
+    );
+    if (uniqueErrorTypes.size === 0) {
+      return undefined;
     }
-    return `Trace processor errors occurred - data may be incomplete`;
+    return `Trace processor errors occurred - ${Array.from(uniqueErrorTypes).join(', ')}`;
   }
 
   private async onViewersLoaded(event: ViewersLoaded) {

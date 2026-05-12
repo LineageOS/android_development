@@ -74,7 +74,7 @@ export function makeWarningIncompleteFrameMapping(errorMessage: string) {
  * A warning to notify the user that trace processor errors are present in the stats table.
  */
 export function makeWarningTraceProcessorError(
-  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType>,
+  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>,
 ) {
   const traceTypeNames = Array.from(traceTypesWithParsingErrors)
     .map(([traceType, _]) => TRACE_INFO[traceType].name)

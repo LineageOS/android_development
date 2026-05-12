@@ -302,7 +302,7 @@ describe('LoadedFileData', () => {
       perfetto: [perfettoProtologReader],
       nonPerfetto: [],
       lostPerfettoPackets: 1,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
       metadata: {},
@@ -321,8 +321,14 @@ describe('LoadedFileData', () => {
       perfetto: [perfettoProtologReader],
       nonPerfetto: [],
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>([
-        [TraceType.INPUT_METHOD_CLIENTS, ParsingErrorType.DATA_INCORRECT],
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>([
+        [
+          TraceType.INPUT_METHOD_CLIENTS,
+          [
+            ParsingErrorType.DECODING_HASH_COLLISION,
+            ParsingErrorType.DATA_INCOMPLETE,
+          ],
+        ],
       ]),
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
@@ -330,15 +336,21 @@ describe('LoadedFileData', () => {
     };
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expect(loadedFileData.getTraceTypesWithParsingErrors()).toEqual(
-      new Map<TraceType, ParsingErrorType>([
-        [TraceType.INPUT_METHOD_CLIENTS, ParsingErrorType.DATA_INCORRECT],
+      new Map<TraceType, ParsingErrorType[]>([
+        [
+          TraceType.INPUT_METHOD_CLIENTS,
+          [
+            ParsingErrorType.DECODING_HASH_COLLISION,
+            ParsingErrorType.DATA_INCOMPLETE,
+          ],
+        ],
       ]),
     );
 
-    res.traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType>();
+    res.traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType[]>();
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expect(loadedFileData.getTraceTypesWithParsingErrors()).toEqual(
-      new Map<TraceType, ParsingErrorType>(),
+      new Map<TraceType, ParsingErrorType[]>(),
     );
   });
 
@@ -351,7 +363,7 @@ describe('LoadedFileData', () => {
       perfetto: [perfettoProtologReader],
       nonPerfetto: [],
       lostPerfettoPackets: 1,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData,
       warnings: [],
       metadata: {},
@@ -713,7 +725,7 @@ describe('LoadedFileData', () => {
       perfetto: [],
       nonPerfetto: [],
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
       metadata: {},
@@ -736,7 +748,7 @@ describe('LoadedFileData', () => {
       perfetto,
       nonPerfetto,
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
       metadata,
@@ -833,7 +845,7 @@ describe('LoadedFileData', () => {
       nonPerfetto: [screenshotReader],
       warnings: [],
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
       metadata: {},
     };

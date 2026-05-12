@@ -75,7 +75,7 @@ export class TraceViewComponent
   readonly viewers = input.required<AngularViewer[]>();
   readonly store = input.required<Store>();
   readonly traceTypesWithParsingErrors = input<
-    Map<TraceType, ParsingErrorType>
+    Map<TraceType, ParsingErrorType[]>
   >(new Map());
 
   readonly overlayContainer = viewChild.required('overlayContainer', {
@@ -316,14 +316,8 @@ export class TraceViewComponent
     if (traceType !== undefined) {
       const traceTypesWithParsingErrors = this.traceTypesWithParsingErrors();
       if (traceTypesWithParsingErrors.has(traceType)) {
-        if (
-          traceTypesWithParsingErrors.get(traceType) ===
-          ParsingErrorType.DATA_INCORRECT
-        ) {
-          return 'Trace processor errors occurred - data may be incorrect';
-        } else {
-          return 'Trace processor errors occurred - data may be incomplete';
-        }
+        const errors = traceTypesWithParsingErrors.get(traceType);
+        return `Trace processor errors occurred - ${errors?.join(', ')}`;
       }
     }
     return '';

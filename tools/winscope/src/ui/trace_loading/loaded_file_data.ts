@@ -68,7 +68,7 @@ export class LoadedFileData {
   private downloadArchiveFilename =
     LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
   private lostPerfettoPackets = 0;
-  private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType> =
+  private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]> =
     new Map();
   private metadata: TraceMetadata = {};
   private traceGeometryData: TraceGeometryData = new TraceGeometryData();
@@ -185,17 +185,11 @@ export class LoadedFileData {
     }
     for (const trace of traces) {
       if (this.traceTypesWithParsingErrors.has(trace.type)) {
-        if (
-          this.traceTypesWithParsingErrors.get(trace.type) ===
-          ParsingErrorType.DATA_INCORRECT
-        ) {
-          trace.setCorruptedState(true, 'Trace processor error incorrect data');
-        } else {
-          trace.setCorruptedState(
-            true,
-            'Trace processor error incomplete data',
-          );
-        }
+        const errorTypes = this.traceTypesWithParsingErrors.get(trace.type);
+        trace.setCorruptedState(
+          true,
+          `Trace processor error - ${errorTypes?.join(', ')}`,
+        );
       }
     }
 
@@ -229,7 +223,7 @@ export class LoadedFileData {
     return this.lostPerfettoPackets;
   }
 
-  getTraceTypesWithParsingErrors(): Map<TraceType, ParsingErrorType> {
+  getTraceTypesWithParsingErrors(): Map<TraceType, ParsingErrorType[]> {
     return this.traceTypesWithParsingErrors;
   }
 
