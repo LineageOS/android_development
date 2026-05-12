@@ -67,12 +67,11 @@
     <string name="activity_picture_in_picture_source_rect_hint_toggle">Enable source rect hint</string>
     <string name="activity_picture_in_picture_seamless_resize_toggle">Enable seamless resize</string>
     <string name="activity_picture_in_picture_enter_pip_on_back_toggle">Enter PiP on back</string>
-    <string name="activity_picture_in_picture_media_session_actions_toggle">Use MediaSession actions</string>
     <string name="activity_picture_in_picture_show_when_locked_toggle">Show when locked</string>
     <string name="enter_content_pip">Enter content PiP</string>
     <string name="enter_picture_in_picture">Manually enter PiP</string>
-    <string name="action_custom_close">Close PiP</string>
-    <string name="action_move_to_back">Background PiP</string>
+    <string name="action_forward">Forward</string>
+    <string name="action_replay">Replay</string>
     <string name="label_current_position">Current position</string>
     <string name="label_exit_position">Exit position</string>
     <string name="label_position_start">Start</string>
