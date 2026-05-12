@@ -16,6 +16,9 @@
         </activity>
 
         <activity android:name=".FeatureActivity" />
+        <activity
+            android:name=".PresentationApiActivity"
+            android:exported="false" />
 
     </application>
 

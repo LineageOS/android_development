@@ -23,20 +23,35 @@ import android.widget.ListView
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
+
+    enum class Feature(val title: String) {
+        SIZE_CONSTRAINTS("Size Constraints"),
+        PRESENTATION_API("Presentation API");
+
+        override fun toString(): String = title
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val features = listOf("Size Constraints", "Presentation API")
+        val features = Feature.values()
 
         val listView = findViewById<ListView>(R.id.list_view)
         listView.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, features)
         listView.setOnItemClickListener { _, _, position, _ ->
-            val intent =
-                Intent(this, FeatureActivity::class.java).apply {
-                    putExtra("EXTRA_FEATURE_NAME", features[position])
+            when (features[position]) {
+                Feature.PRESENTATION_API -> {
+                    startActivity(Intent(this, PresentationApiActivity::class.java))
                 }
-            startActivity(intent)
+                Feature.SIZE_CONSTRAINTS -> {
+                    val intent =
+                        Intent(this, FeatureActivity::class.java).apply {
+                            putExtra("EXTRA_FEATURE_NAME", features[position].title)
+                        }
+                    startActivity(intent)
+                }
+            }
         }
     }
 }
