@@ -16,6 +16,20 @@
         </activity>
 
         <activity android:name=".FeatureActivity" />
+        <activity
+            android:name=".PresentationApiActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ModalSecurityActivity"
+            android:exported="false" />
+        <activity
+            android:name=".InvisibleActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AppCompatTest.Invisible" />
+        <activity
+            android:name=".TransparentActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AppCompatTest.Transparent" />
 
     </application>
 
