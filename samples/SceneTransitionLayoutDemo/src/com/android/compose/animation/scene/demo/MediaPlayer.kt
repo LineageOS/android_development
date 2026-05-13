@@ -41,6 +41,7 @@ import com.android.compose.animation.scene.MovableElementContentPicker
 import com.android.compose.animation.scene.MovableElementKey
 import com.android.compose.animation.scene.StaticElementContentPicker
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.modifiers.thenIf
 import com.android.mechanics.compose.modifier.verticalFadeContentReveal
 import com.android.mechanics.compose.modifier.verticalTactileSurfaceReveal
@@ -51,7 +52,8 @@ object MediaPlayer {
         val SmallMediaPlayer =
             MovableElementKey(
                 "SmallMediaPlayer",
-                contentPicker = MovableElementContentPicker(setOf(Overlays.QuickSettings)),
+                contentPicker =
+                    MovableElementContentPicker(immutableArraySetOf(Overlays.QuickSettings)),
             )
     }
 
@@ -66,7 +68,7 @@ object MediaPlayer {
 
     object ContentPicker : StaticElementContentPicker {
         override val contents =
-            setOf(
+            immutableArraySetOf(
                 Scenes.Lockscreen,
                 Scenes.SplitLockscreen,
                 Scenes.Shade,
@@ -162,8 +164,11 @@ fun ContentScope.MediaPlayer(
                 }
                 .fillMaxWidth()
                 .height(
-                    if (isSmall) MediaPlayer.Dimensions.HeightSmall
-                    else MediaPlayer.Dimensions.HeightLarge
+                    if (isSmall) {
+                        MediaPlayer.Dimensions.HeightSmall
+                    } else {
+                        MediaPlayer.Dimensions.HeightLarge
+                    }
                 ),
         ) {
             content {
