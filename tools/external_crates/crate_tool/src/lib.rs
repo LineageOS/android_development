@@ -20,7 +20,7 @@ use std::fs::{create_dir_all, remove_dir_all};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use success_or_error::RunAndExpectSuccess;
 use thiserror::Error;
 
@@ -76,4 +76,29 @@ fn copy_dir(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> Result<()> {
         .arg(dst.as_ref())
         .run_quiet_and_expect_success()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_default_repo_root_error() {
+        let original_dir = std::env::current_dir().unwrap();
+        if std::env::set_current_dir("/").is_ok() {
+            assert!(default_repo_root().is_err());
+            let _ = std::env::set_current_dir(original_dir);
+        }
+    }
+
+    #[test]
+    fn test_ensure_exists_and_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        std::fs::write(sub.join("file"), "data").unwrap();
+        ensure_exists_and_empty(&sub).unwrap();
+        assert!(sub.exists());
+        assert!(std::fs::read_dir(&sub).unwrap().next().is_none());
+    }
 }

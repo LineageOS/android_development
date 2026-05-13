@@ -25,11 +25,7 @@ use rooted_path::RootedPath;
 use success_or_error::SuccessOrError;
 
 fn arch_dir() -> &'static str {
-    if std::env::consts::OS == "macos" {
-        "darwin-x86"
-    } else {
-        "linux-x86"
-    }
+    if std::env::consts::OS == "macos" { "darwin-x86" } else { "linux-x86" }
 }
 
 fn cargo_embargo_rel_path() -> PathBuf {
@@ -104,4 +100,26 @@ fn build_cargo_embargo(repo_root: &impl AsRef<Path>) -> Result<()> {
         .wait().context("Failed to wait on child process building cargo embargo")?
         .success_or_error().context("Failed to build_cargo_embargo")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_add_bpfmt_to_path() {
+        let original_path = std::env::var_os("PATH");
+
+        std::env::set_var("PATH", "/dummy");
+        let path = add_bpfmt_to_path(".").unwrap();
+        assert!(path.to_string_lossy().contains("/dummy"));
+
+        std::env::remove_var("PATH");
+        let path = add_bpfmt_to_path(".").unwrap();
+        assert!(!path.to_string_lossy().contains("/dummy"));
+
+        if let Some(p) = original_path {
+            std::env::set_var("PATH", p);
+        }
+    }
 }
