@@ -211,7 +211,6 @@ export class Presenter {
         activeSearch?.trace !== undefined &&
         activeSearch.tsColumn === header.spec.name
       ) {
-        const [query] = activeSearch.trace.getDescriptors();
         this.pendingTsColumns.set(uid, '');
         await this.emitWinscopeEvent(
           new UpdateSearchTraceRequest(activeSearch.trace, ''),
@@ -233,7 +232,6 @@ export class Presenter {
         await resultPresenter.onToggleValuesAsTimestamps(header);
       }
     }
-    const [query] = activeSearch.trace.getDescriptors();
     this.pendingTsColumns.set(uid, columnName);
     await this.emitWinscopeEvent(
       new UpdateSearchTraceRequest(activeSearch.trace, columnName),

@@ -224,7 +224,7 @@ limitations under the License.
   </span>
 }
 @if (rects().length === 0) {
-  <span class="mat-body-1 placeholder-text"> No rects found. </span>
+  <span class="mat-body-1 placeholder-text"> {{ noRectsPlaceholder() }} </span>
 }
 @if (currentDisplays().length === 0) {
   <span class="mat-body-1 placeholder-text"> No displays selected. </span>
@@ -238,11 +238,17 @@ limitations under the License.
       (contextmenu)="$event.preventDefault()"
     ></canvas>
     <div class="large-rects-labels"></div>
-    <canvas
-      class="mini-rects-canvas"
-      (dblclick)="onMiniRectDblClick($event)"
-      (contextmenu)="$event.preventDefault()"
-    ></canvas>
+    @if (hasMiniRects()) {
+      <span class="mini-rects-canvas-title mat-body-1">{{ miniRectsTitle() }}</span>
+      <div class="mini-rects-container">
+        <canvas
+          #miniRectsCanvas
+          class="mini-rects-canvas"
+          (dblclick)="onMiniRectDblClick($event)"
+          (contextmenu)="$event.preventDefault()"
+        ></canvas>
+      </div>
+    }
   </div>
 </div>
 @if (currentSpec !== undefined) {

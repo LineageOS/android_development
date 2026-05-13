@@ -116,7 +116,6 @@ describe('RectsComponent', () => {
 
     sharedStore = new InMemoryStorage();
     await resetDom();
-    dom.setComponentInput('miniRects', []);
   });
 
   afterEach(async () => {
@@ -479,7 +478,7 @@ describe('RectsComponent', () => {
   it('handles change from zero to one display and back to zero', async () => {
     await checkSelectedDisplay([], []);
     const placeholder = dom.get('.placeholder-text');
-    placeholder.checkTextExact('No rects found.');
+    placeholder.checkTextExact('No Surface Flinger rects found.');
 
     dom.setComponentInput('rects', [rectGroup0]);
     dom.setComponentInput('displays', [
@@ -507,6 +506,7 @@ describe('RectsComponent', () => {
   });
 
   it('draws mini rects with non-present group id', async () => {
+    dom.setComponentInput('hasMiniRects', true);
     dom.setComponentInput('displays', [
       {displayId: 10, groupId: 0, name: 'Display 0', isActive: false},
     ]);
@@ -532,9 +532,12 @@ describe('RectsComponent', () => {
     await updateShadingMode(ShadingMode.GRADIENT, ShadingMode.WIRE_FRAME);
 
     resetSpies();
+    dom.setComponentInput('hasMiniRects', true);
+    await dom.whenStable();
     dom.setComponentInput('rects', [rectGroup0, rectGroup0]);
     dom.setComponentInput('miniRects', [rectGroup0, rectGroup0]);
     await dom.whenStable();
+    await dom.whenRenderingDone();
     checkAllSpiesCalled(2);
 
     const largeRectsCamera = assertDefined(
@@ -561,6 +564,7 @@ describe('RectsComponent', () => {
   });
 
   it('redraws mini rects on change', async () => {
+    dom.setComponentInput('hasMiniRects', true);
     dom.setComponentInput('miniRects', [rectGroup0, rectGroup0]);
     await dom.whenStable();
     resetSpies();
@@ -676,12 +680,14 @@ describe('RectsComponent', () => {
   });
 
   it('handles change in dark mode', async () => {
+    dom.setComponentInput('hasMiniRects', true);
     dom.setComponentInput('miniRects', [rectGroup0]);
     await setRectAndDisplayGroup0();
     resetSpies();
 
     dom.setComponentInput('isDarkMode', true);
     await dom.whenStable();
+    await dom.whenRenderingDone();
     expect(updateRectsSpy).toHaveBeenCalledTimes(2);
     expect(updateLabelsSpy).toHaveBeenCalledTimes(2);
     expect(updateViewPositionSpy).toHaveBeenCalledTimes(1); // only for mini rects
@@ -801,6 +807,7 @@ describe('RectsComponent', () => {
   });
 
   it('handles mini rect double click', async () => {
+    dom.setComponentInput('hasMiniRects', true);
     await setRectAndDisplayGroup0();
     resetSpies();
 
@@ -988,6 +995,16 @@ describe('RectsComponent', () => {
     userOptionsComponent.userOptions.set(options);
     dom.detectChanges();
     expect(spy).toHaveBeenCalledOnceWith(options);
+  });
+
+  it('shows placeholder text', async () => {
+    await checkSelectedDisplay([], []);
+    const placeholder = dom.get('.placeholder-text');
+    placeholder.checkTextExact('No Surface Flinger rects found.');
+
+    dom.setComponentInput('dependencies', [TraceType.VIEW_CAPTURE]);
+    await dom.whenStable();
+    placeholder.checkTextExact('No View Capture rects found.');
   });
 
   function resetSpies() {

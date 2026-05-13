@@ -165,7 +165,7 @@ class Mapper3D {
     );
   }
 
-  computeScene(updateBoundingBox: boolean): Scene {
+  computeScene(updateBoundingBox: boolean, withLabels = true): Scene {
     const rects3d: UiRect3D[] = [];
     const labels3d: RectLabel[] = [];
     let clusterYOffset = 0;
@@ -176,10 +176,10 @@ class Mapper3D {
         rects2dForGroupId,
         clusterYOffset,
       );
-      const labels3dForGroupId = this.computeLabels(
-        rects2dForGroupId,
-        rects3dForGroupId,
-      );
+
+      const labels3dForGroupId = withLabels
+        ? this.computeLabels(rects2dForGroupId, rects3dForGroupId)
+        : [];
       rects3d.push(...rects3dForGroupId);
       labels3d.push(...labels3dForGroupId);
 
