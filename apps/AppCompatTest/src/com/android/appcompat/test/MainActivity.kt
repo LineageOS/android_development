@@ -26,7 +26,8 @@ class MainActivity : AppCompatActivity() {
 
     enum class Feature(val title: String) {
         SIZE_CONSTRAINTS("Size Constraints"),
-        PRESENTATION_API("Presentation API");
+        PRESENTATION_API("Presentation API"),
+        MODAL_SECURITY("Modal Security");
 
         override fun toString(): String = title
     }
@@ -43,6 +44,9 @@ class MainActivity : AppCompatActivity() {
             when (features[position]) {
                 Feature.PRESENTATION_API -> {
                     startActivity(Intent(this, PresentationApiActivity::class.java))
+                }
+                Feature.MODAL_SECURITY -> {
+                    startActivity(Intent(this, ModalSecurityActivity::class.java))
                 }
                 Feature.SIZE_CONSTRAINTS -> {
                     val intent =
