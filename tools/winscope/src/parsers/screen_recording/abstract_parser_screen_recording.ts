@@ -59,8 +59,12 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
       this.decodedEntries[0],
       this.decodedEntries[index],
     );
-    const videoData = this.getFiles()[0].file;
-    return new VideoEntry(videoData, time, this.thumbnail);
+    const videoFile = this.getFiles()[0].file;
+    let videoBlob: Blob = videoFile;
+    if (!videoFile.type.startsWith('video/')) {
+      videoBlob = videoFile.slice(0, videoFile.size, 'video/mp4');
+    }
+    return new VideoEntry(videoBlob, time, this.thumbnail);
   }
 
   protected searchMagicString(
