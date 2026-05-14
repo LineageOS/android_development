@@ -238,7 +238,7 @@ describe('LoadedFileData', () => {
       perfetto: [perfettoReader1, perfettoReader2],
       nonPerfetto: [],
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
       metadata: {},

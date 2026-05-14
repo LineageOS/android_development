@@ -203,7 +203,7 @@ describe('ParserSearch', () => {
   describe('valid query with mixed bigint and null tsColumn values', () => {
     beforeAll(async () => {
       parser = await createParser(
-        "SELECT CASE WHEN id % 2 = 0 THEN ts ELSE NULL END AS ts_mix, * FROM surfaceflinger_layers_snapshot",
+        'SELECT CASE WHEN id % 2 = 0 THEN ts ELSE NULL END AS ts_mix, * FROM surfaceflinger_layers_snapshot',
         'ts_mix',
       );
     });

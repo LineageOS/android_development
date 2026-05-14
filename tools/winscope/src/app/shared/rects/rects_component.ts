@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal, untracked,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal, untracked, viewChild,} from '@angular/core';
 import {MatButtonModule, MatIconButton} from '@angular/material/button';
 import {MatButtonToggleChange, MatButtonToggleModule,} from '@angular/material/button-toggle';
 import {MatDividerModule} from '@angular/material/divider';
@@ -75,7 +75,9 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   zoomFactor = input(1);
   store = input<Store>();
-  miniRects = input<UiRect[]>();
+  hasMiniRects = input(false);
+  miniRectsTitle = input<string>();
+  miniRects = input<UiRect[]>([]);
   highlightedItem = input('');
   groupLabel = input('Displays');
   isStackBased = input(false);
@@ -103,6 +105,13 @@ export class RectsComponent implements OnInit, OnDestroy {
       defaultRectType !== undefined && defaultRectType !== this.rectSpec()?.type
     );
   });
+
+  readonly noRectsPlaceholder = computed(() => {
+    return `No ${this.dependencies().length > 0 ? TRACE_INFO[this.dependencies()[0]].name + ' rects' : 'rects'} found.`;
+  });
+
+  readonly miniRectsCanvasElementRef =
+    viewChild<ElementRef<HTMLCanvasElement>>('miniRectsCanvas');
 
   private internalRects: UiRect[] = [];
   private internalMiniRects?: UiRect[];
@@ -202,9 +211,25 @@ export class RectsComponent implements OnInit, OnDestroy {
     });
 
     effect(() => {
+      if (this.miniRectsCanvasElement) {
+        return;
+      }
+      const miniRectsCanvasElement =
+        this.miniRectsCanvasElementRef()?.nativeElement;
+      if (!miniRectsCanvasElement) {
+        return;
+      }
+      this.miniRectsCanvasElement = miniRectsCanvasElement;
+      this.miniRectsCanvas = new Canvas(miniRectsCanvasElement, undefined, () =>
+        this.isDarkMode(),
+      );
+    });
+
+    effect(() => {
       const miniRects = this.miniRects();
+      const hasMiniRects = this.hasMiniRects();
       const isDarkMode = this.isDarkMode();
-      if (miniRects && (miniRects.length > 0 || isDarkMode)) {
+      if (hasMiniRects && (miniRects.length > 0 || isDarkMode)) {
         this.internalMiniRects = miniRects;
         this.drawMiniRects();
       }
@@ -270,15 +295,6 @@ export class RectsComponent implements OnInit, OnDestroy {
     );
 
     this.largeRectsMapper3d.increaseZoomFactor(this.zoomFactor() - 1);
-
-    this.miniRectsCanvasElement = canvasContainer.querySelector(
-      '.mini-rects-canvas',
-    )! as HTMLCanvasElement;
-    this.miniRectsCanvas = new Canvas(
-      this.miniRectsCanvasElement,
-      undefined,
-      () => this.isDarkMode(),
-    );
   }
 
   ngOnDestroy() {
@@ -410,6 +426,9 @@ export class RectsComponent implements OnInit, OnDestroy {
   @HostListener('window:resize')
   onResize() {
     this.updateLargeRectsPosition();
+    if (this.hasMiniRects()) {
+      this.drawMiniRects();
+    }
   }
 
   onCanvasMouseDown(event: MouseEvent) {
@@ -649,7 +668,7 @@ export class RectsComponent implements OnInit, OnDestroy {
       this.miniRectsMapper3d.resetToOrthogonalState();
       this.miniRectsMapper3d.setRects(this.internalMiniRects);
 
-      const scene = this.miniRectsMapper3d.computeScene(true);
+      const scene = this.miniRectsMapper3d.computeScene(true, false);
       this.miniRectsCanvas.updateViewPosition(
         scene.camera,
         scene.boundingBox,
@@ -658,12 +677,6 @@ export class RectsComponent implements OnInit, OnDestroy {
       this.miniRectsCanvas.updateRects(scene.rects);
       this.miniRectsCanvas.updateLabels(scene.labels);
       this.miniRectsCanvas.renderView();
-
-      // Canvas internally sets these values to 100%. They need to be reset afterwards
-      if (this.miniRectsCanvasElement) {
-        this.miniRectsCanvasElement.style.width = '30%';
-        this.miniRectsCanvasElement.style.height = '30%';
-      }
     }
   }
 
