@@ -35,7 +35,7 @@ export function extractRect(
   return new TraceRectBuilderFromQueryRow()
     .setRect(rect)
     .setRow(viewRow)
-    .setId(rectId + ' ' + rectName)
+    .setId(rectId)
     .setName(rectName)
     .setExtractOpacity(true)
     .build();
@@ -53,10 +53,11 @@ export function extractAllRects(
   const allRects: RectsForTrace = new Map();
 
   for (const it = rowIterator; it.valid(); it.next()) {
+    const name = makeRectName(it);
     const rect = extractRect(
       it,
-      makeRectId(it),
-      makeRectName(it),
+      makeRectId(it) + ' ' + name,
+      name,
       traceGeometryData,
     );
 

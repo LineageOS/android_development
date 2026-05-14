@@ -57,7 +57,7 @@ describe('ViewCapture RectExtractor', () => {
 
     const rect = extractRect(
       row,
-      'ViewNode',
+      'ViewNode test.package.name@123456789',
       'test.package.name@123456789',
       traceGeometryData,
     );
