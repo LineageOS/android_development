@@ -40,7 +40,9 @@ export class Thumbnail {
     sheetWidth: number,
   ) {
     this.url = objectUrlFromSafeSource(blob);
-    this.spritesPerRow = Math.floor(sheetWidth / spriteWidth);
+    this.spritesPerRow = Math.floor(
+      Number((sheetWidth / spriteWidth).toFixed(1)),
+    );
     this.rows = Math.ceil(sheetHeight / spriteHeight);
     this.setThumbWidth(150);
   }
