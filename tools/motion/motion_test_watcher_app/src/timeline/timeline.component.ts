@@ -157,31 +157,17 @@ export class TimelineComponent implements OnChanges {
   }
 
   private flattenFeatures(features: MotionGoldenFeature[]): MotionGoldenFeature[] {
-    const result: MotionGoldenFeature[] = [];
-    features.forEach(feature => {
-      let firstValidObject: any = null;
-      for (const point of feature.data_points) {
-        if (point && typeof point === 'object' && !isNotFound(point) && !Array.isArray(point) && Object.keys(point).length > 0) {
-          firstValidObject = point;
-          break;
-        }
-      }
+    return features.flatMap(feature => {
+      const first = feature.data_points.find(p => p && typeof p === 'object' && !isNotFound(p) && Object.keys(p).length > 0);
+      const keys = first ? Object.keys(first) : [];
+      if (keys.length === 0) return [feature];
 
-      if (firstValidObject) {
-        const keys = Object.keys(firstValidObject);
-        const subFeatures: MotionGoldenFeature[] = keys.map(key => ({
-          name: `${feature.name}.${key}`,
-          type: feature.type,
-          data_points: feature.data_points.map((point: any) =>
-            point && typeof point === 'object' && !isNotFound(point) ? point[key] : undefined
-          )
-        }));
-        result.push(...this.flattenFeatures(subFeatures));
-      } else {
-        result.push(feature);
-      }
+      return this.flattenFeatures(keys.map(key => ({
+        name: Array.isArray(first) ? `${feature.name}[${key}]` : `${feature.name}.${key}`,
+        type: feature.type,
+        data_points: feature.data_points.map((p: any) => (p && typeof p === 'object' && !isNotFound(p)) ? p[key] : undefined)
+      })));
     });
-    return result;
   }
 
   toggleGraph(name: string) {
