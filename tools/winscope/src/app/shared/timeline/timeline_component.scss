@@ -201,7 +201,7 @@
 
 :has(> .select-traces-panel) {
   max-height: unset !important;
-  font-family: "Roboto", sans-serif;
+  font-family: 'Roboto', sans-serif;
   position: relative;
   bottom: 120px;
 }
@@ -227,7 +227,7 @@
 
 .no-video-message {
   padding: 1rem;
-  font-family: "Roboto", sans-serif;
+  font-family: 'Roboto', sans-serif;
   width: 100%;
 }
 
@@ -273,8 +273,23 @@
   gap: 4px;
 }
 
+.thumbnail-wrapper {
+  position: relative;
+}
+
 .thumbnail {
   max-width: calc(100% - 2px);
   max-height: calc(100% - 2px);
   border: 1px solid var(--default-text-color);
+}
+
+.slow-frame-loading-banner {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  text-align: center;
+  width: fit-content;
+  white-space: nowrap;
 }

@@ -203,9 +203,18 @@ log-view .headers .mat-mdc-form-field-infix {
   border-radius: 4px;
   box-sizing: border-box;
   display: block;
+  transform-origin: center;
+}
+
+.user-notification.small {
+  margin: 0px;
+  padding: 4px 6px;
+  font-size: 10px;
+}
+
+.user-notification:not(.small) {
   margin: 24px;
   padding: 14px 16px;
-  transform-origin: center;
 }
 
 .disabled-component {

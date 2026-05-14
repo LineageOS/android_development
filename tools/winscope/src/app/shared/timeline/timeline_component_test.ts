@@ -40,6 +40,7 @@ import {Store} from '@common/store/store';
 import {checkTooltips, DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
 import {TimeRange} from '@common/time/time';
+import {Timer} from '@common/time/timer';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
@@ -53,6 +54,7 @@ import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
 import {makeSearchTraceSpies} from '@trace_processor/testing/test_utils';
 import {CanvasEntry, MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
+import {SeekDirection} from '@trace/media_based/seek_direction';
 import {Thumbnail} from '@trace/media_based/thumbnail';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {BookmarksChanged} from '@ui/shared/events/misc_events';
@@ -1233,27 +1235,8 @@ describe('TimelineComponent', () => {
   });
 
   it('shows hover video thumbnail', async () => {
-    const thumbnail = new Thumbnail(
-      10,
-      2,
-      4,
-      new Blob([], {type: 'video/mp4'}),
-      2,
-      40,
-    );
-    const entry = new VideoEntry(
-      new Blob([], {type: 'video/mp4'}),
-      0,
-      thumbnail,
-    );
-    const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
-      .setType(TraceType.SCREEN_RECORDING)
-      .setDescriptors(['mock_screen_recording'])
-      .setTimestamps([time100, time105, time110])
-      .setEntries([entry, entry, entry])
-      .build();
-    await loadAllTraces(undefined, srTrace);
-    await dom.whenStable();
+    await setUpMockThumbnail();
+
     const hoverPreview = dom.get('.hover-preview').getHTMLElement();
     expect(hoverPreview.style.display).toBe('none');
 
@@ -1266,13 +1249,102 @@ describe('TimelineComponent', () => {
     await dom.whenStable();
 
     expect(hoverPreview.style.display).not.toBe('none');
-    const thumbnailVideo = dom.get('#thumbnail-video').getHTMLElement();
-    expect(thumbnailVideo.style.backgroundImage).toMatch(/url\("blob:.*"\)/);
-    expect(thumbnailVideo.style.backgroundSize).toEqual('1500px 75px');
-    expect(thumbnailVideo.style.backgroundPosition).toEqual('-450px 0px');
+    const thumbnailExact = dom.get('#thumbnail-video').getHTMLElement();
+    expect(thumbnailExact.style.width).toEqual('150px');
+    expect(thumbnailExact.style.height).toEqual('300px');
 
     await openExpandedTimeline();
     expect(dom.find('#thumbnail-video')).toBeUndefined();
+  });
+
+  it('passes correct seek direction to drawFrame when scrubbing', async () => {
+    const mockThumbnail = await setUpMockThumbnail();
+    const miniTimeline = assertDefined(component.miniTimeline());
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 10,
+      ts: time105,
+      xRatio: 0.5,
+    });
+    await dom.whenStable();
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 15,
+      ts: time110,
+      xRatio: 0.7,
+    });
+    await dom.whenStable();
+    const element = dom
+      .get('#thumbnail-video')
+      .getHTMLElement<HTMLCanvasElement>();
+    expect(mockThumbnail.drawFrame).toHaveBeenCalledWith(
+      element,
+      1,
+      SeekDirection.FORWARDS,
+    );
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 5,
+      ts: time100,
+      xRatio: 0.2,
+    });
+    await dom.whenStable();
+    expect(mockThumbnail.drawFrame).toHaveBeenCalledWith(
+      element,
+      0,
+      SeekDirection.BACKWARDS,
+    );
+  });
+
+  it('bypasses debounce for cached frames and applies it for uncached ones', async () => {
+    const mockThumbnail = await setUpMockThumbnail();
+    mockThumbnail.isFrameCached.and.callFake((index: number) => index === 1);
+
+    const miniTimeline = assertDefined(component.miniTimeline());
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 10,
+      ts: time105,
+      xRatio: 0.5,
+    });
+    expect(component.hoverPositionDebounced()?.ts).toEqual(time105);
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 20,
+      ts: time110,
+      xRatio: 0.8,
+    });
+    await new Timer(5, 5).sleepMs();
+    expect(component.hoverPositionDebounced()?.ts).not.toEqual(time110);
+
+    await new Timer(80, 80).sleepMs();
+    expect(component.hoverPositionDebounced()?.ts).toEqual(time110);
+  });
+
+  it('displays slow frame loading banner only when drawing exceeds 250ms', async () => {
+    let resolveDrawPromise: (val: boolean) => void = () => {};
+    const mockThumbnail = await setUpMockThumbnail();
+
+    mockThumbnail.drawFrame.and.returnValue(
+      new Promise<boolean>((resolve) => {
+        resolveDrawPromise = resolve;
+      }),
+    );
+
+    const miniTimeline = assertDefined(component.miniTimeline());
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 10,
+      ts: time105,
+      xRatio: 0.5,
+    });
+    expect(dom.find('.slow-frame-loading-banner')).toBeUndefined();
+
+    await new Timer(260, 260).sleepMs();
+    expect(dom.find('.slow-frame-loading-banner')).toBeDefined();
+
+    resolveDrawPromise(true);
+    await dom.whenStable();
+    expect(dom.find('.slow-frame-loading-banner')).toBeUndefined();
   });
 
   describe('playback controls', () => {
@@ -1813,6 +1885,35 @@ describe('TimelineComponent', () => {
 
   async function openExpandedTimeline() {
     await dom.findAndClick(`.${component.TOGGLE_BUTTON_CLASS}`);
+  }
+
+  async function setUpMockThumbnail() {
+    const mockThumbnail = jasmine.createSpyObj<Thumbnail>('thumbnail', [
+      'getThumbWidth',
+      'getThumbHeight',
+      'drawFrame',
+      'isFrameCached',
+    ]);
+    mockThumbnail.getThumbWidth.and.returnValue(Promise.resolve(150));
+    mockThumbnail.getThumbHeight.and.returnValue(Promise.resolve(300));
+    mockThumbnail.drawFrame.and.returnValue(Promise.resolve(true));
+    mockThumbnail.isFrameCached.and.returnValue(true);
+
+    const entry = new VideoEntry(
+      new Blob([], {type: 'video/mp4'}),
+      0,
+      mockThumbnail,
+    );
+    const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
+      .setType(TraceType.SCREEN_RECORDING)
+      .setDescriptors(['mock_screen_recording'])
+      .setTimestamps([time100, time105, time110])
+      .setEntries([entry, entry, entry])
+      .build();
+    await loadAllTraces(undefined, srTrace);
+    await dom.whenStable();
+
+    return mockThumbnail;
   }
 
   function dispatchEventAndDetectChanges(

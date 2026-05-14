@@ -75,12 +75,20 @@ limitations under the License.
     @if (!expanded() && hasVideo) {
       <div class="thumbnail-content">
         <div class="thumbnail-wrapper">
-          <div
+          @let thumbnailDim = thumbnailDimensions.value();
+          <canvas
             class="thumbnail"
             id="thumbnail-video"
-            [style]="thumbnailVideoStyle()"
+            [style.width]="thumbnailDim?.width"
+            [style.height]="thumbnailDim?.height"
+            [style.display]="hasThumbnailToDraw() ? 'block' : 'none'"
             #thumbnailVideo
-          ></div>
+          ></canvas>
+          @if (showSlowFrameLoadingBanner()) {
+            <div class="slow-frame-loading-banner user-notification small mat-body-1">
+              Retrieving exact frame...
+            </div>
+          }
         </div>
       </div>
     }
