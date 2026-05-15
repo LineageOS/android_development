@@ -22,13 +22,4 @@
  * environments.
  *
  */
-
-/**
- * Fixtures directory used for compatibility between AOSP and google3.
- *
- * Necessary because AOSP and google3 have different build systems, library
- * versions, code location, etc. and we need to be able to run tests in both
- * environments.
- *
- */
 export const FIXTURES_DIR = location.origin + '/src/test/fixtures/';
