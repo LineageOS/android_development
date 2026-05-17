@@ -36,6 +36,7 @@ import com.android.compose.animation.scene.demo.transitions.QuickSettingsToNotif
 import com.android.compose.animation.scene.demo.transitions.ToNotificationShadeStartFadeProgress
 import com.android.compose.animation.scene.demo.transitions.ToShadeScrimFadeEndFraction
 import com.android.compose.animation.scene.demo.transitions.ToSplitShadeOpaqueBackgroundProgress
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 
 fun notifications(
     isInteractive: Boolean,
@@ -71,8 +72,11 @@ private fun notification(
             "Notification:$i",
             identity = NotificationIdentity(),
             contentPicker =
-                if (shownInLockscreen) NotificationThatCanBeOnLockscreenPicker
-                else NotificationOnlyInShadePicker,
+                if (shownInLockscreen) {
+                    NotificationThatCanBeOnLockscreenPicker
+                } else {
+                    NotificationOnlyInShadePicker
+                },
         )
 
     return object : NotificationViewModel {
@@ -96,7 +100,8 @@ private fun notification(
 }
 
 private object NotificationOnlyInShadePicker : StaticElementContentPicker {
-    override val contents = setOf(Scenes.Shade, Scenes.SplitShade, Overlays.Notifications)
+    override val contents =
+        immutableArraySetOf(Scenes.Shade, Scenes.SplitShade, Overlays.Notifications)
 
     override fun contentDuringTransition(
         element: ElementKey,
@@ -110,7 +115,7 @@ private object NotificationOnlyInShadePicker : StaticElementContentPicker {
 
 private object NotificationThatCanBeOnLockscreenPicker : StaticElementContentPicker {
     override val contents =
-        setOf(
+        immutableArraySetOf(
             Scenes.Lockscreen,
             Scenes.Shade,
             Scenes.SplitLockscreen,
