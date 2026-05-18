@@ -16,7 +16,7 @@
 
 import {AbtChromeExtensionProtocol} from '@abt_chrome_extension/abt_chrome_extension_protocol';
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {ChangeDetectorRef, Component, computed, ErrorHandler, inject, NgZone, signal, viewChild, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, effect, ErrorHandler, inject, NgZone, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -37,6 +37,7 @@ import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bott
 import {ShortcutsComponent} from '@app/shared/shortcuts_panel/shortcuts_component';
 import {SnackBarOpener} from '@app/shared/snackbar/snack_bar_opener';
 import {TimelineComponent} from '@app/shared/timeline/timeline_component';
+import {UserGuideComponent} from '@app/shared/user_guide/user_guide_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
 import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/trace_collection/warning_dialog_component';
 import {UploadTracesComponent} from '@app/trace_loading/upload_traces_component';
@@ -73,6 +74,8 @@ import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 
 import {AppUrlParser} from './app_url_parser';
+import {isInsideWinscopeProxyFrame} from './iframe_helper';
+import {ShareLinkBuilder} from './share_link_builder';
 import {AngularViewer} from './shared/angular_viewer';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -106,6 +109,7 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
     TimelineComponent,
     CollectTracesComponent,
     UploadTracesComponent,
+    UserGuideComponent,
   ],
   providers: [Title, {provide: ErrorHandler, useClass: GlobalErrorHandler}],
   templateUrl: './app_component.ng.html',
@@ -156,6 +160,7 @@ export class AppComponent implements WinscopeEventListener {
   // Writable Signals
   readonly dataLoaded = signal(false);
   readonly showDataLoadedElements = signal(false);
+  readonly showUserGuide = signal(false);
   readonly isBeta = signal(
     /beta(_[a-z]+)?\/index\.html/.test(window.location.href),
   );
@@ -245,6 +250,18 @@ export class AppComponent implements WinscopeEventListener {
         }
       });
     }
+
+    effect(() => {
+      if (this.showUserGuide()) {
+        const activeTrace = this.timelineData.getActiveTrace();
+        if (activeTrace && activeTrace.lengthEntries > 0) {
+          const firstEntry = activeTrace.getEntry(0);
+          void this.mediator.onWinscopeEvent(
+            TracePositionUpdate.fromTraceEntry(firstEntry, true),
+          );
+        }
+      }
+    });
   }
 
   async ngAfterViewInit() {
@@ -421,7 +438,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   isInsideWinscopeProxyFrame(): boolean {
-    return iframeHelper.isInsideWinscopeProxyFrame(
+    return isInsideWinscopeProxyFrame(
       this.urlParser.getReportedParentOrigin() ?? undefined,
     );
   }
@@ -650,6 +667,29 @@ export class AppComponent implements WinscopeEventListener {
     this.updateShareState();
 
     await this.processProxyRequest();
+
+    this.checkUserGuide();
+  }
+
+  onUserGuideClosed() {
+    this.showUserGuide.set(false);
+  }
+
+  async onUserGuideStepChanged(traceType: TraceType | undefined) {
+    if (traceType !== undefined) {
+      const trace = this.loadedFileData.getTraces().getTrace(traceType);
+      if (trace) {
+        await this.mediator.onWinscopeEvent(new TabbedViewSwitchRequest(trace));
+        if (trace.lengthEntries > 0) {
+          const firstEntry = trace.getEntry(0);
+          const positionUpdate = TracePositionUpdate.fromTraceEntry(
+            firstEntry,
+            true,
+          );
+          await this.mediator.onWinscopeEvent(positionUpdate);
+        }
+      }
+    }
   }
 
   private async onViewersUnloaded() {
@@ -759,6 +799,54 @@ export class AppComponent implements WinscopeEventListener {
       loadedFileData.getTimestampConverter(),
     );
     return loadedFileData;
+  }
+
+  private checkUserGuide() {
+    const loadedTypes = this.getLoadedTraceTypes();
+    const categoriesToCheck = ['timeline', 'search', 'toolbar'];
+    if (this.viewers.length > 1) {
+      categoriesToCheck.push('tabs');
+    }
+    for (const type of loadedTypes) {
+      const category = this.getCategoryForTraceType(type);
+      if (category) {
+        categoriesToCheck.push(category);
+      }
+    }
+
+    const hasUnviewedCategory = categoriesToCheck.some(
+      (category) =>
+        this.persistentStore.get('guide-viewed-' + category) !== 'true',
+    );
+
+    if (hasUnviewedCategory) {
+      this.showUserGuide.set(true);
+    }
+  }
+
+  private getLoadedTraceTypes(): TraceType[] {
+    return this.loadedFileData
+      .getLoadedFileReaders()
+      .map((reader) => reader.getTraceType());
+  }
+
+  private getCategoryForTraceType(type: TraceType): string | undefined {
+    switch (type) {
+      case TraceType.SURFACE_FLINGER:
+        return 'surface_flinger';
+      case TraceType.INPUT_EVENT_MERGED:
+      case TraceType.INPUT_KEY_EVENT:
+      case TraceType.INPUT_MOTION_EVENT:
+        return 'input';
+      case TraceType.PROTO_LOG:
+        return 'protolog';
+      case TraceType.VIEW_CAPTURE:
+        return 'view_capture';
+      case TraceType.WINDOW_MANAGER:
+        return 'window_manager';
+      default:
+        return undefined;
+    }
   }
 }
 

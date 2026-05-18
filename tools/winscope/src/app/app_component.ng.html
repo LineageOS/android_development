@@ -142,6 +142,17 @@ limitations under the License.
       <mat-icon>menu_book</mat-icon>
     </button>
 
+    @if (showDataLoaded) {
+      <button
+        mat-icon-button
+        matTooltip="User guide"
+        class="user-guide-btn"
+        (click)="showUserGuide.set(true)"
+      >
+        <mat-icon>help_outline</mat-icon>
+      </button>
+    }
+
     <button mat-icon-button class="report-bug" matTooltip="Report bug" (click)="goToBuganizer()">
       <mat-icon>bug_report</mat-icon>
     </button>
@@ -319,3 +330,11 @@ limitations under the License.
     }
   </mat-drawer>
 </mat-drawer-container>
+@if (showUserGuide()) {
+  <user-guide
+    [store]="persistentStore"
+    [viewers]="viewers"
+    (closed)="onUserGuideClosed()"
+    (stepChanged)="onUserGuideStepChanged($event)"
+  ></user-guide>
+}
