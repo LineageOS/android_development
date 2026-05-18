@@ -15,7 +15,6 @@
  */
 
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
-import {spyOnThumbnailGenerator, waitForThumbnailGeneration,} from '@parsers/screen_recording/testing/test_helpers';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {Parser} from '@trace_api/parser';
@@ -24,10 +23,8 @@ import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_
 
 describe('ParserScreenRecordingLegacy', () => {
   let parser: Parser<MediaBasedTraceEntry>;
-  let thumbnailSpy: jasmine.Spy;
 
   beforeAll(async () => {
-    thumbnailSpy = spyOnThumbnailGenerator();
     parser = (await new NonPerfettoParserProvider()
       .addFile('traces/elapsed_timestamp/screen_recording.mp4')
       .get()) as Parser<MediaBasedTraceEntry>;
@@ -77,9 +74,10 @@ describe('ParserScreenRecordingLegacy', () => {
   });
 
   it('generates thumbnail', async () => {
-    await waitForThumbnailGeneration(thumbnailSpy);
     const entry0 = await parser.getEntry(0);
     expect(entry0.thumbnail).toBeDefined();
+    expect(await entry0.thumbnail?.getThumbWidth()).toBe(150);
+    expect(await entry0.thumbnail?.getThumbHeight()).toBe(333);
     const entry1 = await parser.getEntry(1);
     expect(entry1.thumbnail).toEqual(entry0.thumbnail);
   });

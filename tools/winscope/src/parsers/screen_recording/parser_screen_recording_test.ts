@@ -15,7 +15,6 @@
  */
 import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
-import {spyOnThumbnailGenerator, waitForThumbnailGeneration,} from '@parsers/screen_recording/testing/test_helpers';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {FileReader} from '@trace_api/file_reader';
@@ -25,11 +24,9 @@ import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_
 
 describe('ParserScreenRecording', () => {
   let parser: Parser<MediaBasedTraceEntry> & FileReader;
-  let thumbnailSpy: jasmine.Spy;
 
   describe('metadata v2', () => {
     beforeAll(async () => {
-      thumbnailSpy = spyOnThumbnailGenerator();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       parser = (await new NonPerfettoParserProvider()
         .addFile(
@@ -73,17 +70,12 @@ describe('ParserScreenRecording', () => {
     });
 
     it('generates thumbnail', async () => {
-      await waitForThumbnailGeneration(thumbnailSpy);
-      const entry0 = await parser.getEntry(0);
-      expect(entry0.thumbnail).toBeDefined();
-      const entry1 = await parser.getEntry(1);
-      expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+      await checkThumbnail();
     });
   });
 
   describe('metadata v3', () => {
     beforeAll(async () => {
-      thumbnailSpy = spyOnThumbnailGenerator();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       parser = (await new NonPerfettoParserProvider()
         .addFile(
@@ -127,11 +119,7 @@ describe('ParserScreenRecording', () => {
     });
 
     it('generates thumbnail', async () => {
-      await waitForThumbnailGeneration(thumbnailSpy);
-      const entry0 = await parser.getEntry(0);
-      expect(entry0.thumbnail).toBeDefined();
-      const entry1 = await parser.getEntry(1);
-      expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+      await checkThumbnail();
     });
   });
 
@@ -140,7 +128,6 @@ describe('ParserScreenRecording', () => {
     const realtoElapsedNs = 10n;
 
     beforeAll(async () => {
-      thumbnailSpy = spyOnThumbnailGenerator();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       parser = (await new NonPerfettoParserProvider()
         .addFile(
@@ -192,11 +179,7 @@ describe('ParserScreenRecording', () => {
     });
 
     it('generates thumbnail', async () => {
-      await waitForThumbnailGeneration(thumbnailSpy);
-      const entry0 = await parser.getEntry(0);
-      expect(entry0.thumbnail).toBeDefined();
-      const entry1 = await parser.getEntry(1);
-      expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+      await checkThumbnail();
     });
   });
 
@@ -265,7 +248,6 @@ describe('ParserScreenRecording', () => {
 
     function checkStartTimeInFilename(filename: string) {
       beforeAll(async () => {
-        thumbnailSpy = spyOnThumbnailGenerator();
         jasmine.addCustomEqualityTester(timestampEqualityTester);
         parser = (await new NonPerfettoParserProvider()
           .addFile(
@@ -305,11 +287,7 @@ describe('ParserScreenRecording', () => {
       });
 
       it('generates thumbnail', async () => {
-        await waitForThumbnailGeneration(thumbnailSpy);
-        const entry0 = await parser.getEntry(0);
-        expect(entry0.thumbnail).toBeDefined();
-        const entry1 = await parser.getEntry(1);
-        expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+        await checkThumbnail();
       });
     }
   });
@@ -322,5 +300,14 @@ describe('ParserScreenRecording', () => {
       )
       .getAll();
     expect(parsers.length).toBe(0);
+  }
+
+  async function checkThumbnail() {
+    const entry0 = await parser.getEntry(0);
+    expect(entry0.thumbnail).toBeDefined();
+    expect(await entry0.thumbnail?.getThumbWidth()).toBe(150);
+    expect(await entry0.thumbnail?.getThumbHeight()).toBe(333);
+    const entry1 = await parser.getEntry(1);
+    expect(entry1.thumbnail).toEqual(entry0.thumbnail);
   }
 });

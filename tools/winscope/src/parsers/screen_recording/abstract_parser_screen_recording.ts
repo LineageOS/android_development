@@ -21,18 +21,14 @@ import {timestampToVideoTimeSeconds} from '@trace/media_based/helpers';
 import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
 import {Thumbnail} from '@trace/media_based/thumbnail';
 
-import {ThumbnailGenerator} from './thumbnail_generator';
-
 export abstract class AbstractParserScreenRecording extends AbstractParser<
   bigint,
   MediaBasedTraceEntry
 > {
   static readonly TRACE_TYPE = TraceType.SCREEN_RECORDING;
   private thumbnail: Thumbnail | undefined;
-  private thumbnailGenerator: ThumbnailGenerator | undefined;
 
   override onDestroy() {
-    this.thumbnailGenerator?.onDestroy();
     this.thumbnail?.onDestroy();
   }
 
@@ -45,11 +41,7 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
   }
 
   protected queueThumbnailGeneration(videoData: Uint8Array) {
-    this.thumbnailGenerator = new ThumbnailGenerator().setVideoData(videoData);
-    this.thumbnailGenerator.generate().then((thumbnail) => {
-      this.thumbnail = thumbnail;
-      this.thumbnailGenerator = undefined;
-    });
+    this.thumbnail = new Thumbnail(videoData);
   }
 
   protected override async processDecodedEntry(
