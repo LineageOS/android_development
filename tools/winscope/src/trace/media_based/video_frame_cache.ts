@@ -20,7 +20,7 @@ import {getLogger} from '@compat/logging';
 import {UserNotifier} from '@services/user_notifier';
 import {KEY_FRAME_TYPE, WebCodecData} from '@trace/media_based/helpers';
 
-import {PlaybackState} from './playback_state';
+import {SeekDirection} from './seek_direction';
 import {VideoFrameCacheMessage, VideoFrameCacheWorkerMessage,} from './video_frame_cache_messages';
 import {makeWarningVideoFrameCacheStall, makeWarningVideoFrameCacheWorkerError,} from './warnings';
 
@@ -29,10 +29,10 @@ import {makeWarningVideoFrameCacheStall, makeWarningVideoFrameCacheWorkerError,}
  * to store frames, limited by a max cache size. Frame decoding is offloaded
  * to a Worker to avoid stalling the UI after the cache is initially populated.
  *
- * This cache is intended for use with playback, i.e. sequential video frame updates.
+ * This cache is intended for use with sequential video frame updates.
  * If a target index is requested that is not within the cached key-frame ranges, or
- * if playback direction is reversed, the cache is cleared and decoding is restarted
- * from the key-frame range that includes the target.
+ * if seek direction changes, the cache is cleared and decoding is restarted from the
+ * key-frame range that includes the target.
  */
 export class VideoFrameCache {
   private static readonly MAX_BITMAPS_PER_CACHE = 100;
@@ -46,11 +46,13 @@ export class VideoFrameCache {
   private cache: FrameCache = new Map();
   private cachedRanges: KeyFrameRange[] = [];
 
-  private currPlaybackState = PlaybackState.FORWARDS;
+  private currSeekDirection = SeekDirection.FORWARDS;
   private updatingCache = false;
   private videoCacheStall = false;
+  private suppressWarnings: boolean;
 
-  constructor(webCodecData: WebCodecData) {
+  constructor(webCodecData: WebCodecData, suppressWarnings = false) {
+    this.suppressWarnings = suppressWarnings;
     this.webCodecData = webCodecData;
     this.keyFrameRanges = this.extractKeyFrameRanges();
     this.worker = this.createWorker();
@@ -71,13 +73,17 @@ export class VideoFrameCache {
     this.cache = new Map();
   }
 
+  has(index: number): boolean {
+    return this.cache.has(index);
+  }
+
   async get(
     index: number,
-    playbackState: PlaybackState,
+    seekDirection: SeekDirection,
     isRetry = false,
   ): Promise<{frame: ImageBitmap; rotationAngle: number}> {
-    const playbackStateChanged = this.currPlaybackState !== playbackState;
-    this.currPlaybackState = playbackState;
+    const seekDirectionChanged = this.currSeekDirection !== seekDirection;
+    this.currSeekDirection = seekDirection;
 
     const keyFrameRange = this.getKeyFrameRangeForTarget(index);
     if (!keyFrameRange) {
@@ -88,12 +94,12 @@ export class VideoFrameCache {
       (r) => index >= r.decodedStart && index < r.end,
     );
 
-    if (!playbackStateChanged && range !== undefined) {
+    if (!seekDirectionChanged && range !== undefined) {
       const indexQueuedForwards =
-        this.currPlaybackState === PlaybackState.FORWARDS &&
+        this.currSeekDirection === SeekDirection.FORWARDS &&
         this.cache.has(Math.max(index - 10, range.decodedStart));
       const indexQueuedBackwards =
-        this.currPlaybackState === PlaybackState.BACKWARDS &&
+        this.currSeekDirection === SeekDirection.BACKWARDS &&
         index < range.decodedEnd;
       if (indexQueuedForwards || indexQueuedBackwards) {
         return await this.waitForTargetInCache(index, range, isRetry);
@@ -150,7 +156,7 @@ export class VideoFrameCache {
 
     let lim: number;
 
-    if (this.currPlaybackState === PlaybackState.FORWARDS) {
+    if (this.currSeekDirection === SeekDirection.FORWARDS) {
       lim = Math.min(
         oldestRange.decodedStart + numberOfFrames,
         oldestRange.end,
@@ -189,7 +195,7 @@ export class VideoFrameCache {
       ? this.getCachedRange(keyFrameRange)
       : keyFrameRange;
 
-    const fetchFromEnd = this.currPlaybackState === PlaybackState.BACKWARDS;
+    const fetchFromEnd = this.currSeekDirection === SeekDirection.BACKWARDS;
 
     let decodedStart = target;
     if (fetchFromEnd) {
@@ -254,20 +260,22 @@ export class VideoFrameCache {
     } catch (e) {
       if (isRetry) {
         if (!this.videoCacheStall) {
-          UserNotifier.add(makeWarningVideoFrameCacheStall()).notify();
+          if (!this.suppressWarnings) {
+            UserNotifier.add(makeWarningVideoFrameCacheStall()).notify();
+          }
           this.videoCacheStall = true;
         }
         throw e;
       }
       this.reset();
-      return await this.get(target, this.currPlaybackState, true);
+      return await this.get(target, this.currSeekDirection, true);
     }
   }
 
   private maybeFetchPendingBatch(target: number, targetRange: KeyFrameRange) {
     const diff = target - targetRange.lastBatchStart;
 
-    if (this.currPlaybackState === PlaybackState.FORWARDS) {
+    if (this.currSeekDirection === SeekDirection.FORWARDS) {
       const fetchNextBatch =
         diff > VideoFrameCache.PENDING_BATCH_SIZE &&
         !this.cachedRanges.some((r) => {
@@ -387,6 +395,9 @@ export class VideoFrameCache {
     };
 
     worker.onerror = (error) => {
+      if (this.suppressWarnings) {
+        return;
+      }
       UserNotifier.add(
         makeWarningVideoFrameCacheWorkerError(error.message),
       ).notify();

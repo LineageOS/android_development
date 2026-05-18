@@ -15,10 +15,9 @@
  */
 
 import {getFixtureFile} from '@common/testing/io_helpers';
-
-import {PlaybackState} from './playback_state';
-import {VideoFrameCache} from './video_frame_cache';
-import {createVideoFrameCache} from './video_frame_cache_factory';
+import {SeekDirection} from '@trace/media_based/seek_direction';
+import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
+import {createVideoFrameCache} from '@trace/media_based/video_frame_cache_factory';
 
 describe('VideoFrameCache', () => {
   let dataOneKeyFrameAndRotation: Uint8Array;
@@ -53,10 +52,10 @@ describe('VideoFrameCache', () => {
 
   it('throws error if retrieval attempted out of bounds', async () => {
     await expectAsync(
-      cacheOneKeyFrameAndRotation.get(-1, PlaybackState.FORWARDS),
+      cacheOneKeyFrameAndRotation.get(-1, SeekDirection.FORWARDS),
     ).toBeRejected();
     await expectAsync(
-      cacheOneKeyFrameAndRotation.get(105, PlaybackState.FORWARDS),
+      cacheOneKeyFrameAndRotation.get(105, SeekDirection.FORWARDS),
     ).toBeRejected();
   });
 
@@ -115,7 +114,7 @@ describe('VideoFrameCache', () => {
         cache,
         i,
         angle,
-        PlaybackState.FORWARDS,
+        SeekDirection.FORWARDS,
       );
       if (prevFrame) {
         expect(frame === prevFrame).toBeFalse();
@@ -136,7 +135,7 @@ describe('VideoFrameCache', () => {
         cache,
         i,
         angle,
-        PlaybackState.BACKWARDS,
+        SeekDirection.BACKWARDS,
       );
       if (prevFrame) {
         expect(frame === prevFrame).toBeFalse();
@@ -149,9 +148,9 @@ describe('VideoFrameCache', () => {
     cache: VideoFrameCache,
     i: number,
     expectedAngle: number,
-    state: PlaybackState,
+    direction: SeekDirection,
   ): Promise<ImageBitmap> {
-    const entry = await cache.get(i, state);
+    const entry = await cache.get(i, direction);
     const {frame, rotationAngle} = entry;
     expect(rotationAngle).toEqual(expectedAngle);
     return frame;

@@ -29,6 +29,9 @@ import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
 import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
 import {CanvasEntry, MediaBasedTraceEntry,} from '@trace/media_based/media_based_trace_entry';
+import {SeekDirection} from '@trace/media_based/seek_direction';
+import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
+import {createVideoFrameCache} from '@trace/media_based/video_frame_cache_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertiesProvider} from '@tree_node/properties_provider';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
@@ -37,8 +40,6 @@ import {TraceRect} from '@tree_node/trace_rect';
 import {PlaybackStateChangeHandled} from './events';
 import {PlaybackPresenterMessage, PlaybackWorkerMessage,} from './playback_messages';
 import {PlaybackState} from './playback_state';
-import {VideoFrameCache} from './video_frame_cache';
-import {createVideoFrameCache} from './video_frame_cache_factory';
 
 type WorkerResolve = (value: HierarchyTreeNode[]) => void;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -494,8 +495,12 @@ export class PlaybackPresenter {
     index: number,
   ): CustomTraceEntryLazy<MediaBasedTraceEntry, CanvasEntry> {
     const getValue = async () => {
+      const direction =
+        this.currState === PlaybackState.BACKWARDS
+          ? SeekDirection.BACKWARDS
+          : SeekDirection.FORWARDS;
       const {frame, rotationAngle} = assertDefined(
-        await this.videoFrameCache?.get(index, this.currState),
+        await this.videoFrameCache?.get(index, direction),
       );
       return new CanvasEntry(frame, rotationAngle);
     };
