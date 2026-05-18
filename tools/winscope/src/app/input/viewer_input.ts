@@ -31,8 +31,6 @@ export class ViewerInput extends AbstractLogViewer<
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.INPUT_EVENT_MERGED];
-
   constructor(traces: Traces, store: Store) {
     const trace = assertDefined(
       traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),

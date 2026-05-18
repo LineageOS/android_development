@@ -19,7 +19,7 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {ColumnSpec} from './ui_data_log';
 
-export interface PresetLog {
+export declare interface PresetLog {
   selectFilters: Array<{spec: ColumnSpec; values: string[]}>;
   textFilters: Array<{spec: ColumnSpec; filter: TextFilterValues}>;
   propertiesUserOptions?: UserOptions;

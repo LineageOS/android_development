@@ -24,7 +24,7 @@ import {UiTraceTarget} from './ui_trace_target';
 /**
  * Represents a trace target and its required/optional configuration.
  */
-export interface TraceConfiguration {
+export declare interface TraceConfiguration {
   name: string;
   config: ConfigurationOptions;
   available: boolean;
@@ -34,7 +34,7 @@ export interface TraceConfiguration {
 /**
  * Maps trace targets to their configuration.
  */
-export interface TraceConfigurationMap {
+export declare interface TraceConfigurationMap {
   [key: string]: TraceConfiguration;
 }
 
@@ -45,26 +45,26 @@ export interface TraceConfigurationMap {
  * @prop {CheckboxConfiguration} checkboxConfigs List of configs that can be optionally enabled
  * @prop {SelectionConfiguration} selectionConfigs List of configs whose values are set from a list of options
  */
-export interface ConfigurationOptions {
+export declare interface ConfigurationOptions {
   enabled: boolean;
   checkboxConfigs: CheckboxConfiguration[];
   selectionConfigs: SelectionConfiguration[];
   desc?: string;
 }
 
-export interface AdvancedConfiguration {
+export declare interface AdvancedConfiguration {
   name: string;
   key: string;
 }
 
-export interface CheckboxConfiguration extends AdvancedConfiguration {
+export declare interface CheckboxConfiguration extends AdvancedConfiguration {
   enabled: boolean;
   disabled?: boolean;
 }
 
 type ChipConfiguration = CheckboxConfiguration;
 
-export interface SelectionConfiguration extends AdvancedConfiguration {
+export declare interface SelectionConfiguration extends AdvancedConfiguration {
   options: SelectionOption[];
   value: string | string[];
   optional?: boolean;
@@ -72,12 +72,12 @@ export interface SelectionConfiguration extends AdvancedConfiguration {
   filterString?: string;
 }
 
-export interface SelectionOption {
+export declare interface SelectionOption {
   value: string;
   chip?: ChipConfiguration;
 }
 
-export interface ConfigMap {
+export declare interface ConfigMap {
   [key: string]: string[] | string;
 }
 

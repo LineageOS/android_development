@@ -33,8 +33,6 @@ export class ViewerSearch extends AbstractViewer<
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.SEARCH];
-
   private traces: Traces | undefined;
 
   constructor(

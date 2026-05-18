@@ -18,7 +18,6 @@ import {ViewerInputMethodComponent} from '@app/input_method/shared/viewer_input_
 import {AbstractHierarchyViewer} from '@app/shared/abstract_hierarchy_viewer';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
-import {ImeTraceType, TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PresenterInputMethodClients} from '@ui/input_method/clients/presenter_input_method_clients';
@@ -30,10 +29,6 @@ export class ViewerInputMethodClients extends AbstractHierarchyViewer<
   ImeUiData,
   PresenterInputMethodClients
 > {
-  static readonly DEPENDENCIES: ImeTraceType[] = [
-    TraceType.INPUT_METHOD_CLIENTS,
-  ];
-
   protected override readonly hasRects = false;
 
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {

@@ -17,7 +17,7 @@
 import {PerfettoProtoLogLevel, PerfettoProtoLogViewerConfig,} from '@compat/protobuf';
 import {ProtologJson32, ProtologJson64} from '@compat/protolog';
 
-interface LegacyConfig {
+declare interface LegacyConfig {
   groups: {[key: string]: {tag: string}};
   messages: {
     [key: string]: {
@@ -35,8 +35,9 @@ function makeProtologViewerConfig(
   const groupNameToId = new Map<string, number>();
 
   const groups: PerfettoProtoLogViewerConfig.Group[] = Object.entries(
-    configJson.groups,
-  ).map(([name, {tag}], index) => {
+    configJson['groups'],
+  ).map(([name, groupObj], index) => {
+    const tag = groupObj['tag'];
     const group = new PerfettoProtoLogViewerConfig.Group();
     group.setId(index + 1);
     group.setName(name);
@@ -46,8 +47,13 @@ function makeProtologViewerConfig(
   });
 
   const messages: PerfettoProtoLogViewerConfig.MessageData[] = Object.entries(
-    configJson.messages,
-  ).map(([id, {message, level, group, at}]) => {
+    configJson['messages'],
+  ).map(([id, msgObj]) => {
+    const message = msgObj['message'];
+    const level = msgObj['level'];
+    const group = msgObj['group'];
+    const at = msgObj['at'];
+
     let protologLevel: number;
     switch (level) {
       case 'DEBUG':

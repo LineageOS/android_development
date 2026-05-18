@@ -454,7 +454,8 @@ export class AppComponent implements WinscopeEventListener {
       this.isSupportedReportedParentOrigin(parentOrigin)
     ) {
       // Send message to the parent window
-      const data = JSON.stringify({action: 'openSettings'});
+      const action: IframeAction = {action: 'openSettings'};
+      const data = JSON.stringify(action);
       window.parent.postMessage(data, parentOrigin);
     } else {
       logger.warn(
@@ -802,4 +803,8 @@ export class AppComponent implements WinscopeEventListener {
     );
     return loadedFileData;
   }
+}
+
+declare interface IframeAction {
+  action: string;
 }

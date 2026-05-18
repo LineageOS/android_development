@@ -39,7 +39,7 @@ export interface UiDataLog {
   searchMatches?: number[];
 }
 
-export interface ColumnSpec {
+export declare interface ColumnSpec {
   name: string;
   cssClass: string;
   columnType?: number;

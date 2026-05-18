@@ -21,8 +21,6 @@ import {Traces} from '@trace_api/traces';
 import {ViewerMediaBased} from './viewer_media_based';
 
 export class ViewerScreenshot extends ViewerMediaBased {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.SCREENSHOT];
-
   constructor(traces: Traces, store: Store) {
     super(traces, store);
   }

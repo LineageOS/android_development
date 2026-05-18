@@ -97,12 +97,9 @@ export class MiniTimelineDrawerInput {
     activeEntry: TraceEntry<HierarchyTreeNode> | undefined,
   ): TimelineTrace {
     const segments = trace
-      .mapEntry((entry) =>
-        entry !== activeEntry
-          ? this.transformTransitionEntry(transformer, entry)
-          : undefined,
-      )
-      .filter((it) => it !== undefined)
+      .mapEntry<
+        Array<TimelineSegment<RenderedRange>>
+      >((entry) => (entry !== activeEntry ? this.transformTransitionEntry(transformer, entry) : []))
       .flat();
     const activeSegments = activeEntry
       ? this.transformTransitionEntry(transformer, activeEntry)

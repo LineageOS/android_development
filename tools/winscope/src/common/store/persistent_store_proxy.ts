@@ -146,10 +146,11 @@ function mergeDeep(target: object, ...sources: object[]): object {
  */
 export function stringifyMap(key: string, value: unknown) {
   if (value instanceof Map) {
-    return {
+    const serialized: SerializedMap = {
       type: 'Map',
       value: [...value],
     };
+    return serialized;
   }
   return value;
 }
@@ -161,12 +162,16 @@ export function stringifyMap(key: string, value: unknown) {
  * @return the Map object
  */
 export function parseMap(key: string, value: unknown) {
-  if (
-    isObject(value) &&
-    value['type'] === 'Map' &&
-    Array.isArray(value['value'])
-  ) {
-    return new Map(value['value']);
+  if (isObject(value)) {
+    const serialized = value as unknown as SerializedMap;
+    if (serialized.type === 'Map' && Array.isArray(serialized.value)) {
+      return new Map(serialized.value);
+    }
   }
   return value;
+}
+
+export declare interface SerializedMap {
+  type: string;
+  value: Array<[unknown, unknown]>;
 }

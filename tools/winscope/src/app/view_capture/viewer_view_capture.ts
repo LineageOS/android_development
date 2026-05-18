@@ -30,8 +30,6 @@ export class ViewerViewCapture extends AbstractHierarchyViewer<
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.VIEW_CAPTURE];
-
   constructor(traces: Traces, store: Store) {
     super(undefined, traces, ViewerViewCaptureComponent, store);
   }
