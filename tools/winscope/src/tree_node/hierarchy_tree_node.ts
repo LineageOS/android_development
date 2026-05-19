@@ -22,6 +22,7 @@ import {TraceRect} from './trace_rect';
 import {TreeNode} from './tree_node';
 
 export abstract class DataHierarchyTreeNode extends TreeNode {
+  abstract readonly propertiesProvider: PropertiesProvider;
   abstract getAllProperties(): Promise<PropertyTreeNode>;
   abstract getEagerPropertyByName(name: string): PropertyTreeNode | undefined;
   abstract getRects(): TraceRect[];
@@ -47,7 +48,7 @@ export class HierarchyTreeNode extends DataHierarchyTreeNode {
   constructor(
     id: string,
     name: string,
-    private readonly propertiesProvider: PropertiesProvider,
+    readonly propertiesProvider: PropertiesProvider,
   ) {
     super(id, name);
   }

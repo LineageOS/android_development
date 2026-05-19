@@ -42,16 +42,16 @@ export class PresenterInputMethodClients extends AbstractPresenterInputMethod {
       createPersistentStoreProxy<UserOptions>(
         'ImeHierarchyOptions',
         {
-          simplifyNames: {
+          'simplifyNames': {
             name: 'Simplify names',
             enabled: true,
           },
-          showOnlyVisible: {
+          'showOnlyVisible': {
             name: 'Show only',
             chip: VISIBLE_CHIP,
             enabled: false,
           },
-          flat: {
+          'flat': {
             name: 'Flat',
             enabled: false,
           },

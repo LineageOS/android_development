@@ -16,7 +16,7 @@
 
 import {Timestamp} from '@common/time/time';
 
-export interface Cuj {
+export declare interface Cuj {
   cujType: number;
   startTimestamp: Timestamp;
   endTimestamp: Timestamp;

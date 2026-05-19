@@ -275,8 +275,8 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
       ` WHERE transition_id = ${transitionId}`;
     const participantsRes = await this.traceProcessor.query(participantsSql);
 
-    const layers = [];
-    const windows = [];
+    const layers: ColumnType[] = [];
+    const windows: ColumnType[] = [];
     for (const it = participantsRes.iter({}); it.valid(); it.next()) {
       const layer = it.get('layer_id') ?? undefined;
       if (layer !== undefined) {
@@ -287,8 +287,13 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
         windows.push(window);
       }
     }
+
+    const participantsProperties: Participants = {
+      layers,
+      windows,
+    };
     return new PropertyTreeBuilderFromProto()
-      .setData({layers, windows})
+      .setData(participantsProperties)
       .setRootId('TransitionTraceEntry')
       .setRootName('Transition')
       .build();
@@ -360,4 +365,9 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
 interface TransitionHandler {
   id: number;
   name: string;
+}
+
+declare interface Participants {
+  layers: ColumnType[];
+  windows: ColumnType[];
 }

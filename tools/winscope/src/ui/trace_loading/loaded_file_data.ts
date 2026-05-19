@@ -199,6 +199,7 @@ export class LoadedFileData {
       Analytics.Loading.logFrameMapBuildTime(Date.now() - startTimeMs);
       Analytics.Memory.logUsage('frame_map_built');
     } catch (e) {
+      this.logger.error('Failed to build frame mapping', e);
       UserNotifier.add(makeWarningIncompleteFrameMapping((e as Error).message));
     }
 
@@ -557,7 +558,7 @@ export class LoadedFileData {
 
     if (result && result.numRows() > 0) {
       const timezoneOffsetMinutes = Number(
-        result.firstRow({int_value: 0n}).int_value,
+        result.firstRow({'int_value': 0n})['int_value'],
       );
       return BigInt(timezoneOffsetMinutes) * TIME_UNIT_TO_NANO.m;
     }

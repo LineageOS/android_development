@@ -102,7 +102,7 @@ export class Presenter extends AbstractLogViewerPresenter<
       createPersistentStoreProxy<UserOptions>(
         'TransactionsPropertyOptions',
         {
-          showDefaults: {
+          'showDefaults': {
             name: 'Show defaults',
             enabled: false,
             tooltip: `

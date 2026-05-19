@@ -113,12 +113,13 @@ export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
       }
     }
 
+    const rootProps: RecursiveRootProperties = {
+      layerId: uniqueLayerId,
+      detail:
+        'This node was artificially created by Winscope as a parent for all recursive layers',
+    };
     const props = new PropertyTreeBuilderFromProto()
-      .setData({
-        layerId: uniqueLayerId,
-        detail:
-          'This node was artificially created by Winscope as a parent for all recursive layers',
-      })
+      .setData(rootProps)
       .setRootId(uniqueLayerId.toString())
       .setRootName('WinscopeRecursiveLayerRoot')
       .build();
@@ -133,4 +134,9 @@ export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
   private getIdentifierValue(identifier: PropertyTreeNode): bigint {
     return assertDefined(identifier.getValue<bigint>());
   }
+}
+
+declare interface RecursiveRootProperties {
+  layerId: bigint;
+  detail: string;
 }

@@ -101,7 +101,7 @@ export class Presenter extends AbstractLogViewerPresenter<
   protected override logPresenter = new LogPresenter<InputEntry>();
   protected override propertiesPresenter = new PropertiesPresenter(
     {
-      showDefaults: {
+      'showDefaults': {
         name: 'Show defaults',
         enabled: true,
       },
@@ -111,7 +111,7 @@ export class Presenter extends AbstractLogViewerPresenter<
   );
   protected dispatchPropertiesPresenter = new PropertiesPresenter(
     {
-      showDefaults: {
+      'showDefaults': {
         name: 'Show defaults',
         enabled: true,
       },
@@ -155,12 +155,12 @@ export class Presenter extends AbstractLogViewerPresenter<
       createPersistentStoreProxy<UserOptions>(
         'InputWindowRectsOptions',
         {
-          showOnlyWithContent: {
+          'showOnlyWithContent': {
             name: 'Has input',
             icon: 'pan_tool_alt',
             enabled: false,
           },
-          showOnlyVisible: {
+          'showOnlyVisible': {
             name: 'Show only',
             chip: VISIBLE_CHIP,
             enabled: true,

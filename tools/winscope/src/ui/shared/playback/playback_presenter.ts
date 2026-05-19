@@ -35,6 +35,7 @@ import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {TraceRect} from '@tree_node/trace_rect';
 
 import {PlaybackStateChangeHandled} from './events';
+import {PlaybackPresenterMessage, PlaybackWorkerMessage,} from './playback_messages';
 import {PlaybackState} from './playback_state';
 import {VideoFrameCache} from './video_frame_cache';
 import {createVideoFrameCache} from './video_frame_cache_factory';
@@ -512,8 +513,7 @@ export class PlaybackPresenter {
   }
 
   private assignNodePrototypes(node: HierarchyTreeNode) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const propertiesProvider = (node as any).propertiesProvider;
+    const propertiesProvider = node.propertiesProvider;
     Object.setPrototypeOf(propertiesProvider, PropertiesProvider.prototype);
 
     this.assignPropertyTreeNodePrototype(
@@ -552,24 +552,15 @@ export class PlaybackPresenter {
       type: 'module',
     });
 
-    worker.onmessage = (event: MessageEvent) => {
-      const {bufferRequestId, trees, error} = event.data;
+    worker.onmessage = (event: MessageEvent<PlaybackWorkerMessage>) => {
+      const {bufferRequestId, trees} = event.data;
 
       const promiseHandlers = this.workerPromiseHandlers.get(bufferRequestId);
       if (!promiseHandlers) {
         return;
       }
       this.workerPromiseHandlers.delete(bufferRequestId);
-
-      try {
-        if (error) {
-          promiseHandlers.reject?.(new Error(`Worker error: ${error}`));
-        } else {
-          promiseHandlers.resolve(trees);
-        }
-      } catch (e) {
-        promiseHandlers.reject?.(e);
-      }
+      promiseHandlers.resolve(trees);
     };
 
     worker.onerror = (error) => {
@@ -611,17 +602,18 @@ export class PlaybackPresenter {
     return new Promise<HierarchyTreeNode[]>((resolve, reject) => {
       this.workerPromiseHandlers.set(bufferRequestId, {resolve, reject});
 
-      this.worker.postMessage({
+      const message: PlaybackPresenterMessage = {
         perfettoDescriptorsFilePath: getPerfettoDescriptorsFilePath(),
         start: traceRangeToFetch.start,
         end: traceRangeToFetch.end,
         snapshotBatches,
         nodeBatches,
         type: this.trace.type,
-        traceGeometryData: this.traceGeometryData,
+        traceGeometryData: assertDefined(this.traceGeometryData),
         visibleRectsMap: map,
         bufferRequestId,
-      });
+      };
+      this.worker.postMessage(message);
     });
   }
 }

@@ -27,45 +27,42 @@ import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
-interface WorkerMessage {
-  perfettoDescriptorsFilePath: string;
-  start: number;
-  end: number;
-  snapshotBatches: Uint8Array[] | undefined;
-  nodeBatches: Uint8Array[];
-  type: TraceType;
-  traceGeometryData: TraceGeometryData;
-  visibleRectsMap: RectsForTrace;
-  bufferRequestId: number;
-}
+import {PlaybackPresenterMessage, PlaybackWorkerMessage,} from './playback_messages';
 
-self.addEventListener('message', async (event: MessageEvent<WorkerMessage>) => {
-  const {name, descriptors} = await getPerfettoTraceDescriptors(
-    event.data.perfettoDescriptorsFilePath,
-  );
-  Registry.getInstance().parseDescriptors(name, descriptors);
+self.addEventListener(
+  'message',
+  async (event: MessageEvent<PlaybackPresenterMessage>) => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors(
+      event.data.perfettoDescriptorsFilePath,
+    );
+    Registry.getInstance().parseDescriptors(name, descriptors);
 
-  const traceGeometryData = event.data.traceGeometryData;
-  Object.setPrototypeOf(traceGeometryData, TraceGeometryData.prototype);
+    const traceGeometryData = event.data.traceGeometryData;
+    Object.setPrototypeOf(traceGeometryData, TraceGeometryData.prototype);
 
-  const queries = processQueryResults(
-    event.data.start,
-    event.data.end,
-    event.data.snapshotBatches,
-    event.data.nodeBatches,
-  );
-  const snapshot = queries[0];
-  const node = queries[1];
+    const queries = processQueryResults(
+      event.data.start,
+      event.data.end,
+      event.data.snapshotBatches,
+      event.data.nodeBatches,
+    );
+    const snapshot = queries[0];
+    const node = queries[1];
 
-  const trees = buildTraceEntryValue(
-    event.data.type,
-    snapshot,
-    node,
-    event.data.visibleRectsMap,
-    traceGeometryData,
-  );
-  postMessage({bufferRequestId: event.data.bufferRequestId, trees});
-});
+    const trees = buildTraceEntryValue(
+      event.data.type,
+      snapshot,
+      node,
+      event.data.visibleRectsMap,
+      traceGeometryData,
+    );
+    const result: PlaybackWorkerMessage = {
+      bufferRequestId: event.data.bufferRequestId,
+      trees,
+    };
+    postMessage(result);
+  },
+);
 
 function buildTraceEntryValue(
   traceType: TraceType,

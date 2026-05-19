@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import {VideoFrameCacheMessage, VideoFrameCacheWorkerMessage,} from './video_frame_cache_messages';
+
 // must be initialized before any decoding is requested
 let videoDecoderConfig: VideoDecoderConfig;
 let initialBatchSize = 32;
@@ -32,52 +34,43 @@ interface Tracker {
   frameDecoder?: VideoDecoder;
 }
 
-interface MessageData {
-  videoDecoderConfig?: VideoDecoderConfig;
-  initialBatchSize?: number;
-  pendingBatchSize?: number;
-  cancelFetch?: boolean;
-  keyFrameIndex?: number;
-  fetchNextBatch?: boolean;
-  startKeyFrameIndex?: number;
-  target?: number;
-  chunks?: EncodedVideoChunk[];
-}
-
 const trackers = new Map<number, Tracker>();
 
 const selfAsWorker = self;
 
-selfAsWorker.addEventListener('message', async (event) => {
-  const data = event.data as MessageData;
-  if (data.videoDecoderConfig) {
-    return onVideoDecoderConfig(data.videoDecoderConfig);
-  }
+selfAsWorker.addEventListener(
+  'message',
+  async (event: MessageEvent<VideoFrameCacheMessage>) => {
+    const data = event.data;
+    if (data.videoDecoderConfig) {
+      return onVideoDecoderConfig(data.videoDecoderConfig);
+    }
 
-  if (data.initialBatchSize !== undefined) {
-    return onInitialBatchSize(data.initialBatchSize);
-  }
+    if (data.initialBatchSize !== undefined) {
+      return onInitialBatchSize(data.initialBatchSize);
+    }
 
-  if (data.pendingBatchSize !== undefined) {
-    return onPendingBatchSize(data.pendingBatchSize);
-  }
+    if (data.pendingBatchSize !== undefined) {
+      return onPendingBatchSize(data.pendingBatchSize);
+    }
 
-  if (data.cancelFetch && data.keyFrameIndex !== undefined) {
-    return onCancelFetch(data.keyFrameIndex);
-  }
+    if (data.cancelFetch && data.keyFrameIndex !== undefined) {
+      return onCancelFetch(data.keyFrameIndex);
+    }
 
-  if (data.fetchNextBatch && data.startKeyFrameIndex !== undefined) {
-    return onFetchNextBatch(data.startKeyFrameIndex);
-  }
+    if (data.fetchNextBatch && data.startKeyFrameIndex !== undefined) {
+      return onFetchNextBatch(data.startKeyFrameIndex);
+    }
 
-  if (
-    data.chunks &&
-    data.startKeyFrameIndex !== undefined &&
-    data.target !== undefined
-  ) {
-    return onChunks(data.startKeyFrameIndex, data.target, data.chunks);
-  }
-});
+    if (
+      data.chunks &&
+      data.startKeyFrameIndex !== undefined &&
+      data.target !== undefined
+    ) {
+      return onChunks(data.startKeyFrameIndex, data.target, data.chunks);
+    }
+  },
+);
 
 function onVideoDecoderConfig(config: VideoDecoderConfig) {
   videoDecoderConfig = config;
@@ -124,14 +117,18 @@ function onFetchNextBatch(startKeyFrameIndex: number) {
       }
 
       if (end > tracker.chunks.length) {
-        selfAsWorker.postMessage({
+        const res: VideoFrameCacheWorkerMessage = {
           fetchingPendingRange: true,
           target: startKeyFrameIndex + tracker.chunks.length,
-        });
+        };
+        selfAsWorker.postMessage(res);
       }
     })
     .catch((e) => {
-      selfAsWorker.postMessage({log: e});
+      const res: VideoFrameCacheWorkerMessage = {
+        log: e.toString(),
+      };
+      selfAsWorker.postMessage(res);
     });
 }
 
@@ -146,7 +143,10 @@ function onChunks(
   };
   decodingQueue = decodingQueue.then(decode);
   decodingQueue.catch((e) => {
-    selfAsWorker.postMessage({error: e});
+    const res: VideoFrameCacheWorkerMessage = {
+      error: e,
+    };
+    selfAsWorker.postMessage(res);
   });
 }
 
@@ -175,16 +175,19 @@ async function startDecodingChunks(
         .then((buffer) => {
           frame.close();
 
-          selfAsWorker.postMessage({imageIndex, image: buffer}, [
-            buffer,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          ] as any);
+          const res: VideoFrameCacheWorkerMessage = {
+            imageIndex,
+            image: buffer,
+          };
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          selfAsWorker.postMessage(res, [buffer] as any);
         })
-        .catch((e) =>
-          selfAsWorker.postMessage({
-            error: e.stack || e.message || e.toString(),
-          }),
-        );
+        .catch((e: Error) => {
+          const res: VideoFrameCacheWorkerMessage = {
+            error: e,
+          };
+          selfAsWorker.postMessage(res);
+        });
     } else {
       frame.close();
     }
@@ -225,7 +228,10 @@ function createFrameDecoder(onOutput: (frame: VideoFrame) => boolean) {
       }
     },
     error: (e) => {
-      selfAsWorker.postMessage({error: e});
+      const res: VideoFrameCacheWorkerMessage = {
+        error: e,
+      };
+      selfAsWorker.postMessage(res);
     },
   });
   decoder.configure(videoDecoderConfig);

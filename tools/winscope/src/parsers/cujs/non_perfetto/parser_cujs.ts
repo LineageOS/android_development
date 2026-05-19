@@ -68,7 +68,7 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
     const decodedLogs = this.decodeByteArray(buffer);
     const events = this.parseLogs(decodedLogs);
     events.sort((a: Event, b: Event) => {
-      return a.eventTimestamp < b.eventTimestamp ? -1 : 1;
+      return a['eventTimestamp'] < b['eventTimestamp'] ? -1 : 1;
     });
     return this.makeCujsFromEvents(events);
   }
@@ -131,12 +131,12 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
       }
       const timestampNs = BigInt(rawTimestamp.replace('.', ''));
       const event = {
-        eventTimestamp: timestampNs,
-        pid: Number(pid),
-        uid: Number(uid),
-        tid: Number(tid),
-        tag,
-        eventData,
+        'eventTimestamp': timestampNs,
+        'pid': Number(pid),
+        'uid': Number(uid),
+        'tid': Number(tid),
+        'tag': tag,
+        'eventData': eventData,
       };
       events.push(event);
     });
@@ -204,10 +204,10 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
         ) === EventTag.JANK_CUJ_CANCEL_TAG;
 
       const cuj: Cuj = {
-        cujType,
-        startTimestamp: this.makeCujTimestampObject(startTimestamp),
-        endTimestamp: this.makeCujTimestampObject(closingEventTimestamp),
-        canceled,
+        'cujType': cujType,
+        'startTimestamp': this.makeCujTimestampObject(startTimestamp),
+        'endTimestamp': this.makeCujTimestampObject(closingEventTimestamp),
+        'canceled': canceled,
       };
       cujs.push(cuj);
     }
@@ -298,7 +298,7 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
   }
 }
 
-interface Event {
+declare interface Event {
   eventTimestamp: bigint;
   pid: number;
   uid: number;

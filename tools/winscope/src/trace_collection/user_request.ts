@@ -16,12 +16,12 @@
 
 import {UiTraceTarget} from '@trace_collection/ui/ui_trace_target';
 
-export interface UserRequest {
+export declare interface UserRequest {
   target: UiTraceTarget;
   config: UserRequestConfig[];
 }
 
-export interface UserRequestConfig {
+export declare interface UserRequestConfig {
   key: string;
   value?: string | string[];
   subRequests?: UserRequestConfig[];

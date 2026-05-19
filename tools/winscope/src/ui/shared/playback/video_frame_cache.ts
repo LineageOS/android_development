@@ -21,6 +21,7 @@ import {UserNotifier} from '@services/user_notifier';
 import {KEY_FRAME_TYPE, WebCodecData} from '@trace/media_based/helpers';
 
 import {PlaybackState} from './playback_state';
+import {VideoFrameCacheMessage, VideoFrameCacheWorkerMessage,} from './video_frame_cache_messages';
 import {makeWarningVideoFrameCacheStall, makeWarningVideoFrameCacheWorkerError,} from './warnings';
 
 /**
@@ -106,10 +107,11 @@ export class VideoFrameCache {
   }
 
   private cancelFetch(keyFrameRange: KeyFrameRange) {
-    this.worker.postMessage({
+    const message: VideoFrameCacheMessage = {
       cancelFetch: true,
       keyFrameIndex: keyFrameRange.start,
-    });
+    };
+    this.worker.postMessage(message);
   }
 
   private getKeyFrameRangeForTarget(target: number): KeyFrameRange | undefined {
@@ -222,13 +224,12 @@ export class VideoFrameCache {
     }
 
     const end = fetchFromEnd ? target + 1 : range.end;
-
-    this.worker.postMessage({
+    const message: VideoFrameCacheMessage = {
       startKeyFrameIndex: range.start,
-      nextKeyFrameIndex: range.end,
       target: decodedStart,
       chunks: this.webCodecData.chunks.slice(range.start, end),
-    });
+    };
+    this.worker.postMessage(message);
   }
 
   private async waitForTargetInCache(
@@ -294,10 +295,11 @@ export class VideoFrameCache {
     range.lastBatchStart += VideoFrameCache.PENDING_BATCH_SIZE;
     range.fetchedLastFrame =
       range.lastBatchStart + VideoFrameCache.PENDING_BATCH_SIZE >= range.end;
-    this.worker.postMessage({
+    const message: VideoFrameCacheMessage = {
       fetchNextBatch: true,
       startKeyFrameIndex: range.start,
-    });
+    };
+    this.worker.postMessage(message);
   }
 
   private fetchPrevBatch(range: KeyFrameRange) {
@@ -351,10 +353,13 @@ export class VideoFrameCache {
   private createWorker(): Worker {
     const worker = new Worker(
       new URL('./video_frame_cache.worker', import.meta.url),
+      {
+        type: 'module',
+      },
     );
     const logger = getLogger('VideoFrameCache');
 
-    worker.onmessage = (event: MessageEvent<WorkerMessageData>) => {
+    worker.onmessage = (event: MessageEvent<VideoFrameCacheWorkerMessage>) => {
       if (event.data.log !== undefined) {
         logger.debug(event.data.log);
       }
@@ -389,9 +394,18 @@ export class VideoFrameCache {
 
     // initialize variables to reduce amount of data that needs to be cloned
     // with each decode request
-    worker.postMessage({videoDecoderConfig: this.webCodecData.config});
-    worker.postMessage({initialBatchSize: VideoFrameCache.INITIAL_BATCH_SIZE});
-    worker.postMessage({pendingBatchSize: VideoFrameCache.PENDING_BATCH_SIZE});
+    const decoderConfigMessage: VideoFrameCacheMessage = {
+      videoDecoderConfig: this.webCodecData.config,
+    };
+    worker.postMessage(decoderConfigMessage);
+    const initialBatchSizeMessage: VideoFrameCacheMessage = {
+      initialBatchSize: VideoFrameCache.INITIAL_BATCH_SIZE,
+    };
+    worker.postMessage(initialBatchSizeMessage);
+    const pendingBatchSizeMessage: VideoFrameCacheMessage = {
+      pendingBatchSize: VideoFrameCache.PENDING_BATCH_SIZE,
+    };
+    worker.postMessage(pendingBatchSizeMessage);
     return worker;
   }
 }
@@ -405,13 +419,4 @@ interface KeyFrameRange {
   decodedEnd: number;
   lastBatchStart: number;
   fetchedLastFrame: boolean;
-}
-
-interface WorkerMessageData {
-  log?: string;
-  error?: Error;
-  imageIndex?: number;
-  image?: ImageBitmap;
-  fetchingPendingRange?: boolean;
-  target?: number;
 }

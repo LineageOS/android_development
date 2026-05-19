@@ -75,10 +75,7 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
     const resp: WdpRequestDevicesResponse = JSON.parse(
       data,
     ) as WdpRequestDevicesResponse;
-    if (
-      resp.error?.type === 'ORIGIN_NOT_ALLOWLISTED' &&
-      resp.error.approveUrl !== undefined
-    ) {
+    if (resp.error?.approveUrl !== undefined) {
       const popup = this.showWindow(resp.error.approveUrl);
       if (popup === false) {
         void this.listener.onError(`Please enable popups and try again.`);

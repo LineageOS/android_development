@@ -358,8 +358,9 @@ LEFT JOIN ranked_process_matches AS rpm
 
   private makeSnapshotProperties(row: RowIterator) {
     const vsyncId = assertBigInt(row.get('vsync_id'));
+    const rootNodeProperties: RootNodeProperties = {vsyncId};
     const entryProperties = new PropertyTreeBuilderFromProto()
-      .setData({vsyncId})
+      .setData(rootNodeProperties)
       .setRootId('TransactionsTraceEntry')
       .setRootName('entry')
       .build();
@@ -478,4 +479,8 @@ LEFT JOIN ranked_process_matches AS rpm
       ORDER BY tbl.id;
     `;
   }
+}
+
+declare interface RootNodeProperties {
+  vsyncId: bigint;
 }

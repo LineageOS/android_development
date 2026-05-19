@@ -38,9 +38,9 @@ export class AddCujProperties extends AddOperation<PropertyTreeNode> {
     const cujTag = this.getCujTagFromData(dataEntries, tag);
 
     const cujTimestamp = {
-      unixNanos: this.getUnixNanosFromData(dataEntries),
-      elapsedNanos: this.getElapsedNanosFromData(dataEntries),
-      systemUptimeNanos: this.getSystemUptimeNanosFromData(dataEntries),
+      'unixNanos': this.getUnixNanosFromData(dataEntries),
+      'elapsedNanos': this.getElapsedNanosFromData(dataEntries),
+      'systemUptimeNanos': this.getSystemUptimeNanosFromData(dataEntries),
     };
 
     return [

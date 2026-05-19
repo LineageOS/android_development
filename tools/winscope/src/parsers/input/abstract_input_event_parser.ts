@@ -207,9 +207,14 @@ export abstract class AbstractInputEventParser extends AbstractParser<HierarchyT
       .setRootName('entry')
       .build();
 
+    const rootNodeProperties: RootNodeProperties = {
+      event: null,
+      dispatchEvents: [],
+    };
+
     const lazyPropertiesStrategy = async () => {
       const props = new PropertyTreeBuilderFromProto()
-        .setData({event: null, dispatchEvents: []})
+        .setData(rootNodeProperties)
         .setRootId(this.hierarchyTreeRootId)
         .setRootName('entry')
         .build();
@@ -315,4 +320,9 @@ export abstract class AbstractInputEventParser extends AbstractParser<HierarchyT
       ORDER BY tbl.id, d.id;
     `;
   }
+}
+
+declare interface RootNodeProperties {
+  event: string | null;
+  dispatchEvents: unknown[];
 }

@@ -78,16 +78,16 @@ export abstract class AbstractPresenterInputMethod extends AbstractHierarchyView
       createPersistentStoreProxy<UserOptions>(
         'ImeHierarchyOptions',
         {
-          simplifyNames: {
+          'simplifyNames': {
             name: 'Simplify names',
             enabled: true,
           },
-          showOnlyVisible: {
+          'showOnlyVisible': {
             name: 'Show only',
             chip: VISIBLE_CHIP,
             enabled: false,
           },
-          flat: {
+          'flat': {
             name: 'Flat',
             enabled: false,
           },
@@ -105,7 +105,7 @@ export abstract class AbstractPresenterInputMethod extends AbstractHierarchyView
       createPersistentStoreProxy<UserOptions>(
         'ImePropertiesOptions',
         {
-          showDefaults: {
+          'showDefaults': {
             name: 'Show defaults',
             enabled: false,
             tooltip: `If checked, shows the value of all properties.

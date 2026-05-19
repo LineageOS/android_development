@@ -4,7 +4,7 @@ const shared = {
   useTabs: false,
   semi: true,
   singleQuote: true,
-  quoteProps: 'consistent',
+  quoteProps: 'preserve',
   bracketSpacing: false,
   trailingComma: 'all',
   arrowParens: 'always',

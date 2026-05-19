@@ -52,21 +52,21 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     createPersistentStoreProxy<UserOptions>(
       'WmHierarchyOptions',
       {
-        showDiff: {
+        'showDiff': {
           name: 'Show diff',
           enabled: false,
           isUnavailable: false,
         },
-        showOnlyVisible: {
+        'showOnlyVisible': {
           name: 'Show only',
           chip: VISIBLE_CHIP,
           enabled: false,
         },
-        simplifyNames: {
+        'simplifyNames': {
           name: 'Simplify names',
           enabled: true,
         },
-        flat: {
+        'flat': {
           name: 'Flat',
           enabled: false,
         },
@@ -83,12 +83,12 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     createPersistentStoreProxy<UserOptions>(
       'WmRectsOptions',
       {
-        ignoreRectShowState: {
+        'ignoreRectShowState': {
           name: 'Ignore',
           icon: 'visibility',
           enabled: false,
         },
-        showOnlyVisible: {
+        'showOnlyVisible': {
           name: 'Show only',
           chip: VISIBLE_CHIP,
           enabled: false,
@@ -104,12 +104,12 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     createPersistentStoreProxy<UserOptions>(
       'WmPropertyOptions',
       {
-        showDiff: {
+        'showDiff': {
           name: 'Show diff',
           enabled: false,
           isUnavailable: false,
         },
-        showDefaults: {
+        'showDefaults': {
           name: 'Show defaults',
           enabled: false,
           tooltip: `If checked, shows the value of all properties.
