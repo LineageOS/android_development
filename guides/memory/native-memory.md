@@ -142,7 +142,8 @@ graphics buffers, known as **DMA-BUFs**. These are used for UI layers, camera
 frames, and video buffers.
 
 Because DMA-BUFs are shared between processes (e.g., between your app and the
-`surfaceflinger` or camera service), they can be hard to track.
+`surfaceflinger` or camera service), they can be hard to track. The `dmabuf_dump`
+tool reports all processes using DMA-BUFs.
 
 ________________________________________________________________________________
 
