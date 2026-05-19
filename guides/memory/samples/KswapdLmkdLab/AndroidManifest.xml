@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.android.kswapdlmkdlab">
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:label="Kswapd Lmkd Lab"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Receiver for Cached state -->
+        <receiver
+            android:name=".CachedReceiver"
+            android:process=":cached"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.android.kswapdlmkdlab.ACTION_START_CACHED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Service for Service state (oom 500) -->
+        <service
+            android:name=".LabService"
+            android:process=":service"
+            android:exported="false" />
+
+        <!-- Service for Foreground Service state (oom 200) -->
+        <service
+            android:name=".LabForegroundService"
+            android:process=":foreground"
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="lab_exercise"/>
+        </service>
+
+        <!-- Dummy service for death monitoring of cached process -->
+        <service
+            android:name=".CachedService"
+            android:process=":cached"
+            android:exported="false" />
+
+    </application>
+</manifest>
