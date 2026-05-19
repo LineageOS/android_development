@@ -13,14 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {assertDefined} from '@common/assert';
+import {getFixtureFile} from '@common/testing/io_helpers';
+import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {FileReader} from '@trace_api/file_reader';
 import {Parser} from '@trace_api/parser';
+import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
 import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
+
+import {ParserScreenRecording} from './parser_screen_recording';
 
 describe('ParserScreenRecording', () => {
   let parser: Parser<MediaBasedTraceEntry> & FileReader;
@@ -290,6 +295,25 @@ describe('ParserScreenRecording', () => {
         await checkThumbnail();
       });
     }
+  });
+
+  describe('MIME type enforcement', () => {
+    it('forces video/mp4 mime type for frameData', async () => {
+      const fixtureFile = await getFixtureFile(
+        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+      );
+      const mockFile = new File([await fixtureFile.arrayBuffer()], 'test.mp4', {
+        type: '',
+      });
+      const traceFile = new TraceFile(mockFile);
+      const timestampConverter = makeConverterNoRteOffsets();
+      const parser = new ParserScreenRecording(traceFile, timestampConverter);
+      await parser.parse();
+
+      const entry = await parser.getEntry(0);
+      const frameData = assertDefined(entry.frameData);
+      expect(frameData.type).toEqual('video/mp4');
+    });
   });
 
   async function checkFailsToParseFilename(filename: string) {
