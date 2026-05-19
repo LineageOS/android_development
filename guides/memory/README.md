@@ -56,6 +56,7 @@ This guide is organized into the following sections, designed to be read sequent
     LMK, ZRAM swap, and page cache eviction.
 12. **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
     charge, and proactive reclaim with `memory.reclaim`.
+13. **[kswapd and lmkd Interaction](kswapd-lmkd-interaction.md)**: Understanding how kswapd and lmkd work together under pressure.
 
 ## Getting Started: Device Setup
 

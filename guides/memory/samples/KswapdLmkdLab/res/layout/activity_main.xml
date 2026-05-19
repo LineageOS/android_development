@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:background="#F0F4F8"
+    android:fitsSystemWindows="true">
+
+    <TextView
+        android:id="@+id/title_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Kswapd / Lmkd Lab"
+        android:textSize="32sp"
+        android:textStyle="bold"
+        android:textColor="#1A365D"
+        android:gravity="center"
+        android:layout_marginBottom="24dp" />
+
+    <TextView
+        android:id="@+id/counter_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Total Allocated: 0 MB"
+        android:textSize="24sp"
+        android:textColor="#2C5282"
+        android:gravity="center"
+        android:layout_marginBottom="32dp" />
+
+    <TableLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TableRow
+            android:background="#E2E8F0"
+            android:padding="8dp">
+            <TextView
+                android:text="Process"
+                android:textStyle="bold"
+                android:textColor="#4A5568"
+                android:layout_width="0dp"
+                android:layout_weight="2" />
+            <TextView
+                android:text="Exp OOM"
+                android:textStyle="bold"
+                android:textColor="#4A5568"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="1.5" />
+            <TextView
+                android:text="Status"
+                android:textStyle="bold"
+                android:textColor="#4A5568"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+            <TextView
+                android:text="Died At"
+                android:textStyle="bold"
+                android:textColor="#4A5568"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="2" />
+        </TableRow>
+
+        <!-- Cached -->
+        <TableRow
+            android:padding="12dp"
+            android:background="#FFFFFF">
+            <TextView
+                android:text="Cached"
+                android:textColor="#2D3748"
+                android:layout_width="0dp"
+                android:layout_weight="2" />
+            <TextView
+                android:text=">= 900"
+                android:textColor="#2D3748"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="1.5" />
+            <TextView
+                android:id="@+id/cached_status"
+                android:text="💚"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+            <TextView
+                android:id="@+id/cached_died_at"
+                android:text="-"
+                android:gravity="center"
+                android:textColor="#2D3748"
+                android:layout_width="0dp"
+                android:layout_weight="2" />
+        </TableRow>
+
+        <!-- Service -->
+        <TableRow
+            android:padding="12dp"
+            android:background="#F7FAFC">
+            <TextView
+                android:text="Service"
+                android:textColor="#2D3748"
+                android:layout_width="0dp"
+                android:layout_weight="2" />
+            <TextView
+                android:text="500"
+                android:textColor="#2D3748"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="1.5" />
+            <TextView
+                android:id="@+id/service_status"
+                android:text="💚"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+            <TextView
+                android:id="@+id/service_died_at"
+                android:text="-"
+                android:gravity="center"
+                android:textColor="#2D3748"
+                android:layout_width="0dp"
+                android:layout_weight="2" />
+        </TableRow>
+
+        <!-- Foreground Service -->
+        <TableRow
+            android:padding="12dp"
+            android:background="#FFFFFF">
+            <TextView
+                android:text="FGS"
+                android:textColor="#2D3748"
+                android:layout_width="0dp"
+                android:layout_weight="2" />
+            <TextView
+                android:text="200"
+                android:textColor="#2D3748"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="1.5" />
+            <TextView
+                android:id="@+id/fgs_status"
+                android:text="💚"
+                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+            <TextView
+                android:id="@+id/fgs_died_at"
+                android:text="-"
+                android:gravity="center"
+                android:textColor="#2D3748"
+                android:layout_width="0dp"
+                android:layout_weight="2" />
+        </TableRow>
+
+    </TableLayout>
+
+    <TextView
+        android:id="@+id/details_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:textColor="#718096"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+</LinearLayout>

@@ -232,4 +232,5 @@ Look for the following in the trace:
 
 ________________________________________________________________________________
 
-**[← System-wide](system-wide-memory.md) | [↑ Up](README.md)**
+**[← System-wide](system-wide-memory.md) | [↑ Up](README.md) |
+[kswapd and lmkd Interaction →](kswapd-lmkd-interaction.md)**
