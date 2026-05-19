@@ -191,7 +191,7 @@ export class WdpDeviceConnection extends AdbDeviceConnection {
 
 const ESC_CHAR_VINTR = new Uint8Array([0x03]);
 
-export interface WdpDeviceConnectionResponse {
+export declare interface WdpDeviceConnectionResponse {
   serialNumber: string;
   proxyStatus: 'ADB' | 'PROXY_UNAUTHORIZED';
   adbStatus: string;

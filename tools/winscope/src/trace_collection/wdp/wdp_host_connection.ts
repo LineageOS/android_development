@@ -124,7 +124,7 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
   }
 }
 
-export interface WdpRequestDevicesResponse {
+export declare interface WdpRequestDevicesResponse {
   device?: WdpDeviceConnectionResponse[];
   version?: string;
   error?: {

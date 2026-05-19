@@ -17,7 +17,6 @@
 import {AbstractLogViewer} from '@app/shared/abstract_log_viewer';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
-import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Presenter} from '@ui/jank_cujs/presenter';
@@ -30,8 +29,6 @@ export class ViewerJankCujs extends AbstractLogViewer<
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.CUJS];
-
   protected override readonly hasProperties = false;
 
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {

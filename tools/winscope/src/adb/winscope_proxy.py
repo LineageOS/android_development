@@ -875,7 +875,6 @@ class ADBWinscopeProxy(BaseHTTPRequestHandler):
     self.send_response(HTTPStatus.OK)
     self.send_header("Allow", "GET,POST")
     self.add_standard_headers()
-    self.end_headers()
     self.wfile.write(b"GET,POST")
 
   def log_request(self, code="-", size="-"):
@@ -896,6 +895,7 @@ class ADBWinscopeProxy(BaseHTTPRequestHandler):
         "Access-Control-Allow-Headers",
         WINSCOPE_TOKEN_HEADER + ", Content-Type, Content-Length",
     )
+    self.send_header("Access-Control-Allow-Private-Network", "true")
     self.send_header("Access-Control-Expose-Headers", "Winscope-Proxy-Version")
     self.send_header(WINSCOPE_VERSION_HEADER, VERSION)
     self.end_headers()

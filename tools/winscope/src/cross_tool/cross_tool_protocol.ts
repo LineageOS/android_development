@@ -24,6 +24,7 @@ import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {AppResetRequest} from '@ui/shared/events/app_events';
 
+import {RequestData} from './g3_proxy';
 import {Message, MessageBugReport, MessageFiles, MessagePong, MessageTestFailureInfo, MessageTimestamp, MessageType, TimestampType,} from './messages';
 import {isAllowed, isOriginAllowedTimestampSync, isUnauthorizedOriginExpected,} from './origin_allow_list';
 import {RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from './remote_tool_events';
@@ -140,8 +141,7 @@ export class CrossToolProtocol
       const urlParams = new URLSearchParams(window.location.search);
       const request = urlParams.get('request');
       if (request) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const decodedRequest = JSON.parse(atob(request)) as any;
+        const decodedRequest = JSON.parse(atob(request)) as RequestData;
         if (decodedRequest.openedWithArtifacts) {
           await this.emitEvent(new RemoteToolWaitingForFiles());
         }

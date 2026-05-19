@@ -18,7 +18,7 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
-export interface PresetHierarchy {
+export declare interface PresetHierarchy {
   hierarchyUserOptions: UserOptions;
   hierarchyFilter: TextFilterValues;
   propertiesUserOptions: UserOptions;

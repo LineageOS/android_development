@@ -199,13 +199,13 @@ export class LoadedFileReaders<T extends FileReader> {
       tryPushOutputFile(metadataFile, metadataFile.name);
     }
 
-    const archiveFiles = [...outputFilenameToFiles.entries()]
-      .map(([filename, files]) => {
+    const archiveFiles = [...outputFilenameToFiles.entries()].flatMap(
+      ([filename, files]) => {
         return files.map((file, clashCount) =>
           makeArchiveFile(filename, file, clashCount),
         );
-      })
-      .flat();
+      },
+    );
 
     return await createZipArchive(
       archiveFiles,

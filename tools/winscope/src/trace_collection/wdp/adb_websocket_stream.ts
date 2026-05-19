@@ -19,11 +19,13 @@ import {Logger} from '@compat/logging';
 
 import {ErrorListener, WebSocketStream} from './websocket_stream';
 
-interface AdbResponse {
-  error?: {
-    type: string;
-    message: string;
-  };
+declare interface AdbError {
+  type: string;
+  message: string;
+}
+
+declare interface AdbResponse {
+  error?: AdbError;
   response?: string; // base64-encoded
 }
 
@@ -79,13 +81,21 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
   }
 
   override async connect(args = '') {
-    await this.write(
-      JSON.stringify({
-        header: {
-          serialNumber: this.deviceSerialNumber,
-          command: this.service + ':' + args,
-        },
-      }),
-    );
+    const header: DeviceHeader = {
+      header: {
+        serialNumber: this.deviceSerialNumber,
+        command: this.service + ':' + args,
+      },
+    };
+    await this.write(JSON.stringify(header));
   }
+}
+
+declare interface InnerDeviceHeader {
+  serialNumber: string;
+  command: string;
+}
+
+declare interface DeviceHeader {
+  header: InnerDeviceHeader;
 }

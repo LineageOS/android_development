@@ -134,7 +134,6 @@ describe('WdpHostConnection', () => {
       await requestDevices(
         {
           error: {
-            type: 'ORIGIN_NOT_ALLOWLISTED',
             approveUrl: testApproveUrl,
           },
         },

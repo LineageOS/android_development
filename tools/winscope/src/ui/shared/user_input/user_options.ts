@@ -16,11 +16,11 @@
 
 import {Chip} from './chip';
 
-export interface UserOptions {
+export declare interface UserOptions {
   [key: string]: UserOption;
 }
 
-export interface UserOption {
+export declare interface UserOption {
   name: string;
   enabled: boolean;
   tooltip?: string;
