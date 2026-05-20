@@ -16,6 +16,8 @@
 
 import {globalConfig, GlobalConfig} from '@compat/global_config';
 
+const LOCALHOST_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
+
 const ALLOW_LIST_PROD = [
   new RegExp('^https://([^\\/]*\\.)*googleplex\\.com(:\\d+)?$'),
   new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
@@ -61,6 +63,10 @@ const TIMESTAMP_SYNC_ALLOW_LIST_DEV = [
   new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
 ];
 
+export interface IsAllowedOptions {
+  allowLocalhost?: boolean;
+}
+
 /**
  * Checks if origin is allowed for cross-tool communication.
  *
@@ -68,7 +74,22 @@ const TIMESTAMP_SYNC_ALLOW_LIST_DEV = [
  * @param mode What mode the app environment is in - included as a function parameter
  * for testing purposes.
  */
-export function isAllowed(originUrl: string, config = globalConfig): boolean {
+export function isAllowed(
+  originUrl: string,
+  config = globalConfig,
+  options: IsAllowedOptions = {},
+): boolean {
+  if (options.allowLocalhost) {
+    try {
+      const url = new URL(originUrl);
+      if (LOCALHOST_HOSTNAMES.includes(url.hostname)) {
+        return true;
+      }
+    } catch (_) {
+      // fallback if originUrl is not a complete/valid URL
+    }
+  }
+
   const list = getAllowList(config);
 
   for (const regex of list) {
@@ -150,3 +171,8 @@ function getExpectedDenyList(config: GlobalConfig): RegExp[] {
   }
   return [];
 }
+
+export const originAllowList = {
+  isAllowed,
+  isAllowedIframeParentOrigin,
+};

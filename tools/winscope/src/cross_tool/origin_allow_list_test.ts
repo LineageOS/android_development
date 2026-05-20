@@ -78,6 +78,26 @@ describe('OriginAllowList', () => {
         isAllowed('https://evil.com/subdomain.perfetto.dev', prod),
       ).toBeFalse();
     });
+
+    it('denies localhost by default', () => {
+      expect(isAllowed('http://localhost:8081', prod)).toBeFalse();
+      expect(isAllowed('https://127.0.0.1:8081', prod)).toBeFalse();
+    });
+
+    it('allows localhost/loopback if allowLocalhost option is true', () => {
+      expect(
+        isAllowed('http://localhost:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('https://127.0.0.1:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('http://[::1]:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('https://google.com', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+    });
   });
 
   describe('isAllowedIframeParentOrigin', () => {

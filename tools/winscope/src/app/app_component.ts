@@ -57,6 +57,7 @@ import {RequestData} from '@cross_tool/g3_proxy';
 import {isAllowedIframeParentOrigin} from '@cross_tool/origin_allow_list';
 import {Analytics} from '@logging/analytics';
 import {ProgressListener} from '@messaging/progress_listener';
+import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
@@ -72,6 +73,8 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 
+import {AppUrlParser} from './app_url_parser';
+import {RemoteTraceLoader} from './remote_trace_loader';
 import {AngularViewer} from './shared/angular_viewer';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -225,6 +228,13 @@ export class AppComponent implements WinscopeEventListener {
     Registry.getInstance().parseDescriptors(name, descriptors);
     this.setComponentsToMediator();
     await this.mediator.onWinscopeEvent(new AppInitialized());
+
+    const urlParser = new AppUrlParser(window.location.search);
+    const traceUrl = urlParser.getTraceUrl();
+
+    if (traceUrl) {
+      await this.loadRemoteTrace(traceUrl);
+    }
   }
 
   ngAfterViewChecked() {
@@ -249,6 +259,27 @@ export class AppComponent implements WinscopeEventListener {
     this.loadedFileData = this.createNewLoadedFileData();
     this.mediator.setLoadedFileData(this.loadedFileData);
     this.changeDetectorRef.detectChanges();
+  }
+
+  private async loadRemoteTrace(traceUrl: string) {
+    const uploadTraces = this.uploadTracesComponent();
+    uploadTraces?.onProgressUpdate('Downloading trace...', undefined);
+    try {
+      const traceLoader = new RemoteTraceLoader();
+      const traceFile = await traceLoader.fetchTrace(traceUrl);
+      if (traceFile) {
+        await this.onFilesUploaded([traceFile]);
+      } else {
+        UserNotifier.add(
+          new UserWarning(
+            'failed_to_load_remote_trace',
+            `Failed to load trace from URL: ${traceUrl}`,
+          ),
+        ).notify();
+      }
+    } finally {
+      uploadTraces?.onOperationFinished();
+    }
   }
 
   onCollapsedTimelineSizeChanged(height: number) {
