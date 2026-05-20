@@ -77,6 +77,7 @@ import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} fro
 import {Observable} from 'rxjs';
 
 import {AppComponent} from './app_component';
+import {ShareLinkBuilder} from './share_link_builder';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 
@@ -767,7 +768,6 @@ describe('AppComponent', () => {
   describe('settings button', () => {
     let isInsideWinscopeProxyFrameSpy: jasmine.Spy;
     let getReportedParentOriginSpy: jasmine.Spy;
-    let isSupportedParentOriginSpy: jasmine.Spy;
 
     beforeEach(() => {
       isInsideWinscopeProxyFrameSpy = spyOn(
@@ -777,11 +777,7 @@ describe('AppComponent', () => {
       getReportedParentOriginSpy = spyOn(
         component,
         'getReportedParentOrigin',
-      ).and.returnValue(null);
-      isSupportedParentOriginSpy = spyOn(
-        component,
-        'isSupportedReportedParentOrigin',
-      ).and.returnValue(false);
+      ).and.returnValue(undefined);
     });
 
     it('is not shown if not in winscope proxy iframe', async () => {
@@ -799,7 +795,6 @@ describe('AppComponent', () => {
       const parentOrigin = 'https://allowed.origin';
       isInsideWinscopeProxyFrameSpy.and.returnValue(true);
       getReportedParentOriginSpy.and.returnValue(parentOrigin);
-      isSupportedParentOriginSpy.and.returnValue(true);
       await dom.markForCheckAndWaitStable();
       const postMessageSpy: jasmine.Spy<
         (
@@ -819,18 +814,20 @@ describe('AppComponent', () => {
   describe('share button', async () => {
     let canShareLinkSpy: jasmine.Spy;
     let getReportedParentOriginSpy: jasmine.Spy;
-    let getReportedRequestSpy: jasmine.Spy;
+    let getProxyRequestSpy: jasmine.Spy;
 
     beforeEach(() => {
-      canShareLinkSpy = spyOn(component, 'canShareLink').and.returnValue(false);
+      canShareLinkSpy = spyOn(
+        ShareLinkBuilder.prototype,
+        'canShareLink',
+      ).and.returnValue(false);
       getReportedParentOriginSpy = spyOn(
         component,
         'getReportedParentOrigin',
-      ).and.returnValue(null);
-      getReportedRequestSpy = spyOn(
-        component,
-        'getReportedRequest',
       ).and.returnValue(undefined);
+      getProxyRequestSpy = spyOn(component, 'getProxyRequest').and.returnValue(
+        undefined,
+      );
       dom.markForCheck();
     });
 
@@ -869,7 +866,8 @@ describe('AppComponent', () => {
         canShareLinkSpy.and.callThrough();
         spyOn(component, 'isInsideWinscopeProxyFrame').and.returnValue(true);
         getReportedParentOriginSpy.and.returnValue(parentOrigin);
-        getReportedRequestSpy.and.returnValue(request);
+        getProxyRequestSpy.and.returnValue(request);
+        component.updateShareState();
         await dom.markForCheckAndWaitStable();
       });
 
@@ -879,10 +877,11 @@ describe('AppComponent', () => {
       });
 
       it('is disabled when openedWithArtifacts false', async () => {
-        getReportedRequestSpy.and.returnValue({
+        getProxyRequestSpy.and.returnValue({
           artifacts: [{name: 'artifact', invocationId: '123'}],
           openedWithArtifacts: false,
         });
+        component.updateShareState();
         await dom.markForCheckAndWaitStable();
         dom.get('.share-btn').checkDisabled(true);
       });
@@ -918,9 +917,9 @@ describe('AppComponent', () => {
           artifacts: [],
           openedWithArtifacts: true,
         };
-        getReportedRequestSpy.and.returnValue(request);
+        getProxyRequestSpy.and.returnValue(request);
 
-        component.updateShareLink();
+        component.updateShareState();
         await dom.whenStable();
 
         const params = new URLSearchParams();
@@ -947,17 +946,16 @@ describe('AppComponent', () => {
   });
 
   describe('processRequestData', () => {
-    let getReportedRequestSpy: jasmine.Spy;
+    let getProxyRequestSpy: jasmine.Spy;
     let onWinscopeEventSpy: jasmine.Spy;
 
     beforeEach(async () => {
       await buildTraces();
       component.dataLoaded.set(true);
       component.showDataLoadedElements.set(true);
-      getReportedRequestSpy = spyOn(
-        component,
-        'getReportedRequest',
-      ).and.returnValue(undefined);
+      getProxyRequestSpy = spyOn(component, 'getProxyRequest').and.returnValue(
+        undefined,
+      );
       onWinscopeEventSpy = spyOn(
         component.mediator,
         'onWinscopeEvent',
@@ -975,7 +973,7 @@ describe('AppComponent', () => {
         artifacts: [],
         bookmarks: ['10', '20'],
       };
-      getReportedRequestSpy.and.returnValue(request);
+      getProxyRequestSpy.and.returnValue(request);
       await sendOnViewersLoadedEvent();
 
       const bookmarksChangedEvent = onWinscopeEventSpy.calls
@@ -1009,7 +1007,7 @@ describe('AppComponent', () => {
         artifacts: [],
         timestamp: '15',
       };
-      getReportedRequestSpy.and.returnValue(request);
+      getProxyRequestSpy.and.returnValue(request);
 
       await sendOnViewersLoadedEvent();
 
@@ -1039,7 +1037,7 @@ describe('AppComponent', () => {
         artifacts: [],
         searchQueries: ['query1', 'query2'],
       };
-      getReportedRequestSpy.and.returnValue(request);
+      getProxyRequestSpy.and.returnValue(request);
 
       await sendOnViewersLoadedEvent();
 
@@ -1073,7 +1071,7 @@ describe('AppComponent', () => {
         artifacts: [],
         traceType: TraceType.SURFACE_FLINGER,
       };
-      getReportedRequestSpy.and.returnValue(request);
+      getProxyRequestSpy.and.returnValue(request);
 
       const mockViewer: AngularViewer = {
         getTraces: () => [trace],
