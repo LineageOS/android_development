@@ -257,9 +257,9 @@ export class AppComponent implements WinscopeEventListener {
 
   readonly logoUrl = computed(() => {
     const logoPath = this.isDarkModeOn()
-      ? '/logo_dark_mode.svg'
-      : '/logo_light_mode.svg';
-    return logoPath;
+      ? 'logo_dark_mode.svg'
+      : 'logo_light_mode.svg';
+    return getRootUrl() + logoPath;
   });
 
   async setDarkMode(enabled: boolean) {

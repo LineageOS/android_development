@@ -17,9 +17,25 @@
 import {Point} from './point';
 
 /**
+ * Data Transfer Object (DTO) representation of a Rect.
+ *
+ * Required for sending rects to/from worker threads.
+ */
+export declare interface RectDto {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
  * A rectangle class in 2D space.
  */
-export class Rect {
+export class Rect implements RectDto {
+  static fromDto(dto: RectDto): Rect {
+    return new Rect(dto.x, dto.y, dto.w, dto.h);
+  }
+
   constructor(
     readonly x: number,
     readonly y: number,

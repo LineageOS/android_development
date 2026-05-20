@@ -97,7 +97,10 @@ Check the test run artifacts for trace files
 	at com.android.server.wm.flicker.launch.OpenAppFromIconColdTest.appLayerBecomesVisible(OpenAppFromIconColdTest.kt:100)
     `;
 
-      const message = new MessageTestFailureInfo(stackTrace);
+      const message: MessageTestFailureInfo = {
+        type: MessageType.TEST_FAILURE_INFO,
+        stackTrace,
+      };
       window.dispatchEvent(
         new MessageEvent('message', {
           origin: FAKE_ORIGIN,
@@ -118,7 +121,10 @@ Check the test run artifacts for trace files
       Where?
         Some other information without a timestamp.
     `;
-      const message = new MessageTestFailureInfo(stackTrace);
+      const message: MessageTestFailureInfo = {
+        type: MessageType.TEST_FAILURE_INFO,
+        stackTrace,
+      };
       window.dispatchEvent(
         new MessageEvent('message', {
           origin: FAKE_ORIGIN,
@@ -130,7 +136,10 @@ Check the test run artifacts for trace files
     });
 
     it('handles debug info message with no stacktrace', () => {
-      const message = new MessageTestFailureInfo(undefined);
+      const message: MessageTestFailureInfo = {
+        type: MessageType.TEST_FAILURE_INFO,
+        stackTrace: undefined,
+      };
       window.dispatchEvent(
         new MessageEvent('message', {
           origin: FAKE_ORIGIN,
@@ -163,7 +172,7 @@ Check the test run artifacts for trace files
       expect(protocol.isAllowedTimestampSync()).toBeFalse();
       window.dispatchEvent(
         new MessageEvent('message', {
-          origin: 'http://localhost:8082',
+          origin: 'http://unauthorized-origin.com',
           source: window,
           data: {type: MessageType.PING},
         }),

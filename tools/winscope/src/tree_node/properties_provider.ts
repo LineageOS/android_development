@@ -17,7 +17,7 @@
 import {TraceProcessor} from '@trace_processor/trace_processor';
 
 import {OperationChain} from './operation_chain';
-import {PropertySource, PropertyTreeNode} from './property_tree_node';
+import {PropertySource, PropertyTreeNode, PropertyTreeNodeDto,} from './property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from './property_tree_node_factory';
 
 /**
@@ -46,6 +46,23 @@ export class PropertiesProvider {
   ) {
     this.eagerPropertiesRoot = this.commonOperations.apply(
       this.eagerOperations.apply(eagerPropertiesRoot),
+    );
+  }
+
+  toDto(): PropertiesProviderDto {
+    return {
+      eagerPropertiesRoot: this.eagerPropertiesRoot.toDto(),
+    };
+  }
+
+  static fromDto(dto: PropertiesProviderDto): PropertiesProvider {
+    return new PropertiesProvider(
+      PropertyTreeNode.fromDto(dto.eagerPropertiesRoot),
+      undefined,
+      undefined,
+      OperationChain.emptyChain(),
+      OperationChain.emptyChain(),
+      OperationChain.emptyChain(),
     );
   }
 
@@ -94,4 +111,14 @@ export class PropertiesProvider {
     this.allPropertiesRoot = root;
     return this.allPropertiesRoot;
   }
+}
+
+/**
+ * Data Transfer Object (DTO) representation of a PropertiesProvider.
+ *
+ * Required for sending providers to/from worker threads maintaining stable
+ * property names.
+ */
+export declare interface PropertiesProviderDto {
+  eagerPropertiesRoot: PropertyTreeNodeDto;
 }

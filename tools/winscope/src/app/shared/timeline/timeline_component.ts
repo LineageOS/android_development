@@ -644,10 +644,14 @@ export class TimelineComponent
   }
 
   async onHumanTimeInputChange(event: Event) {
-    if (event.type !== 'change' || !this.selectedTimeFormControl.valid) {
+    const target = event.target as HTMLInputElement;
+    if (
+      event.type !== 'change' ||
+      !target.value.trim() ||
+      !this.selectedTimeFormControl.valid
+    ) {
       return;
     }
-    const target = event.target as HTMLInputElement;
     let input = new UserTimestamp(target.value);
     // if hh:mm:ss.zz format, append date of current timestamp
     if (input.isRealTimeOnlyFormat()) {
@@ -671,10 +675,14 @@ export class TimelineComponent
   }
 
   async onNanosecondsInputTimeChange(event: Event) {
-    if (event.type !== 'change' || !this.selectedNsFormControl.valid) {
+    const target = event.target as HTMLInputElement;
+    if (
+      event.type !== 'change' ||
+      !target.value.trim() ||
+      !this.selectedNsFormControl.valid
+    ) {
       return;
     }
-    const target = event.target as HTMLInputElement;
     const timelineData = this.timelineData();
 
     const valueNs = parseBigIntStrippingUnit(target.value);

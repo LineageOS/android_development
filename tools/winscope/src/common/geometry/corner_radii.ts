@@ -15,9 +15,25 @@
  */
 
 /**
+ * Data Transfer Object (DTO) representation of CornerRadii.
+ *
+ * Required for sending corner radii to/from worker threads.
+ */
+export declare interface CornerRadiiDto {
+  tl: number;
+  tr: number;
+  bl: number;
+  br: number;
+}
+
+/**
  * Represents the corner radii of a rectangle.
  */
-export class CornerRadii {
+export class CornerRadii implements CornerRadiiDto {
+  static fromDto(dto: CornerRadiiDto): CornerRadii {
+    return new CornerRadii(dto.tl, dto.tr, dto.bl, dto.br);
+  }
+
   constructor(
     public tl: number,
     public tr: number,
@@ -25,11 +41,11 @@ export class CornerRadii {
     public br: number,
   ) {}
 
-  isEmpty() {
+  isEmpty(): boolean {
     return this.tl === 0 && this.tr === 0 && this.bl === 0 && this.br === 0;
   }
 
-  isEqual(other: CornerRadii) {
+  isEqual(other: CornerRadii): boolean {
     return (
       this.tl === other.tl &&
       this.tr === other.tr &&

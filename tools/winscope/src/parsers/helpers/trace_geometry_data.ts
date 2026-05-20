@@ -79,6 +79,10 @@ export async function buildTraceGeometryData(
  * A class for retrieving pre-fetched rects and transforms.
  */
 export class TraceGeometryData {
+  static fromDto(dto: TraceGeometryDataDto): TraceGeometryData {
+    return new TraceGeometryData(dto.rectsMap, dto.transformMap);
+  }
+
   constructor(
     private readonly rectsMap: ReadonlyMap<bigint, Rect> = new Map(),
     private readonly transformMap: ReadonlyMap<
@@ -94,4 +98,21 @@ export class TraceGeometryData {
   getTransform(id: bigint): TransformMatrix | undefined {
     return this.transformMap.get(id);
   }
+
+  toDto(): TraceGeometryDataDto {
+    return {
+      rectsMap: this.rectsMap,
+      transformMap: this.transformMap,
+    };
+  }
+}
+
+/**
+ * Data Transfer Object (DTO) representation of TraceGeometryData.
+ *
+ * Required for sending data to/from worker threads.
+ */
+export declare interface TraceGeometryDataDto {
+  rectsMap: ReadonlyMap<bigint, Rect>;
+  transformMap: ReadonlyMap<bigint, TransformMatrix>;
 }
