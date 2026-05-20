@@ -22,13 +22,54 @@ describe('AppUrlParser', () => {
     expect(parser.getTraceUrl()).toEqual('http://localhost/trace.zip');
   });
 
-  it('returns null if trace_url is missing', () => {
+  it('returns undefined if trace_url is missing', () => {
     const parser = new AppUrlParser('?other_param=value');
-    expect(parser.getTraceUrl()).toBeNull();
+    expect(parser.getTraceUrl()).toBeUndefined();
   });
 
-  it('returns null if search string is empty', () => {
+  it('returns undefined if search string is empty', () => {
     const parser = new AppUrlParser('');
-    expect(parser.getTraceUrl()).toBeNull();
+    expect(parser.getTraceUrl()).toBeUndefined();
+  });
+
+  it('extracts parentOrigin correctly', () => {
+    const parser = new AppUrlParser(
+      '?parentOrigin=https://winscope.corp.google.com',
+    );
+    expect(parser.getReportedParentOrigin()).toEqual(
+      'https://winscope.corp.google.com',
+    );
+  });
+
+  it('extracts request correctly', () => {
+    const requestObj = {artifacts: [{name: 'art', invocationId: '123'}]};
+    const base64Request = btoa(JSON.stringify(requestObj));
+    const parser = new AppUrlParser(
+      `?request=${encodeURIComponent(base64Request)}`,
+    );
+    expect(parser.getProxyRequest()).toEqual(requestObj);
+  });
+
+  it('returns undefined for invalid base64 request', () => {
+    const parser = new AppUrlParser('?request=invalid-base-64');
+    expect(parser.getProxyRequest()).toBeUndefined();
+  });
+
+  it('extracts request correctly with Unicode/non-ASCII characters', () => {
+    const requestObj = {
+      artifacts: [],
+      searchQueries: ['🚀 winscope 🌟'],
+      bookmarks: ['🔖 timestamp 🎛️'],
+    };
+    const jsonString = JSON.stringify(requestObj);
+    const bytes = new TextEncoder().encode(jsonString);
+    const binString = Array.from(bytes, (byte) =>
+      String.fromCharCode(byte),
+    ).join('');
+    const base64Request = btoa(binString);
+    const parser = new AppUrlParser(
+      `?request=${encodeURIComponent(base64Request)}`,
+    );
+    expect(parser.getProxyRequest()).toEqual(requestObj);
   });
 });

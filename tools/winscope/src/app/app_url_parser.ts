@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import {RequestData} from '@cross_tool/g3_proxy';
+
 export class AppUrlParser {
   private readonly searchParams: URLSearchParams;
 
@@ -21,7 +23,25 @@ export class AppUrlParser {
     this.searchParams = new URLSearchParams(search);
   }
 
-  getTraceUrl(): string | null {
-    return this.searchParams.get('trace_url');
+  getTraceUrl(): string | undefined {
+    return this.searchParams.get('trace_url') ?? undefined;
+  }
+
+  getReportedParentOrigin(): string | undefined {
+    return this.searchParams.get('parentOrigin') ?? undefined;
+  }
+
+  getProxyRequest(): RequestData | undefined {
+    const request = this.searchParams.get('request');
+    if (request == null) {
+      return undefined;
+    }
+    try {
+      const binaryString = atob(request);
+      const bytes = Uint8Array.from(binaryString, (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes)) as RequestData;
+    } catch {
+      return undefined;
+    }
   }
 }

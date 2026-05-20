@@ -169,6 +169,7 @@ export class AppComponent implements WinscopeEventListener {
   };
 
   private sendRefreshDumpsRequest = false;
+  private readonly urlParser = new AppUrlParser(window.location.search);
 
   uploadTracesComponent = viewChild(UploadTracesComponent);
   collectTracesComponent = viewChild(CollectTracesComponent);
@@ -228,8 +229,7 @@ export class AppComponent implements WinscopeEventListener {
     this.setComponentsToMediator();
     await this.mediator.onWinscopeEvent(new AppInitialized());
 
-    const urlParser = new AppUrlParser(window.location.search);
-    const traceUrl = urlParser.getTraceUrl();
+    const traceUrl = this.urlParser.getTraceUrl();
 
     if (traceUrl) {
       await this.loadRemoteTrace(traceUrl);
@@ -434,17 +434,11 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   getReportedParentOrigin(): string | null {
-    const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get('parentOrigin');
+    return this.urlParser.getReportedParentOrigin();
   }
 
   getReportedRequest(): RequestData | undefined {
-    const urlParams = new URLSearchParams(window.location.search);
-    const request = urlParams.get('request');
-    if (request == null) {
-      return undefined;
-    }
-    return JSON.parse(atob(request)) as RequestData;
+    return this.urlParser.getReportedRequest();
   }
 
   isSupportedReportedParentOrigin(parentOrigin: string): boolean {
