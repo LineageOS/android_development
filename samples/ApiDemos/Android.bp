@@ -28,3 +28,14 @@ android_test {
     },
     test_suites: ["device-tests"],
 }
+
+filegroup {
+    name: "api-demos-samples",
+    srcs: [
+        "**/*",
+    ],
+    exclude_srcs: [
+        "Android.bp",
+    ],
+    visibility: ["//visibility:public"],
+}
