@@ -64,7 +64,7 @@ export class WasmEngineProxy extends EngineBase {
     const worker = this.worker;
     assertExists(precompiledWasmModule).then((wasmModule) => {
       worker.postMessage({port: port1, wasmModule}, [port1]);
-    })
+    });
     this.port.onmessage = this.onMessage.bind(this);
   }
 

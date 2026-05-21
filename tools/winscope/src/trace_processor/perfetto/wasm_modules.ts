@@ -39,7 +39,10 @@ export function memory64Supported(): boolean {
     0x00, 0x00, 0x08, 0x04, 0x6e, 0x61, 0x6d, 0x65, 0x02, 0x01, 0x00,
   ]);
   try {
-    new WebAssembly.Module(program);
+    const wasmModule = new WebAssembly.Module(program);
+    if (!wasmModule) {
+      throw new Error('Failed to initialize WebAssembly module');
+    }
     return (memory64SupportCache = true);
   } catch {
     return (memory64SupportCache = false);
