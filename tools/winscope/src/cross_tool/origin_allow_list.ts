@@ -17,21 +17,21 @@
 import {globalConfig, GlobalConfig} from '@compat/global_config';
 
 const ALLOW_LIST_PROD = [
-  new RegExp('^https://([^\\/]*\\.)*googleplex\\.com$'),
-  new RegExp('^https://([^\\/]*\\.)*google\\.com$'),
-  new RegExp('^https://([^\\/]*\\.)*perfetto\\.dev$'),
+  new RegExp('^https://([^\\/]*\\.)*googleplex\\.com(:\\d+)?$'),
+  new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
+  new RegExp('^https://([^\\/]*\\.)*perfetto\\.dev(:\\d+)?$'),
   new RegExp('^https://.*\\.proxy\\.googlers\\.com(:\\d+)?$'),
 ];
 
 const ALLOW_LIST_DEV = [
   ...ALLOW_LIST_PROD,
-  new RegExp('^(http|https)://localhost:8081$'), // remote tool mock
+  new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
   new RegExp('^https://localhost([^\\/]*\\.)*google\\.com(:\\d+)?$'), // local apps
   new RegExp('^https://.*\\.proxy\\.googlers\\.com(:\\d+)?$'), // local apps
 ];
 
 const EXPECTED_DENY_LIST_DEV = [
-  new RegExp('^(http|https)://localhost:8080$'), // Winscope tool
+  new RegExp('^(http|https)://localhost:9879$'), // Winscope tool
 ];
 
 const EXPECTED_DENY_LIST_KARMA_TEST = [
@@ -52,11 +52,13 @@ const IFRAME_PARENT_ALLOW_LIST_DEV = [
 
 const TIMESTAMP_SYNC_ALLOW_LIST_PROD = [
   new RegExp('^https://android-bug-tool.corp.google.com/$'),
+  new RegExp('^https://([^\\/]*\\.)*googleplex\\.com(:\\d+)?$'),
+  new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
 ];
 
 const TIMESTAMP_SYNC_ALLOW_LIST_DEV = [
   ...TIMESTAMP_SYNC_ALLOW_LIST_PROD,
-  new RegExp('^(http|https)://localhost:8081$'), // remote tool mock
+  new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
 ];
 
 /**

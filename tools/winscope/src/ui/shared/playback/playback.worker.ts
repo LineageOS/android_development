@@ -37,8 +37,9 @@ self.addEventListener(
     );
     Registry.getInstance().parseDescriptors(name, descriptors);
 
-    const traceGeometryData = event.data.traceGeometryData;
-    Object.setPrototypeOf(traceGeometryData, TraceGeometryData.prototype);
+    const traceGeometryData = TraceGeometryData.fromDto(
+      event.data.traceGeometryData,
+    );
 
     const queries = processQueryResults(
       event.data.start,
@@ -58,7 +59,7 @@ self.addEventListener(
     );
     const result: PlaybackWorkerMessage = {
       bufferRequestId: event.data.bufferRequestId,
-      trees,
+      trees: trees.map((t) => t.toDto()),
     };
     postMessage(result);
   },

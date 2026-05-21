@@ -20,7 +20,7 @@ import {Timer} from '@common/time/timer';
 import {getLogger, Logger} from '@compat/logging';
 import {trySanitizeUrl} from '@compat/safevalues';
 import {windowOpen} from '@compat/safevalues/dom';
-import {Message, MessageBugReport, MessageFiles, MessagePing, MessageTimestamp, MessageType, TimestampType,} from '@cross_tool/messages';
+import {Message, MessageFiles, MessageTimestamp, MessageType, TimestampType,} from '@cross_tool/messages';
 
 @Component({
   selector: 'app-root',
@@ -31,14 +31,13 @@ import {Message, MessageBugReport, MessageFiles, MessagePing, MessageTimestamp, 
  * A mock remote tool that can be used to test the cross-tool communication protocol.
  */
 export class AppComponent {
-  static readonly TARGET = 'http://localhost:8080';
-  static readonly TARGET_FROM_ABT =
-    'http://localhost:8080?source=openFromExtension'; // for manual testing only
-  static readonly TIMESTAMP_IN_BUGREPORT_MESSAGE = BigInt(1670509911000000000);
+  static readonly TIMESTAMP_IN_BUGREPORT_MESSAGE = BigInt(
+    '1670509911000000000',
+  );
   static readonly TIMESTAMP_IN_FILES_MESSAGE = BigInt(15725894416);
 
   private winscope: Window | null = null;
-  private target = AppComponent.TARGET;
+  private target = this.getTargetUrl();
   private isWinscopeUp = false;
   private onMessagePongReceived: () => void = () => {};
   private readonly logger: Logger = getLogger('AppComponent');
@@ -52,13 +51,13 @@ export class AppComponent {
   }
 
   async onButtonOpenWinscopeClick() {
-    this.target = AppComponent.TARGET;
+    this.target = this.getTargetUrl();
     this.openWinscope();
     await this.waitWinscopeUp();
   }
 
   async onButtonOpenWinscopeFromABTClick() {
-    this.target = AppComponent.TARGET_FROM_ABT;
+    this.target = this.getTargetUrl() + '?source=openFromExtension';
     this.openWinscope();
     await this.waitWinscopeUp();
   }
@@ -117,7 +116,7 @@ export class AppComponent {
     setTimeout(async () => {
       while (!this.isWinscopeUp) {
         assertDefined(this.winscope).postMessage(
-          new MessagePing(),
+          {type: MessageType.PING},
           this.target,
         );
         await new Timer(10).sleepMs();
@@ -133,7 +132,11 @@ export class AppComponent {
     this.printStatus('SENDING BUGREPORT');
 
     assertDefined(this.winscope).postMessage(
-      new MessageBugReport(file, AppComponent.TIMESTAMP_IN_BUGREPORT_MESSAGE),
+      {
+        type: MessageType.BUGREPORT,
+        file,
+        timestampNs: AppComponent.TIMESTAMP_IN_BUGREPORT_MESSAGE,
+      },
       this.target,
     );
 
@@ -143,14 +146,13 @@ export class AppComponent {
   private sendFiles(files: File[]) {
     this.printStatus('SENDING FILES');
 
-    assertDefined(this.winscope).postMessage(
-      new MessageFiles(
-        files,
-        AppComponent.TIMESTAMP_IN_FILES_MESSAGE,
-        TimestampType.CLOCK_BOOTTIME,
-      ),
-      this.target,
-    );
+    const message: MessageFiles = {
+      type: MessageType.FILES,
+      files,
+      timestampNs: AppComponent.TIMESTAMP_IN_FILES_MESSAGE,
+      timestampType: TimestampType.CLOCK_BOOTTIME,
+    };
+    assertDefined(this.winscope).postMessage(message, this.target);
 
     this.printStatus('SENT FILES');
   }
@@ -159,7 +161,11 @@ export class AppComponent {
     this.printStatus('SENDING TIMESTAMP');
 
     assertDefined(this.winscope).postMessage(
-      new MessageTimestamp(value, type),
+      {
+        type: MessageType.TIMESTAMP,
+        timestampNs: value,
+        timestampType: type,
+      },
       this.target,
     );
 
@@ -248,5 +254,9 @@ export class AppComponent {
     }
 
     return files[0];
+  }
+
+  private getTargetUrl(): string {
+    return 'http://localhost:8080';
   }
 }

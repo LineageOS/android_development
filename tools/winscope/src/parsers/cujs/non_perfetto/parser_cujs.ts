@@ -135,8 +135,8 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
         'pid': Number(pid),
         'uid': Number(uid),
         'tid': Number(tid),
-        'tag': tag,
-        'eventData': eventData,
+        tag,
+        eventData,
       };
       events.push(event);
     });
@@ -204,10 +204,10 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
         ) === EventTag.JANK_CUJ_CANCEL_TAG;
 
       const cuj: Cuj = {
-        'cujType': cujType,
+        cujType,
         'startTimestamp': this.makeCujTimestampObject(startTimestamp),
         'endTimestamp': this.makeCujTimestampObject(closingEventTimestamp),
-        'canceled': canceled,
+        canceled,
       };
       cujs.push(cuj);
     }

@@ -16,7 +16,6 @@
 
 import {Warning} from '@common/warning';
 import {DataHierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {PropertiesProvider} from '@tree_node/properties_provider';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {TraceRect} from '@tree_node/trace_rect';
 import {DiffType} from '@ui/shared/tree/diff_type';
@@ -27,7 +26,6 @@ export class UiHierarchyTreeNode
   extends DataHierarchyTreeNode
   implements UiTreeNode
 {
-  readonly propertiesProvider: PropertiesProvider;
   private readonly node: DataHierarchyTreeNode;
   private parent: this | undefined;
   private chips: Chip[] = [];
@@ -40,7 +38,6 @@ export class UiHierarchyTreeNode
     super(node.id, node.name);
     this.node = node;
     this.displayName = node.name;
-    this.propertiesProvider = node.propertiesProvider;
   }
 
   static from(

@@ -15,8 +15,6 @@
  */
 
 import {assertDefined, assertTrue} from '@common/assert';
-import {CornerRadii} from '@common/geometry/corner_radii';
-import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {Timer} from '@common/time/timer';
 import {getPerfettoDescriptorsFilePath} from '@compat/protobuf';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
@@ -33,9 +31,6 @@ import {SeekDirection} from '@trace/media_based/seek_direction';
 import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
 import {createVideoFrameCache} from '@trace/media_based/video_frame_cache_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {PropertiesProvider} from '@tree_node/properties_provider';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {TraceRect} from '@tree_node/trace_rect';
 
 import {PlaybackStateChangeHandled} from './events';
 import {PlaybackPresenterMessage, PlaybackWorkerMessage,} from './playback_messages';
@@ -43,7 +38,7 @@ import {PlaybackState} from './playback_state';
 
 type WorkerResolve = (value: HierarchyTreeNode[]) => void;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type WorkerReject = ((reason?: any) => void) | undefined;
+type WorkerReject = (reason?: any) => void;
 type CreateVideoFrameCacheStrategy = (
   videoData: Uint8Array,
 ) => Promise<VideoFrameCache>;
@@ -287,10 +282,6 @@ export class PlaybackPresenter {
       }
 
       const bufferEntry = this.activeBuffer[bufferIndex];
-      const traceEntryValue = bufferEntry.trace?.getValue();
-      if (traceEntryValue) {
-        this.assignNodePrototypes(traceEntryValue);
-      }
       const entryForPosition = assertDefined(
         bufferEntry.screenRecording ?? bufferEntry.trace,
       );
@@ -508,50 +499,6 @@ export class PlaybackPresenter {
     return trace.createLazyEntry(index, getValue);
   }
 
-  private assignPropertyTreeNodePrototype(node: PropertyTreeNode) {
-    Object.setPrototypeOf(node, PropertyTreeNode.prototype);
-    node
-      .getAllChildren()
-      .forEach((child: PropertyTreeNode) =>
-        this.assignPropertyTreeNodePrototype(child),
-      );
-  }
-
-  private assignNodePrototypes(node: HierarchyTreeNode) {
-    const propertiesProvider = node.propertiesProvider;
-    Object.setPrototypeOf(propertiesProvider, PropertiesProvider.prototype);
-
-    this.assignPropertyTreeNodePrototype(
-      propertiesProvider.getEagerProperties(),
-    );
-
-    Object.setPrototypeOf(node, HierarchyTreeNode.prototype);
-
-    node.getRects()?.forEach((rect: TraceRect) => {
-      Object.setPrototypeOf(rect, TraceRect.prototype);
-      Object.setPrototypeOf(rect.transform, TransformMatrix.prototype);
-      if (rect.cornerRadii) {
-        Object.setPrototypeOf(rect.cornerRadii, CornerRadii.prototype);
-      }
-    });
-
-    node.getSecondaryRects()?.forEach((rect: TraceRect) => {
-      Object.setPrototypeOf(rect, TraceRect.prototype);
-      Object.setPrototypeOf(rect.transform, TransformMatrix.prototype);
-      if (rect.cornerRadii) {
-        Object.setPrototypeOf(rect.cornerRadii, CornerRadii.prototype);
-      }
-    });
-
-    node
-      .getAllChildren()
-      .forEach((child: HierarchyTreeNode) => this.assignNodePrototypes(child));
-
-    node
-      .getRelativeChildren()
-      .forEach((child: HierarchyTreeNode) => this.assignNodePrototypes(child));
-  }
-
   private createWorker(): Worker {
     const worker = new Worker(new URL('./playback.worker', import.meta.url), {
       type: 'module',
@@ -565,7 +512,10 @@ export class PlaybackPresenter {
         return;
       }
       this.workerPromiseHandlers.delete(bufferRequestId);
-      promiseHandlers.resolve(trees);
+      const reconstructedTrees = trees.map((dto) =>
+        HierarchyTreeNode.fromDto(dto),
+      );
+      promiseHandlers.resolve(reconstructedTrees);
     };
 
     worker.onerror = (error) => {
@@ -614,7 +564,7 @@ export class PlaybackPresenter {
         snapshotBatches,
         nodeBatches,
         type: this.trace.type,
-        traceGeometryData: assertDefined(this.traceGeometryData),
+        traceGeometryData: assertDefined(this.traceGeometryData).toDto(),
         visibleRectsMap: map,
         bufferRequestId,
       };

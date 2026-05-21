@@ -49,18 +49,6 @@ describe('TransformMatrix', () => {
     expect(newMatrix).toEqual(matrix);
   });
 
-  it('should create a matrix from a partial object', () => {
-    const partial = {dsdx: 2, ty: 20};
-    const fallback = new TransformMatrix(1, 0, 0, 0, 1, 0);
-    const newMatrix = TransformMatrix.from(partial, fallback);
-    expect(newMatrix.dsdx).toBe(2);
-    expect(newMatrix.dtdx).toBe(0);
-    expect(newMatrix.tx).toBe(0);
-    expect(newMatrix.dtdy).toBe(0);
-    expect(newMatrix.dsdy).toBe(1);
-    expect(newMatrix.ty).toBe(20);
-  });
-
   it('should transform a 2D point', () => {
     const point: Point = {x: 5, y: 5};
     const transformedPoint = matrix.transformPoint(point);
@@ -105,17 +93,28 @@ describe('TransformMatrix', () => {
         dtdx: -1,
         dtdy: 1,
         dsdy: 0,
+        tx: 0,
+        ty: 0,
       }).getRotationAngle(),
     ).toBe(90);
-    expect(TransformMatrix.from({dsdx: -1, dsdy: -1}).getRotationAngle()).toBe(
-      180,
-    );
+    expect(
+      TransformMatrix.from({
+        dsdx: -1,
+        dtdx: 0,
+        tx: 0,
+        dtdy: 0,
+        dsdy: -1,
+        ty: 0,
+      }).getRotationAngle(),
+    ).toBe(180);
     expect(
       TransformMatrix.from({
         dsdx: 0,
         dtdx: 1,
         dtdy: -1,
         dsdy: 0,
+        tx: 0,
+        ty: 0,
       }).getRotationAngle(),
     ).toBe(270);
   });

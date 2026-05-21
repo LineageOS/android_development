@@ -25,7 +25,7 @@ import {TracePositionUpdate} from '@trace_api/trace_events';
 import {AppResetRequest} from '@ui/shared/events/app_events';
 
 import {RequestData} from './g3_proxy';
-import {Message, MessageBugReport, MessageFiles, MessagePong, MessageTestFailureInfo, MessageTimestamp, MessageType, TimestampType,} from './messages';
+import {Message, MessageBugReport, MessageFiles, MessageTestFailureInfo, MessageTimestamp, MessageType, TimestampType,} from './messages';
 import {isAllowed, isOriginAllowedTimestampSync, isUnauthorizedOriginExpected,} from './origin_allow_list';
 import {RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from './remote_tool_events';
 
@@ -85,10 +85,11 @@ export class CrossToolProtocol
       return;
     }
 
-    const message = new MessageTimestamp(
+    const message: MessageTimestamp = {
+      type: MessageType.TIMESTAMP,
       timestampNs,
-      this.remoteTool.timestampType,
-    );
+      timestampType: this.remoteTool.timestampType,
+    };
     this.remoteTool.window.postMessage(message, this.remoteTool.origin);
     this.logger.trace('Cross-tool protocol sent timestamp message: ' + message);
   }
@@ -153,7 +154,10 @@ export class CrossToolProtocol
         this.logger.trace(
           'Cross-tool protocol received ping message: ' + message,
         );
-        (event.source as Window).postMessage(new MessagePong(), event.origin);
+        (event.source as Window).postMessage(
+          {type: MessageType.PONG},
+          event.origin,
+        );
         break;
       case MessageType.PONG:
         this.logger.warn(

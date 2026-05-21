@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {TraceGeometryDataDto} from '@parsers/helpers/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
-import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {HierarchyTreeNodeDto} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
 /**
@@ -29,7 +29,7 @@ export declare interface PlaybackPresenterMessage {
   snapshotBatches: Uint8Array[] | undefined;
   nodeBatches: Uint8Array[];
   type: TraceType;
-  traceGeometryData: TraceGeometryData;
+  traceGeometryData: TraceGeometryDataDto;
   visibleRectsMap: RectsForTrace;
   bufferRequestId: number;
 }
@@ -39,5 +39,5 @@ export declare interface PlaybackPresenterMessage {
  */
 export declare interface PlaybackWorkerMessage {
   bufferRequestId: number;
-  trees: HierarchyTreeNode[];
+  trees: HierarchyTreeNodeDto[];
 }
