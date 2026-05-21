@@ -65,6 +65,7 @@ const TIMESTAMP_SYNC_ALLOW_LIST_DEV = [
 
 export interface IsAllowedOptions {
   allowLocalhost?: boolean;
+  allowExtension?: boolean;
 }
 
 /**
@@ -87,6 +88,12 @@ export function isAllowed(
       }
     } catch (_) {
       // fallback if originUrl is not a complete/valid URL
+    }
+  }
+
+  if (options.allowExtension) {
+    if (originUrl === 'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj') {
+      return true;
     }
   }
 

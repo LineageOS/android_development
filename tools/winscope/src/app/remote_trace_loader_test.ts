@@ -58,13 +58,59 @@ describe('RemoteTraceLoader', () => {
     expect(originAllowList.isAllowed).toHaveBeenCalledWith(
       'https://googleplex.com',
       undefined,
-      {allowLocalhost: true},
+      {allowLocalhost: true, allowExtension: true},
     );
     expect(window.fetch).toHaveBeenCalledWith(
       'https://googleplex.com/trace.zip',
     );
     expect(file).toEqual(jasmine.any(File));
     expect(file?.name).toEqual('trace.zip');
+  });
+
+  it('fetches and loads trace from trace_url if requested with custom filename', async () => {
+    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+    const mockResponse = new Response(
+      new Blob([''], {type: 'application/zip'}),
+      {
+        status: 200,
+        headers: {'Content-Type': 'application/zip'},
+      },
+    );
+    spyOn(window, 'fetch').and.resolveTo(mockResponse);
+
+    const file = await loader.fetchTrace(
+      'https://googleplex.com/trace.zip',
+      'custom_name.zip',
+    );
+
+    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
+      'https://googleplex.com',
+      undefined,
+      {allowLocalhost: true, allowExtension: true},
+    );
+    expect(file?.name).toEqual('custom_name.zip');
+  });
+
+  it('fetches and loads trace from a blob URL from extension origin and strips image/png type', async () => {
+    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+    const mockResponse = new Response(new Blob([''], {type: 'image/png'}), {
+      status: 200,
+      headers: {'Content-Type': 'image/png'},
+    });
+    spyOn(window, 'fetch').and.resolveTo(mockResponse);
+
+    const file = await loader.fetchTrace(
+      'blob:chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj/uuid-1234',
+      'extension_trace.zip',
+    );
+
+    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
+      'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj',
+      undefined,
+      {allowLocalhost: true, allowExtension: true},
+    );
+    expect(file?.name).toEqual('extension_trace.zip');
+    expect(file?.type).toEqual('');
   });
 
   it('does not fetch trace if trace_url is from an unauthorized origin', async () => {
@@ -76,7 +122,7 @@ describe('RemoteTraceLoader', () => {
     expect(originAllowList.isAllowed).toHaveBeenCalledWith(
       'http://unauthorized.com',
       undefined,
-      {allowLocalhost: true},
+      {allowLocalhost: true, allowExtension: true},
     );
     expect(window.fetch).not.toHaveBeenCalled();
     expect(file).toBeUndefined();

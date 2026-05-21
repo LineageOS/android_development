@@ -21,7 +21,14 @@ export class RemoteToolWaitingForFiles implements WinscopeEvent {}
 
 export class RemoteToolInitialized implements WinscopeEvent {}
 
-export class RemoteToolDownloadStart implements WinscopeEvent {}
+export interface RemoteTrace {
+  url: string;
+  name?: string;
+}
+
+export class RemoteToolDownloadStart implements WinscopeEvent {
+  constructor(readonly rTraces: RemoteTrace[] = []) {}
+}
 
 export class RemoteToolFilesReceived implements WinscopeEvent {
   constructor(

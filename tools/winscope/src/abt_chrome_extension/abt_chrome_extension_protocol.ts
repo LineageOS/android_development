@@ -15,7 +15,7 @@
  */
 
 import {getLogger, Logger} from '@compat/logging';
-import {RemoteToolDownloadStart, RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
+import {RemoteToolDownloadStart, RemoteToolInitialized, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
@@ -91,22 +91,11 @@ export class AbtChromeExtensionProtocol
       this.logger.warn('ABT chrome extension protocol received no attachments');
     }
 
-    await this.emitEvent(new RemoteToolDownloadStart());
-
-    const filesBlobPromises = message.attachments.map(async (attachment) => {
-      const fileQueryResponse = await fetch(attachment.objectUrl);
-      const blob = await fileQueryResponse.blob();
-
-      // Note: the received blob's media type is wrong. It is always set to "image/png".
-      // Context: http://google3/javascript/closure/html/safeurl.js?g=0&l=256&rcl=273756987
-      // Cloning the blob clears the media type.
-      const file = new File([blob], attachment.name);
-
-      return file;
-    });
-
-    const files = await Promise.all(filesBlobPromises);
-    await this.emitEvent(new RemoteToolFilesReceived(files));
+    const rTraces = message.attachments.map((a) => ({
+      url: a.objectUrl,
+      name: a.name,
+    }));
+    await this.emitEvent(new RemoteToolDownloadStart(rTraces));
   }
 
   private isOpenFromBuganizerResponseMessage(

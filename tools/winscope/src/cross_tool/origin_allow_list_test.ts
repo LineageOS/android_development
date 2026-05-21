@@ -98,6 +98,23 @@ describe('OriginAllowList', () => {
         isAllowed('https://google.com', prod, {allowLocalhost: true}),
       ).toBeTrue();
     });
+
+    it('allows Chrome Extension origin if allowExtension option is true', () => {
+      const extensionOrigin =
+        'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj';
+      expect(isAllowed(extensionOrigin, prod)).toBeFalse();
+      expect(
+        isAllowed(extensionOrigin, prod, {allowExtension: true}),
+      ).toBeTrue();
+    });
+
+    it('denies unauthorized extension origins even if allowExtension option is true', () => {
+      expect(
+        isAllowed('chrome-extension://other_random_extension_id', prod, {
+          allowExtension: true,
+        }),
+      ).toBeFalse();
+    });
   });
 
   describe('isAllowedIframeParentOrigin', () => {

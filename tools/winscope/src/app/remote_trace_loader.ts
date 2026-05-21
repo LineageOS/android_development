@@ -18,7 +18,10 @@ import {getLogger} from '@compat/logging';
 import {originAllowList} from '@cross_tool/origin_allow_list';
 
 export class RemoteTraceLoader {
-  async fetchTrace(traceUrl: string): Promise<File | undefined> {
+  async fetchTrace(
+    traceUrl: string,
+    filename?: string,
+  ): Promise<File | undefined> {
     try {
       const url = new URL(traceUrl);
       if (!this.isAllowedTraceUrl(url)) {
@@ -26,14 +29,19 @@ export class RemoteTraceLoader {
         return undefined;
       }
 
-      const filename = url.pathname.split('/').pop() || 'winscope_trace.zip';
+      const resolvedFilename =
+        filename || url.pathname.split('/').pop() || 'winscope_trace.zip';
 
       const response = await fetch(traceUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch trace from ${traceUrl}`);
       }
       const blob = await response.blob();
-      return new File([blob], filename, {type: blob.type});
+      // Note: SafeUrl wrappers (such as Closure's safeurl.js) can wrap blob URLs with an incorrect
+      // media type (e.g., always set to "image/png" for strict origin security validation).
+      // Clearing this incorrect type prevents downstream trace parser checks from being confused.
+      const type = blob.type === 'image/png' ? '' : blob.type;
+      return new File([blob], resolvedFilename, {type});
     } catch (error) {
       getLogger('RemoteTraceLoader').error(
         'Error loading trace from trace_url',
@@ -44,11 +52,25 @@ export class RemoteTraceLoader {
   }
 
   private isAllowedTraceUrl(url: URL): boolean {
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    if (
+      url.protocol !== 'http:' &&
+      url.protocol !== 'https:' &&
+      url.protocol !== 'blob:'
+    ) {
       return false;
     }
-    return originAllowList.isAllowed(url.origin, undefined, {
+    let origin = url.origin;
+    if (url.protocol === 'blob:') {
+      try {
+        const pathnameUrl = new URL(url.pathname);
+        origin = pathnameUrl.origin;
+      } catch (_) {
+        // fallback to url.origin
+      }
+    }
+    return originAllowList.isAllowed(origin, undefined, {
       allowLocalhost: true,
+      allowExtension: true,
     });
   }
 }

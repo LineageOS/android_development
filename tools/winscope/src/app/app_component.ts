@@ -55,9 +55,9 @@ import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
 import {RequestData} from '@cross_tool/g3_proxy';
 import {isAllowedIframeParentOrigin} from '@cross_tool/origin_allow_list';
+import {RemoteToolDownloadStart} from '@cross_tool/remote_tool_events';
 import {Analytics} from '@logging/analytics';
 import {ProgressListener} from '@messaging/progress_listener';
-import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
@@ -74,7 +74,6 @@ import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 
 import {AppUrlParser} from './app_url_parser';
-import {RemoteTraceLoader} from './remote_trace_loader';
 import {AngularViewer} from './shared/angular_viewer';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -262,24 +261,8 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   private async loadRemoteTrace(traceUrl: string) {
-    const uploadTraces = this.uploadTracesComponent();
-    uploadTraces?.onProgressUpdate('Downloading trace...', undefined);
-    try {
-      const traceLoader = new RemoteTraceLoader();
-      const traceFile = await traceLoader.fetchTrace(traceUrl);
-      if (traceFile) {
-        await this.onFilesUploaded([traceFile]);
-      } else {
-        UserNotifier.add(
-          new UserWarning(
-            'failed_to_load_remote_trace',
-            `Failed to load trace from URL: ${traceUrl}`,
-          ),
-        ).notify();
-      }
-    } finally {
-      uploadTraces?.onOperationFinished();
-    }
+    const rTrace = {url: traceUrl};
+    await this.mediator.onWinscopeEvent(new RemoteToolDownloadStart([rTrace]));
   }
 
   onCollapsedTimelineSizeChanged(height: number) {

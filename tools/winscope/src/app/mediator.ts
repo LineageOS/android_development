@@ -55,6 +55,7 @@ import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToInitializeTimel
 import {of, Subject} from 'rxjs';
 import {concatMap, delay} from 'rxjs/operators';
 
+import {RemoteTraceLoader} from './remote_trace_loader';
 import {AngularViewer} from './shared/angular_viewer';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 
@@ -251,13 +252,40 @@ export class Mediator {
     });
   }
 
-  private async onRemoteToolDownloadStart() {
+  private async onRemoteToolDownloadStart(event: RemoteToolDownloadStart) {
     Analytics.Tracing.logOpenFromABT();
     this.collectTracesComponent?.setProgressObservable(undefined);
     this.uploadTracesComponent?.setProgressObservable(this.progress$);
     this.progressSubject.next({
       message: 'Downloading files...',
     });
+
+    if (event.rTraces.length > 0) {
+      const traceLoader = new RemoteTraceLoader();
+      const filesBlobPromises = event.rTraces.map(async (rTrace) => {
+        const file = await traceLoader.fetchTrace(rTrace.url, rTrace.name);
+        if (!file) {
+          throw new Error(
+            `Failed to fetch remote trace: ${rTrace.name || rTrace.url}`,
+          );
+        }
+        return file;
+      });
+
+      try {
+        const files = await Promise.all(filesBlobPromises);
+        await this.onWinscopeEvent(new RemoteToolFilesReceived(files));
+      } catch (e) {
+        this.progressSubject.next({
+          message: '',
+          success: false,
+        });
+        this.uploadTracesComponent?.setProgressObservable(undefined);
+        UserNotifier.add(
+          new UserWarning('failed_to_load_remote_trace', (e as Error).message),
+        ).notify();
+      }
+    }
   }
 
   private async onRemoteToolFilesReceived(event: RemoteToolFilesReceived) {
@@ -481,7 +509,9 @@ export class Mediator {
       case RemoteToolWaitingForFiles:
         return await this.onRemoteToolWaitingForFiles();
       case RemoteToolDownloadStart:
-        return await this.onRemoteToolDownloadStart();
+        return await this.onRemoteToolDownloadStart(
+          event as RemoteToolDownloadStart,
+        );
       case RemoteToolFilesReceived:
         return await this.onRemoteToolFilesReceived(
           event as RemoteToolFilesReceived,
