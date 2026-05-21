@@ -379,6 +379,7 @@ export abstract class EngineBase {
   // WINSCOPE MODIFICATION END
 
   protected fail(reason: string) {
+    this.rejectAllPendingOperations(reason);
     throw new Error(reason);
   }
 }
