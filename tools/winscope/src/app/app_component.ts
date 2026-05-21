@@ -14,70 +14,68 @@
  * limitations under the License.
  */
 
-import { AbtChromeExtensionProtocol } from '@abt_chrome_extension/abt_chrome_extension_protocol';
-import { ClipboardModule } from '@angular/cdk/clipboard';
-import { ChangeDetectorRef, Component, computed, ErrorHandler, inject, NgZone, signal, viewChild, ViewEncapsulation, } from '@angular/core';
-import { FormControl, FormsModule, ReactiveFormsModule, Validators, } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { Title } from '@angular/platform-browser';
-import { GlobalErrorHandler } from '@app/global_error_handler';
-import { Mediator } from '@app/mediator';
-import { ViewerSearch } from '@app/search/viewer_search';
-import { MatDrawer, MatDrawerContainer, MatDrawerContent, } from '@app/shared/bottomnav/bottom_drawer_component';
-import { ShortcutsComponent } from '@app/shared/shortcuts_panel/shortcuts_component';
-import { SnackBarOpener } from '@app/shared/snackbar/snack_bar_opener';
-import { TimelineComponent } from '@app/shared/timeline/timeline_component';
-import { CollectTracesComponent } from '@app/trace_collection/collect_traces_component';
-import { WarningDialogComponent, WarningDialogData, WarningDialogResult, } from '@app/trace_collection/warning_dialog_component';
-import { UploadTracesComponent } from '@app/trace_loading/upload_traces_component';
-import { DOWNLOAD_FILENAME_REGEX } from '@common/io';
-import { InMemoryStorage } from '@common/store/in_memory_storage';
-import { PersistentStore } from '@common/store/persistent_store';
-import { Store } from '@common/store/store';
-import { Timestamp } from '@common/time/time';
-import { getRootUrl } from '@common/window';
-import { Downloader } from '@compat/download';
-import { globalConfig } from '@compat/global_config';
-import { getLogger } from '@compat/logging';
-import { getPerfettoTraceDescriptors, PerfettoTypedefExtension, } from '@compat/protobuf';
-import { trySanitizeUrl } from '@compat/safevalues';
-import { windowOpen } from '@compat/safevalues/dom';
-import { CrossToolProtocol } from '@cross_tool/cross_tool_protocol';
-import { RequestData } from '@cross_tool/g3_proxy';
-import { isAllowedIframeParentOrigin } from '@cross_tool/origin_allow_list';
-import { RemoteToolDownloadStart } from '@cross_tool/remote_tool_events';
-import { Analytics } from '@logging/analytics';
-import { ProgressListener } from '@messaging/progress_listener';
-import { WinscopeEvent } from '@messaging/winscope_event';
-import { WinscopeEventListener } from '@messaging/winscope_event_listener';
-import { UserNotifier } from '@services/user_notifier';
-import { FileReader } from '@trace_api/file_reader';
-import { ActiveTraceChanged, TracePositionUpdate, TraceSearchRequest, } from '@trace_api/trace_events';
-import { TraceType } from '@trace_api/trace_type';
-import { AdbFiles } from '@trace_collection/adb_files';
-import { Registry } from '@trace/proto_utils/tampered_message_type';
-import { AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, } from '@ui/shared/events/app_events';
-import { ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, } from '@ui/shared/events/misc_events';
-import { TabbedViewSwitchRequest } from '@ui/shared/viewers/tabbed_view_events';
-import { TimelineData } from '@ui/timeline/timeline_data';
-import { LoadedFileData } from '@ui/trace_loading/loaded_file_data';
-import { ParsingErrorType } from '@ui/trace_loading/parsing_error_type';
+import {AbtChromeExtensionProtocol} from '@abt_chrome_extension/abt_chrome_extension_protocol';
+import {ClipboardModule} from '@angular/cdk/clipboard';
+import {ChangeDetectorRef, Component, computed, ErrorHandler, inject, NgZone, signal, viewChild, ViewEncapsulation,} from '@angular/core';
+import {FormControl, FormsModule, ReactiveFormsModule, Validators,} from '@angular/forms';
+import {MatButtonModule} from '@angular/material/button';
+import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatDialog, MatDialogModule} from '@angular/material/dialog';
+import {MatDividerModule} from '@angular/material/divider';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
+import {MatMenuModule} from '@angular/material/menu';
+import {MatProgressBarModule} from '@angular/material/progress-bar';
+import {MatToolbarModule} from '@angular/material/toolbar';
+import {MatTooltipModule} from '@angular/material/tooltip';
+import {Title} from '@angular/platform-browser';
+import {GlobalErrorHandler} from '@app/global_error_handler';
+import {Mediator} from '@app/mediator';
+import {ViewerSearch} from '@app/search/viewer_search';
+import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
+import {ShortcutsComponent} from '@app/shared/shortcuts_panel/shortcuts_component';
+import {SnackBarOpener} from '@app/shared/snackbar/snack_bar_opener';
+import {TimelineComponent} from '@app/shared/timeline/timeline_component';
+import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
+import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/trace_collection/warning_dialog_component';
+import {UploadTracesComponent} from '@app/trace_loading/upload_traces_component';
+import {DOWNLOAD_FILENAME_REGEX} from '@common/io';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {PersistentStore} from '@common/store/persistent_store';
+import {Store} from '@common/store/store';
+import {Timestamp} from '@common/time/time';
+import {getRootUrl} from '@common/window';
+import {Downloader} from '@compat/download';
+import {globalConfig} from '@compat/global_config';
+import {getLogger} from '@compat/logging';
+import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/protobuf';
+import {trySanitizeUrl} from '@compat/safevalues';
+import {windowOpen} from '@compat/safevalues/dom';
+import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
+import {RequestData} from '@cross_tool/g3_proxy';
+import {RemoteToolDownloadStart} from '@cross_tool/remote_tool_events';
+import {Analytics} from '@logging/analytics';
+import {ProgressListener} from '@messaging/progress_listener';
+import {WinscopeEvent} from '@messaging/winscope_event';
+import {WinscopeEventListener} from '@messaging/winscope_event_listener';
+import {UserNotifier} from '@services/user_notifier';
+import {FileReader} from '@trace_api/file_reader';
+import {ActiveTraceChanged, TracePositionUpdate, TraceSearchRequest,} from '@trace_api/trace_events';
+import {TraceType} from '@trace_api/trace_type';
+import {AdbFiles} from '@trace_collection/adb_files';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest,} from '@ui/shared/events/app_events';
+import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled,} from '@ui/shared/events/misc_events';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
+import {TimelineData} from '@ui/timeline/timeline_data';
+import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
+import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 
-import { AppUrlParser } from './app_url_parser';
-import { RemoteTraceLoader } from './remote_trace_loader';
-import { AngularViewer } from './shared/angular_viewer';
-import { TraceViewComponent } from './trace_view_component';
-import { ViewersLoaded, ViewersUnloaded } from './viewers_events';
+import {AppUrlParser} from './app_url_parser';
+import {AngularViewer} from './shared/angular_viewer';
+import {TraceViewComponent} from './trace_view_component';
+import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 
 /**
  * The root component of the Winscope app.
@@ -109,7 +107,7 @@ import { ViewersLoaded, ViewersUnloaded } from './viewers_events';
     CollectTracesComponent,
     UploadTracesComponent,
   ],
-  providers: [Title, { provide: ErrorHandler, useClass: GlobalErrorHandler }],
+  providers: [Title, {provide: ErrorHandler, useClass: GlobalErrorHandler}],
   templateUrl: './app_component.ng.html',
   styleUrls: ['app_component.scss'],
 })
@@ -252,7 +250,7 @@ export class AppComponent implements WinscopeEventListener {
   async ngAfterViewInit() {
     const registry = Registry.getInstance();
     registry.setTypedefExtension(PerfettoTypedefExtension);
-    const { name, descriptors } = await getPerfettoTraceDescriptors();
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     this.setComponentsToMediator();
     await this.mediator.onWinscopeEvent(new AppInitialized());
@@ -289,7 +287,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   private async loadRemoteTrace(traceUrl: string) {
-    const rTrace = { url: traceUrl };
+    const rTrace = {url: traceUrl};
     await this.mediator.onWinscopeEvent(new RemoteToolDownloadStart([rTrace]));
   }
 
@@ -326,10 +324,11 @@ export class AppComponent implements WinscopeEventListener {
           progressListener.onProgressUpdate('Downloading', 90 * perc);
         },
       );
-    const archiveFilename = `${this.showDataLoadedElements()
+    const archiveFilename = `${
+      this.showDataLoadedElements()
         ? this.filenameFormControl.value
         : this.loadedFileData.getDownloadArchiveFilename()
-      }.zip`;
+    }.zip`;
     await this.downloadTraces(archiveBlob, archiveFilename);
     progressListener.onOperationFinished(true);
   }
@@ -449,7 +448,7 @@ export class AppComponent implements WinscopeEventListener {
     // Check if inside an iframe
     if (this.isInsideWinscopeProxyFrame()) {
       // Send message to the parent window
-      const action: IframeAction = { action: 'openSettings' };
+      const action: IframeAction = {action: 'openSettings'};
       const data = JSON.stringify(action);
       window.parent.postMessage(data, parentOrigin);
     } else {
@@ -607,8 +606,9 @@ export class AppComponent implements WinscopeEventListener {
     if (lostPerfettoPackets === 0) {
       return undefined;
     }
-    return `${lostPerfettoPackets} Perfetto packet${lostPerfettoPackets > 1 ? 's' : ''
-      } lost during tracing`;
+    return `${lostPerfettoPackets} Perfetto packet${
+      lostPerfettoPackets > 1 ? 's' : ''
+    } lost during tracing`;
   }
 
   private traceProcessorErrorWarning(): string | undefined {
