@@ -16,7 +16,8 @@
 
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {TraceType} from '@trace_api/trace_type';
-import {PlaybackState} from '@ui/shared/playback/playback_state';
+
+import {PlaybackState} from './playback_state';
 
 export class PlaybackStateChangeRequest implements WinscopeEvent {
   constructor(

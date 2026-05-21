@@ -17,8 +17,10 @@
 import {assertDefined, assertTrue} from '@common/assert';
 import {Timer} from '@common/time/timer';
 import {getPerfettoDescriptorsFilePath} from '@compat/protobuf';
+import {UserWarning} from '@messaging/user_warning';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {UserNotifier} from '@services/user_notifier';
 import {EntriesRange} from '@trace_api/index_types';
 import {PlaybackPrefetchedEntries} from '@trace_api/playback_prefetched_entries';
 import {CustomTraceEntryLazy, Trace, TraceEntry} from '@trace_api/trace';
@@ -41,6 +43,8 @@ type WorkerResolve = (value: HierarchyTreeNode[]) => void;
 type WorkerReject = (reason?: any) => void;
 type CreateVideoFrameCacheStrategy = (
   videoData: Uint8Array,
+  suppressWarnings?: boolean,
+  onWarning?: (warning: UserWarning) => void,
 ) => Promise<VideoFrameCache>;
 
 export class PlaybackPresenter {
@@ -207,7 +211,13 @@ export class PlaybackPresenter {
       (await srTrace.getEntry(0).getValue())?.frameData,
     );
     const videoData = new Uint8Array(await blob.arrayBuffer());
-    this.videoFrameCache = await this.createVideoFrameCacheStrategy(videoData);
+    this.videoFrameCache = await this.createVideoFrameCacheStrategy(
+      videoData,
+      false,
+      (warning) => {
+        UserNotifier.add(warning).notify();
+      },
+    );
   }
 
   private async tryPlayFromTargetEntry(

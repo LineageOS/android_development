@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import {parseWebCodecData} from '@trace/media_based/helpers';
+import {UserWarning} from '@messaging/user_warning';
 
+import {parseWebCodecData} from './helpers';
 import {VideoFrameCache} from './video_frame_cache';
 
 /**
@@ -24,7 +25,9 @@ import {VideoFrameCache} from './video_frame_cache';
  */
 export async function createVideoFrameCache(
   videoData: Uint8Array,
+  suppressWarnings = false,
+  onWarning?: (warning: UserWarning) => void,
 ): Promise<VideoFrameCache> {
   const webCodecData = await parseWebCodecData(videoData);
-  return new VideoFrameCache(webCodecData);
+  return new VideoFrameCache(webCodecData, suppressWarnings, onWarning);
 }

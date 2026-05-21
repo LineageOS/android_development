@@ -17,7 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {Timer} from '@common/time/timer';
 import {getLogger} from '@compat/logging';
-import {UserNotifier} from '@services/user_notifier';
+import {UserWarning} from '@messaging/user_warning';
 import {KEY_FRAME_TYPE, WebCodecData} from '@trace/media_based/helpers';
 
 import {SeekDirection} from './seek_direction';
@@ -50,9 +50,15 @@ export class VideoFrameCache {
   private updatingCache = false;
   private videoCacheStall = false;
   private suppressWarnings: boolean;
+  private readonly onWarning?: (warning: UserWarning) => void;
 
-  constructor(webCodecData: WebCodecData, suppressWarnings = false) {
+  constructor(
+    webCodecData: WebCodecData,
+    suppressWarnings = false,
+    onWarning?: (warning: UserWarning) => void,
+  ) {
     this.suppressWarnings = suppressWarnings;
+    this.onWarning = onWarning;
     this.webCodecData = webCodecData;
     this.keyFrameRanges = this.extractKeyFrameRanges();
     this.worker = this.createWorker();
@@ -261,7 +267,7 @@ export class VideoFrameCache {
       if (isRetry) {
         if (!this.videoCacheStall) {
           if (!this.suppressWarnings) {
-            UserNotifier.add(makeWarningVideoFrameCacheStall()).notify();
+            this.onWarning?.(makeWarningVideoFrameCacheStall());
           }
           this.videoCacheStall = true;
         }
@@ -398,9 +404,7 @@ export class VideoFrameCache {
       if (this.suppressWarnings) {
         return;
       }
-      UserNotifier.add(
-        makeWarningVideoFrameCacheWorkerError(error.message),
-      ).notify();
+      this.onWarning?.(makeWarningVideoFrameCacheWorkerError(error.message));
     };
 
     // initialize variables to reduce amount of data that needs to be cloned

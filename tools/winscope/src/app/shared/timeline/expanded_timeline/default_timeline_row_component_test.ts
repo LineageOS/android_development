@@ -151,7 +151,6 @@ describe('DefaultTimelineRowComponent', () => {
       component.canvasDrawer.getScaledCanvasHeight() / 2,
     );
     component.getCanvas().dispatchEvent(event);
-    await dom.whenStable();
 
     const rectHeight = component.canvasDrawer.getScaledCanvasHeight();
     const rectWidth = rectHeight;
@@ -170,6 +169,8 @@ describe('DefaultTimelineRowComponent', () => {
     expect(drawRectBorderSpy).toHaveBeenCalledWith(
       new Rect(0, 0, rectWidth, rectHeight),
     );
+
+    await dom.whenStable();
   });
 
   it('can draw correct entry on click of first entry', async () => {

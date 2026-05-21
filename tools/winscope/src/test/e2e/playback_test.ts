@@ -16,7 +16,7 @@
 
 import {By, until, WebDriver} from 'selenium-webdriver';
 
-import {areMessagesEmitted, changeRealTimestampInWinscope, closeSnackBar, getDriver, getWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {areMessagesEmitted, changeRealTimestampInWinscope, closeSnackBar, getDriver, getWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, waitForElement, WINSCOPE_URL,} from './helpers';
 
 describe('Playback', () => {
   let driver: WebDriver;
@@ -56,6 +56,13 @@ describe('Playback', () => {
     compareRenderedTimestamps(initialRootNodeText, currRootNodeText);
 
     await checkPlaybackHasStopped(currTimestamp, currRootNodeText);
+  });
+
+  it('shows video thumbnail on timeline hover', async () => {
+    await loadTraces();
+    const timeline = await driver.findElement(By.css('#mini-timeline-canvas'));
+    await driver.actions().mouseMove(timeline).perform();
+    await waitForElement('#thumbnail-video');
   });
 
   async function loadTraces() {
