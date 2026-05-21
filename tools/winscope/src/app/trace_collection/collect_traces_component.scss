@@ -204,3 +204,20 @@ mat-card-content {
 load-progress {
   height: 100%;
 }
+
+.collect-card {
+  position: relative;
+}
+
+.disabled-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--disabled-overlay-bg);
+  z-index: 100;
+  cursor: not-allowed;
+  pointer-events: all;
+  border-radius: 4px;
+}

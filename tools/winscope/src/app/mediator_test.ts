@@ -40,6 +40,7 @@ import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {WinscopeEventListenerStub} from '@messaging/winscope_event_listener_stub';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidLegacyTrace, makeWarningInvalidPerfettoTrace,} from '@parsers/helpers/warnings';
+import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceEntry} from '@trace_api/trace';
@@ -61,7 +62,7 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
-import {makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {makeWarningFailedToConnectToExternalProcessor, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
 import {Observable, of} from 'rxjs';
 import {concatMap} from 'rxjs/operators';
 
@@ -285,6 +286,22 @@ describe('Mediator', () => {
     await mediator.onWinscopeEvent(new AppTraceViewRequest());
     checkLoadTraceViewEvents(uploadTracesComponent);
     userNotifierChecker.expectNotified([]);
+  });
+
+  it('handles trace view request failure when connecting to external processor fails', async () => {
+    spyOn(
+      PerfettoParserFactory.prototype,
+      'createParsersForAvailableTraces',
+    ).and.rejectWith(new Error('Connection refused'));
+
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(false, true));
+
+    userNotifierChecker.expectNotified([
+      makeWarningFailedToConnectToExternalProcessor('Connection refused'),
+    ]);
+    expect(appComponent.onWinscopeEvent).toHaveBeenCalledWith(
+      new ViewersUnloaded(),
+    );
   });
 
   it('handles uploaded traces discarding legacy traces with conversion option', async () => {

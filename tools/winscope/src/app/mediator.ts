@@ -28,15 +28,17 @@ import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventEmitter} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
+import {createStandardPerfettoParserFactory} from '@parsers/standard_perfetto_parser_factory';
 import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
 import {PlaybackPrefetchedEntries} from '@trace_api/playback_prefetched_entries';
-import {Trace} from '@trace_api/trace';
+import {Trace, TraceEntry} from '@trace_api/trace';
 import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange, ShowTraceUploadWarning, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest, UpdateSearchTraceRequest,} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {RequestedTraceTypes} from '@trace_collection/adb_files';
+import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
@@ -48,9 +50,9 @@ import {Viewer, ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
-import {FileLoader} from '@ui/trace_loading/file_loader';
+import {FileLoader, FileLoaderResult} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
-import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToInitializeTimelineData, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToConnectToExternalProcessor, makeWarningFailedToInitializeTimelineData, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
 
 import {of, Subject} from 'rxjs';
 import {concatMap, delay} from 'rxjs/operators';
@@ -236,8 +238,51 @@ export class Mediator {
   private async onAppTraceViewRequest(event: AppTraceViewRequest) {
     this.collectTracesComponent?.setProgressObservable(undefined);
     this.uploadTracesComponent?.setProgressObservable(this.progress$);
-    await this.loadViewers(FilesSource.UPLOADED, event.discardLegacyFiles);
-    UserNotifier.notify();
+    try {
+      if (event.loadExternalTraces) {
+        await this.loadExternalTraces();
+      }
+      await this.loadViewers(FilesSource.UPLOADED, event.discardLegacyFiles);
+      UserNotifier.notify();
+    } catch (e) {
+      this.progressSubject.next({
+        message: '',
+        success: false,
+      });
+      this.uploadTracesComponent?.setProgressObservable(undefined);
+      await this.resetAppToInitialState();
+      UserNotifier.add(
+        makeWarningFailedToConnectToExternalProcessor((e as Error).message),
+      ).notify();
+    }
+  }
+
+  private async loadExternalTraces() {
+    this.progressSubject.next({
+      message: 'Discovering external traces...',
+    });
+
+    const traceProcessor = TraceProcessorFactory.getSingleInstance();
+    const parserFactory = createStandardPerfettoParserFactory();
+
+    const timestampConverter = this.loadedFileData.getTimestampConverter();
+    const {parsers, traceGeometryData} =
+      await parserFactory.createParsersForAvailableTraces(
+        traceProcessor,
+        timestampConverter,
+      );
+
+    const fileLoaderResult: FileLoaderResult = {
+      legacy: [],
+      nonPerfetto: [],
+      perfetto: parsers,
+      lostPerfettoPackets: 0,
+      traceTypesWithParsingErrors: new Map(),
+      traceGeometryData,
+      warnings: [],
+    };
+
+    await this.loadedFileData.addFiles(fileLoaderResult, FilesSource.UPLOADED);
   }
 
   private async onRemoteToolInitialized() {
@@ -920,15 +965,19 @@ export class Mediator {
     // out of any entry from the loaded traces (if available).
     const firstEntries = this.loadedFileData
       .getTraces()
-      .mapTrace((trace) => {
+      .mapTrace((trace: Trace<unknown>) => {
         if (trace.lengthEntries > 0) {
           return trace.getEntry(0);
         }
         return undefined;
       })
-      .filter((entry) => {
-        return entry !== undefined;
-      });
+      .filter(
+        (
+          entry: TraceEntry<unknown> | undefined,
+        ): entry is TraceEntry<unknown> => {
+          return entry !== undefined;
+        },
+      );
 
     if (firstEntries.length > 0) {
       return TracePosition.fromTraceEntry(firstEntries[0]);

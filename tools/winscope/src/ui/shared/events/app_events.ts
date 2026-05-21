@@ -30,7 +30,10 @@ export class AppFilesUploaded implements WinscopeEvent {
 export class AppResetRequest implements WinscopeEvent {}
 
 export class AppTraceViewRequest implements WinscopeEvent {
-  constructor(readonly discardLegacyFiles = false) {}
+  constructor(
+    readonly discardLegacyFiles = false,
+    readonly loadExternalTraces = false,
+  ) {}
 }
 
 export class AppTraceViewRequestHandled implements WinscopeEvent {}

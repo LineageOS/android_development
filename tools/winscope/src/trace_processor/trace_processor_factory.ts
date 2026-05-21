@@ -16,6 +16,7 @@
 
 import {getRootUrl} from '@common/window';
 import {globalConfig} from '@compat/global_config';
+import {HttpRpcEngine} from '@trace_processor/perfetto/http_rpc_engine';
 import {initWasm, WasmEngineProxy,} from '@trace_processor/perfetto/wasm_engine_proxy';
 
 import {TraceProcessor, TraceProcessorProxy} from './trace_processor';
@@ -35,6 +36,19 @@ export class TraceProcessorFactory {
       );
     }
     return TraceProcessorFactory.tp;
+  }
+
+  static initHttpRpcEngine(url: string, onDisconnect?: () => void) {
+    const engineId = 'http-rpc-engine';
+    const engine = new HttpRpcEngine(engineId, url);
+    if (onDisconnect) {
+      engine.onDisconnect = onDisconnect;
+    }
+    TraceProcessorFactory.tp = new TraceProcessorProxy(engine);
+  }
+
+  static reset() {
+    TraceProcessorFactory.tp = undefined;
   }
 
   static isInitialized(): boolean {

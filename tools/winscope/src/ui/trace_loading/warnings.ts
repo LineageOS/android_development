@@ -233,3 +233,22 @@ export function makeWarningExportTooLarge(maxRows: number) {
     `Result set is too large for CSV export (max ${maxRows} rows). Try narrowing your query.`,
   );
 }
+
+export function makeWarningExternalTraceProcessorMp4Only() {
+  return new UserWarning(
+    'external trace processor mp4 only',
+    'When connected to an external Trace Processor, you can only load screen recordings (.mp4) locally.',
+  );
+}
+
+/**
+ * A warning for when we fail to connect to the external Trace Processor.
+ */
+export function makeWarningFailedToConnectToExternalProcessor(
+  errorMessage: string,
+) {
+  return new UserWarning(
+    'failed to connect to external processor',
+    `Failed to connect to external trace processor: ${errorMessage}`,
+  );
+}

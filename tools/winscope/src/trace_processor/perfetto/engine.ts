@@ -380,6 +380,7 @@ export abstract class EngineBase {
 
   protected fail(reason: string) {
     this.rejectAllPendingOperations(reason);
+    this.logger.error(reason);
     throw new Error(reason);
   }
 }

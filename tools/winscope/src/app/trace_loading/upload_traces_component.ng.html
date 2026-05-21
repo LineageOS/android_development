@@ -97,6 +97,40 @@ limitations under the License.
   }
 
   <mat-card-content class="upload-card-content">
+    @let banner = infoBanner();
+    @if (banner) {
+      <div class="info-banner" [class]="banner.type">
+        <div class="banner-info">
+          <mat-icon [class]="banner.type + '-icon'">
+            @switch (banner.type) {
+              @case ('success') {
+                check_circle
+              }
+              @case ('error') {
+                error
+              }
+              @default {
+                info
+              }
+            }
+          </mat-icon>
+          <span class="mat-body-2">{{ banner.text }}</span>
+        </div>
+        <div class="banner-actions">
+          @for (btn of banner.buttons; track btn.id) {
+            <button
+              mat-flat-button
+              [color]="btn.color"
+              [class]="btn.id + '-btn'"
+              (click)="infoBannerButtonClick.emit(btn.id)"
+            >
+              {{ btn.label }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
     <div
       class="drop-box"
       ref="drop-box"
@@ -171,7 +205,9 @@ limitations under the License.
           <p class="icon">
             <mat-icon inline fontIcon="upload"></mat-icon>
           </p>
-          <p class="drop-info-text mat-subtitle-2">Drag your Winscope file(s) or click to upload</p>
+          <p class="drop-info-text mat-subtitle-2">
+            {{ dropBoxText() }}
+          </p>
         </div>
       }
     </div>

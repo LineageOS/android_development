@@ -16,6 +16,7 @@
 
 import {AbtChromeExtensionProtocol} from '@abt_chrome_extension/abt_chrome_extension_protocol';
 import {ClipboardModule} from '@angular/cdk/clipboard';
+import {CommonModule, Location} from '@angular/common';
 import {ChangeDetectorRef, Component, computed, effect, ErrorHandler, inject, NgZone, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -40,7 +41,7 @@ import {TimelineComponent} from '@app/shared/timeline/timeline_component';
 import {UserGuideComponent} from '@app/shared/user_guide/user_guide_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
 import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/trace_collection/warning_dialog_component';
-import {UploadTracesComponent} from '@app/trace_loading/upload_traces_component';
+import {InfoBanner, InfoBannerAction, UploadTracesComponent,} from '@app/trace_loading/upload_traces_component';
 import {DOWNLOAD_FILENAME_REGEX} from '@common/io';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {PersistentStore} from '@common/store/persistent_store';
@@ -62,7 +63,7 @@ import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
 import {FileReader} from '@trace_api/file_reader';
-import {ActiveTraceChanged, TracePositionUpdate, TraceSearchRequest,} from '@trace_api/trace_events';
+import {ActiveTraceChanged, ShowTraceUploadWarning, TracePositionUpdate, TraceSearchRequest,} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {AdbFiles} from '@trace_collection/adb_files';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
@@ -72,8 +73,10 @@ import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
+import {makeWarningExternalTraceProcessorMp4Only} from '@ui/trace_loading/warnings';
 
 import {AppUrlParser} from './app_url_parser';
+import {ExternalTraceConnectionState, ExternalTraceManagerService,} from './external_trace_manager_service';
 import {isInsideWinscopeProxyFrame} from './iframe_helper';
 import {ShareLinkBuilder} from './share_link_builder';
 import {AngularViewer} from './shared/angular_viewer';
@@ -88,6 +91,7 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
   encapsulation: ViewEncapsulation.None,
   standalone: true,
   imports: [
+    CommonModule,
     ClipboardModule,
     FormsModule,
     MatToolbarModule,
@@ -118,9 +122,11 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 export class AppComponent implements WinscopeEventListener {
   // Injected Services
   changeDetectorRef = inject(ChangeDetectorRef);
+  readonly externalTraceManager = inject(ExternalTraceManagerService);
   private pageTitle = inject(Title);
   private ngZone = inject(NgZone);
   private dialog = inject(MatDialog);
+  private location = inject(Location);
 
   // View Children
   uploadTracesComponent = viewChild(UploadTracesComponent);
@@ -148,6 +154,7 @@ export class AppComponent implements WinscopeEventListener {
     ]),
   );
   private sendRefreshDumpsRequest = false;
+
   private readonly urlParser = new AppUrlParser(window.location.search);
 
   downloadZip: (blob: Blob, fileName: string) => Promise<void> = async (
@@ -156,6 +163,8 @@ export class AppComponent implements WinscopeEventListener {
   ) => {
     await new Downloader().downloadZip(blob, fileName);
   };
+
+  ExternalTraceConnectionState = ExternalTraceConnectionState;
 
   // Writable Signals
   readonly dataLoaded = signal(false);
@@ -207,6 +216,80 @@ export class AppComponent implements WinscopeEventListener {
     return getRootUrl() + logoPath;
   });
 
+  readonly isExternalTraceProcessorConnected = computed(() => {
+    return (
+      this.externalTraceManager.connectionState() ===
+      ExternalTraceConnectionState.CONNECTED
+    );
+  });
+
+  readonly uploadInfoBanner = computed<InfoBanner | undefined>(() => {
+    const state = this.externalTraceManager.connectionState();
+    if (state === ExternalTraceConnectionState.CONNECTED) {
+      return {
+        text: 'Connected to external trace processor',
+        type: 'success',
+        buttons: [
+          {
+            label: 'Disconnect',
+            color: 'warn',
+            id: InfoBannerAction.DISCONNECT,
+          },
+        ],
+      };
+    }
+    if (state === ExternalTraceConnectionState.ERROR) {
+      return {
+        text:
+          this.externalTraceManager.connectionError() ||
+          'External trace processor disconnected unexpectedly.',
+        type: 'error',
+        buttons: [
+          {
+            label: 'Retry',
+            color: 'primary',
+            id: InfoBannerAction.RETRY,
+          },
+          {
+            label: 'Disconnect',
+            color: 'warn',
+            id: InfoBannerAction.DISCONNECT,
+          },
+        ],
+      };
+    }
+    return undefined;
+  });
+
+  readonly isOverlayLoading = computed(() => {
+    return (
+      this.externalTraceManager.connectionState() ===
+      ExternalTraceConnectionState.CONNECTING
+    );
+  });
+
+  readonly overlayLoadingMessage = 'Connecting to external trace processor...';
+
+  readonly isTraceCollectionDisabled = computed(() => {
+    return (
+      this.externalTraceManager.connectionState() ===
+        ExternalTraceConnectionState.CONNECTED || this.dataLoaded()
+    );
+  });
+
+  readonly traceCollectionDisabledTooltip = computed(() => {
+    if (
+      this.externalTraceManager.connectionState() ===
+      ExternalTraceConnectionState.CONNECTED
+    ) {
+      return 'Trace collection is disabled while connected to an external trace processor.';
+    }
+    if (this.dataLoaded()) {
+      return 'Trace collection is disabled while viewing traces.';
+    }
+    return '';
+  });
+
   constructor() {
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
     this.loadedFileData = new LoadedFileData();
@@ -251,6 +334,31 @@ export class AppComponent implements WinscopeEventListener {
       });
     }
 
+    effect(async () => {
+      const state = this.externalTraceManager.connectionState();
+      const traceUrl = this.urlParser.getTraceUrl();
+      if (
+        state === ExternalTraceConnectionState.CONNECTED &&
+        traceUrl &&
+        !this.dataLoaded()
+      ) {
+        try {
+          if (this.externalTraceManager.isLocalhostUrl(traceUrl)) {
+            await this.loadRemoteTrace(traceUrl);
+          }
+          await this.mediator.onWinscopeEvent(
+            new AppTraceViewRequest(false, true),
+          );
+        } catch (error) {
+          await this.mediator.onWinscopeEvent(
+            new ShowTraceUploadWarning(
+              `Failed to connect to external trace processor: ${(error as Error).message}`,
+            ),
+          );
+        }
+      }
+    });
+
     effect(() => {
       if (this.showUserGuide()) {
         const activeTrace = this.timelineData.getActiveTrace();
@@ -273,8 +381,19 @@ export class AppComponent implements WinscopeEventListener {
     await this.mediator.onWinscopeEvent(new AppInitialized());
 
     const traceUrl = this.urlParser.getTraceUrl();
+    const traceProcessorUrl = this.urlParser.getTraceProcessorUrl();
 
-    if (traceUrl) {
+    if (traceProcessorUrl) {
+      try {
+        await this.externalTraceManager.connect(traceProcessorUrl);
+      } catch (error) {
+        await this.mediator.onWinscopeEvent(
+          new ShowTraceUploadWarning(
+            `Failed to connect to external trace processor: ${(error as Error).message}`,
+          ),
+        );
+      }
+    } else if (traceUrl) {
       await this.loadRemoteTrace(traceUrl);
     }
   }
@@ -360,6 +479,25 @@ export class AppComponent implements WinscopeEventListener {
     this.changeDetectorRef.detectChanges();
   }
 
+  filterUploadedFiles(files: File[]): File[] {
+    if (this.isExternalTraceProcessorConnected()) {
+      const mp4Files = files.filter((file) => file.name.endsWith('.mp4'));
+      if (mp4Files.length < files.length) {
+        UserNotifier.add(makeWarningExternalTraceProcessorMp4Only()).notify();
+      }
+      return mp4Files;
+    }
+    return files;
+  }
+
+  async onInfoBannerButtonClick(actionId: InfoBannerAction) {
+    if (actionId === InfoBannerAction.DISCONNECT) {
+      await this.onDisconnectExternalProcessorClick();
+    } else if (actionId === InfoBannerAction.RETRY) {
+      await this.onRetryExternalProcessorClick();
+    }
+  }
+
   async onRefreshDumpsButtonClick() {
     Analytics.Tracing.logRefreshDumps();
     await this.mediator.onWinscopeEvent(new AppResetRequest());
@@ -367,8 +505,55 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   async onUploadNewButtonClick() {
+    await this.returnToHomepage();
+  }
+
+  async onDisconnectExternalProcessorClick() {
+    this.externalTraceManager.disconnect();
+    this.clearTraceProcessorUrlParams();
+    await this.returnToHomepage();
+  }
+
+  private async returnToHomepage() {
     await this.mediator.onWinscopeEvent(new AppResetRequest());
+    // Clear trace-specific node expansion states to start clean, while
+    // preserving global user options (e.g., dark mode, deselected traces)
     this.persistentStore.clear('treeView');
+  }
+
+  async onRetryExternalProcessorClick() {
+    const url = this.externalTraceManager.serverUrl();
+    if (url) {
+      try {
+        await this.externalTraceManager.connect(url);
+      } catch (error) {
+        await this.mediator.onWinscopeEvent(
+          new ShowTraceUploadWarning(
+            `Failed to reconnect: ${(error as Error).message}`,
+          ),
+        );
+      }
+    }
+  }
+
+  async cancelOverlayLoading() {
+    if (
+      this.externalTraceManager.connectionState() ===
+      ExternalTraceConnectionState.CONNECTING
+    ) {
+      this.externalTraceManager.disconnect();
+    }
+    this.clearTraceProcessorUrlParams();
+  }
+
+  private clearTraceProcessorUrlParams() {
+    const searchParams = new URLSearchParams(window.location.search);
+    searchParams.delete('trace_processor_url');
+    searchParams.delete('trace_url');
+    this.location.replaceState(
+      window.location.pathname,
+      searchParams.toString(),
+    );
   }
 
   async onViewTracesButtonClick(discardLegacyFiles: boolean) {

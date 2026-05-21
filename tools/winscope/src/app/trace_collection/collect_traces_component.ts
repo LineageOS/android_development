@@ -96,6 +96,8 @@ export class CollectTracesComponent
   AdbConnectionType = AdbConnectionType;
   AdbDeviceState = AdbDeviceState;
   ConnectionState = ConnectionState;
+  readonly disabled = input<boolean>(false);
+  readonly disabledTooltip = input<string>('');
 
   readonly progressMessage = signal<string>('Fetching...');
   readonly progressIcon = signal<string>('sync');

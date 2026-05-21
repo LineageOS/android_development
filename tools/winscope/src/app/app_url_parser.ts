@@ -27,6 +27,10 @@ export class AppUrlParser {
     return this.searchParams.get('trace_url') ?? undefined;
   }
 
+  getTraceProcessorUrl(): string | undefined {
+    return this.searchParams.get('trace_processor_url') ?? undefined;
+  }
+
   getReportedParentOrigin(): string | undefined {
     return this.searchParams.get('parentOrigin') ?? undefined;
   }

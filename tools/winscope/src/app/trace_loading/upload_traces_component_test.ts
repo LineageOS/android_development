@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {TestBed} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatCardModule} from '@angular/material/card';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatIconModule} from '@angular/material/icon';
@@ -40,7 +40,7 @@ import {ProgressUpdate} from '@ui/shared/progress_update';
 import {Subject} from 'rxjs';
 
 import {LoadProgressComponent} from './load_progress_component';
-import {UploadTracesComponent} from './upload_traces_component';
+import {InfoBannerAction, UploadTracesComponent,} from './upload_traces_component';
 
 describe('UploadTracesComponent', () => {
   beforeAll(() => {
@@ -447,6 +447,59 @@ describe('UploadTracesComponent', () => {
     expect(dom.find('load-progress')).toBeUndefined();
   });
 
+  describe('info banner UI', () => {
+    it('displays generic info banner', async () => {
+      expect(dom.find('.info-banner')).toBeUndefined();
+
+      dom.setComponentInput('infoBanner', {
+        text: 'Test Error Message',
+        type: 'error',
+        buttons: [
+          {
+            label: 'Retry',
+            color: 'primary',
+            id: InfoBannerAction.RETRY,
+          },
+          {
+            label: 'Disconnect',
+            color: 'warn',
+            id: InfoBannerAction.DISCONNECT,
+          },
+        ],
+      });
+      await dom.whenStable();
+
+      dom.get('.info-banner.error span').checkTextExact('Test Error Message');
+      dom.get('.info-banner.error .retry-btn');
+      dom.get('.info-banner.error .disconnect-btn');
+    });
+
+    it('emits action ID on banner button click', async () => {
+      dom.setComponentInput('infoBanner', {
+        text: 'Test Message',
+        type: 'success',
+        buttons: [
+          {
+            label: 'Action',
+            color: 'primary',
+            id: InfoBannerAction.RETRY,
+          },
+        ],
+      });
+      await dom.whenStable();
+
+      let clickedActionId: InfoBannerAction | undefined;
+      component.infoBannerButtonClick.subscribe((id: InfoBannerAction) => {
+        clickedActionId = id;
+      });
+
+      const actionBtn = dom.get('.info-banner.success .retry-btn');
+      await actionBtn.click();
+
+      expect(clickedActionId).toBe(InfoBannerAction.RETRY);
+    });
+  });
+
   async function loadLegacySfFile(testDom = dom) {
     testDom.setComponentInput('loadedFileReaders', [
       new TestLegacyFileReaderBuilder()
@@ -479,7 +532,8 @@ describe('UploadTracesComponent', () => {
       dataTransfer.items.add(validSfFile);
     }
     const dropBox = dom.get('.drop-box');
-    await dropBox.dispatchEvent(new DragEvent('drop', {dataTransfer}));
+    const event = new DragEvent('drop', {dataTransfer});
+    await dropBox.dispatchEvent(event);
     return Array.from(dataTransfer?.files ?? []);
   }
 

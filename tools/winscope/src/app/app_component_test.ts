@@ -46,7 +46,7 @@ import {TimelineComponent} from '@app/shared/timeline/timeline_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
 import {WdpSetupComponent} from '@app/trace_collection/wdp_setup_component';
 import {WinscopeProxySetupComponent} from '@app/trace_collection/winscope_proxy_setup_component';
-import {UploadTracesComponent} from '@app/trace_loading/upload_traces_component';
+import {InfoBanner, InfoBannerAction, UploadTracesComponent,} from '@app/trace_loading/upload_traces_component';
 import {assertDefined} from '@common/assert';
 import {Store} from '@common/store/store';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -77,6 +77,7 @@ import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} fro
 import {Observable} from 'rxjs';
 
 import {AppComponent} from './app_component';
+import {ExternalTraceConnectionState, ExternalTraceManagerService,} from './external_trace_manager_service';
 import {ShareLinkBuilder} from './share_link_builder';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -123,6 +124,27 @@ class MockTimelineComponent {
 })
 class MockCollectTracesComponent {
   store = input.required<Store>();
+  readonly isTracingOrLoading = signal(false);
+  readonly isChangingConnection = signal(false);
+  readonly disabled = input<boolean>(false);
+  readonly disabledTooltip = input<string>('');
+
+  isLoadOperationInProgress(): boolean {
+    return false;
+  }
+
+  isTracing(): boolean {
+    return false;
+  }
+
+  progressMessage(): string {
+    return '';
+  }
+
+  async endTrace() {}
+
+  onOperationFinished(_: boolean) {}
+
   setEmitEvent(_: EmitEvent) {}
   async onWinscopeEvent(_: WinscopeEvent) {}
   setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {}
@@ -140,9 +162,16 @@ class MockCollectTracesComponent {
 class MockUploadTracesComponent {
   storage = input.required<Store>();
   loadedFileReaders = input.required<FileReader[]>();
+  readonly isLoadingFiles = signal(false);
+  readonly viewersLoading = signal(false);
+  readonly isProcessing = signal(false);
+  infoBanner = input<InfoBanner | undefined>();
+  dropBoxText = input<string>('Drag your Winscope file(s) or click to upload');
+  fileFilter = input<(files: File[]) => File[]>();
   downloadTracesClick = output<void>();
   removeTrace = output<FileReader>();
   removeAllTraces = output<void>();
+  infoBannerButtonClick = output<InfoBannerAction>();
   setEmitEvent(_: EmitEvent) {}
   async onWinscopeEvent(_: WinscopeEvent) {}
   setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {}
@@ -1097,6 +1126,66 @@ describe('AppComponent', () => {
         TraceType.SURFACE_FLINGER,
       );
     });
+  });
+
+  it('handles connection state transitions in toolbar and handles retry/disconnect', async () => {
+    await goToTraceView();
+    expect(component.dataLoaded()).toBeTrue();
+
+    const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
+    const externalTraceManager = TestBed.inject(ExternalTraceManagerService);
+    spyOn(externalTraceManager, 'connect').and.returnValue(Promise.resolve());
+    spyOn(externalTraceManager, 'disconnect');
+    spyOn(externalTraceManager, 'serverUrl').and.returnValue(
+      'ws://127.0.0.1:9001/websocket',
+    );
+
+    externalTraceManager.connectionState.set(
+      ExternalTraceConnectionState.CONNECTED,
+    );
+    await dom.whenStable();
+    let statusPill = dom.get('.external-processor-status');
+    statusPill.checkClassName('connected');
+    statusPill.checkText('Connected to external trace processor');
+    expect(dom.find('.disconnect-external-processor')).toBeDefined();
+
+    externalTraceManager.connectionState.set(
+      ExternalTraceConnectionState.ERROR,
+    );
+    await dom.whenStable();
+    expect(onWinscopeEventSpy).not.toHaveBeenCalledWith(
+      jasmine.any(AppResetRequest),
+    );
+
+    statusPill = dom.get('.external-processor-status');
+    statusPill.checkClassName('error');
+    statusPill.checkText('Connection Lost');
+    expect(dom.find('.retry-external-processor-mini')).toBeDefined();
+    expect(dom.find('.disconnect-external-processor')).toBeDefined();
+
+    await dom.findAndClick('.retry-external-processor-mini');
+    expect(externalTraceManager.connect).toHaveBeenCalledWith(
+      'ws://127.0.0.1:9001/websocket',
+    );
+
+    externalTraceManager.connectionState.set(
+      ExternalTraceConnectionState.CONNECTING,
+    );
+    await dom.whenStable();
+    statusPill = dom.get('.external-processor-status');
+    statusPill.checkClassName('connecting');
+    statusPill.checkText('Connecting to external trace processor...');
+    expect(dom.find('.spinner-container.mini')).toBeDefined();
+
+    externalTraceManager.connectionState.set(
+      ExternalTraceConnectionState.ERROR,
+    );
+    await dom.whenStable();
+    await dom.findAndClick('.disconnect-external-processor');
+    expect(externalTraceManager.disconnect).toHaveBeenCalled();
+    expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+      jasmine.any(AppResetRequest),
+    );
   });
 
   async function goToTraceView() {
