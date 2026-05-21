@@ -15,7 +15,7 @@
  */
 
 import {getFixtureFile} from '@common/testing/io_helpers';
-import {initWasm} from '@trace_processor/perfetto/wasm_engine_proxy';
+import {initWasm, WasmEngineProxy,} from '@trace_processor/perfetto/wasm_engine_proxy';
 
 import {TraceProcessorProxy} from './trace_processor';
 
@@ -25,7 +25,9 @@ describe('TraceProcessorProxy', () => {
   });
 
   it('can parse and query a trace', async () => {
-    const processor = new TraceProcessorProxy('test_engine');
+    const processor = new TraceProcessorProxy(
+      new WasmEngineProxy('test_engine'),
+    );
 
     // Load a test fixture
     const file = await getFixtureFile(

@@ -15,8 +15,7 @@
  */
 
 import {analyticsLogEvent} from '@common/analytics';
-import {TraceProcessorConfig} from '@trace_processor/perfetto/engine';
-import {WasmEngineProxy} from '@trace_processor/perfetto/wasm_engine_proxy';
+import {EngineBase, TraceProcessorConfig,} from '@trace_processor/perfetto/engine';
 
 import {QueryResult} from './query_result';
 import {RawDataQueryResult} from './raw_data_query_result';
@@ -40,15 +39,15 @@ export interface TraceProcessor {
  * It also logs analytics for query performance.
  */
 export class TraceProcessorProxy implements TraceProcessor {
-  private readonly wasmEngine: WasmEngineProxy;
+  private readonly engine: EngineBase;
 
-  constructor(engineId: string) {
-    this.wasmEngine = new WasmEngineProxy(engineId);
+  constructor(engine: EngineBase) {
+    this.engine = engine;
   }
 
   async query(sqlQuery: string): Promise<QueryResult> {
     const startTimeMs = Date.now();
-    const result = await this.wasmEngine.query(sqlQuery);
+    const result = await this.engine.query(sqlQuery);
     analyticsLogEvent('tp_general_query_time', {
       value: Date.now() - startTimeMs,
     });
@@ -57,20 +56,20 @@ export class TraceProcessorProxy implements TraceProcessor {
 
   async rawQuery(sqlQuery: string): Promise<RawDataQueryResult> {
     const result = new RawDataQueryResult();
-    this.wasmEngine.streamingQuery(result, sqlQuery);
+    this.engine.streamingQuery(result, sqlQuery);
     const resolvedResult = await result.waitAllBatches();
     return resolvedResult;
   }
 
   async reset(config: TraceProcessorConfig) {
-    await this.wasmEngine.resetTraceProcessor(config);
+    await this.engine.resetTraceProcessor(config);
   }
 
   async parse(data: Uint8Array) {
-    await this.wasmEngine.parse(data);
+    await this.engine.parse(data);
   }
 
   async notifyEof() {
-    await this.wasmEngine.notifyEof();
+    await this.engine.notifyEof();
   }
 }

@@ -16,7 +16,7 @@
 
 import {getRootUrl} from '@common/window';
 import {globalConfig} from '@compat/global_config';
-import {initWasm} from '@trace_processor/perfetto/wasm_engine_proxy';
+import {initWasm, WasmEngineProxy,} from '@trace_processor/perfetto/wasm_engine_proxy';
 
 import {TraceProcessor, TraceProcessorProxy} from './trace_processor';
 
@@ -30,7 +30,9 @@ export class TraceProcessorFactory {
         : getRootUrl();
       initWasm(traceProcessorRootUrl);
       const engineId = 'random-id';
-      TraceProcessorFactory.tp = new TraceProcessorProxy(engineId);
+      TraceProcessorFactory.tp = new TraceProcessorProxy(
+        new WasmEngineProxy(engineId),
+      );
     }
     return TraceProcessorFactory.tp;
   }
