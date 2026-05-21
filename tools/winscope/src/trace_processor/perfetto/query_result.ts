@@ -339,6 +339,9 @@ export interface WritableQueryResult {
   // If true all rows have been fetched. If false, more appendResultBatch()
   // calls are expected.
   isComplete(): boolean;
+
+  // Reject the query with the given error message.
+  reject(error: Error | string): void;
 }
 
 // The actual implementation, which bridges together the reader side and the
@@ -537,6 +540,18 @@ class QueryResultImpl implements QueryResult, WritableQueryResult {
     }
 
     if (this._isComplete && this.allRowsPromise !== undefined) {
+      this.resolveOrReject(this.allRowsPromise, this);
+    }
+  }
+
+  reject(error: Error | string) {
+    this._error = typeof error === 'string' ? error : error.message;
+    this._isComplete = true;
+    if (this.moreRowsPromise !== undefined) {
+      this.resolveOrReject(this.moreRowsPromise, this);
+      this.moreRowsPromise = undefined;
+    }
+    if (this.allRowsPromise !== undefined) {
       this.resolveOrReject(this.allRowsPromise, this);
     }
   }
@@ -995,6 +1010,10 @@ class WaitableQueryResultImpl
   // WritableQueryResult implementation.
   appendResultBatch(resBytes: Uint8Array) {
     return this.impl.appendResultBatch(resBytes);
+  }
+
+  reject(error: Error | string) {
+    this.impl.reject(error);
   }
 
   // PromiseLike<QueryResult> implementation.

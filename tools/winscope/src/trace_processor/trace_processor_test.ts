@@ -15,13 +15,16 @@
  */
 
 import {getFixtureFile} from '@common/testing/io_helpers';
+import {EngineBase} from '@trace_processor/perfetto/engine';
 import {initWasm, WasmEngineProxy,} from '@trace_processor/perfetto/wasm_engine_proxy';
 
 import {TraceProcessorProxy} from './trace_processor';
 
 describe('TraceProcessorProxy', () => {
   beforeAll(() => {
-    initWasm(location.origin + '/');
+    initWasm(
+      location.origin + '/base/deps_build/trace_processor/to_be_served/',
+    );
   });
 
   it('can parse and query a trace', async () => {
@@ -47,5 +50,39 @@ describe('TraceProcessorProxy', () => {
     expect(result.numRows()).toBe(1);
     const row = result.firstRow({count: 0n});
     expect(Number(row.count)).toBeGreaterThan(0);
+  });
+
+  it('rejects all pending operations and clears queues on engine failure', async () => {
+    class FakeEngine extends EngineBase {
+      readonly id = 'fake_engine';
+      rpcSendRequestBytes(_data: Uint8Array): void {}
+    }
+
+    const engine = new FakeEngine();
+    const processor = new TraceProcessorProxy(engine);
+
+    // Queue up multiple pending operations
+    const parsePromise = processor.parse(new Uint8Array([1, 2, 3]));
+    const eofPromise = processor.notifyEof();
+    const queryPromise = processor.query('SELECT * FROM dummy');
+
+    // Verify that they are queued inside the engine
+    expect(engine['pendingParses'].length).toBe(1);
+    expect(engine['pendingEOFs'].length).toBe(1);
+    expect(engine['pendingQueries'].length).toBe(1);
+
+    // Trigger failure
+    const failureMessage = 'Wasm worker crashed';
+    engine.rejectAllPendingOperations(failureMessage);
+
+    // Verify all queues are cleared
+    expect(engine['pendingParses'].length).toBe(0);
+    expect(engine['pendingEOFs'].length).toBe(0);
+    expect(engine['pendingQueries'].length).toBe(0);
+
+    // Verify all promises rejected with proper Error objects
+    await expectAsync(parsePromise).toBeRejectedWithError(failureMessage);
+    await expectAsync(eofPromise).toBeRejectedWithError(failureMessage);
+    await expectAsync(queryPromise).toBeRejectedWithError(failureMessage);
   });
 });
