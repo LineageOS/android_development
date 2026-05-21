@@ -11,3 +11,14 @@ android_app {
         enabled: false,
     },
 }
+
+filegroup {
+    name: "notepad-samples",
+    srcs: [
+        "**/*",
+    ],
+    exclude_srcs: [
+        "Android.bp",
+    ],
+    visibility: ["//visibility:public"],
+}
