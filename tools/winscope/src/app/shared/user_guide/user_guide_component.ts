@@ -57,6 +57,7 @@ export interface HighlightStyle {
 export class UserGuideComponent implements OnInit {
   static STORE_KEY_PREFIX = 'guide-viewed-';
   static STORE_KEY_LAST_INDEX = 'guide-last-step-index';
+  static STORE_KEY_REPEAT_USER = 'guide-repeat-user';
 
   readonly store = input.required<Store>();
   readonly closed = output<void>();
@@ -173,6 +174,10 @@ export class UserGuideComponent implements OnInit {
 
   constructor() {
     effect(() => {
+      this.store().add(UserGuideComponent.STORE_KEY_REPEAT_USER, 'true');
+    });
+
+    effect(() => {
       const step = this.currentStep();
       if (step) {
         this.stepChanged.emit(step.traceType);
@@ -214,6 +219,10 @@ export class UserGuideComponent implements OnInit {
     const nextIdx = steps.findIndex(
       (step, i) =>
         i > this.currentStepIndex() && step.category !== currentCategory,
+    );
+    this.store().add(
+      UserGuideComponent.STORE_KEY_PREFIX + currentCategory,
+      'true',
     );
     if (nextIdx !== -1) {
       this.currentStepIndex.set(nextIdx);

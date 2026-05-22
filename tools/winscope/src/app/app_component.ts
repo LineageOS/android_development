@@ -802,51 +802,11 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   private checkUserGuide() {
-    const loadedTypes = this.getLoadedTraceTypes();
-    const categoriesToCheck = ['timeline', 'search', 'toolbar'];
-    if (this.viewers.length > 1) {
-      categoriesToCheck.push('tabs');
-    }
-    for (const type of loadedTypes) {
-      const category = this.getCategoryForTraceType(type);
-      if (category) {
-        categoriesToCheck.push(category);
-      }
-    }
-
-    const hasUnviewedCategory = categoriesToCheck.some((category) => {
-      return (
-        this.persistentStore.get(
-          UserGuideComponent.STORE_KEY_PREFIX + category,
-        ) !== 'true'
-      );
-    });
-
-    if (hasUnviewedCategory) {
+    if (
+      this.persistentStore.get(UserGuideComponent.STORE_KEY_REPEAT_USER) !==
+      'true'
+    ) {
       this.showUserGuide.set(true);
-    }
-  }
-
-  private getLoadedTraceTypes(): TraceType[] {
-    return this.loadedFileData
-      .getLoadedFileReaders()
-      .map((reader) => reader.getTraceType());
-  }
-
-  private getCategoryForTraceType(type: TraceType): string | undefined {
-    switch (type) {
-      case TraceType.SURFACE_FLINGER:
-        return 'surface_flinger';
-      case TraceType.INPUT_EVENT_MERGED:
-      case TraceType.INPUT_KEY_EVENT:
-      case TraceType.INPUT_MOTION_EVENT:
-        return 'input';
-      case TraceType.PROTO_LOG:
-        return 'protolog';
-      case TraceType.VIEW_CAPTURE:
-        return 'view_capture';
-      default:
-        return undefined;
     }
   }
 }
