@@ -21,34 +21,39 @@ limitations under the License.
     [ngClass]="currentStep().position || 'center'"
     (click)="$event.stopPropagation()"
   >
-    <div class="guide-header">
-      <h2 class="mat-title">{{ currentStep().title }}</h2>
-      <div class="header-actions">
-        <button
-          mat-icon-button
-          class="btn-restart"
-          matTooltip="Restart guide"
-          (click)="restartGuide()"
-        >
-          <mat-icon>restart_alt</mat-icon>
+    <div class="guide-card-content">
+      <div class="guide-header">
+        <h2 class="mat-title">{{ currentStep().title }}</h2>
+        <div class="header-actions">
+          <button
+            mat-icon-button
+            class="btn-restart"
+            matTooltip="Restart guide"
+            (click)="restartGuide()"
+          >
+            <mat-icon>restart_alt</mat-icon>
+          </button>
+          <button mat-icon-button class="btn-close" (click)="close()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+      <div class="guide-content">
+        <p class="mat-body-1">{{ currentStep().content }}</p>
+      </div>
+      <div class="guide-actions">
+        @let firstStep = isFirstStep();
+        <button mat-button class="btn-skip" [disabled]="firstStep" (click)="skipCategory()">
+          Skip category
         </button>
-        <button mat-icon-button class="btn-close" (click)="close()">
-          <mat-icon>close</mat-icon>
+        <span class="spacer"></span>
+        <button mat-button class="btn-back" [disabled]="firstStep" (click)="prevStep()">
+          Back
+        </button>
+        <button mat-flat-button class="btn-next" color="primary" (click)="nextStep()">
+          {{ isLastStep() ? 'Finish' : 'Next' }}
         </button>
       </div>
-    </div>
-    <div class="guide-content">
-      <p class="mat-body-1">{{ currentStep().content }}</p>
-    </div>
-    <div class="guide-actions">
-      <button mat-button class="btn-skip" (click)="skipCategory()"> Skip category </button>
-      <span class="spacer"></span>
-      <button mat-button class="btn-back" [disabled]="isFirstStep()" (click)="prevStep()">
-        Back
-      </button>
-      <button mat-flat-button class="btn-next" color="primary" (click)="nextStep()">
-        {{ isLastStep() ? 'Finish' : 'Next' }}
-      </button>
     </div>
   </div>
 </div>

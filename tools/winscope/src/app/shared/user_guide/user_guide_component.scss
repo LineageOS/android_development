@@ -36,9 +36,6 @@
   border-radius: 12px;
   padding: 24px;
   max-width: 400px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
   animation: scaleIn 0.3s ease-out;
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
   z-index: 1001;
@@ -56,6 +53,12 @@
     left: 50%;
     transform: translateX(-50%);
   }
+}
+
+.guide-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .guide-header {

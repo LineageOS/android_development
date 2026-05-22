@@ -18,6 +18,7 @@ import {CommonModule} from '@angular/common';
 import {Component, computed, effect, input, OnInit, output, signal,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {AngularViewer} from '@app/shared/angular_viewer';
 import {Store} from '@common/store/store';
 import {TraceType} from '@trace_api/trace_type';
@@ -50,7 +51,7 @@ export interface HighlightStyle {
 @Component({
   selector: 'user-guide',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './user_guide_component.ng.html',
   styleUrls: ['./user_guide_component.scss'],
 })
@@ -131,46 +132,7 @@ export class UserGuideComponent implements OnInit {
   );
   readonly isFirstStep = computed(() => this.currentStepIndex() === 0);
 
-  private getLoadedTraceTypes(): TraceType[] {
-    const types: TraceType[] = [];
-    for (const viewer of this.viewers()) {
-      if (viewer && typeof viewer.getTraces === 'function') {
-        for (const trace of viewer.getTraces()) {
-          types.push(trace.type);
-        }
-      }
-    }
-    return types;
-  }
-
-  private resolveTraceType(traceTypeStr: string): TraceType | undefined {
-    switch (traceTypeStr) {
-      case 'SURFACE_FLINGER':
-        return TraceType.SURFACE_FLINGER;
-      case 'WINDOW_MANAGER':
-        return TraceType.WINDOW_MANAGER;
-      case 'INPUT_EVENT_MERGED':
-        return TraceType.INPUT_EVENT_MERGED;
-      case 'PROTO_LOG':
-        return TraceType.PROTO_LOG;
-      case 'VIEW_CAPTURE':
-        return TraceType.VIEW_CAPTURE;
-      default:
-        return undefined;
-    }
-  }
-
-  ngOnInit() {
-    const lastIndexStr = this.store().get(
-      UserGuideComponent.STORE_KEY_LAST_INDEX,
-    );
-    if (lastIndexStr) {
-      const index = Number(lastIndexStr);
-      if (index >= 0 && index < this.steps().length) {
-        this.currentStepIndex.set(index);
-      }
-    }
-  }
+  private readonly nonSkippableCategories = ['start'];
 
   constructor() {
     effect(() => {
@@ -192,6 +154,18 @@ export class UserGuideComponent implements OnInit {
       }
       setTimeout(() => this.updateHighlight(), 0);
     });
+  }
+
+  ngOnInit() {
+    const lastIndexStr = this.store().get(
+      UserGuideComponent.STORE_KEY_LAST_INDEX,
+    );
+    if (lastIndexStr) {
+      const index = Number(lastIndexStr);
+      if (index >= 0 && index < this.steps().length) {
+        this.currentStepIndex.set(index);
+      }
+    }
   }
 
   nextStep() {
@@ -238,6 +212,35 @@ export class UserGuideComponent implements OnInit {
 
   close() {
     this.closed.emit();
+  }
+
+  private getLoadedTraceTypes(): TraceType[] {
+    const types: TraceType[] = [];
+    for (const viewer of this.viewers()) {
+      if (viewer && typeof viewer.getTraces === 'function') {
+        for (const trace of viewer.getTraces()) {
+          types.push(trace.type);
+        }
+      }
+    }
+    return types;
+  }
+
+  private resolveTraceType(traceTypeStr: string): TraceType | undefined {
+    switch (traceTypeStr) {
+      case 'SURFACE_FLINGER':
+        return TraceType.SURFACE_FLINGER;
+      case 'WINDOW_MANAGER':
+        return TraceType.WINDOW_MANAGER;
+      case 'INPUT_EVENT_MERGED':
+        return TraceType.INPUT_EVENT_MERGED;
+      case 'PROTO_LOG':
+        return TraceType.PROTO_LOG;
+      case 'VIEW_CAPTURE':
+        return TraceType.VIEW_CAPTURE;
+      default:
+        return undefined;
+    }
   }
 
   private updateHighlight() {

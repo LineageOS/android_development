@@ -99,7 +99,7 @@ describe('UserGuideComponent', () => {
   it('saves category state in real time when steps are viewed', async () => {
     fixture.detectChanges();
     await dom.whenStable();
-    expect(store.get(UserGuideComponent.STORE_KEY_PREFIX + 'timeline')).toEqual(
+    expect(store.get(UserGuideComponent.STORE_KEY_PREFIX + 'start')).toEqual(
       'true',
     );
   });
