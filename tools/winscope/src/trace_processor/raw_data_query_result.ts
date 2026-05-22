@@ -30,12 +30,12 @@ import {QueryResult, Row, RowIterator, WritableQueryResult,} from '@trace_proces
 export class RawDataQueryResult implements WritableQueryResult, QueryResult {
   batches: Uint8Array[] = [];
   private lastBatchReceived = false;
-  private resolveAllBatches:
-    | ((value: void | PromiseLike<void>) => void)
-    | undefined;
-  private allBatchesPromise = new Promise<void>(
-    (resolve) => (this.resolveAllBatches = resolve),
-  );
+  private resolveAllBatches?: () => void;
+  private rejectAllBatches?: (reason: unknown) => void;
+  private allBatchesPromise = new Promise<void>((resolve, reject) => {
+    this.resolveAllBatches = resolve;
+    this.rejectAllBatches = reject;
+  });
 
   // QueryResult interface skeleton implementation
   iter<T extends Row>(_: T): RowIterator<T> {
@@ -114,6 +114,12 @@ export class RawDataQueryResult implements WritableQueryResult, QueryResult {
     }
     if (this.lastBatchReceived && this.resolveAllBatches !== undefined) {
       this.resolveAllBatches();
+    }
+  }
+
+  reject(error: Error | string): void {
+    if (this.rejectAllBatches) {
+      this.rejectAllBatches(error);
     }
   }
 

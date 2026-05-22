@@ -73,6 +73,8 @@ import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 
 import {AppUrlParser} from './app_url_parser';
+import {isInsideWinscopeProxyFrame} from './iframe_helper';
+import {ShareLinkBuilder} from './share_link_builder';
 import {AngularViewer} from './shared/angular_viewer';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -421,7 +423,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   isInsideWinscopeProxyFrame(): boolean {
-    return iframeHelper.isInsideWinscopeProxyFrame(
+    return isInsideWinscopeProxyFrame(
       this.urlParser.getReportedParentOrigin() ?? undefined,
     );
   }

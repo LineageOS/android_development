@@ -351,6 +351,33 @@ export abstract class EngineBase {
     return this.id;
   }
 
+  // WINSCOPE MODIFICATION START
+  // Centralizes error normalization to Error objects and clears all pending queues
+  // to prevent hanging promises/UI deadlocks when the engine fails or disconnects.
+  rejectAllPendingOperations(error: Error | string) {
+    const errObj = typeof error === 'string' ? new Error(error) : error;
+    this.pendingParses.forEach((d) => d.reject(errObj));
+    this.pendingParses = [];
+
+    this.pendingEOFs.forEach((d) => d.reject(errObj));
+    this.pendingEOFs = [];
+
+    this.pendingResetTraceProcessors.forEach((d) => d.reject(errObj));
+    this.pendingResetTraceProcessors = [];
+
+    this.pendingQueries.forEach((q) => q.reject(errObj));
+    this.pendingQueries = [];
+
+    this.pendingRestoreTables.forEach((d) => d.reject(errObj));
+    this.pendingRestoreTables = [];
+
+    if (this.pendingRegisterSqlPackage) {
+      this.pendingRegisterSqlPackage.reject(errObj);
+      this.pendingRegisterSqlPackage = undefined;
+    }
+  }
+  // WINSCOPE MODIFICATION END
+
   protected fail(reason: string) {
     throw new Error(reason);
   }
