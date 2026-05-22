@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {By} from '@angular/platform-browser';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {AngularViewer} from '@app/shared/angular_viewer';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
@@ -33,7 +33,6 @@ describe('UserGuideComponent', () => {
   });
 
   let component: UserGuideComponent;
-  let fixture: ComponentFixture<UserGuideComponent>;
   let dom: DOMTestHelper<UserGuideComponent>;
   let store: InMemoryStorage;
 
@@ -44,13 +43,14 @@ describe('UserGuideComponent', () => {
         NoopAnimationsModule,
         MatIconModule,
         MatButtonModule,
+        MatTooltipModule,
         UserGuideComponent,
       ],
     }).compileComponents();
-    fixture = TestBed.createComponent(UserGuideComponent);
+    const fixture = TestBed.createComponent(UserGuideComponent);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput('store', store);
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
+    dom.setComponentInput('store', store);
     await dom.whenStable();
   });
 
@@ -60,16 +60,18 @@ describe('UserGuideComponent', () => {
 
   it('renders first step', () => {
     dom.checkText('Welcome to Winscope!');
+    dom.get('.btn-back').checkDisabled(true);
+    dom.get('.btn-skip').checkDisabled(true);
   });
 
-  it('navigates to next step', async () => {
-    const nextButton = fixture.debugElement.query(
-      By.css('.btn-next'),
-    ).nativeElement;
-    nextButton.click();
-    fixture.detectChanges();
-    await dom.whenStable();
+  it('navigates to next step and previous step', async () => {
+    const nextButton = dom.get('.btn-next');
+    nextButton.checkTextExact('Next');
+    await nextButton.click();
     dom.checkText('Timeline Navigation');
+
+    await dom.findAndClick('.btn-back');
+    dom.checkText('Welcome to Winscope');
   });
 
   it('updates highlight style when targeting element', async () => {
@@ -83,11 +85,8 @@ describe('UserGuideComponent', () => {
     spyOn(document, 'querySelector').and.returnValue(mockElement);
 
     component.currentStepIndex.set(1); // Step with targetSelector
-    fixture.detectChanges();
     await dom.whenStable();
-
-    // Wait for the setTimeout in the effect
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await dom.whenRenderingDone();
 
     const style = component.highlightStyle();
     expect(style.top).toEqual('10px');
@@ -97,30 +96,33 @@ describe('UserGuideComponent', () => {
   });
 
   it('saves category state in real time when steps are viewed', async () => {
-    fixture.detectChanges();
     await dom.whenStable();
     expect(store.get(UserGuideComponent.STORE_KEY_PREFIX + 'start')).toEqual(
       'true',
     );
   });
 
-  it('emits closed event', async () => {
+  it('emits closed event on button or overlay click', async () => {
     let closed = false;
     component.closed.subscribe(() => {
       closed = true;
     });
-    component.close();
+    await dom.findAndClick('.btn-close');
+    expect(closed).toBeTrue();
+
+    closed = false;
+    await dom.findAndClick('.guide-overlay');
     expect(closed).toBeTrue();
   });
 
-  it('dynamically appends viewer steps based on loaded trace types', () => {
+  it('dynamically appends viewer steps based on loaded trace types', async () => {
     const initialStepsCount = component.steps().length;
 
     const mockViewerSF = {
       getTraces: () => [{type: TraceType.SURFACE_FLINGER}],
     } as unknown as AngularViewer;
-    fixture.componentRef.setInput('viewers', [mockViewerSF]);
-    fixture.detectChanges();
+    dom.setComponentInput('viewers', [mockViewerSF]);
+    await dom.whenStable();
 
     let updatedSteps = component.steps();
     expect(updatedSteps.length).toBeGreaterThan(initialStepsCount);
@@ -131,8 +133,8 @@ describe('UserGuideComponent', () => {
     const mockViewerInput = {
       getTraces: () => [{type: TraceType.INPUT_EVENT_MERGED}],
     } as unknown as AngularViewer;
-    fixture.componentRef.setInput('viewers', [mockViewerSF, mockViewerInput]);
-    fixture.detectChanges();
+    dom.setComponentInput('viewers', [mockViewerSF, mockViewerInput]);
+    await dom.whenStable();
 
     updatedSteps = component.steps();
     expect(updatedSteps.some((s) => s.title === 'Input View')).toBeTrue();
@@ -140,12 +142,12 @@ describe('UserGuideComponent', () => {
     const mockViewerProtoLog = {
       getTraces: () => [{type: TraceType.PROTO_LOG}],
     } as unknown as AngularViewer;
-    fixture.componentRef.setInput('viewers', [
+    dom.setComponentInput('viewers', [
       mockViewerSF,
       mockViewerInput,
       mockViewerProtoLog,
     ]);
-    fixture.detectChanges();
+    await dom.whenStable();
 
     updatedSteps = component.steps();
     expect(updatedSteps.some((s) => s.title === 'ProtoLog View')).toBeTrue();
@@ -156,13 +158,13 @@ describe('UserGuideComponent', () => {
     const mockViewerViewCapture = {
       getTraces: () => [{type: TraceType.VIEW_CAPTURE}],
     } as unknown as AngularViewer;
-    fixture.componentRef.setInput('viewers', [
+    dom.setComponentInput('viewers', [
       mockViewerSF,
       mockViewerInput,
       mockViewerProtoLog,
       mockViewerViewCapture,
     ]);
-    fixture.detectChanges();
+    await dom.whenStable();
 
     updatedSteps = component.steps();
     expect(
@@ -174,8 +176,8 @@ describe('UserGuideComponent', () => {
     const mockViewerSF = {
       getTraces: () => [{type: TraceType.SURFACE_FLINGER}],
     } as unknown as AngularViewer;
-    fixture.componentRef.setInput('viewers', [mockViewerSF]);
-    fixture.detectChanges();
+    dom.setComponentInput('viewers', [mockViewerSF]);
+    await dom.whenStable();
 
     let emittedTraceType: TraceType | undefined;
     component.stepChanged.subscribe((traceType) => {
@@ -188,7 +190,6 @@ describe('UserGuideComponent', () => {
     expect(sfStepIndex).toBeGreaterThanOrEqual(0);
 
     component.currentStepIndex.set(sfStepIndex);
-    fixture.detectChanges();
     await dom.whenStable();
 
     expect(emittedTraceType).toEqual(TraceType.SURFACE_FLINGER);
@@ -196,55 +197,53 @@ describe('UserGuideComponent', () => {
 
   it('restores last step index on init and persists step changes', async () => {
     store.add(UserGuideComponent.STORE_KEY_LAST_INDEX, '2');
-    fixture = TestBed.createComponent(UserGuideComponent);
+    const fixture = TestBed.createComponent(UserGuideComponent);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput('store', store);
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    fixture.detectChanges();
+    dom.setComponentInput('store', store);
     await dom.whenStable();
-
     expect(component.currentStepIndex()).toEqual(2);
 
-    component.nextStep();
-    fixture.detectChanges();
-    await dom.whenStable();
-
+    await dom.findAndClick('.btn-next');
     expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toEqual('3');
   });
 
-  it('restartGuide resets step index and removes persisted state', async () => {
+  it('restart button resets step index and removes persisted state', async () => {
     component.currentStepIndex.set(5);
     store.add(UserGuideComponent.STORE_KEY_LAST_INDEX, '5');
-
-    component.restartGuide();
-    fixture.detectChanges();
-
+    const restartButton = dom.get('.btn-restart');
+    await restartButton.checkTooltip('Restart guide');
+    await restartButton.click();
     expect(component.currentStepIndex()).toEqual(0);
     expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toEqual('0');
   });
 
-  it('skipCategory skips steps of current category', async () => {
+  it('skip button skips steps of current category', async () => {
+    component.currentStepIndex.set(1);
+    await dom.whenStable();
+
     const initialCategory = component.currentStep().category;
-    const steps = component.steps();
-    const targetIndex = steps.findIndex((s) => s.category !== initialCategory);
-    expect(targetIndex).toBeGreaterThan(0);
+    const remainingSteps = component.steps().slice(2);
+    const targetIndex =
+      remainingSteps.findIndex((s) => s.category !== initialCategory) + 2;
+    expect(targetIndex).not.toBe(1);
 
-    component.skipCategory();
-    fixture.detectChanges();
-
+    await dom.findAndClick('.btn-skip');
     expect(component.currentStepIndex()).toEqual(targetIndex);
   });
 
-  it('completeGuide removes persisted state and closes guide', async () => {
+  it('completes guide, removes persisted state and closes guide', async () => {
+    component.currentStepIndex.set(component.steps().length - 1);
+    await dom.whenStable();
     let closed = false;
     component.closed.subscribe(() => {
       closed = true;
     });
     store.add(UserGuideComponent.STORE_KEY_LAST_INDEX, '2');
 
-    component.completeGuide();
-    fixture.detectChanges();
-
+    const nextButton = dom.get('.btn-next');
+    nextButton.checkTextExact('Finish');
+    await nextButton.click();
     expect(closed).toBeTrue();
     expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toBeUndefined();
   });
