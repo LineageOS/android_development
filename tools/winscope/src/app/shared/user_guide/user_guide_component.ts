@@ -55,6 +55,9 @@ export interface HighlightStyle {
   styleUrls: ['./user_guide_component.scss'],
 })
 export class UserGuideComponent implements OnInit {
+  static STORE_KEY_PREFIX = 'guide-viewed-';
+  static STORE_KEY_LAST_INDEX = 'guide-last-step-index';
+
   readonly store = input.required<Store>();
   readonly closed = output<void>();
   readonly stepChanged = output<TraceType | undefined>();
@@ -157,7 +160,9 @@ export class UserGuideComponent implements OnInit {
   }
 
   ngOnInit() {
-    const lastIndexStr = this.store().get('user-guide-last-step-index');
+    const lastIndexStr = this.store().get(
+      UserGuideComponent.STORE_KEY_LAST_INDEX,
+    );
     if (lastIndexStr) {
       const index = Number(lastIndexStr);
       if (index >= 0 && index < this.steps().length) {
@@ -172,10 +177,13 @@ export class UserGuideComponent implements OnInit {
       if (step) {
         this.stepChanged.emit(step.traceType);
         this.store().add(
-          'user-guide-last-step-index',
+          UserGuideComponent.STORE_KEY_LAST_INDEX,
           String(this.currentStepIndex()),
         );
-        this.store().add('user-guide-viewed-category-' + step.category, 'true');
+        this.store().add(
+          UserGuideComponent.STORE_KEY_PREFIX + step.category,
+          'true',
+        );
       }
       setTimeout(() => this.updateHighlight(), 0);
     });
@@ -197,7 +205,7 @@ export class UserGuideComponent implements OnInit {
 
   restartGuide() {
     this.currentStepIndex.set(0);
-    this.store().clear('user-guide-last-step-index');
+    this.store().clear(UserGuideComponent.STORE_KEY_LAST_INDEX);
   }
 
   skipCategory() {
@@ -215,7 +223,7 @@ export class UserGuideComponent implements OnInit {
   }
 
   completeGuide() {
-    this.store().clear('user-guide-last-step-index');
+    this.store().clear(UserGuideComponent.STORE_KEY_LAST_INDEX);
     this.close();
   }
 

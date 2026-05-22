@@ -219,7 +219,7 @@ export class AppComponent implements WinscopeEventListener {
       this.abtChromeExtensionProtocol,
       this.crossToolProtocol,
       this,
-      new PersistentStore(),
+      this.persistentStore,
     );
 
     this.updateShareState();
@@ -702,7 +702,7 @@ export class AppComponent implements WinscopeEventListener {
       this.abtChromeExtensionProtocol,
       this.crossToolProtocol,
       this,
-      new PersistentStore(),
+      this.persistentStore,
     );
 
     this.dataLoaded.set(false);
@@ -814,10 +814,13 @@ export class AppComponent implements WinscopeEventListener {
       }
     }
 
-    const hasUnviewedCategory = categoriesToCheck.some(
-      (category) =>
-        this.persistentStore.get('guide-viewed-' + category) !== 'true',
-    );
+    const hasUnviewedCategory = categoriesToCheck.some((category) => {
+      return (
+        this.persistentStore.get(
+          UserGuideComponent.STORE_KEY_PREFIX + category,
+        ) !== 'true'
+      );
+    });
 
     if (hasUnviewedCategory) {
       this.showUserGuide.set(true);
@@ -842,8 +845,6 @@ export class AppComponent implements WinscopeEventListener {
         return 'protolog';
       case TraceType.VIEW_CAPTURE:
         return 'view_capture';
-      case TraceType.WINDOW_MANAGER:
-        return 'window_manager';
       default:
         return undefined;
     }

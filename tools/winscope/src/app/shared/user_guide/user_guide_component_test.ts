@@ -99,7 +99,9 @@ describe('UserGuideComponent', () => {
   it('saves category state in real time when steps are viewed', async () => {
     fixture.detectChanges();
     await dom.whenStable();
-    expect(store.get('user-guide-viewed-category-timeline')).toEqual('true');
+    expect(store.get(UserGuideComponent.STORE_KEY_PREFIX + 'timeline')).toEqual(
+      'true',
+    );
   });
 
   it('emits closed event', async () => {
@@ -193,7 +195,7 @@ describe('UserGuideComponent', () => {
   });
 
   it('restores last step index on init and persists step changes', async () => {
-    store.add('user-guide-last-step-index', '2');
+    store.add(UserGuideComponent.STORE_KEY_LAST_INDEX, '2');
     fixture = TestBed.createComponent(UserGuideComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('store', store);
@@ -207,18 +209,18 @@ describe('UserGuideComponent', () => {
     fixture.detectChanges();
     await dom.whenStable();
 
-    expect(store.get('user-guide-last-step-index')).toEqual('3');
+    expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toEqual('3');
   });
 
   it('restartGuide resets step index and removes persisted state', async () => {
     component.currentStepIndex.set(5);
-    store.add('user-guide-last-step-index', '5');
+    store.add(UserGuideComponent.STORE_KEY_LAST_INDEX, '5');
 
     component.restartGuide();
     fixture.detectChanges();
 
     expect(component.currentStepIndex()).toEqual(0);
-    expect(store.get('user-guide-last-step-index')).toEqual('0');
+    expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toEqual('0');
   });
 
   it('skipCategory skips steps of current category', async () => {
@@ -238,12 +240,12 @@ describe('UserGuideComponent', () => {
     component.closed.subscribe(() => {
       closed = true;
     });
-    store.add('user-guide-last-step-index', '2');
+    store.add(UserGuideComponent.STORE_KEY_LAST_INDEX, '2');
 
     component.completeGuide();
     fixture.detectChanges();
 
     expect(closed).toBeTrue();
-    expect(store.get('user-guide-last-step-index')).toBeUndefined();
+    expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toBeUndefined();
   });
 });
