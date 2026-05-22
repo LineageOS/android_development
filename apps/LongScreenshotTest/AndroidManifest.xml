@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+     package="com.android.longscreenshot.test">
+
+    <application android:label="Long Screenshot Test">
+        <activity
+            android:name="com.android.longscreenshot.test.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:label="Long Screenshot Test">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.android.longscreenshot.test.BaseLegacyViewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.ScrollViewActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseLegacyViewActivity"
+            android:exported="false"
+            android:label="ScrollView Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.ScrollViewFactory" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.ListViewActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseLegacyViewActivity"
+            android:exported="false"
+            android:label="ListView Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.ListViewFactory" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.RecyclerViewActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseLegacyViewActivity"
+            android:exported="false"
+            android:label="RecyclerView Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.RecyclerViewFactory" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.NestedScrollViewActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseLegacyViewActivity"
+            android:exported="false"
+            android:label="NestedScrollView Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.NestedScrollViewFactory" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.RecyclerViewGridActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseLegacyViewActivity"
+            android:exported="false"
+            android:label="RecyclerView Grid Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.RecyclerViewGridFactory" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.CoordinatorLayoutActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseLegacyViewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:label="CoordinatorLayout Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.CoordinatorLayoutFactory" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.PullToRefreshRecyclerViewActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseLegacyViewActivity"
+            android:exported="false"
+            android:label="PullToRefresh RecyclerView Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.PullToRefreshRecyclerViewFactory" />
+        </activity-alias>
+
+        <activity
+            android:name="com.android.longscreenshot.test.BaseComposeViewActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.ComposeColumnActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseComposeViewActivity"
+            android:exported="false"
+            android:label="Compose Column Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.ComposeColumnFactory" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.ComposeLazyColumnActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseComposeViewActivity"
+            android:exported="false"
+            android:label="Compose LazyColumn Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.ComposeLazyColumnFactory" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.android.longscreenshot.test.ComposeLazyVerticalGridActivity"
+            android:targetActivity="com.android.longscreenshot.test.BaseComposeViewActivity"
+            android:exported="false"
+            android:label="Compose LazyVerticalGrid Test">
+            <meta-data android:name="com.android.longscreenshot.test.UI_TYPE"
+                android:value="com.android.longscreenshot.test.ComposeLazyVerticalGridFactory" />
+        </activity-alias>
+    </application>
+</manifest>
