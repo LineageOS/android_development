@@ -49,11 +49,7 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent(this, ModalSecurityActivity::class.java))
                 }
                 Feature.SIZE_CONSTRAINTS -> {
-                    val intent =
-                        Intent(this, FeatureActivity::class.java).apply {
-                            putExtra("EXTRA_FEATURE_NAME", features[position].title)
-                        }
-                    startActivity(intent)
+                    startActivity(Intent(this, SizeConstraintMenuActivity::class.java))
                 }
             }
         }
