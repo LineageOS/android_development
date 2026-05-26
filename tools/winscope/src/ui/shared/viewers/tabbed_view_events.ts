@@ -38,3 +38,7 @@ export class TabbedViewSwitchRequest implements WinscopeEvent {
     readonly metadata?: unknown,
   ) {}
 }
+
+export class GlobalTabSwitchRequest implements WinscopeEvent {
+  constructor(readonly metadata?: unknown) {}
+}

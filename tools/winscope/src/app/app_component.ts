@@ -68,7 +68,7 @@ import {AdbFiles} from '@trace_collection/adb_files';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest,} from '@ui/shared/events/app_events';
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled,} from '@ui/shared/events/misc_events';
-import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
+import {GlobalTabSwitchRequest, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
@@ -677,6 +677,10 @@ export class AppComponent implements WinscopeEventListener {
 
   async onUserGuideStepChanged(traceType: TraceType | undefined) {
     if (traceType !== undefined) {
+      if (traceType === TraceType.SEARCH) {
+        await this.mediator.onWinscopeEvent(new GlobalTabSwitchRequest());
+        return;
+      }
       const trace = this.loadedFileData.getTraces().getTrace(traceType);
       if (trace) {
         await this.mediator.onWinscopeEvent(new TabbedViewSwitchRequest(trace));
@@ -747,12 +751,12 @@ export class AppComponent implements WinscopeEventListener {
       }
     }
 
-    if (request.timestamp) {
+    if (request.timestamp !== undefined) {
       const converter = this.timelineData.getTimestampConverter();
       const timestamp = converter?.makeTimestampFromNs(
         BigInt(request.timestamp),
       );
-      if (timestamp) {
+      if (timestamp !== undefined) {
         const position =
           this.timelineData.makePositionFromActiveTrace(timestamp);
         await this.mediator.onWinscopeEvent(
@@ -767,7 +771,7 @@ export class AppComponent implements WinscopeEventListener {
       }
     }
 
-    if (request.traceType) {
+    if (request.traceType !== undefined) {
       const trace = this.loadedFileData.getTraces().getTrace(request.traceType);
       if (trace) {
         await this.mediator.onWinscopeEvent(new TabbedViewSwitchRequest(trace));

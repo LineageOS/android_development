@@ -54,7 +54,7 @@ import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, Bugr
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {ProgressUpdate} from '@ui/shared/progress_update';
-import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
+import {GlobalTabSwitchRequest, TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
@@ -718,12 +718,18 @@ describe('Mediator', () => {
       await loadTraceView();
       expect(traceViewComponent.onWinscopeEvent).not.toHaveBeenCalled();
 
-      await viewerStub0.emitAppEventForTesting(
-        new TabbedViewSwitchRequest(traceSf, 'metadata'),
-      );
+      const tabSwitch = new TabbedViewSwitchRequest(traceSf, 'metadata');
+      await viewerStub0.emitAppEventForTesting(tabSwitch);
       expect(traceViewComponent.onWinscopeEvent).toHaveBeenCalledOnceWith(
-        new TabbedViewSwitchRequest(traceSf, 'metadata'),
+        tabSwitch,
       );
+
+      const globalTabSwitch = new GlobalTabSwitchRequest();
+      await viewerStub0.emitAppEventForTesting(globalTabSwitch);
+      expect(traceViewComponent.onWinscopeEvent).toHaveBeenCalledWith(
+        globalTabSwitch,
+      );
+
       userNotifierChecker.expectNotified([]);
     });
   });

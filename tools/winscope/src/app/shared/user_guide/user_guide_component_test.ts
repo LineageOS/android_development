@@ -23,6 +23,7 @@ import {AngularViewer} from '@app/shared/angular_viewer';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
+import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {TraceType} from '@trace_api/trace_type';
 
 import {UserGuideComponent} from './user_guide_component';
@@ -118,8 +119,9 @@ describe('UserGuideComponent', () => {
   it('dynamically appends viewer steps based on loaded trace types', async () => {
     const initialStepsCount = component.steps().length;
 
+    const traceSf = makeEmptyTrace(TraceType.SURFACE_FLINGER);
     const mockViewerSF = {
-      getTraces: () => [{type: TraceType.SURFACE_FLINGER}],
+      getTraces: () => [traceSf],
     } as unknown as AngularViewer;
     dom.setComponentInput('viewers', [mockViewerSF]);
     await dom.whenStable();
@@ -130,8 +132,9 @@ describe('UserGuideComponent', () => {
       updatedSteps.some((s) => s.title === 'SurfaceFlinger View'),
     ).toBeTrue();
 
+    const traceInput = makeEmptyTrace(TraceType.INPUT_EVENT_MERGED);
     const mockViewerInput = {
-      getTraces: () => [{type: TraceType.INPUT_EVENT_MERGED}],
+      getTraces: () => [traceInput],
     } as unknown as AngularViewer;
     dom.setComponentInput('viewers', [mockViewerSF, mockViewerInput]);
     await dom.whenStable();
@@ -139,8 +142,9 @@ describe('UserGuideComponent', () => {
     updatedSteps = component.steps();
     expect(updatedSteps.some((s) => s.title === 'Input View')).toBeTrue();
 
+    const traceProtolog = makeEmptyTrace(TraceType.PROTO_LOG);
     const mockViewerProtoLog = {
-      getTraces: () => [{type: TraceType.PROTO_LOG}],
+      getTraces: () => [traceProtolog],
     } as unknown as AngularViewer;
     dom.setComponentInput('viewers', [
       mockViewerSF,
@@ -155,8 +159,9 @@ describe('UserGuideComponent', () => {
       updatedSteps.some((s) => s.title === 'ProtoLog Keyboard Navigation'),
     ).toBeTrue();
 
+    const traceVc = makeEmptyTrace(TraceType.VIEW_CAPTURE);
     const mockViewerViewCapture = {
-      getTraces: () => [{type: TraceType.VIEW_CAPTURE}],
+      getTraces: () => [traceVc],
     } as unknown as AngularViewer;
     dom.setComponentInput('viewers', [
       mockViewerSF,
@@ -173,8 +178,9 @@ describe('UserGuideComponent', () => {
   });
 
   it('emits stepChanged event when current step has a traceType', async () => {
+    const traceSf = makeEmptyTrace(TraceType.SURFACE_FLINGER);
     const mockViewerSF = {
-      getTraces: () => [{type: TraceType.SURFACE_FLINGER}],
+      getTraces: () => [traceSf],
     } as unknown as AngularViewer;
     dom.setComponentInput('viewers', [mockViewerSF]);
     await dom.whenStable();
@@ -193,6 +199,16 @@ describe('UserGuideComponent', () => {
     await dom.whenStable();
 
     expect(emittedTraceType).toEqual(TraceType.SURFACE_FLINGER);
+
+    const searchStepIndex = component
+      .steps()
+      .findIndex((s) => s.traceType === TraceType.SEARCH);
+    expect(searchStepIndex).toBeGreaterThanOrEqual(sfStepIndex);
+
+    component.currentStepIndex.set(searchStepIndex);
+    await dom.whenStable();
+
+    expect(emittedTraceType).toEqual(TraceType.SEARCH);
   });
 
   it('restores last step index on init and persists step changes', async () => {

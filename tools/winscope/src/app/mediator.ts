@@ -43,7 +43,7 @@ import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, Bugr
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {ProgressUpdate} from '@ui/shared/progress_update';
-import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
+import {GlobalTabSwitchRequest, TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {Viewer, ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
@@ -310,6 +310,10 @@ export class Mediator {
     await this.traceViewComponent?.onWinscopeEvent(event);
   }
 
+  private async onGlobalTabSwitchRequest(event: GlobalTabSwitchRequest) {
+    await this.traceViewComponent?.onWinscopeEvent(event);
+  }
+
   private async onTabbedViewSwitched(event: TabbedViewSwitched) {
     const newActiveTrace = event.newFocusedView.getTraces()[0];
     if (this.timelineData.trySetActiveTrace(newActiveTrace)) {
@@ -523,6 +527,10 @@ export class Mediator {
       case TabbedViewSwitchRequest:
         return await this.onTabbedViewSwitchRequest(
           event as TabbedViewSwitchRequest,
+        );
+      case GlobalTabSwitchRequest:
+        return await this.onGlobalTabSwitchRequest(
+          event as GlobalTabSwitchRequest,
         );
       case TabbedViewSwitched:
         return await this.onTabbedViewSwitched(event as TabbedViewSwitched);

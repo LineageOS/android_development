@@ -14,7 +14,7 @@
   },
   {
     "title": "Active Trace Selection",
-    "content": "Click a trace row to make it active, or right click on a row and select 'Set as active timeline'. Once active, the left/right arrow keys will navigate exclusively within that trace's entries.",
+    "content": "Click a trace row to make it active, or right click on a tab/overlay and select 'Set as active timeline'. Once active, the left/right arrow keys will navigate exclusively within that trace's entries.",
     "targetSelector": "#trace-selector",
     "position": "bottom",
     "category": "timeline"
@@ -23,6 +23,13 @@
     "title": "Timeline Zoom and Pan",
     "content": "Scroll while hovering over the timeline to zoom in or out, and drag or use WASD keys to pan across time segments.",
     "targetSelector": "#mini-timeline .zoom-buttons",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Timeline Bookmarks",
+    "content": "Right click on the mini timeline or click the bookmark icon to set a bookmark in the timeline. Click the flag of the bookmark to instantly jump back to that position.",
+    "targetSelector": ".bookmark-icon",
     "position": "bottom",
     "category": "timeline"
   },
@@ -83,7 +90,6 @@
     "position": "top",
     "category": "surface_flinger"
   },
-
   {
     "title": "Hierarchy View",
     "content": "Displays the structural tree of layers. Use 'Show diff' to highlight added, removed, or modified layers, and use the search bar to filter specific layers by name.",
@@ -106,8 +112,15 @@
     "category": "surface_flinger"
   },
   {
+    "title": "Filter Presets",
+    "content": "Save your current combination of filters for this trace using the Filter Presets button. These filters can be re-applied in your next Winscope session.",
+    "targetSelector": ".filter-presets",
+    "position": "top",
+    "category": "surface_flinger"
+  },
+  {
     "title": "Input View",
-    "content": "The Input view tracks user interaction events. Click on events in the Event Log to inspect detailed dispatch paths, window locations, and trace timestamps.",
+    "content": "The Input view tracks user interaction events. Click on events in the table to inspect detailed dispatch paths, window locations, and trace timestamps.",
     "targetSelector": "viewer-input",
     "position": "top",
     "traceType": "INPUT_EVENT_MERGED",
@@ -145,8 +158,8 @@
   },
   {
     "title": "SurfaceFlinger Interaction",
-    "content": "If SurfaceFlinger trace is loaded, you can double-click any layout card in the 3D/2D rects view to automatically switch tabs and jump to its corresponding view.",
-    "targetSelector": "viewer-surface-flinger .large-rects-canvas",
+    "content": "If a SurfaceFlinger trace is loaded, you can double-click the mini rects in ViewCapture to automatically switch tabs to the corresponding SurfaceFlinger view. You can also double-click any purple rect in the SurfaceFlinger view to jump to the ViewCapture view.",
+    "targetSelector": ".mini-rects-container",
     "position": "top",
     "category": "view_capture"
   },
@@ -155,6 +168,7 @@
     "content": "The Search panel lets you run custom SQL queries directly against the parsed traces in our integrated SQLite database backend.",
     "targetSelector": "viewer-search",
     "position": "top",
+    "traceType": "SEARCH",
     "category": "search"
   },
   {
@@ -186,8 +200,15 @@
     "category": "toolbar"
   },
   {
-    "title": "Help Menu",
-    "content": "The help button opens this Interactive User Guide, keyboard shortcuts lists, documentation links, and let's you quickly report bugs via Buganizer.",
+    "title": "Shortcuts",
+    "content": "The shortcuts button opens a list of keyboard shortcuts for quick access.",
+    "targetSelector": ".shortcuts",
+    "position": "top",
+    "category": "toolbar"
+  },
+  {
+    "title": "Help",
+    "content": "The help button opens this Interactive User Guide.",
     "targetSelector": ".user-guide-btn",
     "position": "top",
     "category": "toolbar"

@@ -40,7 +40,7 @@ import {ActiveTraceChanged} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
-import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
+import {GlobalTabSwitchRequest, TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 
@@ -191,6 +191,23 @@ describe('TraceViewComponent', () => {
     await checkTabSwitches(switchTab0, switchTab1);
   });
 
+  it("handles 'global tab switch' requests", async () => {
+    await setInputsForGlobalTab();
+
+    const viewers = component.viewers();
+    const showTabGlobal = spyOn(viewers[0], 'onShow');
+    const showTabTrace = spyOn(viewers[1], 'onShow');
+    const hideTabGlobal = spyOn(viewers[0], 'onHide');
+    const hideTabTrace = spyOn(viewers[1], 'onHide');
+
+    await component.onWinscopeEvent(new GlobalTabSwitchRequest());
+    await dom.whenStable();
+    expect(showTabGlobal).toHaveBeenCalledTimes(1);
+    expect(showTabTrace).not.toHaveBeenCalled();
+    expect(hideTabTrace).toHaveBeenCalledTimes(1);
+    expect(hideTabGlobal).not.toHaveBeenCalled();
+  });
+
   it('passes metadata from tab view switch request to tab view switched event', async () => {
     const emitAppEvent = jasmine.createSpy();
     component.setEmitEvent(emitAppEvent);
@@ -327,13 +344,7 @@ describe('TraceViewComponent', () => {
   });
 
   it('does not show global tab first', async () => {
-    resetDom();
-    dom.setComponentInput('viewers', [
-      new ViewerStub('Title0', 'Content0', undefined, ViewType.GLOBAL_SEARCH),
-      new ViewerStub('Title1', 'Content1', traceWm, ViewType.TRACE_TAB),
-    ]);
-    dom.setComponentInput('store', store);
-    await dom.whenStable();
+    await setInputsForGlobalTab();
     expect(getVisibleTabContents()).toEqual(['Content1']);
   });
 
@@ -445,6 +456,16 @@ describe('TraceViewComponent', () => {
 
   async function openFilterPresets() {
     await dom.findAndClick('.filter-presets');
+  }
+
+  async function setInputsForGlobalTab() {
+    resetDom();
+    dom.setComponentInput('viewers', [
+      new ViewerStub('Title0', 'Content0', undefined, ViewType.GLOBAL_SEARCH),
+      new ViewerStub('Title1', 'Content1', traceWm, ViewType.TRACE_TAB),
+    ]);
+    dom.setComponentInput('store', store);
+    await dom.whenStable();
   }
 
   function resetDom() {
