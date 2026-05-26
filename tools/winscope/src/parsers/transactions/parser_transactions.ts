@@ -31,7 +31,7 @@ import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
 import {RowIterator} from '@trace_processor/query_result';
-import {TraceProcessor} from '@trace_processor/trace_processor';
+import {initializeTableIfNotExists, TraceProcessor,} from '@trace_processor/trace_processor';
 import {EnumFormatter, FixedStringFormatter} from '@trace/formatters';
 import {Registry, TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
@@ -258,7 +258,11 @@ SELECT
 FROM ${transactionTable} AS sft
 LEFT JOIN ranked_process_matches AS rpm
     ON sft.id = rpm.row_id AND rpm.row_number = 1;`;
-    await this.traceProcessor.query(sql);
+    await initializeTableIfNotExists(
+      this.traceProcessor,
+      this.getProcessedTransactionTableName(),
+      sql,
+    );
   }
 
   protected override getTableName(): string {

@@ -18,7 +18,7 @@ import {getFixtureFile} from '@common/testing/io_helpers';
 import {EngineBase} from '@trace_processor/perfetto/engine';
 import {initWasm, WasmEngineProxy,} from '@trace_processor/perfetto/wasm_engine_proxy';
 
-import {TraceProcessorProxy} from './trace_processor';
+import {initializeTableIfNotExists, initializeTableOrViewIfNotExists, initializeViewIfNotExists, isInitialized, TraceProcessor, TraceProcessorProxy,} from './trace_processor';
 
 describe('TraceProcessorProxy', () => {
   beforeAll(() => {
@@ -84,5 +84,119 @@ describe('TraceProcessorProxy', () => {
     await expectAsync(parsePromise).toBeRejectedWithError(failureMessage);
     await expectAsync(eofPromise).toBeRejectedWithError(failureMessage);
     await expectAsync(queryPromise).toBeRejectedWithError(failureMessage);
+  });
+});
+
+describe('Table/View Initialization Utilities', () => {
+  let mockTraceProcessor: jasmine.SpyObj<TraceProcessor>;
+
+  beforeEach(() => {
+    mockTraceProcessor = jasmine.createSpyObj<TraceProcessor>(
+      'TraceProcessor',
+      ['query'],
+    );
+  });
+
+  describe('isInitialized', () => {
+    it('returns true if the table/view is already in sqlite_master', async () => {
+      const fakeQueryResult = jasmine.createSpyObj('QueryResult', ['numRows']);
+      fakeQueryResult.numRows.and.returnValue(1);
+      mockTraceProcessor.query.and.returnValue(
+        Promise.resolve(fakeQueryResult),
+      );
+
+      const result = await isInitialized(mockTraceProcessor, 'my_table');
+      expect(result).toBe(true);
+      expect(mockTraceProcessor.query).toHaveBeenCalledWith(
+        "SELECT name FROM sqlite_master WHERE name='my_table'",
+      );
+    });
+
+    it('returns false if the table/view is not in sqlite_master', async () => {
+      const fakeQueryResult = jasmine.createSpyObj('QueryResult', ['numRows']);
+      fakeQueryResult.numRows.and.returnValue(0);
+      mockTraceProcessor.query.and.returnValue(
+        Promise.resolve(fakeQueryResult),
+      );
+
+      const result = await isInitialized(mockTraceProcessor, 'my_table');
+      expect(result).toBe(false);
+    });
+  });
+
+  describe('initializeTableOrViewIfNotExists', () => {
+    it('runs the SQL query if the table/view is not initialized', async () => {
+      const checkResult = jasmine.createSpyObj('QueryResult', ['numRows']);
+      checkResult.numRows.and.returnValue(0);
+      mockTraceProcessor.query.and.returnValues(
+        Promise.resolve(checkResult),
+        Promise.resolve(jasmine.createSpyObj('QueryResult', ['numRows'])),
+      );
+
+      await initializeTableOrViewIfNotExists(
+        mockTraceProcessor,
+        'my_table',
+        'CREATE TABLE my_table',
+      );
+      expect(mockTraceProcessor.query).toHaveBeenCalledTimes(2);
+      expect(mockTraceProcessor.query.calls.argsFor(1)[0]).toBe(
+        'CREATE TABLE my_table',
+      );
+    });
+
+    it('does not run the SQL query if the table/view is already initialized', async () => {
+      const checkResult = jasmine.createSpyObj('QueryResult', ['numRows']);
+      checkResult.numRows.and.returnValue(1);
+      mockTraceProcessor.query.and.returnValue(Promise.resolve(checkResult));
+
+      await initializeTableOrViewIfNotExists(
+        mockTraceProcessor,
+        'my_table',
+        'CREATE TABLE my_table',
+      );
+      expect(mockTraceProcessor.query).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('initializeTableIfNotExists', () => {
+    it('delegates to initializeTableOrViewIfNotExists to initialize the table', async () => {
+      const checkResult = jasmine.createSpyObj('QueryResult', ['numRows']);
+      checkResult.numRows.and.returnValue(0);
+      mockTraceProcessor.query.and.returnValues(
+        Promise.resolve(checkResult),
+        Promise.resolve(jasmine.createSpyObj('QueryResult', ['numRows'])),
+      );
+
+      await initializeTableIfNotExists(
+        mockTraceProcessor,
+        'my_table',
+        'CREATE TABLE my_table',
+      );
+      expect(mockTraceProcessor.query).toHaveBeenCalledTimes(2);
+      expect(mockTraceProcessor.query.calls.argsFor(1)[0]).toBe(
+        'CREATE TABLE my_table',
+      );
+    });
+  });
+
+  describe('initializeViewIfNotExists', () => {
+    it('delegates to initializeTableOrViewIfNotExists to initialize the view', async () => {
+      const checkResult = jasmine.createSpyObj('QueryResult', ['numRows']);
+      checkResult.numRows.and.returnValue(0);
+      mockTraceProcessor.query.and.returnValues(
+        Promise.resolve(checkResult),
+        Promise.resolve(jasmine.createSpyObj('QueryResult', ['numRows'])),
+      );
+
+      await initializeViewIfNotExists(
+        mockTraceProcessor,
+        'my_view',
+        'CREATE VIEW my_view',
+      );
+      expect(mockTraceProcessor.query).toHaveBeenCalledTimes(2);
+      expect(mockTraceProcessor.query.calls.argsFor(1)[0]).toBe(
+        'CREATE VIEW my_view',
+      );
+    });
   });
 });
