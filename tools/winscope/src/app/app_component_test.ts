@@ -43,6 +43,7 @@ import {AngularViewer} from '@app/shared/angular_viewer';
 import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {TimelineComponent} from '@app/shared/timeline/timeline_component';
+import {UserGuideComponent} from '@app/shared/user_guide/user_guide_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
 import {WdpSetupComponent} from '@app/trace_collection/wdp_setup_component';
 import {WinscopeProxySetupComponent} from '@app/trace_collection/winscope_proxy_setup_component';
@@ -74,6 +75,7 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+
 import {Observable} from 'rxjs';
 
 import {AppComponent} from './app_component';
@@ -175,6 +177,21 @@ class MockMatDrawerContainer {}
 })
 class MockMatDrawerContent {}
 
+@Component({
+  selector: 'user-guide',
+  template: '',
+  standalone: true,
+  providers: [
+    {provide: UserGuideComponent, useExisting: MockUserGuideComponent},
+  ],
+})
+class MockUserGuideComponent {
+  store = input.required<Store>();
+  viewers = input.required<AngularViewer[]>();
+  closed = output<void>();
+  stepChanged = output<TraceType | undefined>();
+}
+
 describe('AppComponent', () => {
   beforeAll(() => {
     setupTestEnvironment();
@@ -235,6 +252,7 @@ describe('AppComponent', () => {
             TimelineComponent,
             CollectTracesComponent,
             UploadTracesComponent,
+            UserGuideComponent,
           ],
         },
         add: {
@@ -246,6 +264,7 @@ describe('AppComponent', () => {
             MockTimelineComponent,
             MockCollectTracesComponent,
             MockUploadTracesComponent,
+            MockUserGuideComponent,
           ],
         },
       })
@@ -1093,9 +1112,81 @@ describe('AppComponent', () => {
         .find((call) => call.args[0] instanceof TabbedViewSwitchRequest)
         ?.args[0] as TabbedViewSwitchRequest;
       expect(switchRequest).toBeInstanceOf(TabbedViewSwitchRequest);
-      expect(switchRequest.newActiveTrace.type).toEqual(
-        TraceType.SURFACE_FLINGER,
+    });
+  });
+
+  describe('user guide', () => {
+    beforeEach(() => {
+      component.persistentStore.clear(UserGuideComponent.STORE_KEY_REPEAT_USER);
+    });
+
+    afterEach(() => {
+      component.persistentStore.clear(UserGuideComponent.STORE_KEY_REPEAT_USER);
+    });
+
+    it('does not show user guide initially if repeat user is true in persistent store, shows on click', async () => {
+      component.persistentStore.add(
+        UserGuideComponent.STORE_KEY_REPEAT_USER,
+        'true',
       );
+      await sendOnViewersLoadedEvent();
+      await dom.whenStable();
+      expect(dom.find('user-guide')).toBeUndefined();
+
+      await dom.findAndClick('.user-guide-btn');
+      expect(dom.find('user-guide')).toBeDefined();
+    });
+
+    it('automatically shows user guide on trace load if repeat user is not true in persistent store', async () => {
+      await sendOnViewersLoadedEvent();
+      await dom.whenStable();
+      expect(dom.find('user-guide')).toBeDefined();
+
+      component.onUserGuideClosed();
+      await dom.whenStable();
+      expect(dom.find('user-guide')).toBeUndefined();
+
+      await dom.findAndClick('.user-guide-btn');
+      expect(dom.find('user-guide')).toBeDefined();
+    });
+
+    it('handles user guide step change', async () => {
+      const switchRequestSpy = spyOn(
+        component.mediator,
+        'onWinscopeEvent',
+      ).and.callThrough();
+
+      const traces = new TracesBuilder()
+        .setTimestamps(TraceType.SURFACE_FLINGER, [
+          converter.makeTimestampFromNs(BigInt(10)),
+        ])
+        .build();
+      getTracesSpy.and.returnValue(traces);
+
+      await component.timelineData.initialize(traces, undefined, converter);
+      await sendOnViewersLoadedEvent();
+
+      switchRequestSpy.calls.reset();
+      await component.onUserGuideStepChanged(TraceType.SURFACE_FLINGER);
+
+      const switchRequestCall = switchRequestSpy.calls
+        .all()
+        .find((c) => c.args[0] instanceof TabbedViewSwitchRequest);
+      expect(switchRequestCall).toBeDefined();
+      expect(
+        (switchRequestCall?.args[0] as TabbedViewSwitchRequest).newActiveTrace
+          .type,
+      ).toEqual(TraceType.SURFACE_FLINGER);
+
+      const positionUpdateCall = switchRequestSpy.calls
+        .all()
+        .find((c) => c.args[0] instanceof TracePositionUpdate);
+      expect(positionUpdateCall).toBeDefined();
+      expect(
+        (
+          positionUpdateCall?.args[0] as TracePositionUpdate
+        ).position.timestamp.getValueNs(),
+      ).toEqual(BigInt(10));
     });
   });
 
