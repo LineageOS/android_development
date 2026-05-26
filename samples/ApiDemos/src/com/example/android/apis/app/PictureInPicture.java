@@ -50,13 +50,11 @@ import android.window.OnBackInvokedDispatcher;
 
 import androidx.media3.common.MediaItem;
 import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.session.MediaSession;
 import androidx.media3.ui.PlayerView;
 
 import com.example.android.apis.R;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public class PictureInPicture extends Activity {
@@ -69,21 +67,37 @@ public class PictureInPicture extends Activity {
 
     private static final int TABLET_BREAK_POINT_DP = 700;
 
-    private static final String ACTION_CUSTOM_CLOSE = "demo.pip.custom_close";
-    private static final String ACTION_MOVE_TO_BACK = "demo.pip.move_to_back";
+    private static final String ACTION_FAST_FORWARD = "demo.pip.fast_forward";
+    private static final String ACTION_REWIND = "demo.pip.rewind";
+    private static final String ACTION_PLAY = "demo.pip.play";
+    private static final String ACTION_PAUSE = "demo.pip.pause";
     private final BroadcastReceiver mRemoteActionReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             switch (intent.getAction()) {
-                case ACTION_CUSTOM_CLOSE:
-                    finish();
+                case ACTION_FAST_FORWARD:
+                    mPlayer.seekTo(mPlayer.getCurrentPosition() + 10000);
                     break;
-                case ACTION_MOVE_TO_BACK:
-                    moveTaskToBack(false /* nonRoot */);
+                case ACTION_REWIND:
+                    mPlayer.seekTo(mPlayer.getCurrentPosition() - 10000);
+                    break;
+                case ACTION_PLAY:
+                    mPlayer.play();
+                    break;
+                case ACTION_PAUSE:
+                    mPlayer.pause();
                     break;
             }
         }
     };
+
+    private final androidx.media3.common.Player.Listener mPlayerListener =
+            new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onIsPlayingChanged(boolean isPlaying) {
+                    updatePictureInPictureParams();
+                }
+            };
 
     public static final String KEY_ON_STOP_RECEIVER = "on_stop_receiver";
     private final ResultReceiver mOnStopReceiver = new ResultReceiver(
@@ -113,12 +127,12 @@ public class PictureInPicture extends Activity {
     private Switch mSourceRectHintToggle;
     private Switch mSeamlessResizeToggle;
     private Switch mEnterPipOnBackToggle;
-    private Switch mMediaSessionActionsToggle;
     private Switch mShowWhenLockedToggle;
     private RadioGroup mCurrentPositionGroup;
-    private List<RemoteAction> mPipActions;
-    private RemoteAction mCloseAction;
-    private RemoteAction mMoveToBackAction;
+    private RemoteAction mFastForwardAction;
+    private RemoteAction mRewindAction;
+    private RemoteAction mPlayAction;
+    private RemoteAction mPauseAction;
 
     private ExoPlayer mPlayer;
 
@@ -135,7 +149,6 @@ public class PictureInPicture extends Activity {
         mSourceRectHintToggle = findViewById(R.id.source_rect_hint_toggle);
         mSeamlessResizeToggle = findViewById(R.id.seamless_resize_toggle);
         mEnterPipOnBackToggle = findViewById(R.id.enter_pip_on_back);
-        mMediaSessionActionsToggle = findViewById(R.id.media_session_actions);
         mShowWhenLockedToggle = findViewById(R.id.show_when_locked);
         mCurrentPositionGroup = findViewById(R.id.current_position);
 
@@ -145,7 +158,6 @@ public class PictureInPicture extends Activity {
         mSourceRectHintToggle.setOnCheckedChangeListener(mOnToggleChangedListener);
         mSeamlessResizeToggle.setOnCheckedChangeListener(mOnToggleChangedListener);
         mEnterPipOnBackToggle.setOnCheckedChangeListener(mOnToggleChangedListener);
-        mMediaSessionActionsToggle.setOnCheckedChangeListener(mOnToggleChangedListener);
         mShowWhenLockedToggle.setOnCheckedChangeListener(
                 (v, isChecked) -> setShowWhenLocked(isChecked));
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -183,7 +195,7 @@ public class PictureInPicture extends Activity {
     private void initializePlayer() {
         if (mPlayer == null) {
             mPlayer = new ExoPlayer.Builder(this).build();
-            new MediaSession.Builder(this, mPlayer).build();
+            mPlayer.addListener(mPlayerListener);
             mPlayerView.setPlayer(mPlayer);
 
             Uri rawResourceUri = new Uri.Builder()
@@ -258,6 +270,7 @@ public class PictureInPicture extends Activity {
 
     private void releasePlayer() {
         if (mPlayer != null) {
+            mPlayer.removeListener(mPlayerListener);
             mPlayer.release();
             mPlayer = null;
         }
@@ -302,27 +315,42 @@ public class PictureInPicture extends Activity {
 
     private void setupPipActions() {
         final IntentFilter remoteActionFilter = new IntentFilter();
-        mPipActions = new ArrayList<>();
 
-        remoteActionFilter.addAction(ACTION_CUSTOM_CLOSE);
-        final Intent closeIntent = new Intent(ACTION_CUSTOM_CLOSE).setPackage(getPackageName());
-        mCloseAction = new RemoteAction(
-                Icon.createWithResource(this, R.drawable.ic_call_end),
-                getString(R.string.action_custom_close),
-                getString(R.string.action_custom_close),
-                PendingIntent.getBroadcast(this, 0 /* requestCode */, closeIntent,
+        remoteActionFilter.addAction(ACTION_FAST_FORWARD);
+        final Intent ffIntent = new Intent(ACTION_FAST_FORWARD).setPackage(getPackageName());
+        mFastForwardAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_forward),
+                getString(R.string.action_forward),
+                getString(R.string.action_forward),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, ffIntent,
                         FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
-        mPipActions.add(mCloseAction);
 
-        remoteActionFilter.addAction(ACTION_MOVE_TO_BACK);
-        final Intent backIntent = new Intent(ACTION_MOVE_TO_BACK).setPackage(getPackageName());
-        mMoveToBackAction = new RemoteAction(
-                Icon.createWithResource(this, R.drawable.ic_eject),
-                getString(R.string.action_move_to_back),
-                getString(R.string.action_move_to_back),
-                PendingIntent.getBroadcast(this, 0 /* requestCode */, backIntent,
+        remoteActionFilter.addAction(ACTION_REWIND);
+        final Intent rewindIntent = new Intent(ACTION_REWIND).setPackage(getPackageName());
+        mRewindAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_replay),
+                getString(R.string.action_replay),
+                getString(R.string.action_replay),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, rewindIntent,
                         FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
-        mPipActions.add(mMoveToBackAction);
+
+        remoteActionFilter.addAction(ACTION_PLAY);
+        final Intent playIntent = new Intent(ACTION_PLAY).setPackage(getPackageName());
+        mPlayAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_media_play),
+                getString(R.string.play),
+                getString(R.string.play),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, playIntent,
+                        FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
+
+        remoteActionFilter.addAction(ACTION_PAUSE);
+        final Intent pauseIntent = new Intent(ACTION_PAUSE).setPackage(getPackageName());
+        mPauseAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_media_pause),
+                getString(R.string.pause),
+                getString(R.string.pause),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, pauseIntent,
+                        FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
 
         registerReceiver(mRemoteActionReceiver, remoteActionFilter);
     }
@@ -421,23 +449,30 @@ public class PictureInPicture extends Activity {
 
     private void updatePictureInPictureParams() {
         mPlayerView.removeOnLayoutChangeListener(mOnLayoutChangeListener);
-        // do not bother PictureInPictureParams update when it's already in pip mode.
-        if (isInPictureInPictureMode()) return;
         final Rect imageViewRect = new Rect();
         mPlayerView.getGlobalVisibleRect(imageViewRect);
         // bail early if mImageView has not been measured yet
         if (imageViewRect.isEmpty()) return;
+
+        final boolean isPlaying = mPlayer != null && mPlayer.isPlaying();
+        final RemoteAction primaryAction = isPlaying ? mPauseAction : mPlayAction;
+
         final PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
                 .setAutoEnterEnabled(mAutoPipToggle.isChecked())
                 .setSourceRectHint(mSourceRectHintToggle.isChecked()
                         ? new Rect(imageViewRect) : null)
                 .setSeamlessResizeEnabled(mSeamlessResizeToggle.isChecked())
                 .setAspectRatio(new Rational(imageViewRect.width(), imageViewRect.height()));
-        if (mMediaSessionActionsToggle.isChecked()) {
-            builder.setActions(Collections.emptyList());
+
+        final List<RemoteAction> actions = new ArrayList<>();
+        actions.add(mRewindAction);
+        actions.add(primaryAction);
+        actions.add(mFastForwardAction);
+
+        if (android.app.Flags.enablePipUmoExperience()) {
+            builder.setActions(actions, primaryAction);
         } else {
-            builder.setActions(mPipActions)
-                    .setCloseAction(mCloseAction);
+            builder.setActions(actions);
         }
         setPictureInPictureParams(builder.build());
     }
