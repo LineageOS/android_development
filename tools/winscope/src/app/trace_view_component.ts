@@ -38,7 +38,7 @@ import {ActiveTraceChanged} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
-import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
+import {GlobalTabSwitchRequest, TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 
@@ -228,6 +228,10 @@ export class TraceViewComponent
         return await this.onTabbedViewSwitchRequest(
           event as TabbedViewSwitchRequest,
         );
+      case GlobalTabSwitchRequest:
+        return await this.onGlobalTabSwitchRequest(
+          event as GlobalTabSwitchRequest,
+        );
       default:
         getLogger('TraceViewComponent').trace(
           'Not processing event ' + event.constructor.name,
@@ -328,6 +332,15 @@ export class TraceViewComponent
       tab.viewer.getTraces().some((trace) => trace === event.newActiveTrace),
     );
     await this.showTab(assertDefined(tab), false, event.metadata);
+  }
+
+  private async onGlobalTabSwitchRequest(event: GlobalTabSwitchRequest) {
+    const tab = this.tabs().find((tab) => {
+      return tab.viewer.getViewType() === ViewType.GLOBAL_SEARCH;
+    });
+    if (tab) {
+      await this.showTab(tab, false, event.metadata);
+    }
   }
 
   private renderViewsTab(viewers: AngularViewer[]) {

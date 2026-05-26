@@ -69,7 +69,7 @@ import {Traces} from '@trace_api/traces';
 import {AppRefreshDumpsRequest, AppResetRequest,} from '@ui/shared/events/app_events';
 import {BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest,} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
-import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
+import {GlobalTabSwitchRequest, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
@@ -1142,7 +1142,10 @@ describe('AppComponent', () => {
       await dom.whenStable();
       expect(dom.find('user-guide')).toBeDefined();
 
-      component.onUserGuideClosed();
+      const userGuide = assertDefined(
+        dom.findByDirective(MockUserGuideComponent),
+      );
+      userGuide.closed.emit();
       await dom.whenStable();
       expect(dom.find('user-guide')).toBeUndefined();
 
@@ -1151,7 +1154,7 @@ describe('AppComponent', () => {
     });
 
     it('handles user guide step change', async () => {
-      const switchRequestSpy = spyOn(
+      const winscopeEventSpy = spyOn(
         component.mediator,
         'onWinscopeEvent',
       ).and.callThrough();
@@ -1165,11 +1168,16 @@ describe('AppComponent', () => {
 
       await component.timelineData.initialize(traces, undefined, converter);
       await sendOnViewersLoadedEvent();
+      await dom.whenStable();
 
-      switchRequestSpy.calls.reset();
-      await component.onUserGuideStepChanged(TraceType.SURFACE_FLINGER);
+      winscopeEventSpy.calls.reset();
+      const userGuide = assertDefined(
+        dom.findByDirective(MockUserGuideComponent),
+      );
+      userGuide.stepChanged.emit(TraceType.SURFACE_FLINGER);
+      await dom.whenStable();
 
-      const switchRequestCall = switchRequestSpy.calls
+      const switchRequestCall = winscopeEventSpy.calls
         .all()
         .find((c) => c.args[0] instanceof TabbedViewSwitchRequest);
       expect(switchRequestCall).toBeDefined();
@@ -1178,7 +1186,7 @@ describe('AppComponent', () => {
           .type,
       ).toEqual(TraceType.SURFACE_FLINGER);
 
-      const positionUpdateCall = switchRequestSpy.calls
+      const positionUpdateCall = winscopeEventSpy.calls
         .all()
         .find((c) => c.args[0] instanceof TracePositionUpdate);
       expect(positionUpdateCall).toBeDefined();
@@ -1187,6 +1195,15 @@ describe('AppComponent', () => {
           positionUpdateCall?.args[0] as TracePositionUpdate
         ).position.timestamp.getValueNs(),
       ).toEqual(BigInt(10));
+
+      winscopeEventSpy.calls.reset();
+      userGuide.stepChanged.emit(TraceType.SEARCH);
+      await dom.whenStable();
+
+      const searchTabRequestCall = winscopeEventSpy.calls
+        .all()
+        .find((c) => c.args[0] instanceof GlobalTabSwitchRequest);
+      expect(searchTabRequestCall).toBeDefined();
     });
   });
 

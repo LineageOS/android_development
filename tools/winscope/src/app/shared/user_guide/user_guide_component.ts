@@ -103,6 +103,10 @@ export class UserGuideComponent implements OnInit {
         continue;
       }
 
+      if (category === 'search' && !loadedTypes.includes(TraceType.SEARCH)) {
+        continue;
+      }
+
       let stepTraceType: TraceType | undefined;
       if (rawStep.traceType) {
         stepTraceType = this.resolveTraceType(rawStep.traceType);
@@ -131,8 +135,6 @@ export class UserGuideComponent implements OnInit {
     () => this.currentStepIndex() === this.steps().length - 1,
   );
   readonly isFirstStep = computed(() => this.currentStepIndex() === 0);
-
-  private readonly nonSkippableCategories = ['start'];
 
   constructor() {
     effect(() => {
@@ -216,12 +218,19 @@ export class UserGuideComponent implements OnInit {
 
   private getLoadedTraceTypes(): TraceType[] {
     const types: TraceType[] = [];
+    let hasSearch = false;
     for (const viewer of this.viewers()) {
-      if (viewer && typeof viewer.getTraces === 'function') {
+      if (viewer) {
         for (const trace of viewer.getTraces()) {
+          if (trace.isPerfetto()) {
+            hasSearch = true;
+          }
           types.push(trace.type);
         }
       }
+    }
+    if (hasSearch) {
+      types.push(TraceType.SEARCH);
     }
     return types;
   }
@@ -238,6 +247,8 @@ export class UserGuideComponent implements OnInit {
         return TraceType.PROTO_LOG;
       case 'VIEW_CAPTURE':
         return TraceType.VIEW_CAPTURE;
+      case 'SEARCH':
+        return TraceType.SEARCH;
       default:
         return undefined;
     }
