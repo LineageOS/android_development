@@ -34,6 +34,24 @@ import {TRACE_INFO} from '@trace_api/trace_info';
 import {getReasonForNoTraceVisualization, isTraceTypeWithViewer, TraceType,} from '@trace_api/trace_type';
 import {AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
+
+export enum InfoBannerAction {
+  RETRY = 'retry',
+  DISCONNECT = 'disconnect',
+}
+
+export interface InfoBannerButton {
+  label: string;
+  color: 'primary' | 'accent' | 'warn';
+  id: InfoBannerAction;
+}
+
+export interface InfoBanner {
+  text: string;
+  type: 'success' | 'error' | 'info';
+  buttons: InfoBannerButton[];
+}
+
 import {Observable, Subscription} from 'rxjs';
 
 import {LoadProgressComponent} from './load_progress_component';
@@ -66,6 +84,9 @@ export class UploadTracesComponent
   readonly progressPercentage = signal<number | undefined>(undefined);
   lastUiProgressUpdateTimeMs?: number;
   readonly viewersLoading = signal(false);
+  readonly isProcessing = computed(
+    () => this.isLoadingFiles() || this.viewersLoading(),
+  );
   readonly warningMessages = signal<string[]>([]);
   readonly discardLegacyFiles = signal(false);
 
@@ -76,12 +97,16 @@ export class UploadTracesComponent
 
   loadedFileReaders = input.required<FileReader[]>();
   storage = input.required<Store>();
+  infoBanner = input<InfoBanner | undefined>();
+  dropBoxText = input<string>('Drag your Winscope file(s) or click to upload');
+  fileFilter = input<(files: File[]) => File[]>();
 
   filesUploaded = output<File[]>();
   viewTracesButtonClick = output<boolean>();
   downloadTracesClick = output<void>();
   removeTrace = output<FileReader>();
   removeAllTraces = output<void>();
+  infoBannerButtonClick = output<InfoBannerAction>();
 
   readonly hasLoadedFiles = computed<boolean>(() => {
     return (this.loadedFileReaders().length ?? 0) > 0;
@@ -191,8 +216,9 @@ export class UploadTracesComponent
       return;
     }
     const files = this.getInputFiles(event);
-    if (files.length === 0) return;
-    this.filesUploaded.emit(files);
+    const filtered = this.filterFiles(files);
+    if (filtered.length === 0) return;
+    this.filesUploaded.emit(filtered);
   }
 
   onViewTracesButtonClick() {
@@ -223,7 +249,17 @@ export class UploadTracesComponent
     e.stopPropagation();
     const droppedFiles = e.dataTransfer?.files;
     if (!droppedFiles) return;
-    this.filesUploaded.emit(Array.from(droppedFiles));
+    const filtered = this.filterFiles(Array.from(droppedFiles));
+    if (filtered.length === 0) return;
+    this.filesUploaded.emit(filtered);
+  }
+
+  private filterFiles(files: File[]): File[] {
+    const filter = this.fileFilter();
+    if (filter) {
+      return filter(files);
+    }
+    return files;
   }
 
   onRemoveTrace(event: MouseEvent, reader: FileReader) {

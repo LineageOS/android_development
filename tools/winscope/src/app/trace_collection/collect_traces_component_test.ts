@@ -138,6 +138,21 @@ describe('CollectTracesComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('respects the disabled input and shows a tooltip', async () => {
+    dom.setComponentInput('disabled', true);
+    dom.setComponentInput('disabledTooltip', 'Trace collection is disabled.');
+    await dom.whenStable();
+
+    const card = dom.get('.collect-card');
+    expect(
+      card.getHTMLElement().classList.contains('disabled-by-connection'),
+    ).toBeTrue();
+
+    const overlay = dom.get('.disabled-overlay');
+    expect(overlay).toBeDefined();
+    await overlay.checkTooltip('Trace collection is disabled.');
+  });
+
   it('renders the expected card title', () => {
     const title = dom.get('.title');
     title.checkText('Collect Traces');

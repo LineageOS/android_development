@@ -14,6 +14,22 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
+@if (isOverlayLoading()) {
+  <div class="landing-overlay horizontal-align vertical-align">
+    <div class="overlay-card">
+      <div class="spinner-container">
+        <div class="ring-spinner"></div>
+        <div class="status-pulse-glowing"></div>
+      </div>
+      <h3 class="status-message mat-subheading-2">{{ overlayLoadingMessage }}</h3>
+      <mat-progress-bar mode="indeterminate" class="overlay-progress-bar"></mat-progress-bar>
+      <button mat-stroked-button color="warn" class="cancel-btn" (click)="cancelOverlayLoading()">
+        Cancel
+      </button>
+    </div>
+  </div>
+}
+
 <mat-toolbar class="toolbar">
   <div class="horizontal-align vertical-align fixed logo">
     <img class="app-title" [src]="logoUrl()" />
@@ -24,90 +40,70 @@ limitations under the License.
 
   <div class="horizontal-align vertical-align icon-actions small-icon-container">
     @let showDataLoaded = showDataLoadedElements();
-    @if (showDataLoaded) {
-      @let parsingWarning = combinedWarning();
-      @let isEditing = isEditingFilename();
-      @let download = downloadProgress();
-      @let showFileWarningStyle =
-        download === undefined && !isEditing && parsingWarning !== undefined;
-      <div class="download-files-section">
-        <div class="file-descriptor vertical-align" [class.file-warning]="showFileWarningStyle">
-          @if (showCrossToolSyncButton()) {
-            <button
-              mat-icon-button
-              [matTooltip]="getCrossToolSyncTooltip()"
-              class="cross-tool-sync-button"
-              (click)="onCrossToolSyncButtonClick()"
-              [color]="getCrossToolSyncButtonColor()"
-            >
-              <mat-icon class="material-symbols-outlined">cloud_sync</mat-icon>
-            </button>
-          }
-          @if (parsingWarning) {
-            <mat-icon
-              [matTooltip]="parsingWarning"
-              class="warning-icon fixed"
-              matTooltipClass="multline-tooltip"
-              >warning</mat-icon
-            >
-          }
-          @if (!isEditing) {
-            <span class="download-file-info text-no-overflow mat-body-2">
-              {{ filenameFormControl.value + '.zip' }}
-            </span>
-          } @else {
-            <mat-form-field
-              class="file-name-input-field"
-              subscriptSizing="dynamic"
-              floatLabel="always"
-              (keydown.esc)="trySubmitFilename()"
-              (keydown.enter)="trySubmitFilename()"
-              (focusout)="trySubmitFilename()"
-              matTooltip="Allowed: A-Z a-z 0-9 . _ - #"
-            >
-              <mat-label>Edit file name</mat-label>
-              <input matInput class="right-align" [formControl]="filenameFormControl" />
-              <span matTextSuffix>.zip</span>
-            </mat-form-field>
-          }
-          @if (isEditing) {
-            <button
-              mat-icon-button
-              class="check-button"
-              matTooltip="Submit file name"
-              (click)="trySubmitFilename()"
-            >
-              <mat-icon>check</mat-icon>
-            </button>
-          } @else {
-            <button
-              mat-icon-button
-              class="edit-button"
-              matTooltip="Edit file name"
-              (click)="onPencilIconClick()"
-            >
-              <mat-icon>edit</mat-icon>
-            </button>
-          }
+    @let connectionState = externalTraceManager.connectionState();
+
+    @if (connectionState !== ExternalTraceConnectionState.DISCONNECTED) {
+      @if (connectionState === ExternalTraceConnectionState.CONNECTED) {
+        <div class="external-processor-status connected horizontal-align vertical-align">
+          <span class="status-pulse connected"></span>
+          <span class="status-text mat-body-2">Connected to external trace processor</span>
+        </div>
+        <button
+          mat-stroked-button
+          color="warn"
+          matTooltip="Disconnect and return to the home page"
+          class="disconnect-external-processor horizontal-align vertical-align"
+          (click)="onDisconnectExternalProcessorClick()"
+        >
+          <mat-icon class="material-symbols-outlined">link_off</mat-icon>
+          <span>Disconnect</span>
+        </button>
+      }
+      @if (connectionState === ExternalTraceConnectionState.CONNECTING) {
+        <div class="external-processor-status connecting horizontal-align vertical-align">
+          <div class="spinner-container mini">
+            <div class="ring-spinner mini"></div>
+          </div>
+          <span class="status-text mat-body-2">Connecting to external trace processor...</span>
+        </div>
+      }
+      @if (connectionState === ExternalTraceConnectionState.ERROR) {
+        <div class="external-processor-status error horizontal-align vertical-align">
+          <span class="status-pulse error"></span>
+          <span class="status-text mat-body-2">Connection Lost</span>
           <button
-            mat-icon-button
-            [disabled]="isEditing"
-            matTooltip="Download all traces"
-            class="save-button"
-            (click)="onDownloadTracesButtonClick()"
+            matTooltip="Retry connection to external trace processor"
+            class="retry-external-processor-mini horizontal-align vertical-align"
+            (click)="onRetryExternalProcessorClick()"
           >
-            <mat-icon class="material-symbols-outlined">download</mat-icon>
+            <mat-icon class="material-symbols-outlined">sync</mat-icon>
           </button>
         </div>
-        @if (download !== undefined) {
-          <mat-progress-bar mode="determinate" [value]="download"> </mat-progress-bar>
-        }
-      </div>
+        <button
+          mat-stroked-button
+          color="warn"
+          matTooltip="Disconnect and return to the home page"
+          class="disconnect-external-processor horizontal-align vertical-align"
+          (click)="onDisconnectExternalProcessorClick()"
+        >
+          <mat-icon class="material-symbols-outlined">link_off</mat-icon>
+          <span>Disconnect</span>
+        </button>
+      }
+    } @else {
+      @if (showDataLoaded) {
+        <ng-container [ngTemplateOutlet]="downloadFilesSection"></ng-container>
+      }
     }
+
     @if (showDataLoaded) {
       <div class="icon-divider toolbar-icon-divider"></div>
     }
-    @if (showDataLoaded && allTracesAreDumps()) {
+    @if (
+      showDataLoaded &&
+      allTracesAreDumps() &&
+      connectionState !== ExternalTraceConnectionState.CONNECTED
+    ) {
       <button
         color="primary"
         mat-icon-button
@@ -118,7 +114,7 @@ limitations under the License.
         <mat-icon class="material-symbols-outlined">refresh</mat-icon>
       </button>
     }
-    @if (showDataLoaded) {
+    @if (showDataLoaded && connectionState !== ExternalTraceConnectionState.CONNECTED) {
       <button
         mat-icon-button
         matTooltip="Upload or collect new trace"
@@ -233,6 +229,7 @@ limitations under the License.
               </div>
             }
           </div>
+          <mat-divider></mat-divider>
         }
 
         @let shareLink = generatedShareLink();
@@ -285,7 +282,6 @@ limitations under the License.
         [store]="persistentStore"
         [traceTypesWithParsingErrors]="getTraceTypesWithParsingErrors()"
       ></trace-view>
-
       <mat-divider></mat-divider>
     } @else {
       <div class="center">
@@ -294,24 +290,36 @@ limitations under the License.
             Welcome to Winscope. Please select source to view traces.
           </h1>
 
-          <div class="card-grid landing-grid">
-            <collect-traces
-              class="collect-traces-card homepage-card"
-              [store]="appStorage"
-              (filesCollected)="onFilesCollected($event)"
-            ></collect-traces>
+          <div class="landing-grid-container">
+            <div class="card-grid landing-grid" [class.disabled-component]="isOverlayLoading()">
+              <collect-traces
+                class="collect-traces-card homepage-card"
+                [store]="appStorage"
+                [disabled]="isTraceCollectionDisabled()"
+                [disabledTooltip]="traceCollectionDisabledTooltip()"
+                (filesCollected)="onFilesCollected($event)"
+              ></collect-traces>
 
-            <upload-traces
-              #uploadTraces
-              class="upload-traces-card homepage-card"
-              [loadedFileReaders]="loadedFileData.getLoadedFileReaders()"
-              [storage]="appStorage"
-              (filesUploaded)="onFilesUploaded($event)"
-              (viewTracesButtonClick)="onViewTracesButtonClick($event)"
-              (downloadTracesClick)="onDownloadTracesButtonClick(uploadTraces)"
-              (removeTrace)="onRemoveTrace($event)"
-              (removeAllTraces)="onRemoveAllTraces()"
-            ></upload-traces>
+              <upload-traces
+                #uploadTraces
+                class="upload-traces-card homepage-card"
+                [loadedFileReaders]="loadedFileData.getLoadedFileReaders()"
+                [storage]="appStorage"
+                [infoBanner]="uploadInfoBanner()"
+                [dropBoxText]="
+                  isExternalTraceProcessorConnected()
+                    ? 'Drag local screen recording (.mp4) or click to upload'
+                    : 'Drag your Winscope file(s) or click to upload'
+                "
+                [fileFilter]="filterUploadedFiles.bind(this)"
+                (filesUploaded)="onFilesUploaded($event)"
+                (viewTracesButtonClick)="onViewTracesButtonClick($event)"
+                (downloadTracesClick)="onDownloadTracesButtonClick(uploadTraces)"
+                (removeTrace)="onRemoveTrace($event)"
+                (removeAllTraces)="onRemoveAllTraces()"
+                (infoBannerButtonClick)="onInfoBannerButtonClick($event)"
+              ></upload-traces>
+            </div>
           </div>
         </div>
       </div>
@@ -338,3 +346,83 @@ limitations under the License.
     (stepChanged)="onUserGuideStepChanged($event)"
   ></user-guide>
 }
+
+<ng-template #downloadFilesSection>
+  @let parsingWarning = combinedWarning();
+  @let isEditing = isEditingFilename();
+  @let download = downloadProgress();
+  @let showFileWarningStyle = download === undefined && !isEditing && parsingWarning !== undefined;
+  <div class="download-files-section">
+    <div class="file-descriptor vertical-align" [class.file-warning]="showFileWarningStyle">
+      @if (showCrossToolSyncButton()) {
+        <button
+          mat-icon-button
+          [matTooltip]="getCrossToolSyncTooltip()"
+          class="cross-tool-sync-button"
+          (click)="onCrossToolSyncButtonClick()"
+          [color]="getCrossToolSyncButtonColor()"
+        >
+          <mat-icon class="material-symbols-outlined">cloud_sync</mat-icon>
+        </button>
+      }
+      @if (parsingWarning) {
+        <mat-icon
+          [matTooltip]="parsingWarning"
+          class="warning-icon fixed"
+          matTooltipClass="multline-tooltip"
+          >warning</mat-icon
+        >
+      }
+      @if (!isEditing) {
+        <span class="download-file-info text-no-overflow mat-body-2">
+          {{ filenameFormControl.value + '.zip' }}
+        </span>
+      } @else {
+        <mat-form-field
+          class="file-name-input-field"
+          subscriptSizing="dynamic"
+          floatLabel="always"
+          (keydown.esc)="trySubmitFilename()"
+          (keydown.enter)="trySubmitFilename()"
+          (focusout)="trySubmitFilename()"
+          matTooltip="Allowed: A-Z a-z 0-9 . _ - #"
+        >
+          <mat-label>Edit file name</mat-label>
+          <input matInput class="right-align" [formControl]="filenameFormControl" />
+          <span matTextSuffix>.zip</span>
+        </mat-form-field>
+      }
+      @if (isEditing) {
+        <button
+          mat-icon-button
+          class="check-button"
+          matTooltip="Submit file name"
+          (click)="trySubmitFilename()"
+        >
+          <mat-icon>check</mat-icon>
+        </button>
+      } @else {
+        <button
+          mat-icon-button
+          class="edit-button"
+          matTooltip="Edit file name"
+          (click)="onPencilIconClick()"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+      }
+      <button
+        mat-icon-button
+        [disabled]="isEditing"
+        matTooltip="Download all traces"
+        class="save-button"
+        (click)="onDownloadTracesButtonClick()"
+      >
+        <mat-icon class="material-symbols-outlined">download</mat-icon>
+      </button>
+    </div>
+    @if (download !== undefined) {
+      <mat-progress-bar mode="determinate" [value]="download"> </mat-progress-bar>
+    }
+  </div>
+</ng-template>

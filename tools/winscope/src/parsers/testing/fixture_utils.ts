@@ -271,22 +271,27 @@ export async function getPerfettoParsers(
   await traceProcessor.notifyEof();
 
   await traceProcessor.query('INCLUDE PERFETTO MODULE android.winscope.rect');
-  await traceProcessor.query(`CREATE PERFETTO TABLE winscope_rect AS
-    SELECT
-      tr.id as trace_rect_id,
-      tr.group_id,
-      tr.depth,
-      tr.is_spy,
-      tr.is_visible,
-      tr.opacity,
-      tr.transform_id,
-      rr.x,
-      rr.y,
-      rr.w,
-      rr.h
-    FROM android_winscope_trace_rect AS tr
-    INNER JOIN android_winscope_rect AS rr
-      ON tr.rect_id = rr.id`);
+  const checkTable = await traceProcessor.query(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name='winscope_rect'",
+  );
+  if (checkTable.numRows() === 0) {
+    await traceProcessor.query(`CREATE PERFETTO TABLE winscope_rect AS
+      SELECT
+        tr.id as trace_rect_id,
+        tr.group_id,
+        tr.depth,
+        tr.is_spy,
+        tr.is_visible,
+        tr.opacity,
+        tr.transform_id,
+        rr.x,
+        rr.y,
+        rr.w,
+        rr.h
+      FROM android_winscope_trace_rect AS tr
+      INNER JOIN android_winscope_rect AS rr
+        ON tr.rect_id = rr.id`);
+  }
 
   const traceGeometryData = await buildTraceGeometryData(traceProcessor);
 

@@ -85,7 +85,9 @@ export class HttpRpcEngine extends EngineBase {
         // WINSCOPE MODIFICATION END
         this.httpRpcLogger.error('WebSocket error:', e);
         // WINSCOPE MODIFICATION START
-        this.rejectAllPendingOperations('WebSocket connection failed');
+        this.rejectAllPendingOperations(
+          'Failed to connect to the local Perfetto Trace Processor service. Please ensure the Trace Processor daemon is running and listening on the expected port.'
+        );
         if (this.onDisconnect) {
           this.onDisconnect();
         }
@@ -121,12 +123,12 @@ export class HttpRpcEngine extends EngineBase {
       this.connected = false;
       this.rpcSendRequestBytes(new Uint8Array());
     } else {
-      this.fail(`Websocket closed (${e.code}: ${e.reason}) (ERR:ws)`);
       // WINSCOPE MODIFICATION START
       if (this.onDisconnect) {
         this.onDisconnect();
       }
       // WINSCOPE MODIFICATION END
+      this.fail(`Websocket closed (${e.code}: ${e.reason}) (ERR:ws)`);
     }
   }
 

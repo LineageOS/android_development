@@ -72,4 +72,16 @@ describe('AppUrlParser', () => {
     );
     expect(parser.getProxyRequest()).toEqual(requestObj);
   });
+
+  it('extracts trace_processor_url correctly', () => {
+    const parser = new AppUrlParser(
+      '?trace_processor_url=http://localhost:9001',
+    );
+    expect(parser.getTraceProcessorUrl()).toEqual('http://localhost:9001');
+  });
+
+  it('returns undefined if trace_processor_url is missing', () => {
+    const parser = new AppUrlParser('?other_param=value');
+    expect(parser.getTraceProcessorUrl()).toBeUndefined();
+  });
 });

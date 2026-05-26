@@ -14,7 +14,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-<mat-card class="collect-card">
+<mat-card class="collect-card" [class.disabled-by-connection]="disabled()">
+  @if (disabled()) {
+    <div class="disabled-overlay" [matTooltip]="disabledTooltip()"></div>
+  }
   <mat-card-header>
     <mat-card-title class="title">Collect Traces</mat-card-title>
   </mat-card-header>

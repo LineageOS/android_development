@@ -12,9 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import {getLogger} from '@compat/logging';
+
 import {EngineBase} from './engine';
 import {assertExists, assertTrue} from './logging';
 import {traceProcessorWasmUrl} from './wasm_modules';
+
+const logger = getLogger('WasmEngineProxy');
 
 let bundlePath: string;
 let idleWasmWorker: Worker;
@@ -23,13 +27,37 @@ let idleWasmWorker: Worker;
 // unit-test setups transitively import this file but never start a wasm
 // worker — fetching the .wasm at module-load would error there.
 let precompiledWasmModule: Promise<WebAssembly.Module> | undefined;
+let wasmInitialized = false;
 
 export function initWasm(root: string) {
+  if (wasmInitialized) return;
+  wasmInitialized = true;
+
   if (precompiledWasmModule === undefined) {
     const wasmUrl = root + traceProcessorWasmUrl();
-    precompiledWasmModule = WebAssembly.compileStreaming(
-      fetch(wasmUrl),
-    );
+    precompiledWasmModule = WebAssembly.compileStreaming(fetch(wasmUrl))
+      .catch((err) => {
+        logger.warn('compileStreaming failed, falling back to manual arrayBuffer compilation:', err);
+        return fetch(wasmUrl)
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error(`Network fetch failed for WASM binary (status: ${response.status})`);
+            }
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('text/html')) {
+              throw new Error('Failed to fetch WASM binary: received HTML response instead of WASM file');
+            }
+            return response.arrayBuffer();
+          })
+          .then((buffer) => {
+            try {
+              return WebAssembly.compile(buffer);
+            } catch (compileErr) {
+              const message = compileErr instanceof Error ? compileErr.message : String(compileErr);
+              throw new Error(`WASM compilation failed: ${message}`);
+            }
+          });
+      });
   }
   bundlePath = root + 'engine_bundle.js';
   idleWasmWorker = new Worker(bundlePath);
@@ -62,9 +90,14 @@ export class WasmEngineProxy extends EngineBase {
     idleWasmWorker = new Worker(bundlePath);
 
     const worker = this.worker;
-    assertExists(precompiledWasmModule).then((wasmModule) => {
-      worker.postMessage({port: port1, wasmModule}, [port1]);
-    });
+    assertExists(precompiledWasmModule)
+      .then((wasmModule) => {
+        worker.postMessage({port: port1, wasmModule}, [port1]);
+      })
+      .catch((err) => {
+        logger.error('Failed to initialize WASM module:', err);
+        this.rejectAllPendingOperations(`Wasm initialization failed: ${err.message}`);
+      });
     this.port.onmessage = this.onMessage.bind(this);
   }
 

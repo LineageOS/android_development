@@ -36,21 +36,9 @@ import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
-import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {ParserInputMethodClients} from '@parsers/input_method/parser_input_method_clients';
-import {ParserInputMethodManagerService} from '@parsers/input_method/parser_input_method_manager_service';
-import {ParserInputMethodService} from '@parsers/input_method/parser_input_method_service';
-import {ParserKeyEvent} from '@parsers/input/parser_key_event';
-import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
-import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
-import {ParserProtolog} from '@parsers/protolog/parser_protolog';
-import {ParserSurfaceFlinger} from '@parsers/surface_flinger/parser_surface_flinger';
-import {ParserTransactions} from '@parsers/transactions/parser_transactions';
-import {ParserTransitions} from '@parsers/transitions/parser_transitions';
-import {ParserViewCapture} from '@parsers/view_capture/parser_view_capture';
-import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager';
+import {createStandardPerfettoParserFactory} from '@parsers/standard_perfetto_parser_factory';
 import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
 import {TraceFile} from '@trace_api/trace_file';
@@ -428,19 +416,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       .addConstructor(FileReaderViewCapture.createInstance);
   }
 
-  private createPerfettoParserFactory(): PerfettoParserFactory {
-    return new PerfettoParserFactory()
-      .addParser(ParserInputMethodClients.createInstance)
-      .addParser(ParserInputMethodManagerService.createInstance)
-      .addParser(ParserInputMethodService.createInstance)
-      .addParser(ParserProtolog.createInstance)
-      .addParser(ParserSurfaceFlinger.createInstance)
-      .addParser(ParserTransactions.createInstance)
-      .addParser(ParserTransitions.createInstance)
-      .addParser(ParserViewCapture.createInstance)
-      .addParser(ParserWindowManager.createInstance)
-      .addParser(ParserMotionEvent.createInstance)
-      .addParser(ParserKeyEvent.createInstance)
-      .addParser(ParserCujs.createInstance);
+  private createPerfettoParserFactory() {
+    return createStandardPerfettoParserFactory();
   }
 }
