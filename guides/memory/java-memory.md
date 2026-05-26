@@ -33,9 +33,9 @@ To regenerate: `dot -Tpng images/java-memory/path_to_gc_root.dot -o images/java-
 
 ### Dominator Trees
 
-While the path to GC root tells you *why* an object is alive, it doesn't tell you
-how much memory would be reclaimed if that reference was broken. For this, we
-use **Dominator Trees**.
+While the path to GC root tells you *why* an object is alive, it doesn't tell
+you how much memory would be reclaimed if that reference was broken. For this,
+we use **Dominator Trees**.
 
 Object **A** is said to **dominate** object **B** if every path from any GC root
 to **B** must pass through **A**. If **A** dominates **B**, then reclaiming
@@ -182,8 +182,8 @@ specific instance.
 
 #### Analyzing Bitmaps
 
-AHAT has special support for viewing `android.graphics.Bitmap` objects, which are
-often large memory consumers. Click on a Bitmap instance to see a rendered
+AHAT has special support for viewing `android.graphics.Bitmap` objects, which
+are often large memory consumers. Click on a Bitmap instance to see a rendered
 preview of its contents.
 
 ![AHAT Bitmap Preview](images/java-memory/ahat-bitmaps.png)
@@ -227,8 +227,8 @@ some actions, you can immediately see which objects have accumulated.
     adb pull /data/local/tmp/leaked.hprof .
     ```
 
-4.  **Compare**: Start AHAT with the second dump as primary and the first as
-    the baseline:
+4.  **Compare**: Start AHAT with the second dump as primary and the first as the
+    baseline:
 
     ```bash
     java -jar out/host/linux-x86/framework/ahat.jar leaked.hprof --baseline base.hprof
@@ -240,7 +240,7 @@ some actions, you can immediately see which objects have accumulated.
 
 ![AHAT Overview with Delta](images/java-memory/ahat-overview-diff.png)
 
-6.  **Drill Down**: Click on **rooted** in the menu. This page shows objects
+1.  **Drill Down**: Click on **rooted** in the menu. This page shows objects
     reachable from GC roots, sorted by their retained size. You'll see
     `MainActivity` at the top with a large positive delta.
 
@@ -253,10 +253,10 @@ it doesn't tell you *how* it was created. Allocation stack traces provide the
 exact line of code that allocated an object.
 
 **Concept & Trade-offs**: Recording every allocation's stack trace is
-computationally expensive and consumes significant memory. In a large
-production app, this can make the app nearly unusable. However,
-**MemoryLab** is a small enough application that we can safely enable this
-tracking to pinpoint the source of allocations.
+computationally expensive and consumes significant memory. In a large production
+app, this can make the app nearly unusable. However, **MemoryLab** is a small
+enough application that we can safely enable this tracking to pinpoint the
+source of allocations.
 
 **Exercise: Identifying the source of Byte Arrays**
 
@@ -284,76 +284,212 @@ tracking to pinpoint the source of allocations.
 
 ![AHAT Allocation Site](images/java-memory/ahat-allocation-site.png)
 
-## Analyzing Java Allocation Churn
+## Analyzing Java Memory Dynamics (Combined Profile)
 
-Even if your application doesn't permanently leak memory, frequent allocation
-and immediate deallocation of temporary objects—known as "allocation churn"—can
-cause significant performance problems. The Garbage Collector (GC) has to run
-constantly to clean up these discarded objects, which consumes CPU cycles,
-drains the battery, and can lead to UI jank (dropped frames).
+To get a complete picture of an application's memory behavior, you can combine
+memory counters, thread activity, and callstack-based allocation profiling into
+a single Perfetto trace. This allows you to correlate system-wide memory metrics
+(like RSS and heap size) with specific code execution and allocation sites.
 
-### Identifying Churn with Perfetto
+We will use a combined configuration that enables:
 
-You can observe the *effects* of allocation churn using **Perfetto**. When
-recording a trace, ensure that **Memory Counters** are enabled along with the
-`dalvik` **Atrace** category. See the included Perfetto configuration:
-[configs/java_churn.pbtxt](configs/java_churn.pbtxt).
+*   **Memory Counters** (`linux.process_stats`): Polls RSS and other memory
+    metrics.
+*   **ATrace** (`dalvik`, `memory`, `sched` categories): Captures thread states
+    and GC events.
+*   **Heapprofd** (`android.heapprofd`): Targets both `com.android.art` (Java)
+    and `libc.malloc` (native) heaps with continuous dumps every 5 seconds.
 
-### Profiling Java Allocation Churn
+See the included configuration:
+[configs/java_memory.pbtxt](configs/java_memory.pbtxt).
 
-1.  **Launch the app**:
+### Exercise: Combined Memory Analysis
+
+In this exercise, we will run the MemoryLab app and perform a sequence of memory
+operations to observe different patterns in the trace:
+
+1.  **Baseline**: Idle state.
+2.  **Java Churn**: Temporary allocations that are immediately garbage
+    collected.
+3.  **Persistent Java Allocation**: Allocating Java objects that remain in
+    memory.
+4.  **Bitmap Allocation**: Allocating large graphics assets (which sit in the
+    native heap/graphics memory).
+5.  **Reclamation**: Freeing all allocated resources.
+
+#### 1. Launch and Prepare
+
+1.  Force-stop and restart the app to ensure a clean state:
 
     ```bash
+    adb shell am force-stop com.android.memorylab
     adb shell am start -W -n com.android.memorylab/.MainActivity
     ```
 
-2.  **Start a Perfetto trace**: Run a targeted trace command focused
-    specifically on Dalvik and memory. Adding the `sched` category helps ensure
-    thread names (like `HeapTaskDaemon`) are properly captured:
+#### 2. Start Tracing and Trigger Sequence
+
+We will start a 40 second trace and trigger the memory events using `am
+broadcast` commands.
+
+1.  **Start the trace**:
 
     ```bash
     external/perfetto/tools/record_android_trace -c \
-    development/guides/memory/configs/java_churn.pbtxt \
-    -o java_churn.perfetto-trace
+      development/guides/memory/configs/java_memory.pbtxt \
+      -o java_memory.perfetto-trace
     ```
 
-3.  **Generate Churn**: While the trace is running, tap the **Generate Java
-    Allocation Churn** button.
+2.  **Trigger the sequence** (run these commands in your host terminal while the
+    trace is running, respecting the suggested timing):
 
-4.  **Analyze the Trace**: Open the Perfetto trace file in the
-    [Perfetto UI](https://ui.perfetto.dev).
+    ```bash
+    # Wait ~5s for trace initialization, then start Java churn:
+    adb shell am broadcast -a com.android.memorylab.CHURN_JAVA
 
-    Expand `com.android.memorylab` and look for these key tracks:
+    # Wait ~10s (at 15s mark), allocate 10MB of persistent Java memory:
+    adb shell am broadcast -a com.android.memorylab.ALLOC_JAVA
 
-    -   **The `Heap size (KB)` Track**: Under your process's memory section,
-        this track will show a rapid "sawtooth" pattern. The memory spikes up as
-        you allocate objects, and immediately drops when the GC runs.
-    -   **The `mem.rss.anon` Track**: Unlike the heap size, the actual physical
-        memory used by the process (`rss.anon`) may not grow significantly,
-        because the GC is constantly reclaiming the space within the heap before
-        the OS needs to allocate more physical pages.
-    -   **The `HeapTaskDaemon` Thread**: Look at the threads within your
-        process. You will see near-constant activity on the `HeapTaskDaemon`
-        thread, which is ART's background garbage collector working hard to keep
-        up with the churn.
+    # Wait ~5s (at 20s mark), allocate 20MB of Bitmaps (native/graphics):
+    adb shell am broadcast -a com.android.memorylab.LEAK_BITMAP
 
-![A screenshot of the Perfetto UI showing a sawtooth pattern on the Heap size
-track, with corresponding garbage collection activity on the HeapTaskDaemon
-thread](images/java-memory/perfetto-java-churn.png)
+    # Wait ~10s (at 30s mark), free everything:
+    adb shell am broadcast -a com.android.memorylab.FREE_ALL
+    ```
 
-In the trace above, the `Heap size (KB)` track displays a classic "sawtooth"
-pattern. As the `AllocationChurn` thread allocates objects, the heap size climbs
-steadily. Once it hits a threshold, the ART garbage collector (`HeapTaskDaemon`
-thread) wakes up to reclaim the discarded objects, causing the sharp drops in
-heap size. Notice that while the heap size fluctuates wildly, the physical
-memory (`mem.rss.anon`) stays relatively flat because the memory is being reused
-before new physical pages are needed from the OS. This highlights how allocation
-churn wastes CPU cycles and battery life on constant garbage collection, even if
-it doesn't cause an Out-Of-Memory error.
+3.  **Alternative (CLI Tool)**: You can also start the profile using the
+    `heap_profile` script directly, targeting both Java and native heaps with
+    continuous dumps:
 
-Note: Trace patterns, such as the exact sawtooth frequency or RSS growth,
-demonstrate general trends but will vary significantly based on device
-characteristics, available RAM, and ART garbage collection settings.
+    ```bash
+    external/perfetto/tools/heap_profile -n com.android.memorylab \
+      --heaps com.android.art,libc.malloc \
+      -c 5000 \
+      -d 40000 \
+      -o java_memory_profile
+    ```
+
+#### 3. Analyzing the Combined Trace
+
+Open the collected `java_memory.perfetto-trace` in the
+[Perfetto UI](https://ui.perfetto.dev).
+
+##### Key Tracks in Perfetto
+
+Before analyzing the timeline, locate these essential tracks for the
+`com.android.memorylab` process:
+
+1.  **`mem.rss.anon` (Anonymous RSS)**: Found under the process's **Memory**
+    section. This track measures the physical memory (RAM) allocated to the
+    process by the OS. It represents the actual memory footprint.
+2.  **`Heap size (KB)`**: Also under the **Memory** section. This is a
+    Dalvik/ART-specific counter representing the virtual address space reserved
+    for the Java heap. It reflects the VM's internal heap limit, which
+    fluctuates as objects are allocated and GC runs.
+3.  **`HeapTaskDaemon`**: Found in the list of threads under the process. This
+    is the background thread where the ART Garbage Collector performs most of
+    its work. Activity here indicates active GC passes.
+4.  **Continuous Allocation Dumps (heapprofd)**: Shown as colored slices along
+    the top timeline. Each slice represents a duration in time. Clicking a
+    single slice or selecting a time range allows you to inspect the
+    **Flamegraph** (in the bottom pane) for either **com.android.art** (Java
+    allocations) or **libc.malloc** (Native allocations) to see *what* was
+    allocated during that period.
+
+--------------------------------------------------------------------------------
+
+##### Chronological Phase Analysis
+
+Let's review the trace chronologically to see how these tracks interact during
+each phase of the exercise.
+
+###### Phase 1: Baseline (0s - 5s)
+
+*   **What is happening**: The app is idle, waiting for commands.
+*   **Track Status**:
+    *   `mem.rss.anon`: Flat line at the baseline (typically around 60-80MB
+        depending on the device).
+    *   `Heap size (KB)`: Flat line, matching the initial Java heap allocation.
+    *   `HeapTaskDaemon`: Idle (no slices showing execution).
+    *   **Allocation Dumps**: Show minimal baseline allocations.
+
+![Perfetto UI showing Phase 1 baseline](images/java-memory/perfetto-phase1-baseline.png)
+
+###### Phase 2: Java Allocation Churn (5s - 15s)
+
+*   **What is happening**: The `AllocationChurnThread` is started, repeatedly
+    allocating 1MB arrays and discarding them.
+*   **Track Status**:
+    *   `Heap size (KB)`: Shows a rapid **sawtooth** pattern. The heap size
+        climbs as allocations accumulate and drops sharply when the GC runs.
+    *   `HeapTaskDaemon`: Shows near-constant activity, with execution slices
+        aligning perfectly with the drops in the `Heap size` sawtooth.
+    *   `mem.rss.anon`: Tracks the Java heap activity.
+    *   **Java Heap Allocation Dumps**: Selecting slices in this track shows
+        **com.android.art** heap allocations.
+
+![Perfetto UI showing Phase 2 churn](images/java-memory/perfetto-phase2-churn.png)
+
+The allocation samples reveal `AllocationChurnThread` as the primary allocator,
+with all allocations sharing the same callstack that points to the lambda inside
+`MainActivity.java`.
+
+![Perfetto UI showing Phase 2 Java allocations](images/java-memory/perfetto-phase2-allocations.png)
+
+###### Phase 3: Persistent Java Allocation (15s - 20s)
+
+*   **What is happening**: We allocate 10MB of Java objects and keep a reference
+    to them in `mJavaAllocations`.
+*   **Track Status**:
+    *   `Heap size (KB)`: The baseline of the sawtooth steps up by approximately
+        10MB.
+    *   `mem.rss.anon`: Steps up by approximately 10MB, as the OS must back this
+        persistent allocation with new physical pages.
+    *   **Java Heap Allocation Dumps**: Selecting slices in this track shows
+        **com.android.art** heap allocations.
+    *   **Allocation Dumps (Flamegraph)**: Inspecting the **com.android.art**
+        heap for the dump taken in this window shows a new allocation path from
+        `MainActivity.allocateJava` contributing to the retained size.
+
+![Perfetto UI showing Phase 3 persistent Java allocation](images/java-memory/perfetto-phase3-persistent.png)
+
+Select an allocation sample that covers a duration that overlaps with the 10MB
+increase for the persistent allocation. You should see the allocation callstacks
+diverge to two different sites, one responsible for the same short-lived
+allocation churn we saw before, and the other for the new long-lived allocation.
+
+![Perfetto UI showing Phase 3 Java allocations](images/java-memory/perfetto-phase3-allocations.png)
+
+###### Phase 4: Bitmap Allocation (20s - 30s)
+
+*   **What is happening**: We also allocate 20MB of Bitmaps.
+*   **Track Status**:
+    *   `Heap size (KB)`: Same as before.
+    *   `mem.rss.anon`: Shows a significant step up of approximately 20MB,
+        corresponding to the native allocations for the Bitmap pixel data.
+    *   **Allocation Dumps (Flamegraph)**: This time focus on the slices for the
+        **libc.malloc** (Native) heap.
+
+![Perfetto UI showing Phase 4 Bitmap Allocation](images/java-memory/perfetto-phase4-bitmap.png)
+
+The native allocation callstacks reveal the Bitmap allocation originating from
+native graphics libraries. This is a good use case for native allocation
+tracking, since you won't see these Bitmap allocations in the Java heap.
+
+![Perfetto UI showing Phase 4 Native allocations](images/java-memory/perfetto-phase4-allocations.png)
+
+###### Phase 5: Reclamation (30s - 40s)
+
+*   **What is happening**: We trigger `FREE_ALL`, clearing references to all
+    persistent Java allocations and bitmaps, followed by an explicit
+    `System.gc()`.
+*   **Track Status**:
+    *   `Heap size (KB)`: Drops back down to the baseline level.
+    *   `mem.rss.anon`: Drops back down, showing the OS reclaiming the physical
+        pages.
+    *   `HeapTaskDaemon`: Shows a final burst of activity as it processes the
+        garbage collection.
+
+![Perfetto UI showing Phase 5 Reclamation](images/java-memory/perfetto-phase5-reclamation.png)
 
 ## Monitoring Historical OOMs (ApplicationExitInfo)
 

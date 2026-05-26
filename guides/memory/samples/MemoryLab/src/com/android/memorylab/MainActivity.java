@@ -92,6 +92,7 @@ public class MainActivity extends Activity {
         filter.addAction("com.android.memorylab.THRASH_FILE");
         filter.addAction("com.android.memorylab.CREATE_THREADS");
         filter.addAction("com.android.memorylab.DESTROY_THREADS");
+        filter.addAction("com.android.memorylab.FREE_ALL");
         registerReceiver(mReceiver, filter, Context.RECEIVER_EXPORTED);
 
         findViewById(R.id.btn_alloc_java).setOnClickListener(v -> allocateJava());
@@ -355,6 +356,8 @@ public class MainActivity extends Activity {
                 createThreads();
             } else if ("com.android.memorylab.DESTROY_THREADS".equals(action)) {
                 destroyThreads();
+            } else if ("com.android.memorylab.FREE_ALL".equals(action)) {
+                freeAll();
             }
         }
     };
