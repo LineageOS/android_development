@@ -28,7 +28,17 @@ pub struct CrateConfig {
     update_with: Vec<String>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    notpermitted: Option<String>,
+    not_updateable: Option<NotUpdateableConfig>,
+}
+
+/// Configuration for crates that should not be updated.
+#[derive(Deserialize, Debug, Default, Clone)]
+pub struct NotUpdateableConfig {
+    /// Whether minor version updates are allowed.
+    #[serde(default)]
+    pub minor_version_allowed: bool,
+    /// The reason why the crate is not updateable.
+    pub reason: String,
 }
 
 /// Error types for the 'crate_config' crate.
@@ -64,9 +74,9 @@ impl CrateConfig {
     pub fn update_with(&self) -> impl Iterator<Item = &str> {
         self.update_with.iter().map(|d| d.as_str())
     }
-    /// Returns the reason why the crate is not permitted for updates, if any.
-    pub fn notpermitted(&self) -> Option<&str> {
-        self.notpermitted.as_deref()
+    /// Returns the configuration for crates that should not be updated, if any.
+    pub fn not_updateable(&self) -> Option<&NotUpdateableConfig> {
+        self.not_updateable.as_ref()
     }
 }
 
@@ -97,5 +107,20 @@ mod tests {
         let dir = tempfile::tempdir().expect("Failed to create tempdir");
         write(dir.path().join(CONFIG_FILE_NAME), r#"blah"#).expect("Failed to write to tempdir");
         assert!(matches!(CrateConfig::read(dir.path()), Err(Error::TomlParseError(_))));
+    }
+
+    #[test]
+    fn not_updateable() {
+        let dir = tempfile::tempdir().expect("Failed to create tempdir");
+        write(
+            dir.path().join(CONFIG_FILE_NAME),
+            r#"[not_updateable]
+minor_version_allowed = true
+reason = "test reason""#,
+        )
+        .expect("Failed to write to tempdir");
+        let config = CrateConfig::read(dir.path()).expect("Failed to read config file");
+        assert!(config.not_updateable().unwrap().minor_version_allowed);
+        assert_eq!(config.not_updateable().unwrap().reason, "test reason");
     }
 }
