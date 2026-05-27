@@ -25,7 +25,7 @@ import {TransformToTimestamp} from '@parsers/operations/transform_to_timestamp';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
-import {TraceProcessor} from '@trace_processor/trace_processor';
+import {initializeTableIfNotExists, TraceProcessor,} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 
@@ -67,7 +67,11 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
         cuj_slice_name
       FROM android_jank_cuj
     `;
-    await this.traceProcessor.query(sql);
+    await initializeTableIfNotExists(
+      this.traceProcessor,
+      this.getTableName(),
+      sql,
+    );
   }
 
   override async getEntry(): Promise<HierarchyTreeNode> {

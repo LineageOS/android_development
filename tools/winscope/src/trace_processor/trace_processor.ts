@@ -73,3 +73,53 @@ export class TraceProcessorProxy implements TraceProcessor {
     await this.engine.notifyEof();
   }
 }
+
+/**
+ * Helper to check if a database relation (table/view/virtual table) is already
+ * initialized in the given TraceProcessor instance.
+ */
+export async function isInitialized(
+  traceProcessor: TraceProcessor,
+  name: string,
+): Promise<boolean> {
+  const checkTable = await traceProcessor.query(
+    `SELECT name FROM sqlite_master WHERE name='${name}'`,
+  );
+  return checkTable.numRows() > 0;
+}
+
+/**
+ * Conditionally runs a setup SQL query on the TraceProcessor only if the target
+ * table or view has not yet been initialized.
+ */
+export async function initializeTableOrViewIfNotExists(
+  traceProcessor: TraceProcessor,
+  name: string,
+  sql: string,
+): Promise<void> {
+  if (!(await isInitialized(traceProcessor, name))) {
+    await traceProcessor.query(sql);
+  }
+}
+
+/**
+ * Conditionally creates a table on the TraceProcessor only if it does not yet exist.
+ */
+export async function initializeTableIfNotExists(
+  traceProcessor: TraceProcessor,
+  tableName: string,
+  sql: string,
+): Promise<void> {
+  await initializeTableOrViewIfNotExists(traceProcessor, tableName, sql);
+}
+
+/**
+ * Conditionally creates a view on the TraceProcessor only if it does not yet exist.
+ */
+export async function initializeViewIfNotExists(
+  traceProcessor: TraceProcessor,
+  viewName: string,
+  sql: string,
+): Promise<void> {
+  await initializeTableOrViewIfNotExists(traceProcessor, viewName, sql);
+}

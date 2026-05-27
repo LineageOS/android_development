@@ -15,6 +15,7 @@
  */
 
 import {TraceType} from '@trace_api/trace_type';
+import {initializeViewIfNotExists} from '@trace_processor/trace_processor';
 
 import {AbstractSearchViewFactory} from './abstract_search_view_factory';
 import {SearchView} from './search_view';
@@ -94,7 +95,11 @@ AND value='ImeContainer'`,
           AND TX_ID.flat_key = 'transactions.transaction_id'
           AND SUBSTRING(TX_ID.key, 0, instr(TX_ID.key, ']')) = SUBSTRING(PROPERTY.key, 0, instr(PROPERTY.key, ']'));
     `;
-    await this.traceProcessor.query(sqlCreateViewTransactionWithProperties);
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      'transaction_with_properties',
+      sqlCreateViewTransactionWithProperties,
+    );
 
     const sqlCreateViewTransactionSearch = `
       CREATE PERFETTO VIEW ${SearchViewFactoryTransactions.VIEW.name}(
@@ -116,7 +121,12 @@ AND value='ImeContainer'`,
       INNER JOIN transaction_with_properties TRANS ON CURRENT.id = TRANS.state_id
       ORDER BY TRANS.ts;
     `;
-    await this.traceProcessor.query(sqlCreateViewTransactionSearch);
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      SearchViewFactoryTransactions.VIEW.name,
+      sqlCreateViewTransactionSearch,
+    );
+
     return [SearchViewFactoryTransactions.VIEW.name];
   }
 }
