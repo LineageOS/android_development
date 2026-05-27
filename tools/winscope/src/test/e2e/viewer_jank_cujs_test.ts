@@ -31,7 +31,7 @@ describe('Viewer Jank CUJs', () => {
 
   it('processes trace and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'traces/perfetto/cujs.perfetto-trace',
+      ['traces/perfetto/cujs.perfetto-trace'],
       'Jank CUJs',
       viewerSelector,
     );

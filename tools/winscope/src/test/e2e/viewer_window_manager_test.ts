@@ -30,7 +30,7 @@ describe('Viewer Window Manager', () => {
 
   it('processes trace from zip and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'archives/deployment_full_trace_phone_perfetto.zip',
+      ['archives/deployment_full_trace_phone_perfetto.zip'],
       'Window Manager',
       viewerSelector,
     );

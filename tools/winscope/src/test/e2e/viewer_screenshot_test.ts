@@ -15,7 +15,7 @@
  */
 import {By, WebDriver} from 'selenium-webdriver';
 
-import {clickViewTracesButton, closeSnackBar, getDriver, setTimeouts, uploadFixture, WINSCOPE_URL,} from './helpers';
+import { getDriver, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Screenshot', () => {
   const viewerSelector = 'viewer-media-based';
@@ -29,12 +29,11 @@ describe('Viewer Screenshot', () => {
   });
 
   it('processes file and renders view', async () => {
-    await uploadFixture('traces/screenshot/screenshot.png');
-    await closeSnackBar();
-    await clickViewTracesButton(false);
-
-    const viewers = await driver.findElements(By.css(viewerSelector));
-    expect(viewers.length > 0).toBeTruthy();
+    await loadTraceAndCheckViewer(
+      ['traces/screenshot/screenshot.png'],
+      undefined,
+      viewerSelector,
+    );
 
     const img = await driver.findElement(
       By.css(`${viewerSelector} ${canvasSelector}`),
@@ -45,15 +44,14 @@ describe('Viewer Screenshot', () => {
   });
 
   it('processes files and renders view with multiple screenshots', async () => {
-    await uploadFixture(
-      'traces/screenshot/screenshot.png',
-      'traces/screenshot/screenshot_2.png',
+    await loadTraceAndCheckViewer(
+      [
+        'traces/screenshot/screenshot.png',
+        'traces/screenshot/screenshot_2.png',
+      ],
+      undefined,
+      viewerSelector,
     );
-    await closeSnackBar();
-    await clickViewTracesButton(false);
-
-    const viewers = await driver.findElements(By.css(viewerSelector));
-    expect(viewers.length > 0).toBeTruthy();
 
     const img = await driver.findElement(
       By.css(`${viewerSelector} ${canvasSelector}`),

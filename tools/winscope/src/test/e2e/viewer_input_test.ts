@@ -144,7 +144,7 @@ describe('Viewer Input', () => {
   }
 
   async function loadTrace(path: string) {
-    await loadTraceAndCheckViewer(path, 'Input', viewerSelector, false);
+    await loadTraceAndCheckViewer([path], 'Input', viewerSelector, false);
     await checkTimelineTraceSelector({
       icon: 'touch_app',
       color: 'rgba(139, 174, 244, 1)',

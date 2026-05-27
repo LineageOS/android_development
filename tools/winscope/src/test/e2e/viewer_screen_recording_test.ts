@@ -15,7 +15,7 @@
  */
 import {By, WebDriver} from 'selenium-webdriver';
 
-import {clickViewTracesButton, closeSnackBar, getDriver, setTimeouts, uploadFixture, WINSCOPE_URL,} from './helpers';
+import { getDriver, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer ScreenRecording', () => {
   const viewerSelector = 'viewer-media-based';
@@ -28,14 +28,11 @@ describe('Viewer ScreenRecording', () => {
   });
 
   it('processes trace and renders view', async () => {
-    await uploadFixture(
-      'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+    await loadTraceAndCheckViewer(
+      ['traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4'],
+      undefined,
+      viewerSelector,
     );
-    await closeSnackBar();
-    await clickViewTracesButton(false);
-
-    const viewers = await driver.findElements(By.css(viewerSelector));
-    expect(viewers.length > 0).toBeTruthy();
 
     const video = await driver.findElement(By.css(`${viewerSelector} video`));
     expect(await video.getAttribute('src')).toContain('blob:');
@@ -46,15 +43,14 @@ describe('Viewer ScreenRecording', () => {
   });
 
   it('processes files and renders view with multiple recordings', async () => {
-    await uploadFixture(
-      'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
-      'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+    await loadTraceAndCheckViewer(
+      [
+        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+      ],
+      undefined,
+      viewerSelector,
     );
-    await closeSnackBar();
-    await clickViewTracesButton(false);
-
-    const viewers = await driver.findElements(By.css(viewerSelector));
-    expect(viewers.length > 0).toBeTruthy();
 
     const video = await driver.findElement(By.css(`${viewerSelector} video`));
     const src = await video.getAttribute('src');
