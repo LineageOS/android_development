@@ -314,8 +314,9 @@ describe('PresenterSearch', () => {
     }
     expect(uiData.currentSearches.length).toBe(1);
     expect(uiData.recentSearches.length).toBe(100);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const saved = JSON.parse(storage.get('recentSearches') ?? '{}') as any;
+    const saved = JSON.parse(storage.get('recentSearches') ?? '{}') as {
+      searches: ListedSearch[];
+    };
     expect(saved.searches.length).toBe(100);
   });
 

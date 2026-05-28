@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import '@angular/compiler';
 import {provideZonelessChangeDetection} from '@angular/core';
 // organize-imports-ignore
 import {bootstrapApplication} from '@angular/platform-browser';

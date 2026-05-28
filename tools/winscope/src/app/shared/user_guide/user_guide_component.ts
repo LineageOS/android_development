@@ -21,9 +21,8 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {AngularViewer} from '@app/shared/angular_viewer';
 import {Store} from '@common/store/store';
+import {USER_GUIDE_STEPS_JSON} from '@compat/user_guide';
 import {TraceType} from '@trace_api/trace_type';
-
-import stepsData from './user_guide_steps.json';
 
 interface Step {
   title: string;
@@ -73,7 +72,7 @@ export class UserGuideComponent implements OnInit {
 
     const resolvedSteps: Step[] = [];
 
-    for (const rawStep of stepsData) {
+    for (const rawStep of USER_GUIDE_STEPS_JSON) {
       const category = rawStep.category;
 
       if (

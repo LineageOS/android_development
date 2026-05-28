@@ -119,6 +119,10 @@ export async function parseWebCodecData(
     const codec = videoTrack.codec;
     duration = videoTrack.duration;
 
+    if (!videoTrack.video) {
+      throw new Error('Video track does not have video dimensions');
+    }
+
     const codedWidth = videoTrack.video.width;
     const codedHeight = videoTrack.video.height;
 
@@ -133,7 +137,7 @@ export async function parseWebCodecData(
       description: undefined,
     };
 
-    mp4File.onSamples = (id, user, samples) => {
+    mp4File.onSamples = (id: number, user: unknown, samples: Sample[]) => {
       samples.forEach((sample: Sample) => {
         if (
           config &&
@@ -144,6 +148,7 @@ export async function parseWebCodecData(
           config.description = serializeAvcC(avcConfigBox);
         }
         const data = sample.data;
+        if (!data) return;
         const type = sample.is_sync ? KEY_FRAME_TYPE : DELTA_FRAME_TYPE;
         const timestamp = (sample.cts / sample.timescale) * 1000000;
 

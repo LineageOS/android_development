@@ -953,7 +953,7 @@ describe('TimelineComponent', () => {
     await dom.whenStable();
 
     await openContextMenu();
-    clickRemoveAllBookmarksOption();
+    await clickRemoveAllBookmarksOption();
     expect(component.bookmarks()).toEqual([]);
     const event = emitEventSpy.calls.mostRecent().args[0];
     expect(event).toBeInstanceOf(BookmarksChanged);
@@ -1008,7 +1008,7 @@ describe('TimelineComponent', () => {
     const initialTraces = component.sortedTraces().slice();
 
     await dom.openMatSelect();
-    dom.getMatSelectPanel().findAndClickByIndex('mat-option', 1);
+    await dom.getMatSelectPanel().findAndClickByIndex('mat-option', 1);
     expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
 
     const spy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');

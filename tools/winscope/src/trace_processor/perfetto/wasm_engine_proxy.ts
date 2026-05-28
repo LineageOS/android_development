@@ -13,10 +13,10 @@
 // limitations under the License.
 
 import {getLogger} from '@compat/logging';
+import {traceProcessorWasmUrl} from '@compat/wasm_modules';
 
 import {EngineBase} from './engine';
 import {assertExists, assertTrue} from './logging';
-import {traceProcessorWasmUrl} from './wasm_modules';
 
 const logger = getLogger('WasmEngineProxy');
 
@@ -37,7 +37,7 @@ export function initWasm(root: string) {
     const wasmUrl = root + traceProcessorWasmUrl();
     precompiledWasmModule = WebAssembly.compileStreaming(fetch(wasmUrl))
       .catch((err) => {
-        logger.warn('compileStreaming failed, falling back to manual arrayBuffer compilation:', err);
+        logger.error('compileStreaming failed, falling back to manual arrayBuffer compilation', err);
         return fetch(wasmUrl)
           .then((response) => {
             if (!response.ok) {

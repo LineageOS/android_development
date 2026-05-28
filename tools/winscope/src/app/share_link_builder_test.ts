@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {RequestData} from '@cross_tool/g3_proxy';
 import {TraceType} from '@trace_api/trace_type';
 
 import {ShareLinkBuilder} from './share_link_builder';
@@ -64,7 +65,7 @@ describe('ShareLinkBuilder', () => {
 
     expect(shareUrl.startsWith(allowedParent + '?request=')).toBe(true);
     const requestParam = new URL(shareUrl).searchParams.get('request')!;
-    const parsedRequest = JSON.parse(atob(requestParam));
+    const parsedRequest = JSON.parse(atob(requestParam)) as RequestData;
 
     expect(parsedRequest.artifacts).toEqual(mockRequest.artifacts);
     expect(parsedRequest.timestamp).toEqual('1000');
@@ -89,7 +90,9 @@ describe('ShareLinkBuilder', () => {
     const requestParam = new URL(shareUrl).searchParams.get('request')!;
     const binString = atob(requestParam);
     const bytes = Uint8Array.from(binString, (char) => char.codePointAt(0)!);
-    const parsedRequest = JSON.parse(new TextDecoder().decode(bytes));
+    const parsedRequest = JSON.parse(
+      new TextDecoder().decode(bytes),
+    ) as RequestData;
 
     expect(parsedRequest.searchQueries).toEqual([unicodeQuery]);
     expect(parsedRequest.bookmarks).toEqual([unicodeBookmark]);

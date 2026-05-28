@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {MockWebSocket} from '@test/utils/mock_websocket';
+import {MockWebSocket} from '@common/testing/mock_websocket';
 
 import {HttpRpcEngine} from './http_rpc_engine';
 

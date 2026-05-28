@@ -138,7 +138,7 @@ export class HttpRpcEngine extends EngineBase {
     if (data instanceof ArrayBuffer) {
       this.onRpcResponseBytes(new Uint8Array(data));
     } else {
-      this.httpRpcLogger.warn('Unexpected WebSocket message type:', typeof data);
+      this.httpRpcLogger.warn('Unexpected WebSocket message type: ' + typeof data);
     }
     // WINSCOPE MODIFICATION END
   }

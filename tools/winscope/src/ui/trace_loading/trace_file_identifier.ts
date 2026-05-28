@@ -28,7 +28,7 @@ import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
 import {FileReader} from '@trace_api/file_reader';
 import {TraceFile} from '@trace_api/trace_file';
-import {TraceMetadata} from '@trace_api/trace_metadata';
+import {ScreenRecordingOffsets, TraceMetadata} from '@trace_api/trace_metadata';
 import {BugreportFileSelected, BugreportFileSelectionRequest,} from '@ui/shared/events/misc_events';
 
 import {BugreportData, BuildType} from './bugreport_data';
@@ -69,6 +69,9 @@ export type IdentifyNonPerfettoFilesStrategy<T extends FileReader> = (
   files: TraceFile[],
   metadata: TraceMetadata,
 ) => Promise<ProcessedFiles<T>>;
+
+interface MetadataJson
+  extends TraceMetadata<string>, Partial<ScreenRecordingOffsets<string>> {}
 
 /**
  * An identifier for trace files.
@@ -461,8 +464,7 @@ export class TraceFileIdentifier<T extends FileReader>
       const buffer = new Uint8Array(await file.file.arrayBuffer());
       const text = utf8Decode(buffer);
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const data = JSON.parse(text) as any;
+        const data = JSON.parse(text) as MetadataJson;
         // external screen recording metadata JSON
         if (
           data.realToElapsedTimeOffsetNanos !== undefined &&
@@ -485,7 +487,14 @@ export class TraceFileIdentifier<T extends FileReader>
             metadata.timezoneInfo = data.timezoneInfo;
           }
           if (data.screenRecordingOffsets) {
-            metadata.screenRecordingOffsets = data.screenRecordingOffsets;
+            metadata.screenRecordingOffsets = {
+              elapsedRealTimeNanos: BigInt(
+                data.screenRecordingOffsets.elapsedRealTimeNanos,
+              ),
+              realToElapsedTimeOffsetNanos: BigInt(
+                data.screenRecordingOffsets.realToElapsedTimeOffsetNanos,
+              ),
+            };
           }
           metadataFiles.push(file);
           break;

@@ -102,8 +102,7 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
   ) => {
     try {
       const resp = utf8Decode(httpResponse.body);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const fileToPath = JSON.parse(resp) as any;
+      const fileToPath = JSON.parse(resp) as Record<string, string>;
       const encodedFileBuffer = fileToPath[filepath];
       return Uint8Array.from(window.atob(encodedFileBuffer), (c) =>
         c.charCodeAt(0),
@@ -150,7 +149,7 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
       `${Endpoint.END_TRACE}${this.encodedId}/`,
       this.securityHeader,
       (response: HttpResponse) => {
-        const errors = JSON.parse(response.body);
+        const errors = JSON.parse(response.body) as string[];
         if (Array.isArray(errors) && errors.length > 0) {
           const processedErrors: string[] = errors.map((error: string) => {
             const processed = error

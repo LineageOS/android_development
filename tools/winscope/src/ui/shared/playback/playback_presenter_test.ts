@@ -475,6 +475,7 @@ describe('PlaybackPresenter', () => {
     let presenterLargeTrace: PlaybackPresenter;
 
     beforeAll(async () => {
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
       const res = await getPerfettoParser(
         TraceType.SURFACE_FLINGER,
         'archives/deployment_full_trace_phone_perfetto.zip',

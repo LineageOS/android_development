@@ -29,7 +29,9 @@ import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
 import {PlaybackPresenterMessage, PlaybackWorkerMessage,} from './playback_messages';
 
-self.addEventListener(
+const selfAsWorker = self;
+
+selfAsWorker.addEventListener(
   'message',
   async (event: MessageEvent<PlaybackPresenterMessage>) => {
     const {name, descriptors} = await getPerfettoTraceDescriptors(
