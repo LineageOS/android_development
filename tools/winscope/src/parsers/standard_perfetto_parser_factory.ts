@@ -32,16 +32,16 @@ import {PerfettoParserFactory} from './perfetto_parser_factory';
 // This extraction resolves a circular dependency between the parser factory and the file loader.
 export function createStandardPerfettoParserFactory(): PerfettoParserFactory {
   return new PerfettoParserFactory()
-    .addParser(ParserInputMethodClients)
-    .addParser(ParserInputMethodManagerService)
-    .addParser(ParserInputMethodService)
-    .addParser(ParserProtolog)
-    .addParser(ParserSurfaceFlinger)
-    .addParser(ParserTransactions)
-    .addParser(ParserTransitions)
-    .addParser(ParserViewCapture)
-    .addParser(ParserWindowManager)
-    .addParser(ParserMotionEvent)
-    .addParser(ParserKeyEvent)
-    .addParser(ParserCujs);
+    .addParser(ParserInputMethodClients.createInstance)
+    .addParser(ParserInputMethodManagerService.createInstance)
+    .addParser(ParserInputMethodService.createInstance)
+    .addParser(ParserProtolog.createInstance)
+    .addParser(ParserSurfaceFlinger.createInstance)
+    .addParser(ParserTransactions.createInstance)
+    .addParser(ParserTransitions.createInstance)
+    .addParser(ParserViewCapture.createInstance)
+    .addParser(ParserWindowManager.createInstance)
+    .addParser(ParserMotionEvent.createInstance)
+    .addParser(ParserKeyEvent.createInstance)
+    .addParser(ParserCujs.createInstance);
 }

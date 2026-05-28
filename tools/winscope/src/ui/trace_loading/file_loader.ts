@@ -38,6 +38,7 @@ import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitte
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
 import {createStandardPerfettoParserFactory} from '@parsers/standard_perfetto_parser_factory';
 import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
@@ -416,7 +417,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       .addConstructor(FileReaderViewCapture.createInstance);
   }
 
-  private createPerfettoParserFactory() {
+  private createPerfettoParserFactory(): PerfettoParserFactory {
     return createStandardPerfettoParserFactory();
   }
 }

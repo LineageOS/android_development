@@ -27,6 +27,7 @@ import {ParserInputMethodService} from '@parsers/input_method/parser_input_metho
 import {ParserKeyEvent} from '@parsers/input/parser_key_event';
 import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
+import {ParserConstructor} from '@parsers/perfetto/parser_constructor';
 import {ParserProtolog} from '@parsers/protolog/parser_protolog';
 import {ParserSurfaceFlinger} from '@parsers/surface_flinger/parser_surface_flinger';
 import {ParserTransactions} from '@parsers/transactions/parser_transactions';
@@ -42,7 +43,7 @@ import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
-import {PerfettoParserClass, PerfettoParserFactory,} from './perfetto_parser_factory';
+import {PerfettoParserFactory} from './perfetto_parser_factory';
 
 describe('PerfettoParserFactory', () => {
   const emptyGeometryData = new TraceGeometryData();
@@ -92,11 +93,11 @@ describe('PerfettoParserFactory', () => {
 
   describe('createParsersForAvailableTraces', () => {
     it('creates and returns parsers for available traces', async () => {
-      const mockParser1 = createMockParserClass(
+      const mockParser1 = createMockParserConstructor(
         TraceType.SURFACE_FLINGER,
         true,
       );
-      const mockParser2 = createMockParserClass(
+      const mockParser2 = createMockParserConstructor(
         TraceType.WINDOW_MANAGER,
         false,
       );
@@ -117,22 +118,18 @@ describe('PerfettoParserFactory', () => {
     });
 
     it('gracefully handles failures in parser instantiation', async () => {
-      class FailingClass {
-        static async createInstance(): Promise<
-          Array<AbstractParser<HierarchyTreeNode>>
-        > {
-          throw new Error('Creation failed');
-        }
-      }
+      const failingConstructor = async () => {
+        throw new Error('Creation failed');
+      };
 
-      const workingClass = createMockParserClass(
+      const workingConstructor = createMockParserConstructor(
         TraceType.WINDOW_MANAGER,
         true,
       );
 
       const factory = new PerfettoParserFactory()
-        .addParser(FailingClass)
-        .addParser(workingClass);
+        .addParser(failingConstructor)
+        .addParser(workingConstructor);
 
       const {parsers} = await factory.createParsersForAvailableTraces(
         mockTp,
@@ -146,8 +143,10 @@ describe('PerfettoParserFactory', () => {
 
   describe('processFile', () => {
     it('successfully processes file and returns created parsers', async () => {
-      const mockParser1 = createMockParserClass(TraceType.SURFACE_FLINGER);
-      const mockParser2 = createMockParserClass(TraceType.WINDOW_MANAGER);
+      const mockParser1 = createMockParserConstructor(
+        TraceType.SURFACE_FLINGER,
+      );
+      const mockParser2 = createMockParserConstructor(TraceType.WINDOW_MANAGER);
 
       const factory = new PerfettoParserFactory()
         .addParser(mockParser1)
@@ -170,7 +169,7 @@ describe('PerfettoParserFactory', () => {
     it('is robust to non-perfetto files (TraceProcessor fails to parse)', async () => {
       mockTp.parse.and.rejectWith(new Error('Failed to parse trace'));
 
-      const mockParser = createMockParserClass(TraceType.SURFACE_FLINGER);
+      const mockParser = createMockParserConstructor(TraceType.SURFACE_FLINGER);
       const factory = new PerfettoParserFactory().addParser(mockParser);
 
       const processed = await factory.processFile(
@@ -183,7 +182,7 @@ describe('PerfettoParserFactory', () => {
     });
 
     it('is robust to files containing no winscope entries', async () => {
-      const mockParser = createMockParserClass(
+      const mockParser = createMockParserConstructor(
         TraceType.SURFACE_FLINGER,
         false,
       );
@@ -205,18 +204,16 @@ describe('PerfettoParserFactory', () => {
     });
 
     it('gracefully records warnings for unexpected initialization errors', async () => {
-      class MockClass {
-        static async createInstance(
-          _traceFile: TraceFile,
-          _traceProcessor: TraceProcessor,
-          _timestampConverter: ParserTimestampConverter,
-          _traceGeometryData: TraceGeometryData,
-        ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
-          throw new Error('Unexpected crash in constructor');
-        }
-      }
+      const mockConstructor = async (
+        _traceFile: TraceFile,
+        _traceProcessor: TraceProcessor,
+        _timestampConverter: ParserTimestampConverter,
+        _traceGeometryData: TraceGeometryData,
+      ) => {
+        throw new Error('Unexpected crash in constructor');
+      };
 
-      const factory = new PerfettoParserFactory().addParser(MockClass);
+      const factory = new PerfettoParserFactory().addParser(mockConstructor);
 
       const userNotifierChecker = new UserNotifierChecker();
       const processed = await factory.processFile(
@@ -380,44 +377,43 @@ describe('PerfettoParserFactory', () => {
     }
   });
 
-  function createMockParserClass(
+  function createMockParserConstructor(
     traceType: TraceType,
     shouldSucceed = true,
-  ): PerfettoParserClass {
+  ): ParserConstructor {
     const mockInstance = jasmine.createSpyObj<
       AbstractParser<HierarchyTreeNode>
     >('ParserInstance', ['parse', 'getTraceType']);
     mockInstance.getTraceType.and.returnValue(traceType);
     mockInstance.parse.and.returnValue(Promise.resolve());
 
-    return class MockParser {
-      static async createInstance(
-        _traceFile: TraceFile,
-        _traceProcessor: TraceProcessor,
-        _timestampConverter: ParserTimestampConverter,
-        _traceGeometryData: TraceGeometryData,
-      ) {
-        if (shouldSucceed) {
-          return [mockInstance];
-        }
-        throw new Error('Perfetto trace has no SF entries');
+    const constructorFunction = async (
+      _traceFile: TraceFile,
+      _traceProcessor: TraceProcessor,
+      _timestampConverter: ParserTimestampConverter,
+      _traceGeometryData: TraceGeometryData,
+    ) => {
+      if (shouldSucceed) {
+        return [mockInstance];
       }
+      throw new Error('Perfetto trace has no SF entries');
     };
+    return constructorFunction;
   }
 
   function createPerfettoParserFactory(): PerfettoParserFactory {
     return new PerfettoParserFactory()
-      .addParser(ParserInputMethodClients)
-      .addParser(ParserInputMethodManagerService)
-      .addParser(ParserInputMethodService)
-      .addParser(ParserProtolog)
-      .addParser(ParserSurfaceFlinger)
-      .addParser(ParserTransactions)
-      .addParser(ParserTransitions)
-      .addParser(ParserViewCapture)
-      .addParser(ParserWindowManager)
-      .addParser(ParserMotionEvent)
-      .addParser(ParserKeyEvent)
-      .addParser(ParserCujs);
+      .addParser(ParserInputMethodClients.createInstance)
+      .addParser(ParserInputMethodManagerService.createInstance)
+      .addParser(ParserInputMethodService.createInstance)
+      .addParser(ParserProtolog.createInstance)
+      .addParser(ParserSurfaceFlinger.createInstance)
+      .addParser(ParserTransactions.createInstance)
+      .addParser(ParserTransitions.createInstance)
+      .addParser(ParserViewCapture.createInstance)
+      .addParser(ParserWindowManager.createInstance)
+      .addParser(ParserMotionEvent.createInstance)
+      .addParser(ParserKeyEvent.createInstance)
+      .addParser(ParserCujs.createInstance);
   }
 });
