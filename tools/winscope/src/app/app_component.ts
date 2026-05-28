@@ -63,6 +63,7 @@ import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
 import {FileReader} from '@trace_api/file_reader';
+import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {ActiveTraceChanged, ShowTraceUploadWarning, TracePositionUpdate, TraceSearchRequest,} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {AdbFiles} from '@trace_collection/adb_files';
@@ -360,14 +361,23 @@ export class AppComponent implements WinscopeEventListener {
     });
 
     effect(() => {
-      if (this.showUserGuide()) {
-        const activeTrace = this.timelineData.getActiveTrace();
-        if (activeTrace && activeTrace.lengthEntries > 0) {
-          const firstEntry = activeTrace.getEntry(0);
-          void this.mediator.onWinscopeEvent(
-            TracePositionUpdate.fromTraceEntry(firstEntry, true),
-          );
-        }
+      if (!this.showUserGuide()) {
+        return;
+      }
+      const activeTrace = this.timelineData.getActiveTrace();
+      if (!activeTrace) {
+        return;
+      }
+      let hasEntry = false;
+      const currentPosition = this.timelineData.getCurrentPosition();
+      if (currentPosition) {
+        hasEntry = !!findCorrespondingEntry(activeTrace, currentPosition);
+      }
+      if (!hasEntry) {
+        const firstEntry = activeTrace.getEntry(0);
+        void this.mediator.onWinscopeEvent(
+          TracePositionUpdate.fromTraceEntry(firstEntry, true),
+        );
       }
     });
   }

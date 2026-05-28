@@ -15,7 +15,7 @@
  */
 import {By, WebDriver} from 'selenium-webdriver';
 
-import { getDriver, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {getDriver, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Screenshot', () => {
   const viewerSelector = 'viewer-media-based';
