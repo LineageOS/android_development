@@ -16,7 +16,7 @@
 
 import {By, WebDriver} from 'selenium-webdriver';
 
-import {changeNsTimestampInWinscope, checkServerIsUp, checkWinscopeNsTimestamp, clickViewTracesButton, closeSnackBar, getDriver, getFixturePath, quitDriver, REMOTE_TOOL_MOCK_URL, setTimeouts,} from './helpers';
+import {changeNsTimestampInWinscope, checkServerIsUp, checkWinscopeNsTimestamp, clickViewTracesButton, closeSnackBar, getDriver, getFixturePath, quitDriver, REMOTE_TOOL_MOCK_URL, setTimeouts, tryDismissUserGuide,} from './helpers';
 
 describe('Cross-Tool Protocol', () => {
   const TIMESTAMP_IN_FILES_MESSAGE_REALTIME = '1659107090327674405';
@@ -54,6 +54,7 @@ describe('Cross-Tool Protocol', () => {
     await closeWinscopeSnackBar();
 
     await clickWinscopeViewTracesButton(true);
+    await tryDismissWinscopeUserGuide();
     await checkWinscopeRenderedSurfaceFlingerView();
     await checkWinscopeRenderedAllViewTabs();
     await checkWinscopeTimestamp(INITIAL_TRACE_TIMESTAMP);
@@ -79,6 +80,7 @@ describe('Cross-Tool Protocol', () => {
     await checkWinscopeRendersUploadView();
 
     await clickWinscopeViewTracesButton(false);
+    await tryDismissWinscopeUserGuide();
     await checkWinscopeRenderedSurfaceFlingerView();
     await checkWinscopeTimestamp(TIMESTAMP_IN_FILES_MESSAGE_REALTIME);
 
@@ -100,6 +102,7 @@ describe('Cross-Tool Protocol', () => {
     await checkWinscopeRendersUploadView();
 
     await clickWinscopeViewTracesButton(false);
+    await tryDismissWinscopeUserGuide();
     await checkWinscopeRenderedSurfaceFlingerView();
 
     await clickCrossToolSyncButton();
@@ -155,6 +158,11 @@ describe('Cross-Tool Protocol', () => {
   async function closeWinscopeSnackBar() {
     await driver.switchTo().window(await getWindowHandleWinscope());
     await closeSnackBar();
+  }
+
+  async function tryDismissWinscopeUserGuide() {
+    await driver.switchTo().window(await getWindowHandleWinscope());
+    await tryDismissUserGuide();
   }
 
   async function waitWinscopeTabIsOpen() {

@@ -97,15 +97,18 @@ export async function checkServerIsUp(name: string, url: string) {
  * @param viewerSelector Selector of the viewer component.
  */
 export async function loadTraceAndCheckViewer(
-  fixturePath: string,
-  viewerTabTitle: string,
+  fixturePaths: string[],
+  viewerTabTitle: string | undefined,
   viewerSelector: string,
   forceKeepLegacy = false,
 ) {
-  await uploadFixture(fixturePath);
+  await uploadFixture(...fixturePaths);
   await closeSnackBar();
   await clickViewTracesButton(forceKeepLegacy);
-  await clickViewerTabButton(viewerTabTitle);
+  await tryDismissUserGuide();
+  if (viewerTabTitle) {
+    await clickViewerTabButton(viewerTabTitle);
+  }
 
   const driver = await getDriver();
   const viewerPresent =
@@ -214,6 +217,19 @@ export async function closeSnackBar() {
   const driver = await getDriver();
   const closeButtons = await driver.findElements(
     By.css('.snack-bar-actions .close-button'),
+  );
+  if (closeButtons.length > 0) {
+    await closeButtons[0].click();
+  }
+}
+
+/**
+ * Try to dismiss the user guide.
+ */
+export async function tryDismissUserGuide() {
+  const driver = await getDriver();
+  const closeButtons = await driver.findElements(
+    By.css('user-guide .btn-close'),
   );
   if (closeButtons.length > 0) {
     await closeButtons[0].click();

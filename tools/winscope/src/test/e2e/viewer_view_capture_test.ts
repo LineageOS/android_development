@@ -30,7 +30,7 @@ describe('Viewer View Capture', () => {
 
   it('processes trace and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'traces/perfetto/viewcapture_two_windows.perfetto-trace',
+      ['traces/perfetto/viewcapture_two_windows.perfetto-trace'],
       'View Capture',
       viewerSelector,
     );

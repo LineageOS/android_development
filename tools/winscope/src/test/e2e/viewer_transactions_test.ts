@@ -31,7 +31,7 @@ describe('Viewer Transactions', () => {
 
   it('processes trace from zip and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'archives/deployment_full_trace_phone_perfetto.zip',
+      ['archives/deployment_full_trace_phone_perfetto.zip'],
       'Transactions',
       viewerSelector,
     );

@@ -30,7 +30,7 @@ describe('Viewer Transitions', () => {
 
   it('processes trace and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'traces/perfetto/shell_transitions_trace.perfetto-trace',
+      ['traces/perfetto/shell_transitions_trace.perfetto-trace'],
       'Transitions',
       viewerSelector,
     );

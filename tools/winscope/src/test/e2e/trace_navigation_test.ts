@@ -16,7 +16,7 @@
 
 import {By, WebDriver, WebElement} from 'selenium-webdriver';
 
-import {clickUploadNewButton, clickViewTracesButton, closeSnackBar, getDriver, setTimeouts, uploadFixture, WINSCOPE_URL,} from './helpers';
+import {clickUploadNewButton, clickViewTracesButton, closeSnackBar, getDriver, setTimeouts, tryDismissUserGuide, uploadFixture, WINSCOPE_URL,} from './helpers';
 
 describe('Trace navigation', () => {
   const DEFAULT_TIMEOUT_MS = 5000;
@@ -33,6 +33,7 @@ describe('Trace navigation', () => {
     await checkHomepage();
     await closeSnackBar();
     await clickViewTracesButton(false);
+    await tryDismissUserGuide();
     await checkTraceViewPage();
 
     await clickUploadNewButton();
@@ -42,6 +43,7 @@ describe('Trace navigation', () => {
   it('discards legacy traces', async () => {
     await uploadFixture('archives/deployment_full_trace_phone_legacy.zip');
     await clickViewTracesButton(false);
+    await tryDismissUserGuide();
     const screenRecording = await driver.findElement(
       By.css('viewer-media-based'),
     );
@@ -53,6 +55,7 @@ describe('Trace navigation', () => {
   it('converts legacy traces', async () => {
     await uploadFixture('archives/deployment_full_trace_phone_legacy.zip');
     await clickViewTracesButton(true);
+    await tryDismissUserGuide();
     const screenRecording = await driver.findElement(
       By.css('viewer-media-based'),
     );
