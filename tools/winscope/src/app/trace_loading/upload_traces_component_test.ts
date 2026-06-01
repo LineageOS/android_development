@@ -298,6 +298,60 @@ describe('UploadTracesComponent', () => {
     expect(spy).toHaveBeenCalledOnceWith(files);
   });
 
+  it('disables drop box and upload button when disabled input is true',
+     async () => {
+       await loadFiles([TraceType.SURFACE_FLINGER]);
+       const dropBox = dom.get('.drop-box');
+       const uploadBtn = dom.get(uploadSelector);
+       const spy = spyOn(component.filesUploaded, 'emit');
+
+       dom.setComponentInput('disabled', true);
+       dom.setComponentInput('disabledTooltip', 'Disabled!');
+       await dom.whenStable();
+
+       uploadBtn.checkDisabled(true);
+       dom.get('.download-btn').checkDisabled(true);
+       expect(dropBox.getHTMLElement().classList.contains('disabled'))
+           .toBeTrue();
+
+       await dropFileAndGetTransferredFiles();
+       await addFileByClickAndGetTransferredFiles(true, dropBox);
+       expect(spy).not.toHaveBeenCalled();
+     });
+
+  it('disables view traces, clear all, and remove trace buttons when isRemovingTracesDisabled is true',
+     async () => {
+       await loadFiles([TraceType.SURFACE_FLINGER]);
+       const viewTracesBtn = dom.get(viewTracesSelector);
+       const removeTraceBtn = dom.get(removeTraceSelector);
+       const clearAllBtn = dom.get(clearAllSelector);
+       const traceListItem = dom.get('.uploaded-files mat-list-item');
+
+       const removeTraceSpy = spyOn(component.removeTrace, 'emit');
+       const removeAllTracesSpy = spyOn(component.removeAllTraces, 'emit');
+       const viewTracesSpy = spyOn(component.viewTracesButtonClick, 'emit');
+
+       dom.setComponentInput('isRemovingTracesDisabled', true);
+       await dom.whenStable();
+
+       viewTracesBtn.checkDisabled(true);
+       removeTraceBtn.checkDisabled(true);
+       clearAllBtn.checkDisabled(true);
+       expect(
+           traceListItem.getHTMLElement().classList.contains('disabled-trace'))
+           .toBeTrue();
+
+       await viewTracesBtn.click();
+       expect(viewTracesSpy).not.toHaveBeenCalled();
+
+       component.onClearButtonClick();
+       expect(removeAllTracesSpy).not.toHaveBeenCalled();
+
+       component.onRemoveTrace(
+           new MouseEvent('click'), component.loadedFileReaders()[0]);
+       expect(removeTraceSpy).not.toHaveBeenCalled();
+     });
+
   it('displays warning banners when ShowTraceUploadWarning events received', async () => {
     const warningMessage1 = 'This is the first warning!';
     const warningMessage2 = 'This is the second warning!';
@@ -472,6 +526,27 @@ describe('UploadTracesComponent', () => {
       dom.get('.info-banner.error span').checkTextExact('Test Error Message');
       dom.get('.info-banner.error .retry-btn');
       dom.get('.info-banner.error .disconnect-btn');
+    });
+
+    it('displays warning info banner', async () => {
+      expect(dom.find('.info-banner')).toBeUndefined();
+
+      dom.setComponentInput('infoBanner', {
+        text: 'Test Warning Message',
+        type: 'warning',
+        buttons: [
+          {
+            label: 'Disconnect',
+            color: 'warn',
+            id: InfoBannerAction.DISCONNECT,
+          },
+        ],
+      });
+      await dom.whenStable();
+
+      dom.get('.info-banner.warning span')
+          .checkTextExact('Test Warning Message');
+      dom.get('.info-banner.warning .disconnect-btn');
     });
 
     it('emits action ID on banner button click', async () => {

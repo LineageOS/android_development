@@ -70,7 +70,7 @@ export type IdentifyNonPerfettoFilesStrategy<T extends FileReader> = (
   metadata: TraceMetadata,
 ) => Promise<ProcessedFiles<T>>;
 
-interface MetadataJson
+declare interface MetadataJson
   extends TraceMetadata<string>, Partial<ScreenRecordingOffsets<string>> {}
 
 /**

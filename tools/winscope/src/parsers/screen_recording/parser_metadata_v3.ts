@@ -16,7 +16,7 @@
 
 import {assertTrue} from '@common/assert';
 import {startsWithMagicNumber} from '@common/magic_number_helpers';
-import {Sample} from 'mp4box';
+import {type Sample} from 'mp4box';
 
 import {extractSamplesFromMp4Track, parseLongFromBuffer, ParserResult, ScreenRecordingParser, WINSCOPE_MAGIC_STRING,} from './helpers';
 

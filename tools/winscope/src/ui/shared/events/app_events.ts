@@ -39,3 +39,5 @@ export class AppTraceViewRequest implements WinscopeEvent {
 export class AppTraceViewRequestHandled implements WinscopeEvent {}
 
 export class AppRefreshDumpsRequest implements WinscopeEvent {}
+
+export class AppLoadExternalTracesRequest implements WinscopeEvent {}

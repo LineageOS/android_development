@@ -472,6 +472,19 @@ describe('LoadedFileData', () => {
     spies.forEach((spy) => expect(spy).toHaveBeenCalled());
   });
 
+  it('does not reset external trace processor on destroy', async () => {
+    await addNonLegacyReaders(
+        [perfettoProtologReader],
+        [screenRecordingReader],
+    );
+    expectLoadResult(2, []);
+    const tp = TraceProcessorFactory.getSingleInstance();
+    spyOn(tp, 'isExternal').and.returnValue(true);
+    const resetSpy = spyOn(tp, 'reset').and.callThrough();
+    await loadedFileData.onDestroy();
+    expect(resetSpy).not.toHaveBeenCalled();
+  });
+
   it('throws for attempted access to loaded traces before initialization', async () => {
     expect(loadedFileData.getTraces).toThrow();
     await expectAsync(loadedFileData.tryCreateSearchTrace('')).toBeRejected();

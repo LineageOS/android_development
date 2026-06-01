@@ -84,12 +84,15 @@ export class LoadedFileData {
       reader.onDestroy?.();
     });
     if (TraceProcessorFactory.isInitialized()) {
-      await TraceProcessorFactory.getSingleInstance().reset({
-        cropTrackEvents: false,
-        ingestFtraceInRawTable: false,
-        analyzeTraceProtoContent: false,
-        ftraceDropUntilAllCpusValid: false,
-      });
+      const tp = TraceProcessorFactory.getSingleInstance();
+      if (!tp.isExternal()) {
+        await tp.reset({
+          cropTrackEvents: false,
+          ingestFtraceInRawTable: false,
+          analyzeTraceProtoContent: false,
+          ftraceDropUntilAllCpusValid: false,
+        });
+      }
     }
   }
 

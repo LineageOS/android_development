@@ -42,8 +42,7 @@ import {TraceProcessor} from '@trace_processor/trace_processor';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-
-import {PerfettoParserFactory} from './perfetto_parser_factory';
+import {PerfettoParserFactory,} from './perfetto_parser_factory';
 
 describe('PerfettoParserFactory', () => {
   const emptyGeometryData = new TraceGeometryData();
@@ -119,7 +118,7 @@ describe('PerfettoParserFactory', () => {
 
     it('gracefully handles failures in parser instantiation', async () => {
       const failingConstructor = async () => {
-        throw new Error('Creation failed');
+          throw new Error('Creation failed');
       };
 
       const workingConstructor = createMockParserConstructor(
@@ -143,9 +142,7 @@ describe('PerfettoParserFactory', () => {
 
   describe('processFile', () => {
     it('successfully processes file and returns created parsers', async () => {
-      const mockParser1 = createMockParserConstructor(
-        TraceType.SURFACE_FLINGER,
-      );
+      const mockParser1 = createMockParserConstructor(TraceType.SURFACE_FLINGER);
       const mockParser2 = createMockParserConstructor(TraceType.WINDOW_MANAGER);
 
       const factory = new PerfettoParserFactory()

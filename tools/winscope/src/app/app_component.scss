@@ -202,7 +202,8 @@ mat-toolbar.toolbar {
     }
   }
 
-  &.connecting {
+  &.connecting,
+  &.reconnecting {
     background-color: var(--warning-bg);
     border: var(--warning-border);
     color: var(--warning-color);
@@ -428,12 +429,19 @@ mat-toolbar.toolbar {
     border-radius: 2px;
   }
 
-  .cancel-btn {
+  .overlay-actions {
+    display: flex;
+    gap: 12px;
     width: 100%;
-    height: 38px;
-    border-radius: 8px;
-    font-weight: 500;
-    font-size: 13px;
+
+    .cancel-btn,
+    .retry-btn {
+      flex: 1;
+      height: 38px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 13px;
+    }
   }
 }
 

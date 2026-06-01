@@ -55,15 +55,15 @@ describe('OriginAllowList', () => {
       expect(isAllowed('https://evil.com/google.com', prod)).toBeFalse();
     });
 
-    it('allows googleplex.com', () => {
-      expect(isAllowed('https://googleplex.com', prod)).toBeTrue();
-      expect(isAllowed('https://subdomain.googleplex.com', prod)).toBeTrue();
+    it('allows android.com', () => {
+      expect(isAllowed('https://android.com', prod)).toBeTrue();
+      expect(isAllowed('https://subdomain.android.com', prod)).toBeTrue();
     });
 
-    it('denies pseudo googleplex.com', () => {
-      expect(isAllowed('https://evilgoogleplex.com', prod)).toBeFalse();
+    it('denies pseudo android.com', () => {
+      expect(isAllowed('https://evilandroid.com', prod)).toBeFalse();
       expect(
-        isAllowed('https://evil.com/subdomain.googleplex.com', prod),
+        isAllowed('https://evil.com/subdomain.android.com', prod),
       ).toBeFalse();
     });
 
@@ -124,9 +124,9 @@ describe('OriginAllowList', () => {
     ];
 
     const PROD_ONLY_ORIGINS = [
-      'https://winscope.corp.google.com',
-      'https://winscope-staging.corp.google.com',
-      'https://winscope-autopush.corp.google.com',
+      'https://winscope.android.com',
+      'https://winscope.android.com',
+      'https://winscope.android.com',
     ];
 
     const DENIED_ORIGINS = [

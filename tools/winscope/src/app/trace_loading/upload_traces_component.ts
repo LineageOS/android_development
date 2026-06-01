@@ -48,7 +48,7 @@ export interface InfoBannerButton {
 
 export interface InfoBanner {
   text: string;
-  type: 'success' | 'error' | 'info';
+  type: 'success'|'error'|'warning'|'info';
   buttons: InfoBannerButton[];
 }
 
@@ -100,6 +100,9 @@ export class UploadTracesComponent
   infoBanner = input<InfoBanner | undefined>();
   dropBoxText = input<string>('Drag your Winscope file(s) or click to upload');
   fileFilter = input<(files: File[]) => File[]>();
+  disabled = input<boolean>(false);
+  disabledTooltip = input<string>('');
+  isRemovingTracesDisabled = input<boolean>(false);
 
   filesUploaded = output<File[]>();
   viewTracesButtonClick = output<boolean>();
@@ -119,7 +122,9 @@ export class UploadTracesComponent
   });
 
   readonly isViewTracesButtonDisabled = computed<boolean>(() => {
-    return this.viewersLoading() || !this.hasLoadedFilesWithViewers();
+    return (
+        this.viewersLoading() || !this.hasLoadedFilesWithViewers() ||
+        this.isRemovingTracesDisabled());
   });
 
   readonly isDiscardLegacyTracesBoxDisabled = computed<boolean>(() => {
@@ -212,7 +217,7 @@ export class UploadTracesComponent
   }
 
   onInputFiles(event: Event) {
-    if (this.viewersLoading()) {
+    if (this.disabled() || this.viewersLoading()) {
       return;
     }
     const files = this.getInputFiles(event);
@@ -226,6 +231,7 @@ export class UploadTracesComponent
   }
 
   onClearButtonClick() {
+    if (this.isRemovingTracesDisabled()) return;
     this.removeAllTraces.emit();
     this.clearAllWarnings();
     this.onOperationFinished();
@@ -242,7 +248,7 @@ export class UploadTracesComponent
   }
 
   onFileDrop(e: DragEvent) {
-    if (this.viewersLoading()) {
+    if (this.disabled() || this.viewersLoading()) {
       return;
     }
     e.preventDefault();
@@ -263,6 +269,7 @@ export class UploadTracesComponent
   }
 
   onRemoveTrace(event: MouseEvent, reader: FileReader) {
+    if (this.isRemovingTracesDisabled()) return;
     event.preventDefault();
     event.stopPropagation();
     this.removeTrace.emit(reader);

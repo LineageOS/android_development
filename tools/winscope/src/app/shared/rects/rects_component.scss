@@ -114,7 +114,7 @@
   top: 16px;
   display: block;
   position: absolute;
-  z-index: 1000;
+  z-index: 10;
 }
 
 .mini-rects-container {
@@ -125,7 +125,7 @@
   top: 36px;
   display: block;
   position: absolute;
-  z-index: 1000;
+  z-index: 10;
   border: 2px dotted var(--border-color);
 }
 

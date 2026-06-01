@@ -34,6 +34,11 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
   protected override readonly hierarchyTitle = 'HIERARCHY';
   protected override readonly propertiesTitle = 'PROTO DUMP';
   protected override readonly rectsTitle = 'LAYERS';
+  protected override readonly playbackPropertiesSelectors = [
+    '.properties-view',
+    '.property-groups',
+    '.properties resizer',
+  ];
 
   protected override executeSpecializedTests() {
     describe('Specialized tests', () => {

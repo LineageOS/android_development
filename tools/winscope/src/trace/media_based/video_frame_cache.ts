@@ -20,6 +20,8 @@ import {getLogger} from '@compat/logging';
 import {UserWarning} from '@messaging/user_warning';
 import {KEY_FRAME_TYPE, WebCodecData} from '@trace/media_based/helpers';
 
+
+
 import {SeekDirection} from './seek_direction';
 import {VideoFrameCacheMessage, VideoFrameCacheWorkerMessage,} from './video_frame_cache_messages';
 import {makeWarningVideoFrameCacheStall, makeWarningVideoFrameCacheWorkerError,} from './warnings';
@@ -366,10 +368,7 @@ export class VideoFrameCache {
 
   private createWorker(): Worker {
     const worker = new Worker(
-      new URL('./video_frame_cache.worker', import.meta.url),
-      {
-        type: 'module',
-      },
+        new URL('./video_frame_cache.worker', import.meta.url), {type: 'module',},
     );
     const logger = getLogger('VideoFrameCache');
 

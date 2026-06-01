@@ -98,7 +98,7 @@ export class TraceCollectionController {
       await session.start(device);
       this.activeTracingSessions.push(session);
     }
-    // TODO(b/330118129): identify source of additional start latency that affects some traces
+    // Revisit:: identify source of additional start latency that affects some traces
     await new Timer(1000).sleepMs(); // 1s timeout ensures SR fully started
   }
 

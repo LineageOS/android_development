@@ -146,7 +146,7 @@ export class Presenter extends AbstractLogViewerPresenter<
   protected override async makeUiDataEntries(
     headers: LogHeader[],
   ): Promise<TransitionsEntry[]> {
-    // TODO(b/339191691): Ideally we should refactor the parsers to
+    // Revisit:: Ideally we should refactor the parsers to
     // keep a map of time -> rowId, instead of relying on table order
     headers.forEach((header) => {
       if (!header.filter) return;

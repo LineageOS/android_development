@@ -21,11 +21,20 @@ limitations under the License.
         <div class="ring-spinner"></div>
         <div class="status-pulse-glowing"></div>
       </div>
-      <h3 class="status-message mat-subheading-2">{{ overlayLoadingMessage }}</h3>
-      <mat-progress-bar mode="indeterminate" class="overlay-progress-bar"></mat-progress-bar>
-      <button mat-stroked-button color="warn" class="cancel-btn" (click)="cancelOverlayLoading()">
-        Cancel
-      </button>
+      <h3 class="status-message mat-subheading-2">{{ overlayLoadingMessage() }}</h3>
+      @if (externalTpConnection.connectionState() !== ExternalTraceConnectionState.ERROR) {
+        <mat-progress-bar mode="indeterminate" class="overlay-progress-bar"></mat-progress-bar>
+      }
+      <div class="overlay-actions">
+        @if (externalTpConnection.connectionState() === ExternalTraceConnectionState.ERROR) {
+          <button mat-flat-button color="primary" class="retry-btn" (click)="onRetryExternalProcessorClick()">
+            Retry connection
+          </button>
+        }
+        <button mat-stroked-button color="warn" class="cancel-btn" (click)="cancelOverlayLoading()">
+          {{ overlayCancelButtonLabel() }}
+        </button>
+      </div>
     </div>
   </div>
 }
@@ -40,7 +49,7 @@ limitations under the License.
 
   <div class="horizontal-align vertical-align icon-actions small-icon-container">
     @let showDataLoaded = showDataLoadedElements();
-    @let connectionState = externalTraceManager.connectionState();
+    @let connectionState = externalTpConnection.connectionState();
 
     @if (connectionState !== ExternalTraceConnectionState.DISCONNECTED) {
       @if (connectionState === ExternalTraceConnectionState.CONNECTED) {
@@ -67,10 +76,28 @@ limitations under the License.
           <span class="status-text mat-body-2">Connecting to external trace processor...</span>
         </div>
       }
+      @if (connectionState === ExternalTraceConnectionState.RECONNECTING) {
+        <div class="external-processor-status reconnecting horizontal-align vertical-align">
+          <div class="spinner-container mini">
+            <div class="ring-spinner mini"></div>
+          </div>
+          <span class="status-text mat-body-2">Reconnecting to external trace processor...</span>
+        </div>
+        <button
+          mat-stroked-button
+          color="warn"
+          matTooltip="Disconnect and return to the home page"
+          class="disconnect-external-processor horizontal-align vertical-align"
+          (click)="onDisconnectExternalProcessorClick()"
+        >
+          <mat-icon class="material-symbols-outlined">link_off</mat-icon>
+          <span>Disconnect</span>
+        </button>
+      }
       @if (connectionState === ExternalTraceConnectionState.ERROR) {
         <div class="external-processor-status error horizontal-align vertical-align">
           <span class="status-pulse error"></span>
-          <span class="status-text mat-body-2">Connection Lost</span>
+          <span class="status-text mat-body-2">Connection lost</span>
           <button
             matTooltip="Retry connection to external trace processor"
             class="retry-external-processor-mini horizontal-align vertical-align"
@@ -90,10 +117,10 @@ limitations under the License.
           <span>Disconnect</span>
         </button>
       }
-    } @else {
-      @if (showDataLoaded) {
-        <ng-container [ngTemplateOutlet]="downloadFilesSection"></ng-container>
-      }
+    }
+
+    @if (showDataLoaded) {
+      <ng-container [ngTemplateOutlet]="downloadFilesSection"></ng-container>
     }
 
     @if (showDataLoaded) {
@@ -272,6 +299,7 @@ limitations under the License.
   disableClose
   autoFocus
   [style.background]="'var(--background-color)'"
+  [class.disabled-component]="isFullUiDisabled()"
 >
   <mat-drawer-content>
     @let loaded = dataLoaded();
@@ -308,10 +336,13 @@ limitations under the License.
                 [infoBanner]="uploadInfoBanner()"
                 [dropBoxText]="
                   isExternalTraceProcessorConnected()
-                    ? 'Drag local screen recording (.mp4) or click to upload'
+                    ? TRACE_UPLOAD_DISABLED_EXTERNAL_TP_MSG
                     : 'Drag your Winscope file(s) or click to upload'
                 "
                 [fileFilter]="filterUploadedFiles.bind(this)"
+                [disabled]="isExternalTraceProcessorConnected()"
+                [disabledTooltip]="TRACE_UPLOAD_DISABLED_EXTERNAL_TP_MSG"
+                [isRemovingTracesDisabled]="isRemovingTracesDisabled()"
                 (filesUploaded)="onFilesUploaded($event)"
                 (viewTracesButtonClick)="onViewTracesButtonClick($event)"
                 (downloadTracesClick)="onDownloadTracesButtonClick(uploadTraces)"
@@ -413,9 +444,13 @@ limitations under the License.
       }
       <button
         mat-icon-button
-        [disabled]="isEditing"
-        matTooltip="Download all traces"
+        [disabled]="isEditing || isExternalTraceProcessorConnected()"
         class="save-button"
+        [matTooltip]="
+          isExternalTraceProcessorConnected()
+            ? TRACE_DOWNLOAD_DISABLED_EXTERNAL_TP_MSG
+            : 'Download all traces'
+        "
         (click)="onDownloadTracesButtonClick()"
       >
         <mat-icon class="material-symbols-outlined">download</mat-icon>

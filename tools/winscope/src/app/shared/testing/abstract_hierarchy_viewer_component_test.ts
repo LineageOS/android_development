@@ -215,21 +215,27 @@ export abstract class AbstractHierarchyViewerComponentTest<
       }
 
       if (this.supportsPlayback) {
+        const disabledClassName = 'disabled-component';
+
         it('disables properties while playback is playing', async () => {
           let inputData = assertDefined(this.getUiDataForPlaybackTests?.());
           inputData.isPlaybackPlaying = true;
           dom.setComponentInput('inputData', inputData);
           await dom.whenStable();
-          const properties = dom.find('.properties');
-          expect(properties).toBeDefined();
-          assertDefined(properties).checkClassName('disabled-component');
+          const propertiesElements = this.playbackPropertiesSelectors.map(
+            s => dom.get(s),
+          );
+          propertiesElements.forEach((el) => {
+            el.checkClassName(disabledClassName);
+          });
 
           inputData = assertDefined(this.getUiDataForPlaybackTests?.());
           inputData.isPlaybackPlaying = false;
           dom.setComponentInput('inputData', inputData);
           await dom.whenStable();
-          expect(properties).toBeDefined();
-          assertDefined(properties).checkClassName('disabled-component', false);
+          propertiesElements.forEach((el) => {
+            el.checkClassName(disabledClassName, false);
+          });
         });
 
         it('disables UI while playback is initializing', async () => {
@@ -239,14 +245,18 @@ export abstract class AbstractHierarchyViewerComponentTest<
           dom.setComponentInput('inputData', uiData);
           await dom.whenStable();
 
-          const properties = dom.get('.properties');
-          properties.checkClassName('disabled-component');
+          const propertiesElements = this.playbackPropertiesSelectors.map(
+            s => dom.get(s),
+          );
+          propertiesElements.forEach((el) => {
+            el.checkClassName(disabledClassName);
+          });
 
           const hierarchy = dom.get('.hierarchy-view');
-          hierarchy.checkClassName('disabled-component');
+          hierarchy.checkClassName(disabledClassName);
 
           const rects = dom.get('.rects-view');
-          rects.checkClassName('disabled-component');
+          rects.checkClassName(disabledClassName);
 
           uiData = assertDefined(this.getUiDataForPlaybackTests?.());
           uiData.isPlaybackPlaying = true;
@@ -254,9 +264,11 @@ export abstract class AbstractHierarchyViewerComponentTest<
           dom.setComponentInput('inputData', uiData);
           await dom.whenStable();
 
-          properties.checkClassName('disabled-component', true);
-          hierarchy.checkClassName('disabled-component', false);
-          rects.checkClassName('disabled-component', false);
+          propertiesElements.forEach((el) => {
+            el.checkClassName(disabledClassName, true);
+          });
+          hierarchy.checkClassName(disabledClassName, false);
+          rects.checkClassName(disabledClassName, false);
         });
       }
     });
@@ -305,6 +317,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
   protected abstract readonly propertiesTitle: string;
   protected readonly rectsTitle?: string;
   protected readonly propertiesSelector: string = '.properties-view';
+  protected readonly playbackPropertiesSelectors: string[] = ['.properties-view'];
 
   protected abstract setUpTestEnvironment(): Promise<[DOMTestHelper<T>, T]>;
   protected executeSpecializedTests?(): void;

@@ -18,47 +18,47 @@ import {globalConfig, GlobalConfig} from '@compat/global_config';
 
 const LOCALHOST_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
 
-const ALLOW_LIST_PROD = [
-  new RegExp('^https://([^\\/]*\\.)*googleplex\\.com(:\\d+)?$'),
+const ALLOW_LIST_PROD: RegExp[] = [
+
   new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
   new RegExp('^https://([^\\/]*\\.)*perfetto\\.dev(:\\d+)?$'),
-  new RegExp('^https://.*\\.proxy\\.googlers\\.com(:\\d+)?$'),
+
 ];
 
-const ALLOW_LIST_DEV = [
+const ALLOW_LIST_DEV: RegExp[] = [
   ...ALLOW_LIST_PROD,
   new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
   new RegExp('^https://localhost([^\\/]*\\.)*google\\.com(:\\d+)?$'), // local apps
-  new RegExp('^https://.*\\.proxy\\.googlers\\.com(:\\d+)?$'), // local apps
+ // local apps
 ];
 
-const EXPECTED_DENY_LIST_DEV = [
+const EXPECTED_DENY_LIST_DEV: RegExp[] = [
   new RegExp('^(http|https)://localhost:9879$'), // Winscope tool
 ];
 
-const EXPECTED_DENY_LIST_KARMA_TEST = [
+const EXPECTED_DENY_LIST_KARMA_TEST: RegExp[] = [
   new RegExp('^(http|https)://localhost:9876$'), // Karma test environment
   new RegExp('^(http|https)://localhost:9877$'), // Karma test environment
 ];
 
-const IFRAME_PARENT_ALLOW_LIST_PROD = [
-  /https:\/\/winscope.corp.google.com/,
-  /https:\/\/winscope-staging.corp.google.com/,
-  /https:\/\/winscope-autopush.corp.google.com/,
+const IFRAME_PARENT_ALLOW_LIST_PROD: RegExp[] = [
+  /https:\/\/winscope.android.com/,
+  /https:\/\/winscope.android.com/,
+  /https:\/\/winscope.android.com/,
   /https:\/\/[a-z0-9]+\.proxy\.googlers\.com/,
 ];
 
-const IFRAME_PARENT_ALLOW_LIST_DEV = [
+const IFRAME_PARENT_ALLOW_LIST_DEV: RegExp[] = [
   /https:\/\/[a-z0-9]+\.proxy\.googlers\.com/,
 ];
 
-const TIMESTAMP_SYNC_ALLOW_LIST_PROD = [
-  new RegExp('^https://android-bug-tool.corp.google.com/$'),
-  new RegExp('^https://([^\\/]*\\.)*googleplex\\.com(:\\d+)?$'),
+const TIMESTAMP_SYNC_ALLOW_LIST_PROD: RegExp[] = [
+  new RegExp('^https://winscope.android.com/$'),
+
   new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
 ];
 
-const TIMESTAMP_SYNC_ALLOW_LIST_DEV = [
+const TIMESTAMP_SYNC_ALLOW_LIST_DEV: RegExp[] = [
   ...TIMESTAMP_SYNC_ALLOW_LIST_PROD,
   new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
 ];

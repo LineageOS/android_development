@@ -148,9 +148,7 @@ export class RectsComponent implements OnInit, OnDestroy {
     );
     this.matIconRegistry.addSvgIcon(
       'cube_partial_shade',
-      this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getPartialShadeIconUrl(),
-      ),
+      this.domSanitizer.bypassSecurityTrustResourceUrl(getPartialShadeIconUrl()),
     );
 
     const initialStoreKeysEffect = effect(() => {

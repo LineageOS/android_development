@@ -16,7 +16,7 @@
 
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {MP4FileOnReady, parseMp4} from '@trace/media_based/helpers';
-import {FileInfo, MP4File, Sample, Track} from 'mp4box';
+import {type MP4File, type FileInfo, type Track, type Sample} from 'mp4box';
 
 /**
  * Callback to parse an MP4 and retrieve timestamps.
@@ -90,7 +90,7 @@ export async function extractSamplesFromMp4Track(
   const allSamples: Sample[] = [];
   const onReady: MP4FileOnReady = (info, mp4File, resolve) => {
     const track = chooseTrack(info);
-    mp4File.onSamples = (id: number, user: unknown, samples: Sample[]) => {
+    mp4File.onSamples = (id, user, samples) => {
       allSamples.push(...samples);
       const lastIndex = samples.at(samples.length - 1)?.number ?? -1;
       if (lastIndex === track.nb_samples - 1) {

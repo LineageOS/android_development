@@ -20,7 +20,7 @@ import {TraceType} from '@trace_api/trace_type';
 import {ShareLinkBuilder} from './share_link_builder';
 
 describe('ShareLinkBuilder', () => {
-  const allowedParent = 'https://winscope.corp.google.com';
+  const allowedParent = 'https://winscope.android.com';
   const mockRequest = {
     artifacts: [{name: 'art', invocationId: '123'}],
     openedWithArtifacts: true,

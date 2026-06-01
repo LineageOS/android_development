@@ -26,7 +26,7 @@ limitations under the License.
             class="clear-all-btn"
             color="primary"
             mat-stroked-button
-            [disabled]="loading"
+            [disabled]="loading || isRemovingTracesDisabled()"
             (click)="onClearButtonClick()"
           >
             Clear all
@@ -36,6 +36,9 @@ limitations under the License.
             class="download-btn"
             color="primary"
             mat-stroked-button
+            [disabled]="disabled()"
+            matTooltip="Downloading traces is not supported when connected to an external trace processor."
+            [matTooltipDisabled]="!disabled()"
             (click)="downloadTracesClick.emit()"
           >
             Download all
@@ -46,7 +49,9 @@ limitations under the License.
             color="primary"
             mat-stroked-button
             for="fileDropRef"
-            [disabled]="loading"
+            [disabled]="loading || disabled()"
+            [matTooltip]="disabledTooltip()"
+            [matTooltipDisabled]="!disabled()"
             (click)="fileDropRef.click()"
           >
             Upload another file
@@ -109,6 +114,9 @@ limitations under the License.
               @case ('error') {
                 error
               }
+              @case ('warning') {
+                warning
+              }
               @default {
                 info
               }
@@ -133,11 +141,15 @@ limitations under the License.
 
     <div
       class="drop-box"
+      [class.disabled]="disabled()"
+      [class.has-files]="hasLoadedFiles()"
+      [matTooltip]="disabledTooltip()"
+      [matTooltipDisabled]="!disabled()"
       ref="drop-box"
       (dragleave)="onFileDragOut($event)"
       (dragover)="onFileDragIn($event)"
       (drop)="onFileDrop($event)"
-      (click)="fileDropRef.click()"
+      (click)="!disabled() && fileDropRef.click()"
     >
       <input
         id="fileDropRef"
@@ -158,7 +170,10 @@ limitations under the License.
         <mat-list class="uploaded-files">
           @for (fileReader of loadedFileReaders(); track $index) {
             @let traceType = fileReader.getTraceType();
-            <mat-list-item [class.no-visualization]="!canVisualizeTrace(traceType)">
+            <mat-list-item
+              [class.no-visualization]="!canVisualizeTrace(traceType)"
+              [class.disabled-trace]="isRemovingTracesDisabled()"
+            >
               <mat-icon matListItemIcon [style.color]="TRACE_INFO[traceType].color">
                 {{ TRACE_INFO[traceType].icon }}
               </mat-icon>
@@ -191,7 +206,7 @@ limitations under the License.
                   class="clear-icon"
                   mat-icon-button
                   (click)="onRemoveTrace($event, fileReader)"
-                  [disabled]="loading"
+                  [disabled]="loading || isRemovingTracesDisabled()"
                 >
                   <mat-icon>close</mat-icon>
                 </button>

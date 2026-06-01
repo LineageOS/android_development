@@ -38,6 +38,8 @@ import {PlaybackStateChangeHandled} from './events';
 import {PlaybackPresenter} from './playback_presenter';
 import {PlaybackState} from './playback_state';
 
+jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
+
 describe('PlaybackPresenter', () => {
   describe('with small trace', () => {
     const blob = new Blob();

@@ -30,6 +30,7 @@ export interface TraceProcessor {
   reset(config: TraceProcessorConfig): Promise<void>;
   parse(data: Uint8Array): Promise<void>;
   notifyEof(): Promise<void>;
+  isExternal(): boolean;
 }
 
 /**
@@ -43,6 +44,10 @@ export class TraceProcessorProxy implements TraceProcessor {
 
   constructor(engine: EngineBase) {
     this.engine = engine;
+  }
+
+  isExternal(): boolean {
+    return this.engine.id === 'http-rpc-engine';
   }
 
   async query(sqlQuery: string): Promise<QueryResult> {

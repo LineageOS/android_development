@@ -18,15 +18,15 @@ import {QueryResult} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 
-import {ExternalTraceConnectionState, ExternalTraceManagerService,} from './external_trace_manager_service';
+import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
 
-describe('ExternalTraceManagerService', () => {
-  let service: ExternalTraceManagerService;
+describe('ExternalTpConnection', () => {
+  let service: ExternalTpConnection;
   let mockTraceProcessor: jasmine.SpyObj<TraceProcessor>;
   let mockQueryResult: jasmine.SpyObj<QueryResult>;
 
   beforeEach(() => {
-    service = new ExternalTraceManagerService();
+    service = new ExternalTpConnection();
     mockTraceProcessor = jasmine.createSpyObj('TraceProcessor', ['query']);
     mockQueryResult = jasmine.createSpyObj<QueryResult>('QueryResult', [
       'numRows',
@@ -107,26 +107,58 @@ describe('ExternalTraceManagerService', () => {
     expect(service.isLocalhost()).toBeFalse();
   });
 
-  it('transitions to ERROR state on unexpected disconnect', async () => {
-    let onDisconnectCallback: (() => void) | undefined;
-    (TraceProcessorFactory.initHttpRpcEngine as jasmine.Spy).and.callFake(
-      (url: string, onDisconnect?: () => void) => {
-        onDisconnectCallback = onDisconnect;
-      },
-    );
-    mockTraceProcessor.query.and.returnValue(Promise.resolve(mockQueryResult));
+  it('transitions to RECONNECTING state on unexpected disconnect and retries',
+     async () => {
+       jasmine.clock().install();
+       try {
+         let onDisconnectCallback: (() => void)|undefined;
+         (TraceProcessorFactory.initHttpRpcEngine as jasmine.Spy)
+             .and.callFake(
+                 (url: string, onDisconnect?: () => void) => {
+                   onDisconnectCallback = onDisconnect;
+                 },
+             );
+         mockTraceProcessor.query.and.returnValue(
+             Promise.resolve(mockQueryResult));
 
-    await service.connect('http://localhost:9001');
-    expect(service.connectionState()).toBe(
-      ExternalTraceConnectionState.CONNECTED,
-    );
-    expect(onDisconnectCallback).toBeDefined();
+         await service.connect('http://localhost:9001');
+         expect(service.connectionState())
+             .toBe(
+                 ExternalTraceConnectionState.CONNECTED,
+             );
+         expect(onDisconnectCallback).toBeDefined();
 
-    onDisconnectCallback!();
+         // Simulate unexpected disconnect
+         mockTraceProcessor.query.and.returnValue(
+             Promise.reject(new Error('Connection lost')));
+         onDisconnectCallback!();
 
-    expect(service.connectionState()).toBe(ExternalTraceConnectionState.ERROR);
-    expect(service.connectionError()).toBe(
-      'External Trace Processor disconnected unexpectedly.',
-    );
-  });
+         expect(service.connectionState())
+             .toBe(ExternalTraceConnectionState.RECONNECTING);
+         expect(service.connectionError()).toBeUndefined();
+
+         // Fast-forward 3 seconds for the retry attempt
+         jasmine.clock().tick(3000);
+         await Promise.resolve();  // flush microtasks
+         await Promise.resolve();
+         await Promise.resolve();
+
+         expect(service.connectionState())
+             .toBe(ExternalTraceConnectionState.RECONNECTING);
+
+         // Now simulate successful reconnection
+         mockTraceProcessor.query.and.returnValue(
+             Promise.resolve(mockQueryResult));
+         jasmine.clock().tick(3000);
+         await Promise.resolve();  // flush microtasks
+         await Promise.resolve();
+         await Promise.resolve();
+
+         expect(service.connectionState())
+             .toBe(ExternalTraceConnectionState.CONNECTED);
+       } finally {
+         service.disconnect();
+         jasmine.clock().uninstall();
+       }
+     });
 });

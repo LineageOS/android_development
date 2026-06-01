@@ -34,10 +34,10 @@ describe('AppUrlParser', () => {
 
   it('extracts parentOrigin correctly', () => {
     const parser = new AppUrlParser(
-      '?parentOrigin=https://winscope.corp.google.com',
+      '?parentOrigin=https://winscope.android.com',
     );
     expect(parser.getReportedParentOrigin()).toEqual(
-      'https://winscope.corp.google.com',
+      'https://winscope.android.com',
     );
   });
 

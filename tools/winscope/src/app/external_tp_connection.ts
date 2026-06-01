@@ -25,18 +25,21 @@ export enum ExternalTraceConnectionState {
   CONNECTING,
   CONNECTED,
   ERROR,
+  RECONNECTING,
 }
 
 @Injectable({
   providedIn: 'root',
 })
-export class ExternalTraceManagerService {
+export class ExternalTpConnection {
   readonly connectionState = signal<ExternalTraceConnectionState>(
     ExternalTraceConnectionState.DISCONNECTED,
   );
   readonly serverUrl = signal<string | undefined>(undefined);
   readonly isLocalhost = signal<boolean>(false);
   readonly connectionError = signal<string | undefined>(undefined);
+
+  private retryTimeoutId: ReturnType<typeof setTimeout>|undefined;
 
   constructor(private readonly ngZone?: NgZone) {}
 
@@ -48,8 +51,12 @@ export class ExternalTraceManagerService {
     }
   }
 
-  async connect(url: string): Promise<void> {
-    this.connectionState.set(ExternalTraceConnectionState.CONNECTING);
+  async connect(url: string, isRetry = false): Promise<void> {
+    if (isRetry) {
+      this.connectionState.set(ExternalTraceConnectionState.RECONNECTING);
+    } else {
+      this.connectionState.set(ExternalTraceConnectionState.CONNECTING);
+    }
     this.serverUrl.set(url);
     this.connectionError.set(undefined);
     this.isLocalhost.set(this.isLocalhostUrl(url));
@@ -58,20 +65,18 @@ export class ExternalTraceManagerService {
       TraceProcessorFactory.initHttpRpcEngine(url, () => {
         this.runInZone(() => {
           console.log(
-            '[Winscope] ExternalTraceManagerService onDisconnect callback triggered',
-            {
-              connectionState: this.connectionState(),
-              serverUrl: this.serverUrl(),
-              expectedUrl: url,
-            },
+              '[Winscope] ExternalTpConnection onDisconnect callback triggered',
+              {
+                connectionState: this.connectionState(),
+                serverUrl: this.serverUrl(),
+                expectedUrl: url,
+              },
           );
           if (
             this.connectionState() === ExternalTraceConnectionState.CONNECTED &&
             this.serverUrl() === url
           ) {
-            this.handleError(
-              'External Trace Processor disconnected unexpectedly.',
-            );
+            this.startRetryLoop(url);
           }
         });
       });
@@ -87,10 +92,10 @@ export class ExternalTraceManagerService {
       } finally {
         clearTimeout(timeoutId);
       }
-      if (
-        this.connectionState() === ExternalTraceConnectionState.CONNECTING &&
-        this.serverUrl() === url
-      ) {
+      if ((this.connectionState() === ExternalTraceConnectionState.CONNECTING ||
+           this.connectionState() ===
+               ExternalTraceConnectionState.RECONNECTING) &&
+          this.serverUrl() === url) {
         this.connectionState.set(ExternalTraceConnectionState.CONNECTED);
       }
     } catch (err) {
@@ -102,10 +107,49 @@ export class ExternalTraceManagerService {
         this.handleError(errorMsg);
         throw new Error(errorMsg);
       }
+      if (this.connectionState() ===
+              ExternalTraceConnectionState.RECONNECTING &&
+          this.serverUrl() === url) {
+        throw err;
+      }
     }
   }
 
+  private startRetryLoop(url: string) {
+    this.connectionState.set(ExternalTraceConnectionState.RECONNECTING);
+    this.connectionError.set(undefined);
+
+    const attemptRetry = async () => {
+      if (this.connectionState() !==
+              ExternalTraceConnectionState.RECONNECTING ||
+          this.serverUrl() !== url) {
+        return;
+      }
+
+      try {
+        await this.connect(url, true);
+      } catch {
+        if (this.connectionState() ===
+                ExternalTraceConnectionState.RECONNECTING &&
+            this.serverUrl() === url) {
+          this.retryTimeoutId = setTimeout(() => {
+            this.runInZone(() => {
+              void attemptRetry();
+            });
+          }, 3000);
+        }
+      }
+    };
+
+    this.retryTimeoutId = setTimeout(() => {
+      this.runInZone(() => {
+        void attemptRetry();
+      });
+    }, 3000);
+  }
+
   disconnect() {
+    clearTimeout(this.retryTimeoutId);
     TraceProcessorFactory.reset();
     this.connectionState.set(ExternalTraceConnectionState.DISCONNECTED);
     this.serverUrl.set(undefined);

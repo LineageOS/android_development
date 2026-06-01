@@ -30,6 +30,7 @@ import {WinscopeEventEmitter} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {createStandardPerfettoParserFactory} from '@parsers/standard_perfetto_parser_factory';
 import {UserNotifier} from '@services/user_notifier';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {FilesSource} from '@trace_api/files_source';
 import {PlaybackPrefetchedEntries} from '@trace_api/playback_prefetched_entries';
 import {Trace, TraceEntry} from '@trace_api/trace';
@@ -39,8 +40,7 @@ import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {RequestedTraceTypes} from '@trace_collection/adb_files';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
-import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
+import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
@@ -53,7 +53,6 @@ import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader, FileLoaderResult} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToConnectToExternalProcessor, makeWarningFailedToInitializeTimelineData, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
-
 import {of, Subject} from 'rxjs';
 import {concatMap, delay} from 'rxjs/operators';
 
@@ -233,6 +232,32 @@ export class Mediator {
 
   private async onAppRefreshDumpsRequest(event: AppRefreshDumpsRequest) {
     await this.collectTracesComponent?.onWinscopeEvent(event);
+  }
+
+  private async onAppLoadExternalTracesRequest() {
+    this.collectTracesComponent?.setProgressObservable(undefined);
+    this.uploadTracesComponent?.setProgressObservable(this.progress$);
+    try {
+      await this.loadExternalTraces();
+      this.progressSubject.next({
+        message: '',
+        success: true,
+      });
+      this.uploadTracesComponent?.setProgressObservable(undefined);
+      UserNotifier.notify();
+    } catch (e) {
+      this.progressSubject.next({
+        message: '',
+        success: false,
+      });
+      this.uploadTracesComponent?.setProgressObservable(undefined);
+      UserNotifier
+          .add(
+              makeWarningFailedToConnectToExternalProcessor(
+                  (e as Error).message),
+              )
+          .notify();
+    }
   }
 
   private async onAppTraceViewRequest(event: AppTraceViewRequest) {
@@ -553,6 +578,8 @@ export class Mediator {
         );
       case AppTraceViewRequest:
         return await this.onAppTraceViewRequest(event as AppTraceViewRequest);
+      case AppLoadExternalTracesRequest:
+        return await this.onAppLoadExternalTracesRequest();
       case RemoteToolInitialized:
         return await this.onRemoteToolInitialized();
       case RemoteToolWaitingForFiles:

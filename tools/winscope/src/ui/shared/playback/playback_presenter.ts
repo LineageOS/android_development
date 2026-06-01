@@ -17,6 +17,7 @@
 import {assertDefined, assertTrue} from '@common/assert';
 import {Timer} from '@common/time/timer';
 import {getPerfettoDescriptorsFilePath} from '@compat/protobuf';
+
 import {UserWarning} from '@messaging/user_warning';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
@@ -30,6 +31,7 @@ import {TracePosition} from '@trace_api/trace_position';
 import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
 import {CanvasEntry, MediaBasedTraceEntry,} from '@trace/media_based/media_based_trace_entry';
 import {SeekDirection} from '@trace/media_based/seek_direction';
+
 import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
 import {createVideoFrameCache} from '@trace/media_based/video_frame_cache_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -510,9 +512,7 @@ export class PlaybackPresenter {
   }
 
   private createWorker(): Worker {
-    const worker = new Worker(new URL('./playback.worker', import.meta.url), {
-      type: 'module',
-    });
+    const worker = new Worker(new URL('./playback.worker', import.meta.url), {type: 'module',});
 
     worker.onmessage = (event: MessageEvent<PlaybackWorkerMessage>) => {
       const {bufferRequestId, trees} = event.data;

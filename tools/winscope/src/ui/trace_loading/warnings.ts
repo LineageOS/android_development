@@ -126,7 +126,7 @@ function makeMissingPersistentTraceErrorMessage(
   }
 
   // Unknown issue
-  return `${baseMessage} Ensure the bugreport comes from a device where persistent tracing is enabled (e.g., dogfood devices or using 'adb shell setprop ${persistentTracingProperty} 1').`;
+  return `${baseMessage} Ensure the bugreport comes from a device where persistent tracing is enabled (e.g., test devices or using 'adb shell setprop ${persistentTracingProperty} 1').`;
 }
 
 /**

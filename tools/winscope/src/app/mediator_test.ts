@@ -42,15 +42,15 @@ import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidLegacyTrace, makeWarningInvalidPerfettoTrace,} from '@parsers/helpers/warnings';
 import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceEntry} from '@trace_api/trace';
 import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest, UpdateSearchTraceRequest,} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
+import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
@@ -288,21 +288,38 @@ describe('Mediator', () => {
     userNotifierChecker.expectNotified([]);
   });
 
-  it('handles trace view request failure when connecting to external processor fails', async () => {
-    spyOn(
-      PerfettoParserFactory.prototype,
-      'createParsersForAvailableTraces',
-    ).and.rejectWith(new Error('Connection refused'));
+  it('handles external traces load request from external processor',
+     async () => {
+       const spyLoad =
+           spyOn(
+               PerfettoParserFactory.prototype,
+               'createParsersForAvailableTraces',
+               )
+               .and.resolveTo(
+                   {parsers: [], traceGeometryData: new TraceGeometryData()});
 
-    await mediator.onWinscopeEvent(new AppTraceViewRequest(false, true));
+       await mediator.onWinscopeEvent(new AppLoadExternalTracesRequest());
 
-    userNotifierChecker.expectNotified([
-      makeWarningFailedToConnectToExternalProcessor('Connection refused'),
-    ]);
-    expect(appComponent.onWinscopeEvent).toHaveBeenCalledWith(
-      new ViewersUnloaded(),
-    );
-  });
+       expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalled();
+       expect(uploadTracesComponent.onOperationFinished).toHaveBeenCalled();
+       expect(spyLoad).toHaveBeenCalled();
+       expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
+     });
+
+  it('handles external traces load request failure when connecting to external processor fails',
+     async () => {
+       spyOn(
+           PerfettoParserFactory.prototype,
+           'createParsersForAvailableTraces',
+           )
+           .and.rejectWith(new Error('Connection refused'));
+
+       await mediator.onWinscopeEvent(new AppLoadExternalTracesRequest());
+
+       userNotifierChecker.expectNotified([
+         makeWarningFailedToConnectToExternalProcessor('Connection refused'),
+       ]);
+     });
 
   it('handles uploaded traces discarding legacy traces with conversion option', async () => {
     await mediator.onWinscopeEvent(new AppFilesUploaded(inputFiles));
@@ -438,10 +455,10 @@ describe('Mediator', () => {
     expect(collectTracesComponent.onWinscopeEvent).toHaveBeenCalled();
   });
 
-  //TODO: test "bugreport data from cross-tool protocol" when file_utils is fully compatible with
+  //Revisit: test "bugreport data from cross-tool protocol" when file_utils is fully compatible with
   //      Node.js (b/262269229). unzipFile() currently can't execute on Node.js.
 
-  //TODO: test "data from ABT chrome extension" when file_utils is fully compatible with Node.js
+  //Revisit: test "data from ABT chrome extension" when file_utils is fully compatible with Node.js
   //      (b/262269229).
 
   it('handles initialized event from remote tool', async () => {

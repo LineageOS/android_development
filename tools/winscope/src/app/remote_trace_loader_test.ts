@@ -42,7 +42,7 @@ describe('RemoteTraceLoader', () => {
     expect(file?.name).toEqual('trace.zip');
   });
 
-  it('fetches and loads trace from trace_url if requested from whitelisted origin', async () => {
+  it('fetches and loads trace from trace_url if requested from allowlisted origin', async () => {
     spyOn(originAllowList, 'isAllowed').and.returnValue(true);
     const mockResponse = new Response(
       new Blob([''], {type: 'application/zip'}),
@@ -53,15 +53,15 @@ describe('RemoteTraceLoader', () => {
     );
     spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
-    const file = await loader.fetchTrace('https://googleplex.com/trace.zip');
+    const file = await loader.fetchTrace('https://android.com/trace.zip');
 
     expect(originAllowList.isAllowed).toHaveBeenCalledWith(
-      'https://googleplex.com',
+      'https://android.com',
       undefined,
       {allowLocalhost: true, allowExtension: true},
     );
     expect(window.fetch).toHaveBeenCalledWith(
-      'https://googleplex.com/trace.zip',
+      'https://android.com/trace.zip',
     );
     expect(file).toEqual(jasmine.any(File));
     expect(file?.name).toEqual('trace.zip');
@@ -79,12 +79,12 @@ describe('RemoteTraceLoader', () => {
     spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
     const file = await loader.fetchTrace(
-      'https://googleplex.com/trace.zip',
+      'https://android.com/trace.zip',
       'custom_name.zip',
     );
 
     expect(originAllowList.isAllowed).toHaveBeenCalledWith(
-      'https://googleplex.com',
+      'https://android.com',
       undefined,
       {allowLocalhost: true, allowExtension: true},
     );

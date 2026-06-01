@@ -173,7 +173,7 @@ const TRACES_WITH_VIEWERS_DISPLAY_ORDER = [
   TraceType.CUJS,
 ];
 
-// TODO(b/449929778) add other traces once support is provided
+// Revisit: add other traces once support is provided
 const TRACES_SUPPORTING_PLAYBACK = [
   TraceType.SURFACE_FLINGER,
   TraceType.WINDOW_MANAGER,

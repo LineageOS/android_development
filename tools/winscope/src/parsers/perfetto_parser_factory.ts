@@ -20,6 +20,7 @@ import {Analytics} from '@logging/analytics';
 import {buildTraceGeometryData, TraceGeometryData,} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
+import {ParserConstructor} from '@parsers/perfetto/parser_constructor';
 import {UserNotifier} from '@services/user_notifier';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceProcessor} from '@trace_processor/trace_processor';
@@ -27,8 +28,6 @@ import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {Subject} from 'rxjs';
-
-import {ParserConstructor} from './perfetto/parser_constructor';
 
 export interface ProcessedFile {
   parsers: Array<AbstractParser<HierarchyTreeNode>>;

@@ -266,7 +266,7 @@ const TAG_LEN_DELIM = 2;
 // fetched) for streaming queries.
 export interface QueryResult {
   // Obtains an iterator.
-  // TODO(primiano): this should have an option to destruct data as we read. In
+  // Revisit:: this should have an option to destruct data as we read. In
   // the case of a long query (e.g. `SELECT * FROM sched` in the query prompt)
   // we don't want to accumulate everything in memory. OTOH UI tracks want to
   // keep the data around so they can redraw them on each animation frame. For
@@ -367,7 +367,7 @@ class QueryResultImpl implements QueryResult, WritableQueryResult {
 
   // --- QueryResult implementation.
 
-  // TODO(primiano): for the moment new batches are appended but old batches
+  // Revisit:: for the moment new batches are appended but old batches
   // are never removed. This won't work with abnormally large result sets, as
   // it will stash all rows in memory. We could switch to a model where the
   // iterator is destructive and deletes batch objects once iterating past the

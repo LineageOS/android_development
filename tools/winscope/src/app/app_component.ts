@@ -62,13 +62,13 @@ import {ProgressListener} from '@messaging/progress_listener';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {FileReader} from '@trace_api/file_reader';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {ActiveTraceChanged, ShowTraceUploadWarning, TracePositionUpdate, TraceSearchRequest,} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {AdbFiles} from '@trace_collection/adb_files';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest,} from '@ui/shared/events/app_events';
+import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest,} from '@ui/shared/events/app_events';
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled,} from '@ui/shared/events/misc_events';
 import {GlobalTabSwitchRequest, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
@@ -77,7 +77,7 @@ import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 import {makeWarningExternalTraceProcessorMp4Only} from '@ui/trace_loading/warnings';
 
 import {AppUrlParser} from './app_url_parser';
-import {ExternalTraceConnectionState, ExternalTraceManagerService,} from './external_trace_manager_service';
+import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
 import {isInsideWinscopeProxyFrame} from './iframe_helper';
 import {ShareLinkBuilder} from './share_link_builder';
 import {AngularViewer} from './shared/angular_viewer';
@@ -123,7 +123,7 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 export class AppComponent implements WinscopeEventListener {
   // Injected Services
   changeDetectorRef = inject(ChangeDetectorRef);
-  readonly externalTraceManager = inject(ExternalTraceManagerService);
+  readonly externalTpConnection = inject(ExternalTpConnection);
   private pageTitle = inject(Title);
   private ngZone = inject(NgZone);
   private dialog = inject(MatDialog);
@@ -137,6 +137,10 @@ export class AppComponent implements WinscopeEventListener {
 
   // Regular Properties
   title = 'winscope';
+  readonly TRACE_UPLOAD_DISABLED_EXTERNAL_TP_MSG =
+      'Trace upload is disabled while connected to an external trace processor.';
+  readonly TRACE_DOWNLOAD_DISABLED_EXTERNAL_TP_MSG =
+      'Downloading traces is not supported when connected to an external trace processor.';
   timelineData = new TimelineData();
   initialTimelineTabTraceType: TraceType | undefined;
   abtChromeExtensionProtocol = new AbtChromeExtensionProtocol();
@@ -218,14 +222,12 @@ export class AppComponent implements WinscopeEventListener {
   });
 
   readonly isExternalTraceProcessorConnected = computed(() => {
-    return (
-      this.externalTraceManager.connectionState() ===
-      ExternalTraceConnectionState.CONNECTED
-    );
+    const state = this.externalTpConnection.connectionState();
+    return state !== ExternalTraceConnectionState.DISCONNECTED;
   });
 
-  readonly uploadInfoBanner = computed<InfoBanner | undefined>(() => {
-    const state = this.externalTraceManager.connectionState();
+  readonly uploadInfoBanner = computed<InfoBanner|undefined>(() => {
+    const state = this.externalTpConnection.connectionState();
     if (state === ExternalTraceConnectionState.CONNECTED) {
       return {
         text: 'Connected to external trace processor',
@@ -239,11 +241,23 @@ export class AppComponent implements WinscopeEventListener {
         ],
       };
     }
+    if (state === ExternalTraceConnectionState.RECONNECTING) {
+      return {
+        text: 'Connection lost. Reconnecting to external trace processor...',
+        type: 'warning',
+        buttons: [
+          {
+            label: 'Disconnect',
+            color: 'warn',
+            id: InfoBannerAction.DISCONNECT,
+          },
+        ],
+      };
+    }
     if (state === ExternalTraceConnectionState.ERROR) {
       return {
-        text:
-          this.externalTraceManager.connectionError() ||
-          'External trace processor disconnected unexpectedly.',
+        text: this.externalTpConnection.connectionError() ||
+            'External trace processor disconnected unexpectedly.',
         type: 'error',
         buttons: [
           {
@@ -263,26 +277,64 @@ export class AppComponent implements WinscopeEventListener {
   });
 
   readonly isOverlayLoading = computed(() => {
-    return (
-      this.externalTraceManager.connectionState() ===
-      ExternalTraceConnectionState.CONNECTING
-    );
+    const state = this.externalTpConnection.connectionState();
+    if (state === ExternalTraceConnectionState.CONNECTING) {
+      return true;
+    }
+    if (this.dataLoaded() &&
+        (state === ExternalTraceConnectionState.RECONNECTING ||
+         state === ExternalTraceConnectionState.ERROR)) {
+      return true;
+    }
+    return false;
   });
 
-  readonly overlayLoadingMessage = 'Connecting to external trace processor...';
+  readonly isFullUiDisabled = computed(() => {
+    return (
+        this.dataLoaded() &&
+        (this.externalTpConnection.connectionState() ===
+             ExternalTraceConnectionState.ERROR ||
+         this.externalTpConnection.connectionState() ===
+             ExternalTraceConnectionState.RECONNECTING));
+  });
+
+  readonly isRemovingTracesDisabled = computed(() => {
+    const state = this.externalTpConnection.connectionState();
+    return (
+        state === ExternalTraceConnectionState.ERROR ||
+        state === ExternalTraceConnectionState.RECONNECTING);
+  });
+
+  readonly overlayLoadingMessage = computed(() => {
+    const state = this.externalTpConnection.connectionState();
+    if (state === ExternalTraceConnectionState.RECONNECTING) {
+      return 'Lost connection - retrying...';
+    }
+    if (state === ExternalTraceConnectionState.ERROR) {
+      return 'Lost connection to external trace processor.';
+    }
+    return 'Connecting to external trace processor...';
+  });
+
+  readonly overlayCancelButtonLabel = computed(() => {
+    const state = this.externalTpConnection.connectionState();
+    if (state === ExternalTraceConnectionState.RECONNECTING ||
+        state === ExternalTraceConnectionState.ERROR) {
+      return 'Return to homepage';
+    }
+    return 'Cancel';
+  });
 
   readonly isTraceCollectionDisabled = computed(() => {
     return (
-      this.externalTraceManager.connectionState() ===
-        ExternalTraceConnectionState.CONNECTED || this.dataLoaded()
-    );
+        this.externalTpConnection.connectionState() !==
+            ExternalTraceConnectionState.DISCONNECTED ||
+        this.dataLoaded());
   });
 
   readonly traceCollectionDisabledTooltip = computed(() => {
-    if (
-      this.externalTraceManager.connectionState() ===
-      ExternalTraceConnectionState.CONNECTED
-    ) {
+    if (this.externalTpConnection.connectionState() !==
+        ExternalTraceConnectionState.DISCONNECTED) {
       return 'Trace collection is disabled while connected to an external trace processor.';
     }
     if (this.dataLoaded()) {
@@ -336,20 +388,17 @@ export class AppComponent implements WinscopeEventListener {
     }
 
     effect(async () => {
-      const state = this.externalTraceManager.connectionState();
+      const state = this.externalTpConnection.connectionState();
       const traceUrl = this.urlParser.getTraceUrl();
-      if (
-        state === ExternalTraceConnectionState.CONNECTED &&
-        traceUrl &&
-        !this.dataLoaded()
-      ) {
+      if (state === ExternalTraceConnectionState.CONNECTED &&
+          !this.dataLoaded()) {
         try {
-          if (this.externalTraceManager.isLocalhostUrl(traceUrl)) {
+          await this.mediator.onWinscopeEvent(
+              new AppLoadExternalTracesRequest(),
+          );
+          if (traceUrl && this.externalTpConnection.isLocalhostUrl(traceUrl)) {
             await this.loadRemoteTrace(traceUrl);
           }
-          await this.mediator.onWinscopeEvent(
-            new AppTraceViewRequest(false, true),
-          );
         } catch (error) {
           await this.mediator.onWinscopeEvent(
             new ShowTraceUploadWarning(
@@ -395,7 +444,7 @@ export class AppComponent implements WinscopeEventListener {
 
     if (traceProcessorUrl) {
       try {
-        await this.externalTraceManager.connect(traceProcessorUrl);
+        await this.externalTpConnection.connect(traceProcessorUrl);
       } catch (error) {
         await this.mediator.onWinscopeEvent(
           new ShowTraceUploadWarning(
@@ -519,7 +568,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   async onDisconnectExternalProcessorClick() {
-    this.externalTraceManager.disconnect();
+    this.externalTpConnection.disconnect();
     this.clearTraceProcessorUrlParams();
     await this.returnToHomepage();
   }
@@ -532,10 +581,10 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   async onRetryExternalProcessorClick() {
-    const url = this.externalTraceManager.serverUrl();
+    const url = this.externalTpConnection.serverUrl();
     if (url) {
       try {
-        await this.externalTraceManager.connect(url);
+        await this.externalTpConnection.connect(url);
       } catch (error) {
         await this.mediator.onWinscopeEvent(
           new ShowTraceUploadWarning(
@@ -547,11 +596,12 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   async cancelOverlayLoading() {
-    if (
-      this.externalTraceManager.connectionState() ===
-      ExternalTraceConnectionState.CONNECTING
-    ) {
-      this.externalTraceManager.disconnect();
+    const state = this.externalTpConnection.connectionState();
+    if (state === ExternalTraceConnectionState.CONNECTING ||
+        state === ExternalTraceConnectionState.RECONNECTING ||
+        state === ExternalTraceConnectionState.ERROR) {
+      this.externalTpConnection.disconnect();
+      await this.returnToHomepage();
     }
     this.clearTraceProcessorUrlParams();
   }
@@ -621,7 +671,7 @@ export class AppComponent implements WinscopeEventListener {
 
   goToBuganizer() {
     Analytics.Help.logBuganizerOpened();
-    this.goToLink('https://b.corp.google.com/issues/new?component=909476');
+    this.goToLink('https://issuetracker.google.com/issues/new?component=909476');
   }
 
   toggleDarkMode() {

@@ -29,7 +29,6 @@ import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager
 
 import {PerfettoParserFactory} from './perfetto_parser_factory';
 
-// This extraction resolves a circular dependency between the parser factory and the file loader.
 export function createStandardPerfettoParserFactory(): PerfettoParserFactory {
   return new PerfettoParserFactory()
     .addParser(ParserInputMethodClients.createInstance)

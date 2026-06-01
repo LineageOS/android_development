@@ -139,7 +139,7 @@ export abstract class AbstractTimelineRowComponent<T> {
 
     const entry = this.getEntryAt(mousePoint);
     const selectedEntry = this.selectedEntry();
-    // TODO: This can probably get made better by getting the transition and checking
+    // Revisit: This can probably get made better by getting the transition and checking
     // both the end and start timestamps match
     if (entry && entry !== selectedEntry) {
       this.redraw();

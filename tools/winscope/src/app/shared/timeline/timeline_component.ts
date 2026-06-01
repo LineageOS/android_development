@@ -1038,9 +1038,7 @@ export class TimelineComponent
       const video = await currentSRTrace.getEntry(0).getValue();
       if (video.frameData !== undefined) {
         this.videoUrl.set(
-          this.sanitizer.bypassSecurityTrustUrl(
-            unwrapSafeUrl(objectUrlFromSafeSource(video.frameData)),
-          ),
+          this.sanitizer.bypassSecurityTrustUrl(unwrapSafeUrl(objectUrlFromSafeSource(video.frameData))),
         );
         this.thumbnail.set(video.thumbnail);
       } else if (thumbnail === undefined && video.thumbnail) {

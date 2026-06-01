@@ -25,6 +25,7 @@ import {DomSanitizer, SafeUrl} from '@angular/platform-browser';
 import {assertDefined} from '@common/assert';
 import {Size} from '@common/geometry/size';
 import {Timer} from '@common/time/timer';
+
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 
 @Component({
@@ -258,9 +259,7 @@ export class ViewerMediaBasedComponent {
   private tryUpdateSafeUrl() {
     const curr = this.currentTraceEntries().at(this.index);
     if (curr !== undefined && curr.frameData !== undefined) {
-      this.safeUrl = this.sanitizer.bypassSecurityTrustUrl(
-        URL.createObjectURL(curr.frameData),
-      );
+      this.safeUrl = this.sanitizer.bypassSecurityTrustUrl(URL.createObjectURL(curr.frameData));
       this.changeDetectorRef.detectChanges();
       this.resetFrameSizeWorker();
     }

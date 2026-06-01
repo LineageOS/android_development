@@ -69,11 +69,25 @@
   border: 2px dashed var(--border-color);
   cursor: pointer;
   height: 100%;
+
+  &.disabled {
+    cursor: not-allowed;
+
+    &:not(.has-files) {
+      opacity: 0.6;
+      background-color: var(--disabled-overlay-bg);
+    }
+  }
 }
 
 .uploaded-files {
   flex: 400px;
   padding: 0;
+
+  mat-list-item.disabled-trace {
+    opacity: 0.4;
+    pointer-events: none;
+  }
 }
 
 .drop-info {
@@ -146,6 +160,11 @@ mat-mdc-card-content {
 
 .clear-icon {
   color: var(--default-text-color);
+
+  &:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
 }
 
 .discard-legacy-traces {
@@ -177,6 +196,12 @@ mat-mdc-card-content {
     background-color: var(--error-bg);
     border: var(--error-border);
     color: var(--error-color);
+  }
+
+  &.warning {
+    background-color: var(--warning-bg);
+    border: var(--warning-border);
+    color: var(--warning-color);
   }
 
   &.info {

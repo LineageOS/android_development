@@ -72,8 +72,8 @@ limitations under the License.
   @if (!arePropertiesCollapsed()) {
     <div
       class="properties"
-      [class.disabled-component]="data?.isPlaybackPlaying || data?.isPlaybackInitializing"
     >
+      @let isDisabled = !!(data?.isPlaybackPlaying || data?.isPlaybackInitializing);
       @if (data?.isPlaybackPlaying) {
         <div class="disabled-message user-notification mat-body-1">
           Properties disabled due to playback
@@ -87,6 +87,7 @@ limitations under the License.
         class="property-groups"
         [class.empty]="!data?.curatedProperties && !dumpCollapsed"
         [class.collapsed]="curatedCollapsed"
+        [class.disabled-component]="isDisabled"
         [properties]="data?.curatedProperties"
         (collapseButtonClicked)="
           sections.onCollapseStateChange(CollapsibleSectionType.CURATED_PROPERTIES, true)
@@ -97,6 +98,7 @@ limitations under the License.
       @if (!curatedCollapsed && !dumpCollapsed) {
         <resizer
           class="small-icon-container"
+          [class.disabled-component]="isDisabled"
           dragAxis="vertical"
           [dependentView]="propertyGroups.elementRef.nativeElement"
           [store]="currStore"
@@ -107,7 +109,7 @@ limitations under the License.
 
       <properties-view
         class="properties-view"
-        [class.disabled]="data?.isPlaybackPlaying || data?.isPlaybackInitializing"
+        [class.disabled-component]="isDisabled"
         [class.collapsed]="dumpCollapsed"
         [title]="propertiesTitle"
         [userOptions]="data?.propertiesUserOptions ?? {}"

@@ -28,7 +28,7 @@ import {UiData} from '@ui/view_capture/ui_data';
 import {ViewCapturePropertyGroupsComponent} from './view_capture_property_groups_component';
 
 /**
- * TODO: Upgrade the View Capture's Properties View after getting UX's opinion.
+ * Revisit: Upgrade the View Capture's Properties View after getting UX's opinion.
  */
 @Component({
   selector: 'viewer-view-capture',

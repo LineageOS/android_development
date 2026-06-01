@@ -63,10 +63,10 @@ import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
-import {TracePositionUpdate, TraceSearchRequest} from '@trace_api/trace_events';
+import {ShowTraceUploadWarning, TracePositionUpdate, TraceSearchRequest} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {AppRefreshDumpsRequest, AppResetRequest,} from '@ui/shared/events/app_events';
+import {AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest,} from '@ui/shared/events/app_events';
 import {BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest,} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {GlobalTabSwitchRequest, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
@@ -75,11 +75,10 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
-
 import {Observable} from 'rxjs';
 
 import {AppComponent} from './app_component';
-import {ExternalTraceConnectionState, ExternalTraceManagerService,} from './external_trace_manager_service';
+import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
 import {ShareLinkBuilder} from './share_link_builder';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -170,6 +169,9 @@ class MockUploadTracesComponent {
   infoBanner = input<InfoBanner | undefined>();
   dropBoxText = input<string>('Drag your Winscope file(s) or click to upload');
   fileFilter = input<(files: File[]) => File[]>();
+  disabled = input<boolean>(false);
+  disabledTooltip = input<string>('');
+  isRemovingTracesDisabled = input<boolean>(false);
   downloadTracesClick = output<void>();
   removeTrace = output<FileReader>();
   removeAllTraces = output<void>();
@@ -301,6 +303,7 @@ describe('AppComponent', () => {
 
     fixture = TestBed.createComponent(AppComponent);
     component = fixture.componentInstance;
+    TestBed.inject(ExternalTpConnection).disconnect();
 
     // Spy on prototype to capture all instances
     getTracesSpy = spyOn(LoadedFileData.prototype, 'getTraces').and.returnValue(
@@ -904,7 +907,7 @@ describe('AppComponent', () => {
     });
 
     describe('when in winscope proxy iframe', () => {
-      const parentOrigin = 'https://winscope.corp.google.com';
+      const parentOrigin = 'https://winscope.android.com';
       const request: RequestData = {
         artifacts: [{name: 'artifact', invocationId: '123'}],
         openedWithArtifacts: true,
@@ -1236,64 +1239,405 @@ describe('AppComponent', () => {
     });
   });
 
-  it('handles connection state transitions in toolbar and handles retry/disconnect', async () => {
-    await goToTraceView();
-    expect(component.dataLoaded()).toBeTrue();
+  describe('external trace processor', () => {
+    const serverUrl = 'ws://127.0.0.1:9001/websocket';
+    let connection: ExternalTpConnection;
 
-    const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
-    const externalTraceManager = TestBed.inject(ExternalTraceManagerService);
-    spyOn(externalTraceManager, 'connect').and.returnValue(Promise.resolve());
-    spyOn(externalTraceManager, 'disconnect');
-    spyOn(externalTraceManager, 'serverUrl').and.returnValue(
-      'ws://127.0.0.1:9001/websocket',
-    );
+    beforeEach(() => {
+      connection = TestBed.inject(ExternalTpConnection);
+    });
 
-    externalTraceManager.connectionState.set(
-      ExternalTraceConnectionState.CONNECTED,
-    );
-    await dom.whenStable();
-    let statusPill = dom.get('.external-processor-status');
-    statusPill.checkClassName('connected');
-    statusPill.checkText('Connected to external trace processor');
-    expect(dom.find('.disconnect-external-processor')).toBeDefined();
+    it('shows correct status pill for connected trace processor', async () => {
+      await setupTraceViewWithExternalTp();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
 
-    externalTraceManager.connectionState.set(
-      ExternalTraceConnectionState.ERROR,
-    );
-    await dom.whenStable();
-    expect(onWinscopeEventSpy).not.toHaveBeenCalledWith(
-      jasmine.any(AppResetRequest),
-    );
+      const statusPill = dom.get('.external-processor-status');
+      statusPill.checkClassName('connected');
+      statusPill.checkText('Connected to external trace processor');
+      expect(dom.find('.disconnect-external-processor')).toBeDefined();
+      dom.get('mat-drawer-container').checkClassName('disabled-component', false);
+    });
 
-    statusPill = dom.get('.external-processor-status');
-    statusPill.checkClassName('error');
-    statusPill.checkText('Connection Lost');
-    expect(dom.find('.retry-external-processor-mini')).toBeDefined();
-    expect(dom.find('.disconnect-external-processor')).toBeDefined();
+    it('shows correct status pill for error in connection status', async () => {
+      const onWinscopeEventSpy = await setupTraceViewWithExternalTp();
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      expect(onWinscopeEventSpy).not.toHaveBeenCalledWith(
+        jasmine.any(AppResetRequest),
+      );
 
-    await dom.findAndClick('.retry-external-processor-mini');
-    expect(externalTraceManager.connect).toHaveBeenCalledWith(
-      'ws://127.0.0.1:9001/websocket',
-    );
+      const statusPill = dom.get('.external-processor-status');
+      statusPill.checkClassName('error');
+      statusPill.checkText('Connection lost');
+      expect(dom.find('.retry-external-processor-mini')).toBeDefined();
+      expect(dom.find('.disconnect-external-processor')).toBeDefined();
+      dom.get('mat-drawer-container').checkClassName('disabled-component', true);
+    });
 
-    externalTraceManager.connectionState.set(
-      ExternalTraceConnectionState.CONNECTING,
-    );
-    await dom.whenStable();
-    statusPill = dom.get('.external-processor-status');
-    statusPill.checkClassName('connecting');
-    statusPill.checkText('Connecting to external trace processor...');
-    expect(dom.find('.spinner-container.mini')).toBeDefined();
+    it('displays reconnecting status and disconnect button in toolbar', async () => {
+      await setupTraceViewWithExternalTp();
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
 
-    externalTraceManager.connectionState.set(
-      ExternalTraceConnectionState.ERROR,
-    );
-    await dom.whenStable();
-    await dom.findAndClick('.disconnect-external-processor');
-    expect(externalTraceManager.disconnect).toHaveBeenCalled();
-    expect(onWinscopeEventSpy).toHaveBeenCalledWith(
-      jasmine.any(AppResetRequest),
-    );
+      const statusPill = dom.get('.external-processor-status');
+      statusPill.checkClassName('reconnecting');
+      statusPill.checkText('Reconnecting to external trace processor...');
+      expect(dom.find('.spinner-container.mini')).toBeDefined();
+      expect(dom.find('.disconnect-external-processor')).toBeDefined();
+      dom.get('mat-drawer-container').checkClassName('disabled-component');
+    });
+
+    it('handles retry from toolbar', async () => {
+      await setupTraceViewWithExternalTp();
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      await dom.findAndClick('.retry-external-processor-mini');
+      expect(connection.connect).toHaveBeenCalledWith(serverUrl);
+
+      await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+      const statusPill = dom.get('.external-processor-status');
+      statusPill.checkClassName('connecting');
+      statusPill.checkText('Connecting to external trace processor...');
+      expect(dom.find('.spinner-container.mini')).toBeDefined();
+      dom.get('mat-drawer-container').checkClassName('disabled-component', false);
+    });
+
+    it('handles disconnect from toolbar', async () => {
+      const onWinscopeEventSpy = await setupTraceViewWithExternalTp();
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      await dom.findAndClick('.disconnect-external-processor');
+      expect(connection.disconnect).toHaveBeenCalled();
+      expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+        jasmine.any(AppResetRequest),
+      );
+    });
+
+    it('disconnects from external trace processor when toolbar disconnect button is clicked during reconnection',
+      async () => {
+        const onWinscopeEventSpy = await setupTraceViewWithExternalTp();
+        await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+        await dom.findAndClick('.disconnect-external-processor');
+        expect(connection.disconnect).toHaveBeenCalled();
+        expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+          jasmine.any(AppResetRequest),
+      );
+      });
+
+    it('computes isExternalTraceProcessorConnected correctly based on connection state',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+        expect(component.isExternalTraceProcessorConnected()).toBeFalse();
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+        expect(component.isExternalTraceProcessorConnected()).toBeTrue();
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+        expect(component.isExternalTraceProcessorConnected()).toBeTrue();
+
+        await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+        expect(component.isExternalTraceProcessorConnected()).toBeTrue();
+
+        await setConnectionState(ExternalTraceConnectionState.ERROR);
+        expect(component.isExternalTraceProcessorConnected()).toBeTrue();
+      });
+
+    it('computes isRemovingTracesDisabled correctly based on connection state',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+        expect(component.isRemovingTracesDisabled()).toBeFalse();
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+        expect(component.isRemovingTracesDisabled()).toBeFalse();
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+        expect(component.isRemovingTracesDisabled()).toBeFalse();
+
+        await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+        expect(component.isRemovingTracesDisabled()).toBeTrue();
+
+        await setConnectionState(ExternalTraceConnectionState.ERROR);
+        expect(component.isRemovingTracesDisabled()).toBeTrue();
+      });
+
+    it('computes isTraceCollectionDisabled correctly based on connection state and data loaded state',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        component.dataLoaded.set(false);
+        await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+        expect(component.isTraceCollectionDisabled()).toBeFalse();
+
+        component.dataLoaded.set(true);
+        await dom.whenStable();
+        expect(component.isTraceCollectionDisabled()).toBeTrue();
+
+        component.dataLoaded.set(false);
+        await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+        expect(component.isTraceCollectionDisabled()).toBeTrue();
+
+        component.dataLoaded.set(true);
+        await dom.whenStable();
+        expect(component.isTraceCollectionDisabled()).toBeTrue();
+      });
+
+    it('computes traceCollectionDisabledTooltip correctly based on connection state and data loaded state',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        component.dataLoaded.set(false);
+        await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+        expect(component.traceCollectionDisabledTooltip()).toBe('');
+
+        component.dataLoaded.set(true);
+        await dom.whenStable();
+        expect(component.traceCollectionDisabledTooltip())
+            .toBe('Trace collection is disabled while viewing traces.');
+
+        component.dataLoaded.set(false);
+        await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+        const externalTpMsg =
+          'Trace collection is disabled while connected to an external trace processor.';
+        expect(component.traceCollectionDisabledTooltip()).toBe(externalTpMsg);
+
+        component.dataLoaded.set(true);
+        await dom.whenStable();
+        expect(component.traceCollectionDisabledTooltip()).toBe(externalTpMsg);
+      });
+
+    it('computes isOverlayLoading correctly based on connection state and data loaded state',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        component.dataLoaded.set(false);
+        await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+        expect(component.isOverlayLoading()).toBeFalse();
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+        expect(component.isOverlayLoading()).toBeTrue();
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+        expect(component.isOverlayLoading()).toBeFalse();
+
+        await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+        expect(component.isOverlayLoading()).toBeFalse();
+
+        await setConnectionState(ExternalTraceConnectionState.ERROR);
+        expect(component.isOverlayLoading()).toBeFalse();
+
+        component.dataLoaded.set(true);
+        await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+        expect(component.isOverlayLoading()).toBeTrue();
+
+        await setConnectionState(ExternalTraceConnectionState.ERROR);
+        expect(component.isOverlayLoading()).toBeTrue();
+      });
+
+    it('computes overlayLoadingMessage correctly based on connection state',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+        expect(component.overlayLoadingMessage())
+            .toBe('Connecting to external trace processor...');
+
+        await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+        expect(component.overlayLoadingMessage())
+            .toBe('Lost connection - retrying...');
+
+        await setConnectionState(ExternalTraceConnectionState.ERROR);
+        expect(component.overlayLoadingMessage())
+            .toBe('Lost connection to external trace processor.');
+      });
+
+    it('computes overlayCancelButtonLabel correctly based on connection state',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+        expect(component.overlayCancelButtonLabel()).toBe('Cancel');
+
+        await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+        expect(component.overlayCancelButtonLabel()).toBe('Return to homepage');
+
+        await setConnectionState(ExternalTraceConnectionState.ERROR);
+        expect(component.overlayCancelButtonLabel()).toBe('Return to homepage');
+      });
+
+    it('cancels overlay loading, disconnects, and returns to homepage on cancel button click',
+      async () => {
+        const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
+        spyOn(connection, 'disconnect');
+
+        await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+        await dom.findAndClick('.landing-overlay .cancel-btn');
+
+        expect(connection.disconnect).toHaveBeenCalled();
+        expect(onWinscopeEventSpy)
+            .toHaveBeenCalledWith(jasmine.any(AppResetRequest));
+      });
+
+    it('retries connection on retry button click in error overlay', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
+
+      spyOn(connection, 'connect').and.returnValue(Promise.resolve());
+      spyOn(connection, 'serverUrl').and.returnValue(serverUrl);
+
+      component.dataLoaded.set(true);
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+
+      await dom.findAndClick('.landing-overlay .retry-btn');
+      expect(connection.connect).toHaveBeenCalledWith(serverUrl);
+    });
+
+    it('returns success uploadInfoBanner when connected to external trace processor',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        component.dataLoaded.set(false);
+        component.showDataLoadedElements.set(false);
+        await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+
+        expect(component.uploadInfoBanner()).toEqual({
+          text: 'Connected to external trace processor',
+          type: 'success',
+          buttons: [
+            {
+              label: 'Disconnect',
+              color: 'warn',
+              id: InfoBannerAction.DISCONNECT,
+            },
+          ],
+        });
+      });
+
+    it('returns warning uploadInfoBanner when reconnecting to external trace processor',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        component.dataLoaded.set(false);
+        component.showDataLoadedElements.set(false);
+        await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+
+        expect(component.uploadInfoBanner()).toEqual({
+          text: 'Connection lost. Reconnecting to external trace processor...',
+          type: 'warning',
+          buttons: [
+            {
+              label: 'Disconnect',
+              color: 'warn',
+              id: InfoBannerAction.DISCONNECT,
+            },
+          ],
+        });
+      });
+
+    it('returns error uploadInfoBanner when external trace processor connection is lost',
+      async () => {
+        spyOn(component.mediator, 'onWinscopeEvent');
+
+        component.dataLoaded.set(false);
+        component.showDataLoadedElements.set(false);
+        await setConnectionState(ExternalTraceConnectionState.ERROR);
+
+        expect(component.uploadInfoBanner()).toEqual({
+          text: 'External trace processor disconnected unexpectedly.',
+          type: 'error',
+          buttons: [
+            {
+              label: 'Retry',
+              color: 'primary',
+              id: InfoBannerAction.RETRY,
+            },
+            {
+              label: 'Disconnect',
+              color: 'warn',
+              id: InfoBannerAction.DISCONNECT,
+            },
+          ],
+        });
+      });
+
+    it('reconnects to external trace processor on retry banner button click',
+      async () => {
+        spyOn(connection, 'connect').and.returnValue(Promise.resolve());
+        spyOn(connection, 'serverUrl').and.returnValue(serverUrl);
+
+        await component.onInfoBannerButtonClick(InfoBannerAction.RETRY);
+        expect(connection.connect).toHaveBeenCalledWith(serverUrl);
+      });
+
+    it('disconnects from external trace processor on disconnect banner button click',
+      async () => {
+        const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
+        spyOn(connection, 'disconnect');
+
+        await component.onInfoBannerButtonClick(InfoBannerAction.DISCONNECT);
+        expect(connection.disconnect).toHaveBeenCalled();
+        expect(onWinscopeEventSpy)
+            .toHaveBeenCalledWith(
+                jasmine.any(AppResetRequest),
+            );
+      });
+
+    it('does not disable UI when connection lost before data loaded',
+      async () => {
+        component.dataLoaded.set(false);
+        component.showDataLoadedElements.set(false);
+        await setConnectionState(ExternalTraceConnectionState.ERROR);
+        dom.get('mat-drawer-container').checkClassName('disabled-component', false);
+      });
+
+    it('loads external traces when connected to external trace processor',
+      async () => {
+        const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
+        spyOn(connection, 'connect').and.returnValue(Promise.resolve());
+        spyOn(connection, 'disconnect');
+
+        expect(component.dataLoaded()).toBeFalse();
+        await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+        expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+          jasmine.any(AppLoadExternalTracesRequest),
+        );
+      });
+
+    it('shows warning when loading external traces fails', async () => {
+      const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent')
+        .and.callFake(async (event) => {
+          if (event instanceof AppLoadExternalTracesRequest) {
+            throw new Error('Loading failed');
+          }
+        });
+      spyOn(connection, 'connect').and.returnValue(Promise.resolve());
+      spyOn(connection, 'disconnect');
+
+      expect(component.dataLoaded()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+      expect(onWinscopeEventSpy)
+          .toHaveBeenCalledWith(
+              new ShowTraceUploadWarning(
+                'Failed to connect to external trace processor: Loading failed',
+              ),
+          );
+    });
+
+    async function setupTraceViewWithExternalTp() {
+      await goToTraceView();
+      expect(component.dataLoaded()).toBeTrue();
+
+      const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
+      spyOn(connection, 'connect').and.returnValue(Promise.resolve());
+      spyOn(connection, 'disconnect');
+      spyOn(connection, 'serverUrl').and.returnValue(serverUrl);
+      return onWinscopeEventSpy;
+    }
+
+    async function setConnectionState(
+      state: ExternalTraceConnectionState,
+    ) {
+      connection.connectionState.set(state);
+      await dom.whenStable();
+    }
   });
 
   async function goToTraceView() {
