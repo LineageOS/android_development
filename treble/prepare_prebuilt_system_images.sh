@@ -53,15 +53,24 @@ rmdir "$PREBUILTS_DIR/IMAGES"
 get_fs_type() {
     local img_file="$1"
     local file_output
-    file_output=$(file "$img_file")
 
-    if [[ "$file_output" =~ EROFS\ filesystem ]]; then
+    local erofs_magic
+    erofs_magic=$(od -An -t x4 -j 1024 -N 4 "$img_file" | tr -d '[:space:]' 2>/dev/null)
+
+    if [[ "$erofs_magic" == "e0f5e1e2" ]]; then
         echo "erofs"
-    elif [[ "$file_output" =~ Linux.*ext[2-4]\ filesystem\ data ]]; then
-        echo "ext4"
-    else
-        echo "unknown"
+        return
     fi
+
+    local ext4_magic
+    ext4_magic=$(od -An -t x2 -j 1080 -N 2 "$img_file" | tr -d '[:space:]' 2>/dev/null)
+
+    if [[ "$ext4_magic" == "ef53" ]]; then
+        echo "ext4"
+        return
+    fi
+
+    echo "unknown"
 }
 
 # Determine filesystem types
@@ -71,7 +80,6 @@ SYSTEM_EXT_IMG_PATH="$PREBUILTS_DIR/system_ext.img"
 SYSTEM_IMG_TYPE=$(get_fs_type "$SYSTEM_IMG_PATH")
 if [ "$SYSTEM_IMG_TYPE" = "unknown" ]; then
     err "Error: Unsupported filesystem type for system.img. Must be erofs or ext4."
-    err "file output: $(file "$SYSTEM_IMG_PATH")"
     exit 1
 fi
 echo "Detected system.img type: $SYSTEM_IMG_TYPE"
@@ -79,12 +87,10 @@ echo "Detected system.img type: $SYSTEM_IMG_TYPE"
 SYSTEM_EXT_IMG_TYPE=$(get_fs_type "$SYSTEM_EXT_IMG_PATH")
 if [ "$SYSTEM_EXT_IMG_TYPE" = "unknown" ]; then
     err "Error: Unsupported filesystem type for system_ext.img. Must be erofs or ext4."
-    err "file output: $(file "$SYSTEM_EXT_IMG_PATH")"
     exit 1
 fi
 echo "Detected system_ext.img type: $SYSTEM_EXT_IMG_TYPE"
 
-# Find dexpreopt_tools.zip
 DEXPREOPT_TOOLS_ZIP="$ARTIFACTS_DIR/dexpreopt_tools.zip"
 if [ ! -f "$DEXPREOPT_TOOLS_ZIP" ]; then
     err "Error: Could not find dexpreopt_tools.zip in $ARTIFACTS_DIR"
