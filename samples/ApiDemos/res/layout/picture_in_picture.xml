@@ -109,6 +109,33 @@
 
             </RadioGroup>
 
+            <RadioGroup
+                android:id="@+id/video_selection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:padding="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_video" />
+
+                <RadioButton
+                    android:id="@+id/video_16_9"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_video_16_9"
+                    android:checked="true" />
+
+                <RadioButton
+                    android:id="@+id/video_9_16"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_video_9_16" />
+
+            </RadioGroup>
+
             <Button
                 android:id="@+id/enter_pip_button"
                 android:layout_width="wrap_content"
