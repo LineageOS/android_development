@@ -135,11 +135,11 @@ export abstract class AbstractLogViewerComponentTest<
           this.checkTimestampInTable(dom);
         });
 
-        it('handles go to current time button', () => {
-          expect(
-            dom.find('.time-controls') !== undefined ||
-              dom.find('.time-controls-trigger') !== undefined,
-          ).toEqual(this.hasTimeControls);
+        it('has time controls', () => {
+          const timeControlsElements =
+              dom.findAll('.time-controls').length +
+                dom.findAll('.time-controls-trigger').length;
+          expect(timeControlsElements).toBe(this.hasTimeControls ? 1 : 0);
         });
 
         it('passes data to log component', async () => {

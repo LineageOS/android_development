@@ -184,40 +184,42 @@ describe('LogComponent', () => {
     );
   });
 
-  it('does not show time controls if flag not set', async () => {
-    dom.setComponentInput('showTraceEntryTimes', false);
+  it('does not show time controls if flags not set', async () => {
+    dom.setComponentInput('showTraceEntryTimes', true);
+    dom.setComponentInput('showTimeControlsInHeader', false);
+    dom.setComponentInput('showTimeControlsInMenu', false);
     await dom.whenStable();
     expect(dom.find('.time-controls')).toBeUndefined();
-  });
-
-  it('does not show current time button if no header without filter and trace entry times flag not set', async () => {
-    dom.setComponentInput('showTraceEntryTimes', false);
-    await dom.whenStable();
     expect(dom.find('.time-controls-trigger')).toBeUndefined();
   });
 
-  it('does not show current time button if flag not set', async () => {
-    dom.setComponentInput('showTimeControls', false);
+  it('shows time controls in header', async () => {
+    dom.setComponentInput('showTraceEntryTimes', false);
+    dom.setComponentInput('showTimeControlsInHeader', true);
+    dom.setComponentInput('showTimeControlsInMenu', true);
     await dom.whenStable();
+    expect(dom.find('.time-controls')).toBeDefined();
     expect(dom.find('.time-controls-trigger')).toBeUndefined();
   });
 
-  it('shows time controls menu if header without filter and trace entry times flag not set', async () => {
+  it('shows time controls menu with trace times not present', async () => {
     dom.setComponentInput('showTraceEntryTimes', false);
+    dom.setComponentInput('showTimeControlsInHeader', false);
+    dom.setComponentInput('showTimeControlsInMenu', true);
     dom.setComponentInput('headers', [new LogHeader(testColumn1)]);
     await dom.whenStable();
     await dom.whenRenderingDone();
-    expect(dom.findInDocument('.time-controls')).toBeUndefined();
+    await checkTimeControlsMenu();
+  });
 
-    const trigger = dom.get('.time-controls-trigger');
-    await trigger.dispatchEvent(new MouseEvent('mouseenter'), true);
+  it('shows time controls menu with trace times present', async () => {
+    dom.setComponentInput('showTraceEntryTimes', true);
+    dom.setComponentInput('showTimeControlsInHeader', false);
+    dom.setComponentInput('showTimeControlsInMenu', true);
+    dom.setComponentInput('headers', [new LogHeader(testColumn1)]);
+    await dom.whenStable();
     await dom.whenRenderingDone();
-
-    const menu = dom.getInDocument('.context-menu');
-    expect(menu.find('.time-controls')).toBeDefined();
-    await menu.dispatchEvent(new MouseEvent('mouseleave'));
-    await dom.whenRenderingDone();
-    expect(dom.findInDocument('.time-controls')).toBeUndefined();
+    await checkTimeControlsMenu();
   });
 
   it('applies select filter correctly', async () => {
@@ -306,16 +308,26 @@ describe('LogComponent', () => {
     expect(arrowDownSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('propagates entry on trace entry timestamp click', async () => {
-    const logTimestampButton = dom.get(':not(.time-controls) .time-button');
+  it('propagates entry on trace entry timestamp click and does not scroll to same index', async () => {
+    const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
+    const logTimestampButton = dom.findAll('.entry .time.cell .time-button')[1];
     await checkEntryPropagatedOnTimestampClick(logTimestampButton);
+
+    dom.setComponentInput('scrollToIndex', 1);
+    await dom.whenStable();
+    expect(spy).not.toHaveBeenCalled();
   });
 
-  it('propagates entry on timestamp click with propagateEntryTimestamp set', async () => {
+  it('propagates entry on timestamp click with propagateEntryTimestamp set and does not scroll to same index', async () => {
+    const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
     const logTimestampButton = dom.findAll(
       `.${testColumn3.cssClass} button`,
     )[1];
     await checkEntryPropagatedOnTimestampClick(logTimestampButton);
+
+    dom.setComponentInput('scrollToIndex', 1);
+    await dom.whenStable();
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('propagates timestamp on raw timestamp click', async () => {
@@ -771,6 +783,19 @@ describe('LogComponent', () => {
     expect(copyEvent.clipboardData?.getData('text/plain')).toEqual(
       expectedText,
     );
+  }
+
+  async function checkTimeControlsMenu() {
+    expect(dom.find('.time-controls')).toBeUndefined();
+    const trigger = dom.get('.time-controls-trigger');
+    await trigger.dispatchEvent(new MouseEvent('mouseenter'), true);
+    await dom.whenRenderingDone();
+
+    const menu = dom.getInDocument('.context-menu');
+    expect(menu.find('.time-controls')).toBeDefined();
+    await menu.dispatchEvent(new MouseEvent('mouseleave'));
+    await dom.whenRenderingDone();
+    expect(dom.findInDocument('.time-controls')).toBeUndefined();
   }
 
   function spyOnBrowserSelection(limit: number) {

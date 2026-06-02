@@ -165,7 +165,7 @@ export class LogPresenter<Entry extends LogEntry> {
         : undefined;
     this.updateFilteredEntries();
     this.currentIndex = this.getCurrentTracePositionIndex();
-    this.selectedIndex = this.getFilteredIndexFromOriginaIndex(
+    this.selectedIndex = this.getFilteredIndexFromOriginalIndex(
       selectedOriginalIndex,
       true,
     );
@@ -237,10 +237,10 @@ export class LogPresenter<Entry extends LogEntry> {
 
   private getCurrentTracePositionIndex(): number | undefined {
     const target = this.currentEntry?.getIndex();
-    return this.getFilteredIndexFromOriginaIndex(target, false);
+    return this.getFilteredIndexFromOriginalIndex(target, false);
   }
 
-  private getFilteredIndexFromOriginaIndex(
+  private getFilteredIndexFromOriginalIndex(
     originalIndex: number | undefined,
     exactMatch: boolean,
   ): number | undefined {

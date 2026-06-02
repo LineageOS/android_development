@@ -35,7 +35,7 @@ class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTest<
 > {
   protected override readonly testProperties = false;
   protected override readonly testScroll = false;
-  protected override readonly hasTimeControls = false;
+  protected override readonly hasTimeControls = true;
   protected override readonly hasFilters = false;
 
   protected override checkTimestampInTable(

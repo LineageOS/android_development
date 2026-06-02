@@ -43,7 +43,7 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
   protected override readonly testProperties = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 10;
-  protected override readonly hasTimeControls = false;
+  protected override readonly hasTimeControls = true;
   protected override readonly propertiesSectionTitle = 'EVENT DETAILS';
   protected override readonly propertiesPlaceholder = 'No selected entry.';
 
@@ -66,7 +66,8 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<
   protected override checkTimestampInTable(
     dom: DOMTestHelper<ViewerInputComponent>,
   ): void {
-    expect(dom.find('.scroll .entry .time')).toBeUndefined();
+    const entryTimestamp = dom.get('.scroll .entry .time');
+    entryTimestamp.checkTextExact('20ns');
   }
 
   protected override executeSpecializedTests(): void {

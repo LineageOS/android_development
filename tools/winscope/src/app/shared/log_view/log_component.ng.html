@@ -31,13 +31,20 @@ limitations under the License.
 <div class="entries" [class.padded]="padEntries()">
   @let currHeaders = headers();
   @let showTraceTimes = showTraceEntryTimes();
+  @let showTimeControlsHeader = showTimeControlsInHeader();
+  @let showTimeControlsMenu = !showTimeControlsHeader && showTimeControlsInMenu();
   @if (currHeaders.length > 0) {
     <div class="headers table-header">
-      @if (showTraceTimes) {
+      @if (showTimeControlsHeader) {
         <div class="time time-controls cell">
           <ng-container [ngTemplateOutlet]="timeControls"></ng-container>
         </div>
+      } @else if (showTraceTimes && showTimeControlsMenu) {
+        <div class="time time-controls-menu cell">
+          <ng-container [ngTemplateOutlet]="timeControlsMenuTrigger"></ng-container>
+        </div>
       }
+
       @for (header of currHeaders; track $index) {
         @if (header.filter === undefined) {
           <div
@@ -51,29 +58,8 @@ limitations under the License.
             [cdkContextMenuTriggerData]="{header}"
             [cdkContextMenuDisabled]="!showColumnOptions()"
           >
-            @if (!showTraceTimes && showTimeControls() && $index === 0) {
-              <mat-icon
-                class="time-controls-trigger with-header-text"
-                color="primary"
-                [cdkMenuTriggerFor]="timeControlsMenu"
-                #menuTrigger="cdkMenuTriggerFor"
-                (mouseenter)="openTimeControlsMenu(menuTrigger)"
-                [cdkMenuTriggerData]="{trigger: menuTrigger}"
-                [cdkMenuPosition]="[
-                  {originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom'},
-                ]"
-                >move_down</mat-icon
-              >
-
-              <ng-template let-trigger="trigger" #timeControlsMenu>
-                <div class="context-menu time-controls-menu" (mouseleave)="trigger.close()" cdkMenu>
-                  <div class="context-menu-item-container">
-                    <span class="menu-item time-controls" [cdkMenuItemDisabled]="true" cdkMenuItem>
-                      <ng-container [ngTemplateOutlet]="timeControls"></ng-container>
-                    </span>
-                  </div>
-                </div>
-              </ng-template>
+            @if (!showTraceTimes && showTimeControlsMenu && $index === 0) {
+              <ng-container [ngTemplateOutlet]="timeControlsMenuTrigger"></ng-container>
             }
             <span class="text-no-overflow">{{ header.spec.name }}</span>
           </div>
@@ -120,6 +106,31 @@ limitations under the License.
       }
     </div>
   }
+
+ <ng-template #timeControlsMenuTrigger>
+    <mat-icon
+      class="time-controls-trigger with-header-text"
+      color="primary"
+      [cdkMenuTriggerFor]="timeControlsMenu"
+      #menuTrigger="cdkMenuTriggerFor"
+      (mouseenter)="openTimeControlsMenu(menuTrigger)"
+      [cdkMenuTriggerData]="{trigger: menuTrigger}"
+      [cdkMenuPosition]="[
+        {originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom'},
+      ]"
+      >move_down</mat-icon
+    >
+
+    <ng-template let-trigger="trigger" #timeControlsMenu>
+      <div class="context-menu time-controls-menu" (mouseleave)="trigger.close()" cdkMenu>
+        <div class="context-menu-item-container">
+          <span class="menu-item time-controls" [cdkMenuItemDisabled]="true" cdkMenuItem>
+            <ng-container [ngTemplateOutlet]="timeControls"></ng-container>
+          </span>
+        </div>
+      </div>
+    </ng-template>
+  </ng-template>
 
   <ng-template #timeControls>
     <button
@@ -200,12 +211,12 @@ limitations under the License.
         >
           @let timeOnly = !areMultipleDatesPresent();
           @if (showTraceTimes) {
-            <div class="time cell">
+            <div class="time cell" [class.time-controls-menu]="showTimeControlsMenu">
               <button
                 mat-button
                 class="time-button"
                 color="primary"
-                (click)="onTraceEntryTimestampClick($event, entry)"
+                (click)="onTraceEntryTimestampClick($event, entry, i)"
                 [disabled]="!entry.traceEntry.hasValidTimestamp()"
               >
                 {{ entry.traceEntry.getTimestamp().format(timeOnly) }}
@@ -233,7 +244,7 @@ limitations under the License.
                   mat-button
                   class="time-button"
                   color="primary"
-                  (click)="onFieldButtonClick($event, entry, field)"
+                  (click)="onFieldButtonClick($event, entry, field, i)"
                 >
                   {{ field.format(timeOnly) }}
                 </button>

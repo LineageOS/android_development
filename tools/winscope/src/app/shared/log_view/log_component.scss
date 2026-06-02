@@ -89,7 +89,7 @@
   background-color: var(--card-title-background-color);
 }
 
-.time {
+.time:not(.time-controls-menu) {
   flex: 1;
   min-width: 135px;
 }
@@ -97,6 +97,10 @@
 .time-controls {
   display: flex;
   align-items: center;
+}
+
+.time-controls-menu {
+  min-width: 100px;
 }
 
 .time-controls .time-button {

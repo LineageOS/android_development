@@ -29,7 +29,7 @@ import {DomSanitizer, SafeUrl} from '@angular/platform-browser';
 import {ExpandedTimelineComponent} from '@app/shared/timeline/expanded_timeline/expanded_timeline_component';
 import {HoverPositionUpdate, MiniTimelineComponent,} from '@app/shared/timeline/mini_timeline/mini_timeline_component';
 import {assertDefined} from '@common/assert';
-import {isInputTextField, KeyboardEventKey, KeyboardEventKeyCode,} from '@common/dom';
+import {isElementVisible, isInputTextField, KeyboardEventKey, KeyboardEventKeyCode,} from '@common/dom';
 import {Store} from '@common/store/store';
 import {parseBigIntStrippingUnit} from '@common/string_helpers';
 import {TimeRange, Timestamp} from '@common/time/time';
@@ -540,14 +540,17 @@ export class TimelineComponent
     ) {
       return;
     }
-    if (event.key === KeyboardEventKey.ARROW_LEFT) {
+
+    const logView = document.querySelector<HTMLElement>('log-view');
+    const isLogViewVisible = logView ? isElementVisible(logView) : false;
+    if (!isLogViewVisible && event.key === KeyboardEventKey.ARROW_LEFT) {
       event.preventDefault();
       this.isProcessingKeyPress = true;
       if (this.playbackState() === PlaybackState.PAUSED) {
         await this.moveToPreviousEntry();
       }
       this.isProcessingKeyPress = false;
-    } else if (event.key === KeyboardEventKey.ARROW_RIGHT) {
+    } else if (!isLogViewVisible && event.key === KeyboardEventKey.ARROW_RIGHT) {
       event.preventDefault();
       this.isProcessingKeyPress = true;
       if (this.playbackState() === PlaybackState.PAUSED) {

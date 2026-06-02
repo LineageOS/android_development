@@ -233,13 +233,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
     expect(uiData.selectedIndex).toBeUndefined();
     const curEntry = uiData.entries[0];
     const expectedFields: LogField[] = [
-      new LogField(
-        uiData.headers[0].spec,
-        'MOTION',
-        undefined,
-        undefined,
-        true,
-      ),
+      new LogField(uiData.headers[0].spec, 'MOTION'),
       new LogField(uiData.headers[1].spec, 'TOUCHSCREEN'),
       new LogField(uiData.headers[2].spec, 'DOWN'),
       new LogField(uiData.headers[3].spec, 4),

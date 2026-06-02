@@ -1051,10 +1051,20 @@ describe('TimelineComponent', () => {
     await loadSfWmTraces();
     component.isDisabled.set(true);
     await dom.whenStable();
+    await checkArrowPressesDisabled();
+  });
 
-    const spyNextEntry = spyOn(component, 'moveToNextEntry');
-    await dom.keydownArrowRight(true);
-    expect(spyNextEntry).not.toHaveBeenCalled();
+  it('does not handle arrow key presses if log view visible', async () => {
+    const logElement = document.createElement('log-view');
+    spyOn(logElement, 'getBoundingClientRect').and.returnValue({
+      top: 0,
+      left: 0,
+      width: 10,
+      height: 10,
+    } as DOMRect);
+    document.body.appendChild(logElement);
+    await loadSfWmTraces();
+    await checkArrowPressesDisabled();
   });
 
   it('redraws both timelines on scroll', async () => {
@@ -1480,15 +1490,7 @@ describe('TimelineComponent', () => {
     it('does not handle arrow key presses if playback is playing', async () => {
       component.playbackState.set(PlaybackState.FORWARDS);
       await dom.whenStable();
-
-      const spyNextEntry = spyOn(component, 'moveToNextEntry');
-      const spyPrevEntry = spyOn(component, 'moveToPreviousEntry');
-
-      await dom.keydownArrowRight(true);
-      expect(spyNextEntry).not.toHaveBeenCalled();
-
-      await dom.keydownArrowLeft(true);
-      expect(spyPrevEntry).not.toHaveBeenCalled();
+      await checkArrowPressesDisabled();
     });
 
     it('prev and next button disabled on playback active', async () => {
@@ -1881,6 +1883,17 @@ describe('TimelineComponent', () => {
   function checkTimelineDisabled() {
     expect(dom.find('.disabled-component')).toBeDefined();
     expect(dom.find('.disabled-message')).toBeDefined();
+  }
+
+  async function checkArrowPressesDisabled() {
+    const spyNextEntry = spyOn(component, 'moveToNextEntry');
+    const spyPrevEntry = spyOn(component, 'moveToPreviousEntry');
+
+    await dom.keydownArrowRight(true);
+    expect(spyNextEntry).not.toHaveBeenCalled();
+
+    await dom.keydownArrowLeft(true);
+    expect(spyPrevEntry).not.toHaveBeenCalled();
   }
 
   async function openExpandedTimeline() {

@@ -18,7 +18,7 @@ import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CdkMenuModule, CdkMenuTrigger} from '@angular/cdk/menu';
 import {ScrollingModule} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild, viewChildren,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, untracked, viewChild, viewChildren,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
@@ -74,8 +74,9 @@ export class LogComponent {
   scrollToIndex = input<number>();
   currentIndex = input<number>();
   searchMatches = input<number[]>([]);
-  showTimeControls = input<boolean>(true);
   showTraceEntryTimes = input<boolean>(true);
+  showTimeControlsInHeader = input<boolean>(true);
+  showTimeControlsInMenu = input<boolean>(true);
   padEntries = input<boolean>(true);
   isFetchingData = input<boolean>(false);
   checkScrollViewportCount = input<number>(0);
@@ -112,7 +113,7 @@ export class LogComponent {
     viewChild.required<VirtualScrollViewportComponent>('logContainer');
   readonly selectFilters = viewChildren(SelectWithFilterComponent);
 
-  private readonly lastClickedTimestamp = signal<Timestamp | undefined>(
+  private readonly lastClickedIndex = signal<number | undefined>(
     undefined,
   );
   autoScrollToPosition = true;
@@ -127,11 +128,13 @@ export class LogComponent {
     effect(() => {
       const scrollToIndex = this.scrollToIndex();
       const entries = this.entries();
+      const lastClickedIndex = untracked<number | undefined>(() => {
+        return this.lastClickedIndex();
+      });
       if (
         this.autoScrollToPosition &&
         scrollToIndex !== undefined &&
-        this.lastClickedTimestamp() !==
-          entries.at(scrollToIndex)?.traceEntry.getTimestamp()
+        lastClickedIndex !== scrollToIndex
       ) {
         // scroll previous index to top, so when previous index is partially
         // rendered the target index is still fully rendered
@@ -139,6 +142,7 @@ export class LogComponent {
           Math.max(0, scrollToIndex - 1),
         );
       }
+      this.lastClickedIndex.set(undefined);
     });
   }
 
@@ -225,16 +229,16 @@ export class LogComponent {
     }
   }
 
-  onTraceEntryTimestampClick(event: MouseEvent, entry: LogEntry) {
+  onTraceEntryTimestampClick(event: MouseEvent, entry: LogEntry, i: number) {
     event.stopPropagation();
-    this.lastClickedTimestamp.set(entry.traceEntry.getTimestamp());
+    this.lastClickedIndex.set(i);
     this.timestampClick.emit(new TimestampClickDetail(entry.traceEntry));
   }
 
-  onFieldButtonClick(event: MouseEvent, entry: LogEntry, field: LogField) {
+  onFieldButtonClick(event: MouseEvent, entry: LogEntry, field: LogField, i: number) {
     event.stopPropagation();
     if (field.propagateEntryTimestamp) {
-      this.onTraceEntryTimestampClick(event, entry);
+      this.onTraceEntryTimestampClick(event, entry, i);
     } else if (field.value instanceof Timestamp) {
       this.onRawTimestampClick(field.value as Timestamp);
     }

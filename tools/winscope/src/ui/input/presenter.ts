@@ -431,7 +431,6 @@ export class Presenter extends AbstractLogViewerPresenter<
           type.formattedValue(),
           undefined,
           undefined,
-          true,
         ),
         new LogField(
           Presenter.COLUMNS.source,
