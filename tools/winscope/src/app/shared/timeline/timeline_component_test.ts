@@ -210,6 +210,9 @@ describe('TimelineComponent', () => {
     const prevEntryButton = dom.get(prevEntrySelector);
 
     component.selectedTraces.set([getLoadedTrace(TraceType.SURFACE_FLINGER)]);
+    component.selectedTracesFormControl.setValue([
+      getLoadedTrace(TraceType.SURFACE_FLINGER),
+    ]);
     await dom.whenStable();
     await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
 
@@ -292,11 +295,28 @@ describe('TimelineComponent', () => {
 
     const nextEntryButton = dom.get(nextEntrySelector);
     const prevEntryButton = dom.get(prevEntrySelector);
-    const spy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');
-
-    await updateActiveTrace(TraceType.SURFACE_FLINGER);
     await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
+
+    // Initially both SF and WM are selected
+    expectSelectedTraceTypes([
+      TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
+    ]);
+
+    await dom.openMatSelect();
+    const matOptions = dom.getMatSelectPanel().findAll('mat-option');
+    await matOptions[1].click();
+    expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
+
+    const spy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');
+    await updateActiveTrace(TraceType.WINDOW_MANAGER);
+    await checkActiveTraceWindowManager(nextEntryButton, prevEntryButton);
     expect(spy).toHaveBeenCalled();
+
+    expectSelectedTraceTypes([
+      TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
+    ]);
   });
 
   it('updates trace selection using selector', async () => {
@@ -1734,8 +1754,13 @@ describe('TimelineComponent', () => {
     expected: TraceType[],
     c: TimelineComponent = component,
   ) {
-    const actual = c.selectedTraces().map((trace) => trace.type);
-    expect(actual).toEqual(expected);
+    const actualSelected = c.selectedTraces().map((trace) => trace.type);
+    expect(actualSelected).toEqual(expected);
+
+    const actualFormControl = c.selectedTracesFormControl.value?.map(
+      (trace) => trace.type,
+    );
+    expect(actualFormControl).toEqual(expected);
   }
 
   async function testCurrentTimestampOnButtonClick(

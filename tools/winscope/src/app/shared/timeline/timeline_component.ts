@@ -898,9 +898,10 @@ export class TimelineComponent
 
     const selectedTraces = this.selectedTraces();
     if (!selectedTraces.includes(trace)) {
-      // Create new object to make sure we trigger an update on Mini Timeline child component
-      this.selectedTraces.set([...selectedTraces, trace]);
-      this.selectedTracesFormControl.setValue(selectedTraces);
+      // Create new object to make sure we trigger an update on mini timeline
+      const newSelectedTraces = [...selectedTraces, trace];
+      this.selectedTraces.set(newSelectedTraces);
+      this.selectedTracesFormControl.setValue(newSelectedTraces);
     }
   }
 
