@@ -1,0 +1,251 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.example.android.agenttask
+
+import android.agenticon.AgentTaskEvent
+import android.agenticon.AgentTaskOutcome
+import android.agenticon.AgentTaskState
+import android.agenticon.AgentTaskUpdate
+import android.app.PendingIntent
+import android.app.StatusBarManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.drawable.Icon
+import android.os.OutcomeReceiver
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.Executor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Associated outcome status with their text representation. */
+enum class OperationStatus(val displayString: String) {
+    IDLE("Idle"),
+    IN_PROGRESS("In Progress"),
+    SUCCESS("Success"),
+    ERROR("Error"),
+}
+
+/** Structured state class representing the outcome of the last API operation on screen. */
+data class OperationOutcome(
+    val status: OperationStatus = OperationStatus.IDLE,
+    val errorMessage: String? = null,
+    val stateChanged: Boolean? = null,
+    val eventShown: Boolean? = null,
+    val timestamp: String = "",
+)
+
+/** Groups all UI states into a single data class for better maintainability. */
+data class AgentTaskUiState(
+    val isFeatureSupported: Boolean? = null,
+    val canSetTask: Boolean? = null,
+    val lastOperationOutcome: OperationOutcome = OperationOutcome(),
+)
+
+/**
+ * Controller handling the business logic for Agent Task operations. Separates the StatusBarManager
+ * calls and state management from the UI.
+ */
+class AgentTaskController(
+    private val statusBarManager: StatusBarManager?,
+    private val mainExecutor: Executor,
+    private val scope: CoroutineScope,
+) {
+    // Thread-safe formatter cached at class level
+    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
+
+    // Single source of truth for UI state
+    var uiState by mutableStateOf(AgentTaskUiState())
+        private set
+
+    private val outcomeReceiver =
+        object : OutcomeReceiver<AgentTaskOutcome, Throwable> {
+            override fun onResult(result: AgentTaskOutcome) {
+                uiState =
+                    uiState.copy(
+                        lastOperationOutcome =
+                            OperationOutcome(
+                                status = OperationStatus.SUCCESS,
+                                stateChanged = result.isStateChanged,
+                                eventShown = result.isEventShown,
+                                timestamp = getCurrentTimestamp(),
+                            )
+                    )
+            }
+
+            override fun onError(error: Throwable) {
+                uiState =
+                    uiState.copy(
+                        lastOperationOutcome =
+                            OperationOutcome(
+                                status = OperationStatus.ERROR,
+                                errorMessage = error.message ?: "Unknown error",
+                                timestamp = getCurrentTimestamp(),
+                            )
+                    )
+            }
+        }
+
+    /** Refreshes the status indicators from the StatusBarManager. */
+    fun refreshStatus() {
+        scope.launch(Dispatchers.IO) {
+            if (statusBarManager == null) {
+                withContext(Dispatchers.Main) {
+                    uiState = uiState.copy(isFeatureSupported = false, canSetTask = false)
+                }
+            } else {
+                try {
+                    val supported = statusBarManager.isAgentTaskFeatureSupported()
+                    val allowed = statusBarManager.canSetAgentTask()
+                    withContext(Dispatchers.Main) {
+                        uiState = uiState.copy(isFeatureSupported = supported, canSetTask = allowed)
+                    }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) {
+                        uiState = uiState.copy(isFeatureSupported = false, canSetTask = false)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Constructs and calls system service setAgentTask(). */
+    fun setAgentTask(
+        context: Context,
+        stateEnabled: Boolean,
+        eventEnabled: Boolean,
+        eventText: String,
+        iconResId: Int,
+    ) {
+        val sbm = statusBarManager ?: return
+
+        uiState =
+            uiState.copy(
+                lastOperationOutcome =
+                    OperationOutcome(
+                        status = OperationStatus.IN_PROGRESS,
+                        timestamp = getCurrentTimestamp(),
+                    )
+            )
+
+        scope.launch(Dispatchers.IO) {
+            try {
+                // 1. Create the self-targeting launcher intent
+                val intent =
+                    Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    }
+                val pendingIntent =
+                    PendingIntent.getActivity(
+                        context,
+                        0,
+                        intent,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+
+                // 2. Load the selected vector drawable icon
+                val stateIcon = Icon.createWithResource(context, iconResId)
+
+                // 3. Assemble the task state if enabled
+                val state =
+                    if (stateEnabled) {
+                        AgentTaskState.Builder(stateIcon, "Agent task is active", pendingIntent)
+                            .setShouldInterruptPreviousAnimation(true)
+                            .build()
+                    } else {
+                        null
+                    }
+
+                // 4. Assemble the task event if enabled
+                val event =
+                    if (eventEnabled) {
+                        AgentTaskEvent.Builder(eventText, pendingIntent).setIcon(stateIcon).build()
+                    } else {
+                        null
+                    }
+
+                val update =
+                    AgentTaskUpdate.Builder()
+                        .setAgentTaskState(state)
+                        .setAgentTaskEvent(event)
+                        .build()
+
+                // 5. Invoke the system service on the background thread
+                sbm.setAgentTask(update, mainExecutor, outcomeReceiver)
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    uiState =
+                        uiState.copy(
+                            lastOperationOutcome =
+                                OperationOutcome(
+                                    status = OperationStatus.ERROR,
+                                    errorMessage = "Exception during setAgentTask: ${e.message}",
+                                    timestamp = getCurrentTimestamp(),
+                                )
+                        )
+                }
+            }
+        }
+    }
+
+    /** Clears the active agent task space. */
+    fun clearAgentTask() {
+        val sbm = statusBarManager ?: return
+
+        uiState =
+            uiState.copy(
+                lastOperationOutcome =
+                    OperationOutcome(
+                        status = OperationStatus.IN_PROGRESS,
+                        timestamp = getCurrentTimestamp(),
+                    )
+            )
+
+        scope.launch(Dispatchers.IO) {
+            try {
+                val clearUpdate =
+                    AgentTaskUpdate.Builder()
+                        .setAgentTaskState(null)
+                        .setAgentTaskEvent(null)
+                        .build()
+
+                sbm.setAgentTask(clearUpdate, mainExecutor, outcomeReceiver)
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    uiState =
+                        uiState.copy(
+                            lastOperationOutcome =
+                                OperationOutcome(
+                                    status = OperationStatus.ERROR,
+                                    errorMessage = "Exception during clear: ${e.message}",
+                                    timestamp = getCurrentTimestamp(),
+                                )
+                        )
+                }
+            }
+        }
+    }
+
+    private fun getCurrentTimestamp(): String {
+        return LocalTime.now().format(timeFormatter)
+    }
+}
