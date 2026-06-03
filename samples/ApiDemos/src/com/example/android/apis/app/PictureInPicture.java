@@ -49,7 +49,9 @@ import android.widget.Switch;
 import android.window.OnBackInvokedDispatcher;
 
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.session.MediaSession;
 import androidx.media3.ui.PlayerView;
 
 import com.example.android.apis.R;
@@ -97,6 +99,11 @@ public class PictureInPicture extends Activity {
                 public void onIsPlayingChanged(boolean isPlaying) {
                     updatePictureInPictureParams();
                 }
+
+                @Override
+                public void onVideoSizeChanged(androidx.media3.common.VideoSize videoSize) {
+                    updatePictureInPictureParams();
+                }
             };
 
     public static final String KEY_ON_STOP_RECEIVER = "on_stop_receiver";
@@ -135,6 +142,8 @@ public class PictureInPicture extends Activity {
     private RemoteAction mPauseAction;
 
     private ExoPlayer mPlayer;
+    private MediaSession mMediaSession;
+    private int mCurrentVideoResId = R.raw.videoviewdemo_16_9;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -151,6 +160,7 @@ public class PictureInPicture extends Activity {
         mEnterPipOnBackToggle = findViewById(R.id.enter_pip_on_back);
         mShowWhenLockedToggle = findViewById(R.id.show_when_locked);
         mCurrentPositionGroup = findViewById(R.id.current_position);
+        RadioGroup videoSelectionGroup = findViewById(R.id.video_selection);
 
         // Attach listeners
         mPlayerView.addOnLayoutChangeListener(mOnLayoutChangeListener);
@@ -169,6 +179,7 @@ public class PictureInPicture extends Activity {
                     }
                 });
         mCurrentPositionGroup.setOnCheckedChangeListener(mOnPositionChangedListener);
+        videoSelectionGroup.setOnCheckedChangeListener((v, id) -> updateVideoSource(id));
         findViewById(R.id.enter_pip_button).setOnClickListener(v -> enterPictureInPictureMode());
         findViewById(R.id.enter_content_pip_button).setOnClickListener(v -> enterContentPip());
 
@@ -197,19 +208,44 @@ public class PictureInPicture extends Activity {
             mPlayer = new ExoPlayer.Builder(this).build();
             mPlayer.addListener(mPlayerListener);
             mPlayerView.setPlayer(mPlayer);
-
-            Uri rawResourceUri = new Uri.Builder()
-                    .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
-                    .authority(getPackageName())
-                    // Use the generated R.raw ID for your video file
-                    .appendPath(String.valueOf(R.raw.videoviewdemo))
-                    .build();
-
-            mPlayer.setMediaItem(MediaItem.fromUri(rawResourceUri));
-            mPlayer.prepare();
-            mPlayer.setRepeatMode(ExoPlayer.REPEAT_MODE_ONE);
-            mPlayer.setPlayWhenReady(true);
         }
+        if (mMediaSession == null) {
+            mMediaSession = new MediaSession.Builder(this, mPlayer).build();
+        }
+
+        Uri rawResourceUri = new Uri.Builder()
+                .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
+                .authority(getPackageName())
+                .appendPath(String.valueOf(mCurrentVideoResId))
+                .build();
+
+        String title = "Video 16:9";
+        if (mCurrentVideoResId == R.raw.videoviewdemo_9_16) {
+            title = "Video 9:16";
+        }
+
+        MediaMetadata metadata = new MediaMetadata.Builder()
+                .setTitle(title)
+                .build();
+
+        MediaItem mediaItem = new MediaItem.Builder()
+                .setUri(rawResourceUri)
+                .setMediaMetadata(metadata)
+                .build();
+
+        mPlayer.setMediaItem(mediaItem);
+        mPlayer.prepare();
+        mPlayer.setRepeatMode(ExoPlayer.REPEAT_MODE_ONE);
+        mPlayer.setPlayWhenReady(true);
+    }
+
+    private void updateVideoSource(int checkedId) {
+        if (checkedId == R.id.video_16_9) {
+            mCurrentVideoResId = R.raw.videoviewdemo_16_9;
+        } else if (checkedId == R.id.video_9_16) {
+            mCurrentVideoResId = R.raw.videoviewdemo_9_16;
+        }
+        initializePlayer();
     }
 
     @Override
@@ -269,6 +305,10 @@ public class PictureInPicture extends Activity {
     }
 
     private void releasePlayer() {
+        if (mMediaSession != null) {
+            mMediaSession.release();
+            mMediaSession = null;
+        }
         if (mPlayer != null) {
             mPlayer.removeListener(mPlayerListener);
             mPlayer.release();

@@ -77,6 +77,10 @@
     <string name="label_position_start">Start</string>
     <string name="label_position_end">End</string>
 
+    <string name="label_video">Video</string>
+    <string name="label_video_16_9">16:9</string>
+    <string name="label_video_9_16">9:16</string>
+
     <string name="activity_keep_clear">App/Activity/Keep Clear Rects</string>
     <string name="keep_clear_property_set">
         This view has android:preferKeepClear property set.
