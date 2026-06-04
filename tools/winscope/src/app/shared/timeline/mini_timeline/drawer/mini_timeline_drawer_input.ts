@@ -26,10 +26,24 @@ import {MiniCanvasDrawerData, TimelineTrace, TimelineTraces,} from './mini_canva
 import {RenderedRange} from './rendered_range';
 import {Transformer} from './transformer';
 
+export interface MiniTimelineDrawerInputCache {
+  zoomRange: TimeRange;
+  mapToRange: RenderedRange;
+  traces: Map<
+    Trace<unknown>,
+    {
+      points: number[];
+      segments: Array<TimelineSegment<RenderedRange>>;
+    }
+  >;
+}
+
 /**
  * Input data for the mini timeline drawer.
  */
 export class MiniTimelineDrawerInput {
+  private static cache?: MiniTimelineDrawerInputCache;
+
   constructor(
     public fullRange: TimeRange,
     public selectedPosition: Timestamp,
@@ -55,7 +69,7 @@ export class MiniTimelineDrawerInput {
         to: transformer.transform(this.selection.to),
       },
       () => {
-        return this.transformTracesTimestamps(transformer);
+        return this.transformTracesTimestamps(transformer, mapToRange);
       },
       transformer,
       this.transformBookmarks(transformer),
@@ -64,8 +78,10 @@ export class MiniTimelineDrawerInput {
 
   private async transformTracesTimestamps(
     transformer: Transformer,
+    mapToRange: RenderedRange,
   ): Promise<TimelineTraces> {
     const transformedTraceSegments = new Map<Trace<unknown>, TimelineTrace>();
+    const cachedTraces = this.getCachedTraces(mapToRange);
 
     this.traces.forEach((trace) => {
       const activeEntry = this.timelineData.findCurrentEntryFor(trace);
@@ -79,12 +95,31 @@ export class MiniTimelineDrawerInput {
         );
         transformedTraceSegments.set(trace, timeline);
       } else {
-        const timeline = this.transformTraceTimestamps(
-          transformer,
-          trace as Trace<HierarchyTreeNode>,
-          activeEntry,
-        );
-        transformedTraceSegments.set(trace, timeline);
+        let cachedTrace = cachedTraces.get(trace);
+        if (!cachedTrace) {
+          cachedTrace = this.transformTraceTimestmaps(
+            transformer,
+            trace as Trace<HierarchyTreeNode>,
+          );
+          cachedTraces.set(trace, cachedTrace);
+        }
+
+        let activePoint: number | undefined;
+        if (activeEntry) {
+          activePoint = transformer.transform(activeEntry.getTimestamp());
+        }
+
+        const points =
+          activePoint !== undefined
+            ? cachedTrace.points.filter((p) => p !== activePoint)
+            : cachedTrace.points;
+
+        transformedTraceSegments.set(trace, {
+          points,
+          activePoint,
+          segments: cachedTrace.segments,
+          activeSegments: [],
+        });
       }
     });
 
@@ -165,23 +200,77 @@ export class MiniTimelineDrawerInput {
     return lifecycleToRender.stages;
   }
 
-  private transformTraceTimestamps(
+  private transformTraceTimestmaps(
     transformer: Transformer,
     trace: Trace<unknown>,
-    activeEntry: TraceEntry<unknown> | undefined,
-  ): TimelineTrace {
-    const points: number[] = [];
-    let activePoint: number | undefined;
-
+  ): {points: number[]; segments: Array<TimelineSegment<RenderedRange>>} {
+    const allPoints: number[] = [];
     trace.forEachEntry((entry) => {
-      const timestamp = entry.getTimestamp();
-      if (activeEntry?.getIndex() === entry.getIndex()) {
-        activePoint = transformer.transform(timestamp);
-      } else {
-        points.push(transformer.transform(timestamp));
-      }
+      allPoints.push(transformer.transform(entry.getTimestamp()));
     });
+    return this.combineOverlappingPoints(allPoints, 5);
+  }
 
-    return {points, activePoint, segments: [], activeSegments: []};
+  private combineOverlappingPoints(
+    allPoints: number[],
+    pointWidth: number,
+  ) {
+    const points: number[] = [];
+    const segments: TimelineSegment<RenderedRange>[] = [];
+    const halfPointWidth = pointWidth / 2;
+
+    let currSegmentStart: number | undefined;
+    let currSegmentEnd: number | undefined;
+
+    const tryAddSegment = () => {
+      if (currSegmentStart !== undefined && currSegmentEnd !== undefined) {
+        points.pop();
+        segments.push({
+          segment: {
+            from: currSegmentStart - halfPointWidth,
+            to: currSegmentEnd + halfPointWidth,
+          },
+          unknownStart: false,
+          unknownEnd: false,
+        });
+        currSegmentStart = undefined;
+        currSegmentEnd = undefined;
+      }
+    }
+
+    for (const point of allPoints) {
+      const prevPoint = currSegmentEnd ?? points.at(points.length - 1);
+      if (
+        prevPoint !== undefined &&
+        prevPoint + halfPointWidth > point - halfPointWidth
+      ) {
+        if (currSegmentStart === undefined) {
+          currSegmentStart = prevPoint;
+        }
+        currSegmentEnd = point;
+      } else {
+        tryAddSegment();
+        points.push(point);
+      }
+    }
+    tryAddSegment();
+
+    return {points, segments};
+  }
+
+  private getCachedTraces(mapToRange: RenderedRange) {
+    if (
+      !MiniTimelineDrawerInput.cache ||
+      !MiniTimelineDrawerInput.cache.zoomRange.isEqual(this.zoomRange) ||
+      MiniTimelineDrawerInput.cache.mapToRange.from !== mapToRange.from ||
+      MiniTimelineDrawerInput.cache.mapToRange.to !== mapToRange.to
+    ) {
+      MiniTimelineDrawerInput.cache = {
+        zoomRange: this.zoomRange,
+        mapToRange,
+        traces: new Map(),
+      };
+    }
+    return MiniTimelineDrawerInput.cache.traces;
   }
 }
