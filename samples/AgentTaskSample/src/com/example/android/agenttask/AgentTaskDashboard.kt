@@ -1,0 +1,298 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.example.android.agenttask
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun AgentTaskDashboard(
+    uiState: AgentTaskUiState,
+    onRefreshStatus: () -> Unit,
+    onSetTask:
+        (stateEnabled: Boolean, eventEnabled: Boolean, eventText: String, iconResId: Int) -> Unit,
+    onClearTask: () -> Unit,
+) {
+    // Configuration state
+    var eventText by remember { mutableStateOf("Running agent task...") }
+    val availableIcons = remember {
+        listOf(
+            R.drawable.ic_agent_task to "Default",
+            R.drawable.ic_agent_task_done to "Done",
+            R.drawable.ic_agent_task_play to "Play",
+        )
+    }
+    var selectedIconResId by remember { mutableStateOf(availableIcons[0].first) }
+
+    // Trigger initial status checks
+    LaunchedEffect(Unit) { onRefreshStatus() }
+
+    Column(
+        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+        verticalArrangement = Arrangement.Top,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // Title
+        Text(
+            text = "Agent Task Compose Dashboard",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 24.dp),
+        )
+
+        // Status section
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            StatusText(label = "isAgentTaskFeatureSupported", value = uiState.isFeatureSupported)
+            StatusText(label = "canSetAgentTask", value = uiState.canSetTask)
+        }
+
+        // Configuration Section
+        Text(
+            text = "Configure Agent Task:",
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
+        )
+
+        TextField(
+            value = eventText,
+            onValueChange = { eventText = it },
+            label = { Text("Event Text") },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        )
+
+        Text(
+            text = "Select Icon:",
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            availableIcons.forEach { (resId, label) ->
+                val isSelected = selectedIconResId == resId
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier.clickable { selectedIconResId = resId }
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color =
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else Color.Gray,
+                                shape = RoundedCornerShape(8.dp),
+                            )
+                            .padding(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(id = resId),
+                        contentDescription = label,
+                        modifier = Modifier.size(24.dp),
+                        tint = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = label,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    )
+                }
+            }
+        }
+
+        // Action Buttons Row 1: State Only | Event Only
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Button(
+                onClick = { onSetTask(true, false, eventText, selectedIconResId) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Set State Only")
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Button(
+                onClick = { onSetTask(false, true, eventText, selectedIconResId) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Set Event Only")
+            }
+        }
+
+        // Action Buttons Row 2: State & Event | Clear
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Button(
+                onClick = { onSetTask(true, true, eventText, selectedIconResId) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Set State & Event")
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Button(
+                onClick = onClearTask,
+                modifier = Modifier.weight(1f),
+                colors =
+                    ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(text = "Clear Task")
+            }
+        }
+
+        // Refresh button
+        Button(
+            onClick = onRefreshStatus,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+        ) {
+            Text(text = "Refresh Status Indicators")
+        }
+
+        // Operation Outcome Card
+        OperationOutcomeCard(outcome = uiState.lastOperationOutcome)
+    }
+}
+
+@Composable
+private fun OperationOutcomeCard(outcome: OperationOutcome) {
+    Column(
+        modifier = Modifier.fillMaxWidth().background(Color(0xFFF5F5F5)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = "Last Operation Outcome",
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            color = MaterialTheme.colorScheme.primary,
+        )
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = "Status:")
+            Text(
+                text = outcome.status.displayString,
+                fontWeight = FontWeight.Bold,
+                color =
+                    when (outcome.status) {
+                        OperationStatus.SUCCESS -> Color(0xFF007F00)
+                        OperationStatus.ERROR -> Color(0xFF7F0000)
+                        OperationStatus.IN_PROGRESS -> Color(0xFF00007F)
+                        OperationStatus.IDLE -> Color.Gray
+                    },
+            )
+        }
+
+        if (outcome.status == OperationStatus.SUCCESS) {
+            outcome.stateChanged?.let {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(text = "State Changed:")
+                    Text(text = if (it) "YES" else "NO", fontWeight = FontWeight.Bold)
+                }
+            }
+            outcome.eventShown?.let {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(text = "Event Shown:")
+                    Text(text = if (it) "YES" else "NO", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        if (outcome.status == OperationStatus.ERROR && outcome.errorMessage != null) {
+            Text(
+                text = "Error Message: ${outcome.errorMessage}",
+                color = Color(0xFF7F0000),
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        if (outcome.timestamp.isNotEmpty()) {
+            Text(
+                text = "Last updated: ${outcome.timestamp}",
+                color = Color.Gray,
+                fontSize = 11.sp,
+                modifier = Modifier.align(Alignment.End),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusText(label: String, value: Boolean?) {
+    val statusString =
+        when (value) {
+            true -> "TRUE (Enabled)"
+            false -> "FALSE (Disabled)"
+            null -> "Checking..."
+        }
+    val color =
+        when (value) {
+            true -> Color(0xFF007F00)
+            false -> Color(0xFF7F0000)
+            null -> Color.Gray
+        }
+
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(text = "$label:", fontWeight = FontWeight.SemiBold)
+        Text(text = statusString, color = color, fontWeight = FontWeight.Bold)
+    }
+}
