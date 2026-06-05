@@ -948,6 +948,13 @@
       "3": "STYLE_ICON_ONLY"
     }
   },
+  "android.app.Notification.AgentTaskInteractionFlag": {
+    "flag": true,
+    "values": {
+      "1": "FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON",
+      "2": "FLAG_AGENT_TASK_INTERACTION_SILENT"
+    }
+  },
   "android.app.Notification.CallStyle.CallType": {
     "flag": false,
     "values": {
@@ -1890,7 +1897,7 @@
       "16": "STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED",
       "17": "STATUS_HEADLESS_ONLY_SYSTEM_USER",
       "18": "STATUS_HEADLESS_SINGLE_USER_MODE_ONLY_SUPPORTED_ON_FIRST_FULL_USER",
-      "19": "STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED",
+      "19": "STATUS_INCOMPATIBLE_OS_BUILD",
       "20": "STATUS_OTHER_PROVISIONING_ERROR",
       "21": "STATUS_NOT_FULL_USER",
       "22": "STATUS_USER_HAS_PROFILE",
@@ -2232,6 +2239,13 @@
       "2": "ACTION_TYPE_SCREEN_CAPTURE"
     }
   },
+  "android.app.admin.policy.AdvancedSecurityOverrides.UntrustedAppsValue": {
+    "flag": false,
+    "values": {
+      "1": "UNTRUSTED_APPS_ALLOWED",
+      "2": "UNTRUSTED_APPS_DISALLOWED"
+    }
+  },
   "android.app.admin.policy.DateTime.AutoTimeValue": {
     "flag": false,
     "values": {
@@ -2336,7 +2350,7 @@
       "3000": "ERROR_APP_UNKNOWN_ERROR"
     }
   },
-  "android.app.appfunctions.AppFunctionManager.AppFunctionAccessFlags": {
+  "android.app.appfunctions.AppFunctionManager.AppInteractionAccessFlags": {
     "flag": true,
     "values": {
       "1": "ACCESS_FLAG_PREGRANTED",
@@ -2347,7 +2361,7 @@
       "32": "ACCESS_FLAG_OTHER_DENIED"
     }
   },
-  "android.app.appfunctions.AppFunctionManager.AppFunctionAccessState": {
+  "android.app.appfunctions.AppFunctionManager.AppInteractionAccessState": {
     "flag": false,
     "values": {
       "0": "ACCESS_REQUEST_STATE_GRANTED",
@@ -4073,12 +4087,14 @@
       "-1": "PAGE_SIZE_APP_COMPAT_FLAG_ERROR",
       "0": "PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED",
       "2": "PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED",
-      "4": "PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED",
+      "4": "PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED",
       "8": "PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_ENABLED",
       "16": "PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_DISABLED",
       "32": "PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_ENABLED",
       "64": "PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_DISABLED",
-      "128": "PAGE_SIZE_APP_COMPAT_FLAG_MAX"
+      "128": "PAGE_SIZE_APP_COMPAT_FLAG_UNUSED",
+      "256": "PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED",
+      "65536": "PAGE_SIZE_APP_COMPAT_FLAG_MAX"
     }
   },
   "android.content.pm.ApplicationInfo.RawExternalStorage": {
@@ -4867,7 +4883,8 @@
       "15": "INDEX_CROSS_PROFILE_CONTENT_SHARING_STRATEGY",
       "16": "INDEX_ALLOW_STOPPING_USER_WITH_DELAYED_LOCKING",
       "17": "INDEX_PROFILE_API_VISIBILITY",
-      "18": "INDEX_ITEMS_RESTRICTED_ON_HOME_SCREEN"
+      "18": "INDEX_ITEMS_RESTRICTED_ON_HOME_SCREEN",
+      "19": "INDEX_SHOW_IN_USER_SWITCHER"
     }
   },
   "android.content.pm.UserProperties.ShowInLauncher": {
@@ -4904,6 +4921,13 @@
       "0": "SHOW_IN_SHARING_SURFACES_WITH_PARENT",
       "1": "SHOW_IN_SHARING_SURFACES_SEPARATE",
       "2": "SHOW_IN_SHARING_SURFACES_NO"
+    }
+  },
+  "android.content.pm.UserProperties.ShowInUserSwitcher": {
+    "flag": false,
+    "values": {
+      "0": "SHOW_IN_USER_SWITCHER_NO",
+      "1": "SHOW_IN_USER_SWITCHER_YES"
     }
   },
   "android.content.pm.dex.ArtManager.ProfileType": {
@@ -7010,42 +7034,42 @@
       "4": "LAYOUT_SELECTION_CRITERIA_DEFAULT"
     }
   },
-  "android.hardware.input.SystemAction.SystemActionType": {
+  "android.hardware.input.SimpleCustomizationAction.Type": {
     "flag": false,
     "values": {
-      "1": "SYSTEM_ACTION_TYPE_BACK",
-      "2": "SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN",
-      "3": "SYSTEM_ACTION_TYPE_BRIGHTNESS_UP",
-      "4": "SYSTEM_ACTION_TYPE_CALCULATOR",
-      "5": "SYSTEM_ACTION_TYPE_DICTATION",
-      "6": "SYSTEM_ACTION_TYPE_EMOJI_MENU",
-      "7": "SYSTEM_ACTION_TYPE_FORWARD",
-      "8": "SYSTEM_ACTION_TYPE_LOCK",
-      "9": "SYSTEM_ACTION_TYPE_MEDIA_NEXT",
-      "10": "SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE",
-      "11": "SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS",
-      "12": "SYSTEM_ACTION_TYPE_PRINT_SCREEN",
-      "13": "SYSTEM_ACTION_TYPE_SCREEN_CAPTURE",
-      "14": "SYSTEM_ACTION_TYPE_SHOW_DESKTOP",
-      "15": "SYSTEM_ACTION_TYPE_VOLUME_DOWN",
-      "16": "SYSTEM_ACTION_TYPE_VOLUME_MUTE",
-      "17": "SYSTEM_ACTION_TYPE_VOLUME_UP",
-      "18": "SYSTEM_ACTION_TYPE_DO_NOTHING",
-      "19": "SYSTEM_ACTION_TYPE_CLOSE_WINDOW",
-      "20": "SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT",
-      "21": "SYSTEM_ACTION_TYPE_ASSIST",
-      "22": "SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT",
-      "23": "SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH",
-      "24": "SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY",
-      "25": "SYSTEM_ACTION_TYPE_VOICE_ASSIST"
+      "1": "TYPE_BACK",
+      "2": "TYPE_BRIGHTNESS_DOWN",
+      "3": "TYPE_BRIGHTNESS_UP",
+      "4": "TYPE_CALCULATOR",
+      "5": "TYPE_DICTATION",
+      "6": "TYPE_EMOJI_MENU",
+      "7": "TYPE_FORWARD",
+      "8": "TYPE_LOCK",
+      "9": "TYPE_MEDIA_NEXT",
+      "10": "TYPE_MEDIA_PLAY_PAUSE",
+      "11": "TYPE_MEDIA_PREVIOUS",
+      "12": "TYPE_PRINT_SCREEN",
+      "13": "TYPE_SCREEN_CAPTURE",
+      "14": "TYPE_SHOW_DESKTOP",
+      "15": "TYPE_VOLUME_DOWN",
+      "16": "TYPE_VOLUME_MUTE",
+      "17": "TYPE_VOLUME_UP",
+      "18": "TYPE_DO_NOTHING",
+      "19": "TYPE_CLOSE_WINDOW",
+      "20": "TYPE_PARTIAL_SCREENSHOT",
+      "21": "TYPE_ASSIST",
+      "22": "TYPE_CONTEXTUAL_INSERT",
+      "23": "TYPE_CONTEXTUAL_SEARCH",
+      "24": "TYPE_CONTEXTUAL_QUERY",
+      "25": "TYPE_VOICE_ASSIST"
     }
   },
-  "android.hardware.input.UriSystemAction.UriSystemActionType": {
+  "android.hardware.input.UriCustomizationAction.Type": {
     "flag": false,
     "values": {
-      "1": "URI_SYSTEM_ACTION_TYPE_OPEN_FILE",
-      "2": "URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER",
-      "3": "URI_SYSTEM_ACTION_TYPE_OPEN_URL"
+      "1": "TYPE_OPEN_FILE",
+      "2": "TYPE_OPEN_FOLDER",
+      "3": "TYPE_OPEN_URL"
     }
   },
   "android.hardware.input.VirtualKeyEvent.Action": {
@@ -13687,7 +13711,13 @@
   "android.os.UserManager.ContextIssueType": {
     "flag": false,
     "values": {
-      "1": "CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM"
+      "1": "CONTEXT_ISSUE_STORAGE_ACCESS_FILES",
+      "2": "CONTEXT_ISSUE_STORAGE_ACCESS_PREFS",
+      "3": "CONTEXT_ISSUE_STORAGE_ACCESS_CACHE",
+      "4": "CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE",
+      "5": "CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP",
+      "6": "CONTEXT_ISSUE_STORAGE_ACCESS_CRATES",
+      "11": "CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM"
     }
   },
   "android.os.UserManager.QuietModeFlag": {
@@ -14461,7 +14491,8 @@
       "3": "FEATURE_ID_DISALLOW_WEP",
       "4": "FEATURE_ID_ENABLE_MTE",
       "5": "FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN",
-      "6": "FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES"
+      "6": "FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES",
+      "7": "FEATURE_ID_DISALLOW_DEBUGGING_FEATURES"
     }
   },
   "android.security.advancedprotection.AdvancedProtectionManager.SupportDialogType": {
@@ -14537,10 +14568,12 @@
     "flag": false,
     "values": {
       "0": "ERROR_UNKNOWN",
-      "1": "ERROR_DECRYPTION_FAILED",
-      "2": "ERROR_INVALID_PACKAGE",
-      "3": "ERROR_INVALID_TIMESTAMP",
-      "4": "ERROR_SERIALIZATION_FAILED"
+      "1": "ERROR_UNAUTHORIZED",
+      "2": "ERROR_DECRYPTION_FAILED",
+      "3": "ERROR_INVALID_PACKAGE",
+      "4": "ERROR_INVALID_TIMESTAMP",
+      "5": "ERROR_SERIALIZATION_FAILED",
+      "6": "ERROR_NOT_IN_FOREGROUND"
     }
   },
   "android.security.identity.CredentialDataResult.Entries.Status": {
@@ -14687,6 +14720,14 @@
       "1": "ERROR_INVALID_ARGUMENT",
       "2": "ERROR_INTERNAL",
       "3": "ERROR_UNAVAILABLE"
+    }
+  },
+  "android.security.trusttoken.TrustTokenUnavailableException.ErrorCode": {
+    "flag": false,
+    "values": {
+      "1": "ERROR_NO_VALID_ANCHOR",
+      "2": "ERROR_TOKEN_EXHAUSTED",
+      "3": "ERROR_INVALID_TOKENS"
     }
   },
   "android.service.attention.AttentionService.AttentionFailureCodes": {
@@ -15539,7 +15580,9 @@
       "2": "INSIGHT_TYPE_ACTIONABLE",
       "3": "INSIGHT_TYPE_DISPLAY",
       "4": "INSIGHT_TYPE_COLLECTION",
-      "5": "INSIGHT_TYPE_HINT_INVALIDATION"
+      "5": "INSIGHT_TYPE_HINT_INVALIDATION",
+      "6": "INSIGHT_TYPE_LIST",
+      "7": "INSIGHT_TYPE_MAP"
     }
   },
   "android.service.personalcontext.insight.InsightActionDetails.ActionType": {
@@ -22134,7 +22177,8 @@
       "2": "RENDERING_HINT_FORCE_HARDWARE_ACCELERATED",
       "4": "RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS",
       "8": "RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE",
-      "16": "RENDERING_HINT_LOW_PRIORITY"
+      "16": "RENDERING_HINT_LOW_PRIORITY",
+      "32": "RENDERING_HINT_DISABLE_IPC_RENDERING"
     }
   },
   "android.view.WindowManager.LayoutParams.SoftInputModeFlags": {
