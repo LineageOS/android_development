@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {ClipboardModule} from '@angular/cdk/clipboard';
 import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal, untracked, viewChild,} from '@angular/core';
 import {MatButtonModule, MatIconButton} from '@angular/material/button';
 import {MatButtonToggleChange, MatButtonToggleModule,} from '@angular/material/button-toggle';
@@ -32,6 +33,7 @@ import {Distance} from '@common/geometry/distance';
 import {MouseEventButton} from '@common/mouse_event_button';
 import {Store} from '@common/store/store';
 import {getFullShadeIconUrl, getPartialShadeIconUrl} from '@compat/icons';
+import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
@@ -57,6 +59,7 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
     MatInputModule,
     MatSliderModule,
     MatTooltipModule,
+    ClipboardModule,
     CollapsibleSectionTitleComponent,
     UserOptionsComponent,
   ],
@@ -94,6 +97,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   readonly optionsChange = output<UserOptions>();
 
   readonly legendExpanded = signal(false);
+  readonly webglUnsupported = signal(false);
   private readonly panning = signal(false);
   private readonly defaultRectType = signal<TraceRectType | undefined>(
     undefined,
@@ -134,6 +138,7 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   private static readonly ZOOM_SCROLL_RATIO = 0.3;
 
+  private readonly logger: Logger = getLogger('RectsComponent');
   private readonly elementRef: ElementRef<HTMLElement> = inject(
     ElementRef<HTMLElement>,
   );
@@ -209,7 +214,7 @@ export class RectsComponent implements OnInit, OnDestroy {
     });
 
     effect(() => {
-      if (this.miniRectsCanvasElement) {
+      if (this.miniRectsCanvasElement || this.webglUnsupported()) {
         return;
       }
       const miniRectsCanvasElement =
@@ -218,9 +223,33 @@ export class RectsComponent implements OnInit, OnDestroy {
         return;
       }
       this.miniRectsCanvasElement = miniRectsCanvasElement;
-      this.miniRectsCanvas = new Canvas(miniRectsCanvasElement, undefined, () =>
-        this.isDarkMode(),
-      );
+      try {
+        this.miniRectsCanvas = new Canvas(
+            miniRectsCanvasElement,
+            undefined,
+            () => this.isDarkMode(),
+        );
+        const gl = this.miniRectsCanvas.renderer.getContext();
+        if (!gl || (gl.isContextLost && gl.isContextLost())) {
+          this.logger.warn('miniRectsCanvas WebGL context is null or lost.');
+          queueMicrotask(() => {
+            this.webglUnsupported.set(true);
+          });
+          return;
+        }
+      } catch (e) {
+        this.logger.error('Error initializing miniRectsCanvas:', e);
+        if (e instanceof Error && /WebGL/i.test(e.message)) {
+          this.logger.warn(
+              'WebGL error detected in miniRectsCanvas catch block: ' +
+              e.message);
+          queueMicrotask(() => {
+            this.webglUnsupported.set(true);
+          });
+          return;
+        }
+        throw e;
+      }
     });
 
     effect(() => {
@@ -282,12 +311,39 @@ export class RectsComponent implements OnInit, OnDestroy {
     this.largeRectsLabelsElement = assertDefined(
       canvasContainer.querySelector<HTMLElement>('.large-rects-labels'),
     );
-    this.largeRectsCanvas = new Canvas(
-      this.largeRectsCanvasElement,
-      this.largeRectsLabelsElement,
-      () => this.isDarkMode(),
-      (id) => this.highlightedIdChange.emit(id),
-    );
+
+    try {
+      this.largeRectsCanvas = new Canvas(
+          this.largeRectsCanvasElement,
+          this.largeRectsLabelsElement,
+          () => this.isDarkMode(),
+          (id) => this.highlightedIdChange.emit(id),
+      );
+      const gl = this.largeRectsCanvas.renderer.getContext();
+      if (!gl || (gl.isContextLost && gl.isContextLost())) {
+        this.logger.warn('WebGL context is null or lost.');
+        this.webglUnsupported.set(true);
+        return;
+      }
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) {
+        this.logger.debug(
+            'WebGL Renderer: ' + gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+      } else {
+        this.logger.debug('WebGL Renderer: ' + gl.getParameter(gl.RENDERER));
+      }
+    } catch (e) {
+      this.logger.error('Error initializing largeRectsCanvas:', e);
+      if (e instanceof Error && /WebGL/i.test(e.message)) {
+        this.logger.warn(
+            'WebGL error detected in largeRectsCanvas catch block: ' +
+            e.message);
+        this.webglUnsupported.set(true);
+        return;
+      }
+      throw e;
+    }
+
     this.largeRectsCanvasElement.addEventListener('mousedown', (event) =>
       this.onCanvasMouseDown(event),
     );

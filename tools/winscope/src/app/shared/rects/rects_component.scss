@@ -193,3 +193,15 @@
   width: 24px;
   padding: 0px;
 }
+
+.copy-flag-button {
+  height: 24px;
+  width: 24px;
+  padding: 0px;
+  margin-inline-start: 8px;
+  margin-inline-end: 0px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

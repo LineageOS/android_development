@@ -43,18 +43,20 @@
 .warning {
   display: flex;
   align-items: center;
-  padding: 2px 12px;
+  padding: 6px 12px;
   background-color: var(--warning-background-color);
 }
 
 .warning-message {
   padding-inline-start: 2px;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   width: 100%;
 }
 
 .warning-icon {
-  padding-inline-end: 4px;
+  padding-inline-end: 8px;
 }
