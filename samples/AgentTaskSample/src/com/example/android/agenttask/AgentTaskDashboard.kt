@@ -16,11 +16,15 @@
 
 package com.example.android.agenttask
 
+import androidx.compose.animation.graphics.res.animatedVectorResource
+import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
+import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +43,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -63,12 +69,15 @@ fun AgentTaskDashboard(
     var eventText by remember { mutableStateOf("Running agent task...") }
     val availableIcons = remember {
         listOf(
-            R.drawable.ic_agent_task to "Default",
-            R.drawable.ic_agent_task_done to "Done",
-            R.drawable.ic_agent_task_play to "Play",
+            IconOption(R.drawable.ic_agent_task, "Default", isAnimated = false),
+            IconOption(R.drawable.ic_agent_task_done, "Done", isAnimated = false),
+            IconOption(R.drawable.ic_agent_task_play, "Play", isAnimated = false),
+            IconOption(R.drawable.ic_agent_task_spinning, "Spinning", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_pulsing, "Pulsing", isAnimated = true),
         )
     }
-    var selectedIconResId by remember { mutableStateOf(availableIcons[0].first) }
+    var selectedIconOption by remember { mutableStateOf(availableIcons[0]) }
+    var selectionTrigger by remember { mutableStateOf(0) }
 
     // Trigger initial status checks
     LaunchedEffect(Unit) { onRefreshStatus() }
@@ -116,37 +125,72 @@ fun AgentTaskDashboard(
             modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
         )
 
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            availableIcons.forEach { (resId, label) ->
-                val isSelected = selectedIconResId == resId
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier =
-                        Modifier.clickable { selectedIconResId = resId }
-                            .border(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color =
+            availableIcons.forEach { option ->
+                val isSelected = selectedIconOption == option
+                val key = if (isSelected) selectionTrigger else 0
+                key(option, key) {
+                    var atEnd by remember { mutableStateOf(false) }
+                    LaunchedEffect(isSelected) { atEnd = isSelected }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                            Modifier.clickable {
+                                    if (selectedIconOption == option) {
+                                        selectionTrigger++
+                                    } else {
+                                        selectedIconOption = option
+                                        selectionTrigger = 0
+                                    }
+                                }
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color =
+                                        if (isSelected) MaterialTheme.colorScheme.primary
+                                        else Color.Gray,
+                                    shape = RoundedCornerShape(8.dp),
+                                )
+                                .padding(8.dp),
+                    ) {
+                        if (option.isAnimated) {
+                            val image =
+                                AnimatedImageVector.animatedVectorResource(id = option.resId)
+                            val painter =
+                                rememberAnimatedVectorPainter(
+                                    animatedImageVector = image,
+                                    atEnd = atEnd,
+                                )
+                            Icon(
+                                painter = painter,
+                                contentDescription = option.label,
+                                modifier = Modifier.size(24.dp),
+                                tint =
                                     if (isSelected) MaterialTheme.colorScheme.primary
                                     else Color.Gray,
-                                shape = RoundedCornerShape(8.dp),
                             )
-                            .padding(8.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = resId),
-                        contentDescription = label,
-                        modifier = Modifier.size(24.dp),
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = label,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    )
+                        } else {
+                            Icon(
+                                painter = painterResource(id = option.resId),
+                                contentDescription = option.label,
+                                modifier = Modifier.size(24.dp),
+                                tint =
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else Color.Gray,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = option.label,
+                            color =
+                                if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    }
                 }
             }
         }
@@ -157,14 +201,14 @@ fun AgentTaskDashboard(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Button(
-                onClick = { onSetTask(true, false, eventText, selectedIconResId) },
+                onClick = { onSetTask(true, false, eventText, selectedIconOption.resId) },
                 modifier = Modifier.weight(1f),
             ) {
                 Text(text = "Set State Only")
             }
             Spacer(modifier = Modifier.width(16.dp))
             Button(
-                onClick = { onSetTask(false, true, eventText, selectedIconResId) },
+                onClick = { onSetTask(false, true, eventText, selectedIconOption.resId) },
                 modifier = Modifier.weight(1f),
             ) {
                 Text(text = "Set Event Only")
@@ -177,7 +221,7 @@ fun AgentTaskDashboard(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Button(
-                onClick = { onSetTask(true, true, eventText, selectedIconResId) },
+                onClick = { onSetTask(true, true, eventText, selectedIconOption.resId) },
                 modifier = Modifier.weight(1f),
             ) {
                 Text(text = "Set State & Event")
@@ -218,6 +262,21 @@ private fun OperationOutcomeCard(outcome: OperationOutcome) {
             fontSize = 15.sp,
             color = MaterialTheme.colorScheme.primary,
         )
+
+        outcome.requestSummary?.let {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(text = "Requested:", modifier = Modifier.padding(end = 8.dp))
+                Text(
+                    text = it,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = "Status:")
@@ -296,3 +355,5 @@ private fun StatusText(label: String, value: Boolean?) {
         Text(text = statusString, color = color, fontWeight = FontWeight.Bold)
     }
 }
+
+private data class IconOption(val resId: Int, val label: String, val isAnimated: Boolean = false)
