@@ -541,16 +541,17 @@ export class TimelineComponent
       return;
     }
 
-    const logView = document.querySelector<HTMLElement>('log-view');
-    const isLogViewVisible = logView ? isElementVisible(logView) : false;
-    if (!isLogViewVisible && event.key === KeyboardEventKey.ARROW_LEFT) {
+    // Position updates for active traces with filterable log tables are handled
+    // by their respective viewer presenters, to account for filtered entries.
+    const activeLogTrace = this.isActiveTraceWithLogTable();
+    if (!activeLogTrace && event.key === KeyboardEventKey.ARROW_LEFT) {
       event.preventDefault();
       this.isProcessingKeyPress = true;
       if (this.playbackState() === PlaybackState.PAUSED) {
         await this.moveToPreviousEntry();
       }
       this.isProcessingKeyPress = false;
-    } else if (!isLogViewVisible && event.key === KeyboardEventKey.ARROW_RIGHT) {
+    } else if (!activeLogTrace && event.key === KeyboardEventKey.ARROW_RIGHT) {
       event.preventDefault();
       this.isProcessingKeyPress = true;
       if (this.playbackState() === PlaybackState.PAUSED) {
@@ -1150,5 +1151,17 @@ export class TimelineComponent
     const height = assertDefined(this.collapsedTimelineRef()).nativeElement
       .offsetHeight;
     this.collapsedTimelineSizeChanged.emit(height);
+  }
+
+  private isActiveTraceWithLogTable(): boolean {
+    const currentTabTraceType = this.currentTabTraceType();
+    const filterableTableVisible = currentTabTraceType !== undefined && [
+      TraceType.TRANSACTIONS,
+      TraceType.PROTO_LOG,
+      TraceType.TRANSITION,
+      TraceType.INPUT_EVENT_MERGED,
+    ].includes(currentTabTraceType);
+    const activeTraceType = this.timelineData().getActiveTrace()?.type;
+    return filterableTableVisible && currentTabTraceType === activeTraceType;
   }
 }

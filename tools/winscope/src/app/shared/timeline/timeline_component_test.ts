@@ -60,6 +60,8 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {BookmarksChanged} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
+import {Viewer, ViewType} from '@ui/shared/viewers/viewer';
+import {TabbedViewSwitched} from '@ui/shared/viewers/tabbed_view_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 
@@ -1074,16 +1076,17 @@ describe('TimelineComponent', () => {
     await checkArrowPressesDisabled();
   });
 
-  it('does not handle arrow key presses if log view visible', async () => {
-    const logElement = document.createElement('log-view');
-    spyOn(logElement, 'getBoundingClientRect').and.returnValue({
-      top: 0,
-      left: 0,
-      width: 10,
-      height: 10,
-    } as DOMRect);
-    document.body.appendChild(logElement);
-    await loadSfWmTraces();
+  it('does not handle arrow key presses if current tab has log table and active trace matches current tab', async () => {
+    await loadAllTraces();
+    const mockViewer = {
+      getTraces: () => {
+        return [getLoadedTrace(TraceType.PROTO_LOG)];
+      },
+      getViewType: () => ViewType.TRACE_TAB,
+    } as Viewer;
+    await component.onWinscopeEvent(new TabbedViewSwitched(mockViewer));
+    await dom.whenStable();
+    await updateActiveTrace(TraceType.PROTO_LOG);
     await checkArrowPressesDisabled();
   });
 

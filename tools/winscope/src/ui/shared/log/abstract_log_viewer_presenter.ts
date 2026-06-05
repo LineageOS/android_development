@@ -184,40 +184,41 @@ export abstract class AbstractLogViewerPresenter<
 
   async onPositionChangeByKeyPress(event: KeyboardEvent) {
     const currIndex = this.uiData.currentIndex;
-    if (this.activeTrace === this.trace && currIndex !== undefined) {
-      if (event.key === KeyboardEventKey.ARROW_RIGHT) {
-        event.stopImmediatePropagation();
-        if (currIndex < this.uiData.entries.length - 1) {
-          const currTimestamp =
-            this.uiData.entries[currIndex].traceEntry.getTimestamp();
-          const nextEntry = this.uiData.entries
-            .slice(currIndex + 1)
-            .find((entry) => entry.traceEntry.getTimestamp() > currTimestamp);
-          if (nextEntry) {
+    if (this.activeTrace !== this.trace || currIndex === undefined) {
+      return;
+    }
+    if (event.key === KeyboardEventKey.ARROW_RIGHT) {
+      event.stopImmediatePropagation();
+      if (currIndex < this.uiData.entries.length - 1) {
+        const currTimestamp =
+          this.uiData.entries[currIndex].traceEntry.getTimestamp();
+        const nextEntry = this.uiData.entries
+          .slice(currIndex + 1)
+          .find((entry) => entry.traceEntry.getTimestamp() > currTimestamp);
+        if (nextEntry) {
+          return this.emitAppEvent(
+            new TracePositionUpdate(
+              TracePosition.fromTraceEntry(nextEntry.traceEntry),
+              true,
+            ),
+          );
+        }
+      }
+    } else {
+      event.stopImmediatePropagation();
+      if (currIndex > 0) {
+        let prev = currIndex - 1;
+        while (prev >= 0) {
+          const prevEntry = this.uiData.entries[prev].traceEntry;
+          if (prevEntry.hasValidTimestamp()) {
             return this.emitAppEvent(
               new TracePositionUpdate(
-                TracePosition.fromTraceEntry(nextEntry.traceEntry),
+                TracePosition.fromTraceEntry(prevEntry),
                 true,
               ),
             );
           }
-        }
-      } else {
-        event.stopImmediatePropagation();
-        if (currIndex > 0) {
-          let prev = currIndex - 1;
-          while (prev >= 0) {
-            const prevEntry = this.uiData.entries[prev].traceEntry;
-            if (prevEntry.hasValidTimestamp()) {
-              return this.emitAppEvent(
-                new TracePositionUpdate(
-                  TracePosition.fromTraceEntry(prevEntry),
-                  true,
-                ),
-              );
-            }
-            prev--;
-          }
+          prev--;
         }
       }
     }

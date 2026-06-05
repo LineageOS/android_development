@@ -26,7 +26,7 @@ import {MiniCanvasDrawerData, TimelineTrace, TimelineTraces,} from './mini_canva
 import {RenderedRange} from './rendered_range';
 import {Transformer} from './transformer';
 
-export interface MiniTimelineDrawerInputCache {
+interface MiniTimelineDrawerInputCache {
   zoomRange: TimeRange;
   mapToRange: RenderedRange;
   traces: Map<
