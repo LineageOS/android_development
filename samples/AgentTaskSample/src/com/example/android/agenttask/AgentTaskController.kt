@@ -52,6 +52,7 @@ data class OperationOutcome(
     val stateChanged: Boolean? = null,
     val eventShown: Boolean? = null,
     val timestamp: String = "",
+    val requestSummary: String? = null,
 )
 
 /** Groups all UI states into a single data class for better maintainability. */
@@ -83,7 +84,7 @@ class AgentTaskController(
                 uiState =
                     uiState.copy(
                         lastOperationOutcome =
-                            OperationOutcome(
+                            uiState.lastOperationOutcome.copy(
                                 status = OperationStatus.SUCCESS,
                                 stateChanged = result.isStateChanged,
                                 eventShown = result.isEventShown,
@@ -96,7 +97,7 @@ class AgentTaskController(
                 uiState =
                     uiState.copy(
                         lastOperationOutcome =
-                            OperationOutcome(
+                            uiState.lastOperationOutcome.copy(
                                 status = OperationStatus.ERROR,
                                 errorMessage = error.message ?: "Unknown error",
                                 timestamp = getCurrentTimestamp(),
@@ -138,12 +139,14 @@ class AgentTaskController(
     ) {
         val sbm = statusBarManager ?: return
 
+        val summary = buildRequestSummary(stateEnabled, eventEnabled, eventText, iconResId)
         uiState =
             uiState.copy(
                 lastOperationOutcome =
                     OperationOutcome(
                         status = OperationStatus.IN_PROGRESS,
                         timestamp = getCurrentTimestamp(),
+                        requestSummary = summary,
                     )
             )
 
@@ -166,9 +169,10 @@ class AgentTaskController(
                 val stateIcon = Icon.createWithResource(context, iconResId)
 
                 // 3. Assemble the task state if enabled
+                val contentDescription = getContentDescriptionForIcon(iconResId)
                 val state =
                     if (stateEnabled) {
-                        AgentTaskState.Builder(stateIcon, "Agent task is active", pendingIntent)
+                        AgentTaskState.Builder(stateIcon, contentDescription, pendingIntent)
                             .setShouldInterruptPreviousAnimation(true)
                             .build()
                     } else {
@@ -217,6 +221,7 @@ class AgentTaskController(
                     OperationOutcome(
                         status = OperationStatus.IN_PROGRESS,
                         timestamp = getCurrentTimestamp(),
+                        requestSummary = "Clear Agent Task",
                     )
             )
 
@@ -243,6 +248,45 @@ class AgentTaskController(
                 }
             }
         }
+    }
+
+    private fun getContentDescriptionForIcon(iconResId: Int): String {
+        return when (iconResId) {
+            R.drawable.ic_agent_task_done -> "Agent task is completed"
+            R.drawable.ic_agent_task_play -> "Agent task is playing"
+            R.drawable.ic_agent_task -> "Agent task is active"
+            R.drawable.ic_agent_task_spinning -> "Agent task is connecting"
+            R.drawable.ic_agent_task_pulsing -> "Agent task is active"
+            else -> "Agent task state updated"
+        }
+    }
+
+    private fun buildRequestSummary(
+        stateEnabled: Boolean,
+        eventEnabled: Boolean,
+        eventText: String,
+        iconResId: Int,
+    ): String {
+        val iconName =
+            when (iconResId) {
+                R.drawable.ic_agent_task -> "Default"
+                R.drawable.ic_agent_task_done -> "Done"
+                R.drawable.ic_agent_task_play -> "Play"
+                R.drawable.ic_agent_task_spinning -> "Spinning (AVD)"
+                R.drawable.ic_agent_task_pulsing -> "Pulsing (AVD)"
+                else -> "Unknown ($iconResId)"
+            }
+        val parts = mutableListOf<String>()
+        if (stateEnabled) {
+            parts.add("State (Icon: $iconName)")
+        }
+        if (eventEnabled) {
+            parts.add("Event (\"$eventText\")")
+        }
+        if (parts.isEmpty()) {
+            return "Empty Update"
+        }
+        return parts.joinToString(", ")
     }
 
     private fun getCurrentTimestamp(): String {
