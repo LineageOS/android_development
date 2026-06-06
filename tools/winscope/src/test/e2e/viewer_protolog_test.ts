@@ -14,32 +14,24 @@
  * limitations under the License.
  */
 
-import {browser} from 'protractor';
-import {
-  checkFinalRealTimestamp,
-  checkInitialRealTimestamp,
-  checkScrollPresent,
-  checkSelectFilter,
-  checkTimelineTraceSelector,
-  checkTotalScrollEntries,
-  loadTraceAndCheckViewer,
-  setTimeouts,
-  updateInputField,
-  WINSCOPE_URL,
-} from './utils';
+import {WebDriver} from 'selenium-webdriver';
+
+import {checkFinalRealTimestamp, checkInitialRealTimestamp, checkScrollPresent, checkSelectFilter, checkTimelineTraceSelector, checkTotalScrollEntries, getDriver, loadTraceAndCheckViewer, setTimeouts, updateInputField, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Protolog', () => {
   const viewerSelector = 'viewer-protolog';
   const totalEntries = 7295;
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace from zip and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'archives/deployment_full_trace_phone.zip',
+      ['archives/deployment_full_trace_phone_perfetto.zip'],
       'ProtoLog',
       viewerSelector,
     );
@@ -58,6 +50,7 @@ describe('Viewer Protolog', () => {
       ['com/android/server/wm/ActivityStarter.java'],
       1,
       totalEntries,
+      true,
     );
 
     await checkSelectFilter(
@@ -69,16 +62,17 @@ describe('Viewer Protolog', () => {
       ],
       4,
       totalEntries,
+      true,
     );
 
     await filterByText('FREEZE');
-    await checkTotalScrollEntries(viewerSelector, 4);
+    await checkTotalScrollEntries(viewerSelector, 4, true);
   });
 
   async function filterByText(filterString: string) {
     await updateInputField(
       `${viewerSelector} .headers .text`,
-      'Search text',
+      'Search or filter text',
       filterString,
     );
   }

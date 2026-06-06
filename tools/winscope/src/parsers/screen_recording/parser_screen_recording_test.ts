@@ -13,29 +13,31 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {assertDefined} from 'common/assert_utils';
-import {
-  TimestampConverterUtils,
-  timestampEqualityTester,
-} from 'common/time/test_utils';
-import {TIME_UNIT_TO_NANO} from 'common/time/time_units';
-import {LegacyParserProvider} from 'test/unit/fixture_utils';
-import {CoarseVersion} from 'trace_api/coarse_version';
-import {MediaBasedTraceEntry} from 'trace_api/media_based_trace_entry';
-import {Parser} from 'trace_api/parser';
-import {TraceType} from 'trace_api/trace_type';
+import {assertDefined} from '@common/assert';
+import {getFixtureFile} from '@common/testing/io_helpers';
+import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
+import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
+import {CoarseVersion} from '@trace_api/coarse_version';
+import {FileReader} from '@trace_api/file_reader';
+import {Parser} from '@trace_api/parser';
+import {TraceFile} from '@trace_api/trace_file';
+import {TraceType} from '@trace_api/trace_type';
+import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
+
+import {ParserScreenRecording} from './parser_screen_recording';
 
 describe('ParserScreenRecording', () => {
-  let parser: Parser<MediaBasedTraceEntry>;
+  let parser: Parser<MediaBasedTraceEntry> & FileReader;
 
   describe('metadata v2', () => {
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      parser = await new LegacyParserProvider()
+      parser = (await new NonPerfettoParserProvider()
         .addFile(
           'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
         )
-        .getParser<MediaBasedTraceEntry>();
+        .get()) as Parser<MediaBasedTraceEntry> & FileReader;
     });
 
     it('has expected trace type', () => {
@@ -47,14 +49,14 @@ describe('ParserScreenRecording', () => {
     });
 
     it('provides timestamps', () => {
-      const timestamps = assertDefined(parser.getTimestamps());
+      const timestamps = parser.getTimestamps();
 
-      expect(timestamps.length).toEqual(123);
+      expect(timestamps.length).toBe(123);
 
       const expected = [
-        TimestampConverterUtils.makeRealTimestamp(1666361048792787045n),
-        TimestampConverterUtils.makeRealTimestamp(1666361048807348045n),
-        TimestampConverterUtils.makeRealTimestamp(1666361048827119045n),
+        makeRealTimestamp(1666361048792787045n),
+        makeRealTimestamp(1666361048807348045n),
+        makeRealTimestamp(1666361048827119045n),
       ];
       expect(timestamps.slice(0, 3)).toEqual(expected);
     });
@@ -62,23 +64,77 @@ describe('ParserScreenRecording', () => {
     it('retrieves trace entry', async () => {
       {
         const entry = await parser.getEntry(0);
-        expect(entry).toBeInstanceOf(MediaBasedTraceEntry);
+        expect(entry).toBeInstanceOf(VideoEntry);
         expect(Number(entry.videoTimeSeconds)).toBeCloseTo(0);
       }
       {
         const entry = await parser.getEntry(parser.getLengthEntries() - 1);
-        expect(entry).toBeInstanceOf(MediaBasedTraceEntry);
+        expect(entry).toBeInstanceOf(VideoEntry);
         expect(Number(entry.videoTimeSeconds)).toBeCloseTo(1.371077, 0.001);
       }
+    });
+
+    it('generates thumbnail', async () => {
+      await checkThumbnail();
+    });
+  });
+
+  describe('metadata v3', () => {
+    beforeAll(async () => {
+      jasmine.addCustomEqualityTester(timestampEqualityTester);
+      parser = (await new NonPerfettoParserProvider()
+        .addFile(
+          'traces/elapsed_and_real_timestamp/screen_recording_metadata_v3.mp4',
+        )
+        .get()) as Parser<MediaBasedTraceEntry> & FileReader;
+    });
+
+    it('has expected trace type', () => {
+      expect(parser.getTraceType()).toEqual(TraceType.SCREEN_RECORDING);
+    });
+
+    it('has expected coarse version', () => {
+      expect(parser.getCoarseVersion()).toEqual(CoarseVersion.LATEST);
+    });
+
+    it('provides timestamps', () => {
+      const timestamps = parser.getTimestamps();
+      expect(timestamps.length).toBe(105);
+      const expected = [
+        makeRealTimestamp(1755862820270527000n),
+        makeRealTimestamp(1755862820414660000n),
+        makeRealTimestamp(1755862820431423000n),
+        makeRealTimestamp(1755862820447282000n),
+        makeRealTimestamp(1755862820464489000n),
+      ];
+      expect(timestamps.slice(0, 5)).toEqual(expected);
+    });
+
+    it('retrieves trace entry', async () => {
+      {
+        const entry = await parser.getEntry(0);
+        expect(entry).toBeInstanceOf(VideoEntry);
+        expect(Number(entry.videoTimeSeconds)).toBeCloseTo(0);
+      }
+      {
+        const entry = await parser.getEntry(parser.getLengthEntries() - 1);
+        expect(entry).toBeInstanceOf(VideoEntry);
+        expect(Number(entry.videoTimeSeconds)).toBeCloseTo(3.251884, 0.001);
+      }
+    });
+
+    it('generates thumbnail', async () => {
+      await checkThumbnail();
     });
   });
 
   describe('separate metadata file', () => {
     const elapsedNs = 5n;
     const realtoElapsedNs = 10n;
+
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      parser = await new LegacyParserProvider()
+      parser = (await new NonPerfettoParserProvider()
         .addFile(
           'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
         )
@@ -88,31 +144,28 @@ describe('ParserScreenRecording', () => {
             realToElapsedTimeOffsetNanos: realtoElapsedNs,
           },
         })
-        .getParser<MediaBasedTraceEntry>();
+        .get()) as Parser<MediaBasedTraceEntry> & FileReader;
     });
 
     it('throws error if metadata not provided', async () => {
-      const parsers = await new LegacyParserProvider()
-        .addFile(
-          'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
-        )
-        .getParsers();
-      expect(parsers.length).toEqual(0);
+      await checkFailsToParseFilename(
+        'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
+      );
     });
 
     it('sets real to boot time offset', () => {
-      expect(parser.getRealToBootTimeOffsetNs()).toEqual(10n);
+      expect(parser.getRealToBootTimeOffsetNs()).toBe(10n);
     });
 
     it('provides timestamps', () => {
-      const timestamps = assertDefined(parser.getTimestamps());
-      expect(timestamps.length).toEqual(158);
+      const timestamps = parser.getTimestamps();
+      expect(timestamps.length).toBe(158);
 
       const totalOffset = elapsedNs + realtoElapsedNs;
       const expected = [
-        TimestampConverterUtils.makeRealTimestamp(599300000n + totalOffset),
-        TimestampConverterUtils.makeRealTimestamp(599400000n + totalOffset),
-        TimestampConverterUtils.makeRealTimestamp(1066066666n + totalOffset),
+        makeRealTimestamp(599300000n + totalOffset),
+        makeRealTimestamp(599400000n + totalOffset),
+        makeRealTimestamp(1066066666n + totalOffset),
       ];
       expect(timestamps.slice(0, 3)).toEqual(expected);
     });
@@ -120,20 +173,24 @@ describe('ParserScreenRecording', () => {
     it('retrieves trace entry', async () => {
       {
         const entry = await parser.getEntry(0);
-        expect(entry).toBeInstanceOf(MediaBasedTraceEntry);
+        expect(entry).toBeInstanceOf(VideoEntry);
         expect(Number(entry.videoTimeSeconds)).toBeCloseTo(0);
       }
       {
         const entry = await parser.getEntry(parser.getLengthEntries() - 1);
-        expect(entry).toBeInstanceOf(MediaBasedTraceEntry);
+        expect(entry).toBeInstanceOf(VideoEntry);
         expect(Number(entry.videoTimeSeconds)).toBeCloseTo(4.192109, 0.001);
       }
+    });
+
+    it('generates thumbnail', async () => {
+      await checkThumbnail();
     });
   });
 
   describe('start time in filename', () => {
-    const startTimeMs = 1732721670187;
-    const startTimeNs = BigInt(startTimeMs) * BigInt(TIME_UNIT_TO_NANO.ms);
+    const startTimeMs = 1732721670187n;
+    const startTimeNs = startTimeMs * TIME_UNIT_TO_NANO.ms;
 
     describe('with Android screen recording format', () => {
       checkStartTimeInFilename(
@@ -197,26 +254,26 @@ describe('ParserScreenRecording', () => {
     function checkStartTimeInFilename(filename: string) {
       beforeAll(async () => {
         jasmine.addCustomEqualityTester(timestampEqualityTester);
-        parser = await new LegacyParserProvider()
+        parser = (await new NonPerfettoParserProvider()
           .addFile(
             'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
             filename,
           )
-          .getParser<MediaBasedTraceEntry>();
+          .get()) as Parser<MediaBasedTraceEntry> & FileReader;
       });
 
       it('sets real to boot time offset', () => {
-        expect(parser.getRealToBootTimeOffsetNs()).toEqual(0n);
+        expect(parser.getRealToBootTimeOffsetNs()).toBe(0n);
       });
 
       it('provides timestamps', () => {
-        const timestamps = assertDefined(parser.getTimestamps());
-        expect(timestamps.length).toEqual(158);
+        const timestamps = parser.getTimestamps();
+        expect(timestamps.length).toBe(158);
 
         const expected = [
-          TimestampConverterUtils.makeRealTimestamp(599300000n + startTimeNs),
-          TimestampConverterUtils.makeRealTimestamp(599400000n + startTimeNs),
-          TimestampConverterUtils.makeRealTimestamp(1066066666n + startTimeNs),
+          makeRealTimestamp(599300000n + startTimeNs),
+          makeRealTimestamp(599400000n + startTimeNs),
+          makeRealTimestamp(1066066666n + startTimeNs),
         ];
         expect(timestamps.slice(0, 3)).toEqual(expected);
       });
@@ -224,25 +281,57 @@ describe('ParserScreenRecording', () => {
       it('retrieves trace entry', async () => {
         {
           const entry = await parser.getEntry(0);
-          expect(entry).toBeInstanceOf(MediaBasedTraceEntry);
+          expect(entry).toBeInstanceOf(VideoEntry);
           expect(Number(entry.videoTimeSeconds)).toBeCloseTo(0);
         }
         {
           const entry = await parser.getEntry(parser.getLengthEntries() - 1);
-          expect(entry).toBeInstanceOf(MediaBasedTraceEntry);
+          expect(entry).toBeInstanceOf(VideoEntry);
           expect(Number(entry.videoTimeSeconds)).toBeCloseTo(4.192109, 0.001);
         }
       });
-    }
 
-    async function checkFailsToParseFilename(filename: string) {
-      const parsers = await new LegacyParserProvider()
-        .addFile(
-          'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
-          filename,
-        )
-        .getParsers();
-      expect(parsers.length).toEqual(0);
+      it('generates thumbnail', async () => {
+        await checkThumbnail();
+      });
     }
   });
+
+  describe('MIME type enforcement', () => {
+    it('forces video/mp4 mime type for frameData', async () => {
+      const fixtureFile = await getFixtureFile(
+        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+      );
+      const mockFile = new File([await fixtureFile.arrayBuffer()], 'test.mp4', {
+        type: '',
+      });
+      const traceFile = new TraceFile(mockFile);
+      const timestampConverter = makeConverterNoRteOffsets();
+      const parser = new ParserScreenRecording(traceFile, timestampConverter);
+      await parser.parse();
+
+      const entry = await parser.getEntry(0);
+      const frameData = assertDefined(entry.frameData);
+      expect(frameData.type).toEqual('video/mp4');
+    });
+  });
+
+  async function checkFailsToParseFilename(filename: string) {
+    const parsers = await new NonPerfettoParserProvider()
+      .addFile(
+        'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
+        filename,
+      )
+      .getAll();
+    expect(parsers.length).toBe(0);
+  }
+
+  async function checkThumbnail() {
+    const entry0 = await parser.getEntry(0);
+    expect(entry0.thumbnail).toBeDefined();
+    expect(await entry0.thumbnail?.getThumbWidth()).toBe(150);
+    expect(await entry0.thumbnail?.getThumbHeight()).toBe(333);
+    const entry1 = await parser.getEntry(1);
+    expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+  }
 });

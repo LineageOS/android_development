@@ -30,6 +30,20 @@ in_array () {
     return 1
 }
 
+UNAME_ARCH=$(uname -m)
+case "$UNAME_ARCH" in
+x86_64)
+    ARCH='x86'
+    ;;
+aarch64 | arm64)
+    ARCH="arm64"
+    ;;
+*)
+    echo "Unrecognized architecture $UNAME_ARCH"
+    exit 1
+    ;;
+esac
+
 VALID_SOONG_BINARIES=(
     "bindgen"
     "cxx_extractor"
@@ -99,15 +113,22 @@ fi
 
 TOP=$(pwd)
 
+primary_arch=""
+if [[ ${ARCH} = x86 ]]; then
+    primary_arch="\"HostArch\":\"x86_64\""
+elif [[ ${ARCH} = arm64 ]]; then
+    primary_arch="\"HostArch\":\"arm64\""
+fi
+
 # Setup Soong configuration
 SOONG_OUT="${OUT_DIR}/soong"
-SOONG_HOST_OUT="${OUT_DIR}/host/linux-x86"
+SOONG_HOST_OUT="${OUT_DIR}/host/linux-${ARCH}"
 rm -rf "${SOONG_OUT}" "${SOONG_HOST_OUT}"
 mkdir -p "${SOONG_OUT}"
 cat > "${SOONG_OUT}/soong.variables" << __EOF__
 {
     "Allow_missing_dependencies": true,
-    "HostArch":"x86_64"
+    ${primary_arch}
 }
 __EOF__
 
@@ -136,7 +157,7 @@ cp -R "${SOONG_HOST_OUT}/lib64" "${SOONG_DIST}"
 ln -s "lib64" "${SOONG_DIST}/lib"
 
 # Copy clang header and share files
-CLANG_DIR="prebuilts/clang/host/linux-x86/${LLVM_PREBUILTS_VERSION}"
+CLANG_DIR="prebuilts/clang/host/linux-${ARCH}/${LLVM_PREBUILTS_VERSION}"
 CLANG_LIB_DIR="${CLANG_DIR}/lib/clang/${LLVM_RELEASE_VERSION}"
 CLANG_LIB_DIR_OUT="${SOONG_DIST}/lib/clang/${LLVM_RELEASE_VERSION}"
 mkdir -p "${CLANG_LIB_DIR_OUT}"

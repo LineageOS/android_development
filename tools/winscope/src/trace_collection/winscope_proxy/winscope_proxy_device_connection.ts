@@ -14,19 +14,16 @@
  * limitations under the License.
  */
 
-import {NOT_IMPLEMENTED_ERROR} from 'common/errors';
-import {FunctionUtils} from 'common/function_utils';
-import {HttpRequestHeaderType, HttpResponse} from 'common/http_request';
-import {utf8Decode} from 'common/string_utils';
-import {ProxyTracingErrors} from 'messaging/user_warnings';
-import {UserNotifier} from 'services/user_notifier';
-import {
-  AdbDeviceConnection,
-  AdbDeviceConnectionListener,
-  AdbDeviceState,
-} from 'trace_collection/adb/adb_device_connection';
-import {ConnectionState} from 'trace_collection/connection_state';
-import {TraceTarget} from 'trace_collection/trace_target';
+import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
+import {HttpRequestHeaderType, HttpResponse} from '@common/http_request';
+import {utf8Decode} from '@common/string_helpers';
+import {getLogger, Logger} from '@compat/logging';
+import {UserNotifier} from '@services/user_notifier';
+import {AdbDeviceConnection, AdbDeviceConnectionListener, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {ConnectionState} from '@trace_collection/connection_state';
+import {TraceTarget} from '@trace_collection/trace_target';
+import {makeWarningProxyTracingErrors} from '@trace_collection/warnings';
+
 import {Endpoint} from './endpoint';
 import {getFromProxy, postToProxy} from './utils';
 
@@ -36,6 +33,7 @@ interface TraceWorker {
 }
 
 export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
+  private readonly encodedId: string;
   private isTracing = true;
   private keepTraceAliveWorkers: TraceWorker[] = [];
 
@@ -43,8 +41,10 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
     id: string,
     listener: AdbDeviceConnectionListener,
     private securityHeader: HttpRequestHeaderType,
+    logger: Logger = getLogger('WinscopeProxyDeviceConnection'),
   ) {
-    super(id, listener);
+    super(id, listener, logger);
+    this.encodedId = encodeURIComponent(id);
   }
 
   override onDestroy() {
@@ -60,25 +60,27 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
   }
 
   override async runShellCommand(cmd: string): Promise<string> {
+    const request: RunAdbCmdRequest = {
+      cmd: 'shell ' + cmd,
+    };
     return await postToProxy(
-      `${Endpoint.RUN_ADB_CMD}${this.id}/`,
+      `${Endpoint.RUN_ADB_CMD}${this.encodedId}/`,
       this.securityHeader,
-      FunctionUtils.DO_NOTHING,
+      () => {}, // onSuccess - no-op
       (newState, errorText) => this.setState(newState, errorText),
-      {cmd: 'shell ' + cmd},
+      request,
     );
   }
-
   override async pullFile(filepath: string): Promise<Uint8Array> {
     return await new Promise<Uint8Array>((resolve) => {
       getFromProxy(
-        `${Endpoint.FETCH}${this.id}/${filepath}`,
+        `${Endpoint.FETCH}${this.encodedId}/${filepath}`,
         this.securityHeader,
         (response) => {
           resolve(this.onSuccessFetchFile(response, filepath));
         },
         async (newState, errorText) => {
-          this.setState(newState, errorText);
+          await this.setState(newState, errorText);
           resolve(Uint8Array.from([]));
         },
         'arraybuffer',
@@ -100,12 +102,16 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
   ) => {
     try {
       const resp = utf8Decode(httpResponse.body);
-      const fileToPath = JSON.parse(resp);
+      const fileToPath = JSON.parse(resp) as Record<string, string>;
       const encodedFileBuffer = fileToPath[filepath];
       return Uint8Array.from(window.atob(encodedFileBuffer), (c) =>
         c.charCodeAt(0),
       );
     } catch (error) {
+      this.logger.error(
+        `Could not fetch file. Received: ${httpResponse.text}`,
+        error,
+      );
       await this.listener.onError(
         `Could not fetch file. Received: ${httpResponse.text}`,
       );
@@ -115,31 +121,35 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
 
   override async startTrace(target: TraceTarget) {
     this.isTracing = true;
-    console.debug(`Starting trace for ${target.traceName} on ${this.id}`);
+    this.logger.debug(`Starting trace for ${target.traceName} on ${this.id}`);
+    const request: StartTraceRequest = {
+      targetId: target.traceName,
+      startCmd: target.startCmd,
+      stopCmd: target.stopCmd,
+    };
     await postToProxy(
-      `${Endpoint.START_TRACE}${this.id}/`,
+      `${Endpoint.START_TRACE}${this.encodedId}/`,
       this.securityHeader,
-      (response: HttpResponse) => {
+      (_: HttpResponse) => {
         this.keepTraceAlive(target.traceName);
       },
       (newState, errorText) => this.setState(newState, errorText),
-      {
-        targetId: target.traceName,
-        startCmd: target.startCmd,
-        stopCmd: target.stopCmd,
-      },
+      request,
     );
-    console.debug(`Started trace for ${target.traceName} on ${this.id}`);
+    this.logger.debug(`Started trace for ${target.traceName} on ${this.id}`);
   }
 
   override async endTrace(target: TraceTarget) {
     this.isTracing = false;
-    console.debug(`Ending trace for ${target.traceName} on ${this.id}`);
+    this.logger.debug(`Ending trace for ${target.traceName} on ${this.id}`);
+    const request: EndTraceRequest = {
+      targetId: target.traceName,
+    };
     await postToProxy(
-      `${Endpoint.END_TRACE}${this.id}/`,
+      `${Endpoint.END_TRACE}${this.encodedId}/`,
       this.securityHeader,
       (response: HttpResponse) => {
-        const errors = JSON.parse(response.body);
+        const errors = JSON.parse(response.body) as string[];
         if (Array.isArray(errors) && errors.length > 0) {
           const processedErrors: string[] = errors.map((error: string) => {
             const processed = error
@@ -151,13 +161,13 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
               );
             return processed;
           });
-          UserNotifier.add(new ProxyTracingErrors(processedErrors));
+          UserNotifier.add(makeWarningProxyTracingErrors(processedErrors));
         }
       },
       (newState, errorText) => this.setState(newState, errorText),
-      {targetId: target.traceName},
+      request,
     );
-    console.debug(`Ended trace for ${target.traceName}.`);
+    this.logger.debug(`Ended trace for ${target.traceName}.`);
   }
 
   protected override async updatePropertiesFromResponse(
@@ -188,18 +198,18 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
     }
 
     await getFromProxy(
-      `${Endpoint.STATUS}${this.id}/${targetName}`,
+      `${Endpoint.STATUS}${this.encodedId}/${targetName}`,
       this.securityHeader,
       async (request: HttpResponse) => {
         if (request.text !== 'True') {
           this.clearTraceAliveWorker(targetName);
-          console.warn(targetName + ' timed out');
+          this.logger.warn(targetName + ' timed out');
           await this.listener.onConnectionStateChange(
             ConnectionState.TRACE_TIMEOUT,
           );
         } else {
           const workerExists = this.keepTraceAliveWorkers.some(
-            ({name, worker}) => name === targetName,
+            ({name}) => name === targetName,
           );
           if (!workerExists && this.isTracing) {
             const worker = window.setInterval(
@@ -218,8 +228,22 @@ export class WinscopeProxyDeviceConnection extends AdbDeviceConnection {
   }
 }
 
-export interface WinscopeProxyDeviceConnectionResponse {
+export declare interface WinscopeProxyDeviceConnectionResponse {
   id: string;
   authorized: boolean;
   model: string;
+}
+
+declare interface RunAdbCmdRequest {
+  cmd: string;
+}
+
+declare interface StartTraceRequest {
+  targetId: string;
+  startCmd: string;
+  stopCmd: string;
+}
+
+declare interface EndTraceRequest {
+  targetId: string;
 }

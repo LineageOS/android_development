@@ -1,0 +1,197 @@
+<!--
+Copyright (C) 2025 The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0 (the "License");
+ou may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<h3 class="mat-subtitle-1">{{ title() }}</h3>
+
+@let config = traceConfig();
+<div class="checkboxes" [style.height]="traceCheckboxContainerHeight()">
+  @for (traceKey of getSortedTraceKeys(); track traceKey) {
+    <mat-checkbox
+      color="primary"
+      class="trace-checkbox"
+      [disabled]="!config[traceKey].available"
+      [checked]="config[traceKey].config.enabled"
+      (change)="config[traceKey].config.enabled = $event.checked"
+    >
+      <span>{{ config[traceKey].name }}</span>
+      @if (hasAdvancedConfig(traceKey)) {
+        <button
+          mat-icon-button
+          class="advanced-settings-button"
+          [disabled]="!config[traceKey].config.enabled"
+          cdkOverlayOrigin
+          #settingsTrigger="cdkOverlayOrigin"
+          (click)="onSettingsOverlayTriggerClick(traceKey, settingsTrigger)"
+        >
+          <mat-icon>settings</mat-icon>
+        </button>
+      }
+
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOrigin]="advancedSettingsTrigger()!"
+        [cdkConnectedOverlayOpen]="traceKey === advancedSettingsKey()"
+        [cdkConnectedOverlayHasBackdrop]="true"
+        cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+        (backdropClick)="onSettingsOverlayTriggerClick(traceKey)"
+      >
+        @let key = advancedSettingsKey();
+        @if (key) {
+          <div class="config-section overlay-panel">
+            <h3 class="mat-subtitle-1 config-title"> {{ config[key].name }} configuration </h3>
+
+            <div class="overlay-panel-content">
+              @if (config[key].config.checkboxConfigs.length > 0) {
+                <div class="enable-config-opt overlay-panel-section mat-body-1">
+                  @for (
+                    checkboxConfig of getSortedConfigs(config[key].config.checkboxConfigs);
+                    track checkboxConfig.key
+                  ) {
+                    <mat-checkbox
+                      color="primary"
+                      class="enable-config"
+                      [disabled]="checkboxConfig.disabled ?? false"
+                      [checked]="checkboxConfig.enabled"
+                      (change)="checkboxConfig.enabled = $event.checked"
+                      >{{ checkboxConfig.name }}</mat-checkbox
+                    >
+                  }
+                </div>
+              }
+              @if (config[key].config.selectionConfigs.length > 0) {
+                <div class="selection-config-opt overlay-panel-section mat-body-1">
+                  @for (
+                    selectionConfig of getSortedConfigs(config[key].config.selectionConfigs);
+                    track selectionConfig.key
+                  ) {
+                    @let config = asSelectionConfiguration(selectionConfig);
+                    <mat-form-field
+                      class="config-selection"
+                      subscriptSizing="dynamic"
+                      [class.wide-field]="config.wideField"
+                      appearance="fill"
+                    >
+                      <mat-label>{{ selectionConfig.name }}</mat-label>
+
+                      <mat-select
+                        #matSelect
+                        [multiple]="isMultipleSelect(config)"
+                        disableOptionCentering
+                        class="selected-value"
+                        [attr.label]="advancedSettingsKey() + selectionConfig.name"
+                        [value]="config.value"
+                        [disabled]="config.options.length === 0"
+                        (opened)="handleSelectOpened(matSelect, config)"
+                        (selectionChange)="onSelectChange($event, config)"
+                      >
+                        <mat-select-trigger>{{
+                          getSelectTriggerValue(matSelect)
+                        }}</mat-select-trigger>
+
+                        <div class="select-config-filter-header">
+                          @if (config.filterString !== undefined) {
+                            <mat-form-field
+                              class="select-config-filter mat-form-field-appearance-none"
+                              subscriptSizing="dynamic"
+                            >
+                              <mat-label>Filter options</mat-label>
+                              <input
+                                matInput
+                                [value]="config.filterString"
+                                (input)="config.filterString = $any($event.target).value"
+                              />
+                            </mat-form-field>
+                          }
+                          @if (matSelect.multiple || config.optional) {
+                            <span class="mat-mdc-option">
+                              @if (matSelect.multiple) {
+                                @let allSelected = allOptionsSelected(matSelect, config);
+                                <button
+                                  mat-flat-button
+                                  class="user-option all-button"
+                                  [color]="allSelected ? 'primary' : undefined"
+                                  [class.not-enabled]="!allSelected"
+                                  (click)="onAllButtonClick(matSelect, config)"
+                                  [matTooltip]="allButtonTooltip"
+                                  [matTooltipShowDelay]="500"
+                                  matTooltipPosition="right"
+                                >
+                                  All
+                                </button>
+                              }
+                              @if (config.optional && !matSelect.multiple) {
+                                <button
+                                  mat-flat-button
+                                  class="user-option none-button"
+                                  [color]="matSelect.value.length === 0 ? 'primary' : undefined"
+                                  [class.not-enabled]="matSelect.value.length > 0"
+                                  (click)="onNoneButtonClick(matSelect, config)"
+                                >
+                                  None
+                                </button>
+                              }
+                            </span>
+                          }
+                        </div>
+                        @for (option of config.options; track option.value; let i = $index) {
+                          <mat-option
+                            #matOption
+                            class="option"
+                            [class.hidden-option]="
+                              hideOption(option.value, config.filterString ?? '')
+                            "
+                            (click)="onOptionClick($event, matSelect, matOption, i, config)"
+                            [value]="option.value"
+                            matTooltipPosition="right"
+                            [matTooltip]="option.value"
+                            [matTooltipDisabled]="disableOptionTooltip(optionEl)"
+                          >
+                            <span class="option-with-chip">
+                              <span class="option-value text-no-overflow" #optionEl>
+                                {{ option.value }}
+                              </span>
+                              @if (option.chip) {
+                                <button
+                                  mat-flat-button
+                                  class="user-option chip-button"
+                                  [disabled]="!config.value.includes(option.value)"
+                                  [color]="option.chip.enabled ? 'primary' : undefined"
+                                  [class.not-enabled]="!option.chip.enabled"
+                                  (click)="onChipClick($event, option)"
+                                >
+                                  {{ option.chip.name }}
+                                </button>
+                              }
+                            </span>
+                          </mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  }
+                </div>
+              }
+              @if (config[key].config.desc) {
+                <span class="config-desc mat-body-1 overlay-panel-section">
+                  {{ config[key].config.desc }}
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </ng-template>
+    </mat-checkbox>
+  }
+</div>

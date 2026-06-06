@@ -14,32 +14,36 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertDefined} from 'common/assert_utils';
-import {NOT_IMPLEMENTED_ERROR} from 'common/errors';
-import {INVALID_TIME_NS, Timestamp} from 'common/time/time';
-import {TimestampConverter} from 'common/time/timestamp_converter';
-import {Analytics} from 'logging/analytics';
-import {TraceSearchQueryFailed} from 'messaging/user_warnings';
-import {UserNotifier} from 'services/user_notifier';
-import {CoarseVersion} from 'trace_api/coarse_version';
-import {
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-} from 'trace_api/custom_query';
-import {AbsoluteEntryIndex, EntriesRange} from 'trace_api/index_types';
-import {Parser} from 'trace_api/parser';
-import {TraceType} from 'trace_api/trace_type';
-import {QueryResult} from 'trace_processor/query_result';
-import {TraceProcessorFactory} from 'trace_processor/trace_processor_factory';
+import {assertDefined} from '@common/assert';
+import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
+import {INVALID_TIME_NS, Timestamp} from '@common/time/time';
+import {TimestampConverter} from '@common/time/timestamp_converter';
+import {Analytics} from '@logging/analytics';
+import {makeWarningTraceSearchQueryFailed} from '@parsers/helpers/warnings';
+import {UserNotifier} from '@services/user_notifier';
+import {CoarseVersion} from '@trace_api/coarse_version';
+import {CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
+import {AbsoluteEntryIndex, EntriesRange} from '@trace_api/index_types';
+import {Parser} from '@trace_api/parser';
+import {TraceType} from '@trace_api/trace_type';
+import {QueryResult, QueryResults} from '@trace_processor/query_result';
+import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
+import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 
 export class ParserSearch implements Parser<QueryResult> {
   private queryResult?: QueryResult;
   private timestamps: Timestamp[] = [];
+  private hasValidTimestamps = false;
 
   constructor(
     private readonly query: string,
     private timestampConverter: TimestampConverter,
+    private readonly tsColumn = 'ts',
   ) {}
+
+  onDestroy() {
+    // do nothing
+  }
 
   getCoarseVersion(): CoarseVersion {
     return CoarseVersion.LATEST;
@@ -56,7 +60,7 @@ export class ParserSearch implements Parser<QueryResult> {
   getLengthEntries(): number {
     const queryResult = this.validateQueryResult();
     const numRows = queryResult.numRows();
-    if (numRows === 0 || !this.hasTimestamps()) {
+    if (numRows === 0 || !this.hasValidTimestamps) {
       return 1;
     }
     return numRows;
@@ -66,7 +70,7 @@ export class ParserSearch implements Parser<QueryResult> {
     return this.timestamps;
   }
 
-  async getEntry(index: AbsoluteEntryIndex): Promise<QueryResult> {
+  async getEntry(_: AbsoluteEntryIndex): Promise<QueryResult> {
     return this.validateQueryResult();
   }
 
@@ -74,15 +78,18 @@ export class ParserSearch implements Parser<QueryResult> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  getRangeOfEntries(
-    entriesRange: EntriesRange,
-  ): Promise<Array<QueryResult | undefined>> {
+  getRangeOfEntries(_: EntriesRange): Promise<QueryResult[]> {
+    throw NOT_IMPLEMENTED_ERROR;
+  }
+
+  getQueryResults(
+    _: EntriesRange,
+  ): Promise<QueryResults<QueryResult | RawDataQueryResult>> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
   customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
+    _: Q,
   ): Promise<CustomQueryParserResultTypeMap[Q]> {
     throw NOT_IMPLEMENTED_ERROR;
   }
@@ -99,43 +106,38 @@ export class ParserSearch implements Parser<QueryResult> {
     return undefined;
   }
 
-  createTimestamps(): void {
-    throw NOT_IMPLEMENTED_ERROR;
-  }
-
-  canConvertToPerfetto(): boolean {
-    return false;
-  }
-
   async parse() {
     const tp = TraceProcessorFactory.getSingleInstance();
     try {
       this.queryResult = await tp.query(this.query);
-      if (this.hasTimestamps() && this.queryResult.numRows() > 0) {
+      let hasValidTimestamps = false;
+      if (this.hasTimestampColumn() && this.queryResult.numRows() > 0) {
         for (const it = this.queryResult.iter({}); it.valid(); it.next()) {
-          const ns = assertBigInt(it.get('ts'));
-          if (ns === INVALID_TIME_NS) {
+          const maybeNs = it.get(this.tsColumn);
+          if (typeof maybeNs !== 'bigint' || maybeNs === INVALID_TIME_NS) {
             this.timestamps.push(this.timestampConverter.makeZeroTimestamp());
           } else {
+            hasValidTimestamps = true;
             this.timestamps.push(
-              this.timestampConverter.makeTimestampFromBootTimeNs(ns),
+              this.timestampConverter.makeTimestampFromBootTimeNs(maybeNs),
             );
           }
         }
       } else {
         this.timestamps.push(this.timestampConverter.makeZeroTimestamp());
       }
+      this.hasValidTimestamps = hasValidTimestamps;
     } catch (e) {
       Analytics.TraceSearch.logQueryFailure();
       UserNotifier.add(
-        new TraceSearchQueryFailed((e as Error).message),
+        makeWarningTraceSearchQueryFailed((e as Error).message),
       ).notify();
       throw e;
     }
   }
 
-  private hasTimestamps(): boolean {
-    return this.queryResult?.columns().includes('ts') ?? false;
+  private hasTimestampColumn(): boolean {
+    return this.queryResult?.columns().includes(this.tsColumn) ?? false;
   }
 
   private validateQueryResult(): QueryResult {

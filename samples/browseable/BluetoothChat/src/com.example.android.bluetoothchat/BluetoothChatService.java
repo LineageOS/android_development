@@ -492,7 +492,11 @@ public class BluetoothChatService {
                 try {
                     // Read from the InputStream
                     bytes = mmInStream.read(buffer);
-
+                    if (bytes < 0) {
+                        Log.i(TAG, "read: return -1 on EOF, breaking");
+                        connectionLost();
+                        break;
+                    }
                     // Send the obtained bytes to the UI Activity
                     mHandler.obtainMessage(Constants.MESSAGE_READ, bytes, -1, buffer)
                             .sendToTarget();

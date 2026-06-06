@@ -79,6 +79,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ModifyShareActivity"
+            android:exported="true"
+            android:theme="@style/ShareTest"
+            android:label="Modify Share" />
+
         <provider
             android:authorities="com.android.sharetest.provider"
             android:name=".ImageContentProvider"

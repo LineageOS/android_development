@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import {TransformMatrix} from 'common/geometry/transform_matrix';
-import {Transform, TransformType} from 'common/geometry/transform_utils';
-import {Operation} from 'tree_node/operation';
-import {PropertyTreeNode} from 'tree_node/property_tree_node';
-import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from 'tree_node/property_tree_node_factory';
+import {assertDefined} from '@common/assert';
+import {getDefaultTransform, isSimpleTransform, Transform,} from '@common/geometry/transform';
+import {TransformMatrix} from '@common/geometry/transform_matrix';
+import {Operation} from '@tree_node/operation';
+import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
 export class UpdateTransforms implements Operation<PropertyTreeNode> {
   apply(value: PropertyTreeNode): void {
@@ -73,15 +73,14 @@ export class UpdateTransforms implements Operation<PropertyTreeNode> {
     transformNode.removeChild(`${transformNode.id}.dtdy`);
   }
 
-  // Adjust the transform node to correct for the transforms that were incorrectly
-  // written to the proto. Any transforms that are newly logged from the platform should
-  // be carefully written to the proto correctly, and should not be adjusted here.
+  // Adjust the transform node to correct for transforms that are incorrectly written
+  // to the proto. Fields written with LayerProtoHelper#writeToProtoDeprecated need
+  // to be updated. See frameworks/native/services/surfaceflinger/LayerProtoHelper.cpp.
   private adjustDeprecatedTransformNode(transformNode: PropertyTreeNode) {
-    // Get the corrected values from the transform node.
-    const dsdx = transformNode.getChildByName('dsdx')?.getValue() ?? 0;
-    const dtdx = transformNode.getChildByName('dsdy')?.getValue() ?? 0;
-    const dtdy = transformNode.getChildByName('dtdx')?.getValue() ?? 0;
-    const dsdy = transformNode.getChildByName('dtdy')?.getValue() ?? 0;
+    const dsdx = transformNode.getChildByName('dsdx')?.getValue<number>() ?? 0;
+    const dtdx = transformNode.getChildByName('dsdy')?.getValue<number>() ?? 0;
+    const dtdy = transformNode.getChildByName('dtdx')?.getValue<number>() ?? 0;
+    const dsdy = transformNode.getChildByName('dtdy')?.getValue<number>() ?? 0;
 
     const id = transformNode.id;
     transformNode.addOrReplaceChild(
@@ -104,38 +103,51 @@ export class UpdateTransforms implements Operation<PropertyTreeNode> {
   ): Transform {
     if (transformNode.getAllChildren().length === 0) return Transform.EMPTY;
 
-    const transformType = transformNode.getChildByName('type')?.getValue() ?? 0;
+    const transformType =
+      transformNode.getChildByName('type')?.getValue<number>() ?? 0;
     const matrixNode = transformNode.getChildByName('matrix');
 
     if (matrixNode) {
       return new Transform(
         transformType,
         TransformMatrix.from({
-          dsdx: assertDefined(matrixNode.getChildByName('dsdx')).getValue(),
-          dtdx: assertDefined(matrixNode.getChildByName('dtdx')).getValue(),
-          tx: assertDefined(matrixNode.getChildByName('tx')).getValue(),
-          dtdy: assertDefined(matrixNode.getChildByName('dtdy')).getValue(),
-          dsdy: assertDefined(matrixNode.getChildByName('dsdy')).getValue(),
-          ty: assertDefined(matrixNode.getChildByName('ty')).getValue(),
+          dsdx: assertDefined(
+            matrixNode.getChildByName('dsdx')?.getValue<number>(),
+          ),
+          dtdx: assertDefined(
+            matrixNode.getChildByName('dtdx')?.getValue<number>(),
+          ),
+          tx: assertDefined(
+            matrixNode.getChildByName('tx')?.getValue<number>(),
+          ),
+          dtdy: assertDefined(
+            matrixNode.getChildByName('dtdy')?.getValue<number>(),
+          ),
+          dsdy: assertDefined(
+            matrixNode.getChildByName('dsdy')?.getValue<number>(),
+          ),
+          ty: assertDefined(
+            matrixNode.getChildByName('ty')?.getValue<number>(),
+          ),
         }),
       );
     }
 
-    const x = position?.getChildByName('x')?.getValue() ?? 0;
-    const y = position?.getChildByName('y')?.getValue() ?? 0;
+    const x = position?.getChildByName('x')?.getValue<number>() ?? 0;
+    const y = position?.getChildByName('y')?.getValue<number>() ?? 0;
 
-    if (TransformType.isSimpleTransform(transformType)) {
-      return TransformType.getDefaultTransform(transformType, x, y);
+    if (isSimpleTransform(transformType)) {
+      return getDefaultTransform(transformType, x, y);
     }
 
     return new Transform(
       transformType,
       TransformMatrix.from({
-        dsdx: transformNode.getChildByName('dsdx')?.getValue() ?? 0,
-        dtdx: transformNode.getChildByName('dtdx')?.getValue() ?? 0,
+        dsdx: transformNode.getChildByName('dsdx')?.getValue<number>() ?? 0,
+        dtdx: transformNode.getChildByName('dtdx')?.getValue<number>() ?? 0,
         tx: x,
-        dtdy: transformNode.getChildByName('dtdy')?.getValue() ?? 0,
-        dsdy: transformNode.getChildByName('dsdy')?.getValue() ?? 0,
+        dtdy: transformNode.getChildByName('dtdy')?.getValue<number>() ?? 0,
+        dsdy: transformNode.getChildByName('dsdy')?.getValue<number>() ?? 0,
         ty: y,
       }),
     );

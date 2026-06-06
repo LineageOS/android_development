@@ -1,0 +1,239 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.upload-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  margin: 10px;
+  padding-top: 0px;
+}
+
+.card-header {
+  justify-content: space-between;
+  align-items: start;
+  display: flex;
+  flex-direction: row;
+}
+
+.title {
+  padding-top: 16px;
+  text-align: start;
+}
+
+.trace-actions-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.trace-action-buttons {
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.trace-action-buttons-top {
+  padding-bottom: 4px;
+}
+
+.trace-action-buttons-bottom {
+  padding: 4px 0;
+}
+
+.upload-card-content {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding-top: 10px;
+}
+
+.drop-box {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border: 2px dashed var(--border-color);
+  cursor: pointer;
+  height: 100%;
+
+  &.disabled {
+    cursor: not-allowed;
+
+    &:not(.has-files) {
+      opacity: 0.6;
+      background-color: var(--disabled-overlay-bg);
+    }
+  }
+}
+
+.uploaded-files {
+  flex: 400px;
+  padding: 0;
+
+  mat-list-item.disabled-trace {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
+.drop-info {
+  flex: 400px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+.drop-info p {
+  opacity: 0.6;
+}
+
+.drop-info .drop-info-text {
+  padding: 0 4px;
+}
+
+.drop-info .icon {
+  font-size: 48px;
+  margin: 0;
+}
+
+mat-mdc-card-content {
+  flex-grow: 1;
+}
+
+.no-visualization {
+  background-color: var(--warning-background-color);
+}
+
+.trace-error {
+  background-color: var(--error-background-color);
+}
+
+.warning-banner {
+  background-color: var(--warning-background-color);
+  padding: 8px 8px 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 16px;
+  border-radius: 4px;
+  box-shadow:
+    0px 3px 1px -2px rgba(0, 0, 0, 0.2),
+    0px 2px 2px 0px rgba(0, 0, 0, 0.14),
+    0px 1px 5px 0px rgba(0, 0, 0, 0.12);
+}
+
+.warning-banner .warning-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-grow: 1;
+  text-align: left;
+}
+
+.warning-banner .warning-icon {
+  flex-shrink: 0;
+}
+
+.warning-banner .warn-message {
+  padding: 0;
+  margin: 0;
+  white-space: pre-line;
+}
+
+.clear-icon {
+  color: var(--default-text-color);
+
+  &:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+}
+
+.discard-legacy-traces {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+}
+
+.info-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+
+  &.success {
+    background-color: var(--success-bg);
+    border: var(--success-border);
+    color: var(--success-color);
+  }
+
+  &.error {
+    background-color: var(--error-bg);
+    border: var(--error-border);
+    color: var(--error-color);
+  }
+
+  &.warning {
+    background-color: var(--warning-bg);
+    border: var(--warning-border);
+    color: var(--warning-color);
+  }
+
+  &.info {
+    background-color: var(--info-bg);
+    border: var(--info-border);
+    color: var(--primary);
+  }
+
+  .banner-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+  }
+
+  .banner-actions {
+    display: flex;
+    gap: 8px;
+
+    button {
+      font-size: 12px;
+      line-height: 32px;
+      height: 32px;
+      padding: 0 12px;
+    }
+  }
+}

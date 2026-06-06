@@ -14,30 +14,25 @@
  * limitations under the License.
  */
 
-import {browser, by, element, ElementFinder} from 'protractor';
-import {
-  changeNsTimestampInWinscope,
-  checkServerIsUp,
-  checkWinscopeNsTimestamp,
-  clickViewTracesButton,
-  closeSnackBar,
-  getFixturePath,
-  REMOTE_TOOL_MOCK_URL,
-  setTimeouts,
-} from './utils';
+import {By, WebDriver} from 'selenium-webdriver';
+
+import {changeNsTimestampInWinscope, checkServerIsUp, checkWinscopeNsTimestamp, clickViewTracesButton, closeSnackBar, getDriver, getFixturePath, quitDriver, REMOTE_TOOL_MOCK_URL, setTimeouts, tryDismissUserGuide,} from './helpers';
 
 describe('Cross-Tool Protocol', () => {
-  const DEFAULT_TIMEOUT_MS = 80000;
+  const TIMESTAMP_IN_FILES_MESSAGE_REALTIME = '1659107090327674405';
+  const DEFAULT_TIMEOUT_MS = 40000;
+  let driver: WebDriver;
 
   beforeEach(async () => {
-    await browser.restart();
-    await browser.manage().timeouts().setScriptTimeout(DEFAULT_TIMEOUT_MS);
-    await setTimeouts(DEFAULT_TIMEOUT_MS, DEFAULT_TIMEOUT_MS);
+    await quitDriver();
+    driver = await getDriver();
+    await driver.manage().timeouts().setScriptTimeout(DEFAULT_TIMEOUT_MS);
+    await setTimeouts(DEFAULT_TIMEOUT_MS);
     await checkServerIsUp('Remote tool mock', REMOTE_TOOL_MOCK_URL);
-    await browser.get(REMOTE_TOOL_MOCK_URL);
-    await browser.wait(
+    await driver.get(REMOTE_TOOL_MOCK_URL);
+    await driver.wait(
       async () => {
-        const handles = await browser.getAllWindowHandles();
+        const handles = await driver.getAllWindowHandles();
         return handles.length === 1;
       },
       20000,
@@ -58,7 +53,8 @@ describe('Cross-Tool Protocol', () => {
     await checkWinscopeRendersUploadView();
     await closeWinscopeSnackBar();
 
-    await clickWinscopeViewTracesButton();
+    await clickWinscopeViewTracesButton(true);
+    await tryDismissWinscopeUserGuide();
     await checkWinscopeRenderedSurfaceFlingerView();
     await checkWinscopeRenderedAllViewTabs();
     await checkWinscopeTimestamp(INITIAL_TRACE_TIMESTAMP);
@@ -72,7 +68,6 @@ describe('Cross-Tool Protocol', () => {
 
   it('allows communication with Perfetto', async () => {
     // real-to-boottime offset = 1659107074601779989
-    const TIMESTAMP_IN_FILES_MESSAGE_REALTIME = '1659107090327674405';
     const TIMESTAMP_FROM_PERFETTO_BOOTTIME = '15795654466';
     const TIMESTAMP_FROM_PERFETTO_REALTIME = '1659107090397434455';
     const TIMESTAMP_FROM_WINSCOPE_BOOTTIME = '15970486213';
@@ -84,7 +79,8 @@ describe('Cross-Tool Protocol', () => {
     await sendFilesToWinscope();
     await checkWinscopeRendersUploadView();
 
-    await clickWinscopeViewTracesButton();
+    await clickWinscopeViewTracesButton(false);
+    await tryDismissWinscopeUserGuide();
     await checkWinscopeRenderedSurfaceFlingerView();
     await checkWinscopeTimestamp(TIMESTAMP_IN_FILES_MESSAGE_REALTIME);
 
@@ -97,7 +93,6 @@ describe('Cross-Tool Protocol', () => {
 
   it('can turn timestamp sync off/on', async () => {
     // real-to-boottime offset = 1659107074601779989
-    const TIMESTAMP_IN_FILES_MESSAGE_REALTIME = '1659107090327674405';
     const TIMESTAMP_FROM_PERFETTO_BOOTTIME = '15725894416';
 
     await openWinscopeTabFromRemoteTool();
@@ -106,7 +101,8 @@ describe('Cross-Tool Protocol', () => {
     await sendFilesToWinscope();
     await checkWinscopeRendersUploadView();
 
-    await clickWinscopeViewTracesButton();
+    await clickWinscopeViewTracesButton(false);
+    await tryDismissWinscopeUserGuide();
     await checkWinscopeRenderedSurfaceFlingerView();
 
     await clickCrossToolSyncButton();
@@ -121,50 +117,62 @@ describe('Cross-Tool Protocol', () => {
   });
 
   async function openWinscopeTabFromRemoteTool() {
-    await browser.switchTo().window(await getWindowHandleRemoteToolMock());
-    const buttonElement = element(by.css('.button-open-winscope'));
+    await driver.switchTo().window(await getWindowHandleRemoteToolMock());
+    const buttonElement = await driver.findElement(
+      By.css('.button-open-winscope'),
+    );
     await buttonElement.click();
   }
 
   async function sendBugreportToWinscope() {
-    await browser.switchTo().window(await getWindowHandleRemoteToolMock());
-    const inputFileElement = element(by.css('.button-send-bugreport'));
+    await driver.switchTo().window(await getWindowHandleRemoteToolMock());
+    const inputFileElement = await driver.findElement(
+      By.css('.button-send-bugreport'),
+    );
     await inputFileElement.sendKeys(
       getFixturePath('bugreports/bugreport_stripped.zip'),
     );
   }
 
   async function sendFilesToWinscope() {
-    await browser.switchTo().window(await getWindowHandleRemoteToolMock());
-    const inputFileElement = element(by.css('.button-send-files'));
+    await driver.switchTo().window(await getWindowHandleRemoteToolMock());
+    const inputFileElement = await driver.findElement(
+      By.css('.button-send-files'),
+    );
     await inputFileElement.sendKeys(
       getFixturePath('traces/perfetto/layers_trace.perfetto-trace'),
     );
   }
 
   async function checkWinscopeRendersUploadView() {
-    await browser.switchTo().window(await getWindowHandleWinscope());
-    const isPresent = await element(by.css('.uploaded-files')).isPresent();
-    expect(isPresent).toBeTruthy();
+    await driver.switchTo().window(await getWindowHandleWinscope());
+    const elements = await driver.findElements(By.css('.uploaded-files'));
+    expect(elements.length > 0).toBeTruthy();
   }
 
-  async function clickWinscopeViewTracesButton() {
-    await browser.switchTo().window(await getWindowHandleWinscope());
-    await clickViewTracesButton();
+  async function clickWinscopeViewTracesButton(forceKeepLegacy: boolean) {
+    await driver.switchTo().window(await getWindowHandleWinscope());
+    await clickViewTracesButton(forceKeepLegacy);
   }
 
   async function closeWinscopeSnackBar() {
-    await browser.switchTo().window(await getWindowHandleWinscope());
+    await driver.switchTo().window(await getWindowHandleWinscope());
     await closeSnackBar();
   }
 
+  async function tryDismissWinscopeUserGuide() {
+    await driver.switchTo().window(await getWindowHandleWinscope());
+    await tryDismissUserGuide();
+  }
+
   async function waitWinscopeTabIsOpen() {
-    await browser.wait(
+    await driver.wait(
       async () => {
-        const handles = await browser.getAllWindowHandles();
+        const handles = await driver.getAllWindowHandles();
         if (handles.length < 2) return false;
-        await browser.switchTo().window(await getWindowHandleWinscope());
-        return await element(by.css('upload-traces')).isPresent();
+        await driver.switchTo().window(await getWindowHandleWinscope());
+        const elements = await driver.findElements(By.css('upload-traces'));
+        return elements.length > 0;
       },
       20000,
       'The Winscope tab did not open',
@@ -172,22 +180,20 @@ describe('Cross-Tool Protocol', () => {
   }
 
   async function checkWinscopeRenderedSurfaceFlingerView() {
-    await browser.switchTo().window(await getWindowHandleWinscope());
-    const viewerPresent = await element(
-      by.css('viewer-surface-flinger'),
-    ).isPresent();
-    expect(viewerPresent).toBeTruthy();
+    await driver.switchTo().window(await getWindowHandleWinscope());
+    const elements = await driver.findElements(
+      By.css('viewer-surface-flinger'),
+    );
+    expect(elements.length > 0).toBeTruthy();
   }
 
   async function checkWinscopeRenderedAllViewTabs() {
-    const tabParagraphs = await element.all(
-      by.css('.tabs-navigation-bar a span'),
+    const tabParagraphs = await driver.findElements(
+      By.css('.tabs-navigation-bar .tab-title'),
     );
 
     const actualTabParagraphs = await Promise.all(
-      (tabParagraphs as ElementFinder[]).map(
-        async (paragraph) => await paragraph.getText(),
-      ),
+      tabParagraphs.map(async (paragraph) => await paragraph.getText()),
     );
 
     const expectedTabParagraphs = [
@@ -202,63 +208,67 @@ describe('Cross-Tool Protocol', () => {
   }
 
   async function sendRealtimeTimestampToWinscope(value: string) {
-    await browser.switchTo().window(await getWindowHandleRemoteToolMock());
-    const inputElement = element(by.css('.input-timestamp'));
+    await driver.switchTo().window(await getWindowHandleRemoteToolMock());
+    const inputElement = await driver.findElement(By.css('.input-timestamp'));
     await inputElement.sendKeys(value);
-    const buttonElement = element(by.css('.button-send-realtime-timestamp'));
+    const buttonElement = await driver.findElement(
+      By.css('.button-send-realtime-timestamp'),
+    );
     await buttonElement.click();
   }
 
   async function sendBoottimeTimestampToWinscope(value: string) {
-    await browser.switchTo().window(await getWindowHandleRemoteToolMock());
-    const inputElement = element(by.css('.input-timestamp'));
+    await driver.switchTo().window(await getWindowHandleRemoteToolMock());
+    const inputElement = await driver.findElement(By.css('.input-timestamp'));
     await inputElement.sendKeys(value);
-    const buttonElement = element(by.css('.button-send-boottime-timestamp'));
+    const buttonElement = await driver.findElement(
+      By.css('.button-send-boottime-timestamp'),
+    );
     await buttonElement.click();
   }
 
   async function sendTimestampToRemoteTool(value: string) {
-    browser.switchTo().window(await getWindowHandleWinscope());
+    await driver.switchTo().window(await getWindowHandleWinscope());
     await changeNsTimestampInWinscope(value);
   }
 
   async function checkWinscopeTimestamp(expectedValue: string) {
-    await browser.switchTo().window(await getWindowHandleWinscope());
+    await driver.switchTo().window(await getWindowHandleWinscope());
     await checkWinscopeNsTimestamp(expectedValue);
   }
 
   async function checkRemoteToolRealtimeTimestamp(expectedValue: string) {
-    await browser.switchTo().window(await getWindowHandleRemoteToolMock());
-    const paragraphElement = element(
-      by.css('.paragraph-received-realtime-timestamp'),
+    await driver.switchTo().window(await getWindowHandleRemoteToolMock());
+    const paragraphElement = await driver.findElement(
+      By.css('.paragraph-received-realtime-timestamp'),
     );
     const actualValue = await paragraphElement.getText();
     expect(actualValue).toEqual(expectedValue);
   }
 
   async function checkRemoteToolBoottimeTimestamp(expectedValue: string) {
-    await browser.switchTo().window(await getWindowHandleRemoteToolMock());
-    const paragraphElement = element(
-      by.css('.paragraph-received-boottime-timestamp'),
+    await driver.switchTo().window(await getWindowHandleRemoteToolMock());
+    const paragraphElement = await driver.findElement(
+      By.css('.paragraph-received-boottime-timestamp'),
     );
     const actualValue = await paragraphElement.getText();
     expect(actualValue).toEqual(expectedValue);
   }
 
   async function getWindowHandleRemoteToolMock(): Promise<string> {
-    const handles = await browser.getAllWindowHandles();
+    const handles = await driver.getAllWindowHandles();
     expect(handles.length).toBeGreaterThan(0);
     return handles[0];
   }
 
   async function getWindowHandleWinscope(): Promise<string> {
-    const handles = await browser.getAllWindowHandles();
-    expect(handles.length).toEqual(2);
+    const handles = await driver.getAllWindowHandles();
+    expect(handles.length).toBe(2);
     return handles[1];
   }
 
   async function clickCrossToolSyncButton() {
-    const button = element(by.css('.cross-tool-sync-button'));
+    const button = await driver.findElement(By.css('.cross-tool-sync-button'));
     await button.click();
   }
 });

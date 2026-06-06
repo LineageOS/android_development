@@ -1,5 +1,9 @@
 export enum TestModes {
   ATEST = 'atest',
   ROBOLECTRIC = 'robolectric',
-  ADB = 'adb'
+  ADB = 'adb',
+  GERRIT = 'gerrit',
+  PRESUBMIT = 'presubmit',
+  CODESEARCH = 'codesearch',
+  USER = 'user'
 }

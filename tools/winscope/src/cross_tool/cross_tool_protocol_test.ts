@@ -14,49 +14,45 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import {Timestamp, TimezoneInfo} from 'common/time/time';
-import {TimestampConverter} from 'common/time/timestamp_converter';
-import {
-  RemoteToolTimestampReceived,
-  WinscopeEvent,
-} from 'messaging/winscope_event';
+import {assertDefined} from '@common/assert';
+import {waitToBeCalled} from '@common/testing/spy_utils';
+import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
+import {Timestamp} from '@common/time/time';
+import {TimestampConverter} from '@common/time/timestamp_converter';
+import {EmitEvent} from '@messaging/winscope_event_emitter';
+import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+
 import {CrossToolProtocol} from './cross_tool_protocol';
-import {MessageTestFailureInfo, TimestampType} from './messages';
+import {MessageTestFailureInfo, MessageType} from './messages';
+import {RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from './remote_tool_events';
 
 describe('CrossToolProtocol', () => {
+  const FAKE_ORIGIN = 'http://localhost:8081';
+
   let protocol: CrossToolProtocol;
   let timestampConverter: TimestampConverter;
-  let emittedEvent: WinscopeEvent | undefined;
+  let emitSpy: jasmine.Spy<EmitEvent>;
 
-  const FAKE_ORIGIN = 'http://localhost:8080';
-  const FAKE_WINDOW = {
-    postMessage: () => {},
-  } as unknown as Window;
-
-  beforeEach(() => {
-    emittedEvent = undefined;
-
-    const timezoneInfo: TimezoneInfo = {
-      timezone: 'UTC',
-      locale: 'en-US',
-    };
-    timestampConverter = new TimestampConverter(timezoneInfo, 0n);
-    protocol = new CrossToolProtocol(timestampConverter);
-    protocol.setEmitEvent(async (event) => {
-      emittedEvent = event;
-    });
-
-    // @ts-expect-error(remoteTool is private but needs to be mocked in this test)
-    protocol.remoteTool = {
-      window: FAKE_WINDOW,
-      origin: FAKE_ORIGIN,
-      timestampType: TimestampType.CLOCK_REALTIME,
-    };
+  beforeAll(() => {
+    new UserNotifierChecker().reset();
   });
 
-  it('handles debug info message and extracts timestamp', async () => {
-    const stackTrace = `
+  describe('handles debug info', () => {
+    beforeEach(() => {
+      setUpTestEnvironment();
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: FAKE_ORIGIN,
+          source: window,
+          data: {type: MessageType.PING},
+        }),
+      );
+      expect(emitSpy).toHaveBeenCalledOnceWith(new RemoteToolInitialized());
+      emitSpy.calls.reset();
+    });
+
+    it('handles debug info message and extracts timestamp', () => {
+      const stackTrace = `
 android.tools.flicker.subject.exceptions.IncorrectVisibilityException: com.android.server.wm.flicker.testapp/com.android.server.wm.flicker.testapp.SimpleActivity# should be visible
 
 Where?
@@ -100,34 +96,137 @@ Check the test run artifacts for trace files
 	at android.tools.flicker.assertions.BaseFlickerTest.assertLayers(BaseFlickerTest.kt:87)
 	at com.android.server.wm.flicker.launch.OpenAppFromIconColdTest.appLayerBecomesVisible(OpenAppFromIconColdTest.kt:100)
     `;
-    const message = new MessageTestFailureInfo(stackTrace);
 
-    // @ts-expect-error(onMessageDebugInfoReceived is private but needs to be mocked in this test)
-    await protocol.onMessageDebugInfoReceived(message);
+      const message: MessageTestFailureInfo = {
+        type: MessageType.TEST_FAILURE_INFO,
+        stackTrace,
+      };
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: FAKE_ORIGIN,
+          source: window,
+          data: message,
+        }),
+      );
+      const emittedEvent = emitSpy.calls.mostRecent().args[0];
+      expect(emittedEvent).toBeInstanceOf(RemoteToolTimestampReceived);
+      const receivedEvent = emittedEvent as RemoteToolTimestampReceived;
+      const timestamp = assertDefined(receivedEvent.deferredTimestamp)();
+      expect(timestamp).toBeInstanceOf(Timestamp);
+      expect(timestamp?.getValueNs()).toBe(1750932189844553958n);
+    });
 
-    expect(emittedEvent).toBeInstanceOf(RemoteToolTimestampReceived);
-    const receivedEvent = emittedEvent as RemoteToolTimestampReceived;
-    const timestamp = assertDefined(receivedEvent.deferredTimestamp)();
-    expect(timestamp).toBeInstanceOf(Timestamp);
-    expect(timestamp?.getValueNs()).toEqual(1750932189844553958n);
-  });
-
-  it('handles debug info message without timestamp', async () => {
-    const stackTrace = `
+    it('handles debug info message without timestamp', () => {
+      const stackTrace = `
       Where?
         Some other information without a timestamp.
     `;
-    const message = new MessageTestFailureInfo(stackTrace);
+      const message: MessageTestFailureInfo = {
+        type: MessageType.TEST_FAILURE_INFO,
+        stackTrace,
+      };
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: FAKE_ORIGIN,
+          source: window,
+          data: message,
+        }),
+      );
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
 
-    // @ts-expect-error(onMessageDebugInfoReceived is private but needs to be mocked in this test)
-    await protocol.onMessageDebugInfoReceived(message);
-    expect(emittedEvent).toBeUndefined();
+    it('handles debug info message with no stacktrace', () => {
+      const message: MessageTestFailureInfo = {
+        type: MessageType.TEST_FAILURE_INFO,
+        stackTrace: undefined,
+      };
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: FAKE_ORIGIN,
+          source: window,
+          data: message,
+        }),
+      );
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
   });
 
-  it('handles debug info message with no stacktrace', async () => {
-    const message = new MessageTestFailureInfo(undefined);
-    // @ts-expect-error(onMessageDebugInfoReceived is private but needs to be mocked in this test)
-    await protocol.onMessageDebugInfoReceived(message);
-    expect(emittedEvent).toBeUndefined();
+  describe('timestamp sync', () => {
+    beforeEach(() => {
+      setUpTestEnvironment();
+    });
+
+    it('is allowed timestamp sync based on remote tool origin', () => {
+      expect(protocol.isAllowedTimestampSync()).toBeFalse();
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: FAKE_ORIGIN,
+          source: window,
+          data: {type: MessageType.PING},
+        }),
+      );
+      expect(protocol.isAllowedTimestampSync()).toBeTrue();
+    });
+
+    it('is not allowed timestamp sync based on remote tool origin', () => {
+      expect(protocol.isAllowedTimestampSync()).toBeFalse();
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'http://unauthorized-origin.com',
+          source: window,
+          data: {type: MessageType.PING},
+        }),
+      );
+      expect(protocol.isAllowedTimestampSync()).toBeFalse();
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('toggles whether timestamp sync is allowed', () => {
+      expect(protocol.getAllowTimestampSync()).toBeFalse();
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: FAKE_ORIGIN,
+          source: window,
+          data: {type: MessageType.PING},
+        }),
+      );
+      expect(protocol.getAllowTimestampSync()).toBeTrue();
+      expect(emitSpy).toHaveBeenCalledOnceWith(new RemoteToolInitialized());
+      protocol.setAllowTimestampSync(false);
+      expect(protocol.getAllowTimestampSync()).toBeFalse();
+    });
   });
+
+  describe('request data', () => {
+    beforeEach(() => {
+      setUpTestEnvironment();
+    });
+
+    it('parses request data from URL params', async () => {
+      spyOn(URLSearchParams.prototype, 'get')
+        .withArgs('request')
+        .and.returnValue(btoa(JSON.stringify({openedWithArtifacts: true})));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: FAKE_ORIGIN,
+          source: window,
+          data: {type: MessageType.PING},
+        }),
+      );
+      await waitToBeCalled(emitSpy, 2);
+      expect(emitSpy).toHaveBeenCalledTimes(2);
+      expect(emitSpy.calls.argsFor(0)[0]).toBeInstanceOf(RemoteToolInitialized);
+      expect(emitSpy.calls.argsFor(1)[0]).toBeInstanceOf(
+        RemoteToolWaitingForFiles,
+      );
+    });
+  });
+
+  function setUpTestEnvironment() {
+    timestampConverter = makeConverterZeroRteOffsets();
+    protocol = new CrossToolProtocol(timestampConverter);
+    emitSpy = jasmine.createSpy();
+    protocol.setEmitEvent(emitSpy);
+    spyOn(window, 'postMessage');
+  }
 });

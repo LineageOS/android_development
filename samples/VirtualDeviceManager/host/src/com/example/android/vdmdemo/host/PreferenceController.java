@@ -20,6 +20,7 @@ import static android.Manifest.permission.ADD_ALWAYS_UNLOCKED_DISPLAY;
 import static android.Manifest.permission.ADD_TRUSTED_DISPLAY;
 import static android.os.Build.VERSION.SDK_INT;
 import static android.os.Build.VERSION_CODES.BAKLAVA;
+import static android.os.Build.VERSION_CODES.CINNAMON_BUN;
 import static android.os.Build.VERSION_CODES.TIRAMISU;
 import static android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
 import static android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM;
@@ -73,8 +74,7 @@ final class PreferenceController {
             new BoolRule(R.string.pref_enable_cross_device_clipboard, VANILLA_ICE_CREAM)
                     .withRequiredPermissions(ADD_TRUSTED_DISPLAY),
 
-            new BoolRule(R.string.pref_enable_custom_activity_policy, BAKLAVA,
-                    Flags::activityControlApi),
+            new BoolRule(R.string.pref_enable_custom_activity_policy, BAKLAVA),
 
             new StringRule(R.string.pref_camera_policy, VANILLA_ICE_CREAM)
                     .withDefaultValue(String.valueOf(0)),
@@ -100,14 +100,13 @@ final class PreferenceController {
             new BoolRule(R.string.pref_enable_custom_home, VANILLA_ICE_CREAM)
                     .withRequiredPermissions(ADD_TRUSTED_DISPLAY),
 
-            new BoolRule(R.string.pref_enable_custom_status_bar, BAKLAVA, Flags::statusBarAndInsets)
+            new BoolRule(R.string.pref_enable_custom_status_bar, BAKLAVA)
                     .withRequiredPermissions(ADD_TRUSTED_DISPLAY),
 
-            new StringRule(R.string.pref_display_timeout, BAKLAVA, Flags::deviceAwareDisplayPower)
+            new StringRule(R.string.pref_display_timeout, BAKLAVA)
                     .withDefaultValue(String.valueOf(0)),
 
-            new StringRule(R.string.pref_enable_client_brightness, BAKLAVA,
-                    Flags::deviceAwareDisplayPower),
+            new StringRule(R.string.pref_enable_client_brightness, BAKLAVA),
 
             new BoolRule(R.string.pref_custom_ui_mode, BAKLAVA, Flags::deviceAwareUiMode)
                     .withRequiredPermissions(ADD_TRUSTED_DISPLAY),
@@ -133,14 +132,15 @@ final class PreferenceController {
             new BoolRule(R.string.pref_enable_update_audio_policy_mixes, VANILLA_ICE_CREAM)
                     .withDefaultValue(true),
 
+            new BoolRule(R.string.pref_enable_persistent_audio_policy_mixes, CINNAMON_BUN)
+                    .withDefaultValue(false),
+
             new BoolRule(R.string.pref_use_legacy_playback_state, UPSIDE_DOWN_CAKE)
                     .withDefaultValue(false),
 
-            new BoolRule(R.string.pref_duplicate_front_camera, BAKLAVA,
-                    Flags::externalVirtualCameras),
+            new BoolRule(R.string.pref_duplicate_front_camera, BAKLAVA),
 
-            new BoolRule(R.string.pref_duplicate_back_camera, BAKLAVA,
-                    Flags::externalVirtualCameras),
+            new BoolRule(R.string.pref_duplicate_back_camera, BAKLAVA),
 
             // Internal-only switches not exposed in the settings page.
             // All of these are booleans acting as switches, while the above ones may be any type.
@@ -157,11 +157,9 @@ final class PreferenceController {
             new InternalBoolRule(R.string.internal_pref_virtual_stylus_supported,
                     VANILLA_ICE_CREAM),
 
-            new InternalBoolRule(R.string.internal_pref_virtual_rotary_supported, BAKLAVA,
-                    Flags::virtualRotary),
+            new InternalBoolRule(R.string.internal_pref_virtual_rotary_supported, BAKLAVA),
 
-            new InternalBoolRule(R.string.internal_pref_display_rotation_supported, BAKLAVA,
-                    Flags::virtualDisplayRotationApi)
+            new InternalBoolRule(R.string.internal_pref_display_rotation_supported, BAKLAVA)
     );
     // LINT.ThenChange(/samples/VirtualDeviceManager/README.md:host_options)
 

@@ -14,13 +14,15 @@
  * limitations under the License.
  */
 
+import { GoldenStatus, TestResult } from './enums';
+
 export interface MotionGolden {
   actualUrl: string;
   expectedUrl: string;
   goldenRepoPath: string;
   id: string;
   label: string;
-  result: 'PASSED' | 'FAILED' | 'MISSING_REFERENCE' | 'NONE';
+  result: TestResult;
   testClassName: string;
   testMethodName: string;
   testTime: string;
@@ -29,12 +31,24 @@ export interface MotionGolden {
   dataSource: DataSource;
   expectedData: MotionGoldenData;
   actualData: MotionGoldenData;
-  status?: 'IDLE' | 'UPDATING' | 'PASSED_UPDATE' | 'FAILED_UPDATE';
+  status?: GoldenStatus;
   error?: string;
 }
 
-export enum DataSource{
+export interface PresubmitTest {
+  status?: string;
+  testname: string;
+}
+
+export interface PresubmitTestResponse {
+  tests: PresubmitTest[];
+  nextPageToken?: string;
+}
+
+export enum DataSource {
   GERRIT = 'gerrit',
+  CODESEARCH = 'codesearch',
+  USER = 'user',
 }
 
 export interface MotionGoldenData {
@@ -58,7 +72,7 @@ type DataPointTypes =
 export interface DataPointObject {
   [member: string]: DataPointTypes;
 }
-export interface DataPointArray extends Array<DataPointTypes> {}
+export interface DataPointArray extends Array<DataPointTypes> { }
 export interface NotFound {
   type: 'not_found';
 }
@@ -66,8 +80,14 @@ export type DataPoint = DataPointTypes | NotFound;
 
 export function isNotFound(dataPoint: DataPoint) {
   return (
-    dataPoint instanceof Object &&
+    typeof dataPoint === 'object' &&
+    dataPoint !== null &&
     'type' in dataPoint &&
     dataPoint.type === 'not_found'
   );
 }
+
+export interface GerritLinkPair {
+  linkLeft: string;
+  linkRight: string;
+};

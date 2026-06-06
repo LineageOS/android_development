@@ -44,6 +44,16 @@ module.exports = {
       },
     },
     {
+      files: '*.ng.html',
+      options: {
+        parser: 'angular',
+        ...shared,
+        bracketSameLine: false,
+        embeddedLanguageFormatting: 'auto',
+        printWidth: 100,
+      },
+    },
+    {
       files: '*.acx.html',
       options: {
         parser: 'angular',

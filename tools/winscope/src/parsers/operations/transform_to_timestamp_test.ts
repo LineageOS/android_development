@@ -14,11 +14,13 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import {TimestampConverterUtils} from 'common/time/test_utils';
-import {MockLong} from 'test/unit/mock_long';
-import {PropertyTreeBuilder} from 'test/unit/property_tree_builder';
-import {PropertyTreeNode} from 'tree_node/property_tree_node';
+import {assertDefined} from '@common/assert';
+import {makeElapsedTimestamp, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {Timestamp} from '@common/time/time';
+import {MockLong} from '@parsers/testing/mock_long';
+import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
+
 import {TransformToTimestamp} from './transform_to_timestamp';
 
 describe('TransformToTimestamp', () => {
@@ -45,10 +47,14 @@ describe('TransformToTimestamp', () => {
     );
     operation.apply(propertyRoot);
     expect(
-      assertDefined(propertyRoot.getChildByName('timestamp')).getValue(),
-    ).toEqual(TimestampConverterUtils.makeRealTimestamp(10n));
+      assertDefined(
+        propertyRoot.getChildByName('timestamp'),
+      ).getValue<Timestamp>(),
+    ).toEqual(makeRealTimestamp(10n));
     expect(
-      assertDefined(propertyRoot.getChildByName('otherTimestamp')).getValue(),
+      assertDefined(
+        propertyRoot.getChildByName('otherTimestamp'),
+      ).getValue<MockLong>(),
     ).toEqual(longTimestamp);
   });
 
@@ -59,18 +65,22 @@ describe('TransformToTimestamp', () => {
     );
     operation.apply(propertyRoot);
     expect(
-      assertDefined(propertyRoot.getChildByName('timestamp')).getValue(),
-    ).toEqual(TimestampConverterUtils.makeElapsedTimestamp(10n));
+      assertDefined(
+        propertyRoot.getChildByName('timestamp'),
+      ).getValue<Timestamp>(),
+    ).toEqual(makeElapsedTimestamp(10n));
     expect(
-      assertDefined(propertyRoot.getChildByName('otherTimestamp')).getValue(),
+      assertDefined(
+        propertyRoot.getChildByName('otherTimestamp'),
+      ).getValue<MockLong>(),
     ).toEqual(longTimestamp);
   });
 
   function makeRealTimestampStrategy(valueNs: bigint) {
-    return TimestampConverterUtils.makeRealTimestamp(valueNs);
+    return makeRealTimestamp(valueNs);
   }
 
   function makeElapsedTimestampStrategy(valueNs: bigint) {
-    return TimestampConverterUtils.makeElapsedTimestamp(valueNs);
+    return makeElapsedTimestamp(valueNs);
   }
 });

@@ -14,12 +14,10 @@
  * limitations under the License.
  */
 
-import {InMemoryStorage} from 'common/store/in_memory_storage';
-import {TraceType} from 'trace_api/trace_type';
-import {
-  TraceConfigurationMap,
-  updateConfigsFromStore,
-} from './ui_trace_configuration';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {TraceType} from '@trace_api/trace_type';
+
+import {TraceConfigurationMap, updateConfigsFromStore,} from './ui_trace_configuration';
 
 describe('updateConfigsFromStore', () => {
   const traceKey = 'test_trace';
@@ -29,7 +27,7 @@ describe('updateConfigsFromStore', () => {
 
   beforeEach(() => {
     target = {
-      'test_trace': {
+      test_trace: {
         name: 'Test Trace',
         config: {
           enabled: true,
@@ -57,9 +55,9 @@ describe('updateConfigsFromStore', () => {
       selectionConfigs: [{name: 'new2', key: 'test2', options: ['1']}],
     };
     updateConfigs(sourceConfig);
-    expect(target[traceKey].config.checkboxConfigs[0].name).toEqual('test1');
+    expect(target[traceKey].config.checkboxConfigs[0].name).toBe('test1');
     const newSelectionConfig = target[traceKey].config.selectionConfigs[0];
-    expect(newSelectionConfig.name).toEqual('test2');
+    expect(newSelectionConfig.name).toBe('test2');
     expect(newSelectionConfig.options).toEqual([]);
   });
 

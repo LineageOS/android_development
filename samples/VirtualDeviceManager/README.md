@@ -145,6 +145,11 @@ available devices, build the APKs and install them.
 Once the connection with the client device is established, the Host app will
 show a launcher-like list of installed apps on the host device.
 
+-   **Multi-user support**: If the host device has multiple users (e.g. a work
+    profile), a dropdown will appear above the app list to select the user
+    profile. The app list will update to show apps installed for the selected
+    user.
+
 -   Clicking an app icon will create a new virtual display, launch the app there
     and start streaming the display contents to the client. The client will show
     the surface of that display and render its contents.
@@ -215,10 +220,6 @@ Each input screen has a "Back", "Home" and "Forward" buttons.
     and on whether the default display keyguard is currently locked. \
     *This can be changed dynamically.*
 
-    ```shell
-    adb shell aflags enable android.companion.virtual.flags.activity_control_api && adb reboot
-    ```
-
 -   **Enable client Sensors**: Enables sensor injection from the client device
     into the host device. Any context that is associated with the virtual device
     will access the virtual sensors by default. \
@@ -259,33 +260,18 @@ Each input screen has a "Back", "Home" and "Forward" buttons.
     *Changing this will recreate the virtual device.*
 
 -   **Custom status bar**: Whether to add a custom status bar view on the
-    non-mirror virtual displays. Run the commands below to enable this
-    functionality. \
+    non-mirror virtual displays. \
     *This can be changed dynamically but only applies to newly created
     displays.*
-
-    ```shell
-    adb shell aflags enable android.companion.virtual.flags.status_bar_and_insets && adb reboot
-    ```
 
 -   **Display timeout**: Whether to keep the displays always awake or to put
-    them to sleep after a timeout. Run the commands below to enable this
-    functionality. \
+    them to sleep after a timeout. \
     *Changing this will recreate the virtual device.*
 
-    ```shell
-    adb shell aflags enable android.companion.virtual.flags.device_aware_display_power && adb reboot
-    ```
-
 -   **Enable client brightness**: Whether to propagate any brightness changes
-    from the virtual display to the client's display. Run the commands below to
-    enable this functionality. \
+    from the virtual display to the client's display. \
     *This can be changed dynamically but only applies to newly created
     displays.*
-
-    ```shell
-    adb shell aflags enable android.companion.virtual.flags.device_aware_display_power && adb reboot
-    ```
 
 -   **Custom UI mode**: Whether to override the UI mode on all virtual displays.
     Run the commands below to enable this functionality. \
@@ -328,13 +314,11 @@ Each input screen has a "Back", "Home" and "Forward" buttons.
     The front and back cameras of the client can be also mapped as virtual
     external cameras on the virtual device for testing.
 
--   **Duplicate front camera**: Creates an additional external camera
-    (if external virtual cameras are supported) that duplicates the **front** camera
-    stream of the remote device (if exists).
+-   **Duplicate front camera**: Creates an additional external camera that
+    duplicates the **front** camera stream of the remote device (if exists).
 
--   **Duplicate back camera**: Creates an additional external camera
-    (if external virtual cameras are supported) that duplicates the **back** camera
-    stream of the remote device (if exists).
+-   **Duplicate back camera**: Creates an additional external camera that
+    duplicates the **back** camera stream of the remote device (if exists).
 
 #### Audio
 
@@ -344,7 +328,12 @@ Each input screen has a "Back", "Home" and "Forward" buttons.
     *This can be changed dynamically.*
 
 -   **Use AudioPolicy.updateMixingRules**: Updates the dynamic AudiPolicy mixing rules
-    instead of unregistering and re-registering the AudioPolicy.
+    instead of unregistering and re-registering the AudioPolicy. \
+    *Changing this will recreate the virtual device.*
+
+-   **Use persistent audio policy mixes**: Sets the audio policy mixes to be
+    persistent. \
+    *Changing this will recreate the virtual device.*
 
 -   **Use legacy playback state**: Audio playback streaming to remote device is based on the
     playback state changes of the apps running on the virtual device. When disabled,
@@ -423,11 +412,6 @@ display, if the mouse pointer is currently positioned on a streamed display.
 
 The power menu button acts as a "virtual power button". It will toggle the state
 of the virtual device and all its displays between ON and OFF.
-Run the commands below on the host device to enable this functionality.
-
-```shell
-adb shell aflags enable android.companion.virtual.flags.device_aware_display_power && adb reboot
-```
 
 ### Settings
 
@@ -493,6 +477,10 @@ adb shell aflags enable android.companion.virtual.flags.device_aware_display_pow
     This helps test audio recording permissions and concurrent recordings.
 
 -   **Sound**: A simple activity that can play sounds from a SoundPool.
+
+-   **View Configuration**: A simple activity showing the values of various
+    ViewConfiguration parameters. This can be used to verify custom ViewConfiguration
+    values on the virtual device.
 
 The demo activity depends on whether the **Display Category** Host preference is
 enabled or not. If enabled, it becomes equivalent to the **Home** demo activity,

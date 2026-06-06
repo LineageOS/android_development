@@ -1,0 +1,98 @@
+<!--
+Copyright (C) 2025 The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0 (the "License");
+ou may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+@let tFilter = currentTextFilter();
+@let tLabel = label();
+@if (tFilter) {
+  <mat-form-field
+    [class]="formFieldClasses()"
+    [appearance]="appearance()"
+    (keydown.esc)="$any($event.target).blur()"
+    (keydown.enter)="$any($event.target).blur()"
+    [matTooltip]="tLabel"
+    matTooltipPosition="above"
+    subscriptSizing="dynamic"
+    [matTooltipDisabled]="disableFormFieldTooltip(formField)"
+    #formField
+  >
+    <mat-label>{{ tLabel }}</mat-label>
+    <input
+      matInput
+      [value]="tFilter.filterString"
+      (input)="tFilter.filterString = $any($event.target).value; onFilterChange()"
+      [name]="filterName()"
+    />
+    <div class="field-suffix" matTextSuffix>
+      @let canSearchOption = canSearch();
+      @let keepOnlyMatches = hasFlag(FilterFlag.KEEP_ONLY_MATCHES);
+      @if (canSearchOption && tFilter.filterString.length > 0 && !keepOnlyMatches) {
+        @let disableButtons = !multipleMatches();
+        <div class="match-nav-buttons">
+          <button
+            mat-icon-button
+            matTooltip="Go to previous match"
+            (click)="onGoToPreviousMatch()"
+            [disabled]="disableButtons"
+          >
+            <mat-icon class="material-symbols-outlined">keyboard_arrow_up</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            matTooltip="Go to next match"
+            (click)="onGoToNextMatch()"
+            [disabled]="disableButtons"
+          >
+            <mat-icon class="material-symbols-outlined">keyboard_arrow_down</mat-icon>
+          </button>
+        </div>
+      }
+      <button
+        mat-icon-button
+        matTooltip="Match case"
+        [color]="hasFlag(FilterFlag.MATCH_CASE) ? 'primary' : undefined"
+        (click)="onFilterFlagClick($event, FilterFlag.MATCH_CASE)"
+      >
+        <mat-icon class="material-symbols-outlined">match_case</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        matTooltip="Match whole word"
+        [color]="hasFlag(FilterFlag.MATCH_WORD) ? 'primary' : undefined"
+        (click)="onFilterFlagClick($event, FilterFlag.MATCH_WORD)"
+      >
+        <mat-icon class="material-symbols-outlined">match_word</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        matTooltip="Use regex"
+        [color]="hasFlag(FilterFlag.USE_REGEX) ? 'primary' : undefined"
+        (click)="onFilterFlagClick($event, FilterFlag.USE_REGEX)"
+      >
+        <mat-icon class="material-symbols-outlined">regular_expression</mat-icon>
+      </button>
+      @if (canSearchOption) {
+        <button
+          mat-icon-button
+          matTooltip="Remove values that do not match"
+          [color]="keepOnlyMatches ? 'primary' : undefined"
+          (click)="onFilterFlagClick($event, FilterFlag.KEEP_ONLY_MATCHES)"
+        >
+          <mat-icon class="material-symbols-outlined">filter_list</mat-icon>
+        </button>
+      }
+    </div>
+  </mat-form-field>
+}

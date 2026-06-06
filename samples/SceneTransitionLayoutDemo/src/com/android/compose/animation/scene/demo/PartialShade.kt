@@ -34,6 +34,7 @@ import com.android.compose.animation.scene.ElementKey
 import com.android.compose.modifiers.thenIf
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.mechanics.behavior.verticalExpandContainerBackground
+import com.android.mechanics.compose.modifier.motionDriver
 
 object PartialShade {
     object Colors {
@@ -46,6 +47,7 @@ object PartialShade {
 fun ContentScope.PartialShade(
     rootElement: ElementKey,
     modifier: Modifier = Modifier,
+    revealEffect: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isSplitShade = shouldUseSplitScenes(calculateWindowSizeClass())
@@ -64,6 +66,9 @@ fun ContentScope.PartialShade(
             .overscroll(contentOverscrollEffect)
             .thenIf(isSplitShade) { Modifier.padding(16.dp) }
             .element(rootElement)
+            .thenIf(revealEffect) {
+                Modifier.motionDriver(contentScope = this, label = "PartialShade")
+            }
             .verticalExpandContainerBackground(
                 backgroundColor = PartialShade.Colors.Background,
                 spec = shadeMotionSpec,

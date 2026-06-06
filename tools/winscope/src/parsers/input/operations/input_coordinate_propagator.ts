@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import {DispatchedPointerAxis} from 'trace/input/dispatched_pointer_axis';
-import {Operation} from 'tree_node/operation';
-import {PropertyTreeNode} from 'tree_node/property_tree_node';
-import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from 'tree_node/property_tree_node_factory';
+import {assertDefined} from '@common/assert';
+import {DispatchedPointerAxis} from '@trace/input/dispatched_pointer_axis';
+import {Operation} from '@tree_node/operation';
+import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
 /**
  * A single input event can be dispatched to multiple windows, where each dispatch
@@ -99,7 +99,7 @@ export class InputCoordinatePropagator implements Operation<PropertyTreeNode> {
   private addPropertyTo(
     parent: PropertyTreeNode,
     name: string,
-    value: any = undefined,
+    value: number | undefined = undefined,
   ): PropertyTreeNode {
     const node = DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
       parent.id,
@@ -119,20 +119,24 @@ export class InputCoordinatePropagator implements Operation<PropertyTreeNode> {
       .getChildByName('pointer')
       ?.getAllChildren()
       .forEach((pointer) => {
-        const pointerId = pointer.getChildByName('pointerId')?.getValue();
+        const pointerId = pointer
+          .getChildByName('pointerId')
+          ?.getValue<number>();
         if (pointerId === undefined) return;
 
         const axisValues = pointer.getChildByName('axisValue');
         let x: number | undefined;
         let y: number | undefined;
         axisValues?.getAllChildren()?.forEach((axisValue) => {
-          const axis = Number(axisValue.getChildByName('axis')?.getValue());
+          const axis = Number(
+            axisValue.getChildByName('axis')?.getValue<string>(),
+          );
           if (axis === DispatchedPointerAxis.X) {
-            x = axisValue.getChildByName('value')?.getValue();
+            x = axisValue.getChildByName('value')?.getValue<number>();
             return;
           }
           if (axis === DispatchedPointerAxis.Y) {
-            y = axisValue.getChildByName('value')?.getValue();
+            y = axisValue.getChildByName('value')?.getValue<number>();
             return;
           }
         });

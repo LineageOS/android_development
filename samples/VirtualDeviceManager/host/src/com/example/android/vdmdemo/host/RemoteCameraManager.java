@@ -21,12 +21,12 @@ import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.camera.VirtualCamera;
 import android.companion.virtual.camera.VirtualCameraCallback;
 import android.companion.virtual.camera.VirtualCameraConfig;
-import android.companion.virtualdevice.flags.Flags;
 import android.content.Context;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.os.SystemClock;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.view.Surface;
@@ -49,18 +49,35 @@ final class RemoteCameraManager implements AutoCloseable {
 
     private final RemoteIo mRemoteIo;
     private final VirtualDeviceManager.VirtualDevice mVirtualDevice;
+    private final CameraManager mCameraManager;
     private final ArrayMap<String, VirtualCamera> mVirtualCameras = new ArrayMap<>();
+
+    private final CameraManager.AvailabilityCallback mAvailabilityCallback =
+            new CameraManager.AvailabilityCallback() {
+                @Override
+                public void onCameraAvailable(@NonNull String cameraId) {
+                    Log.d(TAG, "Camera id " + cameraId + " available on deviceId "
+                            + mVirtualDevice.getDeviceId());
+                }
+
+                @Override
+                public void onCameraUnavailable(@NonNull String cameraId) {
+                    Log.d(TAG, "Camera id " + cameraId + " unavailable on deviceId "
+                            + mVirtualDevice.getDeviceId());
+                }
+            };
 
     RemoteCameraManager(@NonNull VirtualDeviceManager.VirtualDevice virtualDevice,
             @NonNull RemoteIo remoteIo) {
         mVirtualDevice = Objects.requireNonNull(virtualDevice);
         mRemoteIo = Objects.requireNonNull(remoteIo);
+        mCameraManager = mVirtualDevice.createContext().getSystemService(CameraManager.class);
     }
 
     void createCameras(List<RemoteEventProto.CameraCapabilities> cameraCapabilities,
             boolean isCustomCameraPolicy, boolean duplicateFrontCamera,
             boolean duplicateBackCamera) {
-        boolean supportExternal = VdmCompat.isAtLeastB() && Flags.externalVirtualCameras();
+        boolean supportExternal = VdmCompat.isAtLeastB();
         for (RemoteEventProto.CameraCapabilities capabilities : cameraCapabilities) {
             // filter out external cameras if not supported
             int lensFacing = capabilities.getLensFacing();
@@ -89,12 +106,13 @@ final class RemoteCameraManager implements AutoCloseable {
         }
 
         try {
-            final CameraManager cameraManager = mVirtualDevice.createContext()
-                    .getSystemService(CameraManager.class);
-            if (cameraManager != null) {
+            if (mCameraManager != null) {
                 Log.d(TAG, "CameraManager on deviceId: " + mVirtualDevice.getDeviceId()
                         + " has available camera ids: " + Arrays.toString(
-                        cameraManager.getCameraIdList()));
+                        mCameraManager.getCameraIdList()));
+
+                mCameraManager.registerAvailabilityCallback(MoreExecutors.directExecutor(),
+                        mAvailabilityCallback);
             }
 
             final CameraManager cameraManagerDefault = mVirtualDevice.createContext()
@@ -127,18 +145,32 @@ final class RemoteCameraManager implements AutoCloseable {
                 .setLensFacing(lensFacing)
                 .setSensorOrientation(capabilities.getSensorOrientation())
                 .build();
+
+        long startCreateTimeMs = SystemClock.uptimeMillis();
         VirtualCamera camera = mVirtualDevice.createVirtualCamera(config);
-        mVirtualCameras.put(cameraId, camera);
 
         Log.d(TAG, "Created virtual camera from client cameraId: " + cameraId
                 + " with name: " + camera.getConfig().getName()
-                + " and lensFacing: " + lensFacing);
+                + " and lensFacing: " + lensFacing
+                + " took " + (SystemClock.uptimeMillis() - startCreateTimeMs) + "ms.");
+        mVirtualCameras.put(cameraId, camera);
     }
 
     @Override
     public void close() {
         for (int i = 0; i < mVirtualCameras.size(); ++i) {
-            mVirtualCameras.valueAt(i).close();
+            String cameraId = mVirtualCameras.keyAt(i);
+            VirtualCamera camera = mVirtualCameras.valueAt(i);
+            long startCloseTimeMs = SystemClock.uptimeMillis();
+            camera.close();
+            Log.d(TAG, "Closed virtual camera from client cameraId: " + cameraId
+                    + " with name: " + camera.getConfig().getName()
+                    + " and lensFacing: " + camera.getConfig().getLensFacing()
+                    + " took " + (SystemClock.uptimeMillis() - startCloseTimeMs) + "ms.");
+        }
+        mVirtualCameras.clear();
+        if (mCameraManager != null) {
+            mCameraManager.unregisterAvailabilityCallback(mAvailabilityCallback);
         }
     }
 

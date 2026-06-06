@@ -14,18 +14,14 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import {
-  getTimestampConverter,
-  TimestampConverterUtils,
-  timestampEqualityTester,
-} from 'common/time/test_utils';
-import {TraceSearchQueryFailed} from 'messaging/user_warnings';
-import {ParserSurfaceFlinger} from 'parsers/surface_flinger/perfetto/parser_surface_flinger';
-import {getPerfettoParser} from 'test/unit/fixture_utils';
-import {UserNotifierChecker} from 'test/unit/user_notifier_checker';
-import {CoarseVersion} from 'trace_api/coarse_version';
-import {TraceType} from 'trace_api/trace_type';
+import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeZeroTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {makeWarningTraceSearchQueryFailed} from '@parsers/helpers/warnings';
+import {ParserSurfaceFlinger} from '@parsers/surface_flinger/parser_surface_flinger';
+import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {CoarseVersion} from '@trace_api/coarse_version';
+import {TraceType} from '@trace_api/trace_type';
+
 import {ParserSearch} from './parser_search';
 
 describe('ParserSearch', () => {
@@ -67,26 +63,26 @@ describe('ParserSearch', () => {
     });
 
     it('has length entries equal to number of rows', () => {
-      expect(parser.getLengthEntries()).toEqual(21);
+      expect(parser.getLengthEntries()).toBe(21);
     });
 
     it('provides timestamps', () => {
       const expected = [
-        TimestampConverterUtils.makeElapsedTimestamp(14500282843n),
-        TimestampConverterUtils.makeElapsedTimestamp(14631249355n),
-        TimestampConverterUtils.makeElapsedTimestamp(15403446377n),
+        makeElapsedTimestamp(14500282843n),
+        makeElapsedTimestamp(14631249355n),
+        makeElapsedTimestamp(15403446377n),
       ];
-      const actual = assertDefined(parser.getTimestamps()).slice(0, 3);
+      const actual = parser.getTimestamps().slice(0, 3);
       expect(actual).toEqual(expected);
       userNotifierChecker.expectNone();
     });
 
     it('provides query result', async () => {
       const entry = await parser.getEntry(0);
-      expect(entry.numRows()).toEqual(21);
+      expect(entry.numRows()).toBe(21);
       const firstRow = entry.iter({});
-      expect(firstRow.get('id')).toEqual(0n);
-      expect(firstRow.get('ts')).toEqual(14500282843n);
+      expect(firstRow.get('id')).toBe(0n);
+      expect(firstRow.get('ts')).toBe(14500282843n);
     });
   });
 
@@ -101,22 +97,20 @@ describe('ParserSearch', () => {
     });
 
     it('has length entries equal to 1 so query result can be accessed', () => {
-      expect(parser.getLengthEntries()).toEqual(1);
+      expect(parser.getLengthEntries()).toBe(1);
     });
 
     it('provides one invalid timestamp so query result can be accessed', () => {
-      expect(parser.getTimestamps()).toEqual([
-        TimestampConverterUtils.makeZeroTimestamp(),
-      ]);
+      expect(parser.getTimestamps()).toEqual([makeZeroTimestamp()]);
     });
 
     it('provides query result', async () => {
       const entry = await parser.getEntry(0);
-      expect(entry.numRows()).toEqual(1815);
+      expect(entry.numRows()).toBe(1815);
       const firstRow = entry.iter({});
-      expect(firstRow.get('id')).toEqual(0n);
-      expect(firstRow.get('arg_set_id')).toEqual(0n);
-      expect(firstRow.get('snapshot_id')).toEqual(0n);
+      expect(firstRow.get('id')).toBe(0n);
+      expect(firstRow.get('snapshot_id')).toBe(0n);
+      expect(firstRow.get('layer_id')).toBe(3n);
     });
   });
 
@@ -130,13 +124,11 @@ describe('ParserSearch', () => {
     });
 
     it('has length entries equal to 1 so query result can be accessed', () => {
-      expect(parser.getLengthEntries()).toEqual(1);
+      expect(parser.getLengthEntries()).toBe(1);
     });
 
     it('provides one invalid timestamp so query result can be accessed', () => {
-      expect(parser.getTimestamps()).toEqual([
-        TimestampConverterUtils.makeZeroTimestamp(),
-      ]);
+      expect(parser.getTimestamps()).toEqual([makeZeroTimestamp()]);
     });
 
     it('provides query result', async () => {
@@ -148,7 +140,93 @@ describe('ParserSearch', () => {
         'base64_proto_id',
         'vsync_id',
       ]);
-      expect(entry.numRows()).toEqual(0);
+      expect(entry.numRows()).toBe(0);
+    });
+  });
+
+  describe('valid query specifying alternative tsColumn', () => {
+    beforeAll(async () => {
+      parser = await createParser(
+        'SELECT * FROM surfaceflinger_layers_snapshot',
+        'id',
+      );
+    });
+
+    afterEach(() => {
+      userNotifierChecker.expectNone();
+    });
+
+    it('uses specified tsColumn for timestamps', () => {
+      const expected = [
+        makeZeroTimestamp(),
+        makeElapsedTimestamp(1n),
+        makeElapsedTimestamp(2n),
+      ];
+      const actual = parser.getTimestamps().slice(0, 3);
+      expect(actual).toEqual(expected);
+      userNotifierChecker.expectNone();
+    });
+  });
+
+  describe('valid query with zero bigints in tsColumn', () => {
+    beforeAll(async () => {
+      parser = await createParser(
+        'SELECT 0 AS ts_zero, * FROM surfaceflinger_layers_snapshot',
+        'ts_zero',
+      );
+    });
+
+    afterEach(() => {
+      userNotifierChecker.expectNone();
+    });
+
+    it('defaults timestamps to zero due to zero bigint values', () => {
+      const timestamps = parser.getTimestamps();
+      expect(timestamps.length).toBe(21);
+      timestamps.forEach((ts) => {
+        expect(ts).toEqual(makeZeroTimestamp());
+      });
+    });
+
+    it('returns length of entries as 1', () => {
+      expect(parser.getLengthEntries()).toBe(1);
+    });
+
+    it('provides query result', async () => {
+      const entry = await parser.getEntry(0);
+      expect(entry.numRows()).toBe(21);
+      const firstRow = entry.iter({});
+      expect(firstRow.get('ts_zero')).toBe(0n);
+    });
+  });
+
+  describe('valid query with mixed bigint and null tsColumn values', () => {
+    beforeAll(async () => {
+      parser = await createParser(
+        'SELECT CASE WHEN id % 2 = 0 THEN ts ELSE NULL END AS ts_mix, * FROM surfaceflinger_layers_snapshot',
+        'ts_mix',
+      );
+    });
+
+    afterEach(() => {
+      userNotifierChecker.expectNone();
+    });
+
+    it('returns length of entries as the number of rows', () => {
+      expect(parser.getLengthEntries()).toBe(21);
+    });
+
+    it('sets non-bigint rows to zero timestamps and valid rows to parsed timestamps', async () => {
+      const timestamps = parser.getTimestamps();
+      expect(timestamps.length).toBe(21);
+
+      timestamps.forEach((timestamp, index) => {
+        if (index % 2 === 0) {
+          expect(timestamp.getValueNs() > 0n).toBeTrue();
+        } else {
+          expect(timestamp).toEqual(makeZeroTimestamp());
+        }
+      });
     });
   });
 
@@ -160,19 +238,24 @@ describe('ParserSearch', () => {
       parser = await createFailingParser();
     } catch (e) {
       userNotifierChecker.expectNotified([
-        new TraceSearchQueryFailed((e as Error).message),
+        makeWarningTraceSearchQueryFailed((e as Error).message),
       ]);
     }
   });
 
-  async function createParser(query: string): Promise<ParserSearch> {
+  async function createParser(
+    query: string,
+    tsColumn?: string,
+  ): Promise<ParserSearch> {
     await (
-      (await getPerfettoParser(
-        TraceType.SURFACE_FLINGER,
-        'traces/perfetto/layers_trace.perfetto-trace',
-      )) as ParserSurfaceFlinger
+      (
+        await getPerfettoParser(
+          TraceType.SURFACE_FLINGER,
+          'traces/perfetto/layers_trace.perfetto-trace',
+        )
+      ).parser as ParserSurfaceFlinger
     ).parse();
-    parser = new ParserSearch(query, getTimestampConverter());
+    parser = new ParserSearch(query, makeConverterNoRteOffsets(), tsColumn);
     await parser.parse();
     return parser;
   }

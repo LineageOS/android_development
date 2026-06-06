@@ -18,6 +18,10 @@ import {Point} from './point';
 import {Point3D} from './point3d';
 
 /**
+ * Data Transfer Object (DTO) representation of TransformMatrix.
+ *
+ * Required for sending transform matrices to/from worker threads.
+ *
  * These values correspond to the values from the gui::Transform class in the
  * platform, defined in:
  * frameworks/native/libs/ui/include/ui/Transform.h
@@ -26,7 +30,27 @@ import {Point3D} from './point3d';
  *     [ dtdy, dsdy,  ty ]
  *     [    0,    0,   1 ]
  */
-export class TransformMatrix {
+export declare interface TransformMatrixDto {
+  dsdx: number;
+  dtdx: number;
+  tx: number;
+  dtdy: number;
+  dsdy: number;
+  ty: number;
+}
+
+export class TransformMatrix implements TransformMatrixDto {
+  static fromDto(dto: TransformMatrixDto): TransformMatrix {
+    return new TransformMatrix(
+      dto.dsdx,
+      dto.dtdx,
+      dto.tx,
+      dto.dtdy,
+      dto.dsdy,
+      dto.ty,
+    );
+  }
+
   constructor(
     readonly dsdx: number,
     readonly dtdx: number,
@@ -36,25 +60,19 @@ export class TransformMatrix {
     readonly ty: number,
   ) {}
 
+  static readonly IDENTITY: TransformMatrix = new TransformMatrix(
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+  );
+
   static from(
-    m: {
-      dsdx?: number;
-      dtdx?: number;
-      tx?: number;
-      dtdy?: number;
-      dsdy?: number;
-      ty?: number;
-    } = {},
-    fallback: TransformMatrix = IDENTITY_MATRIX,
+    m: TransformMatrixDto = TransformMatrix.IDENTITY,
   ): TransformMatrix {
-    return new TransformMatrix(
-      m.dsdx ?? fallback.dsdx,
-      m.dtdx ?? fallback.dtdx,
-      m.tx ?? fallback.tx,
-      m.dtdy ?? fallback.dtdy,
-      m.dsdy ?? fallback.dsdy,
-      m.ty ?? fallback.ty,
-    );
+    return new TransformMatrix(m.dsdx, m.dtdx, m.tx, m.dtdy, m.dsdy, m.ty);
   }
 
   transformPoint(point: Point): Point {
@@ -71,7 +89,7 @@ export class TransformMatrix {
 
   inverse(): TransformMatrix {
     const ident = 1.0 / this.det();
-    const result = {
+    const result: TransformMatrixDto = {
       dsdx: this.dsdy * ident,
       dtdx: -this.dtdx * ident,
       tx: 0,
@@ -110,12 +128,35 @@ export class TransformMatrix {
     );
   }
 
+  getRotationAngle(): number {
+    if (
+      this.dsdx === 0 &&
+      this.dtdx === -1 &&
+      this.dtdy === 1 &&
+      this.dsdy === 0
+    ) {
+      return 90;
+    }
+    if (
+      this.dsdx === -1 &&
+      this.dtdx === 0 &&
+      this.dtdy === 0 &&
+      this.dsdy === -1
+    ) {
+      return 180;
+    }
+    if (
+      this.dsdx === 0 &&
+      this.dtdx === 1 &&
+      this.dtdy === -1 &&
+      this.dsdy === 0
+    ) {
+      return 270;
+    }
+    return 0;
+  }
+
   private det(): number {
     return this.dsdx * this.dsdy - this.dtdx * this.dtdy;
   }
 }
-
-/**
- * The identity matrix, which has no effect on any point or rect.
- */
-export const IDENTITY_MATRIX = new TransformMatrix(1, 0, 0, 0, 1, 0);

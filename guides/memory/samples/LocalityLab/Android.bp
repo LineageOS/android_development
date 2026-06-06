@@ -1,0 +1,5 @@
+cc_binary {
+    name: "LocalityLab",
+    srcs: ["LocalityLab.cpp"],
+    cflags: ["-O2"],
+}

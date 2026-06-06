@@ -14,17 +14,16 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import {HttpRequestHeaderType, HttpResponse} from 'common/http_request';
-import {AdbHostConnection} from 'trace_collection/adb/adb_host_connection';
-import {AdbConnectionType} from 'trace_collection/adb_connection_type';
-import {ConnectionState} from 'trace_collection/connection_state';
+import {assertDefined} from '@common/assert';
+import {HttpRequestHeaderType, HttpResponse} from '@common/http_request';
+import {getLogger} from '@compat/logging';
+import {AdbConnectionType} from '@trace_collection/adb_connection_type';
+import {AdbHostConnection} from '@trace_collection/adb_host_connection';
+import {ConnectionState} from '@trace_collection/connection_state';
+
 import {Endpoint} from './endpoint';
 import {getFromProxy} from './utils';
-import {
-  WinscopeProxyDeviceConnection,
-  WinscopeProxyDeviceConnectionResponse,
-} from './winscope_proxy_device_connection';
+import {WinscopeProxyDeviceConnection, WinscopeProxyDeviceConnectionResponse,} from './winscope_proxy_device_connection';
 
 /**
  * A connection to the Winscope Proxy server.
@@ -80,7 +79,7 @@ export class WinscopeProxyHostConnection extends AdbHostConnection<WinscopeProxy
     try {
       const devices: WinscopeProxyDeviceConnectionResponse[] = JSON.parse(
         resp.text,
-      );
+      ) as WinscopeProxyDeviceConnectionResponse[];
       const curDevs = new Map<string, WinscopeProxyDeviceConnectionResponse>(
         devices.map((d) => [d.id, d]),
       );
@@ -110,9 +109,13 @@ export class WinscopeProxyHostConnection extends AdbHostConnection<WinscopeProxy
           1000,
         );
       }
-      this.setState(ConnectionState.IDLE);
+      await this.setState(ConnectionState.IDLE);
     } catch (err) {
-      this.setState(
+      getLogger('WinscopeProxyHostConnection').error(
+        'Could not find devices',
+        err,
+      );
+      await this.setState(
         ConnectionState.ERROR,
         `Could not find devices. Received:\n${resp.text}`,
       );

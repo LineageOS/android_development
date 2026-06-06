@@ -133,17 +133,6 @@ flag {
 }
 
 flag {
-  name: "yet_another_test_bugfix_flag"
-  namespace: "gantry"
-  description: "Another regular server-side flag moving on new path to gantry"
-  bug: "336346880"
-  is_fixed_read_only: false
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "yet_another_mendel_gantry_disintegration_bugfix_flag"
   namespace: "core_experiments_team_internal"
   description: "Another regular server-side flag moving on new path to gantry"
@@ -229,4 +218,107 @@ flag {
     description: "A test flag to test new gantry creates studies via rpc"
     bug: "413977839"
     is_fixed_read_only: false
+}
+flag {
+    name: "test_voyager_sync_hook"
+    namespace: "gantry"
+    description: "A test flag to test new voyager sync hooks and flags db"
+    bug: "462193366"
+}
+flag {
+    name: "test_voyager_flag_1"
+    namespace: "gantry"
+    description: "A test flag for the new templaters"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_flag_2"
+    namespace: "gantry"
+    description: "A test flag for the new templaters"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_flag_3"
+    namespace: "gantry"
+    description: "A test flag for the new templaters"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_flag_4"
+    namespace: "gantry"
+    description: "A test flag for the new templaters"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_flag_5"
+    namespace: "gantry"
+    description: "A test flag for the new templaters"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_denise_flag_1"
+    namespace: "gantry"
+    description: "A flag for Denise to test the voyager infra"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_e2e_flag_1"
+    namespace: "core_experiments_team_internal"
+    description: "A flag to test the voyager infra"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_e2e_flag_2"
+    namespace: "gantry"
+    description: "A flag to test the voyager infra"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_e2e_flag_3"
+    namespace: "core_experiments_team_internal"
+    description: "A flag to test the voyager infra"
+    bug: "456526598"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+flag {
+    name: "test_voyager_e2e_flag_4"
+    namespace: "core_experiments_team_internal"
+    description: "A flag to test the voyager infra for a bugfix"
+    bug: "456526598"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+flag {
+    name: "platform_beta_release_config_test_flag"
+    namespace: "gantry"
+    description: "A test flag to verify platform beta release config"
+    bug: "469177872"
+    is_fixed_read_only: false
+}
+flag {
+    name: "test_voyager_e2e_flag_5"
+    namespace: "gantry"
+    description: "A flag to test the voyager infra for a rollbacks"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_internalbeta50_flag"
+    namespace: "gantry"
+    description: "A flag to test the pipeline for internal beta 50"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_beta50_flag"
+    namespace: "gantry"
+    description: "A flag to test the pipeline for beta 50"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_rollback_flag"
+    namespace: "gantry"
+    description: "A flag to test voyager rollbacks"
+    bug: "456526598"
 }

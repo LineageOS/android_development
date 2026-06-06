@@ -16,10 +16,27 @@ android_test {
     static_libs: [
         "androidx-constraintlayout_constraintlayout",
         "androidx.legacy_legacy-support-v4",
+        // For media3 and exoplayer
+        "androidx.media3.media3-common",
+        "androidx.media3.media3-exoplayer",
+        "androidx.media3.media3-ui",
+        "androidx.media3.media3-session",
+        "android.app.flags-aconfig-java",
     ],
     sdk_version: "current",
     dex_preopt: {
         enabled: false,
     },
     test_suites: ["device-tests"],
+}
+
+filegroup {
+    name: "api-demos-samples",
+    srcs: [
+        "**/*",
+    ],
+    exclude_srcs: [
+        "Android.bp",
+    ],
+    visibility: ["//visibility:public"],
 }

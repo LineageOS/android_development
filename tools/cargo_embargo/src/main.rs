@@ -40,18 +40,26 @@ use anyhow::Context;
 use anyhow::Result;
 use bp::*;
 use cargo::{
-    cargo_out::parse_cargo_out, metadata::parse_cargo_metadata_str, Crate, CrateType, ExternType,
+    cargo_out::parse_cargo_out, metadata::parse_cargo_metadata_str, Crate, CrateType, Extern,
+    ExternType,
 };
 use clap::Parser;
 use clap::Subcommand;
 use log::debug;
-use nix::fcntl::OFlag;
-use nix::unistd::pipe2;
+#[cfg(not(target_os = "macos"))]
+use nix::{fcntl::OFlag, unistd::pipe2};
+#[cfg(target_os = "macos")]
+use nix::{
+    fcntl::{fcntl, FdFlag},
+    unistd::pipe,
+};
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
 use std::env;
 use std::fs::{read_to_string, write, File};
 use std::io::{Read, Write};
+#[cfg(target_os = "macos")]
+use std::os::fd::AsRawFd;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -77,7 +85,7 @@ pub static RENAME_MAP: LazyLock<BTreeMap<&str, &str>> = LazyLock::new(|| {
         ("libsync", "libsync_rust"),
         ("libx86_64", "libx86_64_rust"),
         ("libxml", "libxml_rust"),
-        ("protoc_gen_rust", "protoc-gen-rust"),
+        ("protoc_gen_rust", "protoc-gen-rs"),
     ]
     .into_iter()
     .collect()
@@ -262,7 +270,7 @@ fn find_android_rust_toolchain() -> Result<PathBuf> {
 
     let android_top = env::var("ANDROID_BUILD_TOP")
         .context("ANDROID_BUILD_TOP was not set. Did you forget to run envsetup.sh?")?;
-    let stable_rustfmt = [android_top.as_str(), "prebuilts", "rust", platform_rustfmt]
+    let stable_rustfmt = [android_top.as_str(), "prebuilts", "rust-toolchain", platform_rustfmt]
         .into_iter()
         .collect::<PathBuf>();
     let canonical_rustfmt = stable_rustfmt.canonicalize()?;
@@ -276,7 +284,11 @@ fn add_to_path(extra_path: PathBuf) -> Result<()> {
     paths.push_front(extra_path);
     let new_path = env::join_paths(paths)?;
     debug!("Set PATH to {new_path:?}");
-    std::env::set_var("PATH", new_path);
+    // SAFETY: Single-threaded program.
+    // Note: set_var and remove_var have always been unsound when called in
+    // a multi-threaded context. They are marked unsafe in edition 2024.
+    // See https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html#stdenvset_var-remove_var
+    unsafe { std::env::set_var("PATH", new_path) };
     Ok(())
 }
 
@@ -334,8 +346,106 @@ fn run_embargo(args: &Args, config_filename: &Path, intermediates_dir: &Path) ->
         .to_string()
         + "/target.tmp/**/build/*/out/*";
 
-    let cfg = Config::from_file(config_filename)?;
+    let mut cfg = Config::from_file(config_filename)?;
     let crates = make_all_crates(args, &cfg, intermediates_dir)?;
+    let base_variant =
+        cfg.variants.iter().find(|v| v.suffix.is_none()).cloned().unwrap_or_default();
+    let base_crates = make_crates(args, &base_variant, intermediates_dir)?;
+
+    for (i, variant_crates) in crates.iter().enumerate() {
+        let suf = cfg.variants[i].suffix.clone();
+        if let Some(suf) = suf {
+            use std::collections::HashSet;
+            let mut needs_rename = HashSet::new();
+            for c in variant_crates {
+                let module_name = format!("lib{}", c.name);
+                if cfg.variants[i].module_blocklist.contains(&module_name)
+                    || cfg.variants[i].module_blocklist.contains(&c.name)
+                {
+                    needs_rename.remove(&c.package_name);
+                    continue;
+                }
+                let mut features_differ = true;
+                if let Some(c0) = base_crates
+                    .iter()
+                    .find(|x| x.package_name == c.package_name && x.name == c.name)
+                {
+                    if c.features == c0.features {
+                        features_differ = false;
+                    }
+                    // Compare package configs
+                    let var_pkg = cfg.variants[i].package.get(&c.package_name);
+                    let base_pkg = base_variant.package.get(&c.package_name);
+                    if var_pkg != base_pkg {
+                        features_differ = true;
+                    }
+                }
+
+                if features_differ {
+                    needs_rename.insert(c.package_name.clone());
+                }
+            }
+
+            let mut changed = true;
+            while changed {
+                changed = false;
+                for c in variant_crates {
+                    if !needs_rename.contains(&c.package_name) {
+                        for ext in &c.externs {
+                            if let Some(dep) =
+                                variant_crates.iter().find(|x| x.name == ext.lib_name)
+                            {
+                                if needs_rename.contains(&dep.package_name) {
+                                    needs_rename.insert(c.package_name.clone());
+                                    changed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            let variant_cfg = &mut cfg.variants[i];
+            for c in variant_crates {
+                if needs_rename.contains(&c.package_name) {
+                    for crate_type in &c.types {
+                        let raw_names = match crate_type {
+                            CrateType::Bin => vec![c.name.clone()],
+                            CrateType::Lib | CrateType::RLib | CrateType::ProcMacro => {
+                                vec![format!("lib{}", c.name)]
+                            }
+                            CrateType::DyLib => {
+                                vec![format!("lib{}_dylib", c.name)]
+                            }
+                            CrateType::CDyLib => {
+                                vec![format!("lib{}_shared", c.name)]
+                            }
+                            CrateType::StaticLib => {
+                                vec![format!("lib{}_static", c.name)]
+                            }
+                            CrateType::Test | CrateType::TestNoHarness => {
+                                let suffix = c.main_src.to_string_lossy().into_owned();
+                                let suffix = suffix.replace('/', "_").replace(".rs", "");
+                                vec![c.package_name.clone() + "_test_" + &suffix]
+                            }
+                        };
+                        for raw_name in raw_names {
+                            if let Some(existing_override) =
+                                variant_cfg.module_name_overrides.get(&raw_name).cloned()
+                            {
+                                let new_override = format!("{}{}", existing_override, suf);
+                                variant_cfg.module_name_overrides.insert(raw_name, new_override);
+                            } else {
+                                let new_override = format!("{}{}", raw_name, suf);
+                                variant_cfg.module_name_overrides.insert(raw_name, new_override);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     // TODO: Use different directories for different variants.
     // Find out files.
@@ -431,6 +541,14 @@ fn write_all_build_files(
 
 /// Runs the given command, and returns its standard output and (optionally) standard error as a string.
 fn run_cargo(cmd: &mut Command, include_stderr: bool) -> Result<String> {
+    #[cfg(target_os = "macos")]
+    let (pipe_read, pipe_write) = {
+        let (pipe_read, pipe_write) = pipe()?;
+        fcntl(pipe_read.as_raw_fd(), nix::fcntl::F_SETFD(FdFlag::FD_CLOEXEC))?;
+        fcntl(pipe_write.as_raw_fd(), nix::fcntl::F_SETFD(FdFlag::FD_CLOEXEC))?;
+        (pipe_read, pipe_write)
+    };
+    #[cfg(not(target_os = "macos"))]
     let (pipe_read, pipe_write) = pipe2(OFlag::O_CLOEXEC)?;
     if include_stderr {
         cmd.stderr(pipe_write.try_clone()?);
@@ -471,7 +589,10 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
     let verbose_args = ["-v"];
     let target_dir = intermediates_dir.join("target.tmp");
 
+    let variant_name = cfg.suffix.as_deref().unwrap_or("base");
+
     // cargo clean
+    println!("Running cargo clean for variant '{}'...", variant_name);
     run_cargo(Command::new("cargo").arg("clean").arg("--target-dir").arg(&target_dir), true)
         .context("Running cargo clean")?;
 
@@ -500,6 +621,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
     };
 
     // cargo metadata
+    println!("Running cargo metadata for variant '{}'...", variant_name);
     let cargo_metadata = run_cargo(
         Command::new("cargo")
             .arg("metadata")
@@ -520,6 +642,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
         let envs = vec![("RUSTFLAGS", rustflags.join(" "))];
 
         // cargo build
+        println!("Running cargo build for variant '{}'...", variant_name);
         cargo_out += &run_cargo(
             Command::new("cargo")
                 .envs(envs.clone())
@@ -534,6 +657,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
 
         if cfg.tests {
             // cargo build --tests
+            println!("Running cargo build --tests for variant '{}'...", variant_name);
             cargo_out += &run_cargo(
                 Command::new("cargo")
                     .envs(envs.clone())
@@ -560,6 +684,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
         }
     }
 
+    println!("Cargo done");
     Ok(CargoOutput { cargo_metadata, cargo_out })
 }
 
@@ -607,7 +732,7 @@ fn write_build_files(
 ) -> Result<()> {
     assert_eq!(crates.len(), out_files.len());
 
-    let mut bp_contents = String::new();
+    let mut bp_modules = Vec::new();
     let mut mk_contents = String::new();
     for (variant_index, variant_config) in cfg.variants.iter().enumerate() {
         let variant_crates = &crates[variant_index];
@@ -629,12 +754,13 @@ fn write_build_files(
         }
 
         if variant_config.generate_androidbp {
-            bp_contents += &generate_android_bp(
+            generate_bp_modules(
                 variant_config,
                 package_variant_cfg,
                 package_name,
                 variant_crates,
                 &out_files[variant_index],
+                &mut bp_modules,
             )?;
         }
         if variant_config.generate_rulesmk {
@@ -647,6 +773,7 @@ fn write_build_files(
             )?;
         }
     }
+    let mut bp_contents = generate_android_bp(bp_modules)?;
     let main_module_name_overrides = &cfg.variants.first().unwrap().module_name_overrides;
     if !mk_contents.is_empty() {
         // If rules.mk is generated, then make it accessible via dirgroup.
@@ -792,22 +919,30 @@ fn choose_licenses(license: &str) -> Result<Vec<&str>> {
         "Unlicense/MIT" => vec!["MIT"],
 
         // Multiple licenses.
+        "(Apache-2.0 OR MIT) AND BSD-3-Clause" => vec!["Apache-2.0", "BSD-3-Clause"],
         "(MIT OR Apache-2.0) AND Unicode-DFS-2016" => vec!["Apache-2.0", "Unicode-DFS-2016"],
+        "BSD-3-Clause AND MIT" => vec!["BSD-3-Clause", "MIT"],
         "MIT AND BSD-3-Clause" => vec!["BSD-3-Clause", "MIT"],
         // Usually we interpret "/" as "OR", but in the case of libfuzzer-sys, closer
         // inspection of the terms indicates the correct interpretation is "(MIT OR APACHE) AND NCSA".
         "MIT/Apache-2.0/NCSA" => vec!["Apache-2.0", "NCSA"],
-
+        "(MIT OR Apache-2.0) AND Unicode-3.0" => vec!["Apache-2.0", "Unicode-3.0"],
+        "(MIT OR Apache-2.0) AND NCSA" => vec!["Apache-2.0", "NCSA"],
         // Variations on "Apache-2.0 AND BSD-*"
         "Apache-2.0 AND BSD-3-Clause" => vec!["Apache-2.0", "BSD-3-Clause"],
 
         // Other cases.
+        "MIT OR BSD-3-Clause" => vec!["MIT"],
         "MIT OR LGPL-3.0-or-later" => vec!["MIT"],
         "MIT/BSD-3-Clause" => vec!["MIT"],
+        "BSD-3-Clause/MIT" => vec!["MIT"],
         "MIT AND (MIT OR Apache-2.0)" => vec!["MIT"],
         "0BSD OR MIT OR Apache-2.0" => vec!["Apache-2.0"],
 
         "LGPL-2.1-only OR BSD-2-Clause" => vec!["BSD-2-Clause"],
+
+        "ISC AND (Apache-2.0 OR ISC)" => vec!["ISC"],
+        "Apache-2.0 OR ISC OR MIT" => vec!["Apache-2.0"],
         _ => {
             // If there is whitespace, it is probably an SPDX expression.
             if license.contains(char::is_whitespace) {
@@ -820,17 +955,14 @@ fn choose_licenses(license: &str) -> Result<Vec<&str>> {
 
 /// Generates and returns a Soong Blueprint for the given set of crates, for a single variant of a
 /// package.
-fn generate_android_bp(
+fn generate_bp_modules(
     cfg: &VariantConfig,
     package_cfg: &PackageVariantConfig,
     package_name: &str,
     crates: &[Crate],
     out_files: &[PathBuf],
-) -> Result<String> {
-    let mut bp_contents = String::new();
-
-    let mut modules = Vec::new();
-
+    modules: &mut Vec<BpModule>,
+) -> Result<()> {
     let extra_srcs = if package_cfg.copy_out && !out_files.is_empty() {
         let outs: Vec<String> = out_files
             .iter()
@@ -869,14 +1001,23 @@ fn generate_android_bp(
         )?);
     }
 
-    // In some cases there are nearly identical rustc invocations that that get processed into
-    // identical BP modules. So far, dedup'ing them is a good enough fix. At some point we might
-    // need something more complex, maybe like cargo2android's logic for merging crates.
-    modules.sort();
-    modules.dedup();
+    Ok(())
+}
 
-    modules.sort_by_key(|m| m.props.get_string("name").unwrap().to_string());
-    for m in modules {
+fn generate_android_bp(modules: Vec<BpModule>) -> Result<String> {
+    use std::collections::btree_map::Entry;
+
+    let mut module_map: BTreeMap<String, BpModule> = BTreeMap::new();
+    let mut bp_contents = String::new();
+    for module in modules {
+        match module_map.entry(module.props.get_string("name").unwrap().to_string()) {
+            Entry::Vacant(v) => {
+                v.insert(module);
+            }
+            Entry::Occupied(mut o) => o.get_mut().merge(module)?,
+        }
+    }
+    for m in module_map.values() {
         m.write(&mut bp_contents)?;
         bp_contents += "\n";
     }
@@ -1082,8 +1223,12 @@ fn crate_to_bp_modules(
         }
         m.props.set("name", module_name.clone());
 
+        if !package_cfg.enabled {
+            m.props.set("enabled", false);
+        }
+
         let mut defaults = Vec::<String>::new();
-        if package_cfg.no_std {
+        if package_cfg.no_std && !matches!(crate_type, CrateType::Test) {
             defaults.push("rust_baremetal_defaults".to_string());
         }
         if let Some(global_defaults) = &cfg.global_defaults {
@@ -1138,8 +1283,9 @@ fn crate_to_bp_modules(
         m.props.set("crate_root", crate_.main_src.clone());
 
         m.props.set_if_nonempty("srcs", extra_srcs.to_owned());
-        if !package_cfg.extra_srcs.is_empty() {
-            m.props.set_or_extend("srcs", package_cfg.extra_srcs.clone());
+        if !package_cfg.srcs.is_empty() {
+            m.props.set_or_extend("srcs", package_cfg.srcs.clone());
+            m.props.set("use_expansive_default_srcs", false);
         }
 
         m.props.set("edition", crate_.edition.clone());
@@ -1158,18 +1304,7 @@ fn crate_to_bp_modules(
         let flags = crate_.codegens.iter().map(|codegen| format!("-C {codegen}")).collect();
         m.props.set_if_nonempty("flags", flags);
 
-        let mut rust_libs = Vec::new();
-        let mut proc_macro_libs = Vec::new();
-        let mut aliases = Vec::new();
-        for extern_dep in &crate_.externs {
-            match extern_dep.extern_type {
-                ExternType::Rust => rust_libs.push(extern_dep.lib_name.clone()),
-                ExternType::ProcMacro => proc_macro_libs.push(extern_dep.lib_name.clone()),
-            }
-            if extern_dep.name != extern_dep.lib_name {
-                aliases.push(format!("{}:{}", extern_dep.lib_name, extern_dep.name));
-            }
-        }
+        let (rust_libs, proc_macro_libs, aliases) = libs_for_externs(&crate_.externs);
 
         // Add "lib" prefix and apply name overrides.
         let process_lib_deps = |libs: Vec<String>| -> Vec<String> {
@@ -1231,6 +1366,14 @@ fn crate_to_bp_modules(
             m.props.object("target").object("windows").set("enabled", true);
         }
 
+        for (platform, addition) in &crate_.platform_additions {
+            let (rust_libs, proc_macro_libs, aliases) = libs_for_externs(&addition.externs);
+            let platform_object = m.props.object("target").object(platform);
+            platform_object.set_if_nonempty("rustlibs", process_lib_deps(rust_libs));
+            platform_object.set_if_nonempty("proc_macros", process_lib_deps(proc_macro_libs));
+            platform_object.set_if_nonempty("aliases", aliases);
+        }
+
         if crate_type.is_test() {
             if let Some(data) =
                 package_cfg.test_data.get(crate_.main_src.to_string_lossy().as_ref())
@@ -1261,6 +1404,24 @@ fn crate_to_bp_modules(
         modules.push(m);
     }
     Ok(modules)
+}
+
+fn libs_for_externs(externs: &[Extern]) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let mut rust_libs = Vec::new();
+    let mut proc_macro_libs = Vec::new();
+    let mut aliases = Vec::new();
+    for extern_dep in externs {
+        match extern_dep.extern_type {
+            ExternType::Rust => rust_libs.push(extern_dep.lib_name.clone()),
+            ExternType::ProcMacro => proc_macro_libs.push(extern_dep.lib_name.clone()),
+        }
+        if extern_dep.name != extern_dep.lib_name {
+            let crate_name = extern_dep.name.replace("-", "_");
+            aliases.push(format!("{}:{}", extern_dep.lib_name, crate_name));
+        }
+    }
+
+    (rust_libs, proc_macro_libs, aliases)
 }
 
 /// Convert a `Crate` into a rules.mk file.
@@ -1373,12 +1534,21 @@ mod tests {
     use super::*;
     use googletest::matchers::eq;
     use googletest::prelude::assert_that;
-    use googletest::GoogleTestSupport;
     use std::env::{current_dir, set_current_dir};
     use std::fs::{self, read_to_string};
     use std::path::PathBuf;
 
     const TESTDATA_PATH: &str = "testdata";
+
+    #[test]
+    fn choose_licenses_test() {
+        assert_eq!(choose_licenses("Apache-2.0").unwrap(), vec!["Apache-2.0"]);
+        assert_eq!(choose_licenses("MIT OR Apache-2.0").unwrap(), vec!["Apache-2.0"]);
+        assert_eq!(
+            choose_licenses("(Apache-2.0 OR MIT) AND BSD-3-Clause").unwrap(),
+            vec!["Apache-2.0", "BSD-3-Clause"]
+        );
+    }
 
     #[test]
     fn group_variants_by_package() {
@@ -1449,25 +1619,73 @@ mod tests {
                 &cfg.variants.first().unwrap().module_name_overrides,
             )
             .unwrap();
+            let mut modules = Vec::new();
             for (variant_index, variant_cfg) in cfg.variants.iter().enumerate() {
                 let variant_crates = &crates[variant_index];
                 let package_name = &variant_crates[0].package_name;
                 let def = PackageVariantConfig::default();
                 let package_variant_cfg = variant_cfg.package.get(package_name).unwrap_or(&def);
 
-                output += &generate_android_bp(
+                generate_bp_modules(
                     variant_cfg,
                     package_variant_cfg,
                     package_name,
                     variant_crates,
                     &Vec::new(),
+                    &mut modules,
                 )
                 .unwrap();
             }
 
+            output += &generate_android_bp(modules).unwrap();
+
             assert_that!(output, eq(&expected_output), "for {}", testdata_directory_path.display());
 
             set_current_dir(old_current_dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn generate_rules() {
+        for testdata_directory_path in testdata_directories() {
+            let cfg_path = testdata_directory_path.join("cargo_embargo.json");
+            let crates_path = testdata_directory_path.join("crates.json");
+            let expected_rules_path = testdata_directory_path.join("expected_rules.mk");
+
+            let cfg = Config::from_file(&cfg_path).unwrap();
+            let crates_string = read_to_string(&crates_path).expect("Failed to open crates.json");
+            let crates = serde_json::from_str::<Vec<Vec<Crate>>>(&crates_string).unwrap();
+
+            let old_current_dir = current_dir().unwrap();
+            set_current_dir(&testdata_directory_path).unwrap();
+
+            let module_by_package = group_by_package(crates);
+            assert_eq!(module_by_package.len(), 1);
+            let crates = module_by_package.into_values().next().unwrap();
+
+            let mut rules = String::new();
+            for (variant_index, variant_cfg) in cfg.variants.iter().enumerate() {
+                let variant_crates = &crates[variant_index];
+                let package_name = &variant_crates[0].package_name;
+                let def = PackageVariantConfig::default();
+                let package_variant_cfg = variant_cfg.package.get(package_name).unwrap_or(&def);
+
+                rules += &generate_rules_mk(
+                    variant_cfg,
+                    package_variant_cfg,
+                    package_name,
+                    variant_crates,
+                    &[],
+                )
+                .unwrap();
+            }
+
+            set_current_dir(old_current_dir).unwrap();
+
+            let expected_rules =
+                read_to_string(&expected_rules_path).expect("Failed to open expected_rules.mk");
+
+            assert_that!(&rules, eq(&expected_rules), "for {}", testdata_directory_path.display());
         }
     }
 
@@ -1528,6 +1746,22 @@ mod tests {
                 }
             }]
         );
+    }
+
+    #[test]
+    fn crate_to_bp_disabled() {
+        let c = Crate {
+            name: "name".to_string(),
+            package_name: "package_name".to_string(),
+            edition: "2021".to_string(),
+            types: vec![CrateType::Lib],
+            ..Default::default()
+        };
+        let cfg = VariantConfig { ..Default::default() };
+        let package_cfg = PackageVariantConfig { enabled: false, ..Default::default() };
+        let modules = crate_to_bp_modules(&c, &cfg, &package_cfg, &[]).unwrap();
+
+        assert_eq!(modules[0].props.map.get("enabled"), Some(&BpValue::Bool(false)));
     }
 
     #[test]

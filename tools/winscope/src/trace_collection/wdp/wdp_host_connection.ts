@@ -14,12 +14,15 @@
  * limitations under the License.
  */
 
-import {WindowUtils} from 'common/window_utils';
-import {AdbHostConnection} from 'trace_collection/adb/adb_host_connection';
-import {AdbConnectionType} from 'trace_collection/adb_connection_type';
-import {ConnectionState} from 'trace_collection/connection_state';
+import {showPopupWindow} from '@common/window';
+import {getLogger, Logger} from '@compat/logging';
+import {AdbConnectionType} from '@trace_collection/adb_connection_type';
+import {AdbHostConnection} from '@trace_collection/adb_host_connection';
+import {ConnectionState} from '@trace_collection/connection_state';
+import {ConnectionStateListener} from '@trace_collection/connection_state_listener';
+
 import {StreamProvider} from './stream_provider';
-import {WdpDeviceConnection} from './wdp_device_connection';
+import {WdpDeviceConnection, WdpDeviceConnectionResponse,} from './wdp_device_connection';
 
 /**
  * A connection to the WebDeviceProxy websocket.
@@ -30,6 +33,14 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
   readonly connectionType = AdbConnectionType.WDP;
   private streamProvider = new StreamProvider();
 
+  constructor(
+    listener: ConnectionStateListener,
+    private showWindow: (url: string) => boolean = showPopupWindow,
+    private readonly logger: Logger = getLogger('WdpHostConnection'),
+  ) {
+    super(listener);
+  }
+
   protected override initializeExtraParameters() {
     // do nothing
   }
@@ -38,7 +49,7 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
     this.streamProvider.closeAllStreams();
   }
 
-  override setSecurityToken(token: string) {
+  override setSecurityToken(_: string) {
     // do nothing
   }
 
@@ -61,29 +72,28 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
   }
 
   private async handleRequestDevicesResponse(data: string) {
-    const resp: WdpRequestDevicesResponse = JSON.parse(data);
-    if (
-      resp.error?.type === 'ORIGIN_NOT_ALLOWLISTED' &&
-      resp.error.approveUrl !== undefined
-    ) {
-      const popup = WindowUtils.showPopupWindow(resp.error.approveUrl);
+    const resp: WdpRequestDevicesResponse = JSON.parse(
+      data,
+    ) as WdpRequestDevicesResponse;
+    if (resp.error?.approveUrl !== undefined) {
+      const popup = this.showWindow(resp.error.approveUrl);
       if (popup === false) {
-        this.listener.onError(`Please enable popups and try again.`);
+        void this.listener.onError(`Please enable popups and try again.`);
         return;
       }
-      this.setState(ConnectionState.UNAUTH);
+      void this.setState(ConnectionState.UNAUTH);
       return;
     } else if (resp.error !== undefined) {
-      console.error(
+      this.logger.error(
         `Invalid WebDeviceProxy response ${data} : ${JSON.stringify(
           resp.error,
         )}`,
       );
-      this.listener.onError(resp.error.message ?? 'Unknown WDP Error');
+      void this.listener.onError(resp.error.message ?? 'Unknown WDP Error');
       return;
     }
     await this.onRequestDevicesResponse(resp);
-    this.setState(ConnectionState.IDLE);
+    void this.setState(ConnectionState.IDLE);
     return;
   }
 
@@ -111,7 +121,7 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
   }
 }
 
-export interface WdpRequestDevicesResponse {
+export declare interface WdpRequestDevicesResponse {
   device?: WdpDeviceConnectionResponse[];
   version?: string;
   error?: {
@@ -119,12 +129,4 @@ export interface WdpRequestDevicesResponse {
     message?: string;
     approveUrl?: string;
   };
-}
-
-export interface WdpDeviceConnectionResponse {
-  serialNumber: string;
-  proxyStatus: 'ADB' | 'PROXY_UNAUTHORIZED';
-  adbStatus: string;
-  adbProps?: {[key: string]: string};
-  approveUrl?: string;
 }

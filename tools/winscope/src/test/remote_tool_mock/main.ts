@@ -13,7 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {bootstrapApplication} from '@angular/platform-browser';
-import {AppComponent} from 'app/components/app_component';
 
-bootstrapApplication(AppComponent).catch((e) => console.error(e));
+import {provideZonelessChangeDetection} from '@angular/core';
+// organize-imports-ignore
+import {bootstrapApplication} from '@angular/platform-browser';
+import {getLogger} from '@compat/logging';
+
+import {AppComponent} from './app_component';
+
+bootstrapApplication(AppComponent, {
+  providers: [provideZonelessChangeDetection()],
+}).catch((e) => getLogger('main').error(e));

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {assertDefined} from './assert_utils';
+import {assertDefined} from './assert';
 
 /**
  * Type for HTTP request headers.
@@ -34,10 +34,11 @@ export enum HttpRequestStatus {
 /**
  * Response from an HTTP request.
  */
-export interface HttpResponse {
+export declare interface HttpResponse {
   status: HttpRequestStatus;
   type: XMLHttpRequestResponseType;
   text: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any;
   getHeader: (name: string) => string | undefined;
 }

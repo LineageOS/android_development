@@ -68,26 +68,18 @@
     <string name="activity_picture_in_picture_seamless_resize_toggle">Enable seamless resize</string>
     <string name="activity_picture_in_picture_enter_pip_on_back_toggle">Enter PiP on back</string>
     <string name="activity_picture_in_picture_show_when_locked_toggle">Show when locked</string>
-    <string name="activity_picture_in_picture_placeholder_text">
-            This string should be invisible during the enter-pip animation
-    </string>
     <string name="enter_content_pip">Enter content PiP</string>
     <string name="enter_picture_in_picture">Manually enter PiP</string>
-    <string name="action_custom_close">Close PiP</string>
-    <string name="action_move_to_back">Background PiP</string>
+    <string name="action_forward">Forward</string>
+    <string name="action_replay">Replay</string>
     <string name="label_current_position">Current position</string>
     <string name="label_exit_position">Exit position</string>
     <string name="label_position_start">Start</string>
     <string name="label_position_end">End</string>
-    <string name="label_aspect_ratio">Aspect Ratio</string>
-    <!-- List of aspect ratio to demo, we use Rational.parseRational to parse what's inside () -->
-    <string-array name="aspect_ratio_list">
-        <item>Extreme wide (21/9)</item>
-        <item>Video (16/9)</item>
-        <item>Square (1/1)</item>
-        <item>Video call (9/16)</item>
-        <item>Extreme tall (9/21)</item>
-    </string-array>
+
+    <string name="label_video">Video</string>
+    <string name="label_video_16_9">16:9</string>
+    <string name="label_video_9_16">9:16</string>
 
     <string name="activity_keep_clear">App/Activity/Keep Clear Rects</string>
     <string name="keep_clear_property_set">
@@ -186,8 +178,8 @@
                   selected media route.\n
                   Try connecting a secondary display and watch what happens.</string>
     <string name="presentation_with_media_router_play_on">Play on...</string>
-    <string name="presentation_with_media_router_now_playing_locally">Now playing on main display \'%s\'.</string>
-    <string name="presentation_with_media_router_now_playing_remotely">Now playing on secondary display \'%s\'.</string>
+    <string name="presentation_with_media_router_now_playing_locally">Now playing locally on display \'%s\'.</string>
+    <string name="presentation_with_media_router_now_playing_remotely">Now playing remotely on display \'%s\'.</string>
 
     <string name="activity_secure_window">App/Activity/Secure Surfaces/Secure Window</string>
     <string name="secure_window_activity_text">This activity demonstrates how to make an activity
@@ -1650,4 +1642,17 @@
     <string name="process_text_no_text_process_intent_received">Try selecting some text in another app and find this app\'s name in the list of options for its selection menu.</string>
     <string name="process_text_send_title">Select text to process</string>
     <string name="process_text_send_description">Select a piece of text from this box to trigger the text selection action mode. In there, you will find \"ApiDemos\". That is because this app declares it can handle text processing intents. Try selecting that action to send the selected text to that activity and retrieve processed text back.</string>
+
+    <!-- =============================== -->
+    <!-- Request Fullscreen Mode strings -->
+    <!-- =============================== -->
+
+    <string name="activity_request_fullscreen_mode">App/Activity/Request Fullscreen Mode</string>
+    <string name="enter_button">Enter Fullscreen</string>
+    <string name="exit_button">Exit Fullscreen</string>
+    <string name="window_state_fullscreen">Window State: Fullscreen</string>
+    <string name="window_state_multi_window">Window State: Multi Window</string>
+    <string name="callback_label_title">Callbacks Received</string>
+    <string name="callback_success_title">Success</string>
+    <string name="callback_failed_title">Error: %1$s</string>
 </resources>

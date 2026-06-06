@@ -14,95 +14,61 @@
  * limitations under the License.
  */
 
-import {searchSubarray, toUintLittleEndian} from 'common/array_utils';
-import {Timestamp} from 'common/time/time';
-import {AbstractParser} from 'parsers/legacy/abstract_parser';
-import {ScreenRecordingUtils} from 'trace/screen_recording_utils';
-import {MediaBasedTraceEntry} from 'trace_api/media_based_trace_entry';
-import {TraceType} from 'trace_api/trace_type';
+import {Timestamp} from '@common/time/time';
+import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
+import {CoarseVersion} from '@trace_api/coarse_version';
 
-class ParserScreenRecordingLegacy extends AbstractParser<
-  MediaBasedTraceEntry,
-  bigint
-> {
-  override getTraceType(): TraceType {
-    return TraceType.SCREEN_RECORDING;
-  }
+import {AbstractParserScreenRecording} from './abstract_parser_screen_recording';
+import {parseIntFromBuffer, parseLongFromBuffer} from './helpers';
 
+export class ParserScreenRecordingLegacy extends AbstractParserScreenRecording {
   override getMagicNumber(): number[] {
     return ParserScreenRecordingLegacy.MPEG4_MAGIC_NUMBER;
-  }
-
-  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
-    return undefined;
   }
 
   override getRealToBootTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
-  override decodeTrace(videoData: Uint8Array): Array<bigint> {
-    const posCount = this.searchMagicString(videoData);
-    const [posTimestamps, count] = this.parseFramesCount(videoData, posCount);
-    return this.parseVideoData(videoData, posTimestamps, count);
+
+  override getCoarseVersion(): CoarseVersion {
+    return CoarseVersion.LEGACY;
+  }
+
+  protected override async decodeTrace(
+    videoData: Uint8Array,
+  ): Promise<readonly bigint[]> {
+    const posCount = this.searchMagicString(
+      videoData,
+      ParserScreenRecordingLegacy.WINSCOPE_META_MAGIC_STRING,
+    );
+    if (posCount === undefined) {
+      throw new TypeError("video data doesn't contain winscope magic string");
+    }
+    const [posTimestamps, count] = parseIntFromBuffer(videoData, posCount);
+    const timestamps = this.parseVideoData(videoData, posTimestamps, count);
+    this.queueThumbnailGeneration(videoData);
+    return timestamps;
   }
 
   protected override getTimestamp(decodedEntry: bigint): Timestamp {
     return this.timestampConverter.makeTimestampFromMonotonicNs(decodedEntry);
   }
 
-  override processDecodedEntry(
-    index: number,
-    entry: bigint,
-  ): MediaBasedTraceEntry {
-    const videoTimeSeconds = ScreenRecordingUtils.timestampToVideoTimeSeconds(
-      this.decodedEntries[0],
-      entry,
-    );
-    const videoData = this.traceFile.file;
-    return new MediaBasedTraceEntry(videoTimeSeconds, videoData);
-  }
-
-  private searchMagicString(videoData: Uint8Array): number {
-    let pos = searchSubarray(
-      videoData,
-      ParserScreenRecordingLegacy.WINSCOPE_META_MAGIC_STRING,
-    );
-    if (pos === undefined) {
-      throw new TypeError("video data doesn't contain winscope magic string");
-    }
-    pos += ParserScreenRecordingLegacy.WINSCOPE_META_MAGIC_STRING.length;
-    return pos;
-  }
-
-  private parseFramesCount(
-    videoData: Uint8Array,
-    pos: number,
-  ): [number, number] {
-    if (pos + 4 > videoData.length) {
-      throw new TypeError(
-        'Failed to parse frames count. Video data is too short.',
-      );
-    }
-    const framesCount = Number(toUintLittleEndian(videoData, pos, pos + 4));
-    pos += 4;
-    return [pos, framesCount];
-  }
-
   private parseVideoData(
     videoData: Uint8Array,
     pos: number,
     count: number,
-  ): Array<bigint> {
+  ): bigint[] {
     if (pos + count * 8 > videoData.length) {
       throw new TypeError(
         'Failed to parse timestamps. Video data is too short.',
       );
     }
-    const timestamps: Array<bigint> = [];
+    const timestamps: bigint[] = [];
     for (let i = 0; i < count; ++i) {
-      const value = toUintLittleEndian(videoData, pos, pos + 8) * 1000n;
-      pos += 8;
-      timestamps.push(value);
+      const [newPos, timestamp] = parseLongFromBuffer(videoData, pos);
+      pos = newPos;
+      timestamps.push(timestamp * TIME_UNIT_TO_NANO.us);
     }
     return timestamps;
   }
@@ -114,7 +80,4 @@ class ParserScreenRecordingLegacy extends AbstractParser<
     0x23, 0x56, 0x56, 0x31, 0x4e, 0x53, 0x43, 0x30, 0x50, 0x45, 0x54, 0x31,
     0x4d, 0x45, 0x21, 0x23,
   ]; // #VV1NSC0PET1ME!#
-  private static readonly EPSILON = 0.00001;
 }
-
-export {ParserScreenRecordingLegacy};

@@ -30,15 +30,16 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.service.chooser.ChooserManager
 import android.service.chooser.ChooserSession
+import android.service.chooser.ChooserSessionToken
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentActivity
@@ -47,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.sharetest.ui.InteractiveShareTestComposable
+import com.android.sharetest.ui.OffsetInfo
 import com.android.sharetest.ui.theme.ActivityTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,17 +58,17 @@ import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val SESSION_KEY = "chooser-session"
+
 @AndroidEntryPoint(value = FragmentActivity::class)
 class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
     private val TAG = "ShareTest/$hashId"
-    private var chooserWindowTopOffset = MutableStateFlow(-1)
-    private val isInMultiWindowMode = MutableStateFlow<Boolean>(false)
-    private val viewModel: InteractiveShareTestViewModel by viewModels()
+    private var chooserWindowTopOffset = MutableStateFlow(OffsetInfo(-1, Color.Red))
+    private val isInMultiWindowMode = MutableStateFlow(false)
     private lateinit var chooserManager: ChooserManager
-    private val chooserSession: MutableStateFlow<ChooserSession?>
-        get() = viewModel.chooserSession
+    private val chooserSession = MutableStateFlow<ChooserSession?>(null)
 
-    private val useRefinementFlow = MutableStateFlow<Boolean>(false)
+    private val useRefinementFlow = MutableStateFlow(false)
     private val refinementReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent) {
@@ -90,14 +92,24 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
                 }
             }
 
-            override fun onBoundsChanged(size: Rect) {
-                Log.d(TAG, "onSizeChanged")
-                chooserWindowTopOffset.value = size.top
+            override fun onBoundsChanged(bounds: Rect) {
+                Log.d(TAG, "onBoundsChanged: $bounds")
+                val restingBounds = chooserSession.value?.initialRestingBounds
+                chooserWindowTopOffset.value =
+                    OffsetInfo(
+                        bounds.top,
+                        when {
+                            (restingBounds == null) || (bounds.top > restingBounds.top) -> Color.Red
+                            bounds.top < restingBounds.top -> Color.Blue
+                            else -> Color.Green
+                        },
+                    )
             }
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        Log.d(TAG, "onCreate")
         super.onCreate(savedInstanceState)
 
         val cm = getSystemService(ChooserManager::class.java)
@@ -108,6 +120,13 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
         }
         chooserManager = cm
 
+        savedInstanceState?.getParcelable(SESSION_KEY, ChooserSessionToken::class.java)?.let {
+            chooserSession.value =
+                chooserManager.getSession(it)?.also { session ->
+                    Log.d(TAG, "restoring session: $session, state: ${session.state}")
+                }
+        }
+
         isInMultiWindowMode.value = isInMultiWindowMode()
 
         lifecycleScope.launch {
@@ -117,7 +136,7 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
                         prevSession?.endSession()
                         newSession?.addStateListener(mainExecutor, sessionStateListener)
                         if (newSession == null || !newSession.isActive) {
-                            chooserWindowTopOffset.value = -1
+                            chooserWindowTopOffset.value = OffsetInfo(-1, Color.Red)
                         }
                         newSession
                     }
@@ -180,6 +199,16 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
     override fun onPause() {
         Log.d(TAG, "onPause")
         super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        chooserSession.value
+            ?.takeIf { it.isActive }
+            ?.let {
+                Log.d(TAG, "saving session: $it, state: ${it.state}")
+                outState.putParcelable(SESSION_KEY, it.token)
+            }
     }
 
     override fun onStop() {
@@ -276,6 +305,7 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
     }
 
     private fun closeChooser() {
+        Log.d(TAG, "close chooser")
         chooserSession.value = null
     }
 

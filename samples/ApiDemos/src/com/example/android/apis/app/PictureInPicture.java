@@ -26,12 +26,14 @@ import android.app.PictureInPictureParams;
 import android.app.PictureInPictureUiState;
 import android.app.RemoteAction;
 import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -40,17 +42,19 @@ import android.util.Rational;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.RadioGroup;
-import android.widget.Spinner;
 import android.widget.Switch;
 import android.window.OnBackInvokedDispatcher;
 
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.session.MediaSession;
+import androidx.media3.ui.PlayerView;
+
 import com.example.android.apis.R;
-import com.example.android.apis.view.FixedAspectRatioImageView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,21 +69,42 @@ public class PictureInPicture extends Activity {
 
     private static final int TABLET_BREAK_POINT_DP = 700;
 
-    private static final String ACTION_CUSTOM_CLOSE = "demo.pip.custom_close";
-    private static final String ACTION_MOVE_TO_BACK = "demo.pip.move_to_back";
+    private static final String ACTION_FAST_FORWARD = "demo.pip.fast_forward";
+    private static final String ACTION_REWIND = "demo.pip.rewind";
+    private static final String ACTION_PLAY = "demo.pip.play";
+    private static final String ACTION_PAUSE = "demo.pip.pause";
     private final BroadcastReceiver mRemoteActionReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             switch (intent.getAction()) {
-                case ACTION_CUSTOM_CLOSE:
-                    finish();
+                case ACTION_FAST_FORWARD:
+                    mPlayer.seekTo(mPlayer.getCurrentPosition() + 10000);
                     break;
-                case ACTION_MOVE_TO_BACK:
-                    moveTaskToBack(false /* nonRoot */);
+                case ACTION_REWIND:
+                    mPlayer.seekTo(mPlayer.getCurrentPosition() - 10000);
+                    break;
+                case ACTION_PLAY:
+                    mPlayer.play();
+                    break;
+                case ACTION_PAUSE:
+                    mPlayer.pause();
                     break;
             }
         }
     };
+
+    private final androidx.media3.common.Player.Listener mPlayerListener =
+            new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onIsPlayingChanged(boolean isPlaying) {
+                    updatePictureInPictureParams();
+                }
+
+                @Override
+                public void onVideoSizeChanged(androidx.media3.common.VideoSize videoSize) {
+                    updatePictureInPictureParams();
+                }
+            };
 
     public static final String KEY_ON_STOP_RECEIVER = "on_stop_receiver";
     private final ResultReceiver mOnStopReceiver = new ResultReceiver(
@@ -88,7 +113,6 @@ public class PictureInPicture extends Activity {
         protected void onReceiveResult(int resultCode, Bundle resultData) {
             // Container activity for content-pip has stopped, replace the placeholder
             // with actual content in this host activity.
-            mImageView.setImageResource(R.drawable.sample_1);
         }
     };
 
@@ -104,7 +128,7 @@ public class PictureInPicture extends Activity {
             (v, id) -> updateContentPosition(id);
 
     private LinearLayout mContainer;
-    private FixedAspectRatioImageView mImageView;
+    private PlayerView mPlayerView;
     private View mControlGroup;
     private Switch mAutoPipToggle;
     private Switch mSourceRectHintToggle;
@@ -112,10 +136,14 @@ public class PictureInPicture extends Activity {
     private Switch mEnterPipOnBackToggle;
     private Switch mShowWhenLockedToggle;
     private RadioGroup mCurrentPositionGroup;
-    private Spinner mAspectRatioSpinner;
-    private List<RemoteAction> mPipActions;
-    private RemoteAction mCloseAction;
-    private RemoteAction mMoveToBackAction;
+    private RemoteAction mFastForwardAction;
+    private RemoteAction mRewindAction;
+    private RemoteAction mPlayAction;
+    private RemoteAction mPauseAction;
+
+    private ExoPlayer mPlayer;
+    private MediaSession mMediaSession;
+    private int mCurrentVideoResId = R.raw.videoviewdemo_16_9;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -124,7 +152,7 @@ public class PictureInPicture extends Activity {
 
         // Find views
         mContainer = findViewById(R.id.container);
-        mImageView = findViewById(R.id.image);
+        mPlayerView = findViewById(R.id.player_view);
         mControlGroup = findViewById(R.id.control_group);
         mAutoPipToggle = findViewById(R.id.auto_pip_toggle);
         mSourceRectHintToggle = findViewById(R.id.source_rect_hint_toggle);
@@ -132,16 +160,10 @@ public class PictureInPicture extends Activity {
         mEnterPipOnBackToggle = findViewById(R.id.enter_pip_on_back);
         mShowWhenLockedToggle = findViewById(R.id.show_when_locked);
         mCurrentPositionGroup = findViewById(R.id.current_position);
-        mAspectRatioSpinner = findViewById(R.id.aspect_ratio);
-
-        // Initiate views if applicable
-        final ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(this,
-                R.array.aspect_ratio_list, android.R.layout.simple_spinner_item);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        mAspectRatioSpinner.setAdapter(adapter);
+        RadioGroup videoSelectionGroup = findViewById(R.id.video_selection);
 
         // Attach listeners
-        mImageView.addOnLayoutChangeListener(mOnLayoutChangeListener);
+        mPlayerView.addOnLayoutChangeListener(mOnLayoutChangeListener);
         mAutoPipToggle.setOnCheckedChangeListener(mOnToggleChangedListener);
         mSourceRectHintToggle.setOnCheckedChangeListener(mOnToggleChangedListener);
         mSeamlessResizeToggle.setOnCheckedChangeListener(mOnToggleChangedListener);
@@ -157,22 +179,7 @@ public class PictureInPicture extends Activity {
                     }
                 });
         mCurrentPositionGroup.setOnCheckedChangeListener(mOnPositionChangedListener);
-        mAspectRatioSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                final String rawText = parent.getItemAtPosition(position).toString();
-                final String textToParse = rawText.substring(
-                        rawText.indexOf('(') + 1,
-                        rawText.indexOf(')'));
-                mImageView.addOnLayoutChangeListener(mOnLayoutChangeListener);
-                mImageView.setAspectRatio(Rational.parseRational(textToParse));
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                // Do nothing.
-            }
-        });
+        videoSelectionGroup.setOnCheckedChangeListener((v, id) -> updateVideoSource(id));
         findViewById(R.id.enter_pip_button).setOnClickListener(v -> enterPictureInPictureMode());
         findViewById(R.id.enter_content_pip_button).setOnClickListener(v -> enterContentPip());
 
@@ -192,21 +199,69 @@ public class PictureInPicture extends Activity {
                 ? R.id.radio_current_end
                 : R.id.radio_current_start;
         mCurrentPositionGroup.check(positionId);
-        mAspectRatioSpinner.setSelection(1);
 
         updateLayout(getResources().getConfiguration());
+    }
+
+    private void initializePlayer() {
+        if (mPlayer == null) {
+            mPlayer = new ExoPlayer.Builder(this).build();
+            mPlayer.addListener(mPlayerListener);
+            mPlayerView.setPlayer(mPlayer);
+        }
+        if (mMediaSession == null) {
+            mMediaSession = new MediaSession.Builder(this, mPlayer).build();
+        }
+
+        Uri rawResourceUri = new Uri.Builder()
+                .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
+                .authority(getPackageName())
+                .appendPath(String.valueOf(mCurrentVideoResId))
+                .build();
+
+        String title = "Video 16:9";
+        if (mCurrentVideoResId == R.raw.videoviewdemo_9_16) {
+            title = "Video 9:16";
+        }
+
+        MediaMetadata metadata = new MediaMetadata.Builder()
+                .setTitle(title)
+                .build();
+
+        MediaItem mediaItem = new MediaItem.Builder()
+                .setUri(rawResourceUri)
+                .setMediaMetadata(metadata)
+                .build();
+
+        mPlayer.setMediaItem(mediaItem);
+        mPlayer.prepare();
+        mPlayer.setRepeatMode(ExoPlayer.REPEAT_MODE_ONE);
+        mPlayer.setPlayWhenReady(true);
+    }
+
+    private void updateVideoSource(int checkedId) {
+        if (checkedId == R.id.video_16_9) {
+            mCurrentVideoResId = R.raw.videoviewdemo_16_9;
+        } else if (checkedId == R.id.video_9_16) {
+            mCurrentVideoResId = R.raw.videoviewdemo_9_16;
+        }
+        initializePlayer();
     }
 
     @Override
     protected void onStart() {
         super.onStart();
         setupPipActions();
+        initializePlayer();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        findViewById(R.id.text_to_hide).setVisibility(View.VISIBLE);
+        // Re-initialize if the player was released (e.g., if onStop was called)
+        if (mPlayer == null) {
+            initializePlayer();
+        }
     }
 
     @Override
@@ -238,7 +293,7 @@ public class PictureInPicture extends Activity {
     @Override
     public void onPictureInPictureUiStateChanged(PictureInPictureUiState pipState) {
         if (pipState.isTransitioningToPip()) {
-            findViewById(R.id.text_to_hide).setVisibility(View.INVISIBLE);
+            mPlayerView.hideController();
         }
     }
 
@@ -246,6 +301,19 @@ public class PictureInPicture extends Activity {
     protected void onStop() {
         super.onStop();
         unregisterReceiver(mRemoteActionReceiver);
+        releasePlayer();
+    }
+
+    private void releasePlayer() {
+        if (mMediaSession != null) {
+            mMediaSession.release();
+            mMediaSession = null;
+        }
+        if (mPlayer != null) {
+            mPlayer.removeListener(mPlayerListener);
+            mPlayer.release();
+            mPlayer = null;
+        }
     }
 
     /**
@@ -258,19 +326,18 @@ public class PictureInPicture extends Activity {
         final Intent intent = new Intent(this, ContentPictureInPicture.class);
         intent.putExtra(KEY_ON_STOP_RECEIVER, mOnStopReceiver);
         final Rect bounds = new Rect();
-        mImageView.getGlobalVisibleRect(bounds);
+        mPlayerView.getGlobalVisibleRect(bounds);
         final PictureInPictureParams params = new PictureInPictureParams.Builder()
                 .setSourceRectHint(bounds)
                 .setAspectRatio(new Rational(bounds.width(), bounds.height()))
                 .build();
         final ActivityOptions opts = ActivityOptions.makeLaunchIntoPip(params);
         startActivity(intent, opts.toBundle());
-        // Swap the mImageView to placeholder content.
-        mImageView.setImageResource(R.drawable.black_box);
+        // Swap the mPlayerView to placeholder content.
     }
 
     private void updateLayout(Configuration configuration) {
-        mImageView.addOnLayoutChangeListener(mOnLayoutChangeListener);
+        mPlayerView.addOnLayoutChangeListener(mOnLayoutChangeListener);
         final boolean isTablet = configuration.smallestScreenWidthDp >= TABLET_BREAK_POINT_DP;
         final boolean isLandscape =
                 (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE);
@@ -288,27 +355,42 @@ public class PictureInPicture extends Activity {
 
     private void setupPipActions() {
         final IntentFilter remoteActionFilter = new IntentFilter();
-        mPipActions = new ArrayList<>();
 
-        remoteActionFilter.addAction(ACTION_CUSTOM_CLOSE);
-        final Intent closeIntent = new Intent(ACTION_CUSTOM_CLOSE).setPackage(getPackageName());
-        mCloseAction = new RemoteAction(
-                Icon.createWithResource(this, R.drawable.ic_call_end),
-                getString(R.string.action_custom_close),
-                getString(R.string.action_custom_close),
-                PendingIntent.getBroadcast(this, 0 /* requestCode */, closeIntent,
+        remoteActionFilter.addAction(ACTION_FAST_FORWARD);
+        final Intent ffIntent = new Intent(ACTION_FAST_FORWARD).setPackage(getPackageName());
+        mFastForwardAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_forward),
+                getString(R.string.action_forward),
+                getString(R.string.action_forward),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, ffIntent,
                         FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
-        mPipActions.add(mCloseAction);
 
-        remoteActionFilter.addAction(ACTION_MOVE_TO_BACK);
-        final Intent backIntent = new Intent(ACTION_MOVE_TO_BACK).setPackage(getPackageName());
-        mMoveToBackAction = new RemoteAction(
-                Icon.createWithResource(this, R.drawable.ic_eject),
-                getString(R.string.action_move_to_back),
-                getString(R.string.action_move_to_back),
-                PendingIntent.getBroadcast(this, 0 /* requestCode */, backIntent,
+        remoteActionFilter.addAction(ACTION_REWIND);
+        final Intent rewindIntent = new Intent(ACTION_REWIND).setPackage(getPackageName());
+        mRewindAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_replay),
+                getString(R.string.action_replay),
+                getString(R.string.action_replay),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, rewindIntent,
                         FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
-        mPipActions.add(mMoveToBackAction);
+
+        remoteActionFilter.addAction(ACTION_PLAY);
+        final Intent playIntent = new Intent(ACTION_PLAY).setPackage(getPackageName());
+        mPlayAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_media_play),
+                getString(R.string.play),
+                getString(R.string.play),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, playIntent,
+                        FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
+
+        remoteActionFilter.addAction(ACTION_PAUSE);
+        final Intent pauseIntent = new Intent(ACTION_PAUSE).setPackage(getPackageName());
+        mPauseAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_media_pause),
+                getString(R.string.pause),
+                getString(R.string.pause),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, pauseIntent,
+                        FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
 
         registerReceiver(mRemoteActionReceiver, remoteActionFilter);
     }
@@ -319,7 +401,7 @@ public class PictureInPicture extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.MATCH_PARENT);
         imageLp.gravity = Gravity.NO_GRAVITY;
-        mImageView.setLayoutParams(imageLp);
+        mPlayerView.setLayoutParams(imageLp);
     }
 
     private void setupTabletLandscapeLayout() {
@@ -366,7 +448,7 @@ public class PictureInPicture extends Activity {
         mControlGroup.setLayoutParams(controlLp);
 
         imageLp.weight = 0;
-        mImageView.setLayoutParams(imageLp);
+        mPlayerView.setLayoutParams(imageLp);
     }
 
     private void enterTwoPaneMode(LinearLayout.LayoutParams imageLp) {
@@ -382,7 +464,7 @@ public class PictureInPicture extends Activity {
         imageLp.width = 0;
         imageLp.height = LinearLayout.LayoutParams.WRAP_CONTENT;
         imageLp.weight = 1;
-        mImageView.setLayoutParams(imageLp);
+        mPlayerView.setLayoutParams(imageLp);
     }
 
     private void enterFullScreenMode() {
@@ -406,33 +488,44 @@ public class PictureInPicture extends Activity {
     }
 
     private void updatePictureInPictureParams() {
-        mImageView.removeOnLayoutChangeListener(mOnLayoutChangeListener);
-        // do not bother PictureInPictureParams update when it's already in pip mode.
-        if (isInPictureInPictureMode()) return;
+        mPlayerView.removeOnLayoutChangeListener(mOnLayoutChangeListener);
         final Rect imageViewRect = new Rect();
-        mImageView.getGlobalVisibleRect(imageViewRect);
+        mPlayerView.getGlobalVisibleRect(imageViewRect);
         // bail early if mImageView has not been measured yet
         if (imageViewRect.isEmpty()) return;
+
+        final boolean isPlaying = mPlayer != null && mPlayer.isPlaying();
+        final RemoteAction primaryAction = isPlaying ? mPauseAction : mPlayAction;
+
         final PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
                 .setAutoEnterEnabled(mAutoPipToggle.isChecked())
                 .setSourceRectHint(mSourceRectHintToggle.isChecked()
                         ? new Rect(imageViewRect) : null)
                 .setSeamlessResizeEnabled(mSeamlessResizeToggle.isChecked())
-                .setAspectRatio(new Rational(imageViewRect.width(), imageViewRect.height()))
-                .setActions(mPipActions)
-                .setCloseAction(mCloseAction);
+                .setAspectRatio(new Rational(imageViewRect.width(), imageViewRect.height()));
+
+        final List<RemoteAction> actions = new ArrayList<>();
+        actions.add(mRewindAction);
+        actions.add(primaryAction);
+        actions.add(mFastForwardAction);
+
+        if (android.app.Flags.enablePipUmoExperience()) {
+            builder.setActions(actions, primaryAction);
+        } else {
+            builder.setActions(actions);
+        }
         setPictureInPictureParams(builder.build());
     }
 
     private void updateContentPosition(int checkedId) {
         mContainer.removeAllViews();
-        mImageView.addOnLayoutChangeListener(mOnLayoutChangeListener);
+        mPlayerView.addOnLayoutChangeListener(mOnLayoutChangeListener);
         if (checkedId == R.id.radio_current_start) {
-            mContainer.addView(mImageView, 0);
+            mContainer.addView(mPlayerView, 0);
             mContainer.addView(mControlGroup, 1);
         } else {
             mContainer.addView(mControlGroup, 0);
-            mContainer.addView(mImageView, 1);
+            mContainer.addView(mPlayerView, 1);
         }
     }
 }

@@ -14,81 +14,165 @@
  * limitations under the License.
  */
 
-import {OriginAllowList} from './origin_allow_list';
+import {GlobalConfig} from '@compat/global_config';
+
+import {isAllowed, isAllowedIframeParentOrigin} from './origin_allow_list';
 
 describe('OriginAllowList', () => {
-  describe('dev mode', () => {
-    const mode = 'DEV' as const;
+  const prod = jasmine.createSpyObj<GlobalConfig>('GlobalConfig', [
+    'isProdMode',
+    'isTestMode',
+    'isDevMode',
+  ]);
+  prod.isProdMode.and.returnValue(true);
+  prod.isTestMode.and.returnValue(false);
+  prod.isDevMode.and.returnValue(false);
 
+  const dev = jasmine.createSpyObj<GlobalConfig>('GlobalConfig', [
+    'isProdMode',
+    'isTestMode',
+    'isDevMode',
+  ]);
+  dev.isProdMode.and.returnValue(false);
+  dev.isTestMode.and.returnValue(false);
+  dev.isDevMode.and.returnValue(true);
+
+  describe('dev mode', () => {
     it('allows localhost', () => {
-      expect(
-        OriginAllowList.isAllowed('http://localhost:8081', mode),
-      ).toBeTrue();
-      expect(
-        OriginAllowList.isAllowed('https://localhost:8081', mode),
-      ).toBeTrue();
+      expect(isAllowed('http://localhost:8081', dev)).toBeTrue();
+      expect(isAllowed('https://localhost:8081', dev)).toBeTrue();
     });
   });
 
   describe('prod mode', () => {
-    const mode = 'PROD' as const;
-
     it('allows google.com', () => {
-      expect(OriginAllowList.isAllowed('https://google.com', mode)).toBeTrue();
-      expect(
-        OriginAllowList.isAllowed('https://subdomain.google.com', mode),
-      ).toBeTrue();
+      expect(isAllowed('https://google.com', prod)).toBeTrue();
+      expect(isAllowed('https://subdomain.google.com', prod)).toBeTrue();
     });
 
     it('denies pseudo google.com', () => {
-      expect(
-        OriginAllowList.isAllowed('https://evilgoogle.com', mode),
-      ).toBeFalse();
-      expect(
-        OriginAllowList.isAllowed('https://evil.com/google.com', mode),
-      ).toBeFalse();
+      expect(isAllowed('https://evilgoogle.com', prod)).toBeFalse();
+      expect(isAllowed('https://evil.com/google.com', prod)).toBeFalse();
     });
 
-    it('allows googleplex.com', () => {
-      expect(
-        OriginAllowList.isAllowed('https://googleplex.com', mode),
-      ).toBeTrue();
-      expect(
-        OriginAllowList.isAllowed('https://subdomain.googleplex.com', mode),
-      ).toBeTrue();
+    it('allows android.com', () => {
+      expect(isAllowed('https://android.com', prod)).toBeTrue();
+      expect(isAllowed('https://subdomain.android.com', prod)).toBeTrue();
     });
 
-    it('denies pseudo googleplex.com', () => {
+    it('denies pseudo android.com', () => {
+      expect(isAllowed('https://evilandroid.com', prod)).toBeFalse();
       expect(
-        OriginAllowList.isAllowed('https://evilgoogleplex.com', mode),
-      ).toBeFalse();
-      expect(
-        OriginAllowList.isAllowed(
-          'https://evil.com/subdomain.googleplex.com',
-          mode,
-        ),
+        isAllowed('https://evil.com/subdomain.android.com', prod),
       ).toBeFalse();
     });
 
     it('allows perfetto.dev', () => {
-      expect(
-        OriginAllowList.isAllowed('https://perfetto.dev', mode),
-      ).toBeTrue();
-      expect(
-        OriginAllowList.isAllowed('https://subdomain.perfetto.dev', mode),
-      ).toBeTrue();
+      expect(isAllowed('https://perfetto.dev', prod)).toBeTrue();
+      expect(isAllowed('https://subdomain.perfetto.dev', prod)).toBeTrue();
     });
 
     it('denies pseudo perfetto.dev', () => {
+      expect(isAllowed('https://evilperfetto.dev', prod)).toBeFalse();
       expect(
-        OriginAllowList.isAllowed('https://evilperfetto.dev', mode),
+        isAllowed('https://evil.com/subdomain.perfetto.dev', prod),
       ).toBeFalse();
+    });
+
+    it('denies localhost by default', () => {
+      expect(isAllowed('http://localhost:8081', prod)).toBeFalse();
+      expect(isAllowed('https://127.0.0.1:8081', prod)).toBeFalse();
+    });
+
+    it('allows localhost/loopback if allowLocalhost option is true', () => {
       expect(
-        OriginAllowList.isAllowed(
-          'https://evil.com/subdomain.perfetto.dev',
-          mode,
-        ),
+        isAllowed('http://localhost:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('https://127.0.0.1:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('http://[::1]:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('https://google.com', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+    });
+
+    it('allows Chrome Extension origin if allowExtension option is true', () => {
+      const extensionOrigin =
+        'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj';
+      expect(isAllowed(extensionOrigin, prod)).toBeFalse();
+      expect(
+        isAllowed(extensionOrigin, prod, {allowExtension: true}),
+      ).toBeTrue();
+    });
+
+    it('denies unauthorized extension origins even if allowExtension option is true', () => {
+      expect(
+        isAllowed('chrome-extension://other_random_extension_id', prod, {
+          allowExtension: true,
+        }),
       ).toBeFalse();
+    });
+  });
+
+  describe('isAllowedIframeParentOrigin', () => {
+    const DEV_AND_PROD_ORIGINS = [
+      'https://random.proxy.googlers.com',
+      'https://another123.proxy.googlers.com',
+    ];
+
+    const PROD_ONLY_ORIGINS = [
+      'https://winscope.android.com',
+      'https://winscope.android.com',
+      'https://winscope.android.com',
+    ];
+
+    const DENIED_ORIGINS = [
+      'https://google.com',
+      'http://localhost:8082',
+      'https://evil.com',
+    ];
+
+    it('allows prod origins in prod mode', () => {
+      for (const origin of PROD_ONLY_ORIGINS) {
+        expect(isAllowedIframeParentOrigin(origin, prod))
+          .withContext(origin)
+          .toBeTrue();
+      }
+      for (const origin of DEV_AND_PROD_ORIGINS) {
+        expect(isAllowedIframeParentOrigin(origin, prod))
+          .withContext(origin)
+          .toBeTrue();
+      }
+    });
+
+    it('allows dev origins in dev mode', () => {
+      for (const origin of DEV_AND_PROD_ORIGINS) {
+        expect(isAllowedIframeParentOrigin(origin, dev))
+          .withContext(origin)
+          .toBeTrue();
+      }
+    });
+
+    it('do not allows prod origins in dev mode', () => {
+      for (const origin of PROD_ONLY_ORIGINS) {
+        expect(isAllowedIframeParentOrigin(origin, dev))
+          .withContext(origin)
+          .toBeFalse();
+      }
+    });
+
+    it('denies random origins', () => {
+      for (const origin of DENIED_ORIGINS) {
+        expect(isAllowedIframeParentOrigin(origin, dev))
+          .withContext(origin)
+          .toBeFalse();
+        expect(isAllowedIframeParentOrigin(origin, dev))
+          .withContext(origin)
+          .toBeFalse();
+      }
     });
   });
 });

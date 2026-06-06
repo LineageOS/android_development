@@ -14,21 +14,20 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import {TimestampConverterUtils} from 'common/time/test_utils';
-import {LegacyParserProvider} from 'test/unit/fixture_utils';
-import {CoarseVersion} from 'trace_api/coarse_version';
-import {MediaBasedTraceEntry} from 'trace_api/media_based_trace_entry';
-import {Parser} from 'trace_api/parser';
-import {TraceType} from 'trace_api/trace_type';
+import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
+import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
+import {CoarseVersion} from '@trace_api/coarse_version';
+import {Parser} from '@trace_api/parser';
+import {TraceType} from '@trace_api/trace_type';
+import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
 
 describe('ParserScreenRecordingLegacy', () => {
   let parser: Parser<MediaBasedTraceEntry>;
 
   beforeAll(async () => {
-    parser = await new LegacyParserProvider()
+    parser = (await new NonPerfettoParserProvider()
       .addFile('traces/elapsed_timestamp/screen_recording.mp4')
-      .getParser<MediaBasedTraceEntry>();
+      .get()) as Parser<MediaBasedTraceEntry>;
   });
 
   it('has expected trace type', () => {
@@ -40,21 +39,21 @@ describe('ParserScreenRecordingLegacy', () => {
   });
 
   it('provides timestamps', () => {
-    const timestamps = assertDefined(parser.getTimestamps());
+    const timestamps = parser.getTimestamps();
 
-    expect(timestamps.length).toEqual(85);
+    expect(timestamps.length).toBe(85);
 
     let expected = [
-      TimestampConverterUtils.makeElapsedTimestamp(19446131807000n),
-      TimestampConverterUtils.makeElapsedTimestamp(19446158500000n),
-      TimestampConverterUtils.makeElapsedTimestamp(19446167117000n),
+      makeElapsedTimestamp(19446131807000n),
+      makeElapsedTimestamp(19446158500000n),
+      makeElapsedTimestamp(19446167117000n),
     ];
     expect(timestamps.slice(0, 3)).toEqual(expected);
 
     expected = [
-      TimestampConverterUtils.makeElapsedTimestamp(19448470076000n),
-      TimestampConverterUtils.makeElapsedTimestamp(19448487525000n),
-      TimestampConverterUtils.makeElapsedTimestamp(19448501007000n),
+      makeElapsedTimestamp(19448470076000n),
+      makeElapsedTimestamp(19448487525000n),
+      makeElapsedTimestamp(19448501007000n),
     ];
     expect(timestamps.slice(timestamps.length - 3, timestamps.length)).toEqual(
       expected,
@@ -64,13 +63,22 @@ describe('ParserScreenRecordingLegacy', () => {
   it('retrieves trace entry', async () => {
     {
       const entry = await parser.getEntry(0);
-      expect(entry).toBeInstanceOf(MediaBasedTraceEntry);
+      expect(entry).toBeInstanceOf(VideoEntry);
       expect(Number(entry.videoTimeSeconds)).toBeCloseTo(0);
     }
     {
       const entry = await parser.getEntry(parser.getLengthEntries() - 1);
-      expect(entry).toBeInstanceOf(MediaBasedTraceEntry);
+      expect(entry).toBeInstanceOf(VideoEntry);
       expect(Number(entry.videoTimeSeconds)).toBeCloseTo(2.37, 0.001);
     }
+  });
+
+  it('generates thumbnail', async () => {
+    const entry0 = await parser.getEntry(0);
+    expect(entry0.thumbnail).toBeDefined();
+    expect(await entry0.thumbnail?.getThumbWidth()).toBe(150);
+    expect(await entry0.thumbnail?.getThumbHeight()).toBe(333);
+    const entry1 = await parser.getEntry(1);
+    expect(entry1.thumbnail).toEqual(entry0.thumbnail);
   });
 });

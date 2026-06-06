@@ -14,48 +14,35 @@
  * limitations under the License.
  */
 
-// organize-imports-ignore
-import 'app/global_init';
-import {globalConfig} from './common/global_config';
-globalConfig.set({
-  MODE: 'KARMA_TEST',
+import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/protobuf';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+
+beforeAll(async () => {
+  const registry = Registry.getInstance();
+  const {name, descriptors} = await getPerfettoTraceDescriptors();
+  registry.setTypedefExtension(PerfettoTypedefExtension);
+  registry.parseDescriptors(name, descriptors);
 });
 
-import 'zone.js';
-import 'zone.js/testing';
-import {TestBed} from '@angular/core/testing';
-import {
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting,
-} from '@angular/platform-browser-dynamic/testing';
-
-declare const require: {
-  context(
-    path: string,
-    deep?: boolean,
-    filter?: RegExp,
-  ): {
-    <T>(id: string): T;
-    keys(): string[];
-  };
-};
-
-TestBed.initTestEnvironment(
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting(),
-);
+jasmine.DEFAULT_TIMEOUT_INTERVAL = 300000;
 
 // filter matches all "*_test.ts" files that are not within the /test/e2e/ directory
-const context = require.context('./', true, /(?<!\/test\/e2e\/.*)_test.ts$/);
+// Using import.meta.webpackContext for Webpack 5 support
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const context = (import.meta as any).webpackContext('./', {
+  recursive: true,
+  regExp: /^(?!.*\/e2e\/).*_test\.ts$/,
+});
+
 context
   .keys()
-  .sort((a, b) => {
+  .sort((a: string, b: string) => {
     if (a < b) {
       return -1;
     } else if (a === b) {
       return 0;
     } else {
-      return -1;
+      return 1;
     }
   })
   .forEach(context);

@@ -20,6 +20,7 @@ android_app {
         "VdmCommonLib",
         "android.companion.flags-aconfig-java",
         "android.companion.virtualdevice.flags-aconfig-java",
+        "display_flags_lib",
         "androidx.annotation_annotation",
         "androidx.appcompat_appcompat",
         "androidx.core_core",
@@ -28,6 +29,9 @@ android_app {
         "guava",
         "hilt_android",
     ],
+    lint: {
+        baseline_filename: "lint-baseline2.xml",
+    },
 }
 
 android_app {
@@ -70,6 +74,9 @@ android_app {
         "androidx.appcompat_appcompat",
         "com.google.android.material_material",
     ],
+    lint: {
+        baseline_filename: "lint-baseline.xml",
+    },
 }
 
 android_library {

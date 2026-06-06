@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import {TreeNodeUtils} from 'test/unit/tree_node_utils';
-import {PropertyTreeNode} from 'tree_node/property_tree_node';
+import {assertDefined} from '@common/assert';
+import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {makePropertyNode} from '@tree_node/testing/tree_node_test_helpers';
+
 import {AddDisplayProperties} from './add_display_properties';
 
 describe('AddDisplayProperties', () => {
@@ -25,131 +26,113 @@ describe('AddDisplayProperties', () => {
 
   beforeEach(() => {
     operation = new AddDisplayProperties();
-    propertyRoot = TreeNodeUtils.makePropertyNode(
-      'LayerTraceEntry',
-      'root',
-      null,
-    );
+    propertyRoot = makePropertyNode('LayerTraceEntry', 'root', undefined);
   });
 
   it('adds isLargeScreen true', () => {
-    const displays = TreeNodeUtils.makePropertyNode(
-      propertyRoot.id,
-      'displays',
-      [
-        {
-          dpiX: 0,
-          dpiY: 0,
-          size: {w: 1080, h: 2340},
-          layerStack: 0,
-        },
-      ],
-    );
+    const displays = makePropertyNode(propertyRoot.id, 'displays', [
+      {
+        dpiX: 0,
+        dpiY: 0,
+        size: {w: 1080, h: 2340},
+        layerStack: 0,
+      },
+    ]);
     propertyRoot.addOrReplaceChild(displays);
 
     operation.apply(propertyRoot);
-    const displayWithProperties = assertDefined(
-      propertyRoot.getChildByName('displays'),
-    ).getAllChildren()[0];
-    expect(
-      displayWithProperties.getChildByName('isLargeScreen')?.getValue(),
-    ).toEqual(true);
+    checkIsLargeScreen(true);
   });
 
   it('adds isLargeScreen false', () => {
-    const displays = TreeNodeUtils.makePropertyNode(
-      propertyRoot.id,
-      'displays',
-      [
-        {
-          dpiX: 0,
-          dpiY: 0,
-          size: {w: 0, h: 0},
-          layerStack: 0,
-        },
-      ],
-    );
+    const displays = makePropertyNode(propertyRoot.id, 'displays', [
+      {
+        dpiX: 0,
+        dpiY: 0,
+        size: {w: 0, h: 0},
+        layerStack: 0,
+      },
+    ]);
     propertyRoot.addOrReplaceChild(displays);
 
     operation.apply(propertyRoot);
-    const displayWithProperties = assertDefined(
-      propertyRoot.getChildByName('displays'),
-    ).getAllChildren()[0];
-    expect(
-      displayWithProperties.getChildByName('isLargeScreen')?.getValue(),
-    ).toEqual(false);
+    checkIsLargeScreen(false);
   });
 
   it('adds isOn true', () => {
-    const displays = TreeNodeUtils.makePropertyNode(
-      propertyRoot.id,
-      'displays',
-      [
-        {
-          dpiX: 0,
-          dpiY: 0,
-          size: {w: 1080, h: 2340},
-          layerStack: 0,
-        },
-      ],
-    );
+    const displays = makePropertyNode(propertyRoot.id, 'displays', [
+      {
+        dpiX: 0,
+        dpiY: 0,
+        size: {w: 1080, h: 2340},
+        layerStack: 0,
+      },
+    ]);
     propertyRoot.addOrReplaceChild(displays);
 
     operation.apply(propertyRoot);
-    const displayWithProperties = assertDefined(
-      propertyRoot.getChildByName('displays'),
-    ).getAllChildren()[0];
-    expect(displayWithProperties.getChildByName('isOn')?.getValue()).toEqual(
-      true,
-    );
+    checkIsOn(true);
   });
 
   it('adds isOn false', () => {
-    const displays = TreeNodeUtils.makePropertyNode(
-      propertyRoot.id,
-      'displays',
-      [
-        {
-          dpiX: 0,
-          dpiY: 0,
-          size: {w: 1080, h: 2340},
-          layerStack: 4294967295,
-        },
-      ],
-    );
+    const displays = makePropertyNode(propertyRoot.id, 'displays', [
+      {
+        dpiX: 0,
+        dpiY: 0,
+        size: {w: 1080, h: 2340},
+        layerStack: 4294967295,
+      },
+    ]);
     propertyRoot.addOrReplaceChild(displays);
 
     operation.apply(propertyRoot);
-    const displayWithProperties = assertDefined(
+    checkIsOn(false);
+  });
+
+  it('handles missing size properties', () => {
+    expect(() => operation.apply(propertyRoot)).not.toThrowError();
+
+    const displays = makePropertyNode(propertyRoot.id, 'displays', [
+      {
+        dpiX: 0,
+        layerStack: 4294967295,
+      },
+    ]);
+    propertyRoot.addOrReplaceChild(displays);
+
+    operation.apply(propertyRoot);
+    checkIsLargeScreen(false);
+    checkIsOn(false);
+  });
+
+  it('handles missing dpi and layer stack properties', () => {
+    expect(() => operation.apply(propertyRoot)).not.toThrowError();
+
+    const displays = makePropertyNode(propertyRoot.id, 'displays', [
+      {
+        size: {w: 1080, h: 2340},
+      },
+    ]);
+    propertyRoot.addOrReplaceChild(displays);
+
+    operation.apply(propertyRoot);
+    checkIsLargeScreen(true);
+    checkIsOn(true);
+  });
+
+  function checkIsLargeScreen(isLargeScreen: boolean) {
+    const display = assertDefined(
       propertyRoot.getChildByName('displays'),
     ).getAllChildren()[0];
-    expect(displayWithProperties.getChildByName('isOn')?.getValue()).toEqual(
-      false,
+    expect(display.getChildByName('isLargeScreen')?.getValue()).toEqual(
+      isLargeScreen,
     );
-  });
+  }
 
-  it('handles missing properties', () => {
-    expect(() => operation.apply(propertyRoot)).not.toThrowError();
-
-    const displays = TreeNodeUtils.makePropertyNode(
-      propertyRoot.id,
-      'displays',
-      [
-        {
-          dpiX: 0,
-          size: {w: 1080, h: 2340},
-          layerStack: 4294967295,
-        },
-        {
-          dpiY: 0,
-          size: {w: 1080, h: 2340},
-          layerStack: 4294967295,
-        },
-      ],
-    );
-    propertyRoot.addOrReplaceChild(displays);
-
-    operation.apply(propertyRoot);
-    expect(() => operation.apply(propertyRoot)).not.toThrowError();
-  });
+  function checkIsOn(isOn: boolean) {
+    const display = assertDefined(
+      propertyRoot.getChildByName('displays'),
+    ).getAllChildren()[0];
+    expect(display.getChildByName('isOn')?.getValue()).toEqual(isOn);
+  }
 });

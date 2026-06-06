@@ -14,32 +14,23 @@
  * limitations under the License.
  */
 
-import {browser, by, element} from 'protractor';
-import {
-  applyStateToHierarchyOptions,
-  changeRealTimestampInWinscope,
-  checkFinalRealTimestamp,
-  checkInitialRealTimestamp,
-  checkItemInPropertiesTree,
-  checkTimelineTraceSelector,
-  checkWinscopeRealTimestamp,
-  loadTraceAndCheckViewer,
-  selectItemInHierarchy,
-  setTimeouts,
-  WINSCOPE_URL,
-} from './utils';
+import {By, WebDriver} from 'selenium-webdriver';
+
+import {applyStateToHierarchyOptions, changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByName, checkTimelineTraceSelector, checkWinscopeRealTimestamp, collapseAdditionalProperties, getDriver, loadTraceAndCheckViewer, scrollDown, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Input Method Clients', () => {
   const viewerSelector = 'viewer-input-method';
+  let driver: WebDriver;
 
   beforeEach(async () => {
-    await setTimeouts(1000, 60000);
-    await browser.get(WINSCOPE_URL);
+    await setTimeouts(1000);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace from zip and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'archives/deployment_full_trace_phone.zip',
+      ['archives/deployment_full_trace_phone_perfetto.zip'],
       'IME Clients',
       viewerSelector,
     );
@@ -61,6 +52,10 @@ describe('Viewer Input Method Clients', () => {
     await clickInputMethodSurface();
     await checkInputMethodSurfaceProperties();
 
+    await scrollDown(
+      `${viewerSelector} .hierarchy-view .tree-scroll`,
+      `${viewerSelector} hierarchy-view [id="nodeInputMethod#765"]`,
+    );
     await selectItemInHierarchy(viewerSelector, 'InputMethod#765');
     await checkInputMethodLayerProperties();
 
@@ -69,43 +64,45 @@ describe('Viewer Input Method Clients', () => {
   });
 
   async function checkHierarchy() {
-    const nodes = await element.all(
-      by.css(`${viewerSelector} hierarchy-view .node`),
+    await collapseAdditionalProperties(viewerSelector);
+    const nodes = await driver.findElements(
+      By.css(`${viewerSelector} hierarchy-view .node`),
     );
-    expect(nodes.length).toEqual(5);
+
+    expect(nodes.length).toBe(5);
     expect(await nodes[0].getText()).toContain(
-      'InputMethodClients - 2022-11-21, 18:05:14.970 - InsetsSourceConsumer#notifyAnimationFinished',
+      'InputMethodClientsTraceProto - 2022-11-21, 18:05:14.970 - InsetsSourceConsumer#notifyAnimationFinished',
     );
     expect(await nodes[1].getText()).toContain('253 - SfSubtree - Task=8#253');
     expect(await nodes[2].getText()).toContain(
-      '778 - Letterbox - left#778 HWC V',
+      '778 - Letterbox - left#778HWCV',
     );
     expect(await nodes[3].getText()).toContain(
-      '786 - com.google.(...).ZeroStateSearchActivity#786 HWC V',
+      '786 - com.google.(...).ZeroStateSearchActivity#786HWCV',
     );
-    expect(await nodes[4].getText()).toContain('765 - InputMethod#765 HWC V');
+    expect(await nodes[4].getText()).toContain('765 - InputMethod#765HWCV');
   }
 
   async function checkInputMethodLayerProperties() {
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
       'activeBuffer',
       'activeBuffer:\nw: 1006, h: 2204, stride: 268437760, format: 1',
     );
 
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
       'bufferTransform',
       'bufferTransform:\nROT_270',
     );
 
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
       'hwcCompositionType',
       'hwcCompositionType:\nHWC_TYPE_DEVICE',
     );
 
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
       'bounds',
       'bounds:\n(0, 0) - (2204, 1006)',
@@ -113,18 +110,19 @@ describe('Viewer Input Method Clients', () => {
   }
 
   async function checkAdditionalProperties() {
-    const additionalProperties = element(by.css('ime-additional-properties'));
-    expect(await additionalProperties.isPresent()).toBeTruthy();
+    const additionalProperty = await driver.findElement(
+      By.css('ime-additional-properties'),
+    );
 
-    const sfState = additionalProperties.element(by.css('.sf-state'));
+    const sfState = await additionalProperty.findElement(By.css('.sf-state'));
     const sfStateTimestamp = await sfState.getText();
-    expect(sfStateTimestamp).toEqual('2022-11-21, 18:05:14.902');
+    expect(sfStateTimestamp).toBe('2022-11-21, 18:05:14.902');
 
-    const wmState = additionalProperties.element(by.css('.wm-state'));
+    const wmState = await additionalProperty.findElement(By.css('.wm-state'));
     const wmStateTimestamp = await wmState.getText();
-    expect(wmStateTimestamp).toEqual('2022-11-21, 18:05:14.896');
+    expect(wmStateTimestamp).toBe('2022-11-21, 18:05:14.896');
 
-    const focusSection = additionalProperties.element(by.css('.focus'));
+    const focusSection = await additionalProperty.findElement(By.css('.focus'));
     const focusSectionText = await focusSection.getText();
     expect(focusSectionText).toContain(
       'Focused App: com.google.android.apps.messaging/.ui.search.ZeroStateSearchActivity',
@@ -142,22 +140,24 @@ describe('Viewer Input Method Clients', () => {
       'Input Control Target Frame:\nLeft\nTop\nRight\nBottom\n136\n0\n2340\n1080',
     );
 
-    const visibilitySection = additionalProperties.element(
-      by.css('.visibility'),
+    const visibilitySection = await additionalProperty.findElement(
+      By.css('.visibility'),
     );
     const visibilitySectionText = await visibilitySection.getText();
     expect(visibilitySectionText).toEqual(
       'Visibility\nInputMethod Window: true\nInputMethod Surface: false',
     );
 
-    const imeContainer = additionalProperties.element(by.css('.ime-container'));
+    const imeContainer = await additionalProperty.findElement(
+      By.css('.ime-container'),
+    );
     const imeContainerText = await imeContainer.getText();
     expect(imeContainerText).toEqual(
       'Ime Container\nZOrderRelativeOfId: 780\nZ: 1',
     );
 
-    const inputMethodSurface = additionalProperties.element(
-      by.css('.input-method-surface'),
+    const inputMethodSurface = await additionalProperty.findElement(
+      By.css('.input-method-surface'),
     );
     const inputMethodSurfaceText = await inputMethodSurface.getText();
     expect(inputMethodSurfaceText).toContain(
@@ -169,37 +169,37 @@ describe('Viewer Input Method Clients', () => {
   }
 
   async function clickWmState() {
-    const wmStateButton = element(
-      by.css('ime-additional-properties .wm-state-button'),
+    const wmStateButton = await driver.findElement(
+      By.css('ime-additional-properties .wm-state-button'),
     );
     await wmStateButton.click();
   }
 
   async function checkWmStateProperties() {
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
       'screenState',
       'screenState:\nSCREEN_STATE_ON',
     );
 
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
-      'windowFramesValid',
-      'windowFramesValid:\ntrue',
+      'focusedApp',
+      'focusedApp:\ncom.google.android.apps.messaging/.ui.search.ZeroStateSearchActivity',
     );
   }
 
   async function clickImeContainer() {
-    const imeStateButton = element(
-      by.css('ime-additional-properties .ime-container-button'),
+    const imeStateButton = await driver.findElement(
+      By.css('ime-additional-properties .ime-container-button'),
     );
     await imeStateButton.click();
   }
 
   async function checkImeContainerProperties() {
-    await checkItemInPropertiesTree(viewerSelector, 'id', 'id:\n12');
+    await checkItemInPropertiesTreeByName(viewerSelector, 'id', 'id:\n12');
 
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
       'bounds',
       'bounds:\n(-10800, -23400) - (10800, 23400)',
@@ -207,22 +207,22 @@ describe('Viewer Input Method Clients', () => {
   }
 
   async function clickInputMethodSurface() {
-    const imeStateButton = element(
-      by.css('ime-additional-properties .input-method-surface-button'),
+    const imeStateButton = await driver.findElement(
+      By.css('ime-additional-properties .input-method-surface-button'),
     );
     await imeStateButton.click();
   }
 
   async function checkInputMethodSurfaceProperties() {
-    await checkItemInPropertiesTree(viewerSelector, 'id', 'id:\n795');
+    await checkItemInPropertiesTreeByName(viewerSelector, 'id', 'id:\n795');
 
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
       'position',
       'position:\nx: 136, y: 148',
     );
 
-    await checkItemInPropertiesTree(
+    await checkItemInPropertiesTreeByName(
       viewerSelector,
       'transform',
       'transform:\nTRANSLATE',

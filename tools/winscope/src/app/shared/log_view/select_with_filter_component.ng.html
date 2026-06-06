@@ -1,0 +1,140 @@
+<!--
+Copyright (C) 2025 The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0 (the "License");
+ou may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+@let textLabel = label();
+<mat-form-field
+  [style]="outerFormFieldStyle()"
+  [style.text-align]="'unset'"
+  [appearance]="appearance()"
+  [class]="formFieldClass()"
+  [matTooltip]="textLabel"
+  matTooltipPosition="above"
+  [matTooltipDisabled]="disableFormFieldTooltip(formField)"
+  subscriptSizing="dynamic"
+  [class.mat-body-2]="!selectWithFilter.value || selectWithFilter.value.length === 0"
+  #formField
+>
+  <mat-label>{{ textLabel }}</mat-label>
+  <mat-select
+    (opened)="onSelectOpened()"
+    (closed)="onSelectClosed()"
+    [multiple]="true"
+    [disabled]="disabled()"
+    [value]="value()"
+    (selectionChange)="onSelectChange($event)"
+    panelWidth="''"
+    #selectWithFilter
+  >
+    <mat-select-trigger class="trigger-value">
+      {{ selectWithFilter.value?.join(', ') ?? '' }}
+    </mat-select-trigger>
+    @let nonHidden = nonHiddenOptions();
+    @let selected = selectedOptions();
+    @let allSelected = selected.length === nonHidden.length;
+    <div class="select-filter-header">
+      <mat-form-field
+        class="select-filter mat-form-field-appearance-none inner-field"
+        [style]="innerFormFieldStyle()"
+        subscriptSizing="dynamic"
+      >
+        <mat-label>Filter options</mat-label>
+        <input
+          matInput
+          #filter
+          [value]="filterString()"
+          (input)="filterString.set($any($event.target).value); onFilterStringChange()"
+        />
+      </mat-form-field>
+
+      <button
+        mat-flat-button
+        class="user-option"
+        [color]="allSelected ? 'primary' : undefined"
+        [class.not-enabled]="!allSelected"
+        (click)="onAllButtonClick()"
+        [matTooltip]="allButtonTooltip"
+        [matTooltipShowDelay]="500"
+        matTooltipPosition="right"
+        >All</button
+      >
+    </div>
+    @if (selected.length > 0) {
+      <cdk-accordion class="selected-options selected-options-accordion">
+        <cdk-accordion-item class="accordion-item" #accordionItem="cdkAccordionItem">
+          <span class="mat-body-1 accordion-item-header" (click)="accordionItem.toggle()">
+            <mat-icon>
+              {{ accordionItem.expanded ? 'arrow_drop_down' : 'chevron_right' }}
+            </mat-icon>
+            <span>Selected:</span>
+          </span>
+          @if (accordionItem.expanded) {
+            <div class="accordion-item-body">
+              <cdk-virtual-scroll-viewport
+                [itemSize]="48"
+                [maxBufferPx]="1000"
+                [style.height]="selectedScrollHeight()"
+                [style.max-height]="scrollMaxHeight()"
+                [style.width]="scrollWidth()"
+                [style.min-width]="'100%'"
+                [style.max-width]="'50vw'"
+              >
+                <div
+                  *cdkVirtualFor="let option of selected"
+                  class="mat-mdc-option mat-mdc-option-active mat-mdc-option-multiple mdc-list-item mdc-list-item--selected selected-option"
+                  (click)="onSelectedOptionClick(option)"
+                >
+                  <mat-pseudo-checkbox
+                    color="primary"
+                    state="checked"
+                    class="mat-option-pseudo-checkbox"
+                  ></mat-pseudo-checkbox>
+                  <div class="mat-option-text">{{ option }}</div>
+                </div>
+              </cdk-virtual-scroll-viewport>
+            </div>
+          }
+        </cdk-accordion-item>
+      </cdk-accordion>
+    }
+    <mat-divider [vertical]="false"></mat-divider>
+    <cdk-virtual-scroll-viewport
+      [itemSize]="48"
+      [maxBufferPx]="1000"
+      [minBufferPx]="1000"
+      [style.height]="'60vh'"
+      [style.max-height]="scrollMaxHeight()"
+      [style.width]="scrollWidth()"
+      [style.min-width]="'100%'"
+      [style.max-width]="'50vw'"
+      #allOptionsScrollViewport
+    >
+      <mat-option
+        *cdkVirtualFor="let option of nonHidden; index as i"
+        [value]="option"
+        class="option no-focus"
+        (click)="onOptClick($event, nonHiddenOptionToIndex[i], matOption)"
+        #matOption
+        >{{ option }}</mat-option
+      >
+    </cdk-virtual-scroll-viewport>
+    @for (option of hiddenOptions(); track option) {
+      <mat-option [value]="option" class="option hidden-option"></mat-option>
+    }
+    @if (selected.length > 0) {
+      <mat-option [value]="selected[0]" class="hidden-option"></mat-option>
+    }
+  </mat-select>
+</mat-form-field>

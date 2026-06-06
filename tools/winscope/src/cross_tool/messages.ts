@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * An enum for message types.
+ */
 export enum MessageType {
   UNKNOWN = 0,
   PING,
@@ -26,57 +29,63 @@ export enum MessageType {
   TEST_FAILURE_INFO = 1000,
 }
 
+/**
+ * An enum for timestamp types.
+ */
 export enum TimestampType {
   UNKNOWN = 0,
   CLOCK_BOOTTIME,
   CLOCK_REALTIME,
 }
 
+/**
+ * An interface for a message.
+ */
 export interface Message {
   type: MessageType;
 }
 
-export class MessagePing implements Message {
-  type = MessageType.PING;
+/**
+ * A ping message.
+ */
+export declare interface MessagePing extends Message {}
+
+/**
+ * A pong message.
+ */
+export declare interface MessagePong extends Message {}
+
+/**
+ * A bugreport message.
+ */
+export declare interface MessageBugReport extends Message {
+  file: File;
+  timestampNs?: bigint;
+  timestampType?: TimestampType;
+  issueId?: string;
 }
 
-export class MessagePong implements Message {
-  type = MessageType.PONG;
+/**
+ * A timestamp message.
+ */
+export declare interface MessageTimestamp extends Message {
+  timestampNs: bigint;
+  timestampType?: TimestampType;
+  sections?: string[];
 }
 
-export class MessageBugReport implements Message {
-  type = MessageType.BUGREPORT;
-
-  constructor(
-    public file: File,
-    public timestampNs?: bigint,
-    public timestampType?: TimestampType,
-    public issueId?: string,
-  ) {}
+/**
+ * A files message.
+ */
+export declare interface MessageFiles extends Message {
+  files: File[];
+  timestampNs?: bigint;
+  timestampType?: TimestampType;
 }
 
-export class MessageTimestamp implements Message {
-  type = MessageType.TIMESTAMP;
-
-  constructor(
-    public timestampNs: bigint,
-    public timestampType?: TimestampType,
-    public sections?: string[],
-  ) {}
-}
-
-export class MessageFiles implements Message {
-  type = MessageType.FILES;
-
-  constructor(
-    public files: File[],
-    public timestampNs?: bigint,
-    public timestampType?: TimestampType,
-  ) {}
-}
-
-export class MessageTestFailureInfo implements Message {
-  type = MessageType.TEST_FAILURE_INFO;
-
-  constructor(public stackTrace?: string) {}
+/**
+ * A test failure info message.
+ */
+export declare interface MessageTestFailureInfo extends Message {
+  stackTrace?: string;
 }

@@ -12,13 +12,29 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+
+
+
 import {EngineBase} from './engine';
 import {assertExists, assertTrue} from './logging';
 
+import {traceProcessorWasmUrl} from '@compat/wasm_modules';
+
 let bundlePath: string;
 let idleWasmWorker: Worker;
+// Compiled once on the main thread and shared with every worker we spawn so
+// V8 reuses the same tiered-up wasm code across workers. Lazy because
+// unit-test setups transitively import this file but never start a wasm
+// worker — fetching the .wasm at module-load would error there.
+let precompiledWasmModule: Promise<WebAssembly.Module> | undefined;
 
 export function initWasm(root: string) {
+  if (precompiledWasmModule === undefined) {
+    const wasmUrl = traceProcessorWasmUrl();
+    precompiledWasmModule = WebAssembly.compileStreaming(
+      fetch(wasmUrl.toString()),
+    );
+  }
   bundlePath = root + 'engine_bundle.js';
   idleWasmWorker = new Worker(bundlePath);
 }
@@ -28,7 +44,6 @@ export function initWasm(root: string) {
  * worker thread. The entrypoint of the worker thread is engine/index.ts.
  */
 export class WasmEngineProxy extends EngineBase {
-  readonly mode = 'WASM';
   readonly id: string;
   private port: MessagePort;
   private worker: Worker;
@@ -49,7 +64,12 @@ export class WasmEngineProxy extends EngineBase {
     // seconds until they click on "open trace file" and pick a file.
     this.worker = assertExists(idleWasmWorker);
     idleWasmWorker = new Worker(bundlePath);
-    this.worker.postMessage(port1, [port1]);
+
+    const worker = this.worker;
+    assertExists(precompiledWasmModule).then((wasmModule) => {
+      const message: WorkerMessage = {port: port1, wasmModule};
+      worker.postMessage(message, [port1]);
+    });
     this.port.onmessage = this.onMessage.bind(this);
   }
 
@@ -64,8 +84,10 @@ export class WasmEngineProxy extends EngineBase {
     // TypedArray for each decode operation would be too expensive).
     this.port.postMessage(data);
   }
-
-  dispose() {
-    this.worker.terminate();
-  }
 }
+
+declare interface WorkerMessage {
+  port: MessagePort;
+  wasmModule: WebAssembly.Module;
+}
+

@@ -18,6 +18,7 @@
  * Flags used for filtering data.
  */
 export enum FilterFlag {
+  KEEP_ONLY_MATCHES,
   MATCH_CASE,
   MATCH_WORD,
   USE_REGEX,

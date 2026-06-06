@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="?android:attr/colorBackground">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Size Constraints Configuration"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="16dp"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Resizability"
+        android:textStyle="bold" />
+    <RadioGroup
+        android:id="@+id/rg_resizable"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <RadioButton
+            android:id="@+id/rb_resizable_true"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Resizable"
+            android:checked="true"/>
+        <RadioButton
+            android:id="@+id/rb_resizable_false"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Unresizable"/>
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Aspect Ratio"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"/>
+    <RadioGroup
+        android:id="@+id/rg_aspect_ratio"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <RadioButton
+            android:id="@+id/rb_ar_none"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="None"
+            android:checked="true"/>
+        <RadioButton
+            android:id="@+id/rb_ar_min"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Min 3:2"/>
+        <RadioButton
+            android:id="@+id/rb_ar_max"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Max 3:2"/>
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Orientation"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"/>
+    <RadioGroup
+        android:id="@+id/rg_orientation"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <RadioButton
+            android:id="@+id/rb_ori_unspecified"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Undefined"
+            android:checked="true"/>
+        <RadioButton
+            android:id="@+id/rb_ori_portrait"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Portrait"/>
+        <RadioButton
+            android:id="@+id/rb_ori_landscape"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Landscape"/>
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Task Affirmation"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"/>
+    <CheckBox
+        android:id="@+id/cb_new_task"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Launch in New Task"
+        android:checked="true"/>
+
+    <Button
+        android:id="@+id/btn_launch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="Launch Target Activity"/>
+
+</LinearLayout>

@@ -14,12 +14,10 @@
  * limitations under the License.
  */
 
-import {binaryEncode} from 'common/string_utils';
-import {waitToBeCalled} from 'test/unit/spy_utils';
-import {
-  makeFakeWebSocket,
-  makeFakeWebSocketMessage,
-} from 'test/unit/web_socket_utils';
+import {binaryEncode} from '@common/string_helpers';
+import {waitToBeCalled} from '@common/testing/spy_utils';
+import {makeFakeWebSocket, makeFakeWebSocketMessage,} from '@trace_collection/wdp/testing/web_socket_test_helpers';
+
 import {StreamProvider} from './stream_provider';
 
 describe('StreamProvider', () => {

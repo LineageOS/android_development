@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import {perfetto} from 'protos/perfetto/trace/static';
-import {LayerCompositionType} from 'trace/surface_flinger/layer_composition_type';
-import {AddOperation} from 'tree_node/add_operation';
-import {PropertyTreeNode} from 'tree_node/property_tree_node';
-import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from 'tree_node/property_tree_node_factory';
+import {PerfettoHwcCompositionType} from '@compat/protobuf';
+import {LayerCompositionType} from '@trace/surface_flinger/layer_composition_type';
+import {AddOperation} from '@tree_node/add_operation';
+import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
 export class AddCompositionType extends AddOperation<PropertyTreeNode> {
   protected override makeProperties(
@@ -26,7 +26,7 @@ export class AddCompositionType extends AddOperation<PropertyTreeNode> {
   ): PropertyTreeNode[] {
     let hwcCompositionType = value
       .getChildByName('hwcCompositionType')
-      ?.getValue();
+      ?.getValue<bigint | number>();
     if (hwcCompositionType === undefined) {
       return [];
     }
@@ -53,21 +53,15 @@ export class AddCompositionType extends AddOperation<PropertyTreeNode> {
         ];
   }
 
-  private readonly gpuLayerCompositionTypes = [
-    perfetto.protos.HwcCompositionType.HWC_TYPE_CLIENT,
-    perfetto.protos.HwcCompositionType[
-      perfetto.protos.HwcCompositionType.HWC_TYPE_CLIENT
-    ],
+  private readonly gpuLayerCompositionTypes: Array<string | number> = [
+    PerfettoHwcCompositionType.HWC_TYPE_CLIENT,
+    'HWC_TYPE_CLIENT',
   ];
 
-  private readonly hwcLayerCompositionTypes = [
-    perfetto.protos.HwcCompositionType.HWC_TYPE_DEVICE,
-    perfetto.protos.HwcCompositionType[
-      perfetto.protos.HwcCompositionType.HWC_TYPE_DEVICE
-    ],
-    perfetto.protos.HwcCompositionType.HWC_TYPE_SOLID_COLOR,
-    perfetto.protos.HwcCompositionType[
-      perfetto.protos.HwcCompositionType.HWC_TYPE_SOLID_COLOR
-    ],
+  private readonly hwcLayerCompositionTypes: Array<string | number> = [
+    PerfettoHwcCompositionType.HWC_TYPE_DEVICE,
+    'HWC_TYPE_DEVICE',
+    PerfettoHwcCompositionType.HWC_TYPE_SOLID_COLOR,
+    'HWC_TYPE_SOLID_COLOR',
   ];
 }

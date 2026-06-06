@@ -1,0 +1,234 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import {Component, effect, ElementRef, input, viewChild} from '@angular/core';
+import {TestBed} from '@angular/core/testing';
+import {MatIconModule} from '@angular/material/icon';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
+import {MouseEventButton} from '@common/mouse_event_button';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {Store} from '@common/store/store';
+import {DOMTestHelper} from '@common/testing/dom_test_helpers';
+
+import {ResizerComponent} from './resizer_component';
+
+describe('ResizerComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
+  const horizontal = 'horizontal';
+  const vertical = 'vertical';
+
+  let component: TestHostComponent;
+  let dom: DOMTestHelper<TestHostComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [MatIconModule, ResizerComponent, TestHostComponent],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TestHostComponent);
+    component = fixture.componentInstance;
+    dom = new DOMTestHelper(fixture, fixture.nativeElement);
+    await dom.whenStable();
+  });
+
+  it('can be created', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('renders drag icon for horizontal drag axis', async () => {
+    dom.setComponentInput('dragAxis', horizontal);
+    await dom.whenStable();
+    expect(dom.find('.resizer:not(.drag-vertical)')).toBeDefined();
+  });
+
+  it('render rotated drag icon for vertical drag axis', async () => {
+    dom.setComponentInput('dragAxis', vertical);
+    await dom.whenStable();
+    expect(dom.find('.resizer.drag-vertical')).toBeDefined();
+  });
+
+  it('changes width of before view when dragging along horizontal drag axis', async () => {
+    await checkResizeFromDrag(horizontal, true);
+  });
+
+  it('changes height of before view when dragging along vertical drag axis', async () => {
+    await checkResizeFromDrag(vertical, true);
+  });
+
+  it('changes width of after view when dragging along horizontal drag axis', async () => {
+    await checkResizeFromDrag(horizontal, false);
+  });
+
+  it('changes height of after view when dragging along vertical drag axis', async () => {
+    await checkResizeFromDrag(vertical, false);
+  });
+
+  it('check resize capped at minimum size', async () => {
+    const view = component.getDependentView();
+    const initialWidth = view.clientWidth;
+    dom.setComponentInput('minSize', initialWidth - 5);
+    await dom.whenStable();
+
+    await dom.get('resizer').dragElement(-10, 0);
+    checkDependentViewStyles(horizontal, initialWidth - 5);
+  });
+
+  it('does not resize if resizer is dragged with secondary mouse button', async () => {
+    await dom.get('resizer').dragElement(10, 0, MouseEventButton.SECONDARY);
+    checkNoStylesApplied();
+  });
+
+  it('does not resize if resizer is clicked', async () => {
+    await dom.get('resizer').click();
+    checkNoStylesApplied();
+  });
+
+  it('applies resize based on store and store key - horizontal drag axis', async () => {
+    await checkResizeFromStore(horizontal);
+  });
+
+  it('applies resize based on store and store key - vertical drag axis', async () => {
+    await checkResizeFromStore(vertical);
+  });
+
+  it('resets flex of dependent view on destroy', async () => {
+    const dependentView = component.getDependentView();
+    await dom.get('resizer').dragElement(-10, 0);
+    expect(dependentView.style.flex).toBe('0 1 auto');
+    dom.destroy();
+    expect(dependentView.style.flex).toBe('');
+  });
+
+  async function checkResizeFromDrag(
+    dragAxis: 'horizontal' | 'vertical',
+    dependentViewBefore: boolean,
+  ) {
+    if (!dependentViewBefore) {
+      spyOn(component, 'getDependentView').and.returnValue(
+        component.afterView().nativeElement,
+      );
+    }
+
+    const isHoriz = dragAxis === horizontal;
+    await changeDragAxis(dragAxis);
+
+    const view = component.getDependentView();
+    const initial = isHoriz ? view.clientWidth : view.clientHeight;
+    const resizer = dom.get('resizer');
+
+    const delta = 10;
+    const sizeDiff = dependentViewBefore ? delta : -1 * delta;
+    await resizer.dragElement(isHoriz ? delta : 0, isHoriz ? 0 : delta);
+    checkDependentViewStyles(dragAxis, initial + sizeDiff);
+
+    await resizer.dragElement(isHoriz ? -delta : 0, isHoriz ? 0 : -delta);
+    checkDependentViewStyles(dragAxis, initial);
+  }
+
+  async function checkResizeFromStore(dragAxis: 'horizontal' | 'vertical') {
+    await changeDragAxis(dragAxis);
+    checkNoStylesApplied();
+
+    const store = new InMemoryStorage();
+    dom.setComponentInput('store', store);
+    await dom.whenStable();
+    checkNoStylesApplied();
+
+    dom.setComponentInput('store', undefined);
+    dom.setComponentInput('storeKey', 'test');
+    await dom.whenStable();
+    checkNoStylesApplied();
+
+    store.add('test', '123');
+    dom.setComponentInput('store', store);
+    await dom.whenStable();
+    checkDependentViewStyles(dragAxis, 123);
+  }
+
+  async function changeDragAxis(dragAxis: 'horizontal' | 'vertical') {
+    dom.setComponentInput('dragAxis', dragAxis);
+    await dom.whenStable();
+  }
+
+  function checkNoStylesApplied() {
+    const dependentView = component.getDependentView();
+    expect(dependentView.style.flex).toBe('');
+    expect(dependentView.style.width).toBe('');
+    expect(dependentView.style.height).toBe('');
+  }
+
+  function checkDependentViewStyles(
+    dragAxis: 'horizontal' | 'vertical',
+    size: number,
+  ) {
+    const dependentView = component.getDependentView();
+    expect(dependentView.style.flex).toBe('0 1 auto');
+    expect(dependentView.style.width).toBe(
+      dragAxis === horizontal ? size + 'px' : '',
+    );
+    expect(dependentView.style.height).toBe(
+      dragAxis === vertical ? size + 'px' : '',
+    );
+  }
+
+  @Component({
+    selector: 'host-component',
+    standalone: true,
+    template: `
+      <div [style.display]="'flex'" #container>
+        <div #before>before</div>
+        <resizer
+          [dragAxis]="dragAxis()"
+          [dependentView]="getDependentView()"
+          [minSize]="minSize()"
+          [store]="store()"
+          [storeKey]="storeKey()">
+        </resizer>
+        <div #after>after</div>
+      </div>
+    `,
+    imports: [ResizerComponent],
+  })
+  class TestHostComponent {
+    dragAxis = input<'horizontal' | 'vertical'>(horizontal);
+
+    container = viewChild.required<ElementRef<HTMLElement>>('container');
+    beforeView = viewChild.required<ElementRef<HTMLElement>>('before');
+    afterView = viewChild.required<ElementRef<HTMLElement>>('after');
+
+    minSize = input<number>(0);
+    store = input<Store>();
+    storeKey = input<string>('');
+
+    getDependentView(): HTMLElement {
+      return this.beforeView().nativeElement;
+    }
+
+    constructor() {
+      effect(() => {
+        const dragAxis = this.dragAxis();
+        const container = this.container().nativeElement;
+        if (dragAxis === horizontal) {
+          container.style.flexDirection = 'row';
+        } else {
+          container.style.flexDirection = 'column';
+        }
+      });
+    }
+  }
+});

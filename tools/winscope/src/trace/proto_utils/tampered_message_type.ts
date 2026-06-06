@@ -14,81 +14,394 @@
  * limitations under the License.
  */
 
-import {assertDefined} from 'common/assert_utils';
-import * as protobuf from 'protobufjs';
-import root from 'protos/perfetto/trace/json';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import {assertDefined} from '@common/assert';
+import {DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescriptorSet, PerfettoTypedefExtension,} from '@compat/protobuf';
 
-export class TamperedMessageType extends protobuf.Type {
-  override fields: {[k: string]: TamperedProtoField} = {};
+export class TamperedProtoField {
+  constructor(
+    public name: string,
+    public id: number,
+    public type: string,
+    public repeated: boolean,
+    public parent: TamperedMessageType,
+    public defaultValue: any = undefined,
+    public intDefType: string | undefined = undefined,
+  ) {}
 
-  static tamperTracePacket(): TamperedMessageType {
-    const tracePacket = root.lookupType('perfetto.protos.TracePacket');
-    const allowList: string[] = [
-      'surfaceflingerLayersSnapshot',
-      'surfaceflingerTransactions',
-      'shellTransition',
-      'protologMessage',
-      'winscopeExtensions',
-    ];
-    TamperedMessageType.tamperTypeDfs(tracePacket, allowList);
-    return tracePacket as TamperedMessageType;
+  resolve(): TamperedMessageType | undefined {
+    // In strict protobufjs, generic resolve might look up the type.
+    // Here we can rely on parent to look it up if needed, but we don't eager resolve.
+    return this.parent.lookupType(this.type);
+  }
+}
+
+export class TamperedMessageType {
+  fields: {[key: string]: TamperedProtoField} = {};
+  oneofs: {[key: string]: string[]} = {}; // oneof name -> field names
+
+  constructor(
+    public name: string,
+    public fullName: string,
+  ) {}
+
+  lookupType(name: string): TamperedMessageType | undefined {
+    return Registry.getInstance().getType(name);
   }
 
-  static tamper(protoType: protobuf.Type): TamperedMessageType {
-    TamperedMessageType.tamperTypeDfs(protoType);
-    return protoType as TamperedMessageType;
+  lookupEnum(name: string): ProtobufEnum | undefined {
+    return Registry.getInstance().getEnum(name);
+  }
+}
+
+export class ProtobufEnum {
+  values: {[key: string]: number} = {};
+  valuesById: {[key: number]: string} = {};
+
+  constructor(
+    public name: string,
+    public fullName: string,
+  ) {}
+}
+
+export class Registry {
+  private static instance: Registry | undefined;
+  types = new Map<string, TamperedMessageType>();
+  enums = new Map<string, ProtobufEnum>();
+
+  private loadedDescriptorSets = new Set<string>();
+  private typedef: unknown = PerfettoTypedefExtension;
+
+  static getInstance(): Registry {
+    const instance = Registry.instance ?? new Registry();
+    if (!Registry.instance) {
+      Registry.instance = instance;
+    }
+    return instance;
   }
 
-  private static tamperTypeDfs(protoType: protobuf.Type, allowList?: string[]) {
-    for (const fieldName of Object.keys(protoType.fields)) {
-      if (!allowList || allowList.includes(fieldName)) {
-        const field = protoType.fields[fieldName];
-        TamperedMessageType.tamperFieldDfs(field);
+  setTypedefExtension(ext: unknown) {
+    this.typedef = ext;
+  }
+
+  parseDescriptors(name: string, fileDescriptorSet: FileDescriptorSet) {
+    if (this.loadedDescriptorSets.has(name)) {
+      return;
+    }
+    for (const file of fileDescriptorSet.getFileList()) {
+      const packageName = file.getPackage() || '';
+      for (const msg of file.getMessageTypeList()) {
+        this.parseMessageTypes(msg, packageName);
+      }
+      for (const enm of file.getEnumTypeList()) {
+        this.parseEnum(enm, packageName);
+      }
+    }
+
+    for (const file of fileDescriptorSet.getFileList()) {
+      const packageName = file.getPackage() || '';
+      this.parseExtensions(file.getExtensionList(), packageName);
+      for (const msg of file.getMessageTypeList()) {
+        this.parseMessageExtensions(msg, packageName);
       }
     }
   }
 
-  private static tamperFieldDfs(field: protobuf.Field) {
-    //TODO: lookupType/lookupEnum are expensive operations. To avoid calling them many times
-    // during TreeNode Operation loops (e.g. SetFormatters, TranslateIntDef, AddDefaults),
-    // we tamper protobuf.Field and protobuf.Type to provide a path linking a Field with
-    // its corresponding Type, greatly improving latency in building a properties tree
-    if ((field as TamperedProtoField).tamperedMessageType) {
-      return;
+  private parseMessageTypes(msg: DescriptorProto, parentName: string) {
+    const name = assertDefined(msg.getName());
+    const fullName = parentName ? `${parentName}.${name}` : name;
+
+    // Store type
+    let type = this.types.get(fullName);
+    if (!type) {
+      type = new TamperedMessageType(name, fullName);
+      this.types.set(fullName, type);
+      this.types.set('.' + fullName, type);
     }
 
-    try {
-      (field as TamperedProtoField).tamperedMessageType =
-        field.parent?.lookupType(field.type) as TamperedMessageType;
-    } catch (e) {
-      // swallow
+    for (const nestedMsg of msg.getNestedTypeList()) {
+      this.parseMessageTypes(nestedMsg, fullName);
+    }
+    for (const nestedEnum of msg.getEnumTypeList()) {
+      this.parseEnum(nestedEnum, fullName);
     }
 
-    try {
-      (field as TamperedProtoField).tamperedEnumType = field.parent?.lookupEnum(
-        field.type,
+    // Note: Extensions are parsed in Pass 2 via parseMessageExtensions
+
+    for (const field of msg.getFieldList()) {
+      let fieldName = assertDefined(field.getName());
+      if (fieldName.includes('_')) {
+        fieldName = fieldName.replace(/_([a-z])/g, (g: string) =>
+          g[1].toUpperCase(),
+        );
+      }
+      const fieldId = assertDefined(field.getNumber());
+      let fieldType = 'string'; // Default to string if unknown/primitive mapping needed?
+
+      // Mapping FieldDescriptorProto.Type to protobufjs string types
+      switch (field.getType()) {
+        case FieldDescriptorProto.Type.TYPE_DOUBLE:
+          fieldType = 'double';
+          break;
+        case FieldDescriptorProto.Type.TYPE_FLOAT:
+          fieldType = 'float';
+          break;
+        case FieldDescriptorProto.Type.TYPE_INT64:
+          fieldType = 'int64';
+          break;
+        case FieldDescriptorProto.Type.TYPE_UINT64:
+          fieldType = 'uint64';
+          break;
+        case FieldDescriptorProto.Type.TYPE_INT32:
+          fieldType = 'int32';
+          break;
+        case FieldDescriptorProto.Type.TYPE_FIXED64:
+          fieldType = 'fixed64';
+          break;
+        case FieldDescriptorProto.Type.TYPE_FIXED32:
+          fieldType = 'fixed32';
+          break;
+        case FieldDescriptorProto.Type.TYPE_BOOL:
+          fieldType = 'bool';
+          break;
+        case FieldDescriptorProto.Type.TYPE_STRING:
+          fieldType = 'string';
+          break;
+        case FieldDescriptorProto.Type.TYPE_GROUP:
+          fieldType = 'group';
+          break; // deprecated
+        case FieldDescriptorProto.Type.TYPE_ENUM:
+        case FieldDescriptorProto.Type.TYPE_MESSAGE:
+          fieldType = assertDefined(field.getTypeName());
+          break;
+        case FieldDescriptorProto.Type.TYPE_BYTES:
+          fieldType = 'bytes';
+          break;
+        case FieldDescriptorProto.Type.TYPE_UINT32:
+          fieldType = 'uint32';
+          break;
+        case FieldDescriptorProto.Type.TYPE_SFIXED32:
+          fieldType = 'sfixed32';
+          break;
+        case FieldDescriptorProto.Type.TYPE_SFIXED64:
+          fieldType = 'sfixed64';
+          break;
+        case FieldDescriptorProto.Type.TYPE_SINT32:
+          fieldType = 'sint32';
+          break;
+        case FieldDescriptorProto.Type.TYPE_SINT64:
+          fieldType = 'sint64';
+          break;
+        default:
+          throw new Error(`Unknown field type: ${field.getType()}`);
+      }
+
+      const repeated =
+        field.getLabel() === FieldDescriptorProto.Label.LABEL_REPEATED;
+
+      let intDefType: string | undefined;
+      if (this.typedef && field.hasOptions()) {
+        const fieldOptions = assertDefined(field.getOptions());
+        try {
+          const val = fieldOptions.getExtension(this.typedef as any);
+          if (val) {
+            intDefType = val as string;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      let defaultValue: any;
+      if (field.hasDefaultValue()) {
+        const raw = assertDefined(field.getDefaultValue());
+        if (fieldType === 'bool') defaultValue = raw === 'true';
+        else if (
+          [
+            'int32',
+            'uint32',
+            'sint32',
+            'fixed32',
+            'sfixed32',
+            'double',
+            'float',
+          ].includes(fieldType)
+        ) {
+          defaultValue = Number(raw);
+        } else if (
+          ['int64', 'uint64', 'sint64', 'fixed64', 'sfixed64'].includes(
+            fieldType,
+          )
+        ) {
+          try {
+            defaultValue = BigInt(raw);
+          } catch {
+            defaultValue = Number(raw);
+          }
+        } else defaultValue = raw;
+      }
+
+      const pbField = new TamperedProtoField(
+        fieldName,
+        fieldId,
+        fieldType,
+        repeated,
+        type,
+        defaultValue,
+        intDefType,
       );
-    } catch (e) {
-      // swallow
+      type.fields[fieldName] = pbField;
     }
+  }
 
-    if ((field as TamperedProtoField).tamperedMessageType === undefined) {
-      return;
+  private parseMessageExtensions(msg: DescriptorProto, parentName: string) {
+    const name = assertDefined(msg.getName());
+    const fullName = parentName ? `${parentName}.${name}` : name;
+
+    this.parseExtensions(msg.getExtensionList(), fullName);
+
+    for (const nestedMsg of msg.getNestedTypeList()) {
+      this.parseMessageExtensions(nestedMsg, fullName);
     }
+  }
 
-    TamperedMessageType.tamperTypeDfs(
-      assertDefined((field as TamperedProtoField).tamperedMessageType),
-    );
+  private parseEnum(enm: EnumDescriptorProto, parentName: string) {
+    const name = assertDefined(enm.getName());
+    const fullName = parentName ? `${parentName}.${name}` : name;
+
+    const pbEnum = new ProtobufEnum(name, fullName);
+    this.enums.set(fullName, pbEnum);
+    this.enums.set('.' + fullName, pbEnum);
+
+    for (const val of enm.getValueList()) {
+      const valName = assertDefined(val.getName());
+      const valNumber = assertDefined(val.getNumber());
+      pbEnum.values[valName] = valNumber;
+      pbEnum.valuesById[valNumber] = valName;
+    }
+  }
+
+  private parseExtensions(
+    extensions: readonly FieldDescriptorProto[],
+    parentName: string,
+  ) {
+    for (const ext of extensions) {
+      const extendee = assertDefined(ext.getExtendee());
+      const extendedType = this.getType(extendee);
+      if (extendedType) {
+        const name = assertDefined(ext.getName());
+        const fieldId = assertDefined(ext.getNumber());
+        let fieldType = 'string';
+
+        switch (ext.getType()) {
+          case FieldDescriptorProto.Type.TYPE_DOUBLE:
+            fieldType = 'double';
+            break;
+          case FieldDescriptorProto.Type.TYPE_FLOAT:
+            fieldType = 'float';
+            break;
+          case FieldDescriptorProto.Type.TYPE_INT64:
+            fieldType = 'int64';
+            break;
+          case FieldDescriptorProto.Type.TYPE_UINT64:
+            fieldType = 'uint64';
+            break;
+          case FieldDescriptorProto.Type.TYPE_INT32:
+            fieldType = 'int32';
+            break;
+          case FieldDescriptorProto.Type.TYPE_FIXED64:
+            fieldType = 'fixed64';
+            break;
+          case FieldDescriptorProto.Type.TYPE_FIXED32:
+            fieldType = 'fixed32';
+            break;
+          case FieldDescriptorProto.Type.TYPE_BOOL:
+            fieldType = 'bool';
+            break;
+          case FieldDescriptorProto.Type.TYPE_STRING:
+            fieldType = 'string';
+            break;
+          case FieldDescriptorProto.Type.TYPE_GROUP:
+            fieldType = 'group';
+            break;
+          case FieldDescriptorProto.Type.TYPE_MESSAGE:
+          case FieldDescriptorProto.Type.TYPE_ENUM:
+            fieldType = assertDefined(ext.getTypeName());
+            break;
+          case FieldDescriptorProto.Type.TYPE_BYTES:
+            fieldType = 'bytes';
+            break;
+          case FieldDescriptorProto.Type.TYPE_UINT32:
+            fieldType = 'uint32';
+            break;
+          case FieldDescriptorProto.Type.TYPE_SFIXED32:
+            fieldType = 'sfixed32';
+            break;
+          case FieldDescriptorProto.Type.TYPE_SFIXED64:
+            fieldType = 'sfixed64';
+            break;
+          case FieldDescriptorProto.Type.TYPE_SINT32:
+            fieldType = 'sint32';
+            break;
+          case FieldDescriptorProto.Type.TYPE_SINT64:
+            fieldType = 'sint64';
+            break;
+          default:
+            throw new Error(`Unknown field type: ${ext.getType()}`);
+        }
+
+        const repeated =
+          ext.getLabel() === FieldDescriptorProto.Label.LABEL_REPEATED;
+        const pbField = new TamperedProtoField(
+          name,
+          fieldId,
+          fieldType,
+          repeated,
+          extendedType,
+          undefined,
+          undefined,
+        );
+
+        let camelName = name;
+        if (camelName.includes('_')) {
+          camelName = camelName.replace(/_([a-z])/g, (g: string) =>
+            g[1].toUpperCase(),
+          );
+        }
+
+        const fullCamelName = parentName
+          ? `.${parentName}.${camelName}`
+          : `.${camelName}`;
+        extendedType.fields[fullCamelName] = pbField;
+
+        // Also register simple camelName if valid?
+        extendedType.fields[camelName] = pbField;
+      }
+    }
+  }
+
+  getType(name: string): TamperedMessageType | undefined {
+    // If name starts with '.', it's absolute.
+    if (name.startsWith('.')) return this.types.get(name);
+    if (this.types.has(name)) return this.types.get(name);
+    if (this.types.has('.' + name)) return this.types.get('.' + name);
+
+    return undefined;
+  }
+
+  getTracePacketType(): TamperedMessageType {
+    return assertDefined(this.getType('perfetto.protos.TracePacket'));
+  }
+
+  getWinscopeExtensionsType(): TamperedMessageType {
+    const tracePacket = this.getTracePacketType();
+    return assertDefined(tracePacket.fields['winscopeExtensions']?.resolve());
+  }
+
+  getEnum(name: string): ProtobufEnum | undefined {
+    if (name.startsWith('.')) return this.enums.get(name);
+    if (this.enums.has(name)) return this.enums.get(name);
+    if (this.enums.has('.' + name)) return this.enums.get('.' + name);
+    return undefined;
   }
 }
-
-export class TamperedProtoField extends protobuf.Field {
-  tamperedMessageType: TamperedMessageType | undefined;
-  tamperedEnumType: protobuf.Enum | undefined;
-}
-
-export const TAMPERED_TRACE_PACKET = TamperedMessageType.tamperTracePacket();
-
-export const TAMPERED_WINSCOPE_EXTENSIONS = assertDefined(
-  TAMPERED_TRACE_PACKET.fields['winscopeExtensions'].tamperedMessageType,
-);

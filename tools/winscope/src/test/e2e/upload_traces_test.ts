@@ -14,20 +14,13 @@
  * limitations under the License.
  */
 
-import {browser, by, element} from 'protractor';
-import {
-  areMessagesEmitted,
-  clickClearAllButton,
-  clickCloseIcon,
-  clickViewTracesButton,
-  loadBugReport,
-  setTimeouts,
-  uploadFixture,
-  WINSCOPE_URL,
-} from './utils';
+import {By, WebDriver} from 'selenium-webdriver';
+
+import {areMessagesEmitted, clickClearAllButton, clickCloseIcon, clickViewTracesButton, getDriver, loadBugReport, setTimeouts, uploadFixture, WINSCOPE_URL,} from './helpers';
 
 describe('Upload traces', () => {
-  const DEFAULT_TIMEOUT_MS = 60000;
+  const DEFAULT_TIMEOUT_MS = 40000;
+  let driver: WebDriver;
 
   beforeAll(async () => {
     jasmine.DEFAULT_TIMEOUT_INTERVAL = DEFAULT_TIMEOUT_MS;
@@ -35,7 +28,8 @@ describe('Upload traces', () => {
 
   beforeEach(async () => {
     await setTimeouts(DEFAULT_TIMEOUT_MS);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('can clear all files', async () => {
@@ -51,50 +45,60 @@ describe('Upload traces', () => {
   });
 
   it('can replace an uploaded file with a new file', async () => {
-    await loadBugReport(DEFAULT_TIMEOUT_MS);
-    await uploadFixture('traces/perfetto/layers_trace.perfetto-trace');
-    await checkFileReplaced();
+    const dir = 'traces/perfetto/';
+    const firstFile = 'layers_trace.perfetto-trace';
+    const secondFile = 'layers_trace_with_duplicated_ids.perfetto-trace';
+    await uploadFixture(dir + firstFile);
+    await checkFileUploaded(firstFile);
+    await uploadFixture(dir + secondFile);
+    await checkFileReplaced(firstFile, secondFile);
   });
 
   it('can process bugreport', async () => {
     await loadBugReport(DEFAULT_TIMEOUT_MS);
-    await clickViewTracesButton();
+    await clickViewTracesButton(true);
     await checkRendersSurfaceFlingerView();
   });
-
-  async function checkRendersSurfaceFlingerView() {
-    const viewerPresent = await element(
-      by.css('viewer-surface-flinger'),
-    ).isPresent();
-    expect(viewerPresent).toBeTruthy();
-  }
 
   it("doesn't emit messages for valid trace file", async () => {
     await uploadFixture('traces/elapsed_and_real_timestamp/SurfaceFlinger.pb');
     expect(await areMessagesEmitted(DEFAULT_TIMEOUT_MS)).toBeFalsy();
   });
 
+  async function checkRendersSurfaceFlingerView() {
+    const elements = await driver.findElements(
+      By.css('viewer-surface-flinger'),
+    );
+    expect(elements.length > 0).toBeTruthy();
+  }
+
   async function checkNoFilesUploaded() {
     // default timeout to understand whether the messages where emitted or not.
-    await browser.manage().timeouts().implicitlyWait(1000);
-    const filesUploaded = await element(by.css('.uploaded-files')).isPresent();
-    await browser.manage().timeouts().implicitlyWait(DEFAULT_TIMEOUT_MS);
+    await driver.manage().timeouts().implicitlyWait(1000);
+    const filesUploaded =
+      (await driver.findElements(By.css('.uploaded-files'))).length > 0;
+    await driver.manage().timeouts().implicitlyWait(DEFAULT_TIMEOUT_MS);
     expect(filesUploaded).toBeFalsy();
   }
 
   async function checkFileRemoved() {
-    const text = await element(by.css('.uploaded-files')).getText();
+    const text = await driver.findElement(By.css('.uploaded-files')).getText();
     expect(text).toContain('Window Manager');
     expect(text).not.toContain('Surface Flinger');
     expect(text).toContain('Transactions');
     expect(text).toContain('Transitions');
   }
 
-  async function checkFileReplaced() {
-    const text = await element(by.css('.uploaded-files')).getText();
+  async function checkFileUploaded(file: string) {
+    const text = await driver.findElement(By.css('.uploaded-files')).getText();
     expect(text).toContain('Surface Flinger');
+    expect(text).toContain(file);
+  }
 
-    expect(text).not.toContain('layers_trace_from_transactions.winscope');
-    expect(text).toContain('layers_trace.perfetto-trace');
+  async function checkFileReplaced(firstFile: string, secondFile: string) {
+    const text = await driver.findElement(By.css('.uploaded-files')).getText();
+    expect(text).toContain('Surface Flinger');
+    expect(text).not.toContain(firstFile);
+    expect(text).toContain(secondFile);
   }
 });

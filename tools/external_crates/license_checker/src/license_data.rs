@@ -203,22 +203,14 @@ pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
         corrected_license_expr: "(MIT OR Apache-2.0) AND BSD-2-Clause",
     },
     CrateLicenseSpecialCase {
-        crate_name: "libfuzzer-sys",
-        // Slash characters are not valid in SPDX expressions, but
-        // are nevertheless very common and usually indicate "OR",
-        // which is how we interpret them. But that is not correct in this case.
-        cargo_toml_license: Some("MIT/Apache-2.0/NCSA"),
-        corrected_license_expr: "(MIT OR Apache-2.0) AND NCSA",
-    },
-    CrateLicenseSpecialCase {
         crate_name: "merge",
         cargo_toml_license: Some("Apache-2.0 OR MIT"),
         corrected_license_expr: "(Apache-2.0 OR MIT) AND CC0-1.0",
     },
     CrateLicenseSpecialCase {
         crate_name: "ring",
-        cargo_toml_license: None,
-        corrected_license_expr: "MIT AND ISC AND OpenSSL",
+        cargo_toml_license: Some("Apache-2.0"),
+        corrected_license_expr: "Apache-2.0 AND ISC",
     },
     CrateLicenseSpecialCase {
         crate_name: "tonic",

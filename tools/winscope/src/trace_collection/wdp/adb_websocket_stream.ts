@@ -14,28 +14,32 @@
  * limitations under the License.
  */
 
-import {FunctionUtils} from 'common/function_utils';
-import {base64Decode} from 'common/string_utils';
+import {base64Decode} from '@common/string_helpers';
+import {Logger} from '@compat/logging';
+
 import {ErrorListener, WebSocketStream} from './websocket_stream';
 
-interface AdbResponse {
-  error?: {
-    type: string;
-    message: string;
-  };
+declare interface AdbError {
+  type: string;
+  message: string;
+}
+
+declare interface AdbResponse {
+  error?: AdbError;
   response?: string; // base64-encoded
 }
 
 export type DataListener = (data: Uint8Array) => void;
 
 export abstract class AdbWebSocketStream extends WebSocketStream {
-  protected onData: DataListener = FunctionUtils.DO_NOTHING;
+  protected onData: DataListener = () => {};
 
   constructor(
     sock: WebSocket,
     private deviceSerialNumber: string,
     private service: string,
     errorListener: ErrorListener,
+    protected logger: Logger,
   ) {
     super(sock);
     this.onError = async (msg: string) => {
@@ -51,8 +55,9 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
           this.onData(new Uint8Array(await e.data.arrayBuffer()));
         } else if (typeof e.data === 'string') {
           try {
-            adbResponse = JSON.parse(e.data);
+            adbResponse = JSON.parse(e.data) as AdbResponse;
           } catch (e) {
+            this.logger.error('Failed to decode ADB JSON response: ' + e);
             throw new Error('Failed to decode ADB JSON response');
           }
           if (adbResponse?.response !== undefined) {
@@ -64,9 +69,9 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
           throw new Error('Expected message data to be ArrayBuffer or Blob');
         }
       } catch (error) {
-        console.debug('WebSocket failed, state: ' + sock.readyState);
+        this.logger.error('WebSocket failed, state: ' + sock.readyState);
         const errMsg = adbResponse?.error?.message;
-        this.onError(
+        await this.onError(
           `Could not parse data:\nReceived: ${e.data}` +
             `\nError: ${(error as Error).message}.` +
             (errMsg ? `\nADB Error: ` + errMsg : ''),
@@ -76,13 +81,21 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
   }
 
   override async connect(args = '') {
-    await this.write(
-      JSON.stringify({
-        header: {
-          serialNumber: this.deviceSerialNumber,
-          command: this.service + ':' + args,
-        },
-      }),
-    );
+    const header: DeviceHeader = {
+      header: {
+        serialNumber: this.deviceSerialNumber,
+        command: this.service + ':' + args,
+      },
+    };
+    await this.write(JSON.stringify(header));
   }
+}
+
+declare interface InnerDeviceHeader {
+  serialNumber: string;
+  command: string;
+}
+
+declare interface DeviceHeader {
+  header: InnerDeviceHeader;
 }

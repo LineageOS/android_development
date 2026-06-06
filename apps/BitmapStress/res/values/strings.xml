@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">Bitmap Stress Test</string>
+    <string name="intro_title">Bitmap Stress Evaluation</string>
+    <string name="intro_desc">Evaluate system stability and memory management when processing high-resolution bitmaps across system components.</string>
+    <string name="media_title">MediaSession</string>
+    <string name="media_desc">Initializes a MediaSession with high-resolution album art and rapid playback state updates to evaluate system response.</string>
+    <string name="messaging_title">MessagingStyle Notifications</string>
+    <string name="messaging_desc">Generates messaging notifications with high-resolution avatars to evaluate notification rendering stability.</string>
+    <string name="bigpic_title">BigPicture Notifications</string>
+    <string name="bigpic_desc">Renders BigPictureStyle notifications using high-resolution landscape assets, as Bitmap or URI, to observe memory impact.</string>
+    <string name="person_title">Person Icon</string>
+    <string name="person_desc">Generates notifications with Persons that have high-resolution icons, attached as Bitmap or URI.</string>
+    <string name="btn_start">START EVALUATION</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_running">Evaluation in Progress...</string>
+    <string name="status_done">Evaluation Complete!</string>
+    <!-- Scenario Details -->
+    <string name="scenario_media_title">UAMP Media Service</string>
+    <string name="scenario_media_artist">The Kyoto Connection</string>
+    <string name="scenario_media_album">Wake Up</string>
+    <string name="scenario_media_track">Intro - The Way Of Waking Up feat. Alan Watts</string>
+    <string name="scenario_messaging_sender">UAMP Assistant</string>
+    <string name="scenario_messaging_text">Validating high-resolution avatar rendering and notification stability.</string>
+    <string name="scenario_person_sender">Important Contact</string>
+    <string name="status_initializing_media">Initializing Media Stress...</string>
+    <string name="scenario_media_track_part">%1$s - Part %2$d</string>
+    <string name="status_update">Update %1$d/10</string>
+    <string name="status_running_messaging">Running Messaging Stress...</string>
+    <string name="status_batch_update">Batch update %1$d/10</string>
+    <string name="status_running_big_pic">Running Big Asset Stress...</string>
+    <string name="scenario_big_pic_verification">Asset Verification #%1$d</string>
+    <string name="status_running_person">Running Person Icon Stress...</string>
+    <string name="scenario_person_test_message">Testing Person icon notification %1$d</string>
+</resources>

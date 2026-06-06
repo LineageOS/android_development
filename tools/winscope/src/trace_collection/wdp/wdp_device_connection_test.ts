@@ -14,30 +14,19 @@
  * limitations under the License.
  */
 
-import {ArrayBufferBuilder} from 'common/buffer_utils';
-import {FunctionUtils} from 'common/function_utils';
-import {binaryEncode} from 'common/string_utils';
-import {WindowUtils} from 'common/window_utils';
-import {
-  ProxyTracingErrors,
-  ProxyTracingWarnings,
-} from 'messaging/user_warnings';
-import {UserNotifierChecker} from 'test/unit/user_notifier_checker';
-import {
-  makeFakeWebSocket,
-  makeFakeWebSocketMessage,
-} from 'test/unit/web_socket_utils';
-import {
-  AdbDeviceConnectionListener,
-  AdbDeviceState,
-} from 'trace_collection/adb/adb_device_connection';
-import {TraceTarget} from 'trace_collection/trace_target';
+import {ArrayBufferBuilder} from '@common/buffer';
+import {binaryEncode} from '@common/string_helpers';
+import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {AdbDeviceConnectionListener, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {TraceTarget} from '@trace_collection/trace_target';
+import {makeWarningProxyTracingErrors, makeWarningProxyTracingWarnings,} from '@trace_collection/warnings';
+import {makeFakeWebSocket, makeFakeWebSocketMessage,} from '@trace_collection/wdp/testing/web_socket_test_helpers';
+
 import {AdbWebSocketStream} from './adb_websocket_stream';
 import {ShellStream} from './shell_stream';
 import {StreamProvider} from './stream_provider';
 import {SyncStream} from './sync_stream';
-import {WdpDeviceConnection} from './wdp_device_connection';
-import {WdpDeviceConnectionResponse} from './wdp_host_connection';
+import {WdpDeviceConnection, WdpDeviceConnectionResponse,} from './wdp_device_connection';
 
 describe('WdpDeviceConnection', () => {
   const listener = jasmine.createSpyObj<AdbDeviceConnectionListener>(
@@ -52,8 +41,8 @@ describe('WdpDeviceConnection', () => {
   let openStream: ShellStream | undefined;
 
   beforeEach(() => {
-    popupSpy = spyOn(WindowUtils, 'showPopupWindow');
-    connection = new WdpDeviceConnection(testId, listener);
+    popupSpy = jasmine.createSpy('showWindow');
+    connection = new WdpDeviceConnection(testId, listener, undefined, popupSpy);
     resetListener();
   });
 
@@ -69,14 +58,24 @@ describe('WdpDeviceConnection', () => {
     });
 
     it('shows popup on tryAuthorize', async () => {
-      connection = new WdpDeviceConnection(testId, listener, testApproveUrl);
+      connection = new WdpDeviceConnection(
+        testId,
+        listener,
+        testApproveUrl,
+        popupSpy,
+      );
       popupSpy.and.returnValue(true);
       await connection.tryAuthorize();
       expect(popupSpy).toHaveBeenCalledOnceWith(testApproveUrl);
     });
 
     it('calls listener if popup fails to show', async () => {
-      connection = new WdpDeviceConnection(testId, listener, testApproveUrl);
+      connection = new WdpDeviceConnection(
+        testId,
+        listener,
+        testApproveUrl,
+        popupSpy,
+      );
       popupSpy.and.returnValue(false);
       await connection.tryAuthorize();
       expect(popupSpy).toHaveBeenCalledOnceWith(testApproveUrl);
@@ -87,8 +86,8 @@ describe('WdpDeviceConnection', () => {
     });
 
     it('closes active trace stream onDestroy', async () => {
-      spyOn(AdbWebSocketStream.prototype, 'write').and.callFake(
-        FunctionUtils.DO_NOTHING_ASYNC,
+      spyOn(AdbWebSocketStream.prototype, 'write').and.callFake(() =>
+        Promise.resolve(),
       );
       await connection.startTrace(new TraceTarget('', [], '', '', [], true));
       const closeSpy = spyOn(AdbWebSocketStream.prototype, 'close');
@@ -208,7 +207,7 @@ describe('WdpDeviceConnection', () => {
         [{command: 'test cmd', resps: ['cmd complete']}],
       );
       const output = await connection.runShellCommand('test cmd');
-      expect(output).toEqual('cmd complete');
+      expect(output).toBe('cmd complete');
       expect(listener.onConnectionStateChange).not.toHaveBeenCalled();
     });
 
@@ -218,7 +217,7 @@ describe('WdpDeviceConnection', () => {
         [{command: 'test cmd', resps: ['cmd ', 'complete']}],
       );
       const output = await connection.runShellCommand('test cmd');
-      expect(output).toEqual('cmd complete');
+      expect(output).toBe('cmd complete');
     });
 
     it('calls listener on shell command error', async () => {
@@ -229,7 +228,7 @@ describe('WdpDeviceConnection', () => {
         [{command: 'test cmd', resps: ['test error']}],
       );
       const output = await connection.runShellCommand('test cmd');
-      expect(output).toEqual('');
+      expect(output).toBe('');
       expect(listener.onError).toHaveBeenCalledTimes(1);
       listener.onError.calls.reset();
     });
@@ -279,7 +278,7 @@ describe('WdpDeviceConnection', () => {
       await connection.startTrace(mockTarget);
       expect(runShellCmdSpy).toHaveBeenCalledWith(startCmd);
       userNotifierChecker.expectNotified([
-        new ProxyTracingWarnings(['Error starting trace.']),
+        makeWarningProxyTracingWarnings(['Error starting trace.']),
       ]);
       userNotifierChecker.reset();
     });
@@ -292,7 +291,7 @@ describe('WdpDeviceConnection', () => {
       await connection.startTrace(mockTarget);
       expect(runShellCmdSpy).toHaveBeenCalledWith(startCmd);
       userNotifierChecker.expectNotified([
-        new ProxyTracingWarnings(['Error starting trace.']),
+        makeWarningProxyTracingWarnings(['Error starting trace.']),
       ]);
       userNotifierChecker.reset();
     });
@@ -371,7 +370,7 @@ describe('WdpDeviceConnection', () => {
       expect(openStream?.isOpen()).toBeFalse();
       expect(runShellCmdSpy).toHaveBeenCalledWith(stopCmd);
       userNotifierChecker.expectNotified([
-        new ProxyTracingErrors([
+        makeWarningProxyTracingErrors([
           'Error ending screen recording on device: ' +
             'ERROR: please check your display state (must be on at start of trace)',
         ]),
@@ -499,7 +498,7 @@ Error: Expected message data to be ArrayBuffer or Blob.`,
   }
 
   function setSyncStreamResponses(
-    responses: Array<{filepath: string; data: ArrayBuffer}>,
+    responses: Array<{filepath: string; data: ArrayBufferLike | Uint8Array}>,
   ) {
     const syncStreamSpy = spyOn(StreamProvider.prototype, 'createSyncStream');
     syncStreamSpy.and.callFake((device, sock, errorlistener) => {

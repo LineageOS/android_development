@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-import {TreeNodeUtils} from 'test/unit/tree_node_utils';
-import {FixedStringFormatter} from 'trace/formatters';
-import {PropertySource, PropertyTreeNode} from 'tree_node/property_tree_node';
+import {FixedStringFormatter} from '@trace/formatters';
+import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
+import {makePropertyNode} from '@tree_node/testing/tree_node_test_helpers';
+
 import {TranslateFlags} from './translate_flags';
 
 describe('TranslateFlags', () => {
@@ -96,6 +97,6 @@ describe('TranslateFlags', () => {
   }
 
   function makeFlagsNode(value: number): PropertyTreeNode {
-    return TreeNodeUtils.makePropertyNode(propertyRoot.id, 'flags', value);
+    return makePropertyNode(propertyRoot.id, 'flags', value);
   }
 });

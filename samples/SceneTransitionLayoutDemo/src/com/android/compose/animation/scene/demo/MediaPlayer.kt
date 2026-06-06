@@ -41,10 +41,10 @@ import com.android.compose.animation.scene.MovableElementContentPicker
 import com.android.compose.animation.scene.MovableElementKey
 import com.android.compose.animation.scene.StaticElementContentPicker
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.modifiers.thenIf
 import com.android.mechanics.compose.modifier.verticalFadeContentReveal
 import com.android.mechanics.compose.modifier.verticalTactileSurfaceReveal
-import com.android.mechanics.spec.builder.rememberMotionBuilderContext
 
 object MediaPlayer {
     object Elements {
@@ -52,7 +52,8 @@ object MediaPlayer {
         val SmallMediaPlayer =
             MovableElementKey(
                 "SmallMediaPlayer",
-                contentPicker = MovableElementContentPicker(setOf(Overlays.QuickSettings)),
+                contentPicker =
+                    MovableElementContentPicker(immutableArraySetOf(Overlays.QuickSettings)),
             )
     }
 
@@ -67,7 +68,7 @@ object MediaPlayer {
 
     object ContentPicker : StaticElementContentPicker {
         override val contents =
-            setOf(
+            immutableArraySetOf(
                 Scenes.Lockscreen,
                 Scenes.SplitLockscreen,
                 Scenes.Shade,
@@ -153,26 +154,21 @@ fun ContentScope.MediaPlayer(
                 MediaPlayer.Elements.MediaPlayer
             }
 
-        val motionBuilderContext = rememberMotionBuilderContext()
         val deltaY = -with(LocalDensity.current) { QuickSettingsGrid.Dimensions.Spacing.toPx() }
 
         MovableElement(
             key,
             modifier
                 .thenIf(revealEffect) {
-                    Modifier.verticalTactileSurfaceReveal(
-                        contentScope = this@MediaPlayer,
-                        motionBuilderContext = motionBuilderContext,
-                        container = QuickSettingsShade.Elements.Root,
-                        deltaY = deltaY,
-                        label = "mediaPlayer",
-                        debug = true,
-                    )
+                    Modifier.verticalTactileSurfaceReveal(deltaY = deltaY, label = "mediaPlayer")
                 }
                 .fillMaxWidth()
                 .height(
-                    if (isSmall) MediaPlayer.Dimensions.HeightSmall
-                    else MediaPlayer.Dimensions.HeightLarge
+                    if (isSmall) {
+                        MediaPlayer.Dimensions.HeightSmall
+                    } else {
+                        MediaPlayer.Dimensions.HeightLarge
+                    }
                 ),
         ) {
             content {
@@ -183,12 +179,8 @@ fun ContentScope.MediaPlayer(
                         )
                         .thenIf(revealEffect) {
                             Modifier.verticalFadeContentReveal(
-                                contentScope = this@MediaPlayer,
-                                motionBuilderContext = motionBuilderContext,
-                                container = QuickSettingsShade.Elements.Root,
                                 deltaY = deltaY,
                                 label = "mediaPlayer",
-                                debug = true,
                             )
                         }
                         .padding(8.dp)

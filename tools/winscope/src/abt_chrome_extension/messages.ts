@@ -92,8 +92,7 @@ export interface BugReportMetadata {
 }
 
 /**
- * Defines of the issue access limit. See:
- * http://go/buganizer/concepts/access-control#accesslimit
+ * Defines the issue access limit, as set in https://issuetracker.google.com
  */
 export enum IssueAccessLimit {
   INTERNAL = '',

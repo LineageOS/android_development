@@ -14,79 +14,172 @@
  * limitations under the License.
  */
 
-import {globalConfig} from 'common/global_config';
+import {globalConfig, GlobalConfig} from '@compat/global_config';
 
-export class OriginAllowList {
-  private static readonly ALLOW_LIST_PROD = [
-    new RegExp('^https://([^\\/]*\\.)*googleplex\\.com$'),
-    new RegExp('^https://([^\\/]*\\.)*google\\.com$'),
-    new RegExp('^https://([^\\/]*\\.)*perfetto\\.dev$'),
-  ];
+const LOCALHOST_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
 
-  private static readonly ALLOW_LIST_DEV = [
-    ...OriginAllowList.ALLOW_LIST_PROD,
-    new RegExp('^(http|https)://localhost:8081$'), // remote tool mock
-    new RegExp('^https://localhost([^\\/]*\\.)*google\\.com(:\\d+)?$'), // local apps
-    new RegExp('^https://.*\\.proxy\\.googlers\\.com(:\\d+)?$'), // local apps
-  ];
+const ALLOW_LIST_PROD: RegExp[] = [
 
-  private static readonly EXPECTED_DENY_LIST_DEV = [
-    new RegExp('^(http|https)://localhost:8080$'), // Winscope tool
-  ];
+  new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
+  new RegExp('^https://([^\\/]*\\.)*perfetto\\.dev(:\\d+)?$'),
 
-  private static readonly EXPECTED_DENY_LIST_KARMA_TEST = [
-    new RegExp('^(http|https)://localhost:9876$'), // Karma test environment
-  ];
+];
 
-  static isAllowed(originUrl: string, mode = globalConfig.MODE): boolean {
-    const list = OriginAllowList.getAllowList(mode);
+const ALLOW_LIST_DEV: RegExp[] = [
+  ...ALLOW_LIST_PROD,
+  new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
+  new RegExp('^https://localhost([^\\/]*\\.)*google\\.com(:\\d+)?$'), // local apps
+ // local apps
+];
 
-    for (const regex of list) {
-      if (regex.test(originUrl)) {
-        return true;
-      }
-    }
+const EXPECTED_DENY_LIST_DEV: RegExp[] = [
+  new RegExp('^(http|https)://localhost:9879$'), // Winscope tool
+];
 
-    return false;
-  }
+const EXPECTED_DENY_LIST_KARMA_TEST: RegExp[] = [
+  new RegExp('^(http|https)://localhost:9876$'), // Karma test environment
+  new RegExp('^(http|https)://localhost:9877$'), // Karma test environment
+];
 
-  static isUnauthorizedOriginExpected(
-    originUrl: string,
-    mode = globalConfig.MODE,
-  ): boolean {
-    const list = OriginAllowList.getExpectedDenyList(mode);
+const IFRAME_PARENT_ALLOW_LIST_PROD: RegExp[] = [
+  /https:\/\/winscope.android.com/,
+  /https:\/\/winscope.android.com/,
+  /https:\/\/winscope.android.com/,
+  /https:\/\/[a-z0-9]+\.proxy\.googlers\.com/,
+];
 
-    for (const regex of list) {
-      if (regex.test(originUrl)) {
-        return true;
-      }
-    }
+const IFRAME_PARENT_ALLOW_LIST_DEV: RegExp[] = [
+  /https:\/\/[a-z0-9]+\.proxy\.googlers\.com/,
+];
 
-    return false;
-  }
+const TIMESTAMP_SYNC_ALLOW_LIST_PROD: RegExp[] = [
+  new RegExp('^https://winscope.android.com/$'),
 
-  private static getAllowList(mode: typeof globalConfig.MODE): RegExp[] {
-    switch (mode) {
-      case 'DEV':
-      case 'KARMA_TEST':
-        return OriginAllowList.ALLOW_LIST_DEV;
-      case 'PROD':
-        return OriginAllowList.ALLOW_LIST_PROD;
-      default:
-        throw new Error(`Unhandled mode: ${globalConfig.MODE}`);
-    }
-  }
+  new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
+];
 
-  private static getExpectedDenyList(mode: typeof globalConfig.MODE): RegExp[] {
-    switch (mode) {
-      case 'DEV':
-        return OriginAllowList.EXPECTED_DENY_LIST_DEV;
-      case 'KARMA_TEST':
-        return OriginAllowList.EXPECTED_DENY_LIST_KARMA_TEST;
-      case 'PROD':
-        return [];
-      default:
-        throw new Error(`Unhandled mode: ${globalConfig.MODE}`);
-    }
-  }
+const TIMESTAMP_SYNC_ALLOW_LIST_DEV: RegExp[] = [
+  ...TIMESTAMP_SYNC_ALLOW_LIST_PROD,
+  new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
+];
+
+export interface IsAllowedOptions {
+  allowLocalhost?: boolean;
+  allowExtension?: boolean;
 }
+
+/**
+ * Checks if origin is allowed for cross-tool communication.
+ *
+ * @param originUrl The url to check.
+ * @param mode What mode the app environment is in - included as a function parameter
+ * for testing purposes.
+ */
+export function isAllowed(
+  originUrl: string,
+  config = globalConfig,
+  options: IsAllowedOptions = {},
+): boolean {
+  if (options.allowLocalhost) {
+    try {
+      const url = new URL(originUrl);
+      if (LOCALHOST_HOSTNAMES.includes(url.hostname)) {
+        return true;
+      }
+    } catch (_) {
+      // fallback if originUrl is not a complete/valid URL
+    }
+  }
+
+  if (options.allowExtension) {
+    if (originUrl === 'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj') {
+      return true;
+    }
+  }
+
+  const list = getAllowList(config);
+
+  for (const regex of list) {
+    if (regex.test(originUrl)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Checks if origin is expected to be unauthorized. Used to determine whether to warn
+ * about the received message in console.
+ *
+ * @param originUrl The url to check.
+ * @param mode What mode the app environment is in - included as a function parameter
+ * for testing purposes.
+ */
+export function isUnauthorizedOriginExpected(
+  originUrl: string,
+  config = globalConfig,
+): boolean {
+  const list = getExpectedDenyList(config);
+
+  for (const regex of list) {
+    if (regex.test(originUrl)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Checks if origin is an allowed iframe parent.
+ *
+ * @param originUrl The url to check.
+ * @param mode What mode the app environment is in - included as a function parameter
+ * for testing purposes.
+ */
+export function isAllowedIframeParentOrigin(
+  originUrl: string,
+  config = globalConfig,
+): boolean {
+  const allowList = config.isProdMode()
+    ? IFRAME_PARENT_ALLOW_LIST_PROD
+    : IFRAME_PARENT_ALLOW_LIST_DEV;
+  return allowList.some((regex) => regex.test(originUrl));
+}
+
+/**
+ * Checks if origin is allowed timestamp sync.
+ *
+ * @param originUrl The url to check.
+ * @param mode What mode the app environment is in - included as a function parameter
+ * for testing purposes.
+ */
+export function isOriginAllowedTimestampSync(
+  originUrl: string,
+  config = globalConfig,
+): boolean {
+  const allowList = config.isProdMode()
+    ? TIMESTAMP_SYNC_ALLOW_LIST_PROD
+    : TIMESTAMP_SYNC_ALLOW_LIST_DEV;
+  return allowList.some((regex) => regex.test(originUrl));
+}
+
+function getAllowList(config: GlobalConfig): RegExp[] {
+  return config.isProdMode() ? ALLOW_LIST_PROD : ALLOW_LIST_DEV;
+}
+
+function getExpectedDenyList(config: GlobalConfig): RegExp[] {
+  if (config.isDevMode()) {
+    return EXPECTED_DENY_LIST_DEV;
+  }
+  if (config.isTestMode()) {
+    return EXPECTED_DENY_LIST_KARMA_TEST;
+  }
+  return [];
+}
+
+export const originAllowList = {
+  isAllowed,
+  isAllowedIframeParentOrigin,
+};

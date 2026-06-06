@@ -20,10 +20,14 @@ import sys
 
 
 def main() -> None:
+  platform_dir = "linux-x86"
+  if sys.platform == "darwin":
+      platform_dir = "darwin"
+
   prebuilt_bin = (
       (
           Path(__file__).resolve().parents[3]
-          / "prebuilts/rust/linux-x86/stable/rust-analyzer"
+          / f"prebuilts/rust-toolchain/{platform_dir}/stable/rust-analyzer"
       )
       .resolve()
       .parents[0]

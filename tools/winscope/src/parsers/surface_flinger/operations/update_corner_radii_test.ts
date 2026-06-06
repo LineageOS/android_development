@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import {PropertyTreeBuilder} from 'test/unit/property_tree_builder';
-import {TreeNodeUtils} from 'test/unit/tree_node_utils';
-import {PropertyTreeNode} from 'tree_node/property_tree_node';
-import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from 'tree_node/property_tree_node_factory';
+import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
+import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
+import {makePropertyNode} from '@tree_node/testing/tree_node_test_helpers';
+
 import {UpdateCornerRadii} from './update_corner_radii';
 
 describe('UpdateCornerRadii', () => {
@@ -60,7 +61,7 @@ describe('UpdateCornerRadii', () => {
 
   function checkRadiiNodeStripped(radiiName: string, radii = defaultRadii) {
     propertyRoot.addOrReplaceChild(
-      TreeNodeUtils.makePropertyNode(propertyRoot.id, radiiName, radii),
+      makePropertyNode(propertyRoot.id, radiiName, radii),
     );
     const expectedRoot = makeExpectedNode(radiiName);
     operation.apply(propertyRoot);
@@ -68,11 +69,7 @@ describe('UpdateCornerRadii', () => {
   }
 
   function checkRadiiNodeNotStripped(radiiName: string, radii = defaultRadii) {
-    const originalNode = TreeNodeUtils.makePropertyNode(
-      propertyRoot.id,
-      radiiName,
-      radii,
-    );
+    const originalNode = makePropertyNode(propertyRoot.id, radiiName, radii);
     propertyRoot.addOrReplaceChild(originalNode);
     operation.apply(propertyRoot);
     expect(propertyRoot.getChildByName(radiiName)).toEqual(originalNode);
@@ -82,7 +79,7 @@ describe('UpdateCornerRadii', () => {
     return DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeDefaultProperty(
       propertyRoot.id,
       radiiName,
-      null,
+      undefined,
     );
   }
 });

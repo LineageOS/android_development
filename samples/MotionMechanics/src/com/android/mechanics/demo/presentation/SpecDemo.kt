@@ -14,11 +14,8 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalAnimatableApi::class)
-
 package com.android.mechanics.demo.presentation
 
-import androidx.compose.animation.core.ExperimentalAnimatableApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +47,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.android.mechanics.debug.DebugMotionValueVisualization
 import com.android.mechanics.debug.debugMotionValue
-import com.android.mechanics.demo.tuneable.Demo
+import com.android.mechanics.demo.tuneable.DemoWithConfig
 import com.android.mechanics.demo.tuneable.Dropdown
 import com.android.mechanics.demo.tuneable.HasMotionValueVisualization
 import com.android.mechanics.demo.tuneable.LabelledCheckbox
@@ -64,9 +61,9 @@ import com.android.mechanics.spec.MotionSpec
 import com.android.mechanics.spec.builder.MotionBuilderContext
 import com.android.mechanics.spec.builder.spatialDirectionalMotionSpec
 
-object SpecDemo : Demo<SpecDemo.Config>, HasMotionValueVisualization {
+object SpecDemo : DemoWithConfig<SpecDemo.Config>, HasMotionValueVisualization {
     enum class Scenario(val label: String) {
-        Empty("Simple"),
+        Identity("Simple"),
         Toggle("Toggle"),
         Steps("Discrete Steps"),
         TrackNSnap("Track and Snap"),
@@ -79,7 +76,7 @@ object SpecDemo : Demo<SpecDemo.Config>, HasMotionValueVisualization {
     @Composable
     override fun DemoUi(config: Config, modifier: Modifier) {
         val colors = MaterialTheme.colorScheme
-        var activeScenario by remember { mutableStateOf(Scenario.Empty) }
+        var activeScenario by remember { mutableStateOf(Scenario.Identity) }
 
         // Also using GestureContext.dragOffset as input.
         val gestureContext = rememberDistanceGestureContext()
@@ -168,7 +165,7 @@ object SpecDemo : Demo<SpecDemo.Config>, HasMotionValueVisualization {
     ): MotionSpec {
         return MotionSpec(
             when (scenario) {
-                Scenario.Empty -> DirectionalMotionSpec.Empty
+                Scenario.Identity -> DirectionalMotionSpec.Identity
                 Scenario.Toggle ->
                     spatialDirectionalMotionSpec(Mapping.Fixed(inputOutputRange.start)) {
                         fixedValue(

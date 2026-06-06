@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {SCM_REVISION, VERSION} from '../../../deps_build/trace_processor/ui/tsc/gen/perfetto_version';
+import {getLogger} from '@compat/logging';
 
 export type ErrorHandler = (err: string) => void;
 
@@ -20,7 +20,7 @@ let errorHandler: ErrorHandler = (_: string) => {};
 
 export function assertExists<A>(value: A | null | undefined): A {
   if (value === null || value === undefined) {
-    throw new Error('Value doesn\'t exist');
+    throw new Error("Value doesn't exist");
   }
   return value;
 }
@@ -39,9 +39,9 @@ export function setErrorHandler(handler: ErrorHandler) {
   errorHandler = handler;
 }
 
-export function reportError(err: ErrorEvent|PromiseRejectionEvent|{}) {
+export function reportError(err: ErrorEvent | PromiseRejectionEvent | {}) {
   let errLog = '';
-  let errorObj = undefined;
+  let errorObj;
 
   if (err instanceof ErrorEvent) {
     errLog = err.message;
@@ -58,10 +58,9 @@ export function reportError(err: ErrorEvent|PromiseRejectionEvent|{}) {
     errLog += errStack !== undefined ? errStack : JSON.stringify(errorObj);
   }
   errLog += '\n\n';
-  errLog += `${VERSION} ${SCM_REVISION}\n`;
   errLog += `UA: ${navigator.userAgent}\n`;
 
-  console.error(errLog, err);
+  getLogger('logging').error(errLog, err);
   errorHandler(errLog);
 }
 

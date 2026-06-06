@@ -1,0 +1,59 @@
+buffers: {
+    size_kb: 524288
+    fill_policy: DISCARD
+}
+data_sources: {
+    config {
+        name: "linux.ftrace"
+        ftrace_config {
+            ftrace_events: "filemap/mm_filemap_add_to_page_cache"
+            ftrace_events: "filemap/mm_filemap_delete_from_page_cache"
+            ftrace_events: "filemap/mm_filemap_fault"
+            ftrace_events: "kmem/rss_stat"
+            ftrace_events: "vmscan/mm_vmscan_direct_reclaim_begin"
+            ftrace_events: "vmscan/mm_vmscan_direct_reclaim_end"
+            ftrace_events: "vmscan/mm_vmscan_kswapd_wake"
+            ftrace_events: "vmscan/mm_vmscan_kswapd_sleep"
+            ftrace_events: "sched/sched_switch"
+            ftrace_events: "sched/sched_process_exit"
+            ftrace_events: "sched/sched_process_free"
+            ftrace_events: "task/task_newtask"
+            ftrace_events: "task/task_rename"
+            ftrace_events: "lowmemorykiller/lowmemory_kill"
+            ftrace_events: "oom/oom_score_adj_update"
+            ftrace_events: "oom/mark_victim"
+            atrace_categories: "am"
+            atrace_categories: "wm"
+            atrace_categories: "view"
+            atrace_categories: "hal"
+            atrace_apps: "com.android.memorylab"
+        }
+    }
+}
+data_sources: {
+    config {
+        name: "linux.process_stats"
+        process_stats_config {
+            scan_all_processes_on_start: true
+            proc_stats_poll_ms: 1000
+        }
+    }
+}
+data_sources: {
+    config {
+        name: "linux.sys_stats"
+        sys_stats_config {
+            vmstat_period_ms: 500
+            vmstat_counters: VMSTAT_NR_FREE_PAGES
+            vmstat_counters: VMSTAT_NR_ACTIVE_ANON
+            vmstat_counters: VMSTAT_NR_INACTIVE_ANON
+            vmstat_counters: VMSTAT_NR_ACTIVE_FILE
+            vmstat_counters: VMSTAT_NR_INACTIVE_FILE
+            vmstat_counters: VMSTAT_PSWPIN
+            vmstat_counters: VMSTAT_PSWPOUT
+            vmstat_counters: VMSTAT_PGFAULT
+            vmstat_counters: VMSTAT_PGMAJFAULT
+        }
+    }
+}
+duration_ms: 120000

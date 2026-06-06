@@ -21,16 +21,18 @@ import {Store} from './store';
  */
 export class PersistentStore implements Store {
   add(key: string, value: string) {
-    localStorage.setItem(key, value);
+    window.localStorage.setItem(key, value);
   }
 
   get(key: string): string | undefined {
-    return localStorage.getItem(key) ?? undefined;
+    return window.localStorage.getItem(key) ?? undefined;
   }
 
   clear(keySubstring: string) {
-    Object.keys(localStorage).forEach((key) => {
-      if (key.includes(keySubstring)) localStorage.removeItem(key);
+    Object.keys(window.localStorage).forEach((key) => {
+      if (key.includes(keySubstring)) {
+        window.localStorage.removeItem(key);
+      }
     });
   }
 }

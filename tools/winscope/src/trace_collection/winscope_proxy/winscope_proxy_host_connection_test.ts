@@ -14,19 +14,12 @@
  * limitations under the License.
  */
 
-import {
-  HttpRequest,
-  HttpRequestHeaderType,
-  HttpRequestStatus,
-  HttpResponse,
-} from 'common/http_request';
-import {waitToBeCalled} from 'test/unit/spy_utils';
-import {
-  AdbDeviceConnection,
-  AdbDeviceState,
-} from 'trace_collection/adb/adb_device_connection';
-import {ConnectionState} from 'trace_collection/connection_state';
-import {ConnectionStateListener} from 'trace_collection/connection_state_listener';
+import {HttpRequest, HttpRequestHeaderType, HttpRequestStatus, HttpResponse,} from '@common/http_request';
+import {waitToBeCalled} from '@common/testing/spy_utils';
+import {AdbDeviceConnection, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {ConnectionState} from '@trace_collection/connection_state';
+import {ConnectionStateListener} from '@trace_collection/connection_state_listener';
+
 import {Endpoint} from './endpoint';
 import {VERSION, WINSCOPE_PROXY_URL} from './utils';
 import {WinscopeProxyHostConnection} from './winscope_proxy_host_connection';
@@ -319,8 +312,8 @@ describe('WinscopeProxyHostConnection', () => {
     }
 
     function checkDeviceProperties(devices: AdbDeviceConnection[]) {
-      expect(devices.length).toEqual(1);
-      expect(devices[0].getFormattedName()).toEqual('Pixel 6 (35562)');
+      expect(devices.length).toBe(1);
+      expect(devices[0].getFormattedName()).toBe('Pixel 6 (35562)');
       expect(devices[0].getState()).toEqual(AdbDeviceState.AVAILABLE);
     }
   });

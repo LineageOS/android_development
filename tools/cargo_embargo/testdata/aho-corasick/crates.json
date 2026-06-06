@@ -24,7 +24,8 @@
       "main_src": "src/lib.rs",
       "license": "Unlicense OR MIT",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     },
     {
       "name": "aho_corasick",
@@ -50,7 +51,8 @@
       "main_src": "src/lib.rs",
       "license": "Unlicense OR MIT",
       "license_file": null,
-      "empty_test": false
+      "empty_test": false,
+      "platform_additions": {}
     }
   ]
 ]

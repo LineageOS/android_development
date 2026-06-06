@@ -14,15 +14,36 @@
  * limitations under the License.
  */
 
-import {globalConfig} from 'common/global_config';
+import {globalConfig} from '@compat/global_config';
 
-export class Analytics {
-  static analyticsLogEvent(
-    eventName: Gtag.EventNames | (string & {}),
-    eventParams?: Gtag.ControlParams | Gtag.EventParams | Gtag.CustomParams,
-  ) {
-    if (globalConfig.MODE === 'PROD') {
-      gtag('event', eventName, eventParams);
+// Declare the global gtag function
+declare global {
+  interface Window {
+    gtag?: (
+      command: string,
+      target: string,
+      params?: {[key: string]: string | number | boolean},
+    ) => void;
+  }
+}
+
+/**
+ * Logs an analytics event.
+ *
+ * A no-op unless in PROD mode.
+ *
+ * @param eventName The name of the event.
+ * @param eventParams The event parameters.
+ */
+export function analyticsLogEvent(
+  eventName: Gtag.EventNames | (string & {}),
+  eventParams?: Gtag.ControlParams | Gtag.EventParams | Gtag.CustomParams,
+) {
+  if (globalConfig.isProdMode()) {
+    if (window.gtag) {
+      window.gtag('event', eventName, eventParams);
+    } else {
+      console.warn('gtag not found. Analytics event not tracked.');
     }
   }
 }

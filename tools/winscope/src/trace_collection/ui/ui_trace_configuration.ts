@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 
-import {PersistentStoreProxy} from 'common/store/persistent_store_proxy';
-import {Store} from 'common/store/store';
-import {TRACE_INFO} from 'trace_api/trace_info';
-import {TraceType} from 'trace_api/trace_type';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
+import {Store} from '@common/store/store';
+import {TRACE_INFO} from '@trace_api/trace_info';
+import {TraceType} from '@trace_api/trace_type';
+
 import {UiTraceTarget} from './ui_trace_target';
 
 /**
  * Represents a trace target and its required/optional configuration.
  */
-export interface TraceConfiguration {
+export declare interface TraceConfiguration {
   name: string;
   config: ConfigurationOptions;
   available: boolean;
@@ -33,7 +34,7 @@ export interface TraceConfiguration {
 /**
  * Maps trace targets to their configuration.
  */
-export interface TraceConfigurationMap {
+export declare interface TraceConfigurationMap {
   [key: string]: TraceConfiguration;
 }
 
@@ -44,26 +45,26 @@ export interface TraceConfigurationMap {
  * @prop {CheckboxConfiguration} checkboxConfigs List of configs that can be optionally enabled
  * @prop {SelectionConfiguration} selectionConfigs List of configs whose values are set from a list of options
  */
-export interface ConfigurationOptions {
+export declare interface ConfigurationOptions {
   enabled: boolean;
   checkboxConfigs: CheckboxConfiguration[];
   selectionConfigs: SelectionConfiguration[];
   desc?: string;
 }
 
-export interface AdvancedConfiguration {
+export declare interface AdvancedConfiguration {
   name: string;
   key: string;
 }
 
-export interface CheckboxConfiguration extends AdvancedConfiguration {
+export declare interface CheckboxConfiguration extends AdvancedConfiguration {
   enabled: boolean;
   disabled?: boolean;
 }
 
 type ChipConfiguration = CheckboxConfiguration;
 
-export interface SelectionConfiguration extends AdvancedConfiguration {
+export declare interface SelectionConfiguration extends AdvancedConfiguration {
   options: SelectionOption[];
   value: string | string[];
   optional?: boolean;
@@ -71,12 +72,12 @@ export interface SelectionConfiguration extends AdvancedConfiguration {
   filterString?: string;
 }
 
-export interface SelectionOption {
+export declare interface SelectionOption {
   value: string;
   chip?: ChipConfiguration;
 }
 
-export interface ConfigMap {
+export declare interface ConfigMap {
   [key: string]: string[] | string;
 }
 
@@ -343,19 +344,6 @@ const traceDefaultConfig = new Map<UiTraceTarget, TraceConfiguration>([
     },
   ],
   [
-    UiTraceTarget.EVENTLOG,
-    {
-      name: TRACE_INFO[TraceType.EVENT_LOG].name + ' (CUJs)',
-      config: {
-        enabled: false,
-        checkboxConfigs: [],
-        selectionConfigs: [],
-      },
-      available: true,
-      types: [TraceType.EVENT_LOG, TraceType.CUJS],
-    },
-  ],
-  [
     UiTraceTarget.TRANSITIONS,
     {
       name: TRACE_INFO[TraceType.SHELL_TRANSITION].name,
@@ -473,14 +461,14 @@ export function makeDefaultDumpConfigMap(): TraceConfigurationMap {
  */
 export function updateConfigsFromStore(
   configMap: TraceConfigurationMap,
-  storage: Store,
+  store: Store,
   storeKeyPrefix: string,
 ) {
   for (const [key, target] of Object.entries(configMap)) {
-    const stored = PersistentStoreProxy.new(
+    const stored = createPersistentStoreProxy(
       storeKeyPrefix + key,
       target.config,
-      storage,
+      store,
     );
     stored.checkboxConfigs = mergeConfigs(
       target.config.checkboxConfigs,
