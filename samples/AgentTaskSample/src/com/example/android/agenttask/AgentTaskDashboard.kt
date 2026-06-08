@@ -16,19 +16,26 @@
 
 package com.example.android.agenttask
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -36,6 +43,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +59,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -62,11 +74,21 @@ fun AgentTaskDashboard(
     uiState: AgentTaskUiState,
     onRefreshStatus: () -> Unit,
     onSetTask:
-        (stateEnabled: Boolean, eventEnabled: Boolean, eventText: String, iconResId: Int) -> Unit,
+        (
+            stateEnabled: Boolean,
+            eventEnabled: Boolean,
+            eventText: String,
+            iconResId: Int,
+            targetApp: LauncherApp?,
+        ) -> Unit,
     onClearTask: () -> Unit,
 ) {
+    val context = LocalContext.current
+
     // Configuration state
     var eventText by remember { mutableStateOf("Running agent task...") }
+    var targetAppExpanded by remember { mutableStateOf(false) }
+    var selectedTargetApp by remember { mutableStateOf<LauncherApp?>(null) }
     val availableIcons = remember {
         listOf(
             IconOption(R.drawable.ic_agent_task, "Default", isAnimated = false),
@@ -195,20 +217,103 @@ fun AgentTaskDashboard(
             }
         }
 
+        Spacer(modifier = Modifier.size(16.dp))
+
+        Text(
+            text = "Select Click Action Target:",
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+        ) {
+            Box {
+                Button(onClick = { targetAppExpanded = true }) {
+                    val bitmap = selectedTargetApp?.icon?.loadDrawable(context)?.toImageBitmap()
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_agent_task),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = selectedTargetApp?.label ?: "Self (Default)")
+                }
+                DropdownMenu(
+                    expanded = targetAppExpanded,
+                    onDismissRequest = { targetAppExpanded = false },
+                    modifier = Modifier.heightIn(max = 240.dp),
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Self (Default)") },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_agent_task),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        onClick = {
+                            selectedTargetApp = null
+                            targetAppExpanded = false
+                        },
+                    )
+                    uiState.launcherApps.forEach { app ->
+                        DropdownMenuItem(
+                            text = { Text(app.label) },
+                            leadingIcon = {
+                                val bitmap = app.icon?.loadDrawable(context)?.toImageBitmap()
+                                if (bitmap != null) {
+                                    Image(
+                                        bitmap = bitmap,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                } else {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_agent_task),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
+                            },
+                            onClick = {
+                                selectedTargetApp = app
+                                targetAppExpanded = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
         // Action Buttons Row 1: State Only | Event Only
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Button(
-                onClick = { onSetTask(true, false, eventText, selectedIconOption.resId) },
+                onClick = {
+                    onSetTask(true, false, eventText, selectedIconOption.resId, selectedTargetApp)
+                },
                 modifier = Modifier.weight(1f),
             ) {
                 Text(text = "Set State Only")
             }
             Spacer(modifier = Modifier.width(16.dp))
             Button(
-                onClick = { onSetTask(false, true, eventText, selectedIconOption.resId) },
+                onClick = {
+                    onSetTask(false, true, eventText, selectedIconOption.resId, selectedTargetApp)
+                },
                 modifier = Modifier.weight(1f),
             ) {
                 Text(text = "Set Event Only")
@@ -221,7 +326,9 @@ fun AgentTaskDashboard(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Button(
-                onClick = { onSetTask(true, true, eventText, selectedIconOption.resId) },
+                onClick = {
+                    onSetTask(true, true, eventText, selectedIconOption.resId, selectedTargetApp)
+                },
                 modifier = Modifier.weight(1f),
             ) {
                 Text(text = "Set State & Event")
@@ -357,3 +464,19 @@ private fun StatusText(label: String, value: Boolean?) {
 }
 
 private data class IconOption(val resId: Int, val label: String, val isAnimated: Boolean = false)
+
+private fun Drawable.toImageBitmap(): ImageBitmap {
+    if (this is BitmapDrawable) {
+        return bitmap.asImageBitmap()
+    }
+    val bitmap =
+        Bitmap.createBitmap(
+            intrinsicWidth.coerceAtLeast(1),
+            intrinsicHeight.coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+    val canvas = Canvas(bitmap)
+    setBounds(0, 0, canvas.width, canvas.height)
+    draw(canvas)
+    return bitmap.asImageBitmap()
+}

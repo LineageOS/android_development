@@ -55,11 +55,19 @@ data class OperationOutcome(
     val requestSummary: String? = null,
 )
 
+data class LauncherApp(
+    val packageName: String,
+    val activityName: String,
+    val label: String,
+    val icon: Icon? = null,
+)
+
 /** Groups all UI states into a single data class for better maintainability. */
 data class AgentTaskUiState(
     val isFeatureSupported: Boolean? = null,
     val canSetTask: Boolean? = null,
     val lastOperationOutcome: OperationOutcome = OperationOutcome(),
+    val launcherApps: List<LauncherApp> = emptyList(),
 )
 
 /**
@@ -67,10 +75,44 @@ data class AgentTaskUiState(
  * calls and state management from the UI.
  */
 class AgentTaskController(
+    private val context: Context,
     private val statusBarManager: StatusBarManager?,
     private val mainExecutor: Executor,
     private val scope: CoroutineScope,
 ) {
+
+    init {
+        loadLauncherApps()
+    }
+
+    private fun loadLauncherApps() {
+        scope.launch(Dispatchers.IO) {
+            val pm = context.packageManager
+            val intent = Intent(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
+            val resolveInfos = pm.queryIntentActivities(intent, 0)
+            val apps =
+                resolveInfos
+                    .map { info ->
+                        val iconRes = info.activityInfo.getIconResource()
+                        val icon =
+                            if (iconRes != 0) {
+                                Icon.createWithResource(info.activityInfo.packageName, iconRes)
+                            } else {
+                                null
+                            }
+                        LauncherApp(
+                            packageName = info.activityInfo.packageName,
+                            activityName = info.activityInfo.name,
+                            label = info.loadLabel(pm).toString(),
+                            icon = icon,
+                        )
+                    }
+                    .sortedBy { it.label }
+
+            withContext(Dispatchers.Main) { uiState = uiState.copy(launcherApps = apps) }
+        }
+    }
+
     // Thread-safe formatter cached at class level
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
 
@@ -136,10 +178,12 @@ class AgentTaskController(
         eventEnabled: Boolean,
         eventText: String,
         iconResId: Int,
+        targetApp: LauncherApp?,
     ) {
         val sbm = statusBarManager ?: return
 
-        val summary = buildRequestSummary(stateEnabled, eventEnabled, eventText, iconResId)
+        val summary =
+            buildRequestSummary(stateEnabled, eventEnabled, eventText, iconResId, targetApp)
         uiState =
             uiState.copy(
                 lastOperationOutcome =
@@ -152,10 +196,17 @@ class AgentTaskController(
 
         scope.launch(Dispatchers.IO) {
             try {
-                // 1. Create the self-targeting launcher intent
+                // 1. Create the launcher intent
                 val intent =
-                    Intent(context, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    if (targetApp != null) {
+                        Intent().apply {
+                            setClassName(targetApp.packageName, targetApp.activityName)
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                    } else {
+                        Intent(context, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        }
                     }
                 val pendingIntent =
                     PendingIntent.getActivity(
@@ -180,9 +231,10 @@ class AgentTaskController(
                     }
 
                 // 4. Assemble the task event if enabled
+                val eventIcon = targetApp?.icon
                 val event =
                     if (eventEnabled) {
-                        AgentTaskEvent.Builder(eventText, pendingIntent).setIcon(stateIcon).build()
+                        AgentTaskEvent.Builder(eventText, pendingIntent).setIcon(eventIcon).build()
                     } else {
                         null
                     }
@@ -266,6 +318,7 @@ class AgentTaskController(
         eventEnabled: Boolean,
         eventText: String,
         iconResId: Int,
+        targetApp: LauncherApp?,
     ): String {
         val iconName =
             when (iconResId) {
@@ -276,12 +329,13 @@ class AgentTaskController(
                 R.drawable.ic_agent_task_pulsing -> "Pulsing (AVD)"
                 else -> "Unknown ($iconResId)"
             }
+        val targetName = targetApp?.label ?: "Self"
         val parts = mutableListOf<String>()
         if (stateEnabled) {
-            parts.add("State (Icon: $iconName)")
+            parts.add("State (Icon: $iconName, Target: $targetName)")
         }
         if (eventEnabled) {
-            parts.add("Event (\"$eventText\")")
+            parts.add("Event (\"$eventText\", Target: $targetName)")
         }
         if (parts.isEmpty()) {
             return "Empty Update"
