@@ -35,19 +35,10 @@ export class PresenterInputMethodService extends AbstractPresenterInputMethod {
       ?.formattedValue();
 
     return {
-      ...new ImServiceTableProperties(
-        windowVisible,
-        decorViewVisible,
-        packageName,
-      ),
+      'windowVisible': windowVisible,
+      'decorViewVisible': decorViewVisible,
+      'packageName': packageName,
     };
   }
 }
 
-class ImServiceTableProperties {
-  constructor(
-    public windowVisible: boolean,
-    public decorViewVisible: boolean,
-    public packageName: string | undefined,
-  ) {}
-}

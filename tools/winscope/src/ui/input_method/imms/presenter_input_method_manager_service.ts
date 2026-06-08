@@ -42,12 +42,10 @@ export class PresenterInputMethodManagerService extends AbstractPresenterInputMe
         ?.getValue<boolean>() ?? false;
 
     return {
-      ...new ImManagerServiceTableProperties(
-        curMethodId,
-        curFocusedWindowName,
-        lastImeTargetWindowName,
-        inputShown,
-      ),
+      'inputMethodId': curMethodId,
+      'curFocusedWindow': curFocusedWindowName,
+      'lastImeTargetWindow': lastImeTargetWindowName,
+      'inputShown': inputShown,
     };
   }
 
@@ -67,11 +65,3 @@ export class PresenterInputMethodManagerService extends AbstractPresenterInputMe
   }
 }
 
-class ImManagerServiceTableProperties {
-  constructor(
-    public inputMethodId: string | undefined,
-    public curFocusedWindow: string | undefined,
-    public lastImeTargetWindow: string | undefined,
-    public inputShown: boolean,
-  ) {}
-}
