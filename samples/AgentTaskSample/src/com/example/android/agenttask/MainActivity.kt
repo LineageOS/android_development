@@ -35,7 +35,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val statusBarManager = getSystemService(Context.STATUS_BAR_SERVICE) as? StatusBarManager
-        controller = AgentTaskController(statusBarManager, mainExecutor, lifecycleScope)
+        controller =
+            AgentTaskController(applicationContext, statusBarManager, mainExecutor, lifecycleScope)
 
         setContent {
             MaterialTheme {
@@ -46,13 +47,14 @@ class MainActivity : ComponentActivity() {
                     AgentTaskDashboard(
                         uiState = controller.uiState,
                         onRefreshStatus = { controller.refreshStatus() },
-                        onSetTask = { stateEnabled, eventEnabled, eventText, iconResId ->
+                        onSetTask = { stateEnabled, eventEnabled, eventText, iconResId, targetApp ->
                             controller.setAgentTask(
                                 this@MainActivity,
                                 stateEnabled,
                                 eventEnabled,
                                 eventText,
                                 iconResId,
+                                targetApp,
                             )
                         },
                         onClearTask = { controller.clearAgentTask() },
