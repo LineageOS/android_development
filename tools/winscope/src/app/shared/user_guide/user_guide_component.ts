@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {Component, computed, effect, input, OnInit, output, signal,} from '@angular/core';
+import {Component, computed, effect, HostListener, input, OnInit, output, signal,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -214,6 +214,12 @@ export class UserGuideComponent implements OnInit {
   close() {
     this.closed.emit();
   }
+
+  @HostListener('window:resize')
+  onWindowResize() {
+    this.updateHighlight();
+  }
+
 
   private getLoadedTraceTypes(): TraceType[] {
     const types: TraceType[] = [];
