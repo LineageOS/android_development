@@ -605,6 +605,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   onRectTypeButtonClicked(event: MatButtonToggleChange) {
     const spec: RectSpec = event.value;
     this.rectTypeButtonClick.emit(spec.type);
+    (document.activeElement as HTMLElement)?.blur();
   }
 
   showExpandButton(options: HTMLElement): boolean {

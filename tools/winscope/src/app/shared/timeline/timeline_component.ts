@@ -23,7 +23,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {MatSelectModule} from '@angular/material/select';
+import {MatSelectModule, MatSelect} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {DomSanitizer, SafeUrl} from '@angular/platform-browser';
 import {ExpandedTimelineComponent} from '@app/shared/timeline/expanded_timeline/expanded_timeline_component';
@@ -809,6 +809,14 @@ export class TimelineComponent
   removeAllBookmarks() {
     this.bookmarks.set([]);
     this.emitEvent(new BookmarksChanged(this.bookmarks()));
+  }
+
+  onTraceSelectorOpenedChange(opened: boolean, select: MatSelect) {
+    if (!opened) {
+      // Force close the select to prevent element from remaining focused. This
+      // can happen if the selector is closed through click outside the element.
+      select.close();
+    }
   }
 
   async onMiniTimelineTraceClicked(eventData: [Trace<unknown>, Timestamp]) {

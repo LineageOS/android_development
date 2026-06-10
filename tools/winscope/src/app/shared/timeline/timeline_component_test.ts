@@ -24,7 +24,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {MatSelectModule} from '@angular/material/select';
+import {MatSelectModule, MatSelect} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
@@ -907,6 +907,20 @@ describe('TimelineComponent', () => {
       TraceType.PROTO_LOG,
       TraceType.VIEW_CAPTURE,
     ]);
+  });
+
+  it('force closes trace selector on close from outside click', async () => {
+    await loadAllTraces();
+    await dom.openMatSelect();
+    const matSelect = assertDefined(dom.findByDirective(MatSelect));
+    const spy = spyOn(matSelect, 'close').and.callThrough();
+
+    await dom.clickBackdrop();
+    expect(spy).toHaveBeenCalled();
+
+    spy.calls.reset();
+    await dom.openMatSelect();
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('toggles bookmark of current position', async () => {

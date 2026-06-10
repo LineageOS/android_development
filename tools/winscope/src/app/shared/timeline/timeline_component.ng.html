@@ -215,6 +215,7 @@ limitations under the License.
               #traceSelector
               [formControl]="selectedTracesFormControl"
               panelWidth="340px"
+              (openedChange)="onTraceSelectorOpenedChange($event, traceSelector)"
               multiple
             >
               <div class="select-traces-panel">
