@@ -25,11 +25,7 @@ use rooted_path::RootedPath;
 use success_or_error::SuccessOrError;
 
 fn arch_dir() -> &'static str {
-    if std::env::consts::OS == "macos" {
-        "darwin-x86"
-    } else {
-        "linux-x86"
-    }
+    if std::env::consts::OS == "macos" { "darwin-x86" } else { "linux-x86" }
 }
 
 fn cargo_embargo_rel_path() -> PathBuf {
@@ -96,12 +92,19 @@ pub fn maybe_build_cargo_embargo(repo_root: &impl AsRef<Path>, force_rebuild: bo
 }
 
 fn build_cargo_embargo(repo_root: &impl AsRef<Path>) -> Result<()> {
-    Command::new("bash")
-        .args(["-c", "source build/envsetup.sh && lunch aosp_cf_x86_64_phone-trunk_staging-eng && m cargo_embargo"])
+    let (cmd, args) = match env::var_os("ANDROID_BUILD_TOP") {
+        Some(_) => ("m", ["cargo_embargo"].as_slice()),
+        None => ("bash", ["-c", "source build/envsetup.sh && lunch aosp_cf_x86_64_phone-trunk_staging-eng && m cargo_embargo"].as_slice()),
+    };
+    Command::new(cmd)
+        .args(args)
         .env_remove("OUT_DIR")
         .current_dir(repo_root)
-        .spawn().context("Failed to spawn build of cargo embargo")?
-        .wait().context("Failed to wait on child process building cargo embargo")?
-        .success_or_error().context("Failed to build_cargo_embargo")?;
+        .spawn()
+        .context("Failed to spawn build of cargo embargo")?
+        .wait()
+        .context("Failed to wait on child process building cargo embargo")?
+        .success_or_error()
+        .context("Failed to build_cargo_embargo")?;
     Ok(())
 }
