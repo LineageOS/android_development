@@ -62,18 +62,22 @@ export class AbtChromeExtensionProtocol
       action: MessageType.OPEN_REQUEST,
     };
 
-    chrome.runtime.sendMessage(
-      AbtChromeExtensionProtocol.ABT_EXTENSION_ID,
-      openRequestMessage,
-      async (message) => await this.onMessageReceived(message),
-    );
+    if (chrome.runtime?.sendMessage) {
+      chrome.runtime.sendMessage(
+        AbtChromeExtensionProtocol.ABT_EXTENSION_ID,
+        openRequestMessage,
+        async (message) => await this.onMessageReceived(message),
+      );
+    } else {
+      console.warn('chrome.runtime.sendMessage is unavailable in this context');
+    }
   }
 
   private async onMessageReceived(message: WebCommandMessage) {
     if (this.isOpenFromBuganizerResponseMessage(message)) {
       await this.onOpenFromBuganizerResponseMessageReceived(message);
     } else {
-      this.logger.warn(
+      console.warn(
         'ABT chrome extension protocol received unexpected message: ' + message,
       );
     }
@@ -82,13 +86,13 @@ export class AbtChromeExtensionProtocol
   private async onOpenFromBuganizerResponseMessageReceived(
     message: OpenBuganizerResponse,
   ) {
-    this.logger.info(
+    console.info(
       'ABT chrome extension protocol received OpenBuganizerResponse message: ' +
         message,
     );
 
     if (message.attachments.length === 0) {
-      this.logger.warn('ABT chrome extension protocol received no attachments');
+      console.warn('ABT chrome extension protocol received no attachments');
     }
 
     const rTraces = message.attachments.map((a) => ({
