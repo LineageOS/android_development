@@ -289,9 +289,9 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
     this.ctx.fillStyle = TRACE_INFO[trace.type].color;
     this.ctx.strokeStyle = 'blue';
 
-    for (const entry of timelineTrace.points) {
-      const width = 5;
-      this.ctx.fillRect(entry - width / 2, fromTop, width, lineHeight);
+    const pWidth = 5;
+    for (const point of timelineTrace.points) {
+      this.ctx.fillRect(point - pWidth / 2, fromTop, pWidth, lineHeight);
     }
 
     for (const segment of timelineTrace.segments) {
@@ -306,8 +306,7 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
     this.ctx.fillStyle = this.activePointerColor;
     if (timelineTrace.activePoint) {
       const entry = timelineTrace.activePoint;
-      const width = 5;
-      this.ctx.fillRect(entry - width / 2, fromTop, width, lineHeight);
+      this.ctx.fillRect(entry - pWidth / 2, fromTop, pWidth, lineHeight);
     }
 
     for (const segment of timelineTrace.activeSegments) {

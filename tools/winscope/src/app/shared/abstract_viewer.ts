@@ -45,6 +45,7 @@ export abstract class AbstractViewer<
   private readonly title: string;
   private readonly componentType: Type<ViewerComponent>;
   protected componentRef: ComponentRef<ViewerComponent> | undefined;
+  private isDetached = false;
 
   constructor(
     trace: Trace<TraceEntryType> | undefined,
@@ -84,6 +85,11 @@ export abstract class AbstractViewer<
       return;
     }
     this.componentRef.instance.elementRef.nativeElement.style.display = '';
+    if (this.isDetached) {
+      this.componentRef.changeDetectorRef.reattach();
+      this.componentRef.changeDetectorRef.detectChanges();
+      this.isDetached = false;
+    }
   }
 
   onHide() {
@@ -91,6 +97,10 @@ export abstract class AbstractViewer<
       return;
     }
     this.componentRef.instance.elementRef.nativeElement.style.display = 'none';
+    if (!this.isDetached) {
+      this.componentRef.changeDetectorRef.detach();
+      this.isDetached = true;
+    }
   }
 
   setEmitEvent(callback: EmitEvent) {

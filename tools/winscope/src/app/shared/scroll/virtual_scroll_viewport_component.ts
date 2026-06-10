@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, HostListener, inject, InjectionToken, input, NgZone, output, viewChild,} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, HostListener, inject, InjectionToken, input, NgZone, output, signal, viewChild,} from '@angular/core';
 import {fromEvent, Observable, ReplaySubject, Subject} from 'rxjs';
 import {debounceTime, map, takeUntil} from 'rxjs/operators';
 
@@ -75,7 +75,7 @@ export class VirtualScrollViewportComponent {
   private heights: number[] = [];
   private isScrolling = false;
   private targetScrollTop = 0;
-  private visibleRange: RenderedRange = {start: 0, end: 0};
+  readonly visibleRange = signal<RenderedRange>({start: 0, end: 0});
 
   itemCount = input<number>(0);
   heightPredictor = input.required<HeightPredictor>();
@@ -142,7 +142,8 @@ export class VirtualScrollViewportComponent {
   }
 
   isIndexVisible(index: number) {
-    return this.visibleRange.start <= index && index < this.visibleRange.end;
+    const range = this.visibleRange();
+    return range.start <= index && index < range.end;
   }
 
   async scrollToIndex(index: number) {
@@ -172,7 +173,7 @@ export class VirtualScrollViewportComponent {
         this.anchorIndex &&
         this.isIndexVisible(this.anchorIndex) &&
         index < this.anchorIndex;
-      const notInRange = index > 0 && index <= this.visibleRange.start;
+      const notInRange = index > 0 && index <= this.visibleRange().start;
       if (beforeVisibleAnchor || notInRange) {
         this.scrollTo(this.targetScrollTop + offset);
         return;
@@ -259,12 +260,13 @@ export class VirtualScrollViewportComponent {
   }
 
   private updateVisibleRange(newValue: RenderedRange) {
+    const current = this.visibleRange();
     if (
-      newValue.start !== this.visibleRange.start ||
-      newValue.end !== this.visibleRange.end
+      newValue.start !== current.start ||
+      newValue.end !== current.end
     ) {
-      this.visibleRange = newValue;
-      this.visibleRangeChanged.emit(this.visibleRange);
+      this.visibleRange.set(newValue);
+      this.visibleRangeChanged.emit(newValue);
     }
   }
 

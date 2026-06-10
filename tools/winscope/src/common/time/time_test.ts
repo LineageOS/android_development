@@ -212,4 +212,30 @@ describe('TimeRange', () => {
       expect(range.containsTimestamp(makeRealTimestamp(601n))).toBeFalse();
     });
   });
+
+  describe('isEqual', () => {
+    it('returns true for equal ranges', () => {
+      const range1 = new TimeRange(
+        makeRealTimestamp(10n),
+        makeRealTimestamp(600n),
+      );
+      const range2 = new TimeRange(
+        makeRealTimestamp(10n),
+        makeRealTimestamp(600n),
+      );
+      expect(range1.isEqual(range2)).toBeTrue();
+    });
+
+    it('returns false for different ranges', () => {
+      const range1 = new TimeRange(
+        makeRealTimestamp(10n),
+        makeRealTimestamp(600n),
+      );
+      const range2 = new TimeRange(
+        makeRealTimestamp(10n),
+        makeRealTimestamp(601n),
+      );
+      expect(range1.isEqual(range2)).toBeFalse();
+    });
+  });
 });
