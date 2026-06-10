@@ -197,6 +197,13 @@ pub(crate) struct CrateLicenseSpecialCase {
 /// an error when trying to update the crate, and be forced to
 /// update the special case.
 pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
+    // TODO can likely be removed if upstream PR is merged:
+    // https://github.com/dropbox/rust-brotli-decompressor/pull/32
+    CrateLicenseSpecialCase {
+        crate_name: "brotli-decompressor",
+        cargo_toml_license: Some("BSD-3-Clause/MIT"),
+        corrected_license_expr: "BSD-3-Clause",
+    },
     CrateLicenseSpecialCase {
         crate_name: "futures-channel",
         cargo_toml_license: Some("MIT OR Apache-2.0"),
