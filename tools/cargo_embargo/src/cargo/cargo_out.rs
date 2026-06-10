@@ -15,10 +15,10 @@
 use super::metadata::WorkspaceMetadata;
 use super::{Crate, CrateType, Extern, ExternType};
 use crate::CargoOutput;
-use anyhow::anyhow;
-use anyhow::bail;
 use anyhow::Context;
 use anyhow::Result;
+use anyhow::anyhow;
+use anyhow::bail;
 use log::debug;
 use regex::Regex;
 use std::collections::BTreeMap;
@@ -451,7 +451,9 @@ impl Crate {
             if out.cfgs.contains(&"test".to_string()) {
                 out.types.push(CrateType::TestNoHarness);
             } else {
-                bail!("failed to detect crate type. did not have --crate-type or --test or '--cfg test'");
+                bail!(
+                    "failed to detect crate type. did not have --crate-type or --test or '--cfg test'"
+                );
             }
         }
         if out.types.contains(&CrateType::Test) && out.types.len() != 1 {
