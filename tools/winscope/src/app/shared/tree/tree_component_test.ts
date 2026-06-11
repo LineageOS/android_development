@@ -331,8 +331,7 @@ describe('TreeComponent', () => {
   });
 
   it('handles arrow down press', async () => {
-    dom.setComponentInput('handleArrowPress', true);
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
     await dom.keydownArrowDown(true);
@@ -344,16 +343,14 @@ describe('TreeComponent', () => {
   });
 
   it('handles arrow down press when on last row', async () => {
-    dom.setComponentInput('handleArrowPress', true);
     dom.setComponentInput('highlightedItem', '79 Child79');
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('79 Child79');
   });
 
   it('handles arrow up press', async () => {
-    dom.setComponentInput('handleArrowPress', true);
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('79 Child79');
     await dom.keydownArrowUp(true);
@@ -363,26 +360,23 @@ describe('TreeComponent', () => {
   });
 
   it('handles arrow up press when on first row', async () => {
-    dom.setComponentInput('handleArrowPress', true);
     dom.setComponentInput('highlightedItem', 'RootNode Root node');
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
   });
 
-  it('arrow press robust to no current trees', async () => {
-    dom.setComponentInput('handleArrowPress', true);
+  it('arrow up/down press robust to no current trees', async () => {
     dom.setComponentInput('nodeRows', []);
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('');
     await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('');
   });
 
-  it('arrow press skips nodes hidden by collapsed parent', async () => {
-    dom.setComponentInput('handleArrowPress', true);
-    await dom.whenStable();
+  it('arrow up/down press skips nodes hidden by collapsed parent', async () => {
+    await allowArrowPresses();
     await dom.get('#nodeChild0 .toggle-tree-btn').click();
     await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
@@ -392,6 +386,82 @@ describe('TreeComponent', () => {
     expect(component.highlightedItem()).toBe('2 Child2');
     await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('0 Child0');
+  });
+
+  it('handles arrow right press on closed node', async () => {
+    dom.setComponentInput('highlightedItem', '0 Child0');
+    await allowArrowPresses(true);
+    await dom.get('#nodeChild0 .toggle-tree-btn').click();
+    expect(dom.find('#nodeChild1')).toBeUndefined();
+    await dom.keydownArrowRight();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    expect(dom.find('#nodeChild1')).toBeDefined();
+  });
+
+  it('handles arrow right press on open node', async () => {
+    dom.setComponentInput('highlightedItem', 'RootNode Root node');
+    await allowArrowPresses(true);
+    await dom.keydownArrowRight();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    await dom.keydownArrowRight();
+    expect(component.highlightedItem()).toBe('1 Child1');
+  });
+
+  it('handles arrow right press on leaf node', async () => {
+    dom.setComponentInput('highlightedItem', '1 Child1');
+    await allowArrowPresses(true);
+    await dom.keydownArrowRight();
+    expect(component.highlightedItem()).toBe('1 Child1');
+  });
+
+  it('handles arrow left press on open node', async () => {
+    dom.setComponentInput('highlightedItem', '0 Child0');
+    await allowArrowPresses(true);
+    expect(dom.find('#nodeChild1')).toBeDefined();
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    expect(dom.find('#nodeChild1')).toBeUndefined();
+  });
+
+  it('handles arrow left press on child node that is closed or leaf', async () => {
+    dom.setComponentInput('highlightedItem', '1 Child1');
+    await allowArrowPresses(true);
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    expect(dom.find('#nodeChild1')).toBeUndefined();
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+  });
+
+  it('handles arrow left press on root node that is closed', async () => {
+    dom.setComponentInput('highlightedItem', 'RootNode Root node');
+    await allowArrowPresses(true);
+    await dom.get('.toggle-tree-btn').click();
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+  });
+
+  it('ignores arrow left/right press but handles up/down when tree is not focused', async () => {
+    dom.setComponentInput('highlightedItem', 'RootNode Root node');
+    await allowArrowPresses();
+    // tree is not focused (activeElement is body)
+    await dom.keydownArrowRight(true);
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+    await dom.keydownArrowLeft(true);
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+    await dom.keydownArrowDown(true);
+    expect(component.highlightedItem()).toBe('0 Child0');
+    await dom.keydownArrowUp(true);
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+  });
+
+  it('unfocuses tree when escape key is pressed', async () => {
+    await allowArrowPresses(true);
+    expect(document.activeElement).toBe(component.elementRef.nativeElement);
+    await dom.keydownEsc();
+    expect(document.activeElement).not.toBe(component.elementRef.nativeElement);
   });
 
   it('passes input template for data view to tree node', async () => {
@@ -589,6 +659,14 @@ describe('TreeComponent', () => {
     htmlElement.style.display = 'flex';
     htmlElement.style.flexDirection = 'column';
     await dom.whenStable();
+  }
+
+  async function allowArrowPresses(withFocus = false) {
+    dom.setComponentInput('handleArrowPress', true);
+    await dom.whenStable();
+    if (withFocus) {
+      component.elementRef.nativeElement.focus();
+    }
   }
 });
 
