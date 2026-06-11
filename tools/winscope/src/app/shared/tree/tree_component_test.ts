@@ -194,6 +194,22 @@ describe('TreeComponent', () => {
     await checkNodeScrolling();
   });
 
+  it('does not scroll when filteredRows only changes', async () => {
+    await restrictElementHeight();
+    dom.setComponentInput('highlightedItem', 'Root node');
+    await waitForNodeStability();
+
+    dom.setComponentInput('highlightedItem', '79 Child79');
+    await waitForNodeStability();
+    const spy = getScrollSpy();
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.calls.reset();
+
+    component.filteredRows.set([...component.filteredRows()]);
+    await dom.whenStable();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('sets initial expanded state to true by default for all nodes', async () => {
     await waitForNodeStability();
     checkIsExpanded(true);

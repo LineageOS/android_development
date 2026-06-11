@@ -106,24 +106,26 @@ export class TreeComponent<T extends UiTreeNode> {
       const rows = this.nodeRows();
       const highlightedItem = this.highlightedItem();
 
-      const highlightedRow = rows.find((r) => r.node.id === highlightedItem);
-      if (highlightedRow) {
-        this.expandParentIfCollapsed(highlightedRow, false);
-      }
-
-      this.updateRenderedNodes();
-
-      const index = untracked(() => {
-        return this.filteredRows().findIndex(
+      // Untracked to avoid creating a dependency on the filteredRows signal,
+      // as this effect should not depend on changes to that signal, but only
+      // write updates to it - otherwise we end up with a scroll update every
+      // time filteredRows is updated.
+      untracked(() => {
+        const highlightedRow = rows.find((r) => r.node.id === highlightedItem);
+        if (highlightedRow) {
+          this.expandParentIfCollapsed(highlightedRow, false);
+        }
+        this.updateRenderedNodes();
+        const index = this.filteredRows().findIndex(
           (n: FlattenedTreeRow<T>) => n.node.id === highlightedItem,
         );
+        if (index === -1) {
+          return;
+        }
+        if (!this.isRowVisible(index)) {
+          this.scrollToIndex(index - 1);
+        }
       });
-      if (index === -1) {
-        return;
-      }
-      if (!this.isRowVisible(index)) {
-        this.scrollToIndex(index - 1);
-      }
     });
 
     afterNextRender(() => {
