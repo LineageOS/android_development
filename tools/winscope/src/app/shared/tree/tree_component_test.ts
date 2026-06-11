@@ -22,6 +22,7 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
+import {MouseEventButton} from '@common/mouse_event_button';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
@@ -409,6 +410,112 @@ describe('TreeComponent', () => {
       expect(node.dataView()).toEqual(testTemplate);
     });
   });
+
+  it('copies hidden intermittent nodes when scrolled out of view', async () => {
+    await waitForNodeStability();
+    const treeNodes = dom.findAll('tree-node');
+    expect(treeNodes.length).toBeGreaterThan(5);
+
+    const mockRange = document.createRange();
+    mockRange.setStart(treeNodes[0].getHTMLElement(), 0);
+    mockRange.setEnd(treeNodes[5].getHTMLElement(), 0);
+
+    const {copySpy, setDataSpy} = await simulateSelectionAndCopy(
+      treeNodes[0].getHTMLElement(),
+      treeNodes[5].getHTMLElement(),
+      mockRange,
+    );
+    expect(copySpy).toHaveBeenCalled();
+    expect(setDataSpy).toHaveBeenCalled();
+    const copiedText = setDataSpy.calls.mostRecent().args[1];
+    expect(copiedText.split('\n').length).toBe(6);
+  });
+
+  it('does not intercept copy if selection starts outside the tree component', async () => {
+    await waitForNodeStability();
+    const treeNodes = dom.findAll('tree-node');
+    expect(treeNodes.length).toBeGreaterThan(2);
+    const {outsideDiv, realRange} = createOutsideDivAndRealRange(
+      treeNodes[0].getHTMLElement(),
+    );
+
+    const {copySpy, setDataSpy} = await simulateSelectionAndCopy(
+      outsideDiv,
+      treeNodes[1].getHTMLElement(),
+      realRange,
+    );
+    expect(copySpy).not.toHaveBeenCalled();
+    expect(setDataSpy).not.toHaveBeenCalled();
+  });
+
+  it('does not intercept copy if selection finishes outside the tree component', async () => {
+    await waitForNodeStability();
+    const firstNode = dom.get('tree-node').getHTMLElement();
+    const {outsideDiv, realRange} = createOutsideDivAndRealRange(firstNode);
+
+    const {copySpy, setDataSpy} = await simulateSelectionAndCopy(
+      firstNode,
+      outsideDiv,
+      realRange,
+    );
+    expect(copySpy).not.toHaveBeenCalled();
+    expect(setDataSpy).not.toHaveBeenCalled();
+  });
+
+  function createOutsideDivAndRealRange(startNode: HTMLElement) {
+    const parent = component.elementRef.nativeElement.parentNode as HTMLElement;
+    const outsideDiv = document.createElement('div');
+    outsideDiv.id = 'outside-content';
+    outsideDiv.textContent = 'Content outside component';
+    parent.appendChild(outsideDiv);
+    const realRange = document.createRange();
+    realRange.setStart(startNode, 0);
+    realRange.setEnd(outsideDiv, 1);
+    return {outsideDiv, realRange};
+  }
+
+  async function simulateSelectionAndCopy(
+    startTarget: HTMLElement,
+    endTarget: HTMLElement,
+    mockRange: Range,
+  ): Promise<{copySpy: jasmine.Spy; setDataSpy: jasmine.Spy}> {
+    const mockSelection = {
+      anchorNode: startTarget,
+      focusNode: endTarget,
+      rangeCount: 1,
+      getRangeAt: () => mockRange,
+      toString: () => 'partial selection',
+    } as unknown as Selection;
+    spyOn(window, 'getSelection').and.returnValue(mockSelection);
+
+    const mousedown = new MouseEvent('mousedown', {
+      button: MouseEventButton.MAIN,
+    });
+    Object.defineProperty(mousedown, 'target', {value: startTarget});
+    await dom.dispatchEventInDocument(mousedown);
+
+    const mousemove = new MouseEvent('mousemove', {
+      button: MouseEventButton.AUXILIARY,
+    });
+    Object.defineProperty(mousemove, 'target', {value: endTarget});
+    await dom.dispatchEventInDocument(mousemove);
+
+    const mouseup = new MouseEvent('mouseup', {button: MouseEventButton.MAIN});
+    Object.defineProperty(mouseup, 'target', {value: endTarget});
+    await dom.dispatchEventInDocument(mouseup);
+
+    const clipboardEvent = new ClipboardEvent('copy');
+    const copySpy = spyOn(clipboardEvent, 'preventDefault');
+    const setDataSpy = jasmine.createSpy<(_: string, data: string) => void>(
+      'setData',
+    );
+    Object.defineProperty(clipboardEvent, 'clipboardData', {
+      value: {setData: setDataSpy},
+    });
+    await dom.dispatchEventInDocument(clipboardEvent);
+
+    return {copySpy, setDataSpy};
+  }
 
   function makeNodeRows(tree: UiTreeNode) {
     return flattenNodesToRows([tree], true, false, '');
