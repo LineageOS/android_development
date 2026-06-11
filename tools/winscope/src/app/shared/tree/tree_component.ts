@@ -36,6 +36,10 @@ import {TreeNodeHeightPredictor} from './tree_node_height_predictor';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tree_component.ng.html',
   styleUrls: ['tree_component.scss'],
+  host: {
+    'tabindex': '0',
+    '[class.arrow-navigation-enabled]': 'handleArrowPress()',
+  },
 })
 export class TreeComponent<T extends UiTreeNode> {
   readonly isHighlighted = isHighlighted;
@@ -258,25 +262,210 @@ export class TreeComponent<T extends UiTreeNode> {
     this.updateRenderedNodes();
   }
 
-  @HostListener('document:keydown', ['$event'])
-  handleKeyboardEvent(event: KeyboardEvent) {
-    if (!this.handleArrowPress() || this.handlingArrowPress) {
+  @HostListener('document:mousedown', ['$event'])
+  onDocumentMouseDown(event: MouseEvent) {
+    if (event.button !== MouseEventButton.MAIN) {
       return;
     }
-    this.handlingArrowPress = true;
-    const domRect = this.elementRef.nativeElement.getBoundingClientRect();
-    const componentVisible = domRect.height > 0 && domRect.width > 0;
-    if (
-      componentVisible &&
-      (event.key === KeyboardEventKey.ARROW_DOWN ||
-        event.key === KeyboardEventKey.ARROW_UP)
-    ) {
-      event.preventDefault();
-      this.onArrowPress(event.key === KeyboardEventKey.ARROW_UP);
+    if (!this.elementRef.nativeElement.contains(event.target as Node)) {
+      return;
+    }
+    this.isMouseDown = true;
+    this.selectionAnchor = undefined;
+    this.selectionFocus = undefined;
+    this.updateSelection(event);
+  }
+
+  @HostListener('document:mousemove', ['$event'])
+  onDocumentMouseMove(event: MouseEvent) {
+    if (event.button === MouseEventButton.MAIN && this.isMouseDown) {
+      this.updateSelection(event);
     }
   }
 
-  private onArrowPress(getPrevious: boolean) {
+  @HostListener('document:mouseup', ['$event'])
+  onDocumentMouseUp(event: MouseEvent) {
+    if (event.button !== MouseEventButton.MAIN) {
+      return;
+    }
+    if (this.isMouseDown) {
+      this.updateSelection(event);
+      this.isMouseDown = false;
+    }
+  }
+
+  @HostListener('document:selectionchange', ['$event'])
+  onDocumentSelectionChange(event: Event) {
+    if (this.isMouseDown) {
+      this.updateSelection();
+    }
+  }
+
+  @HostListener('document:copy', ['$event'])
+  onDocumentCopy(event: ClipboardEvent) {
+    if (
+      this.selectionAnchor === undefined ||
+      this.selectionFocus === undefined
+    ) {
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel || !sel.focusNode) {
+      return;
+    }
+    if (!this.elementRef.nativeElement.contains(sel.focusNode)) {
+      return;
+    }
+
+    const minIndex = Math.min(this.selectionAnchor, this.selectionFocus);
+    const maxIndex = Math.max(this.selectionAnchor, this.selectionFocus);
+
+    const rows = this.filteredRows();
+    if (minIndex < 0 || maxIndex >= rows.length) {
+      return;
+    }
+
+    if (minIndex === maxIndex) {
+      const isFullyInside =
+        sel.anchorNode &&
+        this.elementRef.nativeElement.contains(sel.anchorNode) &&
+        this.elementRef.nativeElement.contains(sel.focusNode);
+
+      if (isFullyInside && sel.rangeCount > 0 && sel.toString().length > 0) {
+        return;
+      }
+    }
+
+    const copiedText = rows
+      .slice(minIndex, maxIndex + 1)
+      .map((row) => this.getNodeCopyText(row.node))
+      .join('\n');
+
+    event.clipboardData?.setData('text/plain', copiedText);
+    event.preventDefault();
+  }
+
+  @HostListener('keydown', ['$event'])
+  onHostKeyDown(event: KeyboardEvent) {
+    if (event.key === KeyboardEventKey.ESCAPE) {
+      this.catchEvent(event);
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      return;
+    }
+
+    if (!this.handleArrowPress() || this.handlingArrowPress) {
+      return;
+    }
+    const domRect = this.elementRef.nativeElement.getBoundingClientRect();
+    const componentVisible = domRect.height > 0 && domRect.width > 0;
+    if (!componentVisible) {
+      return;
+    }
+
+    if (event.key === KeyboardEventKey.ARROW_LEFT) {
+      this.catchEvent(event);
+      this.handlingArrowPress = true;
+      this.onLeftArrowPress();
+    } else if (event.key === KeyboardEventKey.ARROW_RIGHT) {
+      this.catchEvent(event);
+      this.handlingArrowPress = true;
+      this.onRightArrowPress();
+    }
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeyDown(event: KeyboardEvent) {
+    if (!this.handleArrowPress() || this.handlingArrowPress) {
+      return;
+    }
+    const domRect = this.elementRef.nativeElement.getBoundingClientRect();
+    const componentVisible = domRect.height > 0 && domRect.width > 0;
+    if (!componentVisible) {
+      return;
+    }
+    if (
+      event.key === KeyboardEventKey.ARROW_DOWN ||
+      event.key === KeyboardEventKey.ARROW_UP
+    ) {
+      this.catchEvent(event);
+      this.handlingArrowPress = true;
+      this.selectAdjacentNode(event.key === KeyboardEventKey.ARROW_UP);
+    }
+  }
+
+  private onLeftArrowPress() {
+    const nodeRows = this.nodeRows();
+    const currentIndex = this.findCurrentHighlightedRowIndex(nodeRows);
+    if (currentIndex === undefined) {
+      this.handlingArrowPress = false;
+      return;
+    }
+    const currentRow = nodeRows[currentIndex];
+    if (!currentRow.node.isLeaf() && this.isExpanded(currentRow)) {
+      this.setExpandedValue(currentRow, false);
+      this.handlingArrowPress = false;
+      return;
+    }
+    if (currentRow.depth > 0) {
+      for (let i = currentIndex - 1; i >= 0; i--) {
+        if (nodeRows[i].depth < currentRow.depth) {
+          this.highlightedChange.emit(nodeRows[i].node);
+          return;
+        }
+      }
+    }
+    this.handlingArrowPress = false;
+  }
+
+  private onRightArrowPress() {
+    const nodeRows = this.nodeRows();
+    const currentIndex = this.findCurrentHighlightedRowIndex(nodeRows);
+    if (currentIndex === undefined) {
+      this.handlingArrowPress = false;
+      return;
+    }
+    const currentRow = nodeRows[currentIndex];
+    if (currentRow.node.isLeaf()) {
+      this.handlingArrowPress = false;
+      return;
+    }
+    if (!this.isExpanded(currentRow)) {
+      this.setExpandedValue(currentRow, true);
+      this.handlingArrowPress = false;
+      return;
+    }
+    const nextRow = nodeRows[currentIndex + 1];
+    if (nextRow && nextRow.depth === currentRow.depth + 1) {
+      this.highlightedChange.emit(nextRow.node);
+    } else {
+      this.handlingArrowPress = false;
+    }
+  }
+
+  private findCurrentHighlightedRowIndex(
+    nodeRows: Array<FlattenedTreeRow<T>>,
+  ): number | undefined {
+    if (this.isFlattened()) {
+      return undefined;
+    }
+    if (nodeRows.length === 0) {
+      return undefined;
+    }
+    const highlightedItem = this.highlightedItem();
+    const currentHighlightedIndex =
+      highlightedItem.length > 0
+        ? nodeRows.findIndex((n) => n.node.id === highlightedItem)
+        : -1;
+    if (currentHighlightedIndex === -1) {
+      return undefined;
+    }
+    const currentRow = nodeRows[currentHighlightedIndex];
+    return currentHighlightedIndex;
+  }
+
+  private selectAdjacentNode(getPrevious: boolean) {
     const nodeRows = this.nodeRows();
     if (nodeRows.length === 0) {
       this.handlingArrowPress = false;
@@ -376,89 +565,6 @@ export class TreeComponent<T extends UiTreeNode> {
     return this.store().get(storeKey) !== undefined;
   }
 
-  @HostListener('document:mousedown', ['$event'])
-  onDocumentMouseDown(event: MouseEvent) {
-    if (event.button !== MouseEventButton.MAIN) {
-      return;
-    }
-    if (!this.elementRef.nativeElement.contains(event.target as Node)) {
-      return;
-    }
-    this.isMouseDown = true;
-    this.selectionAnchor = undefined;
-    this.selectionFocus = undefined;
-    this.updateSelection(event);
-  }
-
-  @HostListener('document:mousemove', ['$event'])
-  onDocumentMouseMove(event: MouseEvent) {
-    if (event.button === MouseEventButton.MAIN && this.isMouseDown) {
-      this.updateSelection(event);
-    }
-  }
-
-  @HostListener('document:mouseup', ['$event'])
-  onDocumentMouseUp(event: MouseEvent) {
-    if (event.button !== MouseEventButton.MAIN) {
-      return;
-    }
-    if (this.isMouseDown) {
-      this.updateSelection(event);
-      this.isMouseDown = false;
-    }
-  }
-
-  @HostListener('document:selectionchange', ['$event'])
-  onDocumentSelectionChange(event: Event) {
-    if (this.isMouseDown) {
-      this.updateSelection();
-    }
-  }
-
-  @HostListener('document:copy', ['$event'])
-  onDocumentCopy(event: ClipboardEvent) {
-    if (
-      this.selectionAnchor === undefined ||
-      this.selectionFocus === undefined
-    ) {
-      return;
-    }
-    const sel = window.getSelection();
-    if (!sel || !sel.focusNode) {
-      return;
-    }
-    if (!this.elementRef.nativeElement.contains(sel.focusNode)) {
-      return;
-    }
-
-    const minIndex = Math.min(this.selectionAnchor, this.selectionFocus);
-    const maxIndex = Math.max(this.selectionAnchor, this.selectionFocus);
-
-    const rows = this.filteredRows();
-    if (minIndex < 0 || maxIndex >= rows.length) {
-      return;
-    }
-
-    if (minIndex === maxIndex) {
-      const isFullyInside =
-        sel.anchorNode &&
-        this.elementRef.nativeElement.contains(sel.anchorNode) &&
-        this.elementRef.nativeElement.contains(sel.focusNode);
-
-      if (isFullyInside && sel.rangeCount > 0 && sel.toString().length > 0) {
-        return;
-      }
-    }
-
-    const copiedText = rows
-      .slice(minIndex, maxIndex + 1)
-      .map((row) => this.getNodeCopyText(row.node))
-      .join('\n');
-
-    event.clipboardData?.setData('text/plain', copiedText);
-    event.preventDefault();
-  }
-
   private updateSelection(event?: MouseEvent) {
     if (!this.isMouseDown) {
       return;
@@ -500,4 +606,10 @@ export class TreeComponent<T extends UiTreeNode> {
   private getNodeCopyText(node: T): string {
     return node.getCopyText() ?? node.getDisplayName();
   }
+
+  private catchEvent(event: KeyboardEvent) {
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  };
 }

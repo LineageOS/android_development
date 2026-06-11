@@ -23,6 +23,18 @@
   flex: 1;
   flex-direction: column;
   display: flex;
+  outline: none;
+}
+
+.node {
+  border-left: 1px solid transparent;
+  border-right: 1px solid transparent;
+  box-sizing: border-box;
+}
+
+:host(.arrow-navigation-enabled:focus) .selected,
+:host(.arrow-navigation-enabled:focus-within) .selected {
+  border: 1px solid var(--primary);
 }
 
 .tree-scroll .mat-cell,
