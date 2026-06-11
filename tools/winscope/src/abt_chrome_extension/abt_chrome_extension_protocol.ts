@@ -77,7 +77,7 @@ export class AbtChromeExtensionProtocol
     try {
       if (chrome?.runtime?.lastError) {
         console.warn(
-          'ABT chrome extension protocol error: ' +
+          'ABT chrome extension protocol error: ',
             chrome.runtime.lastError.message,
         );
       }
@@ -91,8 +91,8 @@ export class AbtChromeExtensionProtocol
         await this.onOpenFromBuganizerResponseMessageReceived(message);
       } else {
         console.warn(
-          'ABT chrome extension protocol received unexpected message: ' +
-            message,
+          'ABT chrome extension protocol received unexpected message: ',
+          message,
         );
       }
     } catch (e) {
@@ -111,8 +111,8 @@ export class AbtChromeExtensionProtocol
     message: OpenBuganizerResponse,
   ) {
     console.info(
-      'ABT chrome extension protocol received OpenBuganizerResponse message: ' +
-        message,
+      'ABT chrome extension protocol received OpenBuganizerResponse message: ',
+      message,
     );
 
     if (message.attachments.length === 0) {

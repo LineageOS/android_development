@@ -330,32 +330,37 @@ export class Mediator {
       message: 'Downloading files...',
     });
 
-    if (event.rTraces.length > 0) {
-      const traceLoader = new RemoteTraceLoader();
-      const filesBlobPromises = event.rTraces.map(async (rTrace) => {
-        const file = await traceLoader.fetchTrace(rTrace.url, rTrace.name);
-        if (!file) {
-          throw new Error(
-            `Failed to fetch remote trace: ${rTrace.name || rTrace.url}`,
-          );
-        }
-        return file;
-      });
-
-      try {
-        const files = await Promise.all(filesBlobPromises);
-        await this.onWinscopeEvent(new RemoteToolFilesReceived(files));
-      } catch (e) {
-        this.progressSubject.next({
-          message: '',
-          success: false,
-        });
-        this.uploadTracesComponent?.setProgressObservable(undefined);
-        UserNotifier.add(
-          new UserWarning('failed_to_load_remote_trace', (e as Error).message),
-        ).notify();
-      }
+    if (event.rTraces.length === 0) {
+      return;
     }
+
+    const traceLoader = new RemoteTraceLoader();
+    const filesBlobPromises = event.rTraces.map(async (rTrace) => {
+      return await traceLoader.fetchTrace(rTrace.url, rTrace.name);
+    });
+    const files = (await Promise.all(filesBlobPromises))
+      .filter((file) => file !== undefined);
+
+    const hasInvalidFile = event.rTraces.length !== files.length;
+    if (hasInvalidFile) {
+      UserNotifier.add(
+        new UserWarning(
+          'failed to load remote trace',
+          `Failed to load some remote traces.`,
+        ),
+      ).notify();
+    }
+
+    const loadedSomeFiles = files.length > 0;
+    this.progressSubject.next({
+      message: '',
+      success: loadedSomeFiles,
+    });
+    if (!loadedSomeFiles) {
+      this.uploadTracesComponent?.setProgressObservable(undefined);
+      return;
+    }
+    await this.onWinscopeEvent(new RemoteToolFilesReceived(files));
   }
 
   private async onRemoteToolFilesReceived(event: RemoteToolFilesReceived) {
@@ -1049,3 +1054,4 @@ export class Mediator {
     });
   }
 }
+
