@@ -32,7 +32,8 @@ class ShareTestViewModel : ViewModel() {
     var shareouselChecked by mutableStateOf(false)
     var altIntentChecked by mutableStateOf(false)
     var imageSizeMetadataChecked by mutableStateOf(true)
-    var callerTargetChecked by mutableStateOf(false)
+    var callerDirectTargetChecked by mutableStateOf(false)
+    var callerAppTargetsChecked by mutableStateOf(false)
     var excludeSelfChecked by mutableStateOf(false)
     var useRefinement by mutableStateOf(false)
 
