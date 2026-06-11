@@ -146,7 +146,12 @@ export class UiHierarchyTreeNode
   }
 
   getCopyText(): string | undefined {
-    return undefined;
+    const heading = this.heading();
+    const displayName = this.getDisplayName();
+    if (heading) {
+      return `${heading} - ${displayName}`;
+    }
+    return displayName;
   }
 
   canBePinned(): boolean {

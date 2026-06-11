@@ -83,4 +83,11 @@ describe('UiHierarchyTreeNode', () => {
     uiNode.setShowHeading(false);
     expect(uiNode.heading()).toBeUndefined();
   });
+
+  it('formats copy text with heading', () => {
+    const uiNode = UiHierarchyTreeNode.from(node);
+    expect(uiNode.getCopyText()).toEqual('1 - node1');
+    uiNode.setShowHeading(false);
+    expect(uiNode.getCopyText()).toEqual('node1');
+  })
 });

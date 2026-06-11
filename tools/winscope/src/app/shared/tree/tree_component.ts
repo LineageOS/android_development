@@ -18,6 +18,7 @@ import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, 
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
+import {MouseEventButton} from '@common/mouse_event_button';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
@@ -55,6 +56,7 @@ export class TreeComponent<T extends UiTreeNode> {
   rectIdToShowState = input<Map<string, RectShowState>>();
   handleArrowPress = input<boolean>(false);
   dataView = input<TemplateRef<unknown>>();
+  showCopyButtons = input<boolean>(false);
 
   // Conditionally use stored states. Some traces (e.g. transactions) do not provide
   // items with the "stable id" field needed to search values in the storage.
@@ -71,6 +73,9 @@ export class TreeComponent<T extends UiTreeNode> {
 
   elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private changeDetectorRef = inject(ChangeDetectorRef);
+  private isMouseDown = false;
+  private selectionAnchor: number | undefined = undefined;
+  private selectionFocus: number | undefined = undefined;
 
   constructor() {
     effect(() => {
@@ -369,5 +374,130 @@ export class TreeComponent<T extends UiTreeNode> {
 
   private isCollapsedInStore(storeKey: string): boolean {
     return this.store().get(storeKey) !== undefined;
+  }
+
+  @HostListener('document:mousedown', ['$event'])
+  onDocumentMouseDown(event: MouseEvent) {
+    if (event.button !== MouseEventButton.MAIN) {
+      return;
+    }
+    if (!this.elementRef.nativeElement.contains(event.target as Node)) {
+      return;
+    }
+    this.isMouseDown = true;
+    this.selectionAnchor = undefined;
+    this.selectionFocus = undefined;
+    this.updateSelection(event);
+  }
+
+  @HostListener('document:mousemove', ['$event'])
+  onDocumentMouseMove(event: MouseEvent) {
+    if (event.button === MouseEventButton.MAIN && this.isMouseDown) {
+      this.updateSelection(event);
+    }
+  }
+
+  @HostListener('document:mouseup', ['$event'])
+  onDocumentMouseUp(event: MouseEvent) {
+    if (event.button !== MouseEventButton.MAIN) {
+      return;
+    }
+    if (this.isMouseDown) {
+      this.updateSelection(event);
+      this.isMouseDown = false;
+    }
+  }
+
+  @HostListener('document:selectionchange', ['$event'])
+  onDocumentSelectionChange(event: Event) {
+    if (this.isMouseDown) {
+      this.updateSelection();
+    }
+  }
+
+  @HostListener('document:copy', ['$event'])
+  onDocumentCopy(event: ClipboardEvent) {
+    if (
+      this.selectionAnchor === undefined ||
+      this.selectionFocus === undefined
+    ) {
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel || !sel.focusNode) {
+      return;
+    }
+    if (!this.elementRef.nativeElement.contains(sel.focusNode)) {
+      return;
+    }
+
+    const minIndex = Math.min(this.selectionAnchor, this.selectionFocus);
+    const maxIndex = Math.max(this.selectionAnchor, this.selectionFocus);
+
+    const rows = this.filteredRows();
+    if (minIndex < 0 || maxIndex >= rows.length) {
+      return;
+    }
+
+    if (minIndex === maxIndex) {
+      const isFullyInside =
+        sel.anchorNode &&
+        this.elementRef.nativeElement.contains(sel.anchorNode) &&
+        this.elementRef.nativeElement.contains(sel.focusNode);
+
+      if (isFullyInside && sel.rangeCount > 0 && sel.toString().length > 0) {
+        return;
+      }
+    }
+
+    const copiedText = rows
+      .slice(minIndex, maxIndex + 1)
+      .map((row) => this.getNodeCopyText(row.node))
+      .join('\n');
+
+    event.clipboardData?.setData('text/plain', copiedText);
+    event.preventDefault();
+  }
+
+  private updateSelection(event?: MouseEvent) {
+    if (!this.isMouseDown) {
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel) {
+      return;
+    }
+
+    const anchorItemId = this.getItemIdFromNode(sel.anchorNode ?? undefined);
+
+    let focusItemId = this.getItemIdFromNode(sel.focusNode ?? undefined);
+    if (focusItemId === undefined && event?.target) {
+      focusItemId = this.getItemIdFromNode(event.target);
+    }
+
+    if (this.selectionAnchor === undefined) {
+      this.selectionAnchor = anchorItemId ?? focusItemId;
+    }
+
+    this.selectionFocus = focusItemId ?? this.selectionFocus ?? anchorItemId;
+  }
+
+  private getItemIdFromNode(node?: Node | EventTarget): number | undefined {
+    if (!(node instanceof Node)) {
+      return undefined;
+    }
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    const treeNode = (el as Element)?.closest('[item-id]');
+    if (treeNode && this.elementRef.nativeElement.contains(treeNode)) {
+      const id = Number(treeNode.getAttribute('item-id'));
+      if (!isNaN(id)) {
+        return id;
+      }
+    }
+    return undefined;
+  }
+
+  private getNodeCopyText(node: T): string {
+    return node.getCopyText() ?? node.getDisplayName();
   }
 }

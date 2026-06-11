@@ -43,6 +43,7 @@ export class TreeNodeComponent<T extends UiTreeNode> {
   childHighlightDepth = input<number>();
   parentHighlightDepth = input<number>();
   dataView = input<TemplateRef<unknown>>();
+  showCopyButtons = input<boolean>(false);
 
   readonly toggleTreeChange = output<void>();
   readonly rectShowStateChange = output<void>();
@@ -81,7 +82,9 @@ export class TreeNodeComponent<T extends UiTreeNode> {
   readonly showCopyButton = computed<boolean>(() => {
     const node = this.node();
     return (
-      node.getCopyText() !== undefined && (node.isRoot() || !this.showChevron())
+      this.showCopyButtons() &&
+      node.getCopyText() !== undefined &&
+      (node.isRoot() || !this.showChevron())
     );
   });
 

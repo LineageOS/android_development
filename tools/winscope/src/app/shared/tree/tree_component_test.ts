@@ -320,6 +320,7 @@ describe('TreeComponent', () => {
       .build();
     tree.setCopyText('copy text');
     dom.setComponentInput('nodeRows', makeNodeRows(tree));
+    dom.setComponentInput('showCopyButtons', true);
     await waitForNodeStability();
 
     const spy = spyOn(component, 'onNodeClick');
