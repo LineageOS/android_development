@@ -16,23 +16,37 @@
 
 package com.android.appcompat.test
 
+import android.app.ActivityOptions
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.RadioButton
 import android.widget.RadioGroup
 import androidx.appcompat.app.AppCompatActivity
 
 class SizeConstraintMenuActivity : AppCompatActivity() {
+    companion object {
+        var instance: SizeConstraintMenuActivity? = null
+        var lastLaunchedTaskId: Int = -1
+            set(value) {
+                field = value
+                instance?.runOnUiThread { instance?.updateLastTaskState() }
+            }
+    }
+
+    private lateinit var rbLastTask: RadioButton
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        instance = this
         setContentView(R.layout.activity_size_constraint_menu)
 
         val rgResizable = findViewById<RadioGroup>(R.id.rg_resizable)
         val rgAspectRatio = findViewById<RadioGroup>(R.id.rg_aspect_ratio)
         val rgOrientation = findViewById<RadioGroup>(R.id.rg_orientation)
-        val cbNewTask = findViewById<CheckBox>(R.id.cb_new_task)
+        val rgTaskAffirmation = findViewById<RadioGroup>(R.id.rg_task_affirmation)
+        rbLastTask = findViewById(R.id.rb_last_task)
         val btnLaunch = findViewById<Button>(R.id.btn_launch)
 
         btnLaunch.setOnClickListener {
@@ -100,16 +114,53 @@ class SizeConstraintMenuActivity : AppCompatActivity() {
                     else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
 
+            val isLastTask = rgTaskAffirmation.checkedRadioButtonId == R.id.rb_last_task
+            val options =
+                if (isLastTask && lastLaunchedTaskId != -1) {
+                    ActivityOptions.makeBasic()
+                        .apply { launchTaskId = lastLaunchedTaskId }
+                        .toBundle()
+                } else null
+
             val intent =
                 Intent(this, targetClass).apply {
-                    if (cbNewTask.isChecked) {
+                    if (!isLastTask) {
                         addFlags(
                             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
                         )
                     }
+                    // Add a unique action to ensure ActivityStarter treats this as a different
+                    // intent
+                    // filter and forces adding a new activity instance even if the target class
+                    // matches
+                    // the root activity of the existing task.
+                    action = "ACTION_LAUNCH_" + System.currentTimeMillis()
+
                     putExtra("EXTRA_ORIENTATION", orientation)
                 }
-            startActivity(intent)
+            startActivity(intent, options)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateLastTaskState()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (instance == this) {
+            instance = null
+        }
+    }
+
+    fun updateLastTaskState() {
+        if (lastLaunchedTaskId != -1) {
+            rbLastTask.isEnabled = true
+            rbLastTask.text = "Launch in Last Launched Task (ID: $lastLaunchedTaskId)"
+        } else {
+            rbLastTask.isEnabled = false
+            rbLastTask.text = "Launch in Last Launched Task"
         }
     }
 }
