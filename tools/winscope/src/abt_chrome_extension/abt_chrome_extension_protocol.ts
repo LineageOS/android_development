@@ -73,12 +73,36 @@ export class AbtChromeExtensionProtocol
     }
   }
 
-  private async onMessageReceived(message: WebCommandMessage) {
-    if (this.isOpenFromBuganizerResponseMessage(message)) {
-      await this.onOpenFromBuganizerResponseMessageReceived(message);
-    } else {
-      console.warn(
-        'ABT chrome extension protocol received unexpected message: ' + message,
+  private async onMessageReceived(message: WebCommandMessage | undefined) {
+    try {
+      if (chrome?.runtime?.lastError) {
+        console.warn(
+          'ABT chrome extension protocol error: ' +
+            chrome.runtime.lastError.message,
+        );
+      }
+      if (!message) {
+        console.warn(
+          'ABT chrome extension protocol received undefined or empty message',
+        );
+        return;
+      }
+      if (this.isOpenFromBuganizerResponseMessage(message)) {
+        await this.onOpenFromBuganizerResponseMessageReceived(message);
+      } else {
+        console.warn(
+          'ABT chrome extension protocol received unexpected message: ' +
+            message,
+        );
+      }
+    } catch (e) {
+      console.error(
+        'ABT chrome extension protocol failed to process message: ',
+        e,
+      );
+      console.log(
+        'ABT chrome extension protocol unable to process message: ',
+        message,
       );
     }
   }
@@ -103,8 +127,8 @@ export class AbtChromeExtensionProtocol
   }
 
   private isOpenFromBuganizerResponseMessage(
-    message: WebCommandMessage,
+    message: WebCommandMessage | undefined,
   ): message is OpenBuganizerResponse {
-    return message.action === MessageType.OPEN_BUGANIZER_RESPONSE;
+    return message?.action === MessageType.OPEN_BUGANIZER_RESPONSE;
   }
 }
