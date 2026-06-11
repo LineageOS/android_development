@@ -116,12 +116,23 @@
         android:text="Task Affirmation"
         android:textStyle="bold"
         android:layout_marginTop="12dp"/>
-    <CheckBox
-        android:id="@+id/cb_new_task"
+    <RadioGroup
+        android:id="@+id/rg_task_affirmation"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Launch in New Task"
-        android:checked="true"/>
+        android:orientation="horizontal">
+        <RadioButton
+            android:id="@+id/rb_new_task"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Launch in New Task"
+            android:checked="true"/>
+        <RadioButton
+            android:id="@+id/rb_last_task"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Launch in Last Launched Task"/>
+    </RadioGroup>
 
     <Button
         android:id="@+id/btn_launch"
