@@ -27,12 +27,12 @@ import {TransformToTimestamp} from '@parsers/operations/transform_to_timestamp';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {queryArgs, queryVsyncId} from '@parsers/perfetto/query_helpers';
-import {CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
-import {EntriesRange} from '@trace_api/index_types';
-import {RowIterator} from '@trace_processor/query_result';
 import {EnumFormatter} from '@trace/formatters';
 import {InputEventType} from '@trace/input/input_event_type';
-import {Registry, TamperedMessageType,} from '@trace/proto_utils/tampered_message_type';
+import {Registry, TamperedMessageType} from '@trace/proto_utils/tampered_message_type';
+import {CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery} from '@trace_api/custom_query';
+import {EntriesRange} from '@trace_api/index_types';
+import {RowIterator} from '@trace_processor/query_result';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Operation} from '@tree_node/operation';
 import {PropertiesProvider} from '@tree_node/properties_provider';
@@ -42,11 +42,13 @@ import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_
 
 export abstract class AbstractInputEventParser extends AbstractParser<HierarchyTreeNode> {
   protected readonly wrapperProto = assertDefined(
-    assertDefined(Registry.getInstance().getType('perfetto.protos.TracePacket'))
-      .fields['winscopeExtensions'].resolve()
-      ?.fields[
-        '.perfetto.protos.WinscopeExtensionsImpl.androidInputEvent'
-      ].resolve(),
+      assertDefined(
+          Registry.getInstance().getType('perfetto.protos.TracePacket'))
+          .fields['winscopeExtensions']
+          .resolve()
+          ?.fields
+              ['.com.android.internal.FrameworksNativeWinscopeExtensions.androidInputEvent']
+          .resolve(),
   );
   protected static readonly KEY_EVENT_TABLE = 'android_key_events';
   protected static readonly MOTION_EVENT_TABLE = 'android_motion_events';

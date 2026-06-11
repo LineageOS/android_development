@@ -15,11 +15,11 @@
  */
 import {assertDefined} from '@common/assert';
 import {utf8Encode} from '@common/string_helpers';
-import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {byteStringAsUint8Array, getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoTracePacket, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {byteStringAsUint8Array, getPerfettoTraceDescriptors, FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoTracePacket, WinscopeExtensionsImpl} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
 import {TraceType} from '@trace_api/trace_type';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 
@@ -80,7 +80,7 @@ describe('FileReaderViewCapture', () => {
 
     const vcData = assertDefined(
       packets[0]
-        .getWinscopeExtensions()
+        .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
         ?.getExtension(WinscopeExtensionsImpl.viewcapture),
     );
     expect(vcData.getPackageNameIid()).toBe(1);

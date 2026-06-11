@@ -30,13 +30,14 @@ import {makeOperations} from './operations_factory';
 
 export class ParserInputMethodManagerService extends AbstractParser<HierarchyTreeNode> {
   private readonly entryField = assertDefined(
-    assertDefined(
-      Registry.getInstance()
-        .getType('perfetto.protos.TracePacket')
-        ?.fields['winscopeExtensions']?.resolve(),
-    ).fields[
-      '.perfetto.protos.WinscopeExtensionsImpl.inputmethodManagerService'
-    ],
+      assertDefined(
+          Registry.getInstance()
+              .getType('perfetto.protos.TracePacket')
+              ?.fields['winscopeExtensions']
+              ?.resolve(),
+          )
+          .fields
+              ['.com.android.internal.FrameworksBaseWinscopeExtensions.inputmethodManagerService'],
   );
   private readonly managerServiceField = assertDefined(
     this.entryField.resolve(),

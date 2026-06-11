@@ -15,11 +15,11 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {getPerfettoTraceDescriptors, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {getPerfettoTraceDescriptors, FrameworksNativeWinscopeTracePacket, WinscopeExtensionsImpl} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
 import {TraceType} from '@trace_api/trace_type';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -59,9 +59,10 @@ describe('FileReaderInputMethodClients', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(13);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      const data = packets[0]
-        .getWinscopeExtensions()
-        ?.getExtension(WinscopeExtensionsImpl.inputmethodClients);
+      const data =
+          packets[0]
+              .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
+              ?.getExtension(WinscopeExtensionsImpl.inputmethodClients);
       expect(data?.hasClient()).toBeFalse();
       expect(data?.getWhere()).toBe('InsetsSourceConsumer#setControl');
       expect(packets[0].getTimestamp()?.toString()).toEqual('15613638434');
@@ -119,9 +120,10 @@ describe('FileReaderInputMethodClients', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(33);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      const data = packets[0]
-        .getWinscopeExtensions()
-        ?.getExtension(WinscopeExtensionsImpl.inputmethodClients);
+      const data =
+          packets[0]
+              .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
+              ?.getExtension(WinscopeExtensionsImpl.inputmethodClients);
       expect(data?.hasClient()).toBeTrue();
       expect(data?.getWhere()).toBe('InsetsSourceConsumer#setControl');
       expect(packets[0].getTimestamp()?.toString()).toEqual('1149083651642');

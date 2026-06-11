@@ -17,7 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {LayersTraceFileProtoUdc, LayersTraceProtoUdc, PerfettoClockSnapshot, PerfettoLayersSnapshotProto, PerfettoTracePacket,} from '@compat/protobuf';
+import {LayersTraceFileProtoUdc, LayersTraceProtoUdc, PerfettoClockSnapshot, PerfettoLayersSnapshotProto, PerfettoTracePacket, FrameworksNativeWinscopeTracePacket} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
@@ -85,7 +85,7 @@ export class FileReaderSurfaceFlinger extends AbstractFileReader<LayersTraceProt
       );
       packet.clearClockSnapshot();
       packet.setTrustedPacketSequenceId(sequenceId);
-      packet.setSurfaceflingerLayersSnapshot(
+      packet.setExtension(FrameworksNativeWinscopeTracePacket.surfaceflingerLayersSnapshot, 
         PerfettoLayersSnapshotProto.deserializeBinary(entry.serializeBinary()),
       );
       packets.push(packet);

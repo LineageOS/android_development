@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {getPerfettoTraceDescriptors, PerfettoClockSnapshot, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {getPerfettoTraceDescriptors, FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, WinscopeExtensionsImpl} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
@@ -61,7 +61,7 @@ describe('FileReaderWindowManager', () => {
     it('converts to valid perfetto packets', async () => {
       const packets = readerRealTs.convertToPerfettoPackets(10);
       const data = packets[0]
-        .getWinscopeExtensions()
+        .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
         ?.getExtension(WinscopeExtensionsImpl.windowmanager);
       expect(packets.length).toBe(27);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
@@ -145,7 +145,7 @@ describe('FileReaderWindowManager', () => {
     it('converts to valid perfetto packets', async () => {
       const packets = readerElapsedTs.convertToPerfettoPackets(10);
       const data = packets[0]
-        .getWinscopeExtensions()
+        .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
         ?.getExtension(WinscopeExtensionsImpl.windowmanager);
       expect(packets.length).toBe(3);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
