@@ -68,7 +68,8 @@ bool HeaderASTVisitor::VisitRecordDecl(const clang::RecordDecl *decl) {
     return true;
   }
   RecordDeclWrapper record_decl_wrapper(
-      mangle_contextp_, ast_contextp_, cip_, decl, module_, ast_caches_);
+      mangle_contextp_, ast_contextp_, cip_, decl, module_, ast_caches_,
+      options_.keep_anonymous_record_id_);
   return record_decl_wrapper.GetRecordDecl();
 }
 
@@ -79,7 +80,8 @@ bool HeaderASTVisitor::VisitEnumDecl(const clang::EnumDecl *decl) {
     return true;
   }
   EnumDeclWrapper enum_decl_wrapper(
-      mangle_contextp_, ast_contextp_, cip_, decl, module_, ast_caches_);
+      mangle_contextp_, ast_contextp_, cip_, decl, module_, ast_caches_,
+      options_.keep_anonymous_record_id_);
   return enum_decl_wrapper.GetEnumDecl();
 }
 
@@ -148,7 +150,8 @@ bool HeaderASTVisitor::VisitFunctionDecl(const clang::FunctionDecl *decl) {
     return true;
   }
   FunctionDeclWrapper function_decl_wrapper(
-      mangle_contextp_, ast_contextp_, cip_, decl, module_, ast_caches_);
+      mangle_contextp_, ast_contextp_, cip_, decl, module_, ast_caches_,
+      options_.keep_anonymous_record_id_);
   auto function_wrapper = function_decl_wrapper.GetFunctionDecl();
   // Destructors and Constructors can have more than 1 symbol generated from the
   // same Decl.
@@ -170,7 +173,8 @@ bool HeaderASTVisitor::VisitVarDecl(const clang::VarDecl *decl) {
     return true;
   }
   GlobalVarDeclWrapper global_var_decl_wrapper(
-      mangle_contextp_, ast_contextp_, cip_, decl, module_, ast_caches_);
+      mangle_contextp_, ast_contextp_, cip_, decl, module_, ast_caches_,
+      options_.keep_anonymous_record_id_);
   return global_var_decl_wrapper.GetGlobalVarDecl();
 }
 
