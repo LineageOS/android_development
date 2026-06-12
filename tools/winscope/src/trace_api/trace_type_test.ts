@@ -29,63 +29,76 @@ describe('TraceType', () => {
 
   it('compareByUiPipelineOrder', () => {
     expect(
-      compareByUiPipelineOrder(
-        TraceType.INPUT_EVENT_MERGED,
-        TraceType.SURFACE_FLINGER,
-      ),
-    ).toBeTrue();
+        compareByUiPipelineOrder(
+            TraceType.INPUT_EVENT_MERGED,
+            TraceType.SURFACE_FLINGER,
+            ),
+        )
+        .toBeTrue();
     expect(
-      compareByUiPipelineOrder(
-        TraceType.SURFACE_FLINGER,
-        TraceType.INPUT_EVENT_MERGED,
-      ),
-    ).toBeFalse();
+        compareByUiPipelineOrder(
+            TraceType.SURFACE_FLINGER,
+            TraceType.INPUT_EVENT_MERGED,
+            ),
+        )
+        .toBeFalse();
     expect(
-      compareByUiPipelineOrder(
-        TraceType.SURFACE_FLINGER,
-        TraceType.SURFACE_FLINGER,
-      ),
-    ).toBeFalse();
+        compareByUiPipelineOrder(
+            TraceType.SURFACE_FLINGER,
+            TraceType.SURFACE_FLINGER,
+            ),
+        )
+        .toBeFalse();
     expect(
-      compareByUiPipelineOrder(TraceType.CUJS, TraceType.SURFACE_FLINGER),
-    ).toBeFalse();
+        compareByUiPipelineOrder(TraceType.CUJS, TraceType.SURFACE_FLINGER),
+        )
+        .toBeFalse();
   });
 
   it('compareByDisplayOrder', () => {
     expect(
-      compareByDisplayOrder(
-        TraceType.SURFACE_FLINGER,
-        TraceType.WINDOW_MANAGER,
-      ),
-    ).toBeLessThan(0);
+        compareByDisplayOrder(
+            TraceType.SURFACE_FLINGER,
+            TraceType.WINDOW_MANAGER,
+            ),
+        )
+        .toBeLessThan(0);
     expect(
-      compareByDisplayOrder(
-        TraceType.WINDOW_MANAGER,
-        TraceType.SURFACE_FLINGER,
-      ),
-    ).toBeGreaterThan(0);
+        compareByDisplayOrder(
+            TraceType.WINDOW_MANAGER,
+            TraceType.SURFACE_FLINGER,
+            ),
+        )
+        .toBeGreaterThan(0);
     expect(
-      compareByDisplayOrder(
-        TraceType.SURFACE_FLINGER,
-        TraceType.SURFACE_FLINGER,
-      ),
-    ).toBe(0);
+        compareByDisplayOrder(
+            TraceType.SURFACE_FLINGER,
+            TraceType.SURFACE_FLINGER,
+            ),
+        )
+        .toBe(0);
     expect(
-      compareByDisplayOrder(TraceType.WM_TRANSITION, TraceType.SURFACE_FLINGER),
-    ).toBeLessThan(0);
+        compareByDisplayOrder(
+            TraceType.WM_TRANSITION, TraceType.SURFACE_FLINGER),
+        )
+        .toBeLessThan(0);
   });
 
   it('getReasonForNoTraceVisualization', () => {
-    expect(getReasonForNoTraceVisualization(TraceType.WM_TRANSITION)).toContain(
-      'Must also upload a shell transitions trace to visualize transitions.',
-    );
+    expect(getReasonForNoTraceVisualization(TraceType.WM_TRANSITION))
+        .toContain(
+            'Must also upload a shell transitions trace to visualize transitions.',
+        );
     expect(
-      getReasonForNoTraceVisualization(TraceType.SHELL_TRANSITION),
-    ).toContain(
-      'Must also upload a wm transitions trace to visualize transitions.',
-    );
+        getReasonForNoTraceVisualization(TraceType.SHELL_TRANSITION),
+        )
+        .toContain(
+            'Must also upload a wm transitions trace to visualize transitions.',
+        );
     expect(
-      getReasonForNoTraceVisualization(TraceType.TEST_TRACE_NUMBER),
-    ).toContain('Visualization for this trace is not supported in Winscope.');
+        getReasonForNoTraceVisualization(TraceType.TEST_TRACE_NUMBER),
+        )
+        .toContain(
+            'Visualization for this trace is not supported in Winscope.');
   });
 });

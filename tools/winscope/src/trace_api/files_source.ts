@@ -39,7 +39,8 @@ export enum FilesSource {
   REMOTE_TOOL = 'remote',
 
   /**
-   * Files loaded from the app itself (e.g. legacy traces converted to Perfetto).
+   * Files loaded from the app itself (e.g. legacy traces converted to
+   * Perfetto).
    */
   APP = 'app',
 }

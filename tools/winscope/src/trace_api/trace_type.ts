@@ -104,7 +104,8 @@ export enum TraceType {
    */
   TEST_TRACE_STRING,
   /**
-   * A test trace type used for development and testing, containing numeric data.
+   * A test trace type used for development and testing, containing numeric
+   * data.
    */
   TEST_TRACE_NUMBER,
   /**
@@ -131,14 +132,14 @@ export enum TraceType {
 }
 
 /**
- * Represents the set of trace types that are related to the Input Method Editor (IME).
- * This type is useful for grouping and easily referencing all IME-related traces
- * within Winscope, allowing for type-safe operations on these specific trace types.
+ * Represents the set of trace types that are related to the Input Method Editor
+ * (IME). This type is useful for grouping and easily referencing all
+ * IME-related traces within Winscope, allowing for type-safe operations on
+ * these specific trace types.
  */
-export type ImeTraceType =
-  | TraceType.INPUT_METHOD_CLIENTS
-  | TraceType.INPUT_METHOD_MANAGER_SERVICE
-  | TraceType.INPUT_METHOD_SERVICE;
+export type ImeTraceType =|TraceType.INPUT_METHOD_CLIENTS|
+                          TraceType.INPUT_METHOD_MANAGER_SERVICE|
+                          TraceType.INPUT_METHOD_SERVICE;
 
 const UI_PIPELINE_ORDER = [
   TraceType.INPUT_EVENT_MERGED,
@@ -219,7 +220,8 @@ export function isTraceTypeWithViewer(t: TraceType): boolean {
  *
  * @param t The first {@link TraceType}.
  * @param u The second {@link TraceType}.
- * @return True if `t` appears before `u` in the `UI_PIPELINE_ORDER`, false otherwise.
+ * @return True if `t` appears before `u` in the `UI_PIPELINE_ORDER`, false
+ *     otherwise.
  */
 export function compareByUiPipelineOrder(t: TraceType, u: TraceType): boolean {
   const tIndex = findIndexInOrder(t, UI_PIPELINE_ORDER);

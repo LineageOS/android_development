@@ -26,10 +26,10 @@ describe('FrameMapTest', () => {
     //             |          |
     // Frame:      1  2  3  4-5-6
     map = new FrameMapBuilder(5, 7)
-      .setFrames(1, {start: 1, end: 2})
-      .setFrames(2, {start: 1, end: 2})
-      .setFrames(4, {start: 4, end: 7})
-      .build();
+              .setFrames(1, {start: 1, end: 2})
+              .setFrames(2, {start: 1, end: 2})
+              .setFrames(4, {start: 4, end: 7})
+              .build();
   });
 
   it('getFramesRange()', () => {

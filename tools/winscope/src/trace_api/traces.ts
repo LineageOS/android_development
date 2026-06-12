@@ -34,8 +34,8 @@ export class Traces {
     this.traces.add(trace);
   }
 
-  getTrace<T>(type: TraceType): Trace<T> | undefined {
-    let longestTraceWithMatchingType: Trace<unknown> | undefined;
+  getTrace<T>(type: TraceType): Trace<T>|undefined {
+    let longestTraceWithMatchingType: Trace<unknown>|undefined;
     this.traces.forEach((trace) => {
       if (trace.type !== type) {
         return;
@@ -43,22 +43,23 @@ export class Traces {
 
       // If multiple traces match the target type, return the longest one.
       // Assuming that covering this scenario is good enough (hopefully):
-      // - Two traces have the same type because one is a dump (e.g. SF trace + dump)
-      // - A viewer needs to access another trace (e.g. IME viewers accesses SF trace)
-      if (
-        !longestTraceWithMatchingType ||
-        trace.lengthEntries > longestTraceWithMatchingType.lengthEntries
-      ) {
+      // - Two traces have the same type because one is a dump (e.g. SF trace +
+      // dump)
+      // - A viewer needs to access another trace (e.g. IME viewers accesses SF
+      // trace)
+      if (!longestTraceWithMatchingType ||
+          trace.lengthEntries > longestTraceWithMatchingType.lengthEntries) {
         longestTraceWithMatchingType = trace;
       }
     });
-    return longestTraceWithMatchingType as Trace<T> | undefined;
+    return longestTraceWithMatchingType as Trace<T>| undefined;
   }
 
   getTraces<T>(type: TraceType): Array<Trace<T>> {
-    return Array.from(this.traces).filter(
-      (trace) => trace.type === type,
-    ) as Array<Trace<T>>;
+    return Array.from(this.traces)
+               .filter(
+                   (trace) => trace.type === type,
+                   ) as Array<Trace<T>>;
   }
 
   deleteTrace(trace: Trace<unknown>) {
@@ -86,8 +87,8 @@ export class Traces {
   }
 
   forEachTrace(
-    callback: (trace: Trace<unknown>, type: TraceType) => void,
-  ): void {
+      callback: (trace: Trace<unknown>, type: TraceType) => void,
+      ): void {
     this.traces.forEach((trace) => {
       callback(trace, trace.type);
     });
@@ -102,8 +103,8 @@ export class Traces {
   }
 
   forEachFrame(
-    callback: (traces: Traces, index: AbsoluteFrameIndex) => void,
-  ): void {
+      callback: (traces: Traces, index: AbsoluteFrameIndex) => void,
+      ): void {
     let startFrameIndex: AbsoluteFrameIndex = Number.MAX_VALUE;
     let endFrameIndex: AbsoluteFrameIndex = Number.MIN_VALUE;
 

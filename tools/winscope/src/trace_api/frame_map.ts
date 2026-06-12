@@ -36,17 +36,19 @@ export class FrameMap {
    *
    * entryToStartFrame[i] is:
    * - start_frame of entry_i
-   * - start_frame of the first entry_j (j > i), if entry_i has no associated frames
+   * - start_frame of the first entry_j (j > i), if entry_i has no associated
+   * frames
    * - undefined, if all the entries with index >= i have no associated frames
    */
-  private readonly entryToStartFrame: Array<AbsoluteFrameIndex | undefined>;
+  private readonly entryToStartFrame: Array<AbsoluteFrameIndex|undefined>;
   /**
    * entryToEndFrame[i] is:
    * - end_frame of entry_i
-   * - end_frame of the last entry_j (j < i), if entry_i has no associated frames
+   * - end_frame of the last entry_j (j < i), if entry_i has no associated
+   * frames
    * - undefined, if all the entries with index <= i have no associated frames
    */
-  private readonly entryToEndFrame: Array<AbsoluteFrameIndex | undefined>;
+  private readonly entryToEndFrame: Array<AbsoluteFrameIndex|undefined>;
 
   /**
    * These lookup tables allow to convert a "[start_frame; end_frame[" range
@@ -54,25 +56,27 @@ export class FrameMap {
    *
    * frameToStartEntry[i] is:
    * - start_entry of frame_i
-   * - start_entry of the first frame_j (j > i), if frame_i has no associated entries
+   * - start_entry of the first frame_j (j > i), if frame_i has no associated
+   * entries
    * - undefined, if all the frames with index >= i have no associated entries
    */
-  private readonly frameToStartEntry: Array<AbsoluteEntryIndex | undefined>;
+  private readonly frameToStartEntry: Array<AbsoluteEntryIndex|undefined>;
   /**
    * frameToEndEntry[i] is:
    * - end_entry of frame_i
-   * - end_entry of the last frame_j (j < i), if frame_i has no associated entries
+   * - end_entry of the last frame_j (j < i), if frame_i has no associated
+   * entries
    * - undefined, if all the frames with index <= i have no associated entries
    */
-  private readonly frameToEndEntry: Array<AbsoluteEntryIndex | undefined>;
+  private readonly frameToEndEntry: Array<AbsoluteEntryIndex|undefined>;
 
   constructor(
-    lengthEntries: number,
-    lengthFrames: number,
-    entryToStartFrame: Array<AbsoluteFrameIndex | undefined>,
-    entryToEndFrame: Array<AbsoluteFrameIndex | undefined>,
-    frameToStartEntry: Array<AbsoluteEntryIndex | undefined>,
-    frameToEndEntry: Array<AbsoluteEntryIndex | undefined>,
+      lengthEntries: number,
+      lengthFrames: number,
+      entryToStartFrame: Array<AbsoluteFrameIndex|undefined>,
+      entryToEndFrame: Array<AbsoluteFrameIndex|undefined>,
+      frameToStartEntry: Array<AbsoluteEntryIndex|undefined>,
+      frameToEndEntry: Array<AbsoluteEntryIndex|undefined>,
   ) {
     this.lengthEntries = lengthEntries;
     this.lengthFrames = lengthFrames;
@@ -85,9 +89,10 @@ export class FrameMap {
   /**
    * Gets the range of frames corresponding to a given range of entries.
    * @param entries The range of entries.
-   * @return The corresponding frame range, or undefined if no frames are associated.
+   * @return The corresponding frame range, or undefined if no frames are
+   *     associated.
    */
-  getFramesRange(entries: EntriesRange): FramesRange | undefined {
+  getFramesRange(entries: EntriesRange): FramesRange|undefined {
     entries = this.clampEntriesRangeToFitBounds(entries);
 
     if (entries.start >= entries.end) {
@@ -95,17 +100,14 @@ export class FrameMap {
     }
 
     const startFrame = this.getStartFrameOfFirstGreaterOrEqualMappedEntry(
-      entries.start,
+        entries.start,
     );
     const endFrame = this.getEndFrameOfLastLowerOrEqualMappedEntry(
-      entries.end - 1,
+        entries.end - 1,
     );
 
-    if (
-      startFrame === undefined ||
-      endFrame === undefined ||
-      startFrame >= endFrame
-    ) {
+    if (startFrame === undefined || endFrame === undefined ||
+        startFrame >= endFrame) {
       return undefined;
     }
 
@@ -116,33 +118,31 @@ export class FrameMap {
    * Gets the range of frames covering the entire trace.
    * @return The frame range for the full trace, or undefined.
    */
-  getFullTraceFramesRange(): FramesRange | undefined {
+  getFullTraceFramesRange(): FramesRange|undefined {
     return this.getFramesRange({start: 0, end: this.lengthEntries});
   }
 
   /**
    * Gets the range of entries corresponding to a given range of frames.
    * @param frames The range of frames.
-   * @return The corresponding entry range, or undefined if no entries are associated.
+   * @return The corresponding entry range, or undefined if no entries are
+   *     associated.
    */
-  getEntriesRange(frames: FramesRange): EntriesRange | undefined {
+  getEntriesRange(frames: FramesRange): EntriesRange|undefined {
     frames = this.clampFramesRangeToFitBounds(frames);
     if (frames.start >= frames.end) {
       return undefined;
     }
 
     const startEntry = this.getStartEntryOfFirstGreaterOrEqualMappedFrame(
-      frames.start,
+        frames.start,
     );
     const endEntry = this.getEndEntryOfLastLowerOrEqualMappedFrame(
-      frames.end - 1,
+        frames.end - 1,
     );
 
-    if (
-      startEntry === undefined ||
-      endEntry === undefined ||
-      startEntry >= endEntry
-    ) {
+    if (startEntry === undefined || endEntry === undefined ||
+        startEntry >= endEntry) {
       return undefined;
     }
 
@@ -150,8 +150,8 @@ export class FrameMap {
   }
 
   private getStartFrameOfFirstGreaterOrEqualMappedEntry(
-    entry: AbsoluteEntryIndex,
-  ): AbsoluteFrameIndex | undefined {
+      entry: AbsoluteEntryIndex,
+      ): AbsoluteFrameIndex|undefined {
     if (entry < 0 || entry >= this.lengthEntries) {
       throw new Error(`Entry index out of bounds: ${entry}`);
     }
@@ -159,8 +159,8 @@ export class FrameMap {
   }
 
   private getEndFrameOfLastLowerOrEqualMappedEntry(
-    entry: AbsoluteEntryIndex,
-  ): AbsoluteFrameIndex | undefined {
+      entry: AbsoluteEntryIndex,
+      ): AbsoluteFrameIndex|undefined {
     if (entry < 0 || entry >= this.lengthEntries) {
       throw new Error(`Entry index out of bounds: ${entry}`);
     }
@@ -168,8 +168,8 @@ export class FrameMap {
   }
 
   private getStartEntryOfFirstGreaterOrEqualMappedFrame(
-    frame: AbsoluteFrameIndex,
-  ): AbsoluteEntryIndex | undefined {
+      frame: AbsoluteFrameIndex,
+      ): AbsoluteEntryIndex|undefined {
     if (frame < 0 || frame >= this.lengthFrames) {
       throw new Error(`Frame index out of bounds: ${frame}`);
     }
@@ -177,8 +177,8 @@ export class FrameMap {
   }
 
   private getEndEntryOfLastLowerOrEqualMappedFrame(
-    frame: AbsoluteFrameIndex,
-  ): AbsoluteEntryIndex | undefined {
+      frame: AbsoluteFrameIndex,
+      ): AbsoluteEntryIndex|undefined {
     if (frame < 0 || frame >= this.lengthFrames) {
       throw new Error(`Frame index out of bounds: ${frame}`);
     }

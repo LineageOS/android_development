@@ -22,25 +22,31 @@ import {PlaybackPrefetchedEntries} from './playback_prefetched_entries';
 import {Trace, TraceEntry} from './trace';
 import {TracePosition} from './trace_position';
 
+/**
+ * Represents an event that updates the current position within a trace.
+ *
+ * This event is used to signal changes in the trace's playback position,
+ * such as when the user navigates to a different timestamp or frame.
+ */
 export class TracePositionUpdate implements WinscopeEvent {
   constructor(
-    readonly position: TracePosition,
-    readonly updateTimeline = false,
-    readonly prefetchedEntries?: PlaybackPrefetchedEntries,
+      readonly position: TracePosition,
+      readonly updateTimeline = false,
+      readonly prefetchedEntries?: PlaybackPrefetchedEntries,
   ) {}
 
   static fromTimestamp(
-    timestamp: Timestamp,
-    updateTimeline = false,
-  ): TracePositionUpdate {
+      timestamp: Timestamp,
+      updateTimeline = false,
+      ): TracePositionUpdate {
     const position = TracePosition.fromTimestamp(timestamp);
     return new TracePositionUpdate(position, updateTimeline);
   }
 
   static fromTraceEntry(
-    entry: TraceEntry<unknown>,
-    updateTimeline = false,
-  ): TracePositionUpdate {
+      entry: TraceEntry<unknown>,
+      updateTimeline = false,
+      ): TracePositionUpdate {
     const position = TracePosition.fromTraceEntry(entry);
     return new TracePositionUpdate(position, updateTimeline);
   }
@@ -74,8 +80,8 @@ export class ShowTraceUploadWarning implements WinscopeEvent {
 
 export class ActiveTraceChanged implements WinscopeEvent {
   constructor(
-    readonly trace: Trace<unknown>,
-    readonly metadata?: unknown,
+      readonly trace: Trace<unknown>,
+      readonly metadata?: unknown,
   ) {}
 }
 
@@ -85,7 +91,7 @@ export class ScreenRecordingChange implements WinscopeEvent {
 
 export class UpdateSearchTraceRequest implements WinscopeEvent {
   constructor(
-    readonly trace: Trace<unknown>,
-    readonly tsColumn: string | undefined,
+      readonly trace: Trace<unknown>,
+      readonly tsColumn: string|undefined,
   ) {}
 }
