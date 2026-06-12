@@ -24,6 +24,9 @@ import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder'
 import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
+/**
+ * A hierarchy tree builder for Surface Flinger.
+ */
 export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
   protected override buildIdentifierToChildrenMap(
     layers: PropertiesProvider[],

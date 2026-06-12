@@ -39,15 +39,15 @@ import {TAMPERED_PROTOS_LATEST} from './tampered_protos_latest';
  * Creates HierarchyTreeNode objects for a WM trace.
  */
 export function makeEntryHierarchyTrees(
-  containersResult: QueryResult,
-  visibleRects: RectsForTrace,
-  traceProcessor: TraceProcessor | undefined,
-  traceGeometryData: TraceGeometryData,
-): HierarchyTreeNode[] {
+    containersResult: QueryResult,
+    visibleRects: RectsForTrace,
+    traceProcessor: TraceProcessor|undefined,
+    traceGeometryData: TraceGeometryData,
+    ): HierarchyTreeNode[] {
   const trees: HierarchyTreeNode[] = [];
 
-  let currSnapshotId: bigint | undefined;
-  let currSnapshotProperties: PropertiesProvider | undefined;
+  let currSnapshotId: bigint|undefined;
+  let currSnapshotProperties: PropertiesProvider|undefined;
   let currContainers: PropertiesProvider[] = [];
   const currRects = new Map<number, TraceRect>();
 
@@ -55,11 +55,11 @@ export function makeEntryHierarchyTrees(
     const snapshotId = assertBigInt(it.get('snapshot_id'));
     if (currSnapshotId !== undefined && snapshotId !== currSnapshotId) {
       trees.push(
-        buildHierarchyTree(
-          assertDefined(currSnapshotProperties),
-          currContainers,
-          currRects,
-        ),
+          buildHierarchyTree(
+              assertDefined(currSnapshotProperties),
+              currContainers,
+              currRects,
+              ),
       );
       currSnapshotProperties = undefined;
       currContainers = [];
@@ -75,10 +75,10 @@ export function makeEntryHierarchyTrees(
     const visibleRect = nodeRect?.primaryRects[0];
 
     const {container, rect} = makeContainerAndRect(
-      it,
-      traceGeometryData,
-      visibleRect,
-      traceProcessor,
+        it,
+        traceGeometryData,
+        visibleRect,
+        traceProcessor,
     );
     currContainers.push(container);
     if (rect) {
@@ -88,11 +88,11 @@ export function makeEntryHierarchyTrees(
 
   if (currContainers.length > 0) {
     trees.push(
-      buildHierarchyTree(
-        assertDefined(currSnapshotProperties),
-        currContainers,
-        currRects,
-      ),
+        buildHierarchyTree(
+            assertDefined(currSnapshotProperties),
+            currContainers,
+            currRects,
+            ),
     );
   }
 
@@ -118,158 +118,157 @@ export function makeTreeNodeName(row: RowIterator): string {
 }
 
 function makeEntryProperties(
-  snapshotResult: RowIterator,
-  traceProcessor: TraceProcessor | undefined,
-): PropertiesProvider {
+    snapshotResult: RowIterator,
+    traceProcessor: TraceProcessor|undefined,
+    ): PropertiesProvider {
   const eagerProperties = new PropertyTreeBuilderFromQueryRow()
-    .setData(snapshotResult)
-    .setRootId('WindowManagerState')
-    .setRootName('root')
-    .setColumns(['focused_display_id'])
-    .build();
+                              .setData(snapshotResult)
+                              .setRootId('WindowManagerState')
+                              .setRootName('root')
+                              .setColumns(['focused_display_id'])
+                              .build();
   const argSetId = assertDefined(snapshotResult.get('snapshot_arg_set_id'));
   const operations = assertDefined(
-    WmOperationLists.get(ContainerType.WindowManagerService),
+      WmOperationLists.get(ContainerType.WindowManagerService),
   );
   const entryProps = new PropertiesProviderBuilder()
-    .setEagerProperties(eagerProperties)
-    .setLazyOperations(operations.lazy);
+                         .setEagerProperties(eagerProperties)
+                         .setLazyOperations(operations.lazy);
 
   if (traceProcessor) {
     entryProps
-      .setLazyPropertiesStrategy(
-        makeEntryLazyPropertiesStrategy(Number(argSetId), traceProcessor),
-      )
-      .setTraceProcessor(traceProcessor);
+        .setLazyPropertiesStrategy(
+            makeEntryLazyPropertiesStrategy(Number(argSetId), traceProcessor),
+            )
+        .setTraceProcessor(traceProcessor);
   }
   return entryProps.build();
 }
 
 function makeEntryLazyPropertiesStrategy(
-  argSetId: number,
-  traceProcessor: TraceProcessor,
-): LazyPropertiesStrategyType {
+    argSetId: number,
+    traceProcessor: TraceProcessor,
+    ): LazyPropertiesStrategyType {
   return async () => {
     const argsData = await queryArgs(traceProcessor, argSetId);
 
     return new PropertyTreeBuilderFromArgs()
-      .setData(argsData.iter({}))
-      .setRootId('WindowManager')
-      .setRootName('root')
-      .setDenyList(DENYLIST_PROPERTIES)
-      .setRootMessageType(getEntryType())
-      .build();
+        .setData(argsData.iter({}))
+        .setRootId('WindowManager')
+        .setRootName('root')
+        .setDenyList(DENYLIST_PROPERTIES)
+        .setRootMessageType(getEntryType())
+        .build();
   };
 }
 
 function makeContainerAndRect(
-  row: RowIterator,
-  traceGeometryData: TraceGeometryData,
-  visibleRect: TraceRect | undefined,
-  traceProcessor: TraceProcessor | undefined,
-): {container: PropertiesProvider; rect: TraceRect | undefined} {
+    row: RowIterator,
+    traceGeometryData: TraceGeometryData,
+    visibleRect: TraceRect|undefined,
+    traceProcessor: TraceProcessor|undefined,
+    ): {container: PropertiesProvider; rect: TraceRect | undefined} {
   const container = makeContainerPropertyProvider(row, traceProcessor);
   const properties = container.getEagerProperties();
-  const rect =
-    visibleRect ??
-    extractRect(row, properties.id, properties.name, traceGeometryData);
+  const rect = visibleRect ??
+      extractRect(row, properties.id, properties.name, traceGeometryData);
   return {container, rect};
 }
 
 function makeContainerPropertyProvider(
-  row: RowIterator,
-  traceProcessor: TraceProcessor | undefined,
-): PropertiesProvider {
+    row: RowIterator,
+    traceProcessor: TraceProcessor|undefined,
+    ): PropertiesProvider {
   const rootId = makeTreeNodeId(row);
   const rootName = makeTreeNodeName(row);
 
   const eagerProperties = makeContainerEagerPropertiesTree(
-    row,
-    rootId,
-    rootName,
+      row,
+      rootId,
+      rootName,
   );
 
   const argSetId = assertBigInt(row.get('arg_set_id'));
 
   const containerType = assertString(
-    row.get('container_type'),
-  ) as ContainerType;
+                            row.get('container_type'),
+                            ) as ContainerType;
   const operations = assertDefined(WmOperationLists.get(containerType));
 
   const propertiesBuilder = new PropertiesProviderBuilder()
-    .setEagerProperties(eagerProperties)
-    .setCommonOperations(operations.common)
-    .setEagerOperations(operations.eager)
-    .setLazyOperations(operations.lazy);
+                                .setEagerProperties(eagerProperties)
+                                .setCommonOperations(operations.common)
+                                .setEagerOperations(operations.eager)
+                                .setLazyOperations(operations.lazy);
 
   if (traceProcessor) {
     const lazyPropertiesStrategy = makeContainerLazyPropertiesStrategy(
-      Number(argSetId),
-      rootId,
-      rootName,
-      traceProcessor,
+        Number(argSetId),
+        rootId,
+        rootName,
+        traceProcessor,
     );
-    propertiesBuilder
-      .setLazyPropertiesStrategy(lazyPropertiesStrategy)
-      .setTraceProcessor(traceProcessor);
+    propertiesBuilder.setLazyPropertiesStrategy(lazyPropertiesStrategy)
+        .setTraceProcessor(traceProcessor);
   }
   return propertiesBuilder.build();
 }
 
 function makeContainerEagerPropertiesTree(
-  row: RowIterator,
-  rootId: string,
-  rootName: string,
-): PropertyTreeNode {
+    row: RowIterator,
+    rootId: string,
+    rootName: string,
+    ): PropertyTreeNode {
   return new PropertyTreeBuilderFromQueryRow()
-    .setData(row)
-    .setRootId(rootId)
-    .setRootName(rootName)
-    .setColumns([
-      'token',
-      'title',
-      'container_type',
-      'is_visible',
-      'parent_token',
-    ])
-    .setConvertColumnToBoolean('is_visible')
-    .setConvertColumnToNumber('token')
-    .setConvertColumnToNumber('parent_token')
-    .build();
+      .setData(row)
+      .setRootId(rootId)
+      .setRootName(rootName)
+      .setColumns([
+        'token',
+        'title',
+        'container_type',
+        'is_visible',
+        'parent_token',
+      ])
+      .setConvertColumnToBoolean('is_visible')
+      .setConvertColumnToNumber('token')
+      .setConvertColumnToNumber('parent_token')
+      .build();
 }
 
 function makeContainerLazyPropertiesStrategy(
-  argSetId: number,
-  rootId: string,
-  rootName: string,
-  traceProcessor: TraceProcessor,
-): LazyPropertiesStrategyType {
+    argSetId: number,
+    rootId: string,
+    rootName: string,
+    traceProcessor: TraceProcessor,
+    ): LazyPropertiesStrategyType {
   return async () => {
     const argsData = await queryArgs(traceProcessor, argSetId);
     return new PropertyTreeBuilderFromArgs()
-      .setData(argsData.iter({}))
-      .setRootId(rootId)
-      .setRootName(rootName)
-      .setDenyList(DENYLIST_PROPERTIES)
-      .setRootMessageType(getContainerType())
-      .build();
+        .setData(argsData.iter({}))
+        .setRootId(rootId)
+        .setRootName(rootName)
+        .setDenyList(DENYLIST_PROPERTIES)
+        .setRootMessageType(getContainerType())
+        .build();
   };
 }
 
 function buildHierarchyTree(
-  entry: PropertiesProvider,
-  containers: PropertiesProvider[],
-  rects: Map<number, TraceRect>,
-): HierarchyTreeNode {
+    entry: PropertiesProvider,
+    containers: PropertiesProvider[],
+    rects: Map<number, TraceRect>,
+    ): HierarchyTreeNode {
   const tree = new HierarchyTreeBuilderWm()
-    .setRoot(entry)
-    .setChildren(containers)
-    .build();
+                   .setRoot(entry)
+                   .setChildren(containers)
+                   .build();
 
   tree.getAllChildren().forEach((displayContent) => {
     displayContent.forEachNodeDfs((node) => {
       const rect = rects.get(
-        assertDefined(node.getEagerPropertyByName('token')?.getValue<number>()),
+          assertDefined(
+              node.getEagerPropertyByName('token')?.getValue<number>()),
       );
       if (rect) {
         node.setRects([rect]);
@@ -282,7 +281,7 @@ function buildHierarchyTree(
 
 function getContainerType() {
   return assertDefined(
-    TAMPERED_PROTOS_LATEST.windowContainerChildField.resolve(),
+      TAMPERED_PROTOS_LATEST.windowContainerChildField.resolve(),
   );
 }
 

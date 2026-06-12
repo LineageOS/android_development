@@ -33,10 +33,10 @@ describe('HierarchyTreeBuilderSf', () => {
     jasmine.addCustomEqualityTester(treeNodeEqualityTester);
     builder = new HierarchyTreeBuilderSf();
     const propertiesTree = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('LayerTraceEntry')
-      .setName('root')
-      .build();
+                               .setIsRoot(true)
+                               .setRootId('LayerTraceEntry')
+                               .setName('root')
+                               .build();
     entry = makePropertiesProvider(propertiesTree);
     expectedRoot = new HierarchyTreeNode('LayerTraceEntry root', 'root', entry);
   });
@@ -71,10 +71,9 @@ describe('HierarchyTreeBuilderSf', () => {
       {name: '1', value: 1n},
     ]);
 
-    const root = builder
-      .setRoot(entry)
-      .setChildren([layer1Provider, layer2Provider])
-      .build();
+    const root = builder.setRoot(entry)
+                     .setChildren([layer1Provider, layer2Provider])
+                     .build();
 
     const expectedRootLayer = makeHierarchyNode(layer1Provider);
     const expectedNestedLayer = makeHierarchyNode(layer2Provider);
@@ -90,10 +89,10 @@ describe('HierarchyTreeBuilderSf', () => {
     const layer2Provider = makeLayerProperties(2n, 1n);
     const layer2Provider2 = makeLayerProperties(2n, 1n, undefined, true);
 
-    const root = builder
-      .setRoot(entry)
-      .setChildren([layer1Provider, layer2Provider, layer2Provider2])
-      .build();
+    const root =
+        builder.setRoot(entry)
+            .setChildren([layer1Provider, layer2Provider, layer2Provider2])
+            .build();
 
     const expectedRootLayer = makeHierarchyNode(layer1Provider);
     const expectedNestedLayer = makeHierarchyNode(layer2Provider);
@@ -109,22 +108,22 @@ describe('HierarchyTreeBuilderSf', () => {
   it('builds root with default parent values correctly', () => {
     const layer1Provider = makeLayerProperties(1n, -1n);
 
-    const layer2Props = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('2')
-      .setName('layer2')
-      .setChildren([
-        {name: 'layerId', value: 2n},
-        {name: 'name', value: 'layer2'},
-        {name: 'parent', value: 1n, source: PropertySource.DEFAULT},
-      ])
-      .build();
+    const layer2Props =
+        new PropertyTreeBuilder()
+            .setIsRoot(true)
+            .setRootId('2')
+            .setName('layer2')
+            .setChildren([
+              {name: 'layerId', value: 2n},
+              {name: 'name', value: 'layer2'},
+              {name: 'parent', value: 1n, source: PropertySource.DEFAULT},
+            ])
+            .build();
     const layer2Provider = makePropertiesProvider(layer2Props);
 
-    const root = builder
-      .setRoot(entry)
-      .setChildren([layer1Provider, layer2Provider])
-      .build();
+    const root = builder.setRoot(entry)
+                     .setChildren([layer1Provider, layer2Provider])
+                     .build();
 
     const expectedLayer1 = makeHierarchyNode(layer1Provider);
     const expectedLayer2 = makeHierarchyNode(layer2Provider);
@@ -147,20 +146,20 @@ describe('HierarchyTreeBuilderSf', () => {
     const layer3Provider = makeLayerProperties(3n, 3n);
     const layer4Provider = makeLayerProperties(4n, -1n);
 
-    const root = builder
-      .setRoot(entry)
-      .setChildren([layer1Provider, layer3Provider, layer4Provider])
-      .build();
+    const root =
+        builder.setRoot(entry)
+            .setChildren([layer1Provider, layer3Provider, layer4Provider])
+            .build();
 
     const expectedRootLayer = makeHierarchyNode(layer4Provider);
     expectedRoot.addOrReplaceChild(expectedRootLayer);
 
     const expRecurRootProps = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('2')
-      .setName('WinscopeRecursiveLayerRoot')
-      .setChildren([])
-      .build();
+                                  .setIsRoot(true)
+                                  .setRootId('2')
+                                  .setName('WinscopeRecursiveLayerRoot')
+                                  .setChildren([])
+                                  .build();
     const expRecurRootProvider = makePropertiesProvider(expRecurRootProps);
     const expectedRecursiveRoot = makeHierarchyNode(expRecurRootProvider);
     expectedRoot.addOrReplaceChild(expectedRecursiveRoot);
@@ -174,28 +173,29 @@ describe('HierarchyTreeBuilderSf', () => {
     expect(root).toEqual(expectedRoot);
 
     const recursiveRootProps = assertDefined(
-      await root.getChildByName(expRecurRootProps.name)?.getAllProperties(),
+        await root.getChildByName(expRecurRootProps.name)?.getAllProperties(),
     );
     expect(recursiveRootProps.getAllChildren().length).toBe(2);
 
     const recursiveRootId = assertDefined(
-      recursiveRootProps.getChildByName('layerId'),
+        recursiveRootProps.getChildByName('layerId'),
     );
     expect(recursiveRootId.getValue()?.toString()).toBe('2');
     expect(recursiveRootId.formattedValue()).toBe('2');
     expect(
-      recursiveRootProps.getChildByName('detail')?.getValue<string>(),
-    ).toBe(
-      'This node was artificially created by Winscope as a parent for all recursive layers',
-    );
+        recursiveRootProps.getChildByName('detail')?.getValue<string>(),
+        )
+        .toBe(
+            'This node was artificially created by Winscope as a parent for all recursive layers',
+        );
   });
 
   function makeLayerProperties(
-    id: bigint,
-    parent?: bigint,
-    children?: ChildProperty[],
-    isDuplicate = false,
-  ): PropertiesProvider {
+      id: bigint,
+      parent?: bigint,
+      children?: ChildProperty[],
+      isDuplicate = false,
+      ): PropertiesProvider {
     const name = 'layer' + id;
     const properties: ChildProperty[] = [
       {name: 'layerId', value: id},
@@ -208,22 +208,22 @@ describe('HierarchyTreeBuilderSf', () => {
       properties.push({name: 'children', children});
     }
     const props = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId(id.toString())
-      .setName(name + (isDuplicate ? ' duplicate(1)' : ''))
-      .setChildren(properties)
-      .build();
+                      .setIsRoot(true)
+                      .setRootId(id.toString())
+                      .setName(name + (isDuplicate ? ' duplicate(1)' : ''))
+                      .setChildren(properties)
+                      .build();
     return makePropertiesProvider(props);
   }
 
   function makePropertiesProvider(node: PropertyTreeNode): PropertiesProvider {
     return new PropertiesProvider(
-      node,
-      async () => node,
-      undefined,
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
+        node,
+        async () => node,
+        undefined,
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
     );
   }
 

@@ -32,16 +32,15 @@ describe('AddDefaults', () => {
     Registry.getInstance().parseDescriptors(name, descriptors);
   });
   beforeEach(() => {
-    rootField = (
-      Registry.getInstance().getType(
-        'winscope.test.RootMessage',
-      ) as TamperedMessageType
-    ).fields['entry'];
+    rootField = (Registry.getInstance().getType(
+                     'winscope.test.RootMessage',
+                     ) as TamperedMessageType)
+                    .fields['entry'];
     propertyRoot = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('test')
-      .setName('node')
-      .build();
+                       .setIsRoot(true)
+                       .setRootId('test')
+                       .setName('node')
+                       .build();
   });
 
   it('adds only defaults from allowlist', () => {
@@ -49,34 +48,41 @@ describe('AddDefaults', () => {
     operation.apply(propertyRoot);
     expect(propertyRoot.getAllChildren().length).toBe(1);
     const defaultNode = assertDefined(
-      propertyRoot.getChildByName('number_32bit'),
+        propertyRoot.getChildByName('number_32bit'),
     );
     expect(defaultNode.getValue<number>()).toBe(0);
     checkAllNodesAreDefault(propertyRoot);
   });
 
-  it('adds all defaults from prototype definition in absence of allowlist', () => {
-    operation = new AddDefaults(rootField);
-    operation.apply(propertyRoot);
-    expect(propertyRoot.getAllChildren().length).toBe(24);
-    checkAllNodesAreDefault(propertyRoot);
-    expect(
-      assertDefined(propertyRoot.getChildByName('array')).getValue<number[]>(),
-    ).toEqual([]);
-    expect(
-      assertDefined(
-        propertyRoot.getChildByName('number_32bit'),
-      ).getValue<number>(),
-    ).toBe(0);
-    expect(
-      assertDefined(propertyRoot.getChildByName('number_64bit'))
-        .getValue()
-        ?.toString(),
-    ).toBe('0');
-    expect(
-      assertDefined(propertyRoot.getChildByName('boolValue')).getValue(),
-    ).toBeFalse();
-  });
+  it('adds all defaults from prototype definition in absence of allowlist',
+     () => {
+       operation = new AddDefaults(rootField);
+       operation.apply(propertyRoot);
+       expect(propertyRoot.getAllChildren().length).toBe(24);
+       checkAllNodesAreDefault(propertyRoot);
+       expect(
+           assertDefined(propertyRoot.getChildByName('array'))
+               .getValue<number[]>(),
+           )
+           .toEqual([]);
+       expect(
+           assertDefined(
+               propertyRoot.getChildByName('number_32bit'),
+               )
+               .getValue<number>(),
+           )
+           .toBe(0);
+       expect(
+           assertDefined(propertyRoot.getChildByName('number_64bit'))
+               .getValue()
+               ?.toString(),
+           )
+           .toBe('0');
+       expect(
+           assertDefined(propertyRoot.getChildByName('boolValue')).getValue(),
+           )
+           .toBeFalse();
+     });
 
   it('does not add defaults in denylist', () => {
     operation = new AddDefaults(rootField, undefined, [
@@ -93,16 +99,16 @@ describe('AddDefaults', () => {
   it('replaces undefined proto node with default node', () => {
     operation = new AddDefaults(rootField, ['number_32bit']);
     propertyRoot = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('test')
-      .setName('node')
-      .setChildren([{name: 'number_32bit', value: undefined}])
-      .build();
+                       .setIsRoot(true)
+                       .setRootId('test')
+                       .setName('node')
+                       .setChildren([{name: 'number_32bit', value: undefined}])
+                       .build();
     operation.apply(propertyRoot);
 
     expect(propertyRoot.getAllChildren().length).toBe(1);
     const defaultNode = assertDefined(
-      propertyRoot.getChildByName('number_32bit'),
+        propertyRoot.getChildByName('number_32bit'),
     );
     expect(defaultNode.getValue<number>()).toBe(0);
     checkAllNodesAreDefault(propertyRoot);

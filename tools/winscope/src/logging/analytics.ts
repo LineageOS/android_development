@@ -68,6 +68,14 @@ const TRACING_START_TIME = 'tracing_start_time';
 const USER_WARNING = 'user_warning';
 const VIEWER_INITIALIZATION_TIME = 'viewer_initialization_time';
 
+/**
+ * Analytics events for Winscope.
+ *
+ * This is a singleton object that is used to log analytics events.
+ *
+ * The events are logged using the gtag.js library, which is included in the
+ * HTML file.
+ */
 export const Analytics = {
   Error: {
     logGlobalException(description: string) {
@@ -104,9 +112,9 @@ export const Analytics = {
 
   Loading: {
     logFileExtractionTime(
-      type: 'bugreport' | 'device',
-      ms: number,
-      file_size: number,
+        type: 'bugreport'|'device',
+        ms: number,
+        file_size: number,
     ) {
       logTimeMs(FILE_EXTRACTION_TIME, ms, {
         type,
@@ -115,9 +123,9 @@ export const Analytics = {
     },
 
     logFileParsingTime(
-      type: 'perfetto' | 'legacy' | 'non_perfetto',
-      files_source: FilesSource,
-      ms: number,
+        type: 'perfetto'|'legacy'|'non_perfetto',
+        files_source: FilesSource,
+        ms: number,
     ) {
       logTimeMs(FILE_PARSING_TIME, ms, {
         files_source,
@@ -138,9 +146,9 @@ export const Analytics = {
     },
 
     logViewerInitializationTime(
-      traceType: string,
-      files_source: FilesSource,
-      ms: number,
+        traceType: string,
+        files_source: FilesSource,
+        ms: number,
     ) {
       logTimeMs(VIEWER_INITIALIZATION_TIME, ms, {
         files_source,
@@ -152,7 +160,7 @@ export const Analytics = {
   Memory: {
     logUsage(stage: string, params: object = {}) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const memory: Memory | undefined = (performance as any).memory;
+      const memory: Memory|undefined = (performance as any).memory;
       if (memory) {
         Object.assign(params, {
           stage,
@@ -169,9 +177,9 @@ export const Analytics = {
 
   Navigation: {
     logDiffComputationTime(
-      component: 'hierarchy' | 'properties',
-      traceType: string,
-      ms: number,
+        component: 'hierarchy'|'properties',
+        traceType: string,
+        ms: number,
     ) {
       logTimeMs(DIFF_COMPUTATION_TIME, ms, {
         component,
@@ -184,10 +192,10 @@ export const Analytics = {
     },
 
     logFetchComponentDataTime(
-      component: 'hierarchy' | 'properties' | 'rects',
-      traceType: string,
-      withDiffs: boolean,
-      ms: number,
+        component: 'hierarchy'|'properties'|'rects',
+        traceType: string,
+        withDiffs: boolean,
+        ms: number,
     ) {
       logTimeMs(FETCH_COMPONENT_DATA_TIME, ms, {
         component,
@@ -197,9 +205,9 @@ export const Analytics = {
     },
 
     logHierarchySettingsChanged(
-      option: string,
-      value: boolean,
-      traceType: string,
+        option: string,
+        value: boolean,
+        traceType: string,
     ) {
       analyticsLogEvent(HIERARCHY_SETTINGS, {
         option,
@@ -209,9 +217,9 @@ export const Analytics = {
     },
 
     logPropertiesSettingsChanged(
-      option: string,
-      value: boolean,
-      traceType: string,
+        option: string,
+        value: boolean,
+        traceType: string,
     ) {
       analyticsLogEvent(PROPERTIES_SETTINGS, {
         option,
@@ -221,9 +229,9 @@ export const Analytics = {
     },
 
     logRectSettingsChanged(
-      option: string,
-      value: string | number | boolean,
-      traceType: string,
+        option: string,
+        value: string|number|boolean,
+        traceType: string,
     ) {
       analyticsLogEvent(RECT_SETTINGS, {
         option,
@@ -243,13 +251,13 @@ export const Analytics = {
       analyticsLogEvent(TIME_BOOKMARK);
     },
 
-    logTimeCopied(type: 'ns' | 'human') {
+    logTimeCopied(type: 'ns'|'human') {
       analyticsLogEvent(TIME_COPIED, {
         type,
       } as Gtag.CustomParams);
     },
 
-    logTimeInput(type: 'ns' | 'human') {
+    logTimeInput(type: 'ns'|'human') {
       analyticsLogEvent(TIME_INPUT, {
         type,
       } as Gtag.CustomParams);
@@ -266,9 +274,9 @@ export const Analytics = {
     },
 
     logZoom(
-      type: 'scroll' | 'button' | 'reset' | 'key',
-      component: 'rects' | 'timeline',
-      direction?: 'in' | 'out',
+        type: 'scroll'|'button'|'reset'|'key',
+        component: 'rects'|'timeline',
+        direction?: 'in'|'out',
     ) {
       analyticsLogEvent(NAVIGATION_ZOOM_EVENT, {
         direction,
@@ -279,7 +287,7 @@ export const Analytics = {
   },
 
   Playback: {
-    logStartRequest(type: 'forwards' | 'backwards') {
+    logStartRequest(type: 'forwards'|'backwards') {
       analyticsLogEvent(PLAYBACK_START_REQUEST, {
         type,
       });
@@ -327,7 +335,7 @@ export const Analytics = {
     logQueryFailure() {
       analyticsLogEvent(TP_QUERY_FAILED);
     },
-    logQueryRequested(type: 'new' | 'saved' | 'recent') {
+    logQueryRequested(type: 'new'|'saved'|'recent') {
       analyticsLogEvent(TP_QUERY_REQUESTED, {
         type,
       } as Gtag.CustomParams);
@@ -410,7 +418,8 @@ function logTimeMs(eventName: string, ms: number, params?: Gtag.CustomParams) {
 // isolated, which is incompatible with Winscope cross-tool integration.
 
 interface Memory {
-  jsHeapSizeLimit: number; // Maximum heap size, in bytes, available to the context.
-  totalJSHeapSize: number; // Total allocated heap size, in bytes.
-  usedJSHeapSize: number; // Currently active segment of JS heap, in bytes.
+  jsHeapSizeLimit:
+      number;  // Maximum heap size, in bytes, available to the context.
+  totalJSHeapSize: number;  // Total allocated heap size, in bytes.
+  usedJSHeapSize: number;   // Currently active segment of JS heap, in bytes.
 }

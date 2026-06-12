@@ -19,9 +19,17 @@ import {Rect} from '@common/geometry/rect';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 
+/**
+ * Builds a TraceGeometryData object from a trace processor. This is done by
+ * querying the trace processor for all rects and transforms and then building
+ * the TraceGeometryData object from the results.
+ *
+ * @param traceProcessor The trace processor to use for querying the data.
+ * @return A promise that resolves to a TraceGeometryData object.
+ */
 export async function buildTraceGeometryData(
-  traceProcessor: TraceProcessor,
-): Promise<TraceGeometryData> {
+    traceProcessor: TraceProcessor,
+    ): Promise<TraceGeometryData> {
   const rectsMap = new Map<bigint, Rect>();
   const transformMap = new Map<bigint, TransformMatrix>();
 
@@ -50,10 +58,10 @@ export async function buildTraceGeometryData(
     const currentId = assertBigInt(row.get('id'));
     const getNumber = (colName: string): number => Number(row.get(colName));
     const newRect = new Rect(
-      getNumber('x'),
-      getNumber('y'),
-      getNumber('w'),
-      getNumber('h'),
+        getNumber('x'),
+        getNumber('y'),
+        getNumber('w'),
+        getNumber('h'),
     );
     rectsMap.set(currentId, newRect);
   }
@@ -62,12 +70,12 @@ export async function buildTraceGeometryData(
     const currentId = assertBigInt(row.get('id'));
     const getNumber = (colName: string): number => Number(row.get(colName));
     const newTransform = new TransformMatrix(
-      getNumber('dsdx'),
-      getNumber('dtdx'),
-      getNumber('tx'),
-      getNumber('dtdy'),
-      getNumber('dsdy'),
-      getNumber('ty'),
+        getNumber('dsdx'),
+        getNumber('dtdx'),
+        getNumber('tx'),
+        getNumber('dtdy'),
+        getNumber('dsdy'),
+        getNumber('ty'),
     );
     transformMap.set(currentId, newTransform);
   }
@@ -84,18 +92,16 @@ export class TraceGeometryData {
   }
 
   constructor(
-    private readonly rectsMap: ReadonlyMap<bigint, Rect> = new Map(),
-    private readonly transformMap: ReadonlyMap<
-      bigint,
-      TransformMatrix
-    > = new Map(),
+      private readonly rectsMap: ReadonlyMap<bigint, Rect> = new Map(),
+      private readonly transformMap:
+          ReadonlyMap<bigint, TransformMatrix> = new Map(),
   ) {}
 
-  getRect(id: bigint): Rect | undefined {
+  getRect(id: bigint): Rect|undefined {
     return this.rectsMap.get(id);
   }
 
-  getTransform(id: bigint): TransformMatrix | undefined {
+  getTransform(id: bigint): TransformMatrix|undefined {
     return this.transformMap.get(id);
   }
 

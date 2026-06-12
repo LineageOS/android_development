@@ -16,20 +16,28 @@
 
 import {Timestamp} from '@common/time/time';
 import {AbstractParser} from '@parsers/non_perfetto/abstract_parser';
+import {CanvasEntry, MediaBasedTraceEntry,} from '@trace/media_based/media_based_trace_entry';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {TraceType} from '@trace_api/trace_type';
-import {CanvasEntry, MediaBasedTraceEntry,} from '@trace/media_based/media_based_trace_entry';
 
-export class ParserScreenshot extends AbstractParser<
-  number,
-  MediaBasedTraceEntry
-> {
+/**
+ * A parser for screenshot traces.
+ */
+export class ParserScreenshot extends
+    AbstractParser<number, MediaBasedTraceEntry> {
   static readonly TRACE_TYPE = TraceType.SCREENSHOT;
   private static readonly MAGIC_NUMBER = [
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  ]; // currently only support png files
+    0x89,
+    0x50,
+    0x4e,
+    0x47,
+    0x0d,
+    0x0a,
+    0x1a,
+    0x0a,
+  ];  // currently only support png files
 
-  private imageBitmap: ImageBitmap | undefined;
+  private imageBitmap: ImageBitmap|undefined;
 
   override getTraceType(): TraceType {
     return ParserScreenshot.TRACE_TYPE;
@@ -43,11 +51,11 @@ export class ParserScreenshot extends AbstractParser<
     return ParserScreenshot.MAGIC_NUMBER;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
-  override getRealToBootTimeOffsetNs(): bigint | undefined {
+  override getRealToBootTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
@@ -56,12 +64,13 @@ export class ParserScreenshot extends AbstractParser<
   }
 
   override decodeTrace(_: Uint8Array): readonly number[] {
-    return [0]; // require a non-empty array to be returned so trace can provide timestamps
+    return [0];  // require a non-empty array to be returned so trace can
+                 // provide timestamps
   }
 
   protected override async processDecodedEntry(
-    _: number,
-  ): Promise<MediaBasedTraceEntry> {
+      _: number,
+      ): Promise<MediaBasedTraceEntry> {
     if (!this.imageBitmap) {
       this.imageBitmap = await createImageBitmap(this.getFiles()[0].file);
     }

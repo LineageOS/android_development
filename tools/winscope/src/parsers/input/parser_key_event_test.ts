@@ -19,11 +19,11 @@ import {Timestamp} from '@common/time/time';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 describe('PerfettoParserKeyEvent', () => {
@@ -34,12 +34,11 @@ describe('PerfettoParserKeyEvent', () => {
     Registry.getInstance().parseDescriptors(name, descriptors);
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    parser = (
-      await getPerfettoParser(
-        TraceType.INPUT_KEY_EVENT,
-        'traces/perfetto/input-events.perfetto-trace',
-      )
-    ).parser;
+    parser = (await getPerfettoParser(
+                  TraceType.INPUT_KEY_EVENT,
+                  'traces/perfetto/input-events.perfetto-trace',
+                  ))
+                 .parser;
   });
 
   it('has expected trace type', () => {
@@ -77,48 +76,62 @@ describe('PerfettoParserKeyEvent', () => {
     const entry = await parser.getEntry(0);
 
     expect(
-      entry.getEagerPropertyByName('eventId')?.getValue()?.toString(),
-    ).toEqual('759309047');
-    expect(entry.getEagerPropertyByName('action')?.formattedValue()).toBe(
-      'ACTION_DOWN',
-    );
-    expect(entry.getEagerPropertyByName('source')?.formattedValue()).toBe(
-      'SOURCE_KEYBOARD',
-    );
-    expect(entry.getEagerPropertyByName('deviceId')?.formattedValue()).toBe(
-      '2',
-    );
-    expect(entry.getEagerPropertyByName('displayId')?.formattedValue()).toBe(
-      '-1',
-    );
-    expect(entry.getEagerPropertyByName('keyCode')?.formattedValue()).toBe(
-      'KEYCODE_VOLUME_UP',
-    );
+        entry.getEagerPropertyByName('eventId')?.getValue()?.toString(),
+        )
+        .toEqual('759309047');
+    expect(entry.getEagerPropertyByName('action')?.formattedValue())
+        .toBe(
+            'ACTION_DOWN',
+        );
+    expect(entry.getEagerPropertyByName('source')?.formattedValue())
+        .toBe(
+            'SOURCE_KEYBOARD',
+        );
+    expect(entry.getEagerPropertyByName('deviceId')?.formattedValue())
+        .toBe(
+            '2',
+        );
+    expect(entry.getEagerPropertyByName('displayId')?.formattedValue())
+        .toBe(
+            '-1',
+        );
+    expect(entry.getEagerPropertyByName('keyCode')?.formattedValue())
+        .toBe(
+            'KEYCODE_VOLUME_UP',
+        );
   });
 
-  it('transforms fake key event proto built from trace processor args', async () => {
-    const entry = await parser.getEntry(0);
+  it('transforms fake key event proto built from trace processor args',
+     async () => {
+       const entry = await parser.getEntry(0);
 
-    const properties = await entry.getAllProperties();
-    const keyEvent = assertDefined(properties.getChildByName('event'));
+       const properties = await entry.getAllProperties();
+       const keyEvent = assertDefined(properties.getChildByName('event'));
 
-    expect(keyEvent.getChildByName('flags')?.formattedValue()).toBe(
-      'FLAG_FROM_SYSTEM',
-    );
-    expect(keyEvent.getChildByName('action')?.formattedValue()).toBe(
-      'ACTION_DOWN',
-    );
-    expect(keyEvent.getChildByName('source')?.formattedValue()).toBe(
-      'SOURCE_KEYBOARD',
-    );
-    expect(keyEvent.getChildByName('deviceId')?.getValue<number>()).toBe(2);
-    expect(keyEvent.getChildByName('displayId')?.getValue<number>()).toBe(-1);
-    expect(keyEvent.getChildByName('metaState')?.formattedValue()).toBe('0x0');
-    expect(keyEvent.getChildByName('keyCode')?.formattedValue()).toBe(
-      'KEYCODE_VOLUME_UP',
-    );
-    expect(keyEvent.getChildByName('scanCode')?.getValue<number>()).toBe(115);
-  });
+       expect(keyEvent.getChildByName('flags')?.formattedValue())
+           .toBe(
+               'FLAG_FROM_SYSTEM',
+           );
+       expect(keyEvent.getChildByName('action')?.formattedValue())
+           .toBe(
+               'ACTION_DOWN',
+           );
+       expect(keyEvent.getChildByName('source')?.formattedValue())
+           .toBe(
+               'SOURCE_KEYBOARD',
+           );
+       expect(keyEvent.getChildByName('deviceId')?.getValue<number>()).toBe(2);
+       expect(keyEvent.getChildByName('displayId')?.getValue<number>())
+           .toBe(-1);
+       expect(keyEvent.getChildByName('metaState')?.formattedValue())
+           .toBe('0x0');
+       expect(keyEvent.getChildByName('keyCode')?.formattedValue())
+           .toBe(
+               'KEYCODE_VOLUME_UP',
+           );
+       expect(keyEvent.getChildByName('scanCode')?.getValue<number>())
+           .toBe(115);
+     });
 
   it('transforms nanosecond fields into timestamps', async () => {
     const entry = await parser.getEntry(0);
@@ -127,11 +140,13 @@ describe('PerfettoParserKeyEvent', () => {
     const keyEvent = assertDefined(properties.getChildByName('event'));
 
     expect(
-      keyEvent.getChildByName('kernelTime')?.getValue<Timestamp>(),
-    ).toEqual(makeRealTimestamp(1718386904963947081n));
-    expect(keyEvent.getChildByName('downTime')?.getValue<Timestamp>()).toEqual(
-      makeRealTimestamp(1718386904963947081n),
-    );
+        keyEvent.getChildByName('kernelTime')?.getValue<Timestamp>(),
+        )
+        .toEqual(makeRealTimestamp(1718386904963947081n));
+    expect(keyEvent.getChildByName('downTime')?.getValue<Timestamp>())
+        .toEqual(
+            makeRealTimestamp(1718386904963947081n),
+        );
   });
 
   it('renames eventTimeNanos to kernelTimeNanos', async () => {
@@ -142,8 +157,9 @@ describe('PerfettoParserKeyEvent', () => {
 
     expect(keyEvent.getChildByName('eventTimeNanos')).toBeUndefined();
     expect(
-      keyEvent.getChildByName('kernelTimeNanos')?.getValue()?.toString(),
-    ).toEqual('517482680619000');
+        keyEvent.getChildByName('kernelTimeNanos')?.getValue()?.toString(),
+        )
+        .toEqual('517482680619000');
   });
 
   it('merges key event with all associated dispatch events', async () => {
@@ -151,22 +167,22 @@ describe('PerfettoParserKeyEvent', () => {
     const properties = await entry.getAllProperties();
 
     const windowDispatchEvents = assertDefined(
-      properties.getChildByName('dispatchEvents'),
+        properties.getChildByName('dispatchEvents'),
     );
 
     expect(windowDispatchEvents?.getAllChildren().length).toBe(2);
     expect(
-      windowDispatchEvents
-        ?.getChildByName('0')
-        ?.getChildByName('windowId')
-        ?.getValue<number>(),
-    ).toBe(212);
+        windowDispatchEvents?.getChildByName('0')
+            ?.getChildByName('windowId')
+            ?.getValue<number>(),
+        )
+        .toBe(212);
     expect(
-      windowDispatchEvents
-        ?.getChildByName('1')
-        ?.getChildByName('windowId')
-        ?.getValue<number>(),
-    ).toBe(0);
+        windowDispatchEvents?.getChildByName('1')
+            ?.getChildByName('windowId')
+            ?.getValue<number>(),
+        )
+        .toBe(0);
   });
 
   it('supports VSYNCID custom query', async () => {

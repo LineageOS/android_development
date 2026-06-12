@@ -26,28 +26,31 @@ import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {getDistinctValues, queryArgs, queryVsyncId,} from '@parsers/perfetto/query_helpers';
+import {EnumFormatter, FixedStringFormatter} from '@trace/formatters';
+import {Registry, TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
+import {TransactionType} from '@trace/transactions/transaction_type';
 import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
 import {RowIterator} from '@trace_processor/query_result';
 import {initializeTableIfNotExists, TraceProcessor,} from '@trace_processor/trace_processor';
-import {EnumFormatter, FixedStringFormatter} from '@trace/formatters';
-import {Registry, TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
-import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
-import {TransactionType} from '@trace/transactions/transaction_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Operation} from '@tree_node/operation';
 import {PropertiesProvider} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 import {PropertyFormatter, PropertyTreeNode,} from '@tree_node/property_tree_node';
 
+/**
+ * A parser for Transactions traces.
+ */
 export class ParserTransactions extends AbstractParser<HierarchyTreeNode> {
-  private readonly transactionsTraceEntryField = (
-    Registry.getInstance().getType(
-      'perfetto.protos.TracePacket',
-    ) as TamperedMessageType
-  ).fields['surfaceflingerTransactions'];
+  private readonly transactionsTraceEntryField =
+      (Registry.getInstance().getType(
+           'perfetto.protos.TracePacket',
+           ) as TamperedMessageType)
+          .fields['surfaceflingerTransactions'];
 
   private static readonly TRANSACTION_COLUMNS = [
     'transaction_id',
@@ -60,35 +63,48 @@ export class ParserTransactions extends AbstractParser<HierarchyTreeNode> {
     'transaction_type',
   ];
 
-  private static readonly LAYER_STATE_FLAGS = Object.keys(
-    PerfettoLayerState.Flags,
-  ).reduce(
-    (acc, key) => {
-      const value =
-        PerfettoLayerState.Flags[key as keyof typeof PerfettoLayerState.Flags];
-      acc[value] = key;
-      return acc;
-    },
-    {} as {[key: number]: string},
-  );
+  private static readonly LAYER_STATE_FLAGS =
+      Object
+          .keys(
+              PerfettoLayerState.Flags,
+              )
+          .reduce(
+              (acc, key) => {
+                const value =
+                    PerfettoLayerState
+                        .Flags[key as keyof typeof PerfettoLayerState.Flags];
+                acc[value] = key;
+                return acc;
+              },
+              {} as {[key: number]: string},
+          );
 
+  /**
+   * Creates a new instance of the parser.
+   *
+   * @param traceFile The trace file to parse.
+   * @param traceProcessor The trace processor to use.
+   * @param timestampConverter The timestamp converter to use.
+   * @param traceGeometryData The trace geometry data to use.
+   * @return A promise that resolves to a new instance of the parser.
+   */
   static async createInstance(
-    traceFile: TraceFile,
-    traceProcessor: TraceProcessor,
-    timestampConverter: ParserTimestampConverter,
-    traceGeometryData: TraceGeometryData,
-  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+      traceFile: TraceFile,
+      traceProcessor: TraceProcessor,
+      timestampConverter: ParserTimestampConverter,
+      traceGeometryData: TraceGeometryData,
+      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserTransactions(
-        traceFile,
-        traceProcessor,
-        timestampConverter,
-        traceGeometryData,
-      ),
+          traceFile,
+          traceProcessor,
+          timestampConverter,
+          traceGeometryData,
+          ),
     ];
   }
 
-  private flags: {[key: number]: string} | undefined;
+  private flags: {[key: number]: string}|undefined;
 
   override getTraceType(): TraceType {
     return TraceType.TRANSACTIONS;
@@ -137,57 +153,62 @@ export class ParserTransactions extends AbstractParser<HierarchyTreeNode> {
   }
 
   override async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+      type: Q,
+      entriesRange: EntriesRange,
+      param?: CustomQueryParamTypeMap[Q],
+      ): Promise<CustomQueryParserResultTypeMap[Q]> {
     return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VSYNCID, async () => {
-        return queryVsyncId(
-          this.traceProcessor,
-          this.getTableName(),
-          this.entryIndexToRowIdMap,
-          entriesRange,
-          ParserTransactions.createVsyncIdQuery,
-        );
-      })
-      .visit(CustomQueryType.LOG_TABLE_FILTER_VALUES, async () => {
-        let tableName = this.getProcessedTransactionTableName();
-        let columns: string[];
-        switch (param) {
-          case TransactionColumnType.TRANSACTION_ID:
-            columns = ['transaction_id'];
-            break;
-          case TransactionColumnType.VSYNC_ID:
-            tableName = this.getTableName();
-            columns = ['vsync_id'];
-            break;
-          case TransactionColumnType.PID:
-            columns = ['pid'];
-            break;
-          case TransactionColumnType.UID:
-            columns = ['uid'];
-            break;
-          case TransactionColumnType.PROCESS:
-            columns = ['process_name'];
-            break;
-          case TransactionColumnType.TRANSACTION_TYPE:
-            columns = ['transaction_type'];
-            break;
-          case TransactionColumnType.LAYER_OR_DISPLAY_ID:
-            columns = ['layer_id', 'display_id'];
-            break;
-          case TransactionColumnType.FLAGS:
-            tableName = this.getFlagTableName();
-            columns = ['flag'];
-            break;
+        .visit(
+            CustomQueryType.VSYNCID,
+            async () => {
+              return queryVsyncId(
+                  this.traceProcessor,
+                  this.getTableName(),
+                  this.entryIndexToRowIdMap,
+                  entriesRange,
+                  ParserTransactions.createVsyncIdQuery,
+              );
+            })
+        .visit(
+            CustomQueryType.LOG_TABLE_FILTER_VALUES,
+            async () => {
+              let tableName = this.getProcessedTransactionTableName();
+              let columns: string[];
+              switch (param) {
+                case TransactionColumnType.TRANSACTION_ID:
+                  columns = ['transaction_id'];
+                  break;
+                case TransactionColumnType.VSYNC_ID:
+                  tableName = this.getTableName();
+                  columns = ['vsync_id'];
+                  break;
+                case TransactionColumnType.PID:
+                  columns = ['pid'];
+                  break;
+                case TransactionColumnType.UID:
+                  columns = ['uid'];
+                  break;
+                case TransactionColumnType.PROCESS:
+                  columns = ['process_name'];
+                  break;
+                case TransactionColumnType.TRANSACTION_TYPE:
+                  columns = ['transaction_type'];
+                  break;
+                case TransactionColumnType.LAYER_OR_DISPLAY_ID:
+                  columns = ['layer_id', 'display_id'];
+                  break;
+                case TransactionColumnType.FLAGS:
+                  tableName = this.getFlagTableName();
+                  columns = ['flag'];
+                  break;
 
-          default:
-            throw new Error('unexpected transaction column type requested');
-        }
-        return getDistinctValues(this.traceProcessor, tableName, columns);
-      })
-      .getResult();
+                default:
+                  throw new Error(
+                      'unexpected transaction column type requested');
+              }
+              return getDistinctValues(this.traceProcessor, tableName, columns);
+            })
+        .getResult();
   }
 
   protected override async preProcessTrace(): Promise<void> {
@@ -259,9 +280,9 @@ FROM ${transactionTable} AS sft
 LEFT JOIN ranked_process_matches AS rpm
     ON sft.id = rpm.row_id AND rpm.row_number = 1;`;
     await initializeTableIfNotExists(
-      this.traceProcessor,
-      this.getProcessedTransactionTableName(),
-      sql,
+        this.traceProcessor,
+        this.getProcessedTransactionTableName(),
+        sql,
     );
   }
 
@@ -269,7 +290,7 @@ LEFT JOIN ranked_process_matches AS rpm
     return 'surfaceflinger_transactions';
   }
 
-  protected override getStdLibModuleName(): string | undefined {
+  protected override getStdLibModuleName(): string|undefined {
     return 'android.winscope.surfaceflinger';
   }
 
@@ -294,8 +315,8 @@ LEFT JOIN ranked_process_matches AS rpm
 
     const trees: HierarchyTreeNode[] = [];
 
-    let currSnapshotId: bigint | undefined;
-    let currSnapshot: PropertiesProvider | undefined;
+    let currSnapshotId: bigint|undefined;
+    let currSnapshot: PropertiesProvider|undefined;
     let currTransactions: PropertiesProvider[] = [];
 
     for (const it = queryResult.iter({}); it.valid(); it.next()) {
@@ -313,7 +334,7 @@ LEFT JOIN ranked_process_matches AS rpm
       if (it.get('transaction_type')) {
         // has associated transaction
         currTransactions.push(
-          this.makeTransactionPropertiesProvider(it, currTransactions.length),
+            this.makeTransactionPropertiesProvider(it, currTransactions.length),
         );
       }
     }
@@ -329,7 +350,7 @@ LEFT JOIN ranked_process_matches AS rpm
     const flags = await this.queryFlags();
     this.flags = {};
     flags.forEach(
-      (flags, flagId) => (assertDefined(this.flags)[flagId] = flags),
+        (flags, flagId) => (assertDefined(this.flags)[flagId] = flags),
     );
   }
 
@@ -351,54 +372,56 @@ LEFT JOIN ranked_process_matches AS rpm
   }
 
   private makeHierarchyTree(
-    snapshot: PropertiesProvider,
-    transactions: PropertiesProvider[],
-  ): HierarchyTreeNode {
+      snapshot: PropertiesProvider,
+      transactions: PropertiesProvider[],
+      ): HierarchyTreeNode {
     return new HierarchyTreeBuilderLog()
-      .setRoot(snapshot)
-      .setChildren(transactions)
-      .build();
+        .setRoot(snapshot)
+        .setChildren(transactions)
+        .build();
   }
 
   private makeSnapshotProperties(row: RowIterator) {
     const vsyncId = assertBigInt(row.get('vsync_id'));
     const rootNodeProperties: RootNodeProperties = {vsyncId};
     const entryProperties = new PropertyTreeBuilderFromProto()
-      .setData(rootNodeProperties)
-      .setRootId('TransactionsTraceEntry')
-      .setRootName('entry')
-      .build();
+                                .setData(rootNodeProperties)
+                                .setRootId('TransactionsTraceEntry')
+                                .setRootName('entry')
+                                .build();
     return new PropertiesProviderBuilder()
-      .setEagerProperties(entryProperties)
-      .build();
+        .setEagerProperties(entryProperties)
+        .build();
   }
 
   private makeTransactionPropertiesProvider(
-    row: RowIterator,
-    index: number,
-  ): PropertiesProvider {
+      row: RowIterator,
+      index: number,
+      ): PropertiesProvider {
     const argSetId = assertBigIntOrUndefined(
-      row.get('arg_set_id') ?? undefined,
+        row.get('arg_set_id') ?? undefined,
     );
     const transactionType = assertString(row.get('transaction_type'));
     const field = this.getField(transactionType, argSetId);
 
-    const eagerProperties = new PropertyTreeBuilderFromQueryRow()
-      .setData(row)
-      .setColumns(ParserTransactions.TRANSACTION_COLUMNS)
-      .setRootId(index)
-      .setRootName(field?.type?.split('.').pop() ?? transactionType)
-      .build();
+    const eagerProperties =
+        new PropertyTreeBuilderFromQueryRow()
+            .setData(row)
+            .setColumns(ParserTransactions.TRANSACTION_COLUMNS)
+            .setRootId(index)
+            .setRootName(field?.type?.split('.').pop() ?? transactionType)
+            .build();
 
     const flagsIdFormatter = new EnumFormatter(assertDefined(this.flags), '0');
     const builder = new PropertiesProviderBuilder()
-      .setEagerProperties(eagerProperties)
-      .setEagerOperations([
-        new SetFormatters(
-          undefined,
-          new Map<string, PropertyFormatter>([['flagsId', flagsIdFormatter]]),
-        ),
-      ]);
+                        .setEagerProperties(eagerProperties)
+                        .setEagerOperations([
+                          new SetFormatters(
+                              undefined,
+                              new Map<string, PropertyFormatter>(
+                                  [['flagsId', flagsIdFormatter]]),
+                              ),
+                        ]);
 
     if (argSetId !== undefined && field !== undefined) {
       const customFormatters = new Map<string, PropertyFormatter>([
@@ -418,28 +441,27 @@ LEFT JOIN ranked_process_matches AS rpm
         const argsData = await queryArgs(this.traceProcessor, Number(argSetId));
 
         return new PropertyTreeBuilderFromArgs()
-          .setData(argsData.iter({}))
-          .setRootId(index)
-          .setRootName(assertDefined(field).name)
-          .setRootMessageType(assertDefined(field?.resolve()))
-          .build();
+            .setData(argsData.iter({}))
+            .setRootId(index)
+            .setRootName(assertDefined(field).name)
+            .setRootMessageType(assertDefined(field?.resolve()))
+            .build();
       };
 
-      builder
-        .setLazyOperations(lazyOperations)
-        .setLazyPropertiesStrategy(lazyPropertiesStrategy);
+      builder.setLazyOperations(lazyOperations)
+          .setLazyPropertiesStrategy(lazyPropertiesStrategy);
     }
 
     return builder.build();
   }
 
   private getField(
-    transactionType: string,
-    argSetId: bigint | undefined,
-  ): TamperedProtoField | undefined {
-    let field: TamperedProtoField | undefined;
+      transactionType: string,
+      argSetId: bigint|undefined,
+      ): TamperedProtoField|undefined {
+    let field: TamperedProtoField|undefined;
     const entryProtoType = assertDefined(
-      this.transactionsTraceEntryField.resolve(),
+        this.transactionsTraceEntryField.resolve(),
     );
     switch (transactionType) {
       case TransactionType.DISPLAY_ADDED:
@@ -451,9 +473,9 @@ LEFT JOIN ranked_process_matches AS rpm
         break;
       case TransactionType.LAYER_CHANGED:
         field = assertDefined(
-          entryProtoType.fields['transactions']?.resolve()?.fields[
-            'layerChanges'
-          ],
+            entryProtoType.fields['transactions']
+                ?.resolve()
+                ?.fields['layerChanges'],
         );
         break;
       default:
@@ -467,10 +489,10 @@ LEFT JOIN ranked_process_matches AS rpm
   // Use a custom sql query to get the vsync_id of the first dispatch
   // entry associated with an input event, if any.
   private static createVsyncIdQuery(
-    tableName: string,
-    minRowId: number,
-    maxRowId: number,
-  ): string {
+      tableName: string,
+      minRowId: number,
+      maxRowId: number,
+      ): string {
     return `
       SELECT
         tbl.id AS id,

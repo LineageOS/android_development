@@ -18,6 +18,9 @@ import {ScreenRecordingOffsets} from '@trace_api/trace_metadata';
 
 import {ParserResult, parseTimestampsFromMp4VideoTrack, ScreenRecordingParser,} from './helpers';
 
+/**
+ * A parser for external metadata from screen recordings.
+ */
 export class ParserExternalMetadata implements ScreenRecordingParser {
   private offsets: ScreenRecordingOffsets;
 
@@ -28,8 +31,8 @@ export class ParserExternalMetadata implements ScreenRecordingParser {
   async parse(videoData: Uint8Array): Promise<ParserResult> {
     const realToBootTimeOffsetNs = this.offsets.realToElapsedTimeOffsetNanos;
     const timestamps = await parseTimestampsFromMp4VideoTrack(
-      videoData,
-      this.offsets.elapsedRealTimeNanos,
+        videoData,
+        this.offsets.elapsedRealTimeNanos,
     );
     return {timestamps, realToBootTimeOffsetNs};
   }

@@ -30,50 +30,58 @@ describe('TransformToTimestamp', () => {
 
   beforeEach(() => {
     propertyRoot = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('test')
-      .setName('node')
-      .setChildren([
-        {name: 'timestamp', value: longTimestamp},
-        {name: 'otherTimestamp', value: longTimestamp},
-      ])
-      .build();
+                       .setIsRoot(true)
+                       .setRootId('test')
+                       .setName('node')
+                       .setChildren([
+                         {name: 'timestamp', value: longTimestamp},
+                         {name: 'otherTimestamp', value: longTimestamp},
+                       ])
+                       .build();
   });
 
   it('transforms only specified property to real timestamp', () => {
     const operation = new TransformToTimestamp(
-      timestampProperties,
-      makeRealTimestampStrategy,
+        timestampProperties,
+        makeRealTimestampStrategy,
     );
     operation.apply(propertyRoot);
     expect(
-      assertDefined(
-        propertyRoot.getChildByName('timestamp'),
-      ).getValue<Timestamp>(),
-    ).toEqual(makeRealTimestamp(10n));
+        assertDefined(
+            propertyRoot.getChildByName('timestamp'),
+            )
+            .getValue<Timestamp>(),
+        )
+        .toEqual(makeRealTimestamp(10n));
     expect(
-      assertDefined(
-        propertyRoot.getChildByName('otherTimestamp'),
-      ).getValue<MockLong>(),
-    ).toEqual(longTimestamp);
+        assertDefined(
+            propertyRoot.getChildByName('otherTimestamp'),
+            )
+            .getValue<MockLong>(),
+        )
+        .toEqual(longTimestamp);
   });
 
   it('transforms only specified property to elapsed timestamp', () => {
     const operation = new TransformToTimestamp(
-      timestampProperties,
-      makeElapsedTimestampStrategy,
+        timestampProperties,
+        makeElapsedTimestampStrategy,
     );
     operation.apply(propertyRoot);
     expect(
-      assertDefined(
-        propertyRoot.getChildByName('timestamp'),
-      ).getValue<Timestamp>(),
-    ).toEqual(makeElapsedTimestamp(10n));
+        assertDefined(
+            propertyRoot.getChildByName('timestamp'),
+            )
+            .getValue<Timestamp>(),
+        )
+        .toEqual(makeElapsedTimestamp(10n));
     expect(
-      assertDefined(
-        propertyRoot.getChildByName('otherTimestamp'),
-      ).getValue<MockLong>(),
-    ).toEqual(longTimestamp);
+        assertDefined(
+            propertyRoot.getChildByName('otherTimestamp'),
+            )
+            .getValue<MockLong>(),
+        )
+        .toEqual(longTimestamp);
   });
 
   function makeRealTimestampStrategy(valueNs: bigint) {

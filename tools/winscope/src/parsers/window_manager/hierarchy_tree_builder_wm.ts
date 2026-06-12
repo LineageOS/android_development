@@ -29,19 +29,19 @@ import {ContainerType} from './container_type';
  */
 export class HierarchyTreeBuilderWm extends HierarchyTreeBuilder<number> {
   protected override buildIdentifierToChildrenMap(
-    containers: PropertiesProvider[],
-  ): Map<number, readonly HierarchyTreeNode[]> {
+      containers: PropertiesProvider[],
+      ): Map<number, readonly HierarchyTreeNode[]> {
     const map = containers.reduce((map, container) => {
       const containerProperties = container.getEagerProperties();
       const containerNode = this.makeNode(
-        containerProperties.id,
-        this.getSubtreeName(containerProperties.name),
-        container,
+          containerProperties.id,
+          this.getSubtreeName(containerProperties.name),
+          container,
       );
       const token = assertDefined(
-        this.getIdentifierValue(
-          assertDefined(containerProperties.getChildByName('token')),
-        ),
+          this.getIdentifierValue(
+              assertDefined(containerProperties.getChildByName('token')),
+              ),
       );
       map.set(token, [containerNode]);
       return map;
@@ -50,23 +50,21 @@ export class HierarchyTreeBuilderWm extends HierarchyTreeBuilder<number> {
   }
 
   protected override assignParentChildRelationships(
-    root: HierarchyTreeNode,
-    identifierToChildren: Map<number, HierarchyTreeNode[]>,
-  ): void {
-    let rootWindowContainerToken: number | undefined;
+      root: HierarchyTreeNode,
+      identifierToChildren: Map<number, HierarchyTreeNode[]>,
+      ): void {
+    let rootWindowContainerToken: number|undefined;
     for (const [identifier, children] of identifierToChildren) {
       children.forEach((child) => {
-        if (
-          child.getEagerPropertyByName('containerType')?.getValue<string>() ===
-          ContainerType.RootWindowContainer
-        ) {
+        if (child.getEagerPropertyByName('containerType')
+                ?.getValue<string>() === ContainerType.RootWindowContainer) {
           rootWindowContainerToken = identifier;
           return;
         }
 
         const parentToken = child.getEagerPropertyByName('parentToken');
 
-        let parent: HierarchyTreeNode | undefined;
+        let parent: HierarchyTreeNode|undefined;
         if (parentToken) {
           const parentId = this.getIdentifierValue(parentToken);
           if (parentId !== undefined && parentId !== rootWindowContainerToken) {
@@ -91,7 +89,7 @@ export class HierarchyTreeBuilderWm extends HierarchyTreeBuilder<number> {
     return splitId.slice(1, splitId.length).join(' ');
   }
 
-  private getIdentifierValue(identifier: PropertyTreeNode): number | undefined {
+  private getIdentifierValue(identifier: PropertyTreeNode): number|undefined {
     return identifier.getValue<number>();
   }
 }

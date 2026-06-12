@@ -25,13 +25,14 @@ export declare interface ProgressListener {
    * Called when the progress of an operation has been updated.
    *
    * @param message A message describing the current progress.
-   * @param progressPercentage The progress percentage, or undefined if the progress
+   * @param progressPercentage The progress percentage, or undefined if the
+   *     progress
    * is indeterminate.
    */
   onProgressUpdate(
-    message: string,
-    progressPercentage: number | undefined,
-  ): void;
+      message: string,
+      progressPercentage: number|undefined,
+      ): void;
 
   /**
    * Called when an operation has finished.
@@ -49,5 +50,5 @@ export declare interface ProgressUpdateListener {
    * Used to pipe progress updates to a UI progress listener, allowing for
    * optional delay to force render changes.
    */
-  setProgressObservable(obs: Observable<ProgressUpdate> | undefined): void;
+  setProgressObservable(obs: Observable<ProgressUpdate>|undefined): void;
 }

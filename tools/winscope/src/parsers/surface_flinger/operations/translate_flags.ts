@@ -29,18 +29,19 @@ export class TranslateFlags implements Operation<PropertyTreeNode> {
 
     const tokens: string[] = [];
     Object.keys(LayerFlag)
-      .filter((flag) => !isNaN(Number(flag)))
-      .forEach((intFlag) => {
-        const intFlagNum = Number(intFlag);
-        if ((intFlagNum & flags) !== 0) {
-          tokens.push(LayerFlag[intFlagNum]);
-        }
-      });
+        .filter((flag) => !isNaN(Number(flag)))
+        .forEach((intFlag) => {
+          const intFlagNum = Number(intFlag);
+          if ((intFlagNum & flags) !== 0) {
+            tokens.push(LayerFlag[intFlagNum]);
+          }
+        });
 
     if (tokens.length > 0) {
-      const verboseFlagsStr = `${tokens.join(FLAG_SEPARATOR)} (${formatAsHex(
-        flags,
-      )})`;
+      const verboseFlagsStr = `${tokens.join(FLAG_SEPARATOR)} (${
+          formatAsHex(
+              flags,
+              )})`;
       flagsNode.setFormatter(new FixedStringFormatter(verboseFlagsStr));
     }
   }

@@ -17,10 +17,9 @@
 import {assertDefined} from '@common/assert';
 import {convertSnakeToCamelCase} from '@common/string_helpers';
 import {getFakeProtoDescriptors} from '@compat/test/protobuf';
+import {Registry, TamperedMessageType} from '@trace/proto_utils/tampered_message_type';
 import {ColumnType, RowIterator} from '@trace_processor/query_result';
 import {makeSpyRowIterator} from '@trace_processor/testing/test_utils';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {TamperedMessageType} from '@trace/proto_utils/tampered_message_type';
 import {PropertySource, PropertyValue} from '@tree_node/property_tree_node';
 import {ChildProperty, PropertyTreeBuilder,} from '@tree_node/testing/property_tree_builder';
 
@@ -77,9 +76,8 @@ describe('PropertyTreeBuilderFromArgs', () => {
 
       iter.next.and.callFake(() => {
         iter.get.withArgs(stringValueCol).and.returnValue('second');
-        iter.get
-          .withArgs(keyCol)
-          .and.returnValue('parent_prop.child_prop_other');
+        iter.get.withArgs(keyCol).and.returnValue(
+            'parent_prop.child_prop_other');
         iter.next.and.callFake(() => iter.valid.and.returnValue(false));
       });
 
@@ -142,20 +140,18 @@ describe('PropertyTreeBuilderFromArgs', () => {
       const iter = makeSpyRowForNullProperty();
       const expectedTree = makeExpTree([{name: 'testProp', value: undefined}]);
       const tree = getBuilder()
-        .setRootId('1 rootName')
-        .setData(iter)
-        .setUseRootIdWithoutChange(true)
-        .build();
+                       .setRootId('1 rootName')
+                       .setData(iter)
+                       .setUseRootIdWithoutChange(true)
+                       .build();
       expect(tree).toEqual(expectedTree);
     });
 
     it('ends iteration if row validity check fails', () => {
       const iter = makeSpyRowForNullProperty();
       const expectedTree = makeExpTree([]);
-      const tree = getBuilder()
-        .setData(iter)
-        .setRowValidityCheck(() => false)
-        .build();
+      const tree =
+          getBuilder().setData(iter).setRowValidityCheck(() => false).build();
       expect(tree).toEqual(expectedTree);
     });
 
@@ -187,8 +183,8 @@ describe('PropertyTreeBuilderFromArgs', () => {
     }
 
     function checkIntValueReceived(
-      valueType: string,
-      colValue: ColumnType | null,
+        valueType: string,
+        colValue: ColumnType|null,
     ) {
       const iter = setUpIterator(valueType);
       iter.get.withArgs(intValueCol).and.returnValue(colValue);
@@ -201,13 +197,13 @@ describe('PropertyTreeBuilderFromArgs', () => {
       checkValueReceived(iter, expValue);
     }
 
-    function checkRealValueReceived(colValue: number | null) {
+    function checkRealValueReceived(colValue: number|null) {
       const iter = setUpIterator('real');
       iter.get.withArgs(realValueCol).and.returnValue(colValue);
       checkValueReceived(iter, colValue);
     }
 
-    function checkStringValueReceived(colValue: string | null) {
+    function checkStringValueReceived(colValue: string|null) {
       const iter = setUpIterator('string');
       iter.get.withArgs(stringValueCol).and.returnValue(colValue);
       checkValueReceived(iter, colValue);
@@ -394,22 +390,22 @@ describe('PropertyTreeBuilderFromArgs', () => {
       realAddedAsDefault(key, null);
     }
 
-    function intAddedAsDefault(key: string, value: bigint | null) {
+    function intAddedAsDefault(key: string, value: bigint|null) {
       const iter = setUpIterator('int', key);
       iter.get.withArgs(intValueCol).and.returnValue(value);
       checkDefaultValueReceived(iter, 0, convertSnakeToCamelCase(key));
     }
 
-    function realAddedAsDefault(key: string, value: number | null) {
+    function realAddedAsDefault(key: string, value: number|null) {
       const iter = setUpIterator('real', key);
       iter.get.withArgs(realValueCol).and.returnValue(value);
       checkDefaultValueReceived(iter, 0n, convertSnakeToCamelCase(key));
     }
 
     function checkDefaultValueReceived(
-      iter: RowIterator,
-      exp: PropertyValue | null,
-      prop: string,
+        iter: RowIterator,
+        exp: PropertyValue|null,
+        prop: string,
     ) {
       const expectedTree = makeExpTree([
         {name: prop, value: exp ?? undefined, source: PropertySource.DEFAULT},
@@ -421,18 +417,18 @@ describe('PropertyTreeBuilderFromArgs', () => {
 
   function makeExpTree(properties: ChildProperty[]) {
     return new PropertyTreeBuilder()
-      .setRootId('1')
-      .setName('rootName')
-      .setIsRoot(true)
-      .setSource(PropertySource.PROTO)
-      .setChildren(properties)
-      .build();
+        .setRootId('1')
+        .setName('rootName')
+        .setIsRoot(true)
+        .setSource(PropertySource.PROTO)
+        .setChildren(properties)
+        .build();
   }
 
   function checkValueReceived(
-    iter: RowIterator,
-    exp: PropertyValue | null,
-    prop = 'testProp',
+      iter: RowIterator,
+      exp: PropertyValue|null,
+      prop = 'testProp',
   ) {
     const expectedTree = makeExpTree([{name: prop, value: exp ?? undefined}]);
     const tree = getBuilder().setData(iter).build();
@@ -449,8 +445,8 @@ describe('PropertyTreeBuilderFromArgs', () => {
 
   function getBuilder() {
     return new PropertyTreeBuilderFromArgs()
-      .setRootId(1)
-      .setRootName('rootName')
-      .setRootMessageType(messageType);
+        .setRootId(1)
+        .setRootName('rootName')
+        .setRootMessageType(messageType);
   }
 });

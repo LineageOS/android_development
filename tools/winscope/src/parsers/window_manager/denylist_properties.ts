@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * A list of properties that should not be parsed or displayed in the UI.
+ */
 export const DENYLIST_PROPERTIES = [
   'elapsedRealtimeNanos',
   'where',

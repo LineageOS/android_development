@@ -23,8 +23,8 @@ import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
 export class TranslateIntDef implements Operation<PropertyTreeNode> {
   constructor(
-    private readonly rootField: TamperedProtoField,
-    private translateAsAll: string[] = [],
+      private readonly rootField: TamperedProtoField,
+      private translateAsAll: string[] = [],
   ) {}
 
   apply(value: PropertyTreeNode, parentField = this.rootField): void {
@@ -47,9 +47,9 @@ export class TranslateIntDef implements Operation<PropertyTreeNode> {
       const propertyValue = Number(value.getValue());
       if (!Number.isNaN(propertyValue) && propertyValue !== -1) {
         const translation = this.translateIntDefToStringIfNeeded(
-          propertyValue,
-          field,
-          value.name,
+            propertyValue,
+            field,
+            value.name,
         );
         if (typeof translation === 'string') {
           value.setFormatter(new FixedStringFormatter(translation));
@@ -59,10 +59,10 @@ export class TranslateIntDef implements Operation<PropertyTreeNode> {
   }
 
   private translateIntDefToStringIfNeeded(
-    value: number,
-    field: TamperedProtoField,
-    propertyName: string,
-  ): string | number {
+      value: number,
+      field: TamperedProtoField,
+      propertyName: string,
+      ): string|number {
     const typeDefSpec = this.getTypeDefSpecFromField(field);
 
     const translateAsAll = this.translateAsAll.includes(propertyName);
@@ -70,16 +70,14 @@ export class TranslateIntDef implements Operation<PropertyTreeNode> {
     if (typeDefSpec && field.name === propertyName) {
       return this.getIntFlagsAsStrings(value, typeDefSpec, translateAsAll);
     } else {
-      const parentName =
-        field.name === propertyName
-          ? field.parent?.name
-          : field.resolve()?.name;
+      const parentName = field.name === propertyName ? field.parent?.name :
+                                                       field.resolve()?.name;
       const propertyPath = `${parentName}.${propertyName}`;
       if (this.intDefColumn[propertyPath]) {
         return this.getIntFlagsAsStrings(
-          value,
-          this.intDefColumn[propertyPath],
-          translateAsAll,
+            value,
+            this.intDefColumn[propertyPath],
+            translateAsAll,
         );
       }
     }
@@ -88,29 +86,30 @@ export class TranslateIntDef implements Operation<PropertyTreeNode> {
   }
 
   private getTypeDefSpecFromField(
-    field: TamperedProtoField,
-  ): string | undefined {
+      field: TamperedProtoField,
+      ): string|undefined {
     return field.intDefType ?? undefined;
   }
 
   private getIntFlagsAsStrings(
-    intFlags: number,
-    annotationType: string,
-    translateAsAll: boolean,
-  ): string {
+      intFlags: number,
+      annotationType: string,
+      translateAsAll: boolean,
+      ): string {
     const flags: string[] = [];
     const mapping =
-      INTDEF_MAPPING_JSON[annotationType as keyof typeof INTDEF_MAPPING_JSON]
-        ?.values ?? {};
+        INTDEF_MAPPING_JSON[annotationType as keyof typeof INTDEF_MAPPING_JSON]
+            ?.values ??
+        {};
 
-    const knownFlagValues = Object.keys(mapping)
-      .reverse()
-      .map((x) => Math.floor(Number(x)));
+    const knownFlagValues =
+        Object.keys(mapping).reverse().map((x) => Math.floor(Number(x)));
 
     if (knownFlagValues.length === 0) {
-      getLogger('TranslateIntDef').warn(
-        `No mapping for type ${annotationType}`,
-      );
+      getLogger('TranslateIntDef')
+          .warn(
+              `No mapping for type ${annotationType}`,
+          );
       return intFlags + '';
     }
 
@@ -119,10 +118,8 @@ export class TranslateIntDef implements Operation<PropertyTreeNode> {
     let leftOver = parsedIntFlags;
 
     for (const flagValue of knownFlagValues) {
-      if (
-        (leftOver & flagValue && (intFlags & flagValue) === flagValue) ||
-        (parsedIntFlags === 0 && flagValue === 0)
-      ) {
+      if ((leftOver & flagValue && (intFlags & flagValue) === flagValue) ||
+          (parsedIntFlags === 0 && flagValue === 0)) {
         flags.push(mapping[flagValue as keyof typeof mapping]);
         leftOver = leftOver & ~flagValue;
       }
@@ -138,11 +135,8 @@ export class TranslateIntDef implements Operation<PropertyTreeNode> {
       flags.push(this.formatUnknownFlag(leftOver));
     }
 
-    if (
-      !leftOver &&
-      flags.length === knownFlagValues.length &&
-      translateAsAll
-    ) {
+    if (!leftOver && flags.length === knownFlagValues.length &&
+        translateAsAll) {
       return 'ALL';
     }
 
@@ -155,28 +149,28 @@ export class TranslateIntDef implements Operation<PropertyTreeNode> {
 
   private readonly intDefColumn: {[key: string]: string} = {
     'ConfigurationProto.orientation':
-      'android.content.pm.ActivityInfo.ScreenOrientation',
+        'android.content.pm.ActivityInfo.ScreenOrientation',
     'InputWindowInfoProto.inputConfig':
-      'android.view.InputWindowHandle.InputConfigFlags',
+        'android.view.InputWindowHandle.InputConfigFlags',
     'InputWindowInfoProto.testAndroidTypedef':
-      'android.content.pm.ActivityInfo.ScreenOrientation',
+        'android.content.pm.ActivityInfo.ScreenOrientation',
     'InputWindowInfoProto.layoutParamsFlags':
-      'android.view.WindowManager.LayoutParams.Flags',
+        'android.view.WindowManager.LayoutParams.Flags',
     'InsetsSourceConsumerProto.typeNumber':
-      'android.view.WindowInsets.Type.InsetsType',
+        'android.view.WindowInsets.Type.InsetsType',
     'InsetsSourceControlProto.typeNumber':
-      'android.view.WindowInsets.Type.InsetsType',
+        'android.view.WindowInsets.Type.InsetsType',
     'RemoteInsetsControlTargetProto.animatingTypes':
-      'android.view.WindowInsets.Type.InsetsType',
+        'android.view.WindowInsets.Type.InsetsType',
     'RemoteInsetsControlTargetProto.requestedVisibleTypes':
-      'android.view.WindowInsets.Type.InsetsType',
+        'android.view.WindowInsets.Type.InsetsType',
     'ShellTransition.flags': 'android.view.WindowManager.TransitionFlags',
     'Change.flags': 'android.window.TransitionInfo.ChangeFlags',
     'WindowContainerProto.orientation':
-      'android.content.pm.ActivityInfo.ScreenOrientation',
+        'android.content.pm.ActivityInfo.ScreenOrientation',
     'WindowStateProto.animatingTypes':
-      'android.view.WindowInsets.Type.InsetsType',
+        'android.view.WindowInsets.Type.InsetsType',
     'WindowStateProto.requestedVisibleTypes':
-      'android.view.WindowInsets.Type.InsetsType',
+        'android.view.WindowInsets.Type.InsetsType',
   };
 }

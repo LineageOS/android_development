@@ -31,19 +31,17 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 type OriginalTraceIndex = number;
 
 export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
-  private readonly parserKey: Parser<HierarchyTreeNode> | undefined;
-  private readonly parserMotion: Parser<HierarchyTreeNode> | undefined;
+  private readonly parserKey: Parser<HierarchyTreeNode>|undefined;
+  private readonly parserMotion: Parser<HierarchyTreeNode>|undefined;
   private readonly files: TraceFile[];
   private readonly descriptors: string[];
-  private mergedEntryIndexMap:
-    | Array<[OriginalTraceIndex, TraceType]>
-    | undefined;
-  private timestamps: Timestamp[] | undefined;
+  private mergedEntryIndexMap:|Array<[OriginalTraceIndex, TraceType]>|undefined;
+  private timestamps: Timestamp[]|undefined;
 
   constructor(
-    parserKey: Parser<HierarchyTreeNode> | undefined,
-    parserMotion: Parser<HierarchyTreeNode> | undefined,
-    files: TraceFile[],
+      parserKey: Parser<HierarchyTreeNode>|undefined,
+      parserMotion: Parser<HierarchyTreeNode>|undefined,
+      files: TraceFile[],
   ) {
     this.parserKey = parserKey;
     this.parserMotion = parserMotion;
@@ -69,11 +67,11 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
   }
 
   getQueryResults(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    entriesRange: EntriesRange,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    queryRawData: boolean,
-  ): Promise<QueryResults<QueryResult | RawDataQueryResult>> {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      entriesRange: EntriesRange,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      queryRawData: boolean,
+      ): Promise<QueryResults<QueryResult|RawDataQueryResult>> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
@@ -83,8 +81,8 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
 
   async parse() {
     this.mergedEntryIndexMap = ParserInput.createMergedEntryIndexMap(
-      this.parserKey,
-      this.parserMotion,
+        this.parserKey,
+        this.parserMotion,
     );
     await this.createTimestamps();
   }
@@ -93,22 +91,21 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
     return assertDefined(this.mergedEntryIndexMap).length;
   }
 
-  async getAllEntries(): Promise<Array<HierarchyTreeNode | undefined>> {
+  async getAllEntries(): Promise<Array<HierarchyTreeNode|undefined>> {
     const [keyEvents, motionEvents] = await Promise.all([
       this.parserKey?.getAllEntries() ?? [],
       this.parserMotion?.getAllEntries() ?? [],
     ]);
     return assertDefined(this.mergedEntryIndexMap).map(([subIndex, type]) => {
-      return type === TraceType.INPUT_KEY_EVENT
-        ? keyEvents[subIndex]
-        : motionEvents[subIndex];
+      return type === TraceType.INPUT_KEY_EVENT ? keyEvents[subIndex] :
+                                                  motionEvents[subIndex];
     });
   }
 
   getEntry(index: number): Promise<HierarchyTreeNode> {
     const [subIndex, type] = assertDefined(this.mergedEntryIndexMap)[index];
     const subParser = assertDefined(
-      type === TraceType.INPUT_KEY_EVENT ? this.parserKey : this.parserMotion,
+        type === TraceType.INPUT_KEY_EVENT ? this.parserKey : this.parserMotion,
     );
     return subParser.getEntry(subIndex);
   }
@@ -121,11 +118,11 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
     return TraceType.INPUT_EVENT_MERGED;
   }
 
-  getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
-  getRealToBootTimeOffsetNs(): bigint | undefined {
+  getRealToBootTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
@@ -135,7 +132,8 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
     const parserMotionTs = this.parserMotion?.getTimestamps() ?? [];
     assertDefined(this.mergedEntryIndexMap).forEach(([index, traceType]) => {
       const ts = assertDefined(
-        traceType === TraceType.INPUT_KEY_EVENT ? parserKeyTs : parserMotionTs,
+          traceType === TraceType.INPUT_KEY_EVENT ? parserKeyTs :
+                                                    parserMotionTs,
       );
       timestamps.push(ts[index]);
     });
@@ -150,57 +148,56 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
   }
 
   async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+      type: Q,
+      entriesRange: EntriesRange,
+      ): Promise<CustomQueryParserResultTypeMap[Q]> {
     return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VSYNCID, async () => {
-        assertTrue(entriesRange.start < entriesRange.end);
+        .visit(
+            CustomQueryType.VSYNCID,
+            async () => {
+              assertTrue(entriesRange.start < entriesRange.end);
 
-        const {keyRange, motionRange} = this.getSubTraceRanges(entriesRange);
+              const {keyRange, motionRange} =
+                  this.getSubTraceRanges(entriesRange);
 
-        let keyResult: bigint[] = [];
-        if (keyRange !== undefined) {
-          keyResult =
-            (await this.parserKey?.customQuery(
-              CustomQueryType.VSYNCID,
-              keyRange,
-            )) ?? [];
-        }
+              let keyResult: bigint[] = [];
+              if (keyRange !== undefined) {
+                keyResult = (await this.parserKey?.customQuery(
+                                CustomQueryType.VSYNCID,
+                                keyRange,
+                                )) ??
+                    [];
+              }
 
-        let motionResult: bigint[] = [];
-        if (motionRange !== undefined) {
-          motionResult =
-            (await this.parserMotion?.customQuery(
-              CustomQueryType.VSYNCID,
-              motionRange,
-            )) ?? [];
-        }
+              let motionResult: bigint[] = [];
+              if (motionRange !== undefined) {
+                motionResult = (await this.parserMotion?.customQuery(
+                                   CustomQueryType.VSYNCID,
+                                   motionRange,
+                                   )) ??
+                    [];
+              }
 
-        const mergedResult: bigint[] = [];
-        let curKeyIndex = 0;
-        let curMotionIndex = 0;
-        for (let i = entriesRange.start; i < entriesRange.end; i++) {
-          if (
-            assertDefined(this.mergedEntryIndexMap)[i][1] ===
-            TraceType.INPUT_KEY_EVENT
-          ) {
-            mergedResult.push(keyResult[curKeyIndex++]);
-          } else {
-            mergedResult.push(motionResult[curMotionIndex++]);
-          }
-        }
-        return mergedResult;
-      })
-      .getResult();
+              const mergedResult: bigint[] = [];
+              let curKeyIndex = 0;
+              let curMotionIndex = 0;
+              for (let i = entriesRange.start; i < entriesRange.end; i++) {
+                if (assertDefined(this.mergedEntryIndexMap)[i][1] ===
+                    TraceType.INPUT_KEY_EVENT) {
+                  mergedResult.push(keyResult[curKeyIndex++]);
+                } else {
+                  mergedResult.push(motionResult[curMotionIndex++]);
+                }
+              }
+              return mergedResult;
+            })
+        .getResult();
   }
 
   // Given the entries range for the merged trace, get the entries ranges for
   // the individual sub-traces that make up this merged trace.
-  private getSubTraceRanges(entriesRange: EntriesRange): {
-    keyRange?: EntriesRange;
-    motionRange?: EntriesRange;
-  } {
+  private getSubTraceRanges(entriesRange: EntriesRange):
+      {keyRange?: EntriesRange; motionRange?: EntriesRange;} {
     const ranges: {keyRange?: EntriesRange; motionRange?: EntriesRange} = {};
 
     for (let i = entriesRange.start; i < entriesRange.end; i++) {
@@ -226,9 +223,9 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
   // Returns the mapping from the index of the merged trace to the index in the
   // sub-trace.
   private static createMergedEntryIndexMap(
-    parser1: Parser<unknown> | undefined,
-    parser2: Parser<unknown> | undefined,
-  ): Array<[OriginalTraceIndex, TraceType]> {
+      parser1: Parser<unknown>|undefined,
+      parser2: Parser<unknown>|undefined,
+      ): Array<[OriginalTraceIndex, TraceType]> {
     if (!parser1) {
       return ParserInput.createEntryIndexMap(assertDefined(parser2));
     }
@@ -245,10 +242,8 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
     let curIndex1 = 0;
     let curIndex2 = 0;
     while (curIndex1 < timestamps1.length && curIndex2 < timestamps2.length) {
-      if (
-        timestamps1[curIndex1].getValueNs() <=
-        timestamps2[curIndex2].getValueNs()
-      ) {
+      if (timestamps1[curIndex1].getValueNs() <=
+          timestamps2[curIndex2].getValueNs()) {
         mergedIndices.push([curIndex1++, type1]);
         continue;
       }
@@ -265,8 +260,8 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
   }
 
   private static createEntryIndexMap(
-    parser: Parser<unknown>,
-  ): Array<[OriginalTraceIndex, TraceType]> {
+      parser: Parser<unknown>,
+      ): Array<[OriginalTraceIndex, TraceType]> {
     const type = parser.getTraceType();
     return Array.from({length: parser.getLengthEntries()}, (_, i) => {
       return [i, type];

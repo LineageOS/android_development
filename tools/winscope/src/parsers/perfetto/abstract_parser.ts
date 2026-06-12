@@ -33,6 +33,9 @@ import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
+/**
+ * An abstract parser for Perfetto traces.
+ */
 export abstract class AbstractParser<T> implements Parser<T>, FileReader {
   protected readonly checkInvalidTs: boolean = false;
 
@@ -46,14 +49,14 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
 
   private lengthEntries = 0;
   private bootTimeTimestampsNs: bigint[] = [];
-  private timestamps: Timestamp[] | undefined;
+  private timestamps: Timestamp[]|undefined;
 
   constructor(
-    traceFile: TraceFile,
-    traceProcessor: TraceProcessor,
-    timestampConverter: ParserTimestampConverter,
-    traceGeometryData: TraceGeometryData,
-    protected logger: Logger = getLogger('AbstractParser'),
+      traceFile: TraceFile,
+      traceProcessor: TraceProcessor,
+      timestampConverter: ParserTimestampConverter,
+      traceGeometryData: TraceGeometryData,
+      protected logger: Logger = getLogger('AbstractParser'),
   ) {
     this.traceFile = traceFile;
     this.traceProcessor = traceProcessor;
@@ -86,16 +89,16 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
     this.entryIndexToRowIdMap = await this.buildEntryIndexToRowIdMap();
     const rowBootTimeTimestampsNs = await this.queryRowBootTimeTimestamps();
     this.bootTimeTimestampsNs = this.entryIndexToRowIdMap.map(
-      (rowId) => rowBootTimeTimestampsNs[rowId],
+        (rowId) => rowBootTimeTimestampsNs[rowId],
     );
     this.lengthEntries = this.bootTimeTimestampsNs.length;
     assertTrue(
-      this.lengthEntries > 0,
-      () =>
-        `Perfetto trace has no ${TRACE_INFO[this.getTraceType()].name} entries`,
+        this.lengthEntries > 0,
+        () => `Perfetto trace has no ${
+            TRACE_INFO[this.getTraceType()].name} entries`,
     );
 
-    let lastNonZeroTimestamp: bigint | undefined;
+    let lastNonZeroTimestamp: bigint|undefined;
     for (let i = this.bootTimeTimestampsNs.length - 1; i >= 0; i--) {
       if (this.bootTimeTimestampsNs[i] !== INVALID_TIME_NS) {
         lastNonZeroTimestamp = this.bootTimeTimestampsNs[i];
@@ -103,10 +106,9 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
       }
     }
 
-    this.realToBootTimeOffsetNs =
-      lastNonZeroTimestamp !== undefined
-        ? await this.queryRealToBootTimeOffset(lastNonZeroTimestamp)
-        : INVALID_TIME_NS;
+    this.realToBootTimeOffsetNs = lastNonZeroTimestamp !== undefined ?
+        await this.queryRealToBootTimeOffset(lastNonZeroTimestamp) :
+        INVALID_TIME_NS;
   }
 
   createTimestamps() {
@@ -134,26 +136,26 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
   }
 
   getQueryResults(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    entriesRange: EntriesRange,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    queryRawData: boolean,
-  ): Promise<QueryResults<QueryResult | RawDataQueryResult>> {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      entriesRange: EntriesRange,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      queryRawData: boolean,
+      ): Promise<QueryResults<QueryResult|RawDataQueryResult>> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
   customQuery<Q extends CustomQueryType>(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    type: Q,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    entriesRange: EntriesRange,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      type: Q,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      entriesRange: EntriesRange,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      param?: CustomQueryParamTypeMap[Q],
+      ): Promise<CustomQueryParserResultTypeMap[Q]> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  async getRectsMap(): Promise<RectsForTrace | undefined> {
+  async getRectsMap(): Promise<RectsForTrace|undefined> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
@@ -161,15 +163,15 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
     return [this.traceFile.getDescriptor()];
   }
 
-  getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
-  getRealToBootTimeOffsetNs(): bigint | undefined {
+  getRealToBootTimeOffsetNs(): bigint|undefined {
     return this.realToBootTimeOffsetNs;
   }
 
-  getAllEntries(): Promise<Array<T | undefined>> {
+  getAllEntries(): Promise<Array<T|undefined>> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
@@ -193,16 +195,17 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
   }
 
   protected async queryRowBootTimeTimestamps(): Promise<bigint[]> {
-    const sql = this.checkInvalidTs
-      ? `SELECT ts, has_invalid_elapsed_ts FROM ${this.getTableName()} ORDER BY id;`
-      : `SELECT ts FROM ${this.getTableName()} ORDER BY id;`;
+    const sql = this.checkInvalidTs ?
+        `SELECT ts, has_invalid_elapsed_ts FROM ${
+            this.getTableName()} ORDER BY id;` :
+        `SELECT ts FROM ${this.getTableName()} ORDER BY id;`;
     const result = await this.traceProcessor.query(sql);
     const timestamps: bigint[] = [];
     for (const it = result.iter({}); it.valid(); it.next()) {
       const ts =
-        this.checkInvalidTs && Boolean(it.get('has_invalid_elapsed_ts'))
-          ? INVALID_TIME_NS
-          : assertBigInt(it.get('ts'));
+          this.checkInvalidTs && Boolean(it.get('has_invalid_elapsed_ts')) ?
+          INVALID_TIME_NS :
+          assertBigInt(it.get('ts'));
       timestamps.push(ts);
     }
     return timestamps;
@@ -219,15 +222,15 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
 
     const result = await this.traceProcessor.query(sql);
     assertTrue(
-      result.numRows() === 1,
-      () => 'Failed to query realtime timestamp',
+        result.numRows() === 1,
+        () => 'Failed to query realtime timestamp',
     );
 
     const real = assertBigInt(result.iter({}).get('realtime'));
     return real - bootTimeNs;
   }
 
-  protected getStdLibModuleName(): string | undefined {
+  protected getStdLibModuleName(): string|undefined {
     return undefined;
   }
 
@@ -240,7 +243,7 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
       const entry = trees[0];
       if (entry === undefined) {
         throw new Error(
-          `Entry at index ${index} not found or could not be parsed.`,
+            `Entry at index ${index} not found or could not be parsed.`,
         );
       }
       return entry;

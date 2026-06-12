@@ -21,12 +21,15 @@ import {CoarseVersion} from '@trace_api/coarse_version';
 import {AbstractParserScreenRecording} from './abstract_parser_screen_recording';
 import {parseIntFromBuffer, parseLongFromBuffer} from './helpers';
 
+/**
+ * A parser for screen recordings that uses the legacy metadata format.
+ */
 export class ParserScreenRecordingLegacy extends AbstractParserScreenRecording {
   override getMagicNumber(): number[] {
     return ParserScreenRecordingLegacy.MPEG4_MAGIC_NUMBER;
   }
 
-  override getRealToBootTimeOffsetNs(): bigint | undefined {
+  override getRealToBootTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
@@ -35,14 +38,14 @@ export class ParserScreenRecordingLegacy extends AbstractParserScreenRecording {
   }
 
   protected override async decodeTrace(
-    videoData: Uint8Array,
-  ): Promise<readonly bigint[]> {
+      videoData: Uint8Array,
+      ): Promise<readonly bigint[]> {
     const posCount = this.searchMagicString(
-      videoData,
-      ParserScreenRecordingLegacy.WINSCOPE_META_MAGIC_STRING,
+        videoData,
+        ParserScreenRecordingLegacy.WINSCOPE_META_MAGIC_STRING,
     );
     if (posCount === undefined) {
-      throw new TypeError("video data doesn't contain winscope magic string");
+      throw new TypeError('video data doesn\'t contain winscope magic string');
     }
     const [posTimestamps, count] = parseIntFromBuffer(videoData, posCount);
     const timestamps = this.parseVideoData(videoData, posTimestamps, count);
@@ -55,13 +58,13 @@ export class ParserScreenRecordingLegacy extends AbstractParserScreenRecording {
   }
 
   private parseVideoData(
-    videoData: Uint8Array,
-    pos: number,
-    count: number,
-  ): bigint[] {
+      videoData: Uint8Array,
+      pos: number,
+      count: number,
+      ): bigint[] {
     if (pos + count * 8 > videoData.length) {
       throw new TypeError(
-        'Failed to parse timestamps. Video data is too short.',
+          'Failed to parse timestamps. Video data is too short.',
       );
     }
     const timestamps: bigint[] = [];
@@ -74,10 +77,35 @@ export class ParserScreenRecordingLegacy extends AbstractParserScreenRecording {
   }
 
   private static readonly MPEG4_MAGIC_NUMBER = [
-    0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32,
-  ]; // ....ftypmp42
+    0x00,
+    0x00,
+    0x00,
+    0x18,
+    0x66,
+    0x74,
+    0x79,
+    0x70,
+    0x6d,
+    0x70,
+    0x34,
+    0x32,
+  ];  // ....ftypmp42
   private static readonly WINSCOPE_META_MAGIC_STRING = [
-    0x23, 0x56, 0x56, 0x31, 0x4e, 0x53, 0x43, 0x30, 0x50, 0x45, 0x54, 0x31,
-    0x4d, 0x45, 0x21, 0x23,
-  ]; // #VV1NSC0PET1ME!#
+    0x23,
+    0x56,
+    0x56,
+    0x31,
+    0x4e,
+    0x53,
+    0x43,
+    0x30,
+    0x50,
+    0x45,
+    0x54,
+    0x31,
+    0x4d,
+    0x45,
+    0x21,
+    0x23,
+  ];  // #VV1NSC0PET1ME!#
 }

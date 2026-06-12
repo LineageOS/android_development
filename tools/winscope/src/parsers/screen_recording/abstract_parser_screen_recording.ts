@@ -16,17 +16,18 @@
 
 import {searchSubarray} from '@common/typed_array';
 import {AbstractParser} from '@parsers/non_perfetto/abstract_parser';
-import {TraceType} from '@trace_api/trace_type';
 import {timestampToVideoTimeSeconds} from '@trace/media_based/helpers';
 import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
 import {Thumbnail} from '@trace/media_based/thumbnail';
+import {TraceType} from '@trace_api/trace_type';
 
-export abstract class AbstractParserScreenRecording extends AbstractParser<
-  bigint,
-  MediaBasedTraceEntry
-> {
+/**
+ * An abstract parser for screen recording traces.
+ */
+export abstract class AbstractParserScreenRecording extends
+    AbstractParser<bigint, MediaBasedTraceEntry> {
   static readonly TRACE_TYPE = TraceType.SCREEN_RECORDING;
-  private thumbnail: Thumbnail | undefined;
+  private thumbnail: Thumbnail|undefined;
 
   override onDestroy() {
     this.thumbnail?.onDestroy();
@@ -36,7 +37,7 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
     return TraceType.SCREEN_RECORDING;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
@@ -45,11 +46,11 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
   }
 
   protected override async processDecodedEntry(
-    index: number,
-  ): Promise<MediaBasedTraceEntry> {
+      index: number,
+      ): Promise<MediaBasedTraceEntry> {
     const time = timestampToVideoTimeSeconds(
-      this.decodedEntries[0],
-      this.decodedEntries[index],
+        this.decodedEntries[0],
+        this.decodedEntries[index],
     );
     const videoFile = this.getFiles()[0].file;
     let videoBlob: Blob = videoFile;
@@ -60,9 +61,9 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
   }
 
   protected searchMagicString(
-    videoData: Uint8Array,
-    magicString: number[],
-  ): number | undefined {
+      videoData: Uint8Array,
+      magicString: number[],
+      ): number|undefined {
     const pos = searchSubarray(videoData, magicString);
     if (pos === undefined) {
       return undefined;

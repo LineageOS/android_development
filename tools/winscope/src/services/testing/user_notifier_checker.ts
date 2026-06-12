@@ -17,6 +17,9 @@
 import {UserNotification} from '@messaging/user_notification';
 import {UserNotifier} from '@services/user_notifier';
 
+/**
+ * A helper class for checking user notifications in tests.
+ */
 export class UserNotifierChecker {
   private userNotifierAdd: jasmine.Spy<jasmine.Func>;
   private userNotifierNotify: jasmine.Spy<jasmine.Func>;
@@ -47,8 +50,8 @@ export class UserNotifierChecker {
 
   private checkAdded(notifications: UserNotification[]) {
     expect(this.userNotifierAdd).toHaveBeenCalledTimes(notifications.length);
-    notifications.forEach((n) =>
-      expect(this.userNotifierAdd).toHaveBeenCalledWith(n),
+    notifications.forEach(
+        (n) => expect(this.userNotifierAdd).toHaveBeenCalledWith(n),
     );
   }
 }

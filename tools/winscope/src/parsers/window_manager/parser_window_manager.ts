@@ -35,21 +35,21 @@ import {extractAllRects} from './rect_extractor';
  */
 export class ParserWindowManager extends AbstractParser<HierarchyTreeNode> {
   protected override readonly checkInvalidTs = true;
-  private visibleAndDisplayRects: RectsForTrace | undefined;
+  private visibleAndDisplayRects: RectsForTrace|undefined;
 
   static async createInstance(
-    traceFile: TraceFile,
-    traceProcessor: TraceProcessor,
-    timestampConverter: ParserTimestampConverter,
-    traceGeometryData: TraceGeometryData,
-  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+      traceFile: TraceFile,
+      traceProcessor: TraceProcessor,
+      timestampConverter: ParserTimestampConverter,
+      traceGeometryData: TraceGeometryData,
+      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserWindowManager(
-        traceFile,
-        traceProcessor,
-        timestampConverter,
-        traceGeometryData,
-      ),
+          traceFile,
+          traceProcessor,
+          timestampConverter,
+          traceGeometryData,
+          ),
     ];
   }
 
@@ -69,35 +69,35 @@ export class ParserWindowManager extends AbstractParser<HierarchyTreeNode> {
   }
 
   override async getRangeOfEntries(
-    range: EntriesRange,
-  ): Promise<HierarchyTreeNode[]> {
+      range: EntriesRange,
+      ): Promise<HierarchyTreeNode[]> {
     // assuming the entryIndex monotically increases, true for WindowManager
     const snapshotStart = this.entryIndexToRowIdMap[range.start];
     const snapshotEnd = snapshotStart + range.end - range.start;
     const containersResult = await this.queryRangeContainersAndRects(
-      snapshotStart,
-      snapshotEnd,
-      false,
+        snapshotStart,
+        snapshotEnd,
+        false,
     );
     const visibleAndDisplayRects = await this.fetchAllVisibleAndDisplayRects();
     return makeEntryHierarchyTrees(
-      containersResult,
-      visibleAndDisplayRects,
-      this.traceProcessor,
-      this.traceGeometryData,
+        containersResult,
+        visibleAndDisplayRects,
+        this.traceProcessor,
+        this.traceGeometryData,
     );
   }
 
   override async getQueryResults(
-    entriesRange: EntriesRange,
-    queryRawData: boolean,
-  ): Promise<QueryResults<QueryResult>> {
+      entriesRange: EntriesRange,
+      queryRawData: boolean,
+      ): Promise<QueryResults<QueryResult>> {
     const snapshotStart = this.entryIndexToRowIdMap[entriesRange.start];
     const snapshotEnd = snapshotStart + entriesRange.end - entriesRange.start;
     const containersResult = await this.queryRangeContainersAndRects(
-      snapshotStart,
-      snapshotEnd,
-      queryRawData,
+        snapshotStart,
+        snapshotEnd,
+        queryRawData,
     );
     const visibleRects = await this.queryAllVisibleAndDisplayRects();
     return {
@@ -109,25 +109,32 @@ export class ParserWindowManager extends AbstractParser<HierarchyTreeNode> {
   }
 
   override customQuery<Q extends CustomQueryType>(
-    type: Q,
-    _: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+      type: Q,
+      _: EntriesRange,
+      ): Promise<CustomQueryParserResultTypeMap[Q]> {
     return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE, async () => {
-        const sql = `SELECT DISTINCT token, title FROM android_windowmanager_windowcontainer;`;
-        const queryResult = await this.traceProcessor.query(sql);
-        const result: CustomQueryParserResultTypeMap[CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE] =
-          [];
-        for (const it = queryResult.iter({}); it.valid(); it.next()) {
-          const token = assertBigIntOrUndefined(it.get('token') ?? undefined);
-          const title = assertStringOrUndefined(it.get('title') ?? undefined);
-          if (token !== undefined && title !== undefined) {
-            result.push({token: Number(token), title});
-          }
-        }
-        return result;
-      })
-      .getResult();
+        .visit(
+            CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE,
+            async () => {
+              const sql =
+                  `SELECT DISTINCT token, title FROM android_windowmanager_windowcontainer;`;
+              const queryResult = await this.traceProcessor.query(sql);
+              const result:
+                  CustomQueryParserResultTypeMap[CustomQueryType
+                                                     .WM_WINDOWS_TOKEN_AND_TITLE] =
+                      [];
+              for (const it = queryResult.iter({}); it.valid(); it.next()) {
+                const token =
+                    assertBigIntOrUndefined(it.get('token') ?? undefined);
+                const title =
+                    assertStringOrUndefined(it.get('title') ?? undefined);
+                if (token !== undefined && title !== undefined) {
+                  result.push({token: Number(token), title});
+                }
+              }
+              return result;
+            })
+        .getResult();
   }
 
   protected override getTableName(): string {
@@ -142,10 +149,10 @@ export class ParserWindowManager extends AbstractParser<HierarchyTreeNode> {
     if (this.visibleAndDisplayRects === undefined) {
       const visibleRectsResult = await this.queryAllVisibleAndDisplayRects();
       this.visibleAndDisplayRects = extractAllRects(
-        visibleRectsResult.iter({}),
-        this.traceGeometryData,
-        (row: RowIterator) => makeTreeNodeId(row),
-        (row: RowIterator) => makeTreeNodeName(row),
+          visibleRectsResult.iter({}),
+          this.traceGeometryData,
+          (row: RowIterator) => makeTreeNodeId(row),
+          (row: RowIterator) => makeTreeNodeName(row),
       );
     }
     return this.visibleAndDisplayRects;
@@ -177,10 +184,10 @@ export class ParserWindowManager extends AbstractParser<HierarchyTreeNode> {
   }
 
   private async queryRangeContainersAndRects(
-    start: number,
-    end: number,
-    queryRawData: boolean,
-  ): Promise<QueryResult> {
+      start: number,
+      end: number,
+      queryRawData: boolean,
+      ): Promise<QueryResult> {
     const query = `
       SELECT
         snapshot.arg_set_id as snapshot_arg_set_id,

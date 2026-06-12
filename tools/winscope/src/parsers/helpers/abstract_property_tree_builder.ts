@@ -20,17 +20,17 @@ import {PropertyTreeNode} from '@tree_node/property_tree_node';
  * An abstract builder for creating a property tree.
  */
 export abstract class AbstractPropertyTreeBuilder<T> {
-  protected data: T | undefined;
-  protected rootId: string | number = 'UnknownRootId';
-  protected rootName: string | undefined = 'UnknownRootName';
+  protected data: T|undefined;
+  protected rootId: string|number = 'UnknownRootId';
+  protected rootName: string|undefined = 'UnknownRootName';
   private duplicateCount = 0;
 
-  setData(value: T | undefined): this {
+  setData(value: T|undefined): this {
     this.data = value;
     return this;
   }
 
-  setRootId(value: string | number): this {
+  setRootId(value: string|number): this {
     this.rootId = value;
     return this;
   }

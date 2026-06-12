@@ -18,28 +18,29 @@ import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
+/**
+ * An operation for updating corner radii.
+ */
 export class UpdateCornerRadii implements Operation<PropertyTreeNode> {
   apply(value: PropertyTreeNode): void {
     ['cornerRadii', 'requestedCornerRadii', 'clientDrawnCornerRadii'].forEach(
-      (nodeName) => {
-        this.stripIfDefault(value, nodeName);
-      },
+        (nodeName) => {
+          this.stripIfDefault(value, nodeName);
+        },
     );
   }
 
   private stripIfDefault(rootNode: PropertyTreeNode, radiiNodeName: string) {
     const radiiNode = rootNode?.getChildByName(radiiNodeName);
     const radiiValues = radiiNode?.getAllChildren() ?? [];
-    if (
-      radiiValues.length > 0 &&
-      radiiValues.every((r) => r.getValue() === 0)
-    ) {
+    if (radiiValues.length > 0 &&
+        radiiValues.every((r) => r.getValue() === 0)) {
       const strippedRadiiNode =
-        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeDefaultProperty(
-          rootNode.id,
-          radiiNodeName,
-          undefined,
-        );
+          DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeDefaultProperty(
+              rootNode.id,
+              radiiNodeName,
+              undefined,
+          );
       rootNode.addOrReplaceChild(strippedRadiiNode);
     }
   }

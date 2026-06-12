@@ -29,10 +29,10 @@ describe('UpdateCornerRadii', () => {
   beforeEach(() => {
     operation = new UpdateCornerRadii();
     propertyRoot = new PropertyTreeBuilder()
-      .setRootId('test')
-      .setName('node')
-      .setIsRoot(true)
-      .build();
+                       .setRootId('test')
+                       .setName('node')
+                       .setIsRoot(true)
+                       .build();
   });
 
   it('strips cornerRadii node', () => {
@@ -61,7 +61,7 @@ describe('UpdateCornerRadii', () => {
 
   function checkRadiiNodeStripped(radiiName: string, radii = defaultRadii) {
     propertyRoot.addOrReplaceChild(
-      makePropertyNode(propertyRoot.id, radiiName, radii),
+        makePropertyNode(propertyRoot.id, radiiName, radii),
     );
     const expectedRoot = makeExpectedNode(radiiName);
     operation.apply(propertyRoot);
@@ -77,9 +77,9 @@ describe('UpdateCornerRadii', () => {
 
   function makeExpectedNode(radiiName: string): PropertyTreeNode {
     return DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeDefaultProperty(
-      propertyRoot.id,
-      radiiName,
-      undefined,
+        propertyRoot.id,
+        radiiName,
+        undefined,
     );
   }
 });

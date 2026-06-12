@@ -32,10 +32,10 @@ describe('HierarchyTreeBuilderLog', () => {
     jasmine.addCustomEqualityTester(treeNodeEqualityTester);
     builder = new HierarchyTreeBuilderLog();
     rootPropertiesTree = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('LogTrace')
-      .setName('root')
-      .build();
+                             .setIsRoot(true)
+                             .setRootId('LogTrace')
+                             .setName('root')
+                             .build();
     root = makePropertiesProvider(rootPropertiesTree);
   });
 
@@ -52,45 +52,44 @@ describe('HierarchyTreeBuilderLog', () => {
   it('builds root with no children correctly', () => {
     const rootNode = builder.setRoot(root).setChildren([]).build();
     const expectedRoot = new HierarchyTreeNode(
-      'LogTrace root',
-      'root',
-      makePropertiesProvider(rootPropertiesTree),
+        'LogTrace root',
+        'root',
+        makePropertiesProvider(rootPropertiesTree),
     );
     expect(rootNode).toEqual(expectedRoot);
   });
 
   it('builds root with children correctly', () => {
     const container1Props = new PropertyTreeBuilder()
-      .setRootId('LogEntry1')
-      .setName('log')
-      .setIsRoot(true)
-      .build();
+                                .setRootId('LogEntry1')
+                                .setName('log')
+                                .setIsRoot(true)
+                                .build();
 
     const container1Provider = makePropertiesProvider(container1Props);
 
     const container2Props = new PropertyTreeBuilder()
-      .setRootId('LogEntry2')
-      .setName('log')
-      .setIsRoot(true)
-      .build();
+                                .setRootId('LogEntry2')
+                                .setName('log')
+                                .setIsRoot(true)
+                                .build();
 
     const container2Provider = makePropertiesProvider(container2Props);
 
-    const rootNode = builder
-      .setRoot(root)
-      .setChildren([container1Provider, container2Provider])
-      .build();
+    const rootNode = builder.setRoot(root)
+                         .setChildren([container1Provider, container2Provider])
+                         .build();
 
     const expectedRoot = new HierarchyTreeNode(
-      'LogTrace root',
-      'root',
-      makePropertiesProvider(rootPropertiesTree),
+        'LogTrace root',
+        'root',
+        makePropertiesProvider(rootPropertiesTree),
     );
     expectedRoot.addOrReplaceChild(
-      new HierarchyTreeNode('LogEntry1 log', 'log', container1Provider),
+        new HierarchyTreeNode('LogEntry1 log', 'log', container1Provider),
     );
     expectedRoot.addOrReplaceChild(
-      new HierarchyTreeNode('LogEntry2 log', 'log', container2Provider),
+        new HierarchyTreeNode('LogEntry2 log', 'log', container2Provider),
     );
 
     expect(rootNode).toEqual(expectedRoot);
@@ -98,12 +97,12 @@ describe('HierarchyTreeBuilderLog', () => {
 
   function makePropertiesProvider(properties: PropertyTreeNode) {
     return new PropertiesProvider(
-      properties,
-      async () => properties,
-      undefined,
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
+        properties,
+        async () => properties,
+        undefined,
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
     );
   }
 });

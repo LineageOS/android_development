@@ -40,7 +40,7 @@ describe('ParserSearch', () => {
   describe('valid query with timestamps', () => {
     beforeAll(async () => {
       parser = await createParser(
-        'SELECT * FROM surfaceflinger_layers_snapshot',
+          'SELECT * FROM surfaceflinger_layers_snapshot',
       );
     });
 
@@ -147,8 +147,8 @@ describe('ParserSearch', () => {
   describe('valid query specifying alternative tsColumn', () => {
     beforeAll(async () => {
       parser = await createParser(
-        'SELECT * FROM surfaceflinger_layers_snapshot',
-        'id',
+          'SELECT * FROM surfaceflinger_layers_snapshot',
+          'id',
       );
     });
 
@@ -171,8 +171,8 @@ describe('ParserSearch', () => {
   describe('valid query with zero bigints in tsColumn', () => {
     beforeAll(async () => {
       parser = await createParser(
-        'SELECT 0 AS ts_zero, * FROM surfaceflinger_layers_snapshot',
-        'ts_zero',
+          'SELECT 0 AS ts_zero, * FROM surfaceflinger_layers_snapshot',
+          'ts_zero',
       );
     });
 
@@ -203,8 +203,8 @@ describe('ParserSearch', () => {
   describe('valid query with mixed bigint and null tsColumn values', () => {
     beforeAll(async () => {
       parser = await createParser(
-        'SELECT CASE WHEN id % 2 = 0 THEN ts ELSE NULL END AS ts_mix, * FROM surfaceflinger_layers_snapshot',
-        'ts_mix',
+          'SELECT CASE WHEN id % 2 = 0 THEN ts ELSE NULL END AS ts_mix, * FROM surfaceflinger_layers_snapshot',
+          'ts_mix',
       );
     });
 
@@ -216,18 +216,19 @@ describe('ParserSearch', () => {
       expect(parser.getLengthEntries()).toBe(21);
     });
 
-    it('sets non-bigint rows to zero timestamps and valid rows to parsed timestamps', async () => {
-      const timestamps = parser.getTimestamps();
-      expect(timestamps.length).toBe(21);
+    it('sets non-bigint rows to zero timestamps and valid rows to parsed timestamps',
+       async () => {
+         const timestamps = parser.getTimestamps();
+         expect(timestamps.length).toBe(21);
 
-      timestamps.forEach((timestamp, index) => {
-        if (index % 2 === 0) {
-          expect(timestamp.getValueNs() > 0n).toBeTrue();
-        } else {
-          expect(timestamp).toEqual(makeZeroTimestamp());
-        }
-      });
-    });
+         timestamps.forEach((timestamp, index) => {
+           if (index % 2 === 0) {
+             expect(timestamp.getValueNs() > 0n).toBeTrue();
+           } else {
+             expect(timestamp).toEqual(makeZeroTimestamp());
+           }
+         });
+       });
   });
 
   it('notifies user of parsing error before throwing error', async () => {
@@ -244,17 +245,16 @@ describe('ParserSearch', () => {
   });
 
   async function createParser(
-    query: string,
-    tsColumn?: string,
-  ): Promise<ParserSearch> {
+      query: string,
+      tsColumn?: string,
+      ): Promise<ParserSearch> {
     await (
-      (
-        await getPerfettoParser(
-          TraceType.SURFACE_FLINGER,
-          'traces/perfetto/layers_trace.perfetto-trace',
-        )
-      ).parser as ParserSurfaceFlinger
-    ).parse();
+        (await getPerfettoParser(
+             TraceType.SURFACE_FLINGER,
+             'traces/perfetto/layers_trace.perfetto-trace',
+             ))
+            .parser as ParserSurfaceFlinger)
+        .parse();
     parser = new ParserSearch(query, makeConverterNoRteOffsets(), tsColumn);
     await parser.parse();
     return parser;

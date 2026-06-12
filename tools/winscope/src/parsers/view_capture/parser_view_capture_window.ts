@@ -33,17 +33,17 @@ import {extractAllRects} from './rect_extractor';
  * A parser for a single window in a Perfetto ViewCapture trace.
  */
 export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
-  private visibleRects: RectsForTrace | undefined;
+  private visibleRects: RectsForTrace|undefined;
   private readonly packageName: string;
   private readonly windowName: string;
 
   constructor(
-    traceFile: TraceFile,
-    traceProcessor: TraceProcessor,
-    timestampConverter: ParserTimestampConverter,
-    traceGeometryData: TraceGeometryData,
-    packageName: string,
-    windowName: string,
+      traceFile: TraceFile,
+      traceProcessor: TraceProcessor,
+      timestampConverter: ParserTimestampConverter,
+      traceGeometryData: TraceGeometryData,
+      packageName: string,
+      windowName: string,
   ) {
     super(traceFile, traceProcessor, timestampConverter, traceGeometryData);
     this.packageName = packageName;
@@ -70,35 +70,35 @@ export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
   }
 
   override async getRangeOfEntries(
-    range: EntriesRange,
-  ): Promise<HierarchyTreeNode[]> {
+      range: EntriesRange,
+      ): Promise<HierarchyTreeNode[]> {
     // assuming the entryIndex monotically increases, true for ViewCapture
     const snapshotStart = this.entryIndexToRowIdMap[range.start];
     const snapshotEnd = snapshotStart + range.end - range.start;
     const viewsResult = await this.queryRangeViewsAndRects(
-      snapshotStart,
-      snapshotEnd,
+        snapshotStart,
+        snapshotEnd,
     );
     const visibleRects = await this.fetchAllVisibleRects();
     return makeEntryHierarchyTrees(
-      viewsResult,
-      visibleRects,
-      this.traceProcessor,
-      this.traceGeometryData,
-      this.windowName,
+        viewsResult,
+        visibleRects,
+        this.traceProcessor,
+        this.traceGeometryData,
+        this.windowName,
     );
   }
 
   override async getQueryResults(
-    entriesRange: EntriesRange,
-    queryRawData: boolean,
-  ): Promise<QueryResults<QueryResult>> {
+      entriesRange: EntriesRange,
+      queryRawData: boolean,
+      ): Promise<QueryResults<QueryResult>> {
     const snapshotStart = this.entryIndexToRowIdMap[entriesRange.start];
     const snapshotEnd = snapshotStart + entriesRange.end - entriesRange.start;
     const viewsResult = await this.queryRangeViewsAndRects(
-      snapshotStart,
-      snapshotEnd,
-      queryRawData,
+        snapshotStart,
+        snapshotEnd,
+        queryRawData,
     );
     const visibleRects = await this.queryAllVisibleRects();
     return {
@@ -110,21 +110,23 @@ export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
   }
 
   override customQuery<Q extends CustomQueryType>(
-    type: Q,
-    _: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+      type: Q,
+      _: EntriesRange,
+      ): Promise<CustomQueryParserResultTypeMap[Q]> {
     return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VIEW_CAPTURE_METADATA, async () => {
-        const metadata = {
-          packageName: this.packageName,
-          windowName: this.windowName,
-        };
-        return Promise.resolve(metadata);
-      })
-      .getResult();
+        .visit(
+            CustomQueryType.VIEW_CAPTURE_METADATA,
+            async () => {
+              const metadata = {
+                packageName: this.packageName,
+                windowName: this.windowName,
+              };
+              return Promise.resolve(metadata);
+            })
+        .getResult();
   }
 
-  protected override getStdLibModuleName(): string | undefined {
+  protected override getStdLibModuleName(): string|undefined {
     return 'android.winscope.viewcapture';
   }
 
@@ -138,8 +140,7 @@ export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
         FROM ${this.getTableName()} AS vc
         WHERE
           vc.window_name = '${this.windowName}' and vc.package_name = '${
-            this.packageName
-          }'
+        this.packageName}'
         ORDER BY vc.ts;
     `;
     const result = await this.traceProcessor.query(sqlRowIdAndTimestamp);
@@ -155,10 +156,10 @@ export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
     if (this.visibleRects === undefined) {
       const visibleRectsResult = await this.queryAllVisibleRects();
       this.visibleRects = extractAllRects(
-        visibleRectsResult.iter({}),
-        this.traceGeometryData,
-        (row: RowIterator) => makeTreeNodeId(row, this.windowName),
-        (row: RowIterator) => makeTreeNodeName(row),
+          visibleRectsResult.iter({}),
+          this.traceGeometryData,
+          (row: RowIterator) => makeTreeNodeId(row, this.windowName),
+          (row: RowIterator) => makeTreeNodeName(row),
       );
     }
     return this.visibleRects;
@@ -186,10 +187,10 @@ export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
   }
 
   private async queryRangeViewsAndRects(
-    start: number,
-    end: number,
-    queryRawData = false,
-  ): Promise<QueryResult> {
+      start: number,
+      end: number,
+      queryRawData = false,
+      ): Promise<QueryResult> {
     const query = `
       SELECT
         vcv.snapshot_id,

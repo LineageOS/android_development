@@ -16,18 +16,18 @@
 
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
+import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
 
 describe('ParserScreenRecordingLegacy', () => {
   let parser: Parser<MediaBasedTraceEntry>;
 
   beforeAll(async () => {
     parser = (await new NonPerfettoParserProvider()
-      .addFile('traces/elapsed_timestamp/screen_recording.mp4')
-      .get()) as Parser<MediaBasedTraceEntry>;
+                  .addFile('traces/elapsed_timestamp/screen_recording.mp4')
+                  .get()) as Parser<MediaBasedTraceEntry>;
   });
 
   it('has expected trace type', () => {
@@ -55,9 +55,10 @@ describe('ParserScreenRecordingLegacy', () => {
       makeElapsedTimestamp(19448487525000n),
       makeElapsedTimestamp(19448501007000n),
     ];
-    expect(timestamps.slice(timestamps.length - 3, timestamps.length)).toEqual(
-      expected,
-    );
+    expect(timestamps.slice(timestamps.length - 3, timestamps.length))
+        .toEqual(
+            expected,
+        );
   });
 
   it('retrieves trace entry', async () => {
@@ -65,12 +66,9 @@ describe('ParserScreenRecordingLegacy', () => {
       const entry = await parser.getEntry(0);
       expect(entry).toBeInstanceOf(VideoEntry);
       expect(Number(entry.videoTimeSeconds)).toBeCloseTo(0);
-    }
-    {
-      const entry = await parser.getEntry(parser.getLengthEntries() - 1);
-      expect(entry).toBeInstanceOf(VideoEntry);
-      expect(Number(entry.videoTimeSeconds)).toBeCloseTo(2.37, 0.001);
-    }
+    } {const entry = await parser.getEntry(parser.getLengthEntries() - 1);
+       expect(entry).toBeInstanceOf(VideoEntry);
+       expect(Number(entry.videoTimeSeconds)).toBeCloseTo(2.37, 0.001);}
   });
 
   it('generates thumbnail', async () => {

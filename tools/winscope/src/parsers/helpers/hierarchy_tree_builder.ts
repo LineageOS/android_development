@@ -22,8 +22,8 @@ import {PropertiesProvider} from '@tree_node/properties_provider';
  * An abstract builder for creating a hierarchy tree.
  */
 export abstract class HierarchyTreeBuilder<T> {
-  protected root: PropertiesProvider | undefined;
-  protected children: PropertiesProvider[] | undefined;
+  protected root: PropertiesProvider|undefined;
+  protected children: PropertiesProvider[]|undefined;
   private computations: Computation[] = [];
 
   setRoot(value: PropertiesProvider): this {
@@ -51,7 +51,7 @@ export abstract class HierarchyTreeBuilder<T> {
     }
 
     const identifierToChildren = this.buildIdentifierToChildrenMap(
-      this.children,
+        this.children,
     );
 
     const root = this.buildHierarchyTree(this.root, identifierToChildren);
@@ -64,9 +64,9 @@ export abstract class HierarchyTreeBuilder<T> {
   }
 
   private buildHierarchyTree(
-    root: PropertiesProvider,
-    identifierToChildren: Map<T, readonly HierarchyTreeNode[]>,
-  ): HierarchyTreeNode {
+      root: PropertiesProvider,
+      identifierToChildren: Map<T, readonly HierarchyTreeNode[]>,
+      ): HierarchyTreeNode {
     const rootProperties = root.getEagerProperties();
     const node = this.makeNode(rootProperties.id, rootProperties.name, root);
     this.assignParentChildRelationships(node, identifierToChildren, true);
@@ -74,28 +74,28 @@ export abstract class HierarchyTreeBuilder<T> {
   }
 
   protected makeNode(
-    id: string,
-    name: string,
-    propertiesProvider: PropertiesProvider,
-  ): HierarchyTreeNode {
+      id: string,
+      name: string,
+      propertiesProvider: PropertiesProvider,
+      ): HierarchyTreeNode {
     return new HierarchyTreeNode(id, name, propertiesProvider);
   }
 
   protected setParentChildRelationship(
-    parent: HierarchyTreeNode,
-    child: HierarchyTreeNode,
+      parent: HierarchyTreeNode,
+      child: HierarchyTreeNode,
   ) {
     parent.addOrReplaceChild(child);
     child.setParent(parent);
   }
 
   protected abstract buildIdentifierToChildrenMap(
-    nodes: PropertiesProvider[],
-  ): Map<T, readonly HierarchyTreeNode[]>;
+      nodes: PropertiesProvider[],
+      ): Map<T, readonly HierarchyTreeNode[]>;
 
   protected abstract assignParentChildRelationships(
-    node: HierarchyTreeNode,
-    identifierToChildren: Map<T, readonly HierarchyTreeNode[]>,
-    isRoot?: boolean,
-  ): void;
+      node: HierarchyTreeNode,
+      identifierToChildren: Map<T, readonly HierarchyTreeNode[]>,
+      isRoot?: boolean,
+      ): void;
 }
