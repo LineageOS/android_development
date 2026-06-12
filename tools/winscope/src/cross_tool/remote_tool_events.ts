@@ -17,26 +17,44 @@
 import {Timestamp} from '@common/time/time';
 import {WinscopeEvent} from '@messaging/winscope_event';
 
+/**
+ * Event that is emitted when the remote tool is waiting for files.
+ */
 export class RemoteToolWaitingForFiles implements WinscopeEvent {}
 
+/**
+ * Event that is emitted when the remote tool is initialized.
+ */
 export class RemoteToolInitialized implements WinscopeEvent {}
 
+/**
+ * A remote trace that is being downloaded by the remote tool.
+ */
 export interface RemoteTrace {
   url: string;
   name?: string;
 }
 
+/**
+ * Event that is emitted when the remote tool starts downloading files.
+ */
 export class RemoteToolDownloadStart implements WinscopeEvent {
   constructor(readonly rTraces: RemoteTrace[] = []) {}
 }
 
+/**
+ * Event that is emitted when the remote tool receives files.
+ */
 export class RemoteToolFilesReceived implements WinscopeEvent {
   constructor(
-    readonly files: File[],
-    readonly deferredTimestamp?: () => Timestamp | undefined,
+      readonly files: File[],
+      readonly deferredTimestamp?: () => Timestamp | undefined,
   ) {}
 }
 
+/**
+ * Event that is emitted when the remote tool receives a timestamp.
+ */
 export class RemoteToolTimestampReceived implements WinscopeEvent {
   constructor(readonly deferredTimestamp: () => Timestamp | undefined) {}
 }

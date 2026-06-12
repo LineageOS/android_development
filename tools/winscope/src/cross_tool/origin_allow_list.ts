@@ -27,18 +27,20 @@ const ALLOW_LIST_PROD: RegExp[] = [
 
 const ALLOW_LIST_DEV: RegExp[] = [
   ...ALLOW_LIST_PROD,
-  new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
-  new RegExp('^https://localhost([^\\/]*\\.)*google\\.com(:\\d+)?$'), // local apps
- // local apps
+  new RegExp('^(http|https)://localhost(:\\d+)?$'),  // remote tool mock (any
+                                                     // port in dev)
+  new RegExp(
+      '^https://localhost([^\\/]*\\.)*google\\.com(:\\d+)?$'),  // local apps
+  // local apps
 ];
 
 const EXPECTED_DENY_LIST_DEV: RegExp[] = [
-  new RegExp('^(http|https)://localhost:9879$'), // Winscope tool
+  new RegExp('^(http|https)://localhost:9879$'),  // Winscope tool
 ];
 
 const EXPECTED_DENY_LIST_KARMA_TEST: RegExp[] = [
-  new RegExp('^(http|https)://localhost:9876$'), // Karma test environment
-  new RegExp('^(http|https)://localhost:9877$'), // Karma test environment
+  new RegExp('^(http|https)://localhost:9876$'),  // Karma test environment
+  new RegExp('^(http|https)://localhost:9877$'),  // Karma test environment
 ];
 
 const IFRAME_PARENT_ALLOW_LIST_PROD: RegExp[] = [
@@ -60,7 +62,8 @@ const TIMESTAMP_SYNC_ALLOW_LIST_PROD: RegExp[] = [
 
 const TIMESTAMP_SYNC_ALLOW_LIST_DEV: RegExp[] = [
   ...TIMESTAMP_SYNC_ALLOW_LIST_PROD,
-  new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any port in dev)
+  new RegExp('^(http|https)://localhost(:\\d+)?$'),  // remote tool mock (any
+                                                     // port in dev)
 ];
 
 export interface IsAllowedOptions {
@@ -72,14 +75,15 @@ export interface IsAllowedOptions {
  * Checks if origin is allowed for cross-tool communication.
  *
  * @param originUrl The url to check.
- * @param mode What mode the app environment is in - included as a function parameter
+ * @param mode What mode the app environment is in - included as a function
+ *     parameter
  * for testing purposes.
  */
 export function isAllowed(
-  originUrl: string,
-  config = globalConfig,
-  options: IsAllowedOptions = {},
-): boolean {
+    originUrl: string,
+    config = globalConfig,
+    options: IsAllowedOptions = {},
+    ): boolean {
   if (options.allowLocalhost) {
     try {
       const url = new URL(originUrl);
@@ -109,17 +113,18 @@ export function isAllowed(
 }
 
 /**
- * Checks if origin is expected to be unauthorized. Used to determine whether to warn
- * about the received message in console.
+ * Checks if origin is expected to be unauthorized. Used to determine whether to
+ * warn about the received message in console.
  *
  * @param originUrl The url to check.
- * @param mode What mode the app environment is in - included as a function parameter
+ * @param mode What mode the app environment is in - included as a function
+ *     parameter
  * for testing purposes.
  */
 export function isUnauthorizedOriginExpected(
-  originUrl: string,
-  config = globalConfig,
-): boolean {
+    originUrl: string,
+    config = globalConfig,
+    ): boolean {
   const list = getExpectedDenyList(config);
 
   for (const regex of list) {
@@ -135,16 +140,16 @@ export function isUnauthorizedOriginExpected(
  * Checks if origin is an allowed iframe parent.
  *
  * @param originUrl The url to check.
- * @param mode What mode the app environment is in - included as a function parameter
+ * @param mode What mode the app environment is in - included as a function
+ *     parameter
  * for testing purposes.
  */
 export function isAllowedIframeParentOrigin(
-  originUrl: string,
-  config = globalConfig,
-): boolean {
-  const allowList = config.isProdMode()
-    ? IFRAME_PARENT_ALLOW_LIST_PROD
-    : IFRAME_PARENT_ALLOW_LIST_DEV;
+    originUrl: string,
+    config = globalConfig,
+    ): boolean {
+  const allowList = config.isProdMode() ? IFRAME_PARENT_ALLOW_LIST_PROD :
+                                          IFRAME_PARENT_ALLOW_LIST_DEV;
   return allowList.some((regex) => regex.test(originUrl));
 }
 
@@ -152,16 +157,16 @@ export function isAllowedIframeParentOrigin(
  * Checks if origin is allowed timestamp sync.
  *
  * @param originUrl The url to check.
- * @param mode What mode the app environment is in - included as a function parameter
+ * @param mode What mode the app environment is in - included as a function
+ *     parameter
  * for testing purposes.
  */
 export function isOriginAllowedTimestampSync(
-  originUrl: string,
-  config = globalConfig,
-): boolean {
-  const allowList = config.isProdMode()
-    ? TIMESTAMP_SYNC_ALLOW_LIST_PROD
-    : TIMESTAMP_SYNC_ALLOW_LIST_DEV;
+    originUrl: string,
+    config = globalConfig,
+    ): boolean {
+  const allowList = config.isProdMode() ? TIMESTAMP_SYNC_ALLOW_LIST_PROD :
+                                          TIMESTAMP_SYNC_ALLOW_LIST_DEV;
   return allowList.some((regex) => regex.test(originUrl));
 }
 

@@ -33,25 +33,24 @@ class RemoteTool {
   timestampType?: TimestampType;
 
   constructor(
-    readonly window: Window,
-    readonly origin: string,
+      readonly window: Window,
+      readonly origin: string,
   ) {}
 }
 
 /**
  * A protocol for communication between Winscope and other tools.
  */
-export class CrossToolProtocol
-  implements WinscopeEventEmitter, WinscopeEventListener
-{
+export class CrossToolProtocol implements WinscopeEventEmitter,
+                                          WinscopeEventListener {
   private remoteTool?: RemoteTool;
   private emitEvent: EmitEvent = () => Promise.resolve();
   private timestampConverter: RemoteToolTimestampConverter;
   private allowTimestampSync = false;
 
   constructor(
-    timestampConverter: RemoteToolTimestampConverter,
-    private readonly logger: Logger = getLogger('CrossToolProtocol'),
+      timestampConverter: RemoteToolTimestampConverter,
+      private readonly logger: Logger = getLogger('CrossToolProtocol'),
   ) {
     this.timestampConverter = timestampConverter;
 
@@ -69,17 +68,13 @@ export class CrossToolProtocol
   }
 
   private async onTracePositionUpdate(event: TracePositionUpdate) {
-    if (
-      !this.remoteTool ||
-      !this.remoteTool.timestampType ||
-      !this.isAllowedTimestampSync() ||
-      !this.allowTimestampSync
-    ) {
+    if (!this.remoteTool || !this.remoteTool.timestampType ||
+        !this.isAllowedTimestampSync() || !this.allowTimestampSync) {
       return;
     }
 
     const timestampNs = this.getTimestampNsForRemoteTool(
-      event.position.timestamp,
+        event.position.timestamp,
     );
     if (timestampNs === undefined) {
       return;
@@ -105,9 +100,8 @@ export class CrossToolProtocol
 
   isAllowedTimestampSync() {
     return (
-      this.remoteTool !== undefined &&
-      isOriginAllowedTimestampSync(this.remoteTool.origin)
-    );
+        this.remoteTool !== undefined &&
+        isOriginAllowedTimestampSync(this.remoteTool.origin));
   }
 
   setAllowTimestampSync(value: boolean) {
@@ -122,8 +116,8 @@ export class CrossToolProtocol
     if (!isAllowed(event.origin)) {
       if (!isUnauthorizedOriginExpected(event.origin)) {
         this.logger.warn(
-          'Cross-tool protocol received message from unauthorized origin: ' +
-            event.origin,
+            'Cross-tool protocol received message from unauthorized origin: ' +
+                event.origin,
         );
       }
       return;
@@ -152,59 +146,60 @@ export class CrossToolProtocol
     switch (message.type) {
       case MessageType.PING:
         this.logger.trace(
-          'Cross-tool protocol received ping message: ' + message,
+            'Cross-tool protocol received ping message: ' + message,
         );
-        (event.source as Window).postMessage(
-          {type: MessageType.PONG},
-          event.origin,
-        );
+        (event.source as Window)
+            .postMessage(
+                {type: MessageType.PONG},
+                event.origin,
+            );
         break;
       case MessageType.PONG:
         this.logger.warn(
-          'Cross-tool protocol received unexpected pong message: ' + message,
+            'Cross-tool protocol received unexpected pong message: ' + message,
         );
         break;
       case MessageType.BUGREPORT:
         this.logger.trace(
-          'Cross-tool protocol received bugreport message: ' + message,
+            'Cross-tool protocol received bugreport message: ' + message,
         );
         await this.onMessageBugreportReceived(message as MessageBugReport);
         this.logger.trace(
-          'Cross-tool protocol processed bugreport message: ' + message,
+            'Cross-tool protocol processed bugreport message: ' + message,
         );
         break;
       case MessageType.TIMESTAMP:
         this.logger.trace(
-          'Cross-tool protocol received timestamp message: ' + message,
+            'Cross-tool protocol received timestamp message: ' + message,
         );
         await this.onMessageTimestampReceived(message as MessageTimestamp);
         this.logger.trace(
-          'Cross-tool protocol processed timestamp message: ' + message,
+            'Cross-tool protocol processed timestamp message: ' + message,
         );
         break;
       case MessageType.FILES:
         this.logger.trace(
-          'Cross-tool protocol received files message: ' + message,
+            'Cross-tool protocol received files message: ' + message,
         );
         await this.onMessageFilesReceived(message as MessageFiles);
         this.logger.trace(
-          'Cross-tool protocol processed files message: ' + message,
+            'Cross-tool protocol processed files message: ' + message,
         );
         break;
       case MessageType.TEST_FAILURE_INFO:
         this.logger.trace(
-          'Cross-tool protocol received debug info message: ' + message,
+            'Cross-tool protocol received debug info message: ' + message,
         );
         await this.onMessageDebugInfoReceived(
-          message as MessageTestFailureInfo,
+            message as MessageTestFailureInfo,
         );
         this.logger.trace(
-          'Cross-tool protocol processed debug info message: ' + message,
+            'Cross-tool protocol processed debug info message: ' + message,
         );
         break;
       default:
         this.logger.warn(
-          'Cross-tool protocol received unsupported message type: ' + message,
+            'Cross-tool protocol received unsupported message type: ' + message,
         );
         break;
     }
@@ -213,22 +208,22 @@ export class CrossToolProtocol
   private async onMessageBugreportReceived(message: MessageBugReport) {
     this.setRemoteToolTimestampTypeIfNeeded(message.timestampType);
     const deferredTimestamp = this.makeDeferredTimestampForWinscope(
-      message.timestampNs,
+        message.timestampNs,
     );
     await this.emitEvent(new AppResetRequest());
     await this.emitEvent(
-      new RemoteToolFilesReceived([message.file], deferredTimestamp),
+        new RemoteToolFilesReceived([message.file], deferredTimestamp),
     );
   }
 
   private async onMessageFilesReceived(message: MessageFiles) {
     this.setRemoteToolTimestampTypeIfNeeded(message.timestampType);
     const deferredTimestamp = this.makeDeferredTimestampForWinscope(
-      message.timestampNs,
+        message.timestampNs,
     );
     await this.emitEvent(new AppResetRequest());
     await this.emitEvent(
-      new RemoteToolFilesReceived(message.files, deferredTimestamp),
+        new RemoteToolFilesReceived(message.files, deferredTimestamp),
     );
   }
 
@@ -238,17 +233,17 @@ export class CrossToolProtocol
     }
     this.setRemoteToolTimestampTypeIfNeeded(message.timestampType);
     const deferredTimestamp = this.makeDeferredTimestampForWinscope(
-      message.timestampNs,
+        message.timestampNs,
     );
     await this.emitEvent(
-      new RemoteToolTimestampReceived(assertDefined(deferredTimestamp)),
+        new RemoteToolTimestampReceived(assertDefined(deferredTimestamp)),
     );
   }
 
   private async onMessageDebugInfoReceived(message: MessageTestFailureInfo) {
     if (message.stackTrace) {
       const timestampNs = this.extractUnixTimestampFromStacktrace(
-        message.stackTrace,
+          message.stackTrace,
       );
 
       if (timestampNs === undefined) {
@@ -256,30 +251,30 @@ export class CrossToolProtocol
       }
 
       const deferredTimestamp = this.makeDeferredTimestampForWinscope(
-        timestampNs,
-        TimestampType.CLOCK_REALTIME,
+          timestampNs,
+          TimestampType.CLOCK_REALTIME,
       );
       await this.emitEvent(
-        new RemoteToolTimestampReceived(assertDefined(deferredTimestamp)),
+          new RemoteToolTimestampReceived(assertDefined(deferredTimestamp)),
       );
     }
   }
 
   private extractUnixTimestampFromStacktrace(
-    stackTrace: string,
-  ): bigint | undefined {
+      stackTrace: string,
+      ): bigint|undefined {
     const whereMatch = stackTrace.match(/Where\?\r?\n?\s*(.*)/);
     if (!whereMatch) {
       return undefined;
     }
     const whereSection = whereMatch[1];
     const timestampMatch = whereSection.match(
-      /Timestamp\(UNIX=\d+-\d+-\d+T\d+:\d+:\d+\.\d+\((\d+)ns\),/,
+        /Timestamp\(UNIX=\d+-\d+-\d+T\d+:\d+:\d+\.\d+\((\d+)ns\),/,
     );
     return timestampMatch ? BigInt(timestampMatch[1]) : undefined;
   }
 
-  private setRemoteToolTimestampTypeIfNeeded(type: TimestampType | undefined) {
+  private setRemoteToolTimestampTypeIfNeeded(type: TimestampType|undefined) {
     const remoteTool = assertDefined(this.remoteTool);
 
     if (remoteTool.timestampType !== undefined) {
@@ -293,8 +288,8 @@ export class CrossToolProtocol
   }
 
   private getTimestampNsForRemoteTool(
-    timestamp: Timestamp,
-  ): bigint | undefined {
+      timestamp: Timestamp,
+      ): bigint|undefined {
     const timestampType = this.remoteTool?.timestampType;
     switch (timestampType) {
       case undefined:
@@ -310,16 +305,27 @@ export class CrossToolProtocol
     }
   }
 
-  // Make a deferred timestamp: a lambda meant to be executed at a later point to create a
-  // timestamp. The lambda is needed to defer timestamp creation to the point where traces
-  // are loaded into LoadedFileData and TimestampConverter is properly initialized and ready
-  // to instantiate timestamps.
+  /**
+   * Make a deferred timestamp: a lambda meant to be executed at a later point
+   * to create a timestamp. The lambda is needed to defer timestamp creation to
+   * the point where traces are loaded into LoadedFileData and
+   * TimestampConverter is properly initialized and ready to instantiate
+   * timestamps.
+   *
+   * @param timestampNs The timestamp in nanoseconds. If undefined, the
+   *     timestamp will be undefined.
+   * @param timestampType The timestamp type. If undefined, the timestamp type
+   *     of the remote tool will be used. If defined, the given timestamp type
+   *     will be used.
+   * @return A deferred timestamp, or undefined if the timestamp could not be
+   *     created.
+   */
   private makeDeferredTimestampForWinscope(
-    timestampNs: bigint | undefined,
-    timestampType?: TimestampType | undefined,
-  ): (() => Timestamp | undefined) | undefined {
+      timestampNs: bigint|undefined,
+      timestampType?: TimestampType|undefined,
+      ): (() => Timestamp | undefined)|undefined {
     timestampType =
-      timestampType ?? assertDefined(this.remoteTool?.timestampType);
+        timestampType ?? assertDefined(this.remoteTool?.timestampType);
 
     if (timestampNs === undefined || timestampType === undefined) {
       return undefined;
@@ -332,7 +338,7 @@ export class CrossToolProtocol
         return () => {
           try {
             return this.timestampConverter.makeTimestampFromBootTimeNs(
-              timestampNs,
+                timestampNs,
             );
           } catch {
             return undefined;
