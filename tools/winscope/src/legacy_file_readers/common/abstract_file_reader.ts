@@ -26,18 +26,23 @@ import {TraceType} from '@trace_api/trace_type';
 
 import {LegacyFileReader} from './legacy_file_reader';
 
+/**
+ * An abstract file reader for legacy file formats.
+ *
+ * @template T The type of the decoded entries.
+ */
 export abstract class AbstractFileReader<T> implements LegacyFileReader {
-  private timestamps: Timestamp[] | undefined;
+  private timestamps: Timestamp[]|undefined;
   protected traceFile: TraceFile;
   protected decodedEntries: readonly T[] = [];
   protected timestampConverter: ParserTimestampConverter;
-  protected readonly metadata: TraceMetadata | undefined;
+  protected readonly metadata: TraceMetadata|undefined;
 
   constructor(
-    trace: TraceFile,
-    timestampConverter: ParserTimestampConverter,
-    metadata?: TraceMetadata,
-    protected logger: Logger = getLogger('AbstractParser'),
+      trace: TraceFile,
+      timestampConverter: ParserTimestampConverter,
+      metadata?: TraceMetadata,
+      protected logger: Logger = getLogger('AbstractParser'),
   ) {
     this.traceFile = trace;
     this.timestampConverter = timestampConverter;
@@ -75,13 +80,13 @@ export abstract class AbstractFileReader<T> implements LegacyFileReader {
   }
 
   convertToPerfettoPackets(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    sequenceId: number,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    trustedPid: number,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    trustedUid: number,
-  ): PerfettoTracePacket[] {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      sequenceId: number,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      trustedPid: number,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      trustedUid: number,
+      ): PerfettoTracePacket[] {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
@@ -89,13 +94,13 @@ export abstract class AbstractFileReader<T> implements LegacyFileReader {
     return this.decodedEntries.map((entry) => this.getTimestamp(entry));
   }
 
-  abstract getRealToBootTimeOffsetNs(): bigint | undefined;
-  abstract getRealToMonotonicTimeOffsetNs(): bigint | undefined;
+  abstract getRealToBootTimeOffsetNs(): bigint|undefined;
+  abstract getRealToMonotonicTimeOffsetNs(): bigint|undefined;
   abstract getTraceType(): TraceType;
 
   protected abstract getMagicNumber(): number[];
   protected abstract decodeTrace(
-    trace: Uint8Array,
-  ): readonly T[] | Promise<readonly T[]>;
+      trace: Uint8Array,
+      ): readonly T[]|Promise<readonly T[]>;
   protected abstract getTimestamp(decodedEntry: T): Timestamp;
 }

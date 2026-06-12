@@ -26,7 +26,6 @@ import {TestFileReaderBuilder} from './test_file_reader_builder';
  * providing a fluent interface to set up different reader configurations,
  * such as trace type and timestamps.
  */
-
 export class TestFileReaderAndParserBuilder extends TestFileReaderBuilder {
   private isPerfetto = true;
 
@@ -41,11 +40,11 @@ export class TestFileReaderAndParserBuilder extends TestFileReaderBuilder {
     }
 
     return new TestFileReaderAndParser(
-      this.type,
-      this.timestamps,
-      this.descriptors,
-      this.traceFile ?? new TraceFile(new File([], this.descriptors[0])),
-      this.isPerfetto,
+        this.type,
+        this.timestamps,
+        this.descriptors,
+        this.traceFile ?? new TraceFile(new File([], this.descriptors[0])),
+        this.isPerfetto,
     );
   }
 }

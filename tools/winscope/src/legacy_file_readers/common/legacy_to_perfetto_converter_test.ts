@@ -41,13 +41,15 @@ describe('LegacyToPerfettoConverter', () => {
 
   it('converts multiple legacy files to new perfetto file', async () => {
     const legacyReader1 = makeFileReader([packetB1]);
-    spyOn(legacyReader1, 'getRealToMonotonicTimeOffsetNs').and.returnValue(
-      undefined,
-    );
+    spyOn(legacyReader1, 'getRealToMonotonicTimeOffsetNs')
+        .and.returnValue(
+            undefined,
+        );
     const legacyReader2 = makeFileReader([packetB2]);
-    spyOn(legacyReader2, 'getRealToMonotonicTimeOffsetNs').and.returnValue(
-      undefined,
-    );
+    spyOn(legacyReader2, 'getRealToMonotonicTimeOffsetNs')
+        .and.returnValue(
+            undefined,
+        );
 
     const perfettoFile = await convertToPerfetto([
       legacyReader1,
@@ -55,87 +57,95 @@ describe('LegacyToPerfettoConverter', () => {
     ]);
     const trace = await checkAndDecodePerfettoFile(assertDefined(perfettoFile));
     expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [
-        makeExpectedClockSnapshot({
-          realtime: 15n,
-          boottime: 15n,
-          monotonic: undefined,
-        }),
-        packetB1,
-        packetB2,
-      ].map((p: PerfettoTracePacket) => p.toObject()),
-    );
+        trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+        )
+        .toEqual(
+            [
+              makeExpectedClockSnapshot({
+                realtime: 15n,
+                boottime: 15n,
+                monotonic: undefined,
+              }),
+              packetB1,
+              packetB2,
+            ].map((p: PerfettoTracePacket) => p.toObject()),
+        );
   });
 
   it('adds multiple legacy files to existing perfetto file', async () => {
     const readers = [makeFileReader([packetB1]), makeFileReader([packetM1])];
     const perfettoFile = await convertToPerfetto(
-      readers,
-      readers,
-      existingFile,
+        readers,
+        readers,
+        existingFile,
     );
     const trace = await checkAndDecodePerfettoFile(assertDefined(perfettoFile));
     expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [perfettoSnapshot, emptyPacket, packetB1, packetM1].map(
-        (p: PerfettoTracePacket) => p.toObject(),
-      ),
-    );
+        trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+        )
+        .toEqual(
+            [perfettoSnapshot, emptyPacket, packetB1, packetM1].map(
+                (p: PerfettoTracePacket) => p.toObject(),
+                ),
+        );
   });
 
-  it('adds legacy trace without timestamp to existing perfetto file', async () => {
-    const packetB0 = makePacketWithBoottimeTs(0);
-    const readers = [makeFileReader([packetB0])];
-    expect(packetB0.getTimestamp()?.toString()).toEqual('0');
+  it('adds legacy trace without timestamp to existing perfetto file',
+     async () => {
+       const packetB0 = makePacketWithBoottimeTs(0);
+       const readers = [makeFileReader([packetB0])];
+       expect(packetB0.getTimestamp()?.toString()).toEqual('0');
 
-    const existingPacket = new PerfettoTracePacket();
-    existingPacket.setTimestamp('50');
-    const fileWithPacket = makeExistingPerfettoFile(
-      perfettoSnapshot,
-      existingPacket,
-    );
+       const existingPacket = new PerfettoTracePacket();
+       existingPacket.setTimestamp('50');
+       const fileWithPacket = makeExistingPerfettoFile(
+           perfettoSnapshot,
+           existingPacket,
+       );
 
-    const perfettoFile = assertDefined(
-      await convertToPerfetto(readers, readers, fileWithPacket),
-    );
-    const trace = await checkAndDecodePerfettoFile(perfettoFile);
+       const perfettoFile = assertDefined(
+           await convertToPerfetto(readers, readers, fileWithPacket),
+       );
+       const trace = await checkAndDecodePerfettoFile(perfettoFile);
 
-    expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [perfettoSnapshot, existingPacket, packetB0].map(
-        (p: PerfettoTracePacket) => p.toObject(),
-      ),
-    );
-    expect(packetB0.getTimestamp()?.toString()).toEqual('50');
-  });
+       expect(
+           trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+           )
+           .toEqual(
+               [perfettoSnapshot, existingPacket, packetB0].map(
+                   (p: PerfettoTracePacket) => p.toObject(),
+                   ),
+           );
+       expect(packetB0.getTimestamp()?.toString()).toEqual('50');
+     });
 
-  it('ignores legacy file that cannot be converted to perfetto format', async () => {
-    const reader1 = makeFileReader([]);
-    expect(await convertToPerfetto([reader1])).toBeUndefined();
-    expect(
-      await convertToPerfetto([reader1], [reader1], existingFile),
-    ).toBeUndefined();
+  it('ignores legacy file that cannot be converted to perfetto format',
+     async () => {
+       const reader1 = makeFileReader([]);
+       expect(await convertToPerfetto([reader1])).toBeUndefined();
+       expect(
+           await convertToPerfetto([reader1], [reader1], existingFile),
+           )
+           .toBeUndefined();
 
-    const reader2 = makeFileReader([packetM1]);
-    const readers = [reader1, reader2];
-    const perfettoFile = await convertToPerfetto(
-      readers,
-      readers,
-      existingFile,
-    );
-    const trace = await checkAndDecodePerfettoFile(assertDefined(perfettoFile));
-    expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [perfettoSnapshot, emptyPacket, packetM1].map((p: PerfettoTracePacket) =>
-        p.toObject(),
-      ),
-    );
-  });
+       const reader2 = makeFileReader([packetM1]);
+       const readers = [reader1, reader2];
+       const perfettoFile = await convertToPerfetto(
+           readers,
+           readers,
+           existingFile,
+       );
+       const trace =
+           await checkAndDecodePerfettoFile(assertDefined(perfettoFile));
+       expect(
+           trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+           )
+           .toEqual(
+               [perfettoSnapshot, emptyPacket, packetM1].map(
+                   (p: PerfettoTracePacket) => p.toObject(),
+                   ),
+           );
+     });
 
   it('converts elapsed legacy trace to new perfetto trace', async () => {
     await testElapsedTraces([packetB1]);
@@ -150,19 +160,21 @@ describe('LegacyToPerfettoConverter', () => {
     await testBoottimeTraces([packetB1]);
   });
 
-  it('converts legacy trace with real-to-boottime offset with multiple entries', async () => {
-    const packets = [packetB1, packetB2, packetB3];
-    await testBoottimeTraces(packets);
-  });
+  it('converts legacy trace with real-to-boottime offset with multiple entries',
+     async () => {
+       const packets = [packetB1, packetB2, packetB3];
+       await testBoottimeTraces(packets);
+     });
 
   it('converts legacy trace with real-to-monotonic offset', async () => {
     await testMonotonicTraces([packetM1]);
   });
 
-  it('converts legacy trace with real-to-monotonic offset with multiple entries', async () => {
-    const packets = [packetM1, packetM2, packetM3];
-    await testMonotonicTraces(packets);
-  });
+  it('converts legacy trace with real-to-monotonic offset with multiple entries',
+     async () => {
+       const packets = [packetM1, packetM2, packetM3];
+       await testMonotonicTraces(packets);
+     });
 
   it('converts boot-time and monotonically offset traces', async () => {
     const readerB = makeFileReader([packetB1]);
@@ -174,27 +186,28 @@ describe('LegacyToPerfettoConverter', () => {
     spyOn(readerM, 'getRealToMonotonicTimeOffsetNs').and.returnValue(3n);
 
     const perfettoFile = await new LegacyToPerfettoConverter()
-      .setLegacyFileReaders([readerM])
-      .setAllFileReaders([readerM, readerB])
-      .convert();
+                             .setLegacyFileReaders([readerM])
+                             .setAllFileReaders([readerM, readerB])
+                             .convert();
     const trace = await checkAndDecodePerfettoFile(assertDefined(perfettoFile));
     expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [
-        makeExpectedClockSnapshot({
-          realtime: 10n,
-          boottime: 8n,
-          monotonic: undefined,
-        }),
-        makeExpectedClockSnapshot({
-          realtime: 14n,
-          boottime: 12n,
-          monotonic: 11n,
-        }),
-        packetM1,
-      ].map((p: PerfettoTracePacket) => p.toObject()),
-    );
+        trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+        )
+        .toEqual(
+            [
+              makeExpectedClockSnapshot({
+                realtime: 10n,
+                boottime: 8n,
+                monotonic: undefined,
+              }),
+              makeExpectedClockSnapshot({
+                realtime: 14n,
+                boottime: 12n,
+                monotonic: 11n,
+              }),
+              packetM1,
+            ].map((p: PerfettoTracePacket) => p.toObject()),
+        );
   });
 
   it('converts legacy trace with zero timestamp', async () => {
@@ -210,39 +223,45 @@ describe('LegacyToPerfettoConverter', () => {
       monotonic: 0n,
     });
     expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [clockSnapshot, packet].map((p: PerfettoTracePacket) => p.toObject()),
-    );
+        trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+        )
+        .toEqual(
+            [clockSnapshot, packet].map(
+                (p: PerfettoTracePacket) => p.toObject()),
+        );
   });
 
-  it('converts legacy trace with zero timestamp and non-zero monotonic offset', async () => {
-    const packet = makePacketWithBoottimeTs(0);
-    const reader = makeFileReader([packet]);
-    spyOn(reader, 'getRealToBootTimeOffsetNs').and.returnValue(undefined);
-    spyOn(reader, 'getRealToMonotonicTimeOffsetNs').and.returnValue(10n);
-    const perfettoFile = await convertToPerfetto([reader]);
-    const trace = await checkAndDecodePerfettoFile(assertDefined(perfettoFile));
-    const clockSnapshot = makeExpectedClockSnapshot({
-      realtime: 10n,
-      boottime: 0n,
-      monotonic: 0n,
-    });
-    expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [clockSnapshot, packet].map((p: PerfettoTracePacket) => p.toObject()),
-    );
-  });
+  it('converts legacy trace with zero timestamp and non-zero monotonic offset',
+     async () => {
+       const packet = makePacketWithBoottimeTs(0);
+       const reader = makeFileReader([packet]);
+       spyOn(reader, 'getRealToBootTimeOffsetNs').and.returnValue(undefined);
+       spyOn(reader, 'getRealToMonotonicTimeOffsetNs').and.returnValue(10n);
+       const perfettoFile = await convertToPerfetto([reader]);
+       const trace =
+           await checkAndDecodePerfettoFile(assertDefined(perfettoFile));
+       const clockSnapshot = makeExpectedClockSnapshot({
+         realtime: 10n,
+         boottime: 0n,
+         monotonic: 0n,
+       });
+       expect(
+           trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+           )
+           .toEqual(
+               [clockSnapshot, packet].map(
+                   (p: PerfettoTracePacket) => p.toObject()),
+           );
+     });
 
   it('robust to errors in existing trace decoding', async () => {
     const userNotifierChecker = new UserNotifierChecker();
     const readers = [makeFileReader([])];
     spyOn(PerfettoTrace, 'deserializeBinary').and.throwError('decoding failed');
     const perfettoFile = await convertToPerfetto(
-      readers,
-      readers,
-      existingFile,
+        readers,
+        readers,
+        existingFile,
     );
     expect(perfettoFile).toEqual(existingFile);
     userNotifierChecker.expectNotified([
@@ -255,27 +274,28 @@ describe('LegacyToPerfettoConverter', () => {
     expect(await convertToPerfetto([reader])).toBeUndefined();
   });
 
-  it('robust to errors if allReaders empty and no Perfetto file provided', async () => {
-    const userNotifierChecker = new UserNotifierChecker();
-    const reader = makeFileReader([], true);
-    const perfettoFile = await new LegacyToPerfettoConverter()
-      .setLegacyFileReaders([reader])
-      .setAllFileReaders([])
-      .convert();
-    expect(perfettoFile).toBeUndefined();
-    userNotifierChecker.expectNotified([
-      makeWarningFailedToConvertLegacyTraces(
-        'no file readers or Perfetto file provided',
-      ),
-    ]);
-  });
+  it('robust to errors if allReaders empty and no Perfetto file provided',
+     async () => {
+       const userNotifierChecker = new UserNotifierChecker();
+       const reader = makeFileReader([], true);
+       const perfettoFile = await new LegacyToPerfettoConverter()
+                                .setLegacyFileReaders([reader])
+                                .setAllFileReaders([])
+                                .convert();
+       expect(perfettoFile).toBeUndefined();
+       userNotifierChecker.expectNotified([
+         makeWarningFailedToConvertLegacyTraces(
+             'no file readers or Perfetto file provided',
+             ),
+       ]);
+     });
 
   function makePacketWithMonotonicTs(ts: number) {
     const packet = new PerfettoTracePacket();
     packet.setTrustedPacketSequenceId(1);
     packet.setTimestamp(ts.toString());
     packet.setTimestampClockId(
-      PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
     );
     return packet;
   }
@@ -285,19 +305,19 @@ describe('LegacyToPerfettoConverter', () => {
     packet.setTrustedPacketSequenceId(1);
     packet.setTimestamp(ts.toString());
     packet.setTimestampClockId(
-      PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
     );
     return packet;
   }
 
   async function convertToPerfetto(
-    readers: LegacyFileReader[],
-    allReaders: FileReader[] = readers,
-    perfettoFile?: TraceFile,
+      readers: LegacyFileReader[],
+      allReaders: FileReader[] = readers,
+      perfettoFile?: TraceFile,
   ) {
     const converter = new LegacyToPerfettoConverter()
-      .setLegacyFileReaders(readers)
-      .setAllFileReaders(allReaders);
+                          .setLegacyFileReaders(readers)
+                          .setAllFileReaders(allReaders);
     if (perfettoFile) {
       converter.setPerfettoFile(perfettoFile);
     }
@@ -319,20 +339,21 @@ describe('LegacyToPerfettoConverter', () => {
     ];
     if (packets.length > 1) {
       snapshotPackets.push(
-        makeExpectedClockSnapshot({
-          realtime: 18n,
-          boottime: 18n,
-          monotonic: 18n,
-        }),
+          makeExpectedClockSnapshot({
+            realtime: 18n,
+            boottime: 18n,
+            monotonic: 18n,
+          }),
       );
     }
     expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [...snapshotPackets, ...packets].map((p: PerfettoTracePacket) =>
-        p.toObject(),
-      ),
-    );
+        trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+        )
+        .toEqual(
+            [...snapshotPackets, ...packets].map(
+                (p: PerfettoTracePacket) => p.toObject(),
+                ),
+        );
   }
 
   async function testBoottimeTraces(packets: PerfettoTracePacket[]) {
@@ -350,30 +371,31 @@ describe('LegacyToPerfettoConverter', () => {
   }
 
   async function testConversion(
-    reader: LegacyFileReader,
-    packets: PerfettoTracePacket[],
-    isMonotonic: boolean,
+      reader: LegacyFileReader,
+      packets: PerfettoTracePacket[],
+      isMonotonic: boolean,
   ) {
     const perfettoFile = await convertToPerfetto([reader]);
     const trace = await checkAndDecodePerfettoFile(assertDefined(perfettoFile));
     const snapshotPackets = [makeSnapshotFromPacket(packets[0], isMonotonic)];
     if (packets.length > 1) {
       snapshotPackets.push(
-        makeSnapshotFromPacket(packets[packets.length - 1], isMonotonic),
+          makeSnapshotFromPacket(packets[packets.length - 1], isMonotonic),
       );
     }
     expect(
-      trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
-    ).toEqual(
-      [...snapshotPackets, ...packets].map((p: PerfettoTracePacket) =>
-        p.toObject(),
-      ),
-    );
+        trace.getPacketList().map((p: PerfettoTracePacket) => p.toObject()),
+        )
+        .toEqual(
+            [...snapshotPackets, ...packets].map(
+                (p: PerfettoTracePacket) => p.toObject(),
+                ),
+        );
   }
 
   function makeSnapshotFromPacket(
-    packet: PerfettoTracePacket,
-    isMonotonic = false,
+      packet: PerfettoTracePacket,
+      isMonotonic = false,
   ) {
     const tsFn = packet.getTimestamp();
     const tsStr = tsFn !== undefined ? tsFn.toString() : '0';
@@ -386,45 +408,45 @@ describe('LegacyToPerfettoConverter', () => {
   }
 
   function makeExistingPerfettoFile(
-    clockSnapshot20: PerfettoTracePacket,
-    emptyPacket: PerfettoTracePacket,
+      clockSnapshot20: PerfettoTracePacket,
+      emptyPacket: PerfettoTracePacket,
   ) {
     const existingTrace = new PerfettoTrace();
     existingTrace.setPacketList([clockSnapshot20, emptyPacket]);
     return new TraceFile(
-      new File(
-        [existingTrace.serializeBinary() as unknown as ArrayBuffer],
-        'existing_trace',
-      ),
+        new File(
+            [existingTrace.serializeBinary() as unknown as ArrayBuffer],
+            'existing_trace',
+            ),
     );
   }
 
   function makeFileReader(
-    testPackets: PerfettoTracePacket[],
-    conversionError = false,
-  ): LegacyFileReader {
-    const ts =
-      testPackets.length === 0
-        ? [makeRealTimestamp(0n)]
-        : testPackets.map((testPacket) => {
-            const ns = BigInt(testPacket?.getTimestamp() ?? '0');
-            return makeRealTimestamp(ns);
-          });
+      testPackets: PerfettoTracePacket[],
+      conversionError = false,
+      ): LegacyFileReader {
+    const ts = testPackets.length === 0 ?
+        [makeRealTimestamp(0n)] :
+        testPackets.map((testPacket) => {
+          const ns = BigInt(testPacket?.getTimestamp() ?? '0');
+          return makeRealTimestamp(ns);
+        });
     const fileReader = new TestLegacyFileReaderBuilder()
-      .setTracePackets(testPackets)
-      .setTimestamps(ts)
-      .build();
+                           .setTracePackets(testPackets)
+                           .setTimestamps(ts)
+                           .build();
     if (conversionError) {
-      spyOn(fileReader, 'convertToPerfettoPackets').and.throwError(
-        'conversion failed',
-      );
+      spyOn(fileReader, 'convertToPerfettoPackets')
+          .and.throwError(
+              'conversion failed',
+          );
     }
     return fileReader;
   }
 
   async function checkAndDecodePerfettoFile(
-    perfettoFile: TraceFile,
-  ): Promise<PerfettoTrace> {
+      perfettoFile: TraceFile,
+      ): Promise<PerfettoTrace> {
     const expectedPerfettoTraceName = 'combined_winscope_trace.perfetto-trace';
     expect(perfettoFile.getDescriptor()).toEqual(expectedPerfettoTraceName);
     const fileBuffer = new Uint8Array(await perfettoFile.file.arrayBuffer());
@@ -432,19 +454,19 @@ describe('LegacyToPerfettoConverter', () => {
   }
 
   function makeExpectedClockSnapshot(
-    clockSnapshot: ClockSnapshot,
-  ): PerfettoTracePacket {
+      clockSnapshot: ClockSnapshot,
+      ): PerfettoTracePacket {
     const realtime = clockSnapshot.realtime.toString();
 
     const clockRealtimeCoarse = new PerfettoClockSnapshot.Clock();
     clockRealtimeCoarse.setClockId(
-      PerfettoClockSnapshot.Clock.BuiltinClocks.REALTIME_COARSE,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.REALTIME_COARSE,
     );
     clockRealtimeCoarse.setTimestamp(realtime);
 
     const clockRealtime = new PerfettoClockSnapshot.Clock();
     clockRealtime.setClockId(
-      PerfettoClockSnapshot.Clock.BuiltinClocks.REALTIME,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.REALTIME,
     );
     clockRealtime.setTimestamp(realtime);
 
@@ -453,7 +475,7 @@ describe('LegacyToPerfettoConverter', () => {
     if (clockSnapshot.boottime !== undefined) {
       const clockBoottime = new PerfettoClockSnapshot.Clock();
       clockBoottime.setClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
       clockBoottime.setTimestamp(clockSnapshot.boottime.toString());
       clocks.push(clockBoottime);
@@ -464,19 +486,19 @@ describe('LegacyToPerfettoConverter', () => {
 
       const clockMonotonic = new PerfettoClockSnapshot.Clock();
       clockMonotonic.setClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
       );
       clockMonotonic.setTimestamp(monotonic);
 
       const clockMonotonicCoarse = new PerfettoClockSnapshot.Clock();
       clockMonotonicCoarse.setClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC_COARSE,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC_COARSE,
       );
       clockMonotonicCoarse.setTimestamp(monotonic);
 
       const clockMonotonicRaw = new PerfettoClockSnapshot.Clock();
       clockMonotonicRaw.setClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC_RAW,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC_RAW,
       );
       clockMonotonicRaw.setTimestamp(monotonic);
 

@@ -31,8 +31,8 @@ import {makeWarningFailedToConvertLegacyTraces} from './warnings';
  */
 export interface ClockSnapshot {
   realtime: bigint;
-  boottime: bigint | undefined;
-  monotonic: bigint | undefined;
+  boottime: bigint|undefined;
+  monotonic: bigint|undefined;
 }
 
 /**
@@ -41,10 +41,10 @@ export interface ClockSnapshot {
 export class LegacyToPerfettoConverter {
   private legacyReaders: LegacyFileReader[] = [];
   private allReaders: FileReader[] = [];
-  private perfettoFile: TraceFile | undefined;
+  private perfettoFile: TraceFile|undefined;
 
   constructor(
-    private readonly logger: Logger = getLogger('LegacyToPerfettoConverter'),
+      private readonly logger: Logger = getLogger('LegacyToPerfettoConverter'),
   ) {}
 
   setLegacyFileReaders(value: LegacyFileReader[]): this {
@@ -62,15 +62,17 @@ export class LegacyToPerfettoConverter {
     return this;
   }
 
-  async convert(): Promise<TraceFile | undefined> {
+  async convert(): Promise<TraceFile|undefined> {
     let trace: PerfettoTrace;
     try {
       trace = await this.makePerfettoTrace();
     } catch (e) {
       this.logger.error((e as Error).message);
-      UserNotifier.add(
-        makeWarningFailedToConvertLegacyTraces((e as Error).message),
-      ).notify();
+      UserNotifier
+          .add(
+              makeWarningFailedToConvertLegacyTraces((e as Error).message),
+              )
+          .notify();
       return this.perfettoFile;
     }
 
@@ -87,10 +89,9 @@ export class LegacyToPerfettoConverter {
     const hasValidTs = (packet: PerfettoTracePacket) => {
       return packet.hasTimestamp() && packet.getTimestamp()?.toString() !== '0';
     };
-    const nonZeroTs = trace
-      .getPacketList()
-      .find((packet) => hasValidTs(packet))
-      ?.getTimestamp();
+    const nonZeroTs = trace.getPacketList()
+                          .find((packet) => hasValidTs(packet))
+                          ?.getTimestamp();
     legacyPackets.forEach((packet) => {
       if (nonZeroTs && !hasValidTs(packet)) {
         packet.setTimestamp(nonZeroTs);
@@ -99,10 +100,10 @@ export class LegacyToPerfettoConverter {
 
     const serializedTrace = trace.serializeBinary();
     return new TraceFile(
-      new File(
-        [serializedTrace as unknown as BlobPart],
-        'combined_winscope_trace.perfetto-trace',
-      ),
+        new File(
+            [serializedTrace as unknown as BlobPart],
+            'combined_winscope_trace.perfetto-trace',
+            ),
     );
   }
 
@@ -120,7 +121,7 @@ export class LegacyToPerfettoConverter {
       });
     } else {
       const fileBuffer = new Uint8Array(
-        await this.perfettoFile.file.arrayBuffer(),
+          await this.perfettoFile.file.arrayBuffer(),
       );
       trace = PerfettoTrace.deserializeBinary(fileBuffer);
     }
@@ -135,62 +136,67 @@ export class LegacyToPerfettoConverter {
     const clockSnapshots: ClockSnapshot[] = [];
 
     const boottimeFileReader = getReaderWithLatestRealToBootTimeOffset(
-      this.allReaders,
+        this.allReaders,
     );
     const monotonicFileReader = getReaderWithLatestRealToMonotonicTimeOffset(
-      this.allReaders,
+        this.allReaders,
     );
 
     const boottimeSnapshots: ClockSnapshot[] = [];
     const monotonicSnapshots: ClockSnapshot[] = [];
 
     if (boottimeFileReader === undefined && monotonicFileReader === undefined) {
-      this.getRealTimestampsForClockSnapshots(this.allReaders[0]).forEach(
-        (realtime) => {
-          clockSnapshots.push({
-            realtime,
-            boottime: realtime,
-            monotonic: realtime,
-          });
-        },
-      );
+      this.getRealTimestampsForClockSnapshots(this.allReaders[0])
+          .forEach(
+              (realtime) => {
+                clockSnapshots.push({
+                  realtime,
+                  boottime: realtime,
+                  monotonic: realtime,
+                });
+              },
+          );
     }
 
     if (boottimeFileReader) {
       const boottimeOffset = boottimeFileReader.getRealToBootTimeOffsetNs();
-      this.getRealTimestampsForClockSnapshots(boottimeFileReader).forEach(
-        (rt) => {
-          const offset = assertDefined(boottimeOffset);
-          const realtime = rt === INVALID_TIME_NS ? offset : rt;
-          const boottime = realtime - offset;
-          boottimeSnapshots.push({realtime, boottime, monotonic: undefined});
-        },
-      );
+      this.getRealTimestampsForClockSnapshots(boottimeFileReader)
+          .forEach(
+              (rt) => {
+                const offset = assertDefined(boottimeOffset);
+                const realtime = rt === INVALID_TIME_NS ? offset : rt;
+                const boottime = realtime - offset;
+                boottimeSnapshots.push(
+                    {realtime, boottime, monotonic: undefined});
+              },
+          );
     }
 
     if (monotonicFileReader) {
       const monotonicOffset =
-        monotonicFileReader.getRealToMonotonicTimeOffsetNs();
-      this.getRealTimestampsForClockSnapshots(monotonicFileReader).forEach(
-        (rt) => {
-          const offset = assertDefined(monotonicOffset);
-          const realtime = rt === INVALID_TIME_NS ? offset : rt;
-          const monotonic = realtime - offset;
+          monotonicFileReader.getRealToMonotonicTimeOffsetNs();
+      this.getRealTimestampsForClockSnapshots(monotonicFileReader)
+          .forEach(
+              (rt) => {
+                const offset = assertDefined(monotonicOffset);
+                const realtime = rt === INVALID_TIME_NS ? offset : rt;
+                const monotonic = realtime - offset;
 
-          // Monotonic snapshots must contain a boottime timestamp for TP to be able
-          // to convert monotonic timestamps to boottime
-          let boottime: bigint;
-          if (boottimeFileReader) {
-            const snapshotB = boottimeSnapshots[boottimeSnapshots.length - 1];
-            const realtimeDiff = snapshotB.realtime - realtime;
-            boottime = assertDefined(snapshotB.boottime) - realtimeDiff;
-          } else {
-            boottime = monotonic;
-          }
+                // Monotonic snapshots must contain a boottime timestamp for TP
+                // to be able to convert monotonic timestamps to boottime
+                let boottime: bigint;
+                if (boottimeFileReader) {
+                  const snapshotB =
+                      boottimeSnapshots[boottimeSnapshots.length - 1];
+                  const realtimeDiff = snapshotB.realtime - realtime;
+                  boottime = assertDefined(snapshotB.boottime) - realtimeDiff;
+                } else {
+                  boottime = monotonic;
+                }
 
-          monotonicSnapshots.push({realtime, boottime, monotonic});
-        },
-      );
+                monotonicSnapshots.push({realtime, boottime, monotonic});
+              },
+          );
     }
 
     clockSnapshots.push(...boottimeSnapshots);
@@ -214,8 +220,8 @@ export class LegacyToPerfettoConverter {
   }
 
   private makeTracePacketWithClockSnapshot(
-    legacySnapshot: ClockSnapshot,
-  ): PerfettoTracePacket {
+      legacySnapshot: ClockSnapshot,
+      ): PerfettoTracePacket {
     const packet = new PerfettoTracePacket();
     packet.setTrustedPacketSequenceId(1);
 
@@ -225,14 +231,14 @@ export class LegacyToPerfettoConverter {
 
     const clockRealtimeCoarse = new PerfettoClockSnapshot.Clock();
     clockRealtimeCoarse.setClockId(
-      PerfettoClockSnapshot.Clock.BuiltinClocks.REALTIME_COARSE,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.REALTIME_COARSE,
     );
     clockRealtimeCoarse.setTimestamp(realtime);
     snapshot.addClocks(clockRealtimeCoarse);
 
     const clockRealtime = new PerfettoClockSnapshot.Clock();
     clockRealtime.setClockId(
-      PerfettoClockSnapshot.Clock.BuiltinClocks.REALTIME,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.REALTIME,
     );
     clockRealtime.setTimestamp(realtime);
     snapshot.addClocks(clockRealtime);
@@ -241,7 +247,7 @@ export class LegacyToPerfettoConverter {
       const boottime = legacySnapshot.boottime.toString();
       const clockBoottime = new PerfettoClockSnapshot.Clock();
       clockBoottime.setClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
       clockBoottime.setTimestamp(boottime);
       snapshot.addClocks(clockBoottime);
@@ -251,21 +257,21 @@ export class LegacyToPerfettoConverter {
       const monotonic = legacySnapshot.monotonic.toString();
       const clockMonotonic = new PerfettoClockSnapshot.Clock();
       clockMonotonic.setClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
       );
       clockMonotonic.setTimestamp(monotonic);
       snapshot.addClocks(clockMonotonic);
 
       const clockMonotonicCoarse = new PerfettoClockSnapshot.Clock();
       clockMonotonicCoarse.setClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC_COARSE,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC_COARSE,
       );
       clockMonotonicCoarse.setTimestamp(monotonic);
       snapshot.addClocks(clockMonotonicCoarse);
 
       const clockMonotonicRaw = new PerfettoClockSnapshot.Clock();
       clockMonotonicRaw.setClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC_RAW,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC_RAW,
       );
       clockMonotonicRaw.setTimestamp(monotonic);
       snapshot.addClocks(clockMonotonicRaw);
@@ -278,29 +284,29 @@ export class LegacyToPerfettoConverter {
 
   private makeTraceDataPackets(trace: PerfettoTrace): PerfettoTracePacket[] {
     const [largestUid, largestPid] = trace.getPacketList().reduce(
-      ([uid, pid], packet) => {
-        return [
-          Math.max(packet.getTrustedUid() ?? 0, uid),
-          Math.max(packet.getTrustedPid() ?? 0, pid),
-        ];
-      },
-      [0, 0],
+        ([uid, pid], packet) => {
+          return [
+            Math.max(packet.getTrustedUid() ?? 0, uid),
+            Math.max(packet.getTrustedPid() ?? 0, pid),
+          ];
+        },
+        [0, 0],
     );
     let [trustedUid, trustedPid] = [largestUid + 1, largestPid + 1];
 
     const packets: PerfettoTracePacket[] = [];
     let sequenceId =
-      Math.max(
-        ...trace
-          .getPacketList()
-          .map((packet) => packet.getTrustedPacketSequenceId() ?? 0),
-      ) + 1;
+        Math.max(
+            ...trace.getPacketList().map(
+                (packet) => packet.getTrustedPacketSequenceId() ?? 0),
+            ) +
+        1;
     for (const reader of this.legacyReaders) {
       try {
         const legacyPackets = reader.convertToPerfettoPackets(
-          sequenceId,
-          trustedUid,
-          trustedPid,
+            sequenceId,
+            trustedUid,
+            trustedPid,
         );
 
         if (legacyPackets.length > 0) {

@@ -19,7 +19,7 @@ import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {utf8Encode} from '@common/string_helpers';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {FrameDataUdc, PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoTracePacket, FrameworksNativeWinscopeTracePacket, PerfettoViewCapture, ViewNodeUdc, WinscopeExtensions, WinscopeExtensionsImpl} from '@compat/protobuf';
+import {FrameDataUdc, FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoTracePacket, PerfettoViewCapture, ViewNodeUdc, WinscopeExtensions, WinscopeExtensionsImpl} from '@compat/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
@@ -30,17 +30,17 @@ import {TraceType} from '@trace_api/trace_type';
 export class FileReaderViewCaptureWindow implements LegacyFileReader {
   private static readonly PACKAGE_OR_WINDOW_IID = 1;
 
-  private timestamps: Timestamp[] | undefined;
+  private timestamps: Timestamp[]|undefined;
   private viewIdToIid = new Map<string, number>();
 
   constructor(
-    private readonly traceFile: TraceFile,
-    private readonly frameData: readonly FrameDataUdc[],
-    private readonly realToBootTimeOffsetNs: bigint,
-    private readonly packageName: string,
-    private readonly windowName: string,
-    private readonly classNames: readonly string[],
-    private readonly timestampConverter: ParserTimestampConverter,
+      private readonly traceFile: TraceFile,
+      private readonly frameData: readonly FrameDataUdc[],
+      private readonly realToBootTimeOffsetNs: bigint,
+      private readonly packageName: string,
+      private readonly windowName: string,
+      private readonly classNames: readonly string[],
+      private readonly timestampConverter: ParserTimestampConverter,
   ) {}
 
   getTraceType(): TraceType {
@@ -59,11 +59,11 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
     return this.frameData.length;
   }
 
-  getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
-  getRealToBootTimeOffsetNs(): bigint | undefined {
+  getRealToBootTimeOffsetNs(): bigint|undefined {
     return this.realToBootTimeOffsetNs;
   }
 
@@ -79,10 +79,10 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
   }
 
   convertToPerfettoPackets(
-    sequenceId: number,
-    trustedUid = 1,
-    trustedPid = 1,
-  ): PerfettoTracePacket[] {
+      sequenceId: number,
+      trustedUid = 1,
+      trustedPid = 1,
+      ): PerfettoTracePacket[] {
     if (this.frameData.length === 0) {
       return [];
     }
@@ -91,22 +91,24 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
       packet.setTrustedPacketSequenceId(sequenceId);
       packet.setTimestamp(assertDefined(frame.getTimestamp()));
       packet.setTimestampClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
       packet.setTrustedUid(trustedUid);
       packet.setTrustedPid(trustedPid);
       packet.setSequenceFlags(
-        index === 0
-          ? 3
-          : PerfettoTracePacket.SequenceFlags.SEQ_NEEDS_INCREMENTAL_STATE,
+          index === 0 ?
+              3 :
+              PerfettoTracePacket.SequenceFlags.SEQ_NEEDS_INCREMENTAL_STATE,
       );
 
       const winscopeExtensions = new WinscopeExtensions();
       winscopeExtensions.setExtension(
-        WinscopeExtensionsImpl.viewcapture,
-        this.convertToPerfettoViewCapture(frame),
+          WinscopeExtensionsImpl.viewcapture,
+          this.convertToPerfettoViewCapture(frame),
       );
-      packet.setExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions, winscopeExtensions);
+      packet.setExtension(
+          FrameworksNativeWinscopeTracePacket.winscopeExtensions,
+          winscopeExtensions);
 
       return packet;
     });
@@ -115,17 +117,17 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
   }
 
   private decodeTimestamps(): Timestamp[] {
-    return this.frameData.map((entry) =>
-      this.timestampConverter.makeTimestampFromBootTimeNs(
-        BigInt(assertDefined(entry.getTimestamp())),
-      ),
+    return this.frameData.map(
+        (entry) => this.timestampConverter.makeTimestampFromBootTimeNs(
+            BigInt(assertDefined(entry.getTimestamp())),
+            ),
     );
   }
 
   private convertToPerfettoView(
-    node: ViewNodeUdc,
-    parentId: number,
-    perfettoViews: PerfettoViewCapture.View[],
+      node: ViewNodeUdc,
+      parentId: number,
+      perfettoViews: PerfettoViewCapture.View[],
   ) {
     const nodeIdString = node.getId();
     if (nodeIdString && !this.viewIdToIid.has(nodeIdString)) {
@@ -164,20 +166,20 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
   }
 
   private convertToPerfettoViewCapture(
-    frame: FrameDataUdc,
-  ): PerfettoViewCapture {
+      frame: FrameDataUdc,
+      ): PerfettoViewCapture {
     const perfettoViews: PerfettoViewCapture.View[] = [];
     this.convertToPerfettoView(
-      assertDefined(frame.getNode()),
-      -1,
-      perfettoViews,
+        assertDefined(frame.getNode()),
+        -1,
+        perfettoViews,
     );
     const viewCapture = new PerfettoViewCapture();
     viewCapture.setPackageNameIid(
-      FileReaderViewCaptureWindow.PACKAGE_OR_WINDOW_IID,
+        FileReaderViewCaptureWindow.PACKAGE_OR_WINDOW_IID,
     );
     viewCapture.setWindowNameIid(
-      FileReaderViewCaptureWindow.PACKAGE_OR_WINDOW_IID,
+        FileReaderViewCaptureWindow.PACKAGE_OR_WINDOW_IID,
     );
     viewCapture.setViewsList(perfettoViews);
     return viewCapture;
@@ -193,20 +195,20 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
 
     const internedWindowNames: PerfettoInternedString[] = [
       makeInternedString(
-        FileReaderViewCaptureWindow.PACKAGE_OR_WINDOW_IID,
-        this.windowName,
-      ),
+          FileReaderViewCaptureWindow.PACKAGE_OR_WINDOW_IID,
+          this.windowName,
+          ),
     ];
 
     const internedClassNames: PerfettoInternedString[] = this.classNames.map(
-      (className, index) => makeInternedString(index, className),
+        (className, index) => makeInternedString(index, className),
     );
 
     const internedPackageNames: PerfettoInternedString[] = [
       makeInternedString(
-        FileReaderViewCaptureWindow.PACKAGE_OR_WINDOW_IID,
-        this.packageName,
-      ),
+          FileReaderViewCaptureWindow.PACKAGE_OR_WINDOW_IID,
+          this.packageName,
+          ),
     ];
 
     const internedViewIds: PerfettoInternedString[] = [];

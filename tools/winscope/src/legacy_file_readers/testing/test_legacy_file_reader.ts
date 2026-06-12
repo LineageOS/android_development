@@ -28,19 +28,19 @@ import {TestFileReader} from './test_file_reader';
  * without needing to load and parse actual trace files. It allows tests to
  * inject predefined data such and timestamps and control certain behaviors,
  * such as simulating corrupted traces or traces without time offsets. This
- * makes unit testing components that depend on `LegacyFileReader` more predictable
- * and efficient.
+ * makes unit testing components that depend on `LegacyFileReader` more
+ * predictable and efficient.
  */
 export class TestLegacyFileReader extends TestFileReader {
   private tracePackets: PerfettoTracePacket[];
 
   constructor(
-    type: TraceType,
-    timestamps: Timestamp[],
-    descriptors: string[],
-    noOffsets: boolean,
-    traceFile: TraceFile,
-    tracePackets: PerfettoTracePacket[],
+      type: TraceType,
+      timestamps: Timestamp[],
+      descriptors: string[],
+      noOffsets: boolean,
+      traceFile: TraceFile,
+      tracePackets: PerfettoTracePacket[],
   ) {
     super(type, timestamps, descriptors, noOffsets, traceFile);
     this.tracePackets = tracePackets;

@@ -36,10 +36,10 @@ describe('FileReaderTransactions', () => {
       setupJspbTesting();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       reader = await new LegacyFileReaderProvider([
-        FileReaderTransactions.createInstance,
-      ])
-        .addFile('traces/elapsed_and_real_timestamp/Transactions.pb')
-        .get();
+                 FileReaderTransactions.createInstance,
+               ])
+                   .addFile('traces/elapsed_and_real_timestamp/Transactions.pb')
+                   .get();
     });
 
     it('has expected trace type', () => {
@@ -76,18 +76,18 @@ describe('FileReaderTransactions', () => {
           )
           .toBe(2);
       expect(packets[0].getTimestamp()?.toString()).toEqual('2450981445');
-      expect(packets[0].getTimestampClockId()).toEqual(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
-      );
+      expect(packets[0].getTimestampClockId())
+          .toEqual(
+              PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+          );
     });
 
     describe('converts to valid perfetto trace', () => {
       let perfettoParser: Parser<HierarchyTreeNode>;
 
       beforeAll(async () => {
-        perfettoParser = (
-          await convertToPerfettoTrace([reader], makeConverterNoRteOffsets())
-        )[0];
+        perfettoParser = (await convertToPerfettoTrace(
+            [reader], makeConverterNoRteOffsets()))[0];
       });
 
       it('provides timestamps', () => {
@@ -107,35 +107,32 @@ describe('FileReaderTransactions', () => {
         {
           const entry = await perfettoParser.getEntry(0);
           const [transaction0, transaction1] = await Promise.all(
-            entry
-              .getAllChildren()
-              .slice(0, 2)
-              .map((child) => child.getAllProperties()),
+              entry.getAllChildren().slice(0, 2).map(
+                  (child) => child.getAllProperties()),
           );
-          expect(transaction0.getChildByName('what')?.formattedValue()).toBe(
-            'eLayerChanged',
-          );
+          expect(transaction0.getChildByName('what')?.formattedValue())
+              .toBe(
+                  'eLayerChanged',
+              );
 
-          expect(transaction1?.getChildByName('what')?.formattedValue()).toBe(
-            'eFlagsChanged | eDestinationFrameChanged',
-          );
-        }
-        {
-          // translates upper and lower bits
-          const entry = await perfettoParser.getEntry(222);
-          const transaction = await entry
-            .getAllChildren()[42]
-            .getAllProperties();
-          expect(transaction.getChildByName('what')?.formattedValue()).toBe(
-            'eLayerStackChanged | eDisplayProjectionChanged | eFlagsChanged',
-          );
-        }
+          expect(transaction1?.getChildByName('what')?.formattedValue())
+              .toBe(
+                  'eFlagsChanged | eDestinationFrameChanged',
+              );
+        } {// translates upper and lower bits
+           const entry = await perfettoParser.getEntry(222);
+           const transaction =
+               await entry.getAllChildren()[42].getAllProperties();
+           expect(transaction.getChildByName('what')?.formattedValue())
+               .toBe(
+                   'eLayerStackChanged | eDisplayProjectionChanged | eFlagsChanged',
+               );}
       });
 
       it('supports VSYNCID custom query', async () => {
         const entries = await perfettoParser.customQuery(
-          CustomQueryType.VSYNCID,
-          {start: 0, end: 3},
+            CustomQueryType.VSYNCID,
+            {start: 0, end: 3},
         );
         expect(entries).toEqual([1n, 2n, 3n]);
       });
@@ -147,10 +144,10 @@ describe('FileReaderTransactions', () => {
 
     beforeAll(async () => {
       reader = await new LegacyFileReaderProvider([
-        FileReaderTransactions.createInstance,
-      ])
-        .addFile('traces/elapsed_timestamp/Transactions.pb')
-        .get();
+                 FileReaderTransactions.createInstance,
+               ])
+                   .addFile('traces/elapsed_timestamp/Transactions.pb')
+                   .get();
     });
 
     it('has expected trace type', () => {
@@ -187,9 +184,10 @@ describe('FileReaderTransactions', () => {
           )
           .toBe(1);
       expect(packets[0].getTimestamp()?.toString()).toEqual('14862317023');
-      expect(packets[0].getTimestampClockId()).toEqual(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
-      );
+      expect(packets[0].getTimestampClockId())
+          .toEqual(
+              PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+          );
     });
   });
 });

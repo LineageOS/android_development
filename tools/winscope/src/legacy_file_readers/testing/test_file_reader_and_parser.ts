@@ -33,16 +33,14 @@ import {TestFileReader} from './test_file_reader';
  * This class is used in tests to simulate the behavior of a real file reader
  * and parser without needing to load and parse actual trace files.
  */
-export class TestFileReaderAndParser
-  extends TestFileReader
-  implements Parser<unknown>
-{
+export class TestFileReaderAndParser extends TestFileReader implements
+    Parser<unknown> {
   constructor(
-    type: TraceType,
-    timestamps: Timestamp[],
-    descriptors: string[],
-    traceFile: TraceFile,
-    private readonly isPerfettoTrace: boolean,
+      type: TraceType,
+      timestamps: Timestamp[],
+      descriptors: string[],
+      traceFile: TraceFile,
+      private readonly isPerfettoTrace: boolean,
   ) {
     super(type, timestamps, descriptors, false, traceFile);
   }
@@ -68,14 +66,14 @@ export class TestFileReaderAndParser
   }
 
   getQueryResults(
-    _: EntriesRange,
-  ): Promise<QueryResults<QueryResult | RawDataQueryResult>> {
+      _: EntriesRange,
+      ): Promise<QueryResults<QueryResult|RawDataQueryResult>> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
   customQuery<Q extends CustomQueryType>(
-    _: Q,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+      _: Q,
+      ): Promise<CustomQueryParserResultTypeMap[Q]> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 

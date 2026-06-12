@@ -27,7 +27,6 @@ import {TestFileReader} from './test_file_reader';
  * providing a fluent interface to set up different reader configurations,
  * such as trace type and timestamps.
  */
-
 export class TestFileReaderBuilder {
   protected type = TraceType.SURFACE_FLINGER;
   protected timestamps?: Timestamp[];
@@ -66,11 +65,11 @@ export class TestFileReaderBuilder {
     }
 
     return new TestFileReader(
-      this.type,
-      this.timestamps,
-      this.descriptors,
-      this.noOffsets,
-      this.traceFile ?? new TraceFile(new File([], '')),
+        this.type,
+        this.timestamps,
+        this.descriptors,
+        this.noOffsets,
+        this.traceFile ?? new TraceFile(new File([], '')),
     );
   }
 }

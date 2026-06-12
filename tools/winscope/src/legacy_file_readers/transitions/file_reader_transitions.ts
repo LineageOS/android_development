@@ -19,7 +19,7 @@ import {getMax} from '@common/bigint_math';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket, FrameworksNativeWinscopeTracePacket, FrameworksBaseWinscopeTracePacket} from '@compat/protobuf';
+import {FrameworksBaseWinscopeTracePacket, FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket} from '@compat/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
@@ -32,21 +32,20 @@ export class FileReaderTransitions implements LegacyFileReader {
   private readonly parserWm: LegacyFileReader;
   private readonly descriptors: string[];
   private readonly timestampConverter: ParserTimestampConverter;
-  private decodedEntries: PerfettoShellTransition[] | undefined;
-  private realToBootTimeOffsetNs: bigint | undefined;
-  private handlerMappingPacket: PerfettoTracePacket | undefined;
-  private timestamps: Timestamp[] | undefined;
+  private decodedEntries: PerfettoShellTransition[]|undefined;
+  private realToBootTimeOffsetNs: bigint|undefined;
+  private handlerMappingPacket: PerfettoTracePacket|undefined;
+  private timestamps: Timestamp[]|undefined;
 
   constructor(
-    parserShell: LegacyFileReader,
-    parserWm: LegacyFileReader,
-    timestampConverter: ParserTimestampConverter,
+      parserShell: LegacyFileReader,
+      parserWm: LegacyFileReader,
+      timestampConverter: ParserTimestampConverter,
   ) {
     this.parserShell = parserShell;
     this.parserWm = parserWm;
-    this.descriptors = this.parserWm
-      .getDescriptors()
-      .concat(this.parserShell.getDescriptors());
+    this.descriptors = this.parserWm.getDescriptors().concat(
+        this.parserShell.getDescriptors());
     this.timestampConverter = timestampConverter;
   }
 
@@ -65,16 +64,16 @@ export class FileReaderTransitions implements LegacyFileReader {
 
     const shellPackets = this.parserShell.convertToPerfettoPackets(0);
     this.handlerMappingPacket = shellPackets[0];
-    const shellTransitions = shellPackets
-      .slice(1)
-      .map((packet) => assertDefined(packet.getExtension(FrameworksBaseWinscopeTracePacket.shellTransition)));
+    const shellTransitions = shellPackets.slice(1).map(
+        (packet) => assertDefined(packet.getExtension(
+            FrameworksBaseWinscopeTracePacket.shellTransition)));
 
-    const wmTransitions = this.parserWm
-      .convertToPerfettoPackets(0)
-      .map((packet) => assertDefined(packet.getExtension(FrameworksBaseWinscopeTracePacket.shellTransition)));
+    const wmTransitions = this.parserWm.convertToPerfettoPackets(0).map(
+        (packet) => assertDefined(packet.getExtension(
+            FrameworksBaseWinscopeTracePacket.shellTransition)));
 
     this.decodedEntries = this.compressEntries(
-      wmTransitions.concat(shellTransitions),
+        wmTransitions.concat(shellTransitions),
     );
 
     this.createTimestamps();
@@ -86,10 +85,9 @@ export class FileReaderTransitions implements LegacyFileReader {
     for (let index = 0; index < this.getLengthEntries(); index++) {
       const entry = assertDefined(this.decodedEntries)[index];
       const ns = this.getTimestampNsFromTransitionProperties(entry);
-      const ts =
-        ns !== undefined && ns !== 0n
-          ? this.timestampConverter.makeTimestampFromBootTimeNs(ns)
-          : zeroTs;
+      const ts = ns !== undefined && ns !== 0n ?
+          this.timestampConverter.makeTimestampFromBootTimeNs(ns) :
+          zeroTs;
       this.timestamps.push(ts);
     }
   }
@@ -113,11 +111,11 @@ export class FileReaderTransitions implements LegacyFileReader {
     return TraceType.TRANSITION;
   }
 
-  getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
-  getRealToBootTimeOffsetNs(): bigint | undefined {
+  getRealToBootTimeOffsetNs(): bigint|undefined {
     return this.realToBootTimeOffsetNs;
   }
 
@@ -134,7 +132,7 @@ export class FileReaderTransitions implements LegacyFileReader {
       const ns = this.getTimestampNsFromTransitionProperties(entry) ?? 0n;
       packet.setTimestamp(ns.toString());
       packet.setTimestampClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
       const shellTransition = new PerfettoShellTransition();
       if (entry.hasId()) shellTransition.setId(assertDefined(entry.getId()));
@@ -146,7 +144,7 @@ export class FileReaderTransitions implements LegacyFileReader {
       }
       if (entry.hasWmAbortTimeNs()) {
         shellTransition.setWmAbortTimeNs(
-          assertDefined(entry.getWmAbortTimeNs()),
+            assertDefined(entry.getWmAbortTimeNs()),
         );
       }
       if (entry.hasFinishTimeNs()) {
@@ -154,12 +152,12 @@ export class FileReaderTransitions implements LegacyFileReader {
       }
       if (entry.hasStartTransactionId()) {
         shellTransition.setStartTransactionId(
-          assertDefined(entry.getStartTransactionId()),
+            assertDefined(entry.getStartTransactionId()),
         );
       }
       if (entry.hasFinishTransactionId()) {
         shellTransition.setFinishTransactionId(
-          assertDefined(entry.getFinishTransactionId()),
+            assertDefined(entry.getFinishTransactionId()),
         );
       }
       if (entry.hasType()) {
@@ -167,63 +165,53 @@ export class FileReaderTransitions implements LegacyFileReader {
       }
       if (entry.getChangesList().length > 0) {
         shellTransition.setChangesList(
-          entry
-            .getChangesList()
-            .map((change: PerfettoShellTransition.Change) => {
-              const t = new PerfettoShellTransition.Change();
-              if (change.hasMode()) t.setMode(assertDefined(change.getMode()));
-              if (change.hasLayerId()) {
-                t.setLayerId(assertDefined(change.getLayerId()));
-              }
-              if (change.hasWindowId()) {
-                t.setWindowId(assertDefined(change.getWindowId()));
-              }
-              if (change.hasFlags()) {
-                t.setFlags(assertDefined(change.getFlags()));
-              }
-              return t;
-            }),
+            entry.getChangesList().map(
+                (change: PerfettoShellTransition.Change) => {
+                  const t = new PerfettoShellTransition.Change();
+                  if (change.hasMode())
+                    t.setMode(assertDefined(change.getMode()));
+                  if (change.hasLayerId()) {
+                    t.setLayerId(assertDefined(change.getLayerId()));
+                  }
+                  if (change.hasWindowId()) {
+                    t.setWindowId(assertDefined(change.getWindowId()));
+                  }
+                  if (change.hasFlags()) {
+                    t.setFlags(assertDefined(change.getFlags()));
+                  }
+                  return t;
+                }),
         );
       }
       if (entry.hasFlags()) {
         shellTransition.setFlags(assertDefined(entry.getFlags()));
       }
-      if (
-        entry.hasStartingWindowRemoveTimeNs() &&
-        entry.getStartingWindowRemoveTimeNs()?.toString() !== '0'
-      ) {
+      if (entry.hasStartingWindowRemoveTimeNs() &&
+          entry.getStartingWindowRemoveTimeNs()?.toString() !== '0') {
         shellTransition.setStartingWindowRemoveTimeNs(
-          assertDefined(entry.getStartingWindowRemoveTimeNs()),
+            assertDefined(entry.getStartingWindowRemoveTimeNs()),
         );
       }
-      if (
-        entry.hasDispatchTimeNs() &&
-        entry.getDispatchTimeNs()?.toString() !== '0'
-      ) {
+      if (entry.hasDispatchTimeNs() &&
+          entry.getDispatchTimeNs()?.toString() !== '0') {
         shellTransition.setDispatchTimeNs(
-          assertDefined(entry.getDispatchTimeNs()),
+            assertDefined(entry.getDispatchTimeNs()),
         );
       }
-      if (
-        entry.hasMergeTimeNs() &&
-        entry.getMergeTimeNs()?.toString() !== '0'
-      ) {
+      if (entry.hasMergeTimeNs() &&
+          entry.getMergeTimeNs()?.toString() !== '0') {
         shellTransition.setMergeTimeNs(assertDefined(entry.getMergeTimeNs()));
       }
-      if (
-        entry.hasMergeRequestTimeNs() &&
-        entry.getMergeRequestTimeNs()?.toString() !== '0'
-      ) {
+      if (entry.hasMergeRequestTimeNs() &&
+          entry.getMergeRequestTimeNs()?.toString() !== '0') {
         shellTransition.setMergeRequestTimeNs(
-          assertDefined(entry.getMergeRequestTimeNs()),
+            assertDefined(entry.getMergeRequestTimeNs()),
         );
       }
-      if (
-        entry.hasShellAbortTimeNs() &&
-        entry.getShellAbortTimeNs()?.toString() !== '0'
-      ) {
+      if (entry.hasShellAbortTimeNs() &&
+          entry.getShellAbortTimeNs()?.toString() !== '0') {
         shellTransition.setShellAbortTimeNs(
-          assertDefined(entry.getShellAbortTimeNs()),
+            assertDefined(entry.getShellAbortTimeNs()),
         );
       }
       if (entry.hasHandler()) {
@@ -233,7 +221,8 @@ export class FileReaderTransitions implements LegacyFileReader {
         shellTransition.setMergeTarget(assertDefined(entry.getMergeTarget()));
       }
 
-      packet.setExtension(FrameworksBaseWinscopeTracePacket.shellTransition, shellTransition);
+      packet.setExtension(
+          FrameworksBaseWinscopeTracePacket.shellTransition, shellTransition);
       packets.push(packet);
     }
 
@@ -241,8 +230,8 @@ export class FileReaderTransitions implements LegacyFileReader {
   }
 
   private compressEntries(
-    transitions: PerfettoShellTransition[],
-  ): PerfettoShellTransition[] {
+      transitions: PerfettoShellTransition[],
+      ): PerfettoShellTransition[] {
     const idToTransition = new Map<number, PerfettoShellTransition>();
     for (const transition of transitions) {
       const id = assertDefined(transition.getId());
@@ -251,8 +240,8 @@ export class FileReaderTransitions implements LegacyFileReader {
         idToTransition.set(id, transition);
       } else {
         const mergedTransition = this.mergePartialTransitions(
-          accumulatedTransition,
-          transition,
+            accumulatedTransition,
+            transition,
         );
         idToTransition.set(id, mergedTransition);
       }
@@ -262,9 +251,9 @@ export class FileReaderTransitions implements LegacyFileReader {
   }
 
   private compareByTimestamp(
-    a: PerfettoShellTransition,
-    b: PerfettoShellTransition,
-  ): number {
+      a: PerfettoShellTransition,
+      b: PerfettoShellTransition,
+      ): number {
     const aNs = this.getTimestampNsFromTransitionProperties(a) ?? 0n;
     const bNs = this.getTimestampNsFromTransitionProperties(b) ?? 0n;
     if (aNs !== bNs) {
@@ -276,20 +265,17 @@ export class FileReaderTransitions implements LegacyFileReader {
   }
 
   private getTimestampNsFromTransitionProperties(
-    transition: PerfettoShellTransition,
-  ): bigint | undefined {
+      transition: PerfettoShellTransition,
+      ): bigint|undefined {
     // Entry timestamps are defined as send time - if this is null and shell
     // dispatch time is not null we fall back on shell dispatch time
-    let ns: string | undefined;
-    if (
-      transition.hasSendTimeNs() &&
-      transition.getSendTimeNs()?.toString() !== '0'
-    ) {
+    let ns: string|undefined;
+    if (transition.hasSendTimeNs() &&
+        transition.getSendTimeNs()?.toString() !== '0') {
       ns = transition.getSendTimeNs()?.toString();
     } else if (
-      transition.hasDispatchTimeNs() &&
-      transition.getDispatchTimeNs()?.toString() !== '0'
-    ) {
+        transition.hasDispatchTimeNs() &&
+        transition.getDispatchTimeNs()?.toString() !== '0') {
       ns = transition.getDispatchTimeNs()?.toString();
     }
 
@@ -300,90 +286,70 @@ export class FileReaderTransitions implements LegacyFileReader {
   }
 
   private mergePartialTransitions(
-    transition1: PerfettoShellTransition,
-    transition2: PerfettoShellTransition,
-  ): PerfettoShellTransition {
+      transition1: PerfettoShellTransition,
+      transition2: PerfettoShellTransition,
+      ): PerfettoShellTransition {
     assertTrue(transition1.getId() === transition2.getId());
     const mergedTransition = transition1.clone();
 
-    if (
-      transition2.hasCreateTimeNs() &&
-      transition2.getCreateTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasCreateTimeNs() &&
+        transition2.getCreateTimeNs()?.toString() !== '0') {
       mergedTransition.setCreateTimeNs(
-        assertDefined(transition2.getCreateTimeNs()),
+          assertDefined(transition2.getCreateTimeNs()),
       );
     }
-    if (
-      transition2.hasSendTimeNs() &&
-      transition2.getSendTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasSendTimeNs() &&
+        transition2.getSendTimeNs()?.toString() !== '0') {
       mergedTransition.setSendTimeNs(
-        assertDefined(transition2.getSendTimeNs()),
+          assertDefined(transition2.getSendTimeNs()),
       );
     }
-    if (
-      transition2.hasDispatchTimeNs() &&
-      transition2.getDispatchTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasDispatchTimeNs() &&
+        transition2.getDispatchTimeNs()?.toString() !== '0') {
       mergedTransition.setDispatchTimeNs(
-        assertDefined(transition2.getDispatchTimeNs()),
+          assertDefined(transition2.getDispatchTimeNs()),
       );
     }
-    if (
-      transition2.hasMergeTimeNs() &&
-      transition2.getMergeTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasMergeTimeNs() &&
+        transition2.getMergeTimeNs()?.toString() !== '0') {
       mergedTransition.setMergeTimeNs(
-        assertDefined(transition2.getMergeTimeNs()),
+          assertDefined(transition2.getMergeTimeNs()),
       );
     }
-    if (
-      transition2.hasMergeRequestTimeNs() &&
-      transition2.getMergeRequestTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasMergeRequestTimeNs() &&
+        transition2.getMergeRequestTimeNs()?.toString() !== '0') {
       mergedTransition.setMergeRequestTimeNs(
-        assertDefined(transition2.getMergeRequestTimeNs()),
+          assertDefined(transition2.getMergeRequestTimeNs()),
       );
     }
-    if (
-      transition2.hasShellAbortTimeNs() &&
-      transition2.getShellAbortTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasShellAbortTimeNs() &&
+        transition2.getShellAbortTimeNs()?.toString() !== '0') {
       mergedTransition.setShellAbortTimeNs(
-        assertDefined(transition2.getShellAbortTimeNs()),
+          assertDefined(transition2.getShellAbortTimeNs()),
       );
     }
-    if (
-      transition2.hasWmAbortTimeNs() &&
-      transition2.getWmAbortTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasWmAbortTimeNs() &&
+        transition2.getWmAbortTimeNs()?.toString() !== '0') {
       mergedTransition.setWmAbortTimeNs(
-        assertDefined(transition2.getWmAbortTimeNs()),
+          assertDefined(transition2.getWmAbortTimeNs()),
       );
     }
-    if (
-      transition2.hasFinishTimeNs() &&
-      transition2.getFinishTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasFinishTimeNs() &&
+        transition2.getFinishTimeNs()?.toString() !== '0') {
       mergedTransition.setFinishTimeNs(
-        assertDefined(transition2.getFinishTimeNs()),
+          assertDefined(transition2.getFinishTimeNs()),
       );
     }
-    if (
-      transition2.hasStartTransactionId() &&
-      transition2.getStartTransactionId()?.toString() !== '0'
-    ) {
+    if (transition2.hasStartTransactionId() &&
+        transition2.getStartTransactionId()?.toString() !== '0') {
       mergedTransition.setStartTransactionId(
-        assertDefined(transition2.getStartTransactionId()),
+          assertDefined(transition2.getStartTransactionId()),
       );
     }
-    if (
-      transition2.hasFinishTransactionId() &&
-      transition2.getFinishTransactionId()?.toString() !== '0'
-    ) {
+    if (transition2.hasFinishTransactionId() &&
+        transition2.getFinishTransactionId()?.toString() !== '0') {
       mergedTransition.setFinishTransactionId(
-        assertDefined(transition2.getFinishTransactionId()),
+          assertDefined(transition2.getFinishTransactionId()),
       );
     }
     if (transition2.hasType() && transition2.getType() !== 0) {
@@ -395,12 +361,10 @@ export class FileReaderTransitions implements LegacyFileReader {
     if (transition2.hasFlags() && transition2.getFlags() !== 0) {
       mergedTransition.setFlags(assertDefined(transition2.getFlags()));
     }
-    if (
-      transition2.hasStartingWindowRemoveTimeNs() &&
-      transition2.getStartingWindowRemoveTimeNs()?.toString() !== '0'
-    ) {
+    if (transition2.hasStartingWindowRemoveTimeNs() &&
+        transition2.getStartingWindowRemoveTimeNs()?.toString() !== '0') {
       mergedTransition.setStartingWindowRemoveTimeNs(
-        assertDefined(transition2.getStartingWindowRemoveTimeNs()),
+          assertDefined(transition2.getStartingWindowRemoveTimeNs()),
       );
     }
     if (transition2.hasHandler() && transition2.getHandler() !== 0) {
@@ -408,7 +372,7 @@ export class FileReaderTransitions implements LegacyFileReader {
     }
     if (transition2.hasMergeTarget() && transition2.getMergeTarget() !== 0) {
       mergedTransition.setMergeTarget(
-        assertDefined(transition2.getMergeTarget()),
+          assertDefined(transition2.getMergeTarget()),
       );
     }
 

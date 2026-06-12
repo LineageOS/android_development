@@ -39,11 +39,13 @@ describe('FileReaderSurfaceFlingerDump', () => {
 
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      reader = await new LegacyFileReaderProvider([
-        FileReaderSurfaceFlinger.createInstance,
-      ])
-        .addFile('traces/elapsed_and_real_timestamp/dump_SurfaceFlinger.pb')
-        .get();
+      reader =
+          await new LegacyFileReaderProvider([
+            FileReaderSurfaceFlinger.createInstance,
+          ])
+              .addFile(
+                  'traces/elapsed_and_real_timestamp/dump_SurfaceFlinger.pb')
+              .get();
     });
 
     afterEach(() => {
@@ -61,12 +63,14 @@ describe('FileReaderSurfaceFlingerDump', () => {
     });
 
     it('does not apply timezone info', async () => {
-      const readerWithTimezoneInfo = await new LegacyFileReaderProvider([
-        FileReaderSurfaceFlinger.createInstance,
-      ])
-        .addFile('traces/elapsed_and_real_timestamp/dump_SurfaceFlinger.pb')
-        .setTimestampConverter(await makeConverterWithUtcOffset())
-        .get();
+      const readerWithTimezoneInfo =
+          await new LegacyFileReaderProvider([
+            FileReaderSurfaceFlinger.createInstance,
+          ])
+              .addFile(
+                  'traces/elapsed_and_real_timestamp/dump_SurfaceFlinger.pb')
+              .setTimestampConverter(await makeConverterWithUtcOffset())
+              .get();
       const expected = [makeRealTimestamp(0n)];
       expect(readerWithTimezoneInfo.getTimestamps()).toEqual(expected);
     });
@@ -75,9 +79,10 @@ describe('FileReaderSurfaceFlingerDump', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(1);
       expect(packets[0].getTimestamp()?.toString()).toEqual('0');
-      expect(packets[0].getTimestampClockId()).toEqual(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
-      );
+      expect(packets[0].getTimestampClockId())
+          .toEqual(
+              PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+          );
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
           (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
@@ -100,10 +105,10 @@ describe('FileReaderSurfaceFlingerDump', () => {
 
     beforeAll(async () => {
       reader = await new LegacyFileReaderProvider([
-        FileReaderSurfaceFlinger.createInstance,
-      ])
-        .addFile('traces/elapsed_timestamp/dump_SurfaceFlinger.pb')
-        .get();
+                 FileReaderSurfaceFlinger.createInstance,
+               ])
+                   .addFile('traces/elapsed_timestamp/dump_SurfaceFlinger.pb')
+                   .get();
     });
 
     it('has expected trace type', () => {
@@ -119,9 +124,10 @@ describe('FileReaderSurfaceFlingerDump', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(1);
       expect(packets[0].getTimestamp()?.toString()).toEqual('0');
-      expect(packets[0].getTimestampClockId()).toEqual(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
-      );
+      expect(packets[0].getTimestampClockId())
+          .toEqual(
+              PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+          );
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
           (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
@@ -140,15 +146,13 @@ describe('FileReaderSurfaceFlingerDump', () => {
   });
 
   async function checkValidPerfettoTraceConversion(
-    readerToConvert: LegacyFileReader,
-    nodeCount: number,
+      readerToConvert: LegacyFileReader,
+      nodeCount: number,
   ) {
-    const perfettoParser = (
-      await convertToPerfettoTrace(
+    const perfettoParser = (await convertToPerfettoTrace(
         [readerToConvert],
         makeConverterNoRteOffsets(),
-      )
-    )[0];
+        ))[0];
     const expected = [makeZeroTimestamp()];
     expect(perfettoParser.getTimestamps()).toEqual(expected);
     const entry = await perfettoParser.getEntry(0);
