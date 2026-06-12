@@ -89,8 +89,10 @@ data class AdvancedOptionsState(
     val onImageLoadFailureRateChange: (Float) -> Unit,
     val useRefinement: Boolean,
     val onUseRefinementChange: (Boolean) -> Unit,
-    val callerTargetChecked: Boolean,
-    val onCallerTargetCheckedChange: (Boolean) -> Unit,
+    val callerDirectTargetChecked: Boolean,
+    val callerAppTargetChecked: Boolean,
+    val onCallerDirectTargetCheckedChange: (Boolean) -> Unit,
+    val onCallerAppTargetCheckedChanged: (Boolean) -> Unit,
     val excludeSelfChecked: Boolean,
     val onExcludeSelfCheckedChange: (Boolean) -> Unit,
 )
@@ -462,9 +464,15 @@ fun AdvancedOptionsSection(state: AdvancedOptionsState) {
             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
         )
         LabeledCheckbox(
-            isChecked = state.callerTargetChecked,
-            onCheckedChange = state.onCallerTargetCheckedChange,
+            isChecked = state.callerDirectTargetChecked,
+            onCheckedChange = state.onCallerDirectTargetCheckedChange,
             label = "Include Caller Direct Target",
+            textSize = 18.sp,
+        )
+        LabeledCheckbox(
+            isChecked = state.callerAppTargetChecked,
+            onCheckedChange = state.onCallerAppTargetCheckedChanged,
+            label = "Include Caller App Target",
             textSize = 18.sp,
         )
 

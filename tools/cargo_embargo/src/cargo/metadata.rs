@@ -16,7 +16,7 @@
 
 use super::{Crate, CrateType, Extern, ExternType, PlatformAddition};
 use crate::config::{PackageVariantConfig, VariantConfig};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use cargo_platform::{Cfg, CfgExpr, Ident};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -433,11 +433,7 @@ fn package_dir_from_id(id: &str) -> Result<PathBuf> {
 }
 
 fn split_src_path<'a>(src_path: &'a Path, package_dir: &Path) -> &'a Path {
-    if let Ok(main_src) = src_path.strip_prefix(package_dir) {
-        main_src
-    } else {
-        src_path
-    }
+    if let Ok(main_src) = src_path.strip_prefix(package_dir) { main_src } else { src_path }
 }
 
 /// Given a set of chosen features, and the feature dependencies from a package's metadata, returns
@@ -512,7 +508,7 @@ mod tests {
     use crate::tests::testdata_directories;
     use googletest::matchers::eq;
     use googletest::prelude::assert_that;
-    use std::fs::{read_to_string, File};
+    use std::fs::{File, read_to_string};
     use std::str::FromStr;
 
     #[test]

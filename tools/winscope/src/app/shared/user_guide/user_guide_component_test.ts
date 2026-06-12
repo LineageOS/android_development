@@ -55,6 +55,11 @@ describe('UserGuideComponent', () => {
     await dom.whenStable();
   });
 
+  afterEach(() => {
+    dom?.destroy();
+  });
+
+
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
@@ -95,6 +100,40 @@ describe('UserGuideComponent', () => {
     expect(style.width).toEqual('100px');
     expect(style.height).toEqual('50px');
   });
+
+  it('updates highlight style on window resize', async () => {
+    const mockElement = document.createElement('div');
+    spyOn(mockElement, 'getBoundingClientRect').and.returnValue({
+      top: 10,
+      left: 20,
+      width: 100,
+      height: 50,
+    } as DOMRect);
+    spyOn(document, 'querySelector').and.returnValue(mockElement);
+
+    component.currentStepIndex.set(1); // Step with targetSelector
+    await dom.whenStable();
+    await dom.whenRenderingDone();
+
+    mockElement.getBoundingClientRect = () =>
+      ({
+        top: 15,
+        left: 25,
+        width: 110,
+        height: 55,
+      }) as DOMRect;
+
+    window.dispatchEvent(new Event('resize'));
+    await dom.whenStable();
+    await dom.whenRenderingDone();
+
+    const style = component.highlightStyle();
+    expect(style.top).toEqual('15px');
+    expect(style.left).toEqual('25px');
+    expect(style.width).toEqual('110px');
+    expect(style.height).toEqual('55px');
+  });
+
 
   it('saves category state in real time when steps are viewed', async () => {
     await dom.whenStable();

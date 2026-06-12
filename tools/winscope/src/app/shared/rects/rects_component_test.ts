@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {Clipboard, ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
@@ -45,8 +46,8 @@ import {RectLabel} from '@ui/shared/rects/rect_label';
 import {RectLegendOption, TraceRectType} from '@ui/shared/rects/rect_spec';
 import {ShadingMode} from '@ui/shared/rects/shading_mode';
 import {UiRect} from '@ui/shared/rects/ui_rect';
-import {UiRectBuilder} from '@ui/shared/rects/ui_rect_builder';
 import {UiRect3D} from '@ui/shared/rects/ui_rect3d';
+import {UiRectBuilder} from '@ui/shared/rects/ui_rect_builder';
 
 import {RectsComponent} from './rects_component';
 
@@ -88,31 +89,37 @@ describe('RectsComponent', () => {
   let updateLabelsSpy: jasmine.Spy<(labels: RectLabel[]) => void>;
   let renderViewSpy: jasmine.Spy<() => void>;
   let sharedStore: Store;
+  let mockCopyText: jasmine.Spy;
 
   beforeEach(async () => {
     updateViewPositionSpy = spyOn(Canvas.prototype, 'updateViewPosition');
     updateRectsSpy = spyOn(Canvas.prototype, 'updateRects');
     updateLabelsSpy = spyOn(Canvas.prototype, 'updateLabels');
     renderViewSpy = spyOn(Canvas.prototype, 'renderView');
+    mockCopyText = jasmine.createSpy();
 
-    await TestBed.configureTestingModule({
-      imports: [
-        CommonModule,
-        MatDividerModule,
-        MatSliderModule,
-        MatButtonModule,
-        MatTooltipModule,
-        MatIconModule,
-        MatIconTestingModule,
-        MatSelectModule,
-        NoopAnimationsModule,
-        MatFormFieldModule,
-        MatButtonToggleModule,
-        RectsComponent,
-        CollapsibleSectionTitleComponent,
-        UserOptionsComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          providers: [{provide: Clipboard, useValue: {copy: mockCopyText}}],
+          imports: [
+            CommonModule,
+            MatDividerModule,
+            MatSliderModule,
+            MatButtonModule,
+            MatTooltipModule,
+            MatIconModule,
+            MatIconTestingModule,
+            MatSelectModule,
+            NoopAnimationsModule,
+            MatFormFieldModule,
+            MatButtonToggleModule,
+            ClipboardModule,
+            RectsComponent,
+            CollapsibleSectionTitleComponent,
+            UserOptionsComponent,
+          ],
+        })
+        .compileComponents();
 
     sharedStore = new InMemoryStorage();
     await resetDom();
@@ -1005,6 +1012,27 @@ describe('RectsComponent', () => {
     dom.setComponentInput('dependencies', [TraceType.VIEW_CAPTURE]);
     await dom.whenStable();
     placeholder.checkTextExact('No View Capture rects found.');
+  });
+
+  it('displays WebGL unsupported warning banner', async () => {
+    component.webglUnsupported.set(true);
+    await dom.whenStable();
+    await dom.whenRenderingDone();
+    const warning = dom.get('.warning-message');
+    warning.checkText(
+        '3D view unable to render. Try enabling chrome://flags/#enable-unsafe-swiftshader',
+    );
+  });
+
+  it('copies Chrome flag URL to clipboard', async () => {
+    component.webglUnsupported.set(true);
+    await dom.whenStable();
+    await dom.whenRenderingDone();
+    await dom.findAndClick('.copy-flag-button');
+    expect(mockCopyText)
+        .toHaveBeenCalledOnceWith(
+            'chrome://flags/#enable-unsafe-swiftshader',
+        );
   });
 
   function resetSpies() {

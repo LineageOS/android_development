@@ -32,6 +32,8 @@ open class TargetActivity : AppCompatActivity() {
             requestedOrientation = orientation
         }
 
+        SizeConstraintMenuActivity.lastLaunchedTaskId = taskId
+
         val textView =
             TextView(this).apply {
                 val config = resources.configuration

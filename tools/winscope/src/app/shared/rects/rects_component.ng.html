@@ -215,6 +215,22 @@ limitations under the License.
   </div>
 </div>
 <mat-divider></mat-divider>
+@if (webglUnsupported()) {
+  <span class="mat-body-1 warning">
+    <mat-icon class="warning-icon icon-small"> warning </mat-icon>
+    <span class="warning-message">
+      3D view unable to render. Try enabling chrome://flags/#enable-unsafe-swiftshader and refreshing the page.
+    </span>
+    <button
+      mat-icon-button
+      class="copy-flag-button"
+      matTooltip="Copy Chrome flag URL to clipboard"
+      [cdkCopyToClipboard]="'chrome://flags/#enable-unsafe-swiftshader'"
+    >
+      <mat-icon class="icon-small material-symbols-outlined">content_copy</mat-icon>
+    </button>
+  </span>
+}
 @if (showRectSpecWarning()) {
   <span class="mat-body-1 warning">
     <mat-icon class="warning-icon icon-small"> warning </mat-icon>

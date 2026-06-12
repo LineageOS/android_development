@@ -20,6 +20,7 @@ import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {TimestampConverter, UTC_TIMEZONE_INFO,} from '@common/time/timestamp_converter';
 import {UserTimestamp} from '@common/time/user_timestamp';
 import {getResolvedUTCOffset} from '@common/time/utc_offset_resolver';
+import {globalConfig} from '@compat/global_config';
 import {getLogger, Logger} from '@compat/logging';
 import {getReaderWithLatestRealToBootTimeOffset, getReaderWithLatestRealToMonotonicTimeOffset,} from '@legacy_file_readers/common/file_reader_helpers';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
@@ -352,7 +353,7 @@ export class LoadedFileData {
         currTime,
       );
     } else {
-      archiveFilename = `${source}_${currTime}`;
+      archiveFilename = this.addCurrTimeToFilename(source, currTime);
     }
 
     const archiveFilenameNoIllegalChars = archiveFilename.replace(
@@ -402,6 +403,9 @@ export class LoadedFileData {
   }
 
   private addCurrTimeToFilename(filename: string, currTime: string): string {
+    if (globalConfig.isDevMode() || navigator.webdriver) {
+      return filename;
+    }
     return new UserTimestamp(filename).addOrReplaceFilenameFormatTimestamp(
       currTime,
     );

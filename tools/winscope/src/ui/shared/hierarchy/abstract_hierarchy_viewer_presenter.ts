@@ -88,9 +88,18 @@ export abstract class AbstractHierarchyViewerPresenter<
   }
 
   notifyViewChanged() {
-    // Create a shallow copy of the data, otherwise the Angular OnPush change detection strategy
-    // won't detect the new input
+    // Create a shallow copy of the data, otherwise the Angular OnPush change
+    // detection strategy won't detect the new input
     const copy = Object.assign({}, this.uiData);
+    if (copy.hierarchyUserOptions) {
+      copy.hierarchyUserOptions = {...this.uiData.hierarchyUserOptions};
+    }
+    if (copy.propertiesUserOptions) {
+      copy.propertiesUserOptions = {...this.uiData.propertiesUserOptions};
+    }
+    if (copy.rectsUserOptions) {
+      copy.rectsUserOptions = {...this.uiData.rectsUserOptions};
+    }
     this.notifyViewCallback(copy);
   }
 

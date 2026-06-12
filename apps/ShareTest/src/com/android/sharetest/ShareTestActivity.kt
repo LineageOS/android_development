@@ -129,8 +129,14 @@ class ShareTestActivity : ComponentActivity() {
                         onImageLoadFailureRateChange = viewModel::updateImageLoadFailureRate,
                         useRefinement = viewModel.useRefinement,
                         onUseRefinementChange = { viewModel.useRefinement = it },
-                        callerTargetChecked = viewModel.callerTargetChecked,
-                        onCallerTargetCheckedChange = { viewModel.callerTargetChecked = it },
+                        callerDirectTargetChecked = viewModel.callerDirectTargetChecked,
+                        onCallerDirectTargetCheckedChange = {
+                            viewModel.callerDirectTargetChecked = it
+                        },
+                        callerAppTargetChecked = viewModel.callerAppTargetsChecked,
+                        onCallerAppTargetCheckedChanged = {
+                            viewModel.callerAppTargetsChecked = it
+                        },
                         excludeSelfChecked = viewModel.excludeSelfChecked,
                         onExcludeSelfCheckedChange = { viewModel.excludeSelfChecked = it },
                     ),
@@ -260,17 +266,26 @@ class ShareTestActivity : ComponentActivity() {
                 arrayOf(createAlternateIntent(share)),
             )
         }
-        if (viewModel.callerTargetChecked) {
+        if (viewModel.callerDirectTargetChecked) {
             chooserIntent.putExtra(
                 Intent.EXTRA_CHOOSER_TARGETS,
                 arrayOf(createCallerTarget(this, "Initial Direct Target")),
+            )
+        }
+        if (viewModel.callerAppTargetsChecked) {
+            chooserIntent.putExtra(
+                Intent.EXTRA_INITIAL_INTENTS,
+                arrayOf(Intent(this, SendTextActivity::class.java)),
             )
         }
 
         if (viewModel.excludeSelfChecked) {
             chooserIntent.putExtra(
                 Intent.EXTRA_EXCLUDE_COMPONENTS,
-                arrayOf(ComponentName(packageName, CallerDirectTargetActivity::class.java.name)),
+                arrayOf(
+                    ComponentName(packageName, CallerDirectTargetActivity::class.java.name),
+                    ComponentName(packageName, SendTextActivity::class.java.name),
+                ),
             )
         }
 

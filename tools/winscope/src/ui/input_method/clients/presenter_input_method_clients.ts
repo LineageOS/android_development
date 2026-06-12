@@ -84,14 +84,9 @@ export class PresenterInputMethodClients extends AbstractPresenterInputMethod {
       ?.getChildByName('packageName')
       ?.formattedValue();
     return {
-      ...new ImClientsTableProperties(curId, packageName),
+      'inputMethodId': curId,
+      'packageName': packageName,
     };
   }
 }
 
-class ImClientsTableProperties {
-  constructor(
-    public inputMethodId: string | undefined,
-    public packageName: string | undefined,
-  ) {}
-}
