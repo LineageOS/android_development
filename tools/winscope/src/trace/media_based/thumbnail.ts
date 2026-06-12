@@ -26,15 +26,15 @@ import {VideoFrameCache} from './video_frame_cache';
  * Uses video frame cache for reduced latency scrubbing.
  */
 export class Thumbnail {
-  private videoFrameCache: VideoFrameCache | undefined = undefined;
-  private webCodecData: WebCodecData | undefined = undefined;
+  private videoFrameCache: VideoFrameCache|undefined = undefined;
+  private webCodecData: WebCodecData|undefined = undefined;
   private thumbWidth = 150;
   private thumbHeight = 300;
   private initCachePromise: Promise<void>;
 
   constructor(
-    private readonly videoData: Uint8Array,
-    private readonly parseWebCodecDataStrategy = parseWebCodecData,
+      private readonly videoData: Uint8Array,
+      private readonly parseWebCodecDataStrategy = parseWebCodecData,
   ) {
     this.initCachePromise = new Promise<void>((resolve) => {
       this.initCache().then(() => {
@@ -54,10 +54,10 @@ export class Thumbnail {
   }
 
   async drawFrame(
-    canvas: HTMLCanvasElement,
-    index: number,
-    direction: SeekDirection,
-  ): Promise<boolean> {
+      canvas: HTMLCanvasElement,
+      index: number,
+      direction: SeekDirection,
+      ): Promise<boolean> {
     await this.initCachePromise;
     const cache = assertDefined(this.videoFrameCache);
     const {frame, rotationAngle} = await cache.get(index, direction);

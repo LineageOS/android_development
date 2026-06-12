@@ -37,8 +37,8 @@ describe('MediaBasedFrame', () => {
     ]);
     htmlCanvas = jasmine.createSpyObj<Canvas>('canvas', ['getContext']);
     (htmlCanvas.getContext as jasmine.Spy)
-      .withArgs('2d')
-      .and.returnValue(htmlCtx);
+        .withArgs('2d')
+        .and.returnValue(htmlCtx);
   });
 
   it('MediaBasedFrame draws ImageBitmap for rotation angle 0 degrees', () => {
@@ -90,13 +90,14 @@ describe('MediaBasedFrame', () => {
     entry.tryDrawOnCanvas(canvas);
     expect(ctx.translate).not.toHaveBeenCalled();
     expect(ctx.rotate).toHaveBeenCalledOnceWith(0);
-    expect(ctx.drawImage as jasmine.Spy).toHaveBeenCalledOnceWith(
-      img,
-      0,
-      0,
-      4,
-      10,
-    );
+    expect(ctx.drawImage as jasmine.Spy)
+        .toHaveBeenCalledOnceWith(
+            img,
+            0,
+            0,
+            4,
+            10,
+        );
     expect(ctx.resetTransform).toHaveBeenCalledTimes(1);
     expect(canvas.width).toEqual(4);
     expect(canvas.height).toEqual(10);
@@ -107,13 +108,14 @@ describe('MediaBasedFrame', () => {
     entry.tryDrawOnCanvas(canvas);
     expect(ctx.translate).not.toHaveBeenCalled();
     expect(ctx.rotate).toHaveBeenCalledOnceWith(Math.PI / 2);
-    expect(ctx.drawImage as jasmine.Spy).toHaveBeenCalledOnceWith(
-      img,
-      0,
-      -10,
-      4,
-      10,
-    );
+    expect(ctx.drawImage as jasmine.Spy)
+        .toHaveBeenCalledOnceWith(
+            img,
+            0,
+            -10,
+            4,
+            10,
+        );
     expect(ctx.resetTransform).toHaveBeenCalledTimes(1);
     expect(canvas.width).toEqual(10);
     expect(canvas.height).toEqual(4);
@@ -124,13 +126,14 @@ describe('MediaBasedFrame', () => {
     entry.tryDrawOnCanvas(canvas);
     expect(ctx.translate).not.toHaveBeenCalled();
     expect(ctx.rotate).toHaveBeenCalledOnceWith(Math.PI);
-    expect(ctx.drawImage as jasmine.Spy).toHaveBeenCalledOnceWith(
-      img,
-      -4,
-      -10,
-      4,
-      10,
-    );
+    expect(ctx.drawImage as jasmine.Spy)
+        .toHaveBeenCalledOnceWith(
+            img,
+            -4,
+            -10,
+            4,
+            10,
+        );
     expect(ctx.resetTransform).toHaveBeenCalledTimes(1);
     expect(canvas.width).toEqual(4);
     expect(canvas.height).toEqual(10);
@@ -141,13 +144,14 @@ describe('MediaBasedFrame', () => {
     entry.tryDrawOnCanvas(canvas);
     expect(ctx.translate).not.toHaveBeenCalled();
     expect(ctx.rotate).toHaveBeenCalledOnceWith((Math.PI * 3) / 2);
-    expect(ctx.drawImage as jasmine.Spy).toHaveBeenCalledOnceWith(
-      img,
-      -4,
-      0,
-      4,
-      10,
-    );
+    expect(ctx.drawImage as jasmine.Spy)
+        .toHaveBeenCalledOnceWith(
+            img,
+            -4,
+            0,
+            4,
+            10,
+        );
     expect(ctx.resetTransform).toHaveBeenCalledTimes(1);
     expect(canvas.width).toEqual(10);
     expect(canvas.height).toEqual(4);
@@ -166,13 +170,14 @@ describe('MediaBasedFrame', () => {
     const entry = new MediaBasedFrame(imageBitmap, 0, {x: 10, y: 20});
     entry.tryDrawOnCanvas(canvas, true);
     expect(ctx.translate).toHaveBeenCalledOnceWith(10, 20);
-    expect(ctx.drawImage as jasmine.Spy).toHaveBeenCalledOnceWith(
-      imageBitmap,
-      0,
-      0,
-      4,
-      10,
-    );
+    expect(ctx.drawImage as jasmine.Spy)
+        .toHaveBeenCalledOnceWith(
+            imageBitmap,
+            0,
+            0,
+            4,
+            10,
+        );
     expect(ctx.resetTransform).toHaveBeenCalledTimes(1);
   }
 
@@ -182,19 +187,20 @@ describe('MediaBasedFrame', () => {
       height: 20,
     });
     entry.tryDrawOnCanvas(canvas);
-    expect(ctx.drawImage as jasmine.Spy).toHaveBeenCalledOnceWith(
-      imageBitmap,
-      0,
-      0,
-      15,
-      20,
-    );
+    expect(ctx.drawImage as jasmine.Spy)
+        .toHaveBeenCalledOnceWith(
+            imageBitmap,
+            0,
+            0,
+            15,
+            20,
+        );
     expect(ctx.resetTransform).toHaveBeenCalledTimes(1);
     expect(canvas.width).toEqual(15);
     expect(canvas.height).toEqual(20);
   }
 });
 
-type Image = ImageBitmap | VideoFrame;
+type Image = ImageBitmap|VideoFrame;
 type Canvas = HTMLCanvasElement;
 type CtxSpy = jasmine.SpyObj<CanvasRenderingContext2D>;

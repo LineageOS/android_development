@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * Represents the direction in which to seek for a video frame.
+ */
 export enum SeekDirection {
   FORWARDS,
   BACKWARDS,

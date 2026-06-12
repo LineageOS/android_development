@@ -15,8 +15,9 @@
  */
 
 /**
- * Represents the different types of input events that can be captured in a trace.
- * This enum is used to categorize input events as either key events or motion events.
+ * Represents the different types of input events that can be captured in a
+ * trace. This enum is used to categorize input events as either key events or
+ * motion events.
  */
 export enum InputEventType {
   KEY,

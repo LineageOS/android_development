@@ -23,22 +23,28 @@ import {Thumbnail} from './thumbnail';
  * HTMLCanvasElement.
  */
 export interface MediaBasedTraceEntry {
-  thumbnail: Thumbnail | undefined;
-  frameData: Blob | undefined;
+  thumbnail: Thumbnail|undefined;
+  frameData: Blob|undefined;
   videoTimeSeconds: number;
-  frame: MediaBasedFrame<ImageBitmap> | undefined;
+  frame: MediaBasedFrame<ImageBitmap>|undefined;
 }
 
+/**
+ * Represents a single entry in a media-based trace that contains video data.
+ */
 export class VideoEntry implements MediaBasedTraceEntry {
   readonly frame = undefined;
 
   constructor(
-    readonly frameData: Blob,
-    readonly videoTimeSeconds: number,
-    readonly thumbnail: Thumbnail | undefined = undefined,
+      readonly frameData: Blob,
+      readonly videoTimeSeconds: number,
+      readonly thumbnail: Thumbnail|undefined = undefined,
   ) {}
 }
 
+/**
+ * Represents a single entry in a media-based trace that contains canvas data.
+ */
 export class CanvasEntry implements MediaBasedTraceEntry {
   readonly videoTimeSeconds = 0;
   readonly frameData = undefined;
