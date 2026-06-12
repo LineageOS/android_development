@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-type Brand<T, V extends string> = T & {__type: V};
+type Brand<T, V extends string> = T&{__type: V};
 
 // The |time| type represents trace time in the same units and domain as trace
 // processor (i.e. typically boot time in nanoseconds, but most of the UI should
@@ -39,8 +39,8 @@ export class Time {
   // value and it's decayed to a |bigint| consider using the static math methods
   // in |Time| instead, as they will do the appropriate casting for you.
   static fromRaw(v: bigint): time;
-  static fromRaw(v?: bigint): time | undefined;
-  static fromRaw(v?: bigint): time | undefined {
+  static fromRaw(v?: bigint): time|undefined;
+  static fromRaw(v?: bigint): time|undefined {
     return v as time | undefined;
   }
 }

@@ -21,7 +21,7 @@ import {TraceRect} from './trace_rect';
  */
 export declare interface NodeRects {
   primaryRects: TraceRect[];
-  secondaryRects: TraceRect[] | undefined;
+  secondaryRects: TraceRect[]|undefined;
 }
 
 /*

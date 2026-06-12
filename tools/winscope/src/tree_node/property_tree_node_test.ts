@@ -23,10 +23,10 @@ import {PropertyFormatter, PropertySource, PropertyTreeNode,} from './property_t
 describe('property_tree_node', () => {
   it('can be constructed', () => {
     const node = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      'value',
+        'id',
+        'name',
+        PropertySource.PROTO,
+        'value',
     );
     expect(node.id).toEqual('id');
     expect(node.name).toEqual('name');
@@ -36,70 +36,70 @@ describe('property_tree_node', () => {
 
   it('handles different value types', () => {
     const stringNode = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      'string value',
+        'id',
+        'name',
+        PropertySource.PROTO,
+        'string value',
     );
     expect(stringNode.getValue<string>()).toEqual('string value');
 
     const numberNode = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      42,
+        'id',
+        'name',
+        PropertySource.PROTO,
+        42,
     );
     expect(numberNode.getValue<number>()).toEqual(42);
 
     const bigintNode = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      100n,
+        'id',
+        'name',
+        PropertySource.PROTO,
+        100n,
     );
     expect(bigintNode.getValue<bigint>()).toEqual(100n);
 
     const booleanNode = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      true,
+        'id',
+        'name',
+        PropertySource.PROTO,
+        true,
     );
     expect(booleanNode.getValue<boolean>()).toEqual(true);
 
     const objectNode = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      {key: 'value'},
+        'id',
+        'name',
+        PropertySource.PROTO,
+        {key: 'value'},
     );
     expect(objectNode.getValue<object>()).toEqual({key: 'value'});
 
     const undefinedNode = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      undefined,
+        'id',
+        'name',
+        PropertySource.PROTO,
+        undefined,
     );
     expect(undefinedNode.getValue()).toBeUndefined();
   });
 
   it('is not a root by default', () => {
     const node = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      'value',
+        'id',
+        'name',
+        PropertySource.PROTO,
+        'value',
     );
     expect(node.isRoot()).toBeFalse();
   });
 
   it('can be set as root', () => {
     const node = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      'value',
+        'id',
+        'name',
+        PropertySource.PROTO,
+        'value',
     );
     node.setIsRoot(true);
     expect(node.isRoot()).toBeTrue();
@@ -109,10 +109,10 @@ describe('property_tree_node', () => {
 
   it('returns empty string for formatted value by default', () => {
     const node = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      'value',
+        'id',
+        'name',
+        PropertySource.PROTO,
+        'value',
     );
     expect(node.formattedValue()).toEqual('');
   });
@@ -124,10 +124,10 @@ describe('property_tree_node', () => {
       },
     };
     const node = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      'value',
+        'id',
+        'name',
+        PropertySource.PROTO,
+        'value',
     );
     node.setFormatter(formatter);
     expect(node.formattedValue()).toEqual('Formatted: value');
@@ -140,10 +140,10 @@ describe('property_tree_node', () => {
       },
     };
     const node = new PropertyTreeNode(
-      'id',
-      'name',
-      PropertySource.PROTO,
-      'value',
+        'id',
+        'name',
+        PropertySource.PROTO,
+        'value',
     );
     expect(node.setFormatter(formatter)).toBe(node);
   });
@@ -183,15 +183,15 @@ describe('property_tree_node', () => {
     expect(sizeOnlyH.isSize()).toBeTrue();
 
     const notSize = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('size')
-      .setChildren([
-        {name: 'w', value: 0},
-        {name: 'h', value: 0},
-        {name: 'x', value: 0},
-        {name: 'y', value: 0},
-      ])
-      .build();
+                        .setRootId('test node')
+                        .setName('size')
+                        .setChildren([
+                          {name: 'w', value: 0},
+                          {name: 'h', value: 0},
+                          {name: 'x', value: 0},
+                          {name: 'y', value: 0},
+                        ])
+                        .build();
 
     expect(notSize.isSize()).toBeFalse();
   });
@@ -208,34 +208,34 @@ describe('property_tree_node', () => {
     expect(posOnlyY.isPosition()).toBeTrue();
 
     const notPos = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('pos')
-      .setChildren([
-        {name: 'w', value: 0},
-        {name: 'h', value: 0},
-        {name: 'x', value: 0},
-        {name: 'y', value: 0},
-      ])
-      .build();
+                       .setRootId('test node')
+                       .setName('pos')
+                       .setChildren([
+                         {name: 'w', value: 0},
+                         {name: 'h', value: 0},
+                         {name: 'x', value: 0},
+                         {name: 'y', value: 0},
+                       ])
+                       .build();
 
     expect(notPos.isPosition()).toBeFalse();
   });
 
   it('identifies region', () => {
     const region = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('region')
-      .setChildren([{name: 'rect', value: []}])
-      .build();
+                       .setRootId('test node')
+                       .setName('region')
+                       .setChildren([{name: 'rect', value: []}])
+                       .build();
     expect(region.isRegion()).toBeTrue();
 
     const rectNode = assertDefined(region.getChildByName('rect'));
     rectNode.addOrReplaceChild(makeRectNode(0, 0, 1, 1, rectNode.id));
     rectNode.addOrReplaceChild(
-      makeRectNode(0, 0, undefined, undefined, rectNode.id),
+        makeRectNode(0, 0, undefined, undefined, rectNode.id),
     );
     rectNode.addOrReplaceChild(
-      makeRectNode(undefined, undefined, 1, 1, rectNode.id),
+        makeRectNode(undefined, undefined, 1, 1, rectNode.id),
     );
     expect(region.isRegion()).toBeTrue();
 

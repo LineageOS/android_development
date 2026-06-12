@@ -20,19 +20,19 @@ import {PropertyTreeNode} from './property_tree_node';
 import {TreeNode} from './tree_node';
 
 /**
- * Creates a filter that checks if a node's id or formatted value matches a predicate.
+ * Creates a filter that checks if a node's id or formatted value matches a
+ * predicate.
  *
  * @param predicate The predicate to use.
  * @return A filter function.
  */
 export function makeNodeFilter(
-  predicate: StringFilterPredicate,
-): (node: TreeNode) => boolean {
+    predicate: StringFilterPredicate,
+    ): (node: TreeNode) => boolean {
   return (node: TreeNode) => {
     return (
-      predicate(node.id) ||
-      (node instanceof PropertyTreeNode && predicate(node.formattedValue()))
-    );
+        predicate(node.id) ||
+        (node instanceof PropertyTreeNode && predicate(node.formattedValue())));
   };
 }
 
@@ -43,8 +43,8 @@ export function makeNodeFilter(
  * @return A filter function.
  */
 export function makeIdMatchFilter(
-  targetId: string,
-): (node: TreeNode) => boolean {
+    targetId: string,
+    ): (node: TreeNode) => boolean {
   return (node: TreeNode) => node.id === targetId;
 }
 
@@ -55,7 +55,7 @@ export function makeIdMatchFilter(
  * @return A filter function.
  */
 export function makeDenyListFilterByName(
-  denylist: string[],
-): (node: TreeNode) => boolean {
+    denylist: string[],
+    ): (node: TreeNode) => boolean {
   return (node: TreeNode) => !denylist.includes(node.name);
 }

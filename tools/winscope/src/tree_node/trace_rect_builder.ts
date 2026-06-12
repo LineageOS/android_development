@@ -25,22 +25,22 @@ import {TraceRect} from './trace_rect';
  * A builder for a trace rectangle.
  */
 export class TraceRectBuilder {
-  private x: number | undefined;
-  private y: number | undefined;
-  private w: number | undefined;
-  private h: number | undefined;
-  private id: string | undefined;
-  private name: string | undefined;
-  private cornerRadii: CornerRadii | undefined;
+  private x: number|undefined;
+  private y: number|undefined;
+  private w: number|undefined;
+  private h: number|undefined;
+  private id: string|undefined;
+  private name: string|undefined;
+  private cornerRadii: CornerRadii|undefined;
   private transform: TransformMatrix = Transform.EMPTY.matrix;
-  private groupId: number | undefined;
-  private isVisible: boolean | undefined;
-  private isDisplay: boolean | undefined;
+  private groupId: number|undefined;
+  private isVisible: boolean|undefined;
+  private isDisplay: boolean|undefined;
   private isActiveDisplay = false;
-  private depth: number | undefined;
-  private opacity: number | undefined;
-  private isSpy: boolean | undefined;
-  private fillRegion: Region | undefined;
+  private depth: number|undefined;
+  private opacity: number|undefined;
+  private isSpy: boolean|undefined;
+  private fillRegion: Region|undefined;
 
   setX(value: number) {
     this.x = value;
@@ -117,7 +117,7 @@ export class TraceRectBuilder {
     return this;
   }
 
-  setFillRegion(value: Region | undefined) {
+  setFillRegion(value: Region|undefined) {
     this.fillRegion = value;
     return this;
   }
@@ -168,22 +168,22 @@ export class TraceRectBuilder {
     }
 
     return new TraceRect(
-      this.x,
-      this.y,
-      this.w,
-      this.h,
-      this.id,
-      this.name,
-      this.cornerRadii,
-      this.transform,
-      this.groupId,
-      this.isVisible,
-      this.isDisplay,
-      this.isActiveDisplay,
-      this.depth,
-      this.opacity,
-      this.isSpy,
-      this.fillRegion,
+        this.x,
+        this.y,
+        this.w,
+        this.h,
+        this.id,
+        this.name,
+        this.cornerRadii,
+        this.transform,
+        this.groupId,
+        this.isVisible,
+        this.isDisplay,
+        this.isActiveDisplay,
+        this.depth,
+        this.opacity,
+        this.isSpy,
+        this.fillRegion,
     );
   }
 }

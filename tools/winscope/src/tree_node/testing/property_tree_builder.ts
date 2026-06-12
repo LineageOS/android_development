@@ -25,14 +25,12 @@ import {AbstractTreeBuilder} from './abstract_tree_builder';
  * It extends `TreeBuilder` to provide specific methods for configuring
  * `PropertyTreeNode` properties like source, value, and formatter.
  */
-export class PropertyTreeBuilder extends AbstractTreeBuilder<
-  PropertyTreeNode,
-  ChildProperty
-> {
+export class PropertyTreeBuilder extends
+    AbstractTreeBuilder<PropertyTreeNode, ChildProperty> {
   isRoot = false;
   source = PropertySource.PROTO;
-  value: PropertyValue | undefined;
-  formatter: PropertyFormatter | undefined;
+  value: PropertyValue|undefined;
+  formatter: PropertyFormatter|undefined;
 
   setIsRoot(value: boolean): this {
     this.isRoot = value;
@@ -49,39 +47,39 @@ export class PropertyTreeBuilder extends AbstractTreeBuilder<
     return this;
   }
 
-  setValue(value: PropertyValue | undefined): this {
+  setValue(value: PropertyValue|undefined): this {
     this.value = value;
     return this;
   }
 
-  setFormatter(value: PropertyFormatter | undefined): this {
+  setFormatter(value: PropertyFormatter|undefined): this {
     this.formatter = value;
     return this;
   }
 
   protected override makeRootNode(): PropertyTreeNode {
     const node = new PropertyTreeNode(
-      this.isRoot ? this.makeRootId() : this.makePropertyNodeId(),
-      assertDefined(this.name),
-      this.source,
-      this.value,
+        this.isRoot ? this.makeRootId() : this.makePropertyNodeId(),
+        assertDefined(this.name),
+        this.source,
+        this.value,
     );
     if (this.formatter) node.setFormatter(this.formatter);
     return node;
   }
 
   protected override addOrReplaceChildNode(
-    rootNode: PropertyTreeNode,
-    child: ChildProperty,
-  ): void {
+      rootNode: PropertyTreeNode,
+      child: ChildProperty,
+      ): void {
     const childNode = new PropertyTreeBuilder()
-      .setRootId(rootNode.id)
-      .setName(child.name)
-      .setSource(child.source ?? assertDefined(this.source))
-      .setValue(child.value)
-      .setChildren(child.children ?? [])
-      .setFormatter(child.formatter)
-      .build();
+                          .setRootId(rootNode.id)
+                          .setName(child.name)
+                          .setSource(child.source ?? assertDefined(this.source))
+                          .setValue(child.value)
+                          .setChildren(child.children ?? [])
+                          .setFormatter(child.formatter)
+                          .build();
     rootNode.addOrReplaceChild(childNode);
   }
 

@@ -16,6 +16,11 @@
 
 import {utf8Decode} from './string_utils';
 
+/**
+ * A simple protobuf reader for reading protobuf messages from a Uint8Array.
+ *
+ * This class is not thread-safe.
+ */
 export class ProtoReader {
   pos = 0;
   len: number;
@@ -51,8 +56,8 @@ export class ProtoReader {
   }
 
   int64(): {high: number; low: number} {
-    // We only need this if standard Google Protobuf doesn't handle it or if we are decoding manually.
-    // QueryResult uses custom decoding for varints.
+    // We only need this if standard Google Protobuf doesn't handle it or if we
+    // are decoding manually. QueryResult uses custom decoding for varints.
     // Minimal implementation for skipping or basic reading.
     const buf = this.buf;
     let pos = this.pos;
@@ -65,7 +70,11 @@ export class ProtoReader {
         lo = (lo | ((buf[pos] & 127) << (i * 7))) >>> 0;
         if (buf[pos++] < 128) {
           this.pos = pos;
-          return {high: 0, low: lo}; // This might be wrong for negative numbers but sufficient for length
+          return {
+            high: 0,
+            low: lo
+          };  // This might be wrong for negative numbers but sufficient for
+              // length
         }
       }
       lo = (lo | ((buf[pos] & 127) << 28)) >>> 0;
@@ -132,25 +141,25 @@ export class ProtoReader {
 
   skipType(wireType: number): void {
     switch (wireType) {
-      case 0: // Varint
+      case 0:  // Varint
         this.skipVarint();
         break;
-      case 1: // Fixed64
+      case 1:  // Fixed64
         this.pos += 8;
         break;
-      case 2: // Length-delimited
+      case 2:  // Length-delimited
         const len = this.uint32();
         this.pos += len;
         break;
-      case 3: // Start group
+      case 3:  // Start group
         while ((this.uint32() & 7) !== 4) {
-          this.pos--; // Backup to read tag again
+          this.pos--;  // Backup to read tag again
           this.skipType(this.uint32() & 7);
-          // This logic is flawed for groups but groups are deprecated and not used here.
-          // Better implementation:
+          // This logic is flawed for groups but groups are deprecated and not
+          // used here. Better implementation:
         }
         break;
-      case 5: // Fixed32
+      case 5:  // Fixed32
         this.pos += 4;
         break;
       default:

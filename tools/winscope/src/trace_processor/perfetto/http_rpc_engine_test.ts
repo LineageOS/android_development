@@ -71,9 +71,7 @@ describe('HttpRpcEngine', () => {
 
     // Simulate incoming message
     const buffer1 = chunks[0].buffer.slice(
-      chunks[0].byteOffset,
-      chunks[0].byteOffset + chunks[0].byteLength
-    );
+        chunks[0].byteOffset, chunks[0].byteOffset + chunks[0].byteLength);
     mockWs.onmessage({data: buffer1} as MessageEvent);
 
     expect(spyOnRpcResponseBytes).toHaveBeenCalledTimes(1);
@@ -85,18 +83,20 @@ describe('HttpRpcEngine', () => {
     MockWebSocket.shouldConnect = false;
 
     const timeoutEngine = new HttpRpcEngine(
-      'test-id-timeout',
-      'http://localhost:9001',
+        'test-id-timeout',
+        'http://localhost:9001',
     );
     // Trigger lazy connection and timeout timer
     timeoutEngine.rpcSendRequestBytes(new Uint8Array());
 
     const rejectSpy = spyOn(
-      timeoutEngine as unknown as {
-        rejectAllPendingOperations: (reason: string) => void;
-      },
-      'rejectAllPendingOperations',
-    ).and.callThrough();
+                          timeoutEngine as unknown as {
+                            rejectAllPendingOperations: (reason: string) =>
+                                void;
+                          },
+                          'rejectAllPendingOperations',
+                          )
+                          .and.callThrough();
 
     const mockWs = MockWebSocket.instances[MockWebSocket.instances.length - 1];
     const closeSpy = spyOn(mockWs, 'close').and.callThrough();
