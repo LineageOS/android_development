@@ -28,15 +28,14 @@ import {MessageType, OpenBuganizerResponse, OpenRequest, WebCommandMessage,} fro
  *
  * The extension is used to download traces from Buganizer.
  */
-export class AbtChromeExtensionProtocol
-  implements WinscopeEventEmitter, WinscopeEventListener
-{
+export class AbtChromeExtensionProtocol implements WinscopeEventEmitter,
+                                                   WinscopeEventListener {
   static readonly ABT_EXTENSION_ID = 'mbbaofdfoekifkfpgehgffcpagbbjkmj';
 
   private emitEvent: EmitEvent = () => Promise.resolve();
 
   constructor(
-    private readonly logger: Logger = getLogger('AbtChromeExtensionProtocol'),
+      private readonly logger: Logger = getLogger('AbtChromeExtensionProtocol'),
   ) {}
 
   setEmitEvent(callback: EmitEvent) {
@@ -64,26 +63,26 @@ export class AbtChromeExtensionProtocol
 
     if (chrome.runtime?.sendMessage) {
       chrome.runtime.sendMessage(
-        AbtChromeExtensionProtocol.ABT_EXTENSION_ID,
-        openRequestMessage,
-        async (message) => await this.onMessageReceived(message),
+          AbtChromeExtensionProtocol.ABT_EXTENSION_ID,
+          openRequestMessage,
+          async (message) => await this.onMessageReceived(message),
       );
     } else {
       console.warn('chrome.runtime.sendMessage is unavailable in this context');
     }
   }
 
-  private async onMessageReceived(message: WebCommandMessage | undefined) {
+  private async onMessageReceived(message: WebCommandMessage|undefined) {
     try {
       if (chrome?.runtime?.lastError) {
         console.warn(
-          'ABT chrome extension protocol error: ',
+            'ABT chrome extension protocol error: ',
             chrome.runtime.lastError.message,
         );
       }
       if (!message) {
         console.warn(
-          'ABT chrome extension protocol received undefined or empty message',
+            'ABT chrome extension protocol received undefined or empty message',
         );
         return;
       }
@@ -91,28 +90,28 @@ export class AbtChromeExtensionProtocol
         await this.onOpenFromBuganizerResponseMessageReceived(message);
       } else {
         console.warn(
-          'ABT chrome extension protocol received unexpected message: ',
-          message,
+            'ABT chrome extension protocol received unexpected message: ',
+            message,
         );
       }
     } catch (e) {
       console.error(
-        'ABT chrome extension protocol failed to process message: ',
-        e,
+          'ABT chrome extension protocol failed to process message: ',
+          e,
       );
       console.log(
-        'ABT chrome extension protocol unable to process message: ',
-        message,
+          'ABT chrome extension protocol unable to process message: ',
+          message,
       );
     }
   }
 
   private async onOpenFromBuganizerResponseMessageReceived(
-    message: OpenBuganizerResponse,
+      message: OpenBuganizerResponse,
   ) {
     console.info(
-      'ABT chrome extension protocol received OpenBuganizerResponse message: ',
-      message,
+        'ABT chrome extension protocol received OpenBuganizerResponse message: ',
+        message,
     );
 
     if (message.attachments.length === 0) {
@@ -120,15 +119,15 @@ export class AbtChromeExtensionProtocol
     }
 
     const rTraces = message.attachments.map((a) => ({
-      url: a.objectUrl,
-      name: a.name,
-    }));
+                                              url: a.objectUrl,
+                                              name: a.name,
+                                            }));
     await this.emitEvent(new RemoteToolDownloadStart(rTraces));
   }
 
   private isOpenFromBuganizerResponseMessage(
-    message: WebCommandMessage | undefined,
-  ): message is OpenBuganizerResponse {
+      message: WebCommandMessage|undefined,
+      ): message is OpenBuganizerResponse {
     return message?.action === MessageType.OPEN_BUGANIZER_RESPONSE;
   }
 }

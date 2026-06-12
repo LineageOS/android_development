@@ -32,47 +32,50 @@ describe('TransformUtils', () => {
 
     it('handles combined SCALE and TRANSLATE transform', () => {
       expect(
-        getTypeFlags(
-          TransformTypeFlags.SCALE_VAL | TransformTypeFlags.TRANSLATE_VAL,
-        ),
-      ).toBe('SCALE|TRANSLATE');
+          getTypeFlags(
+              TransformTypeFlags.SCALE_VAL | TransformTypeFlags.TRANSLATE_VAL,
+              ),
+          )
+          .toBe('SCALE|TRANSLATE');
     });
 
     it('handles ROT_90 transform', () => {
       expect(
-        getTypeFlags(
-          TransformTypeFlags.ROTATE_VAL | TransformTypeFlags.ROT_90_VAL,
-        ),
-      ).toBe('ROT_90');
+          getTypeFlags(
+              TransformTypeFlags.ROTATE_VAL | TransformTypeFlags.ROT_90_VAL,
+              ),
+          )
+          .toBe('ROT_90');
     });
 
     it('handles ROT_180 transform', () => {
       expect(
-        getTypeFlags(
-          TransformTypeFlags.ROTATE_VAL |
-            TransformTypeFlags.FLIP_V_VAL |
-            TransformTypeFlags.FLIP_H_VAL,
-        ),
-      ).toBe('ROT_180');
+          getTypeFlags(
+              TransformTypeFlags.ROTATE_VAL | TransformTypeFlags.FLIP_V_VAL |
+                  TransformTypeFlags.FLIP_H_VAL,
+              ),
+          )
+          .toBe('ROT_180');
     });
 
     it('handles ROT_270 transform', () => {
       expect(
-        getTypeFlags(
-          TransformTypeFlags.ROTATE_VAL |
-            TransformTypeFlags.ROT_90_VAL |
-            TransformTypeFlags.FLIP_V_VAL |
-            TransformTypeFlags.FLIP_H_VAL,
-        ),
-      ).toBe('ROT_270');
+          getTypeFlags(
+              TransformTypeFlags.ROTATE_VAL | TransformTypeFlags.ROT_90_VAL |
+                  TransformTypeFlags.FLIP_V_VAL | TransformTypeFlags.FLIP_H_VAL,
+              ),
+          )
+          .toBe('ROT_270');
     });
 
     it('handles invalid rotation', () => {
       expect(
-        getTypeFlags(
-          TransformTypeFlags.ROTATE_VAL | TransformTypeFlags.ROT_INVALID_VAL,
-        ),
-      ).toBe('ROT_INVALID');
+          getTypeFlags(
+              TransformTypeFlags.ROTATE_VAL |
+                  TransformTypeFlags.ROT_INVALID_VAL,
+              ),
+          )
+          .toBe('ROT_INVALID');
     });
   });
 
@@ -87,15 +90,15 @@ describe('TransformUtils', () => {
       ty: 20,
     });
     expect(transform).toEqual(
-      new Transform(TransformTypeFlags.EMPTY, expectedMatrix),
+        new Transform(TransformTypeFlags.EMPTY, expectedMatrix),
     );
   });
 
   it('should get default transform for ROT_90', () => {
     const transform = getDefaultTransform(
-      TransformTypeFlags.ROT_90_VAL,
-      10,
-      20,
+        TransformTypeFlags.ROT_90_VAL,
+        10,
+        20,
     );
     const expectedMatrix = TransformMatrix.from({
       dsdx: 0,
@@ -106,7 +109,7 @@ describe('TransformUtils', () => {
       ty: 20,
     });
     expect(transform).toEqual(
-      new Transform(TransformTypeFlags.ROT_90_VAL, expectedMatrix),
+        new Transform(TransformTypeFlags.ROT_90_VAL, expectedMatrix),
     );
   });
 
@@ -125,10 +128,8 @@ describe('TransformUtils', () => {
   });
 
   it('should get default transform for ROT_270', () => {
-    const type =
-      TransformTypeFlags.ROT_90_VAL |
-      TransformTypeFlags.FLIP_V_VAL |
-      TransformTypeFlags.FLIP_H_VAL;
+    const type = TransformTypeFlags.ROT_90_VAL | TransformTypeFlags.FLIP_V_VAL |
+        TransformTypeFlags.FLIP_H_VAL;
     const transform = getDefaultTransform(type, 10, 20);
     const expectedMatrix = TransformMatrix.from({
       dsdx: 0,
@@ -143,11 +144,12 @@ describe('TransformUtils', () => {
 
   it('should throw error for unknown default transform', () => {
     const unknownType = TransformTypeFlags.SCALE_VAL;
-    expect(() => getDefaultTransform(unknownType, 10, 20)).toThrow(
-      new Error(
-        `Unknown transform type ${unknownType} found in SF trace entry`,
-      ),
-    );
+    expect(() => getDefaultTransform(unknownType, 10, 20))
+        .toThrow(
+            new Error(
+                `Unknown transform type ${unknownType} found in SF trace entry`,
+                ),
+        );
   });
 
   it('should check if transform is simple', () => {
