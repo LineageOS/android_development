@@ -29,14 +29,14 @@ import {WdpDeviceConnection, WdpDeviceConnectionResponse,} from './wdp_device_co
  */
 export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
   private static readonly WDP_TRACK_DEVICES_URL =
-    'ws://localhost:9167/track-devices-json';
+      'ws://localhost:9167/track-devices-json';
   readonly connectionType = AdbConnectionType.WDP;
   private streamProvider = new StreamProvider();
 
   constructor(
-    listener: ConnectionStateListener,
-    private showWindow: (url: string) => boolean = showPopupWindow,
-    private readonly logger: Logger = getLogger('WdpHostConnection'),
+      listener: ConnectionStateListener,
+      private showWindow: (url: string) => boolean = showPopupWindow,
+      private readonly logger: Logger = getLogger('WdpHostConnection'),
   ) {
     super(listener);
   }
@@ -60,21 +60,21 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
   override async requestDevices() {
     const sock = new WebSocket(WdpHostConnection.WDP_TRACK_DEVICES_URL);
     const devicesStream = this.streamProvider.createDevicesStream(
-      sock,
-      async (message: string) => {
-        await this.handleRequestDevicesResponse(message);
-      },
-      () => {
-        this.setState(ConnectionState.NOT_FOUND);
-      },
+        sock,
+        async (message: string) => {
+          await this.handleRequestDevicesResponse(message);
+        },
+        () => {
+          this.setState(ConnectionState.NOT_FOUND);
+        },
     );
     await devicesStream.connect();
   }
 
   private async handleRequestDevicesResponse(data: string) {
     const resp: WdpRequestDevicesResponse = JSON.parse(
-      data,
-    ) as WdpRequestDevicesResponse;
+                                                data,
+                                                ) as WdpRequestDevicesResponse;
     if (resp.error?.approveUrl !== undefined) {
       const popup = this.showWindow(resp.error.approveUrl);
       if (popup === false) {
@@ -85,9 +85,10 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
       return;
     } else if (resp.error !== undefined) {
       this.logger.error(
-        `Invalid WebDeviceProxy response ${data} : ${JSON.stringify(
-          resp.error,
-        )}`,
+          `Invalid WebDeviceProxy response ${data} : ${
+              JSON.stringify(
+                  resp.error,
+                  )}`,
       );
       void this.listener.onError(resp.error.message ?? 'Unknown WDP Error');
       return;
@@ -99,7 +100,7 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
 
   private async onRequestDevicesResponse(resp: WdpRequestDevicesResponse) {
     const curDevs = new Map<string, WdpDeviceConnectionResponse>(
-      (resp.device ?? []).map((d) => [d.serialNumber, d]),
+        (resp.device ?? []).map((d) => [d.serialNumber, d]),
     );
     this.devices = this.devices.filter((d) => curDevs.has(d.id));
 
@@ -109,9 +110,9 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
         await existingDevice.updateProperties(devJson);
       } else {
         const newDevice = new WdpDeviceConnection(
-          serial,
-          this.listener,
-          devJson.approveUrl,
+            serial,
+            this.listener,
+            devJson.approveUrl,
         );
         await newDevice.updateProperties(devJson);
         this.devices.push(newDevice);
@@ -124,9 +125,5 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
 export declare interface WdpRequestDevicesResponse {
   device?: WdpDeviceConnectionResponse[];
   version?: string;
-  error?: {
-    type?: string;
-    message?: string;
-    approveUrl?: string;
-  };
+  error?: {type?: string; message?: string; approveUrl?: string;};
 }

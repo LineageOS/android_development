@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * The UI trace targets that can be selected by the user.
+ */
 export enum UiTraceTarget {
   VIEW_CAPTURE,
   WINDOW_MANAGER_TRACE,

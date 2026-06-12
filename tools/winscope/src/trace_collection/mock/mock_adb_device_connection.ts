@@ -25,14 +25,14 @@ export class MockAdbDeviceConnection extends AdbDeviceConnection {
   startTraceSuccess = true;
 
   constructor(
-    id: string,
-    model: string,
-    state: AdbDeviceState,
-    listener: AdbDeviceConnectionListener,
-    displays: string[] = [],
-    multiDisplayScreenRecording = false,
-    protologGroups: string[] = [],
-    logger: Logger = getLogger('MockAdbDeviceConnection'),
+      id: string,
+      model: string,
+      state: AdbDeviceState,
+      listener: AdbDeviceConnectionListener,
+      displays: string[] = [],
+      multiDisplayScreenRecording = false,
+      protologGroups: string[] = [],
+      logger: Logger = getLogger('MockAdbDeviceConnection'),
   ) {
     super(id, listener, logger);
     this.state = state;

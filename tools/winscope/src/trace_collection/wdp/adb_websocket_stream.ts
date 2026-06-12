@@ -26,20 +26,28 @@ declare interface AdbError {
 
 declare interface AdbResponse {
   error?: AdbError;
-  response?: string; // base64-encoded
+  response?: string;  // base64-encoded
 }
 
+/**
+ * A listener for data from the AdbWebSocketStream.
+ *
+ * @param data The data to listen to.
+ */
 export type DataListener = (data: Uint8Array) => void;
 
+/**
+ * A stream that uses a WebSocket to send and receive data through ADB.
+ */
 export abstract class AdbWebSocketStream extends WebSocketStream {
   protected onData: DataListener = () => {};
 
   constructor(
-    sock: WebSocket,
-    private deviceSerialNumber: string,
-    private service: string,
-    errorListener: ErrorListener,
-    protected logger: Logger,
+      sock: WebSocket,
+      private deviceSerialNumber: string,
+      private service: string,
+      errorListener: ErrorListener,
+      protected logger: Logger,
   ) {
     super(sock);
     this.onError = async (msg: string) => {
@@ -47,7 +55,7 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
       this.close();
     };
     sock.onmessage = async (e: MessageEvent) => {
-      let adbResponse: AdbResponse | undefined;
+      let adbResponse: AdbResponse|undefined;
       try {
         if (e.data instanceof ArrayBuffer) {
           this.onData(new Uint8Array(e.data));
@@ -72,9 +80,9 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
         this.logger.error('WebSocket failed, state: ' + sock.readyState);
         const errMsg = adbResponse?.error?.message;
         await this.onError(
-          `Could not parse data:\nReceived: ${e.data}` +
-            `\nError: ${(error as Error).message}.` +
-            (errMsg ? `\nADB Error: ` + errMsg : ''),
+            `Could not parse data:\nReceived: ${e.data}` +
+                `\nError: ${(error as Error).message}.` +
+                (errMsg ? `\nADB Error: ` + errMsg : ''),
         );
       }
     };

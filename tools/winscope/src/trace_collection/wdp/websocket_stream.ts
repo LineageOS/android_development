@@ -16,8 +16,14 @@
 
 import {Timer} from '@common/time/timer';
 
+/**
+ * A listener for errors.
+ */
 export type ErrorListener = (msg: string) => Promise<void>;
 
+/**
+ * A stream that uses a WebSocket to send and receive data.
+ */
 export abstract class WebSocketStream {
   constructor(protected sock: WebSocket) {
     sock.binaryType = 'arraybuffer';
@@ -29,7 +35,7 @@ export abstract class WebSocketStream {
   protected onError: ErrorListener = () => Promise.resolve();
   protected onClose: () => void = () => {};
 
-  async write(data: string | Uint8Array): Promise<void> {
+  async write(data: string|Uint8Array): Promise<void> {
     await new Timer().wait(() => this.isOpen());
     this.sock.send(data);
   }

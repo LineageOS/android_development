@@ -16,13 +16,23 @@
 
 import {WebSocketStream} from './websocket_stream';
 
+/**
+ * A listener for messages from the DevicesStream.
+ *
+ * @param data The data to listen to.
+ * @return A promise that resolves when the data has been processed.
+ */
 export type DevicesMsgListener = (data: string) => Promise<void>;
 
+/**
+ * A stream that uses a WebSocket to send and receive data to track devices
+ * through ADB.
+ */
 export class DevicesStream extends WebSocketStream {
   constructor(
-    sock: WebSocket,
-    private dataListener: DevicesMsgListener,
-    errorListener: () => void,
+      sock: WebSocket,
+      private dataListener: DevicesMsgListener,
+      errorListener: () => void,
   ) {
     super(sock);
     sock.onerror = errorListener;
