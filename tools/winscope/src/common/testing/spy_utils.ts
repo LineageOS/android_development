@@ -14,11 +14,23 @@
  * limitations under the License.
  */
 
+/**
+ * Waits for a spy to be called a certain number of times.
+ *
+ * @param spy The spy to wait for.
+ * @param times The number of times to wait for the spy to be called.
+ * @param checks An optional function to call when the spy is called.
+ * @param timeout The timeout in milliseconds.
+ * @return A promise that resolves when the spy is called the specified number
+ *     of times.
+ * @throws Error if the spy is not called the specified number of times within
+ *     the timeout.
+ */
 export async function waitToBeCalled(
-  spy: jasmine.Spy,
-  times: number = 1,
-  checks?: () => Promise<void>,
-  timeout = 10000,
+    spy: jasmine.Spy,
+    times: number = 1,
+    checks?: () => Promise<void>,
+    timeout = 10000,
 ) {
   return new Promise<void>((resolve, reject) => {
     let called = spy.calls.count();
@@ -42,8 +54,8 @@ export async function waitToBeCalled(
     });
 
     setTimeout(
-      () => reject(`not called ${times} times within ${timeout}ms`),
-      timeout,
+        () => reject(`not called ${times} times within ${timeout}ms`),
+        timeout,
     );
   });
 }

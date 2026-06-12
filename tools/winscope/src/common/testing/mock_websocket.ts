@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * Mock WebSocket class for testing.
+ */
 export class MockWebSocket {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;

@@ -39,6 +39,9 @@ export declare interface TransformMatrixDto {
   ty: number;
 }
 
+/**
+ * A class that represents a 2D transform matrix.
+ */
 export class TransformMatrix implements TransformMatrixDto {
   static fromDto(dto: TransformMatrixDto): TransformMatrix {
     return new TransformMatrix(
@@ -69,6 +72,23 @@ export class TransformMatrix implements TransformMatrixDto {
       0,
   );
 
+  /**
+   * Creates a TransformMatrix from a TransformMatrixDto or the identity matrix
+   * if no DTO is provided.
+   *
+   * @param m The TransformMatrixDto to create the TransformMatrix from.
+   * @return The TransformMatrix.
+   *
+   * @example
+   * const matrix = TransformMatrix.from({
+   *   dsdx: 1,
+   *   dtdx: 0,
+   *   tx: 0,
+   *   dtdy: 0,
+   *   dsdy: 1,
+   *   ty: 0,
+   * });
+   */
   static from(
       m: TransformMatrixDto = TransformMatrix.IDENTITY,
       ): TransformMatrix {

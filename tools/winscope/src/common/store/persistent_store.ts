@@ -20,14 +20,33 @@ import {Store} from './store';
  * A persistent store implementation that uses localStorage to store data.
  */
 export class PersistentStore implements Store {
+  /**
+   * Adds a key-value pair to the store.
+   *
+   * @param key The key of the key-value pair.
+   * @param value The value of the key-value pair.
+   */
   add(key: string, value: string) {
     window.localStorage.setItem(key, value);
   }
 
-  get(key: string): string | undefined {
+  /**
+   * Gets the value associated with the given key.
+   *
+   * @param key The key of the key-value pair.
+   * @return The value associated with the key, or undefined if the key is not
+   *     found.
+   */
+  get(key: string): string|undefined {
     return window.localStorage.getItem(key) ?? undefined;
   }
 
+  /**
+   * Clears all key-value pairs from the store that match the given key
+   * substring.
+   *
+   * @param keySubstring The key substring to match.
+   */
   clear(keySubstring: string) {
     Object.keys(window.localStorage).forEach((key) => {
       if (key.includes(keySubstring)) {
