@@ -26,6 +26,9 @@ import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {CujEntry, CujStatus, UiData} from './ui_data';
 
+/**
+ * A presenter for the Jank CUJs module.
+ */
 export class Presenter extends AbstractLogViewerPresenter<
   UiData,
   HierarchyTreeNode

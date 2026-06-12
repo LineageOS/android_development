@@ -20,27 +20,30 @@ import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 
+/**
+ * A 2D UI rectangle.
+ */
 export class UiRect extends Rect {
   constructor(
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    readonly label: string,
-    readonly isVisible: boolean,
-    readonly isDisplay: boolean,
-    readonly isActiveDisplay: boolean,
-    readonly id: string,
-    readonly groupId: number,
-    readonly isClickable: boolean,
-    readonly cornerRadii: CornerRadii | undefined,
-    readonly transform: TransformMatrix | undefined,
-    readonly depth: number,
-    readonly hasContent: boolean | undefined,
-    readonly opacity: number | undefined,
-    readonly fillRegion: Region | undefined,
-    readonly pointerLocationsInRect: Point[] = [],
-    readonly rayLocationsInDisplay: Point[] = [],
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      readonly label: string,
+      readonly isVisible: boolean,
+      readonly isDisplay: boolean,
+      readonly isActiveDisplay: boolean,
+      readonly id: string,
+      readonly groupId: number,
+      readonly isClickable: boolean,
+      readonly cornerRadii: CornerRadii|undefined,
+      readonly transform: TransformMatrix|undefined,
+      readonly depth: number,
+      readonly hasContent: boolean|undefined,
+      readonly opacity: number|undefined,
+      readonly fillRegion: Region|undefined,
+      readonly pointerLocationsInRect: Point[] = [],
+      readonly rayLocationsInDisplay: Point[] = [],
   ) {
     super(x, y, w, h);
   }

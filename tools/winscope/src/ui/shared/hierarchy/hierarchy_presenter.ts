@@ -38,24 +38,37 @@ import {SimplifyNames} from './simplify_names';
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 import {isVisible, shouldGetProperties, TreeNodeFilter,} from './ui_hierarchy_tree_node_helpers';
 
-export type HierarchyTraceEntry = TraceEntry<
-  HierarchyTreeNode,
-  HierarchyTreeNode | Promise<HierarchyTreeNode>
->;
+/**
+ * An interface for hierarchy trace entry.
+ */
+export type HierarchyTraceEntry =
+    TraceEntry<HierarchyTreeNode, HierarchyTreeNode|Promise<HierarchyTreeNode>>;
 
+/**
+ * An interface for get hierarchy tree name type.
+ */
 export type GetHierarchyTreeNameType = (
-  entry: HierarchyTraceEntry,
-  tree: DataHierarchyTreeNode,
-) => string;
+    entry: HierarchyTraceEntry,
+    tree: DataHierarchyTreeNode,
+    ) => string;
 
+/**
+ * An interface for formatted tree index.
+ */
 type FormattedTreeIndex = number;
 
+/**
+ * An interface for selected tree.
+ */
 export interface SelectedTree {
   trace: Trace<HierarchyTreeNode>;
   tree: DataHierarchyTreeNode;
   index: FormattedTreeIndex;
 }
 
+/**
+ * An interface for trace and trees.
+ */
 export interface TraceAndTrees {
   trace: Trace<HierarchyTreeNode>;
   trees: HierarchyTreeNode[];
@@ -64,6 +77,9 @@ export interface TraceAndTrees {
   displayNames?: string[];
 }
 
+/**
+ * A class for hierarchy presenter.
+ */
 export class HierarchyPresenter {
   private hierarchyFilter: TreeNodeFilter;
   private pinnedItems: UiHierarchyTreeNode[] = [];
@@ -71,19 +87,19 @@ export class HierarchyPresenter {
 
   private previousTrees?: TraceAndTrees[] = [];
   private currentTrees?: TraceAndTrees[] = [];
-  private selectedTree: SelectedTree | undefined;
+  private selectedTree: SelectedTree|undefined;
 
   constructor(
-    private userOptions: UserOptions,
-    private textFilter: TextFilter,
-    private denylistProperties: string[],
-    private showHeadings: boolean,
-    private forceSelectFirstNode: boolean,
-    private getHierarchyTreeNameStrategy?: GetHierarchyTreeNameType,
-    private customOperations?: Array<
-      [TraceType, Array<Operation<UiHierarchyTreeNode>>]
-    >,
-    private readonly simplifyNamesOperation: Operation<UiHierarchyTreeNode> = new SimplifyNames(),
+      private userOptions: UserOptions,
+      private textFilter: TextFilter,
+      private denylistProperties: string[],
+      private showHeadings: boolean,
+      private forceSelectFirstNode: boolean,
+      private getHierarchyTreeNameStrategy?: GetHierarchyTreeNameType,
+      private customOperations?:
+          Array<[TraceType, Array<Operation<UiHierarchyTreeNode>>]>,
+      private readonly simplifyNamesOperation:
+          Operation<UiHierarchyTreeNode> = new SimplifyNames(),
   ) {
     this.hierarchyFilter = makeNodeFilter(textFilter.getFilterPredicate());
   }
@@ -93,24 +109,24 @@ export class HierarchyPresenter {
   }
 
   getCurrentEntryForTrace(
-    trace: Trace<HierarchyTreeNode>,
-  ): HierarchyTraceEntry | undefined {
+      trace: Trace<HierarchyTreeNode>,
+      ): HierarchyTraceEntry|undefined {
     return this.getCurrentTreesByTrace(trace)?.entry;
   }
 
   getCurrentHierarchyTreesForTrace(
-    trace: Trace<HierarchyTreeNode>,
-  ): DataHierarchyTreeNode[] | undefined {
+      trace: Trace<HierarchyTreeNode>,
+      ): DataHierarchyTreeNode[]|undefined {
     return this.getCurrentTreesByTrace(trace)?.trees;
   }
 
-  getAllCurrentHierarchyTrees(): TraceAndTrees[] | undefined {
+  getAllCurrentHierarchyTrees(): TraceAndTrees[]|undefined {
     return this.currentTrees;
   }
 
   getCurrentHierarchyTreeNames(
-    trace: Trace<HierarchyTreeNode>,
-  ): string[] | undefined {
+      trace: Trace<HierarchyTreeNode>,
+      ): string[]|undefined {
     return this.getCurrentTreesByTrace(trace)?.displayNames;
   }
 
@@ -125,8 +141,8 @@ export class HierarchyPresenter {
   }
 
   async addCurrentHierarchyTrees(
-    value: TraceAndTrees,
-    highlightedItem: string | undefined,
+      value: TraceAndTrees,
+      highlightedItem: string|undefined,
   ) {
     const {trace, trees, entry} = value;
     if (!this.currentTrees) {
@@ -147,9 +163,9 @@ export class HierarchyPresenter {
     for (let i = 0; i < trees.length; i++) {
       const tree = trees[i];
       const formattedTree = await this.formatTreeAndUpdatePinnedItems(
-        trace,
-        tree,
-        i,
+          trace,
+          tree,
+          i,
       );
       curr.formattedTrees.push(formattedTree);
     }
@@ -160,8 +176,8 @@ export class HierarchyPresenter {
   }
 
   getPreviousHierarchyTreeForTrace(
-    trace: Trace<HierarchyTreeNode>,
-  ): DataHierarchyTreeNode | undefined {
+      trace: Trace<HierarchyTreeNode>,
+      ): DataHierarchyTreeNode|undefined {
     return this.previousTrees?.find((p) => p.trace === trace)?.trees[0];
   }
 
@@ -169,7 +185,7 @@ export class HierarchyPresenter {
     return this.pinnedItems;
   }
 
-  getAllFormattedTrees(): UiHierarchyTreeNode[] | undefined {
+  getAllFormattedTrees(): UiHierarchyTreeNode[]|undefined {
     if (!this.currentTrees) {
       return undefined;
     }
@@ -183,16 +199,16 @@ export class HierarchyPresenter {
   }
 
   getFormattedTreesByTrace(
-    trace: Trace<HierarchyTreeNode>,
-  ): UiHierarchyTreeNode[] | undefined {
+      trace: Trace<HierarchyTreeNode>,
+      ): UiHierarchyTreeNode[]|undefined {
     return this.getCurrentTreesByTrace(trace)?.formattedTrees;
   }
 
-  getSelectedTree(): SelectedTree | undefined {
+  getSelectedTree(): SelectedTree|undefined {
     return this.selectedTree;
   }
 
-  setSelectedTree(value: SelectedTree | undefined) {
+  setSelectedTree(value: SelectedTree|undefined) {
     this.selectedTree = value;
   }
 
@@ -208,9 +224,9 @@ export class HierarchyPresenter {
   }
 
   async applyTracePositionUpdate(
-    entries: HierarchyTraceEntry[],
-    highlightedItem: string | undefined,
-  ): Promise<void> {
+      entries: HierarchyTraceEntry[],
+      highlightedItem: string|undefined,
+      ): Promise<void> {
     const currTrees: TraceAndTrees[] = [];
     const prevTrees: TraceAndTrees[] = [];
 
@@ -238,8 +254,9 @@ export class HierarchyPresenter {
         const trace = entry.getFullTrace();
         const curr = this.getCurrentTreesByTrace(trace);
         if (curr) {
-          curr.displayNames = curr.trees.map((tree) =>
-            assertDefined(this.getHierarchyTreeNameStrategy)(entry, tree),
+          curr.displayNames = curr.trees.map(
+              (tree) =>
+                  assertDefined(this.getHierarchyTreeNameStrategy)(entry, tree),
           );
         }
       });
@@ -247,7 +264,7 @@ export class HierarchyPresenter {
 
     if (this.userOptions['showDiff']?.isUnavailable !== undefined) {
       this.userOptions['showDiff'].isUnavailable =
-        this.previousTrees === undefined;
+          this.previousTrees === undefined;
     }
 
     if (this.currentTrees) {
@@ -310,7 +327,7 @@ export class HierarchyPresenter {
     const pinnedId = pinnedItem.id;
     if (this.pinnedItems.map((item) => item.id).includes(pinnedId)) {
       this.pinnedItems = this.pinnedItems.filter(
-        (pinned) => pinned.id !== pinnedId,
+          (pinned) => pinned.id !== pinnedId,
       );
     } else {
       // Angular change detection requires new array as input
@@ -345,9 +362,9 @@ export class HierarchyPresenter {
       for (let i = 0; i < trees.length; i++) {
         const tree = trees[i];
         const formattedTree = await this.formatTreeAndUpdatePinnedItems(
-          trace,
-          tree,
-          i,
+            trace,
+            tree,
+            i,
         );
         formatted.push(formattedTree);
       }
@@ -356,59 +373,57 @@ export class HierarchyPresenter {
   }
 
   private async formatTreeAndUpdatePinnedItems(
-    trace: Trace<HierarchyTreeNode>,
-    hierarchyTree: DataHierarchyTreeNode,
-    hierarchyTreeIndex: number | undefined,
-  ): Promise<UiHierarchyTreeNode> {
+      trace: Trace<HierarchyTreeNode>,
+      hierarchyTree: DataHierarchyTreeNode,
+      hierarchyTreeIndex: number|undefined,
+      ): Promise<UiHierarchyTreeNode> {
     const formattedTree = await this.formatTree(
-      trace,
-      hierarchyTree,
-      hierarchyTreeIndex,
+        trace,
+        hierarchyTree,
+        hierarchyTreeIndex,
     );
     this.pinnedItems.push(...this.extractPinnedItems(formattedTree));
     return this.filterTree(formattedTree);
   }
 
   private async formatTree(
-    trace: Trace<HierarchyTreeNode>,
-    hierarchyTree: DataHierarchyTreeNode,
-    hierarchyTreeIndex: number | undefined,
-  ): Promise<UiHierarchyTreeNode> {
+      trace: Trace<HierarchyTreeNode>,
+      hierarchyTree: DataHierarchyTreeNode,
+      hierarchyTreeIndex: number|undefined,
+      ): Promise<UiHierarchyTreeNode> {
     const uiTree = UiHierarchyTreeNode.from(hierarchyTree);
 
     if (hierarchyTreeIndex !== undefined) {
       const displayName =
-        this.getCurrentHierarchyTreeNames(trace)?.at(hierarchyTreeIndex);
+          this.getCurrentHierarchyTreeNames(trace)?.at(hierarchyTreeIndex);
       if (displayName) uiTree.setDisplayName(displayName);
     }
 
     const formatter = new UiTreeFormatter<UiHierarchyTreeNode>().setUiTree(
-      uiTree,
+        uiTree,
     );
 
-    if (
-      this.userOptions['showDiff']?.enabled &&
-      !this.userOptions['showDiff']?.isUnavailable
-    ) {
+    if (this.userOptions['showDiff']?.enabled &&
+        !this.userOptions['showDiff']?.isUnavailable) {
       const prev = this.previousTrees?.find((p) => p.trace === trace);
       let prevTree = prev?.trees[0];
       if (this.previousTrees && prev?.entry && !prevTree) {
         prevTree = await prev.entry.getValue();
         prev.trees = [prevTree];
       }
-      const prevEntryUiTree = prevTree
-        ? UiHierarchyTreeNode.from(prevTree)
-        : undefined;
+      const prevEntryUiTree =
+          prevTree ? UiHierarchyTreeNode.from(prevTree) : undefined;
 
       const startTimeMs = Date.now();
       await new AddDiffsHierarchyTree(
-        HierarchyPresenter.isHierarchyTreeModified,
-        this.denylistProperties,
-      ).executeInPlace(uiTree, prevEntryUiTree);
+          HierarchyPresenter.isHierarchyTreeModified,
+          this.denylistProperties,
+          )
+          .executeInPlace(uiTree, prevEntryUiTree);
       Analytics.Navigation.logDiffComputationTime(
-        'hierarchy',
-        TRACE_INFO[trace.type].name,
-        Date.now() - startTimeMs,
+          'hierarchy',
+          TRACE_INFO[trace.type].name,
+          Date.now() - startTimeMs,
       );
     }
 
@@ -451,7 +466,7 @@ export class HierarchyPresenter {
 
   private filterTree(formattedTree: UiHierarchyTreeNode): UiHierarchyTreeNode {
     const formatter = new UiTreeFormatter<UiHierarchyTreeNode>().setUiTree(
-      formattedTree,
+        formattedTree,
     );
     const predicates = [this.hierarchyFilter];
     if (this.userOptions['showOnlyVisible']?.enabled) {
@@ -461,19 +476,18 @@ export class HierarchyPresenter {
   }
 
   private findSelectedTreeById(
-    id: string,
-    searchFormatted: boolean,
-  ): SelectedTree | undefined {
+      id: string,
+      searchFormatted: boolean,
+      ): SelectedTree|undefined {
     if (!this.currentTrees) {
       return undefined;
     }
     const idMatchFilter = makeIdMatchFilter(id);
     let indexOffset = 0;
     for (const curr of this.currentTrees) {
-      const treesToSearch = searchFormatted
-        ? (curr.formattedTrees ?? [])
-        : curr.trees;
-      let target: DataHierarchyTreeNode | undefined;
+      const treesToSearch =
+          searchFormatted ? (curr.formattedTrees ?? []) : curr.trees;
+      let target: DataHierarchyTreeNode|undefined;
       const treeIndex = treesToSearch.findIndex((t) => {
         target = t.findDfs(idMatchFilter);
         if (target) {
@@ -494,40 +508,36 @@ export class HierarchyPresenter {
   }
 
   private getCurrentTreesByTrace(
-    trace: Trace<HierarchyTreeNode>,
-  ): TraceAndTrees | undefined {
+      trace: Trace<HierarchyTreeNode>,
+      ): TraceAndTrees|undefined {
     return this.currentTrees?.find((c) => c.trace === trace);
   }
 
   static isHierarchyTreeModified: IsModifiedCallbackType = async (
-    newTree: TreeNode,
-    oldTree: TreeNode,
-    denylistProperties: string[],
-  ) => {
+      newTree: TreeNode,
+      oldTree: TreeNode,
+      denylistProperties: string[],
+      ) => {
     if ((newTree as UiHierarchyTreeNode).isRoot()) return false;
-    const newProperties = await (
-      newTree as UiHierarchyTreeNode
-    ).getAllProperties();
-    const oldProperties = await (
-      oldTree as UiHierarchyTreeNode
-    ).getAllProperties();
+    const newProperties =
+        await (newTree as UiHierarchyTreeNode).getAllProperties();
+    const oldProperties =
+        await (oldTree as UiHierarchyTreeNode).getAllProperties();
 
     return await HierarchyPresenter.isChildPropertyModified(
-      newProperties,
-      oldProperties,
-      denylistProperties,
+        newProperties,
+        oldProperties,
+        denylistProperties,
     );
   };
 
   private static async isChildPropertyModified(
-    newProperties: PropertyTreeNode,
-    oldProperties: PropertyTreeNode,
-    denylistProperties: string[],
-  ): Promise<boolean> {
-    for (const newProperty of newProperties
-      .getAllChildren()
-      .slice()
-      .sort(HierarchyPresenter.sortChildren)) {
+      newProperties: PropertyTreeNode,
+      oldProperties: PropertyTreeNode,
+      denylistProperties: string[],
+      ): Promise<boolean> {
+    for (const newProperty of newProperties.getAllChildren().slice().sort(
+             HierarchyPresenter.sortChildren)) {
       if (denylistProperties.includes(newProperty.name)) {
         continue;
       }
@@ -541,22 +551,20 @@ export class HierarchyPresenter {
       }
 
       if (newProperty.getAllChildren().length === 0) {
-        if (
-          await PropertiesPresenter.isPropertyNodeModified(
-            newProperty,
-            oldProperty,
-            denylistProperties,
-          )
-        ) {
+        if (await PropertiesPresenter.isPropertyNodeModified(
+                newProperty,
+                oldProperty,
+                denylistProperties,
+                )) {
           return true;
         }
       } else {
         const childrenModified =
-          await HierarchyPresenter.isChildPropertyModified(
-            newProperty,
-            oldProperty,
-            denylistProperties,
-          );
+            await HierarchyPresenter.isChildPropertyModified(
+                newProperty,
+                oldProperty,
+                denylistProperties,
+            );
         if (childrenModified) return true;
       }
     }
@@ -564,9 +572,9 @@ export class HierarchyPresenter {
   }
 
   private static sortChildren(
-    a: PropertyTreeNode,
-    b: PropertyTreeNode,
-  ): number {
+      a: PropertyTreeNode,
+      b: PropertyTreeNode,
+      ): number {
     return a.name < b.name ? -1 : 1;
   }
 }

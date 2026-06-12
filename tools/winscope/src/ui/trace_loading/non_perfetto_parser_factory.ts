@@ -29,6 +29,9 @@ import {TraceMetadata} from '@trace_api/trace_metadata';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {Subject} from 'rxjs';
 
+/**
+ * Factory for non-perfetto parsers.
+ */
 export class NonPerfettoParserFactory {
   static readonly PARSERS = [
     ParserScreenshot,
@@ -38,11 +41,11 @@ export class NonPerfettoParserFactory {
   ];
 
   async processFiles(
-    traceFiles: TraceFile[],
-    timestampConverter: ParserTimestampConverter,
-    metadata: TraceMetadata,
-    progressSubject?: Subject<ProgressUpdate>,
-  ): Promise<ProcessedFiles<FileReaderAndParser>> {
+      traceFiles: TraceFile[],
+      timestampConverter: ParserTimestampConverter,
+      metadata: TraceMetadata,
+      progressSubject?: Subject<ProgressUpdate>,
+      ): Promise<ProcessedFiles<FileReaderAndParser>> {
     const supportedFiles: FileReaderAndParser[] = [];
     const unsupportedFiles: TraceFile[] = [];
 
@@ -57,9 +60,9 @@ export class NonPerfettoParserFactory {
       for (const ParserType of NonPerfettoParserFactory.PARSERS) {
         try {
           const parser = new ParserType(
-            traceFile,
-            timestampConverter,
-            metadata,
+              traceFile,
+              timestampConverter,
+              metadata,
           );
           await parser.parse();
           hasFoundParser = true;
@@ -69,10 +72,10 @@ export class NonPerfettoParserFactory {
         } catch (error) {
           if (hasFoundParser) {
             UserNotifier.add(
-              makeWarningInvalidNonPerfettoTrace(
-                [traceFile.getDescriptor()],
-                (error as Error).message,
-              ),
+                makeWarningInvalidNonPerfettoTrace(
+                    [traceFile.getDescriptor()],
+                    (error as Error).message,
+                    ),
             );
             break;
           }

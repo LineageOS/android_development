@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * The type of the diff between two tree nodes.
+ */
 export enum DiffType {
   NONE = 'none',
   ADDED = 'added',

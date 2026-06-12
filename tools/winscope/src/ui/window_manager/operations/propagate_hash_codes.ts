@@ -17,6 +17,9 @@
 import {Operation} from '@tree_node/operation';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 
+/**
+ * Propagates hash codes to the parent nodes.
+ */
 export class PropagateHashCodes implements Operation<UiPropertyTreeNode> {
   private readonly layerFields = [
     'surfaceControl',

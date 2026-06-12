@@ -47,13 +47,15 @@ describe('Canvas', () => {
     beforeEach(() => {
       canvasRects = document.createElement('canvas');
       canvasWidthSpy = spyOnProperty(
-        canvasRects,
-        'clientWidth',
-      ).and.returnValue(100);
+                           canvasRects,
+                           'clientWidth',
+                           )
+                           .and.returnValue(100);
       canvasHeightSpy = spyOnProperty(
-        canvasRects,
-        'clientHeight',
-      ).and.returnValue(100);
+                            canvasRects,
+                            'clientHeight',
+                            )
+                            .and.returnValue(100);
       canvasLabels = document.createElement('canvas');
       canvas = new Canvas(canvasRects, canvasLabels);
       camera = makeCamera();
@@ -73,109 +75,116 @@ describe('Canvas', () => {
       expect(canvasRendererSetSizeSpy).not.toHaveBeenCalled();
     });
 
-    it('changes camera lrtb and maintains scene translated position based on canvas aspect ratio', () => {
-      camera.panScreenDistance = {dx: 2, dy: 2};
+    it('changes camera lrtb and maintains scene translated position based on canvas aspect ratio',
+       () => {
+         camera.panScreenDistance = {dx: 2, dy: 2};
 
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
-      const [l, r, t, b] = [
-        graphicsCamera.left,
-        graphicsCamera.right,
-        graphicsCamera.top,
-        graphicsCamera.bottom,
-      ];
-      const prevPosition = graphicsScene.position.clone();
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         const [l, r, t, b] = [
+           graphicsCamera.left,
+           graphicsCamera.right,
+           graphicsCamera.top,
+           graphicsCamera.bottom,
+         ];
+         const prevPosition = graphicsScene.position.clone();
 
-      canvasWidthSpy.and.returnValue(200);
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         canvasWidthSpy.and.returnValue(200);
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
 
-      expect(graphicsCamera.left).toBeLessThan(l);
-      expect(graphicsCamera.right).toBeGreaterThan(r);
-      expect(graphicsCamera.top).toEqual(t);
-      expect(graphicsCamera.bottom).toEqual(b);
-      expect(graphicsScene.position).toEqual(prevPosition);
+         expect(graphicsCamera.left).toBeLessThan(l);
+         expect(graphicsCamera.right).toBeGreaterThan(r);
+         expect(graphicsCamera.top).toEqual(t);
+         expect(graphicsCamera.bottom).toEqual(b);
+         expect(graphicsScene.position).toEqual(prevPosition);
 
-      canvasWidthSpy.and.returnValue(100);
-      canvasHeightSpy.and.returnValue(200);
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         canvasWidthSpy.and.returnValue(100);
+         canvasHeightSpy.and.returnValue(200);
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
 
-      expect(graphicsCamera.left).toEqual(l);
-      expect(graphicsCamera.right).toEqual(r);
-      expect(graphicsCamera.top).toBeGreaterThan(t);
-      expect(graphicsCamera.bottom).toBeLessThan(b);
-      expect(graphicsScene.position).toEqual(prevPosition);
-    });
+         expect(graphicsCamera.left).toEqual(l);
+         expect(graphicsCamera.right).toEqual(r);
+         expect(graphicsCamera.top).toBeGreaterThan(t);
+         expect(graphicsCamera.bottom).toBeLessThan(b);
+         expect(graphicsScene.position).toEqual(prevPosition);
+       });
 
-    it('changes scene translated position on change in pan screen distance', () => {
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
-      const prevPosition = graphicsScene.position.clone();
-      const prevScale = graphicsScene.scale.clone();
+    it('changes scene translated position on change in pan screen distance',
+       () => {
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         const prevPosition = graphicsScene.position.clone();
+         const prevScale = graphicsScene.scale.clone();
 
-      camera.panScreenDistance = {dx: 2, dy: 2};
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         camera.panScreenDistance = {dx: 2, dy: 2};
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
 
-      expect(graphicsScene.position.x).toBeGreaterThan(prevPosition.x);
-      expect(graphicsScene.position.y).toBeLessThan(prevPosition.y);
-      expect(graphicsScene.position.z).toEqual(prevPosition.z);
-      expect(graphicsScene.scale).toEqual(prevScale);
-    });
+         expect(graphicsScene.position.x).toBeGreaterThan(prevPosition.x);
+         expect(graphicsScene.position.y).toBeLessThan(prevPosition.y);
+         expect(graphicsScene.position.z).toEqual(prevPosition.z);
+         expect(graphicsScene.scale).toEqual(prevScale);
+       });
 
-    it('changes scene scale and scene translated position on change in zoom factor', () => {
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
-      const prevPosition = graphicsScene.position.clone();
-      const sceneScale = graphicsScene.scale.clone();
+    it('changes scene scale and scene translated position on change in zoom factor',
+       () => {
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         const prevPosition = graphicsScene.position.clone();
+         const sceneScale = graphicsScene.scale.clone();
 
-      camera.zoomFactor = 2;
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         camera.zoomFactor = 2;
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
 
-      expect(graphicsScene.scale).toEqual(sceneScale.multiplyScalar(2));
-      expect(graphicsScene.position).toEqual(prevPosition.multiplyScalar(2));
-    });
+         expect(graphicsScene.scale).toEqual(sceneScale.multiplyScalar(2));
+         expect(graphicsScene.position).toEqual(prevPosition.multiplyScalar(2));
+       });
 
-    it('changes camera position and scene translated x-position on change in rotation angle x', () => {
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
-      const prevScenePos = graphicsScene.position.clone();
-      const prevCameraPos = graphicsCamera.position.clone();
+    it('changes camera position and scene translated x-position on change in rotation angle x',
+       () => {
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         const prevScenePos = graphicsScene.position.clone();
+         const prevCameraPos = graphicsCamera.position.clone();
 
-      camera.rotationAngleX = 1.5;
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         camera.rotationAngleX = 1.5;
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
 
-      expect(graphicsScene.position.x).toBeLessThan(prevScenePos.x);
-      expect(graphicsScene.position.y).toEqual(prevScenePos.y);
-      expect(graphicsScene.position.z).toEqual(prevScenePos.z);
+         expect(graphicsScene.position.x).toBeLessThan(prevScenePos.x);
+         expect(graphicsScene.position.y).toEqual(prevScenePos.y);
+         expect(graphicsScene.position.z).toEqual(prevScenePos.z);
 
-      expect(graphicsCamera.position.x).toEqual(prevCameraPos.x);
-      expect(graphicsCamera.position.y).toBeGreaterThan(prevCameraPos.y);
-      expect(graphicsCamera.position.z).toBeLessThan(prevCameraPos.z);
-    });
+         expect(graphicsCamera.position.x).toEqual(prevCameraPos.x);
+         expect(graphicsCamera.position.y).toBeGreaterThan(prevCameraPos.y);
+         expect(graphicsCamera.position.z).toBeLessThan(prevCameraPos.z);
+       });
 
-    it('changes camera position and scene translated y-position on change in rotation angle y', () => {
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
-      const prevScenePos = graphicsScene.position.clone();
-      const prevCameraPos = graphicsCamera.position.clone();
+    it('changes camera position and scene translated y-position on change in rotation angle y',
+       () => {
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         const prevScenePos = graphicsScene.position.clone();
+         const prevCameraPos = graphicsCamera.position.clone();
 
-      camera.rotationAngleY = 1.5;
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         camera.rotationAngleY = 1.5;
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
 
-      expect(graphicsScene.position.x).toEqual(prevScenePos.x);
-      expect(graphicsScene.position.y).toBeLessThan(prevScenePos.y);
-      expect(graphicsScene.position.z).toEqual(prevScenePos.z);
+         expect(graphicsScene.position.x).toEqual(prevScenePos.x);
+         expect(graphicsScene.position.y).toBeLessThan(prevScenePos.y);
+         expect(graphicsScene.position.z).toEqual(prevScenePos.z);
 
-      expect(graphicsCamera.position.x).toBeGreaterThan(prevCameraPos.x);
-      expect(graphicsCamera.position.y).toEqual(prevCameraPos.y);
-      expect(graphicsCamera.position.z).toBeLessThan(prevCameraPos.z);
-    });
+         expect(graphicsCamera.position.x).toBeGreaterThan(prevCameraPos.x);
+         expect(graphicsCamera.position.y).toEqual(prevCameraPos.y);
+         expect(graphicsCamera.position.z).toBeLessThan(prevCameraPos.z);
+       });
 
-    it('changes scene scale and translated position on change in box diagonal', () => {
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
-      const prevPosition = graphicsScene.position.clone();
-      const sceneScale = graphicsScene.scale.clone();
+    it('changes scene scale and translated position on change in box diagonal',
+       () => {
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         const prevPosition = graphicsScene.position.clone();
+         const sceneScale = graphicsScene.scale.clone();
 
-      boundingBox.diagonal = 2;
-      canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
+         boundingBox.diagonal = 2;
+         canvas.updateViewPosition(camera, boundingBox, boundingBox.depth);
 
-      expect(graphicsScene.scale).toEqual(sceneScale.multiplyScalar(0.5));
-      expect(graphicsScene.position).toEqual(prevPosition.multiplyScalar(0.5));
-    });
+         expect(graphicsScene.scale).toEqual(sceneScale.multiplyScalar(0.5));
+         expect(graphicsScene.position)
+             .toEqual(prevPosition.multiplyScalar(0.5));
+       });
 
     it('changes translated position on change in box depth or zDepth', () => {
       camera.rotationAngleX = 1;
@@ -190,9 +199,10 @@ describe('Canvas', () => {
       expect(graphicsScene.scale).toEqual(prevScale);
 
       canvas.updateViewPosition(camera, boundingBox, 4);
-      expect(graphicsScene.position).toEqual(
-        prevPosition.multiply(new THREE.Vector3(1, 1, 2)),
-      );
+      expect(graphicsScene.position)
+          .toEqual(
+              prevPosition.multiply(new THREE.Vector3(1, 1, 2)),
+          );
       expect(graphicsScene.scale).toEqual(prevScale);
     });
 
@@ -273,9 +283,9 @@ describe('Canvas', () => {
       const rectMesh = getRectMesh(rectId);
       const defaultVisibleRectColor = new THREE.Color(0xc8e8b7);
       checkMaterialColorAndOpacity(
-        rectMesh,
-        defaultVisibleRectColor,
-        Canvas.OPACITY_REGULAR,
+          rectMesh,
+          defaultVisibleRectColor,
+          Canvas.OPACITY_REGULAR,
       );
 
       const visibleWithOpacity = makeUiRect3D(rectId);
@@ -289,25 +299,25 @@ describe('Canvas', () => {
       nonVisible.colorType = ColorType.NOT_VISIBLE;
       canvas.updateRects([nonVisible]);
       checkMaterialColorAndOpacity(
-        rectMesh,
-        new THREE.Color(0xdcdcdc),
-        Canvas.OPACITY_REGULAR,
+          rectMesh,
+          new THREE.Color(0xdcdcdc),
+          Canvas.OPACITY_REGULAR,
       );
 
       const highlighted = makeUiRect3D(rectId);
       highlighted.colorType = ColorType.HIGHLIGHTED;
       canvas.updateRects([highlighted]);
       checkMaterialColorAndOpacity(
-        rectMesh,
-        Canvas.RECT_COLOR_HIGHLIGHTED_LIGHT_MODE,
-        Canvas.OPACITY_REGULAR,
+          rectMesh,
+          Canvas.RECT_COLOR_HIGHLIGHTED_LIGHT_MODE,
+          Canvas.OPACITY_REGULAR,
       );
       isDarkMode = true;
       canvas.updateRects([highlighted]);
       checkMaterialColorAndOpacity(
-        rectMesh,
-        Canvas.RECT_COLOR_HIGHLIGHTED_DARK_MODE,
-        Canvas.OPACITY_REGULAR,
+          rectMesh,
+          Canvas.RECT_COLOR_HIGHLIGHTED_DARK_MODE,
+          Canvas.OPACITY_REGULAR,
       );
 
       isDarkMode = false;
@@ -315,16 +325,16 @@ describe('Canvas', () => {
       highlightedWithOpacity.colorType = ColorType.HIGHLIGHTED_WITH_OPACITY;
       canvas.updateRects([highlightedWithOpacity]);
       checkMaterialColorAndOpacity(
-        rectMesh,
-        Canvas.RECT_COLOR_HIGHLIGHTED_LIGHT_MODE,
-        highlightedWithOpacity.darkFactor,
+          rectMesh,
+          Canvas.RECT_COLOR_HIGHLIGHTED_LIGHT_MODE,
+          highlightedWithOpacity.darkFactor,
       );
       isDarkMode = true;
       canvas.updateRects([highlightedWithOpacity]);
       checkMaterialColorAndOpacity(
-        rectMesh,
-        Canvas.RECT_COLOR_HIGHLIGHTED_DARK_MODE,
-        highlightedWithOpacity.darkFactor,
+          rectMesh,
+          Canvas.RECT_COLOR_HIGHLIGHTED_DARK_MODE,
+          highlightedWithOpacity.darkFactor,
       );
 
       const contentAndOpacity = makeUiRect3D(rectId);
@@ -336,9 +346,9 @@ describe('Canvas', () => {
       content.colorType = ColorType.HAS_CONTENT;
       canvas.updateRects([content]);
       checkMaterialColorAndOpacity(
-        rectMesh,
-        Canvas.RECT_COLOR_HAS_CONTENT,
-        Canvas.OPACITY_REGULAR,
+          rectMesh,
+          Canvas.RECT_COLOR_HAS_CONTENT,
+          Canvas.OPACITY_REGULAR,
       );
 
       const oversized = makeUiRect3D(rectId);
@@ -346,9 +356,9 @@ describe('Canvas', () => {
       oversized.isOversized = true;
       canvas.updateRects([oversized]);
       checkMaterialColorAndOpacity(
-        rectMesh,
-        Canvas.RECT_COLOR_HAS_CONTENT,
-        Canvas.OPACITY_OVERSIZED,
+          rectMesh,
+          Canvas.RECT_COLOR_HAS_CONTENT,
+          Canvas.OPACITY_OVERSIZED,
       );
 
       const empty = makeUiRect3D(rectId);
@@ -368,9 +378,9 @@ describe('Canvas', () => {
       const fillRegionMesh = getFillRegionMesh(rectId);
       expect(fillRegionMesh.position.z).toBe(1);
       checkMaterialColorAndOpacity(
-        fillRegionMesh,
-        Canvas.RECT_COLOR_HAS_CONTENT,
-        Canvas.OPACITY_REGULAR,
+          fillRegionMesh,
+          Canvas.RECT_COLOR_HAS_CONTENT,
+          Canvas.OPACITY_REGULAR,
       );
     });
 
@@ -415,9 +425,9 @@ describe('Canvas', () => {
       bottomRightChanged.cornerRadii = new CornerRadii(0.5, 0.4, 0.3, 0.2);
       bottomRightChanged.bottomRight = new Point3D(5, 5, 5);
       updateRectsAndCheckGeometryId(
-        bottomRightChanged,
-        rectMesh,
-        rectGeometryId,
+          bottomRightChanged,
+          rectMesh,
+          rectGeometryId,
       );
       rectGeometryId = rectMesh.geometry.id;
 
@@ -438,10 +448,11 @@ describe('Canvas', () => {
       rotated.bottomRight = new Point3D(5, 5, 5);
       rotated.topLeft = new Point3D(0, 0, 5);
       rotated.transform = getDefaultTransform(
-        TransformTypeFlags.ROT_90_VAL,
-        2,
-        2,
-      ).matrix;
+                              TransformTypeFlags.ROT_90_VAL,
+                              2,
+                              2,
+                              )
+                              .matrix;
       canvas.updateRects([rotated]);
       expect(getRectMesh(rectId).id).not.toEqual(prevRectMeshId);
     });
@@ -451,11 +462,13 @@ describe('Canvas', () => {
       canvas.updateRects([noFillRegion]);
       const rectMesh = getRectMesh(rectId);
       expect(
-        rectMesh.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.fillRegion),
-      ).toBeUndefined();
+          rectMesh.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.fillRegion),
+          )
+          .toBeUndefined();
       expect(
-        (rectMesh.material as THREE.MeshBasicMaterial).color.getHex(),
-      ).toBe(13166775);
+          (rectMesh.material as THREE.MeshBasicMaterial).color.getHex(),
+          )
+          .toBe(13166775);
 
       const emptyFillRegion = makeUiRect3D(rectId);
       emptyFillRegion.fillRegion = [];
@@ -463,8 +476,9 @@ describe('Canvas', () => {
       const fillRegionMesh = getFillRegionMesh(rectId);
       expect(rectMesh.material).toEqual(Canvas.TRANSPARENT_MATERIAL);
       expect(
-        (fillRegionMesh.material as THREE.MeshBasicMaterial).color.getHex(),
-      ).toBe(13166775);
+          (fillRegionMesh.material as THREE.MeshBasicMaterial).color.getHex(),
+          )
+          .toBe(13166775);
       let fillRegionGeometryId = fillRegionMesh.geometry.id;
 
       const emptyFillRegionWithContent = makeUiRect3D(rectId);
@@ -473,9 +487,9 @@ describe('Canvas', () => {
       canvas.updateRects([emptyFillRegionWithContent]);
       expect(rectMesh.material).toEqual(Canvas.TRANSPARENT_MATERIAL);
       checkMaterialColorAndOpacity(
-        fillRegionMesh,
-        Canvas.RECT_COLOR_HAS_CONTENT,
-        Canvas.OPACITY_REGULAR,
+          fillRegionMesh,
+          Canvas.RECT_COLOR_HAS_CONTENT,
+          Canvas.OPACITY_REGULAR,
       );
       let newGeometry = getFillRegionMesh(rectId).geometry;
       expect(newGeometry.id).toEqual(fillRegionGeometryId);
@@ -506,10 +520,11 @@ describe('Canvas', () => {
 
       canvas.updateRects([noFillRegion]);
       expect(
-        getRectMesh(rectId).getObjectByName(
-          rectId + Canvas.GRAPHICS_NAMES.fillRegion,
-        ),
-      ).toBeUndefined();
+          getRectMesh(rectId).getObjectByName(
+              rectId + Canvas.GRAPHICS_NAMES.fillRegion,
+              ),
+          )
+          .toBeUndefined();
     });
 
     it('handles change from normal to pinned borders', () => {
@@ -631,32 +646,33 @@ describe('Canvas', () => {
     });
 
     function checkMaterialColorAndOpacity(
-      mesh: THREE.Mesh | THREE.Line,
-      color: THREE.Color | number,
-      opacity: number,
+        mesh: THREE.Mesh|THREE.Line,
+        color: THREE.Color|number,
+        opacity: number,
     ) {
       const material = mesh.material as THREE.MeshBasicMaterial;
       expect(
-        color instanceof THREE.Color ? material.color : material.color.getHex(),
-      ).toEqual(color);
+          color instanceof THREE.Color ? material.color :
+                                         material.color.getHex(),
+          )
+          .toEqual(color);
       expect(material.opacity).toEqual(opacity);
     }
 
-    function checkBorderColor(id: string, color: THREE.Color | number) {
+    function checkBorderColor(id: string, color: THREE.Color|number) {
       const rectMesh = getRectMesh(id);
       const border = getBorders(id + Canvas.GRAPHICS_NAMES.border, rectMesh);
       const meshColor = border.material.color;
       expect(
-        color instanceof THREE.Color ? meshColor : meshColor.getHex(),
-      ).toEqual(color);
+          color instanceof THREE.Color ? meshColor : meshColor.getHex(),
+          )
+          .toEqual(color);
     }
 
     function getBorders(id: string, root: THREE.Object3D) {
       const segments = assertDefined(root.getObjectByName(id));
-      return segments as THREE.LineSegments<
-        THREE.EdgesGeometry,
-        THREE.LineBasicMaterial
-      >;
+      return segments as
+          THREE.LineSegments<THREE.EdgesGeometry, THREE.LineBasicMaterial>;
     }
 
     function getRectMesh(id: string): THREE.Mesh {
@@ -676,8 +692,8 @@ describe('Canvas', () => {
     function getPointerCrosshairs(id: string): THREE.Mesh {
       const rectMesh = getRectMesh(id);
       return getMesh(
-        rectId + Canvas.GRAPHICS_NAMES.pointerCrosshairs,
-        rectMesh,
+          rectId + Canvas.GRAPHICS_NAMES.pointerCrosshairs,
+          rectMesh,
       );
     }
 
@@ -685,9 +701,10 @@ describe('Canvas', () => {
       const expectedColor = Canvas.RECT_EDGE_COLOR_LIGHT_MODE;
 
       const circle = getPointerCircle(rectId);
-      expect((circle.geometry as THREE.CircleGeometry).parameters.radius).toBe(
-        10,
-      );
+      expect((circle.geometry as THREE.CircleGeometry).parameters.radius)
+          .toBe(
+              10,
+          );
       checkVectorEqualToPoint(circle.position, expCircle);
       checkMaterialColorAndOpacity(circle, expectedColor, 1);
 
@@ -705,18 +722,18 @@ describe('Canvas', () => {
       checkGeometryPosition(ray, [0, 0, 0, 0, 0, 1500]);
       checkVectorEqualToPoint(ray.position, expectedPosition);
       checkMaterialColorAndOpacity(ray, Canvas.RECT_EDGE_COLOR_LIGHT_MODE, 1);
-      ray.name = 'ray'; // change name so next can be retrieved from scene
+      ray.name = 'ray';  // change name so next can be retrieved from scene
     }
 
     function countPointers(id: string) {
       const rectMesh = getRectMesh(id);
       const circleCount = countObject(
-        id + Canvas.GRAPHICS_NAMES.pointerCircle,
-        rectMesh,
+          id + Canvas.GRAPHICS_NAMES.pointerCircle,
+          rectMesh,
       );
       const crosshairsCount = countObject(
-        id + Canvas.GRAPHICS_NAMES.pointerCrosshairs,
-        rectMesh,
+          id + Canvas.GRAPHICS_NAMES.pointerCrosshairs,
+          rectMesh,
       );
       expect(circleCount).toEqual(crosshairsCount);
       return circleCount;
@@ -738,24 +755,26 @@ describe('Canvas', () => {
     }
 
     function checkGeometryPosition(
-      obj: THREE.Mesh | THREE.Line,
-      expected: number[],
+        obj: THREE.Mesh|THREE.Line,
+        expected: number[],
     ) {
       expect(
-        equal(
-          Array.from(obj.geometry.getAttribute('position').array).slice(
-            0,
-            expected.length,
-          ),
-          expected,
-        ),
-      ).toBeTrue();
+          equal(
+              Array.from(obj.geometry.getAttribute('position').array)
+                  .slice(
+                      0,
+                      expected.length,
+                      ),
+              expected,
+              ),
+          )
+          .toBeTrue();
     }
 
     function updateRectsAndCheckGeometryId(
-      rect: UiRect3D,
-      rectMesh: THREE.Mesh,
-      prevId: number,
+        rect: UiRect3D,
+        rectMesh: THREE.Mesh,
+        prevId: number,
     ) {
       canvas.updateRects([rect]);
       expect(rectMesh.geometry.id).not.toEqual(prevId);
@@ -774,10 +793,10 @@ describe('Canvas', () => {
       const canvasLabels = document.createElement('canvas');
       propagateHighlightedItem = jasmine.createSpy();
       canvas = new Canvas(
-        canvasRects,
-        canvasLabels,
-        () => isDarkMode,
-        propagateHighlightedItem,
+          canvasRects,
+          canvasLabels,
+          () => isDarkMode,
+          propagateHighlightedItem,
       );
       graphicsScene = canvas.renderView()[0];
     });
@@ -786,36 +805,45 @@ describe('Canvas', () => {
       const mapDeleteSpy = spyOn(Map.prototype, 'delete').and.callThrough();
       canvas.updateLabels([]);
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.circle),
-      ).toBeUndefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.circle),
+          )
+          .toBeUndefined();
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.line),
-      ).toBeUndefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.line),
+          )
+          .toBeUndefined();
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.text),
-      ).toBeUndefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.text),
+          )
+          .toBeUndefined();
 
       canvas.updateLabels([makeRectLabel(rectId)]);
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.circle),
-      ).toBeDefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.circle),
+          )
+          .toBeDefined();
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.line),
-      ).toBeDefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.line),
+          )
+          .toBeDefined();
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.text),
-      ).toBeDefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.text),
+          )
+          .toBeDefined();
 
       canvas.updateLabels([]);
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.circle),
-      ).toBeUndefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.circle),
+          )
+          .toBeUndefined();
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.line),
-      ).toBeUndefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.line),
+          )
+          .toBeUndefined();
       expect(
-        graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.text),
-      ).toBeUndefined();
+          graphicsScene.getObjectByName(rectId + Canvas.GRAPHICS_NAMES.text),
+          )
+          .toBeUndefined();
       expect(mapDeleteSpy).toHaveBeenCalledOnceWith(rectId);
     });
 
@@ -837,8 +865,9 @@ describe('Canvas', () => {
       canvas.updateLabels([label]);
       const circleMesh = getCircleMesh(rectId);
       expect(
-        (circleMesh.geometry as THREE.CircleGeometry).parameters.radius,
-      ).toEqual(label.circle.radius);
+          (circleMesh.geometry as THREE.CircleGeometry).parameters.radius,
+          )
+          .toEqual(label.circle.radius);
       checkVectorEqualToPoint(circleMesh.position, label.circle.center);
       const text = getText(rectId);
       checkVectorEqualToPoint(text.position, label.textCenter);
@@ -853,8 +882,9 @@ describe('Canvas', () => {
       newLabel.circle.radius = 2;
       canvas.updateLabels([newLabel]);
       expect(
-        (circleMesh.geometry as THREE.CircleGeometry).parameters.radius,
-      ).toBe(2);
+          (circleMesh.geometry as THREE.CircleGeometry).parameters.radius,
+          )
+          .toBe(2);
     });
 
     it('handles change in circle center', () => {
@@ -875,41 +905,49 @@ describe('Canvas', () => {
       const line = getLabelLine(rectId);
       const text = getText(rectId);
       expect(
-        (circleMesh.material as THREE.LineBasicMaterial).color.getHex(),
-      ).toEqual(Canvas.LABEL_LINE_COLOR);
-      expect((line.material as THREE.LineBasicMaterial).color.getHex()).toEqual(
-        Canvas.LABEL_LINE_COLOR,
-      );
+          (circleMesh.material as THREE.LineBasicMaterial).color.getHex(),
+          )
+          .toEqual(Canvas.LABEL_LINE_COLOR);
+      expect((line.material as THREE.LineBasicMaterial).color.getHex())
+          .toEqual(
+              Canvas.LABEL_LINE_COLOR,
+          );
       expect(text.element.style.color).toBe('var(--neutral-gray-text-color)');
 
       const highlighted = makeRectLabel(rectId);
       highlighted.isHighlighted = true;
       canvas.updateLabels([highlighted]);
       expect(
-        (circleMesh.material as THREE.LineBasicMaterial).color.getHex(),
-      ).toEqual(Canvas.RECT_EDGE_COLOR_LIGHT_MODE);
-      expect((line.material as THREE.LineBasicMaterial).color.getHex()).toEqual(
-        Canvas.RECT_EDGE_COLOR_LIGHT_MODE,
-      );
+          (circleMesh.material as THREE.LineBasicMaterial).color.getHex(),
+          )
+          .toEqual(Canvas.RECT_EDGE_COLOR_LIGHT_MODE);
+      expect((line.material as THREE.LineBasicMaterial).color.getHex())
+          .toEqual(
+              Canvas.RECT_EDGE_COLOR_LIGHT_MODE,
+          );
       expect(text.element.style.color).toBe('');
 
       isDarkMode = true;
       canvas.updateLabels([highlighted]);
       expect(
-        (circleMesh.material as THREE.LineBasicMaterial).color.getHex(),
-      ).toEqual(Canvas.RECT_EDGE_COLOR_DARK_MODE);
-      expect((line.material as THREE.LineBasicMaterial).color.getHex()).toEqual(
-        Canvas.RECT_EDGE_COLOR_DARK_MODE,
-      );
+          (circleMesh.material as THREE.LineBasicMaterial).color.getHex(),
+          )
+          .toEqual(Canvas.RECT_EDGE_COLOR_DARK_MODE);
+      expect((line.material as THREE.LineBasicMaterial).color.getHex())
+          .toEqual(
+              Canvas.RECT_EDGE_COLOR_DARK_MODE,
+          );
       expect(text.element.style.color).toBe('');
 
       canvas.updateLabels([label]);
       expect(
-        (circleMesh.material as THREE.LineBasicMaterial).color.getHex(),
-      ).toEqual(Canvas.LABEL_LINE_COLOR);
-      expect((line.material as THREE.LineBasicMaterial).color.getHex()).toEqual(
-        Canvas.LABEL_LINE_COLOR,
-      );
+          (circleMesh.material as THREE.LineBasicMaterial).color.getHex(),
+          )
+          .toEqual(Canvas.LABEL_LINE_COLOR);
+      expect((line.material as THREE.LineBasicMaterial).color.getHex())
+          .toEqual(
+              Canvas.LABEL_LINE_COLOR,
+          );
       expect(text.element.style.color).toBe('var(--neutral-gray-text-color)');
     });
 
@@ -961,8 +999,8 @@ describe('Canvas', () => {
 
     function getText(id: string): CSS2DObject {
       return assertDefined(
-        graphicsScene.getObjectByName(id + Canvas.GRAPHICS_NAMES.text),
-      ) as CSS2DObject;
+                 graphicsScene.getObjectByName(id + Canvas.GRAPHICS_NAMES.text),
+                 ) as CSS2DObject;
     }
   });
 
@@ -1120,7 +1158,8 @@ describe('Canvas', () => {
 
   function checkVectorEqualToPoint(vector: THREE.Vector3, point: Point3D) {
     expect(
-      vector.equals(new THREE.Vector3(point.x, point.y, point.z)),
-    ).toBeTrue();
+        vector.equals(new THREE.Vector3(point.x, point.y, point.z)),
+        )
+        .toBeTrue();
   }
 });

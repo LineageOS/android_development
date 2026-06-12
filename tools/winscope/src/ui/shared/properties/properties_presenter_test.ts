@@ -28,23 +28,24 @@ import {PropertiesPresenter} from './properties_presenter';
 import {UiPropertyTreeNode} from './ui_property_tree_node';
 
 describe('PropertiesPresenter', () => {
-  const pTree = new PropertyTreeBuilder()
-    .setIsRoot(true)
-    .setRootId('Test Trace')
-    .setName('entry')
-    .setChildren([
-      {name: 'defProp', value: false, source: PropertySource.DEFAULT},
-      {name: 'setProp', value: 1},
-      {name: 'otherProp', value: 2},
-      {name: 'calcProp', value: true, source: PropertySource.CALCULATED},
-    ])
-    .build();
+  const pTree =
+      new PropertyTreeBuilder()
+          .setIsRoot(true)
+          .setRootId('Test Trace')
+          .setName('entry')
+          .setChildren([
+            {name: 'defProp', value: false, source: PropertySource.DEFAULT},
+            {name: 'setProp', value: 1},
+            {name: 'otherProp', value: 2},
+            {name: 'calcProp', value: true, source: PropertySource.CALCULATED},
+          ])
+          .build();
   const hTree = new HierarchyTreeBuilder()
-    .setRootNodeFormatter(new SetFormatters())
-    .setId('Test Trace')
-    .setName('entry')
-    .setProperties({setProp: 2})
-    .build();
+                    .setRootNodeFormatter(new SetFormatters())
+                    .setId('Test Trace')
+                    .setName('entry')
+                    .setProperties({setProp: 2})
+                    .build();
   let presenter: PropertiesPresenter;
 
   beforeAll(async () => {
@@ -141,14 +142,14 @@ describe('PropertiesPresenter', () => {
   }
 
   async function getFormattedTree(
-    previousHierarchyTree?: HierarchyTreeNode,
-    displayName?: string,
-    keepCalculated = false,
-  ): Promise<UiPropertyTreeNode> {
+      previousHierarchyTree?: HierarchyTreeNode,
+      displayName?: string,
+      keepCalculated = false,
+      ): Promise<UiPropertyTreeNode> {
     await presenter.formatPropertiesTree(
-      previousHierarchyTree,
-      displayName,
-      keepCalculated,
+        previousHierarchyTree,
+        displayName,
+        keepCalculated,
     );
     return assertDefined(presenter.getFormattedTree());
   }

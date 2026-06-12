@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * A class that represents a chip.
+ */
 export class Chip {
   short: string;
   long: string;
@@ -26,52 +29,80 @@ export class Chip {
   }
 }
 
+/**
+ * A chip that indicates that a layer is visible.
+ */
 export const VISIBLE_CHIP = new Chip('V', 'visible', 'default');
 
+/**
+ * A chip that indicates that a layer is relative Z-ordered to another surface.
+ */
 export const RELATIVE_Z_CHIP = new Chip(
-  'RelZ',
-  'Is relative Z-ordered to another surface',
-  'warn',
+    'RelZ',
+    'Is relative Z-ordered to another surface',
+    'warn',
 );
 
+/**
+ * A chip that indicates that a layer is relative Z-ordered to another surface.
+ */
 export const RELATIVE_Z_PARENT_CHIP = new Chip(
-  'RelZParent',
-  'Something is relative Z-ordered to this surface',
-  'warn',
+    'RelZParent',
+    'Something is relative Z-ordered to this surface',
+    'warn',
 );
 
+/**
+ * A chip that indicates that a layer is missing from the trace.
+ */
 export const MISSING_LAYER = new Chip(
-  'MissingLayer',
-  'This layer was referenced from the parent, but not present in the trace',
-  'error',
+    'MissingLayer',
+    'This layer was referenced from the parent, but not present in the trace',
+    'error',
 );
 
+/**
+ * A chip that indicates that a layer was composed on the GPU.
+ */
 export const GPU_CHIP = new Chip(
-  'GPU',
-  'This layer was composed on the GPU',
-  'gpu',
+    'GPU',
+    'This layer was composed on the GPU',
+    'gpu',
 );
 
+/**
+ * A chip that indicates that a layer was composed by Hardware Composer.
+ */
 export const HWC_CHIP = new Chip(
-  'HWC',
-  'This layer was composed by Hardware Composer',
-  'hwc',
+    'HWC',
+    'This layer was composed by Hardware Composer',
+    'hwc',
 );
 
+/**
+ * A chip that indicates that multiple layers present with this layer's id.
+ */
 export const DUPLICATE_CHIP = new Chip(
-  'Duplicate',
-  "Multiple layers present with this layer's id",
-  'warn',
+    'Duplicate',
+    'Multiple layers present with this layer\'s id',
+    'warn',
 );
 
+/**
+ * A chip that indicates that a layer is relative Z-ordered to another surface,
+ * but RelZParent is missing from hierarchy.
+ */
 export const MISSING_Z_PARENT_CHIP = new Chip(
-  'MissingZParent',
-  'Is relative Z-ordered to another surface, but RelZParent is missing from hierarchy',
-  'zParent',
+    'MissingZParent',
+    'Is relative Z-ordered to another surface, but RelZParent is missing from hierarchy',
+    'zParent',
 );
 
+/**
+ * A chip that indicates that a layer is hidden by policy.
+ */
 export const HIDDEN_BY_POLICY_CHIP = new Chip(
-  'H',
-  'Is hidden by policy',
-  'hidden',
+    'H',
+    'Is hidden by policy',
+    'hidden',
 );

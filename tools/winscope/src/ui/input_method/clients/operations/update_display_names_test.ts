@@ -29,20 +29,20 @@ describe('UpdateDisplayNames', () => {
 
   it('changes display name of client node with view', () => {
     const hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('client')
-        .addChildProperty({
-          name: 'viewRootImpl',
-          children: [
-            {
-              name: 'view',
-              value: 'view 7654321',
-              formatter: DEFAULT_PROPERTY_FORMATTER,
-            },
-          ],
-        })
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('client')
+            .addChildProperty({
+              name: 'viewRootImpl',
+              children: [
+                {
+                  name: 'view',
+                  value: 'view 7654321',
+                  formatter: DEFAULT_PROPERTY_FORMATTER,
+                },
+              ],
+            })
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
@@ -51,7 +51,7 @@ describe('UpdateDisplayNames', () => {
 
   it('changes display name of client node without view', () => {
     const hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder().setId('test').setName('client').build(),
+        new HierarchyTreeBuilder().setId('test').setName('client').build(),
     );
 
     operation.apply(hierarchyRoot);
@@ -60,20 +60,20 @@ describe('UpdateDisplayNames', () => {
 
   it('does not change name of non-client node', () => {
     const hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('service')
-        .addChildProperty({
-          name: 'viewRootImpl',
-          children: [
-            {
-              name: 'view',
-              value: 'view 7654321',
-              formatter: DEFAULT_PROPERTY_FORMATTER,
-            },
-          ],
-        })
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('service')
+            .addChildProperty({
+              name: 'viewRootImpl',
+              children: [
+                {
+                  name: 'view',
+                  value: 'view 7654321',
+                  formatter: DEFAULT_PROPERTY_FORMATTER,
+                },
+              ],
+            })
+            .build(),
     );
 
     operation.apply(hierarchyRoot);

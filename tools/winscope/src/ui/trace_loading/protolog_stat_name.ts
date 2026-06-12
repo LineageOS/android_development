@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * Enum for Protolog stat names.
+ */
 export enum ProtologStatName {
   MESSAGE_COLLISION = 'winscope_protolog_message_collision',
   GROUP_TAG_COLLISION = 'winscope_protolog_group_tag_collision',

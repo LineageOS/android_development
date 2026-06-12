@@ -18,11 +18,14 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+/**
+ * An interface for preset hierarchy.
+ */
 export declare interface PresetHierarchy {
   hierarchyUserOptions: UserOptions;
   hierarchyFilter: TextFilterValues;
   propertiesUserOptions: UserOptions;
   propertiesFilter: TextFilterValues;
   rectsUserOptions?: UserOptions;
-  rectIdToShowState?: Map<string, RectShowState> | undefined;
+  rectIdToShowState?: Map<string, RectShowState>|undefined;
 }

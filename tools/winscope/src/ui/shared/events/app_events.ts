@@ -17,27 +17,51 @@
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {AdbFiles} from '@trace_collection/adb_files';
 
+/**
+ * An event that is fired when the app is initialized.
+ */
 export class AppInitialized implements WinscopeEvent {}
 
+/**
+ * An event that is fired when the app files are collected.
+ */
 export class AppFilesCollected implements WinscopeEvent {
   constructor(readonly files: AdbFiles) {}
 }
 
+/**
+ * An event that is fired when the app files are uploaded.
+ */
 export class AppFilesUploaded implements WinscopeEvent {
   constructor(readonly files: File[]) {}
 }
 
+/**
+ * An event that is fired when the app is reset.
+ */
 export class AppResetRequest implements WinscopeEvent {}
 
+/**
+ * An event that is fired when the app trace view is requested.
+ */
 export class AppTraceViewRequest implements WinscopeEvent {
   constructor(
-    readonly discardLegacyFiles = false,
-    readonly loadExternalTraces = false,
+      readonly discardLegacyFiles = false,
+      readonly loadExternalTraces = false,
   ) {}
 }
 
+/**
+ * An event that is fired when the app trace view is handled.
+ */
 export class AppTraceViewRequestHandled implements WinscopeEvent {}
 
+/**
+ * An event that is fired when the app refresh dumps request is received.
+ */
 export class AppRefreshDumpsRequest implements WinscopeEvent {}
 
+/**
+ * An event that is fired when the app load external traces request is received.
+ */
 export class AppLoadExternalTracesRequest implements WinscopeEvent {}

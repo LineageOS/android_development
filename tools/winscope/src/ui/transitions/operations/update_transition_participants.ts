@@ -18,20 +18,17 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 import {AbstractUpdateLayersAndWindows} from './abstract_update_layers_and_windows';
 
-export class UpdateTransitionParticipants extends AbstractUpdateLayersAndWindows<HierarchyTreeNode> {
+export class UpdateTransitionParticipants extends
+    AbstractUpdateLayersAndWindows<HierarchyTreeNode> {
   apply(node: HierarchyTreeNode): void {
-    node
-      .getEagerPropertyByName('layers')
-      ?.getAllChildren()
-      .forEach((layerId) => {
-        this.updateLayerId(layerId);
-      });
+    node.getEagerPropertyByName('layers')?.getAllChildren().forEach(
+        (layerId) => {
+          this.updateLayerId(layerId);
+        });
 
-    node
-      .getEagerPropertyByName('windows')
-      ?.getAllChildren()
-      .forEach((windowId) => {
-        this.updateWindowId(windowId);
-      });
+    node.getEagerPropertyByName('windows')?.getAllChildren().forEach(
+        (windowId) => {
+          this.updateWindowId(windowId);
+        });
   }
 }

@@ -23,6 +23,7 @@ import {FileReaderSurfaceFlinger} from '@legacy_file_readers/surface_flinger/fil
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderViewCapture} from '@legacy_file_readers/view_capture/file_reader_view_capture';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
@@ -32,7 +33,6 @@ import {TraceFile} from '@trace_api/trace_file';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {makeIdMatchFilter} from '@tree_node/helpers';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
@@ -46,11 +46,12 @@ import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {Presenter} from './presenter';
 import {UiData} from './ui_data';
 
-class PresenterViewCaptureTest extends AbstractHierarchyViewerPresenterTest<UiData> {
-  private traces: Traces | undefined;
-  private positionUpdate: TracePositionUpdate | undefined;
-  private secondPositionUpdate: TracePositionUpdate | undefined;
-  private selectedTree: UiHierarchyTreeNode | undefined;
+class PresenterViewCaptureTest extends
+    AbstractHierarchyViewerPresenterTest<UiData> {
+  private traces: Traces|undefined;
+  private positionUpdate: TracePositionUpdate|undefined;
+  private secondPositionUpdate: TracePositionUpdate|undefined;
+  private selectedTree: UiHierarchyTreeNode|undefined;
 
   override readonly shouldExecuteRectTests = true;
   override readonly shouldExecuteSimplifyNamesTest = true;
@@ -104,42 +105,42 @@ the default for its data type.`,
   override readonly expectedInitialRectSpec = {
     type: TraceRectType.VIEWS,
     icon: TRACE_INFO[TraceType.VIEW_CAPTURE].icon,
-    legend: [
-      {
-        fill: '#ad42f5',
-        desc: 'Visible',
-        border: 'var(--default-text-color)',
-        showInWireFrameMode: false,
-      },
-      {
-        fill: '#dcdcdc',
-        desc: 'Not visible',
-        border: 'var(--default-text-color)',
-        showInWireFrameMode: false,
-      },
-      {
-        fill: 'var(--selected-element-color)',
-        desc: 'Selected',
-        border: 'var(--default-text-color)',
-        showInWireFrameMode: true,
-      },
-      {border: '#ffc24b', desc: 'Pinned', showInWireFrameMode: true},
-      {border: '#b34a24', desc: 'Pinned', showInWireFrameMode: true},
-    ],
+    legend:
+        [
+          {
+            fill: '#ad42f5',
+            desc: 'Visible',
+            border: 'var(--default-text-color)',
+            showInWireFrameMode: false,
+          },
+          {
+            fill: '#dcdcdc',
+            desc: 'Not visible',
+            border: 'var(--default-text-color)',
+            showInWireFrameMode: false,
+          },
+          {
+            fill: 'var(--selected-element-color)',
+            desc: 'Selected',
+            border: 'var(--default-text-color)',
+            showInWireFrameMode: true,
+          },
+          {border: '#ffc24b', desc: 'Pinned', showInWireFrameMode: true},
+          {border: '#b34a24', desc: 'Pinned', showInWireFrameMode: true},
+        ],
   };
   override readonly treeNodeLongName =
-    'com.google.android.apps.nexuslauncher.allapps.SearchContainerView@53568094';
+      'com.google.android.apps.nexuslauncher.allapps.SearchContainerView@53568094';
   override readonly treeNodeShortName = 'SearchContainerView@53568094';
 
   override async setUpTestEnvironment(): Promise<void> {
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
-    const parser = (
-      await getPerfettoParser(
-        TraceType.VIEW_CAPTURE,
-        'traces/perfetto/viewcapture.perfetto-trace',
-      )
-    ).parser;
+    const parser = (await getPerfettoParser(
+                        TraceType.VIEW_CAPTURE,
+                        'traces/perfetto/viewcapture.perfetto-trace',
+                        ))
+                       .parser;
 
     const trace = Trace.fromParser(parser);
     this.traces = new Traces();
@@ -149,45 +150,49 @@ the default for its data type.`,
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(firstEntry);
 
     this.secondPositionUpdate = TracePositionUpdate.fromTraceEntry(
-      trace.getEntry(1),
+        trace.getEntry(1),
     );
 
     const firstEntryDataTree = await firstEntry.getValue();
 
-    this.selectedTree = UiHierarchyTreeNode.from(
-      assertDefined(
-        firstEntryDataTree
-          .findDfs(
-            makeIdMatchFilter(
-              'com.android.internal.policy.PhoneWindow@4f9be60ViewNode44 ' +
-                this.treeNodeLongName,
-            ),
-          )
-          ?.getParent(),
-      ),
-    ).getChildByName(this.treeNodeLongName);
+    this.selectedTree =
+        UiHierarchyTreeNode
+            .from(
+                assertDefined(
+                    firstEntryDataTree
+                        .findDfs(
+                            makeIdMatchFilter(
+                                'com.android.internal.policy.PhoneWindow@4f9be60ViewNode44 ' +
+                                    this.treeNodeLongName,
+                                ),
+                            )
+                        ?.getParent(),
+                    ),
+                )
+            .getChildByName(this.treeNodeLongName);
   }
 
   override createPresenterWithEmptyTrace(
-    callback: NotifyHierarchyViewCallbackType<UiData>,
-  ): Presenter {
-    const trace = new TraceBuilder<HierarchyTreeNode>()
-      .setType(TraceType.VIEW_CAPTURE)
-      .setEntries([])
-      .setParserCustomQueryResult(CustomQueryType.VIEW_CAPTURE_METADATA, {
-        packageName: 'the_package_name',
-        windowName: 'the_window_name',
-      })
-      .build();
+      callback: NotifyHierarchyViewCallbackType<UiData>,
+      ): Presenter {
+    const trace =
+        new TraceBuilder<HierarchyTreeNode>()
+            .setType(TraceType.VIEW_CAPTURE)
+            .setEntries([])
+            .setParserCustomQueryResult(CustomQueryType.VIEW_CAPTURE_METADATA, {
+              packageName: 'the_package_name',
+              windowName: 'the_window_name',
+            })
+            .build();
     const traces = new Traces();
     traces.addTrace(trace);
     return new Presenter(traces, new InMemoryStorage(), callback);
   }
 
   override createPresenter(
-    callback: NotifyHierarchyViewCallbackType<UiData>,
-    store: Store,
-  ): Presenter {
+      callback: NotifyHierarchyViewCallbackType<UiData>,
+      store: Store,
+      ): Presenter {
     return new Presenter(assertDefined(this.traces), store, callback);
   }
 
@@ -210,18 +215,19 @@ the default for its data type.`,
   override executePropertiesChecksAfterPositionUpdate(uiData: UiDataHierarchy) {
     const propertyNodes = assertDefined(uiData.propertyNodes);
     expect(
-      propertyNodes
-        .find((row) => row.node.name === 'translationY')
-        ?.node.formattedValue(),
-    ).toBe('786.506');
+        propertyNodes.find((row) => row.node.name === 'translationY')
+            ?.node.formattedValue(),
+        )
+        .toBe('786.506');
     expect(
-      propertyNodes.find((row) => row.node.name === 'translationX'),
-    ).toBeUndefined();
+        propertyNodes.find((row) => row.node.name === 'translationX'),
+        )
+        .toBeUndefined();
     expect(uiData.displays).toEqual([
       {displayId: 0, groupId: 0, name: 'PhoneWindow@4f9be60', isActive: true},
     ]);
     const curatedProperties = assertDefined(
-      (uiData as UiData).curatedProperties,
+        (uiData as UiData).curatedProperties,
     );
     expect(curatedProperties.translationY).toBe('786.506');
     expect(curatedProperties.translationX).toBe('0');
@@ -230,24 +236,25 @@ the default for its data type.`,
   }
 
   override executePropertiesChecksAfterSecondPositionUpdate(
-    uiData: UiDataHierarchy,
+      uiData: UiDataHierarchy,
   ) {
     const propertyNodes = assertDefined(uiData.propertyNodes);
     expect(
-      propertyNodes
-        .find((row) => row.node.name === 'translationY')
-        ?.node.formattedValue(),
-    ).toBe('785.500');
+        propertyNodes.find((row) => row.node.name === 'translationY')
+            ?.node.formattedValue(),
+        )
+        .toBe('785.500');
     expect(
-      assertDefined((uiData as UiData).curatedProperties).translationY,
-    ).toBe('785.500');
+        assertDefined((uiData as UiData).curatedProperties).translationY,
+        )
+        .toBe('785.500');
   }
 
   override executeSpecializedChecksForPropertiesFromRect(
-    uiData: UiDataHierarchy,
+      uiData: UiDataHierarchy,
   ) {
     const curatedProperties = assertDefined(
-      (uiData as UiData).curatedProperties,
+        (uiData as UiData).curatedProperties,
     );
     expect(curatedProperties.translationX).toBe('-9.800');
     expect(curatedProperties.translationY).toBe('210.700');
@@ -271,8 +278,8 @@ the default for its data type.`,
           uiData = newData;
         };
         presenter = this.createPresenter(
-          notifyViewCallback as NotifyHierarchyViewCallbackType<UiData>,
-          new InMemoryStorage(),
+            notifyViewCallback as NotifyHierarchyViewCallbackType<UiData>,
+            new InMemoryStorage(),
         );
       });
 
@@ -287,80 +294,82 @@ the default for its data type.`,
           uiData = newData;
         };
         const presenter = new Presenter(
-          traces,
-          new InMemoryStorage(),
-          notifyViewCallback,
+            traces,
+            new InMemoryStorage(),
+            notifyViewCallback,
         );
         expect(presenter.getTraces()).toEqual(vcTraces);
       });
 
       it('extracts rects from SF trace', async () => {
         const perfettoFile = new TraceFile(
-          await getFixtureFile('traces/perfetto/viewcapture.perfetto-trace'),
+            await getFixtureFile('traces/perfetto/viewcapture.perfetto-trace'),
         );
         const sfParser = await parseAndConvertToPerfettoTrace(
-          'traces/elapsed_timestamp/SurfaceFlinger.pb',
-          [
-            FileReaderSurfaceFlinger.createInstance,
-            FileReaderViewCapture.createInstance,
-          ],
-          perfettoFile,
+            'traces/elapsed_timestamp/SurfaceFlinger.pb',
+            [
+              FileReaderSurfaceFlinger.createInstance,
+              FileReaderViewCapture.createInstance,
+            ],
+            perfettoFile,
         );
         const sfTrace = Trace.fromParser(sfParser);
         const presenterWithSfTrace = createPresenterWithSfTrace(
-          assertDefined(this.traces),
-          sfTrace,
+            assertDefined(this.traces),
+            sfTrace,
         );
         await presenterWithSfTrace.onAppEvent(
-          assertDefined(this.positionUpdate),
+            assertDefined(this.positionUpdate),
         );
         expect(assertDefined(uiData.sfRects).length).toBeGreaterThan(0);
       });
 
-      it('extracts only SF rects with groupId matching clicked rect', async () => {
-        const perfettoFile = new TraceFile(
-          await getFixtureFile('traces/perfetto/viewcapture.perfetto-trace'),
-        );
-        const sfParser = await parseAndConvertToPerfettoTrace(
-          'traces/elapsed_timestamp/SurfaceFlinger.pb',
-          [
-            FileReaderSurfaceFlinger.createInstance,
-            FileReaderViewCapture.createInstance,
-          ],
-          perfettoFile,
-        );
-        const sfTrace = Trace.fromParser(sfParser);
-        const traces = assertDefined(this.traces);
-        const presenterWithSfTrace = createPresenterWithSfTrace(
-          traces,
-          sfTrace,
-        );
-        await presenterWithSfTrace.onAppEvent(
-          new ActiveTraceChanged(
-            assertDefined(traces.getTrace(TraceType.VIEW_CAPTURE)),
-            {sfRectId: 'Display - -6917529023416015222'},
-          ),
-        );
-        await presenterWithSfTrace.onAppEvent(
-          assertDefined(this.positionUpdate),
-        );
-        expect(assertDefined(uiData.sfRects).length).toBe(1);
-      });
+      it('extracts only SF rects with groupId matching clicked rect',
+         async () => {
+           const perfettoFile = new TraceFile(
+               await getFixtureFile(
+                   'traces/perfetto/viewcapture.perfetto-trace'),
+           );
+           const sfParser = await parseAndConvertToPerfettoTrace(
+               'traces/elapsed_timestamp/SurfaceFlinger.pb',
+               [
+                 FileReaderSurfaceFlinger.createInstance,
+                 FileReaderViewCapture.createInstance,
+               ],
+               perfettoFile,
+           );
+           const sfTrace = Trace.fromParser(sfParser);
+           const traces = assertDefined(this.traces);
+           const presenterWithSfTrace = createPresenterWithSfTrace(
+               traces,
+               sfTrace,
+           );
+           await presenterWithSfTrace.onAppEvent(
+               new ActiveTraceChanged(
+                   assertDefined(traces.getTrace(TraceType.VIEW_CAPTURE)),
+                   {sfRectId: 'Display - -6917529023416015222'},
+                   ),
+           );
+           await presenterWithSfTrace.onAppEvent(
+               assertDefined(this.positionUpdate),
+           );
+           expect(assertDefined(uiData.sfRects).length).toBe(1);
+         });
 
       it('handles double click if SF trace present', async () => {
         const sfTrace = makeEmptyTrace<HierarchyTreeNode>(
-          TraceType.SURFACE_FLINGER,
+            TraceType.SURFACE_FLINGER,
         );
         const presenterWithSfTrace = createPresenterWithSfTrace(
-          assertDefined(this.traces),
-          sfTrace,
+            assertDefined(this.traces),
+            sfTrace,
         );
         const spy = jasmine.createSpy();
         presenterWithSfTrace.setEmitEvent(spy);
 
         await presenterWithSfTrace.onMiniRectsDoubleClick();
         expect(spy).toHaveBeenCalledOnceWith(
-          new TabbedViewSwitchRequest(sfTrace),
+            new TabbedViewSwitchRequest(sfTrace),
         );
       });
 
@@ -371,23 +380,24 @@ the default for its data type.`,
         expect(spy).not.toHaveBeenCalled();
       });
 
-      it('clears curated properties on position update if no properties tree found', async () => {
-        await presenter.onAppEvent(assertDefined(this.positionUpdate));
-        const nodeName =
-          'com.android.launcher3.allapps.AllAppsRecyclerView@188184411';
-        await presenter.onHighlightedIdChange(nodeName);
-        expect(uiData.propertyNodes?.length).toBeGreaterThan(0);
-        expect(uiData.curatedProperties).toBeDefined();
+      it('clears curated properties on position update if no properties tree found',
+         async () => {
+           await presenter.onAppEvent(assertDefined(this.positionUpdate));
+           const nodeName =
+               'com.android.launcher3.allapps.AllAppsRecyclerView@188184411';
+           await presenter.onHighlightedIdChange(nodeName);
+           expect(uiData.propertyNodes?.length).toBeGreaterThan(0);
+           expect(uiData.curatedProperties).toBeDefined();
 
-        await presenter.onAppEvent(assertDefined(this.secondPositionUpdate));
-        expect(uiData.propertyNodes).toBeUndefined();
-        expect(uiData.curatedProperties).toBeUndefined();
-      });
+           await presenter.onAppEvent(assertDefined(this.secondPositionUpdate));
+           expect(uiData.propertyNodes).toBeUndefined();
+           expect(uiData.curatedProperties).toBeUndefined();
+         });
 
       function createPresenterWithSfTrace(
-        vcTraces: Traces,
-        sfTrace: Trace<HierarchyTreeNode>,
-      ): Presenter {
+          vcTraces: Traces,
+          sfTrace: Trace<HierarchyTreeNode>,
+          ): Presenter {
         const traces = new Traces();
         vcTraces.forEachTrace((trace) => traces.addTrace(trace));
         traces.addTrace(sfTrace);

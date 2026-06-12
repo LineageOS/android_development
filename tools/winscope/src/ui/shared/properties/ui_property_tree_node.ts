@@ -20,26 +20,32 @@ import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DiffType} from '@ui/shared/tree/diff_type';
 import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
 
+/**
+ * A part of a diff value.
+ */
 export interface DiffValuePart {
   isOld: boolean;
   isNew: boolean;
   value: string;
 }
 
+/**
+ * A node in a property tree that can be displayed in a UI.
+ */
 export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
   private diff: DiffType = DiffType.NONE;
   private displayName: string = this.name;
   private oldValue = 'null';
   private propagate = false;
-  private diffValueParts: DiffValuePart[] | undefined;
+  private diffValueParts: DiffValuePart[]|undefined;
 
   static from(node: PropertyTreeNode): UiPropertyTreeNode {
     const pNode = node as UiPropertyTreeNode;
     const displayNode = new UiPropertyTreeNode(
-      node.id,
-      node.name,
-      node.source,
-      pNode.value,
+        node.id,
+        node.name,
+        node.source,
+        pNode.value,
     );
     if (pNode.formatter) {
       displayNode.setFormatter(pNode.formatter);
@@ -109,7 +115,7 @@ export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
     return false;
   }
 
-  getCopyText(): string | undefined {
+  getCopyText(): string|undefined {
     const formattedValue = this.formattedValue();
     if (!formattedValue) {
       return this.name;

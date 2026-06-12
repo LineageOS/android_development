@@ -19,37 +19,52 @@ import {TraceEntry} from '@trace_api/trace';
 import {TreeNode} from '@tree_node/tree_node';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
 
+/**
+ * Detail for a click on a timestamp.
+ */
 export class TimestampClickDetail {
   constructor(
-    public entry?: TraceEntry<unknown>,
-    public timestamp?: Timestamp,
+      public entry?: TraceEntry<unknown>,
+      public timestamp?: Timestamp,
   ) {}
 }
 
+/**
+ * Detail for a click on a search query.
+ */
 export class SearchQueryClickDetail {
   constructor(
-    public query: string,
-    public uid: number,
+      public query: string,
+      public uid: number,
   ) {}
 }
 
+/**
+ * Detail for a click on a save query button.
+ */
 export class SaveQueryClickDetail {
   constructor(
-    public query: string,
-    public name: string,
+      public query: string,
+      public name: string,
   ) {}
 }
 
+/**
+ * Detail for a click on an additional property.
+ */
 export class AdditionalPropertySelectedDetail {
   constructor(
-    public name: string,
-    public treeNode: TreeNode,
+      public name: string,
+      public treeNode: TreeNode,
   ) {}
 }
 
+/**
+ * Detail for a change in the show state of a rect.
+ */
 export class RectShowStateChangeDetail {
   constructor(
-    public rectId: string,
-    public state: RectShowState,
+      public rectId: string,
+      public state: RectShowState,
   ) {}
 }

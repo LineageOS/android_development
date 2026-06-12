@@ -23,21 +23,21 @@ import {PresenterInputMethodService} from './presenter_input_method_service';
 
 class PresenterInputMethodServiceTest extends AbstractPresenterInputMethodTest {
   protected override readonly PresenterInputMethod =
-    PresenterInputMethodService;
+      PresenterInputMethodService;
   protected override readonly imeTraceType = TraceType.INPUT_METHOD_SERVICE;
   protected override readonly numberOfNestedChildren = 2;
 
   override getSelectedNode(): HierarchyTreeNode {
     return new HierarchyTreeBuilder()
-      .setId('InputMethodServiceTraceProto')
-      .setName('entry')
-      .setProperties({where: 'location', elapsedNanos: 0})
-      .addChildProperty({
-        name: 'test default property',
-        value: 0,
-        source: PropertySource.DEFAULT,
-      })
-      .build();
+        .setId('InputMethodServiceTraceProto')
+        .setName('entry')
+        .setProperties({where: 'location', elapsedNanos: 0})
+        .addChildProperty({
+          name: 'test default property',
+          value: 0,
+          source: PropertySource.DEFAULT,
+        })
+        .build();
   }
 }
 

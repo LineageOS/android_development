@@ -19,6 +19,9 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {ColumnSpec} from './ui_data_log';
 
+/**
+ * An interface for preset log.
+ */
 export declare interface PresetLog {
   selectFilters: Array<{spec: ColumnSpec; values: string[]}>;
   textFilters: Array<{spec: ColumnSpec; filter: TextFilterValues}>;

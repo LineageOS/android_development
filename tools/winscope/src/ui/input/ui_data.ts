@@ -28,32 +28,32 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+/**
+ * A class that stores the UI data for the Input module.
+ */
 export class UiData implements UiDataLog {
   constructor(
-    public headers: LogHeader[],
-    public entries: LogEntry[],
-    public selectedIndex: undefined | number,
-    public scrollToIndex: undefined | number,
-    public currentIndex: undefined | number,
-    public propertyNodes:
-      | undefined
-      | Array<FlattenedTreeRow<UiPropertyTreeNode>>,
+      public headers: LogHeader[],
+      public entries: LogEntry[],
+      public selectedIndex: undefined|number,
+      public scrollToIndex: undefined|number,
+      public currentIndex: undefined|number,
+      public propertyNodes:|undefined|
+      Array<FlattenedTreeRow<UiPropertyTreeNode>>,
   ) {}
 
   isFetchingData = false;
   checkScrollViewportCount = 0;
 
   highlightedProperty: string = '';
-  dispatchPropertyNodes:
-    | Array<FlattenedTreeRow<UiPropertyTreeNode>>
-    | undefined;
+  dispatchPropertyNodes:|Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
 
-  rectsToDraw: UiRect[] | undefined;
-  rectIdToShowState: Map<string, RectShowState> | undefined;
+  rectsToDraw: UiRect[]|undefined;
+  rectIdToShowState: Map<string, RectShowState>|undefined;
   highlightedRect = '';
-  rectsUserOptions: UserOptions | undefined;
+  rectsUserOptions: UserOptions|undefined;
   displays: DisplayIdentifier[] = [];
-  rectSpec: RectSpec | undefined;
+  rectSpec: RectSpec|undefined;
   isDarkMode = false;
   propertiesFilter = new TextFilter();
   dispatchPropertiesFilter = new TextFilter();
@@ -67,10 +67,10 @@ export class UiData implements UiDataLog {
 
 export class InputEntry implements LogEntry {
   constructor(
-    public traceEntry: TraceEntry<HierarchyTreeNode>,
-    public fields: LogField[],
-    public getPropertiesTree: LazyPropertiesStrategyType | undefined,
-    public getDispatchPropertiesTree: LazyPropertiesStrategyType | undefined,
-    public surfaceFlingerEntry: TraceEntry<HierarchyTreeNode> | undefined,
+      public traceEntry: TraceEntry<HierarchyTreeNode>,
+      public fields: LogField[],
+      public getPropertiesTree: LazyPropertiesStrategyType|undefined,
+      public getDispatchPropertiesTree: LazyPropertiesStrategyType|undefined,
+      public surfaceFlingerEntry: TraceEntry<HierarchyTreeNode>|undefined,
   ) {}
 }

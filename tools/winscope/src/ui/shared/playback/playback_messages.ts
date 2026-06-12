@@ -26,7 +26,7 @@ export declare interface PlaybackPresenterMessage {
   perfettoDescriptorsFilePath: string;
   start: number;
   end: number;
-  snapshotBatches: Uint8Array[] | undefined;
+  snapshotBatches: Uint8Array[]|undefined;
   nodeBatches: Uint8Array[];
   type: TraceType;
   traceGeometryData: TraceGeometryDataDto;

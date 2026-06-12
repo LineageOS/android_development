@@ -16,12 +16,18 @@
 
 import {Canvas, colorToCss} from './canvas';
 
+/**
+ * A spec for a rect type.
+ */
 export interface RectSpec {
   type: TraceRectType;
   icon: string;
   legend: RectLegendOption[];
 }
 
+/**
+ * The type of the rect.
+ */
 export enum TraceRectType {
   LAYERS = 'layers',
   INPUT_WINDOWS = 'input windows',
@@ -29,6 +35,9 @@ export enum TraceRectType {
   WINDOW_STATES = 'window states',
 }
 
+/**
+ * A spec for a rect legend.
+ */
 export interface RectLegendOption {
   fill?: string;
   border: string;
@@ -36,14 +45,17 @@ export interface RectLegendOption {
   showInWireFrameMode: boolean;
 }
 
+/**
+ * A factory for rect legends.
+ */
 export class RectLegendFactory {
   private static readonly VISIBLE = colorToCss(Canvas.RECT_COLOR_VISIBLE);
   private static readonly NOT_VISIBLE = colorToCss(
-    Canvas.RECT_COLOR_NOT_VISIBLE,
+      Canvas.RECT_COLOR_NOT_VISIBLE,
   );
   private static readonly SELECTED = 'var(--selected-element-color)';
   private static readonly HAS_CONTENT = colorToCss(
-    Canvas.RECT_COLOR_HAS_CONTENT,
+      Canvas.RECT_COLOR_HAS_CONTENT,
   );
   private static readonly DEFAULT_BORDER = 'var(--default-text-color)';
   private static readonly NOT_VISIBLE_OPTION = {
@@ -59,15 +71,20 @@ export class RectLegendFactory {
     showInWireFrameMode: true,
   };
 
+  /**
+   * Returns the legend options for layer rects.
+   *
+   * @param withHierarchy Whether to include the hierarchy legend options.
+   */
   static makeLegendForLayerRects(withHierarchy: boolean): RectLegendOption[] {
     const legend: RectLegendOption[] = [
       RectLegendFactory.makeOptWithFill(RectLegendFactory.VISIBLE, 'Visible'),
       RectLegendFactory.NOT_VISIBLE_OPTION,
       RectLegendFactory.SELECTED_OPTION,
       RectLegendFactory.makeOptWithFill(
-        RectLegendFactory.HAS_CONTENT,
-        'Has view content',
-      ),
+          RectLegendFactory.HAS_CONTENT,
+          'Has view content',
+          ),
     ];
     if (withHierarchy) {
       legend.push(...RectLegendFactory.makeLegendForPinnedRects());
@@ -75,14 +92,19 @@ export class RectLegendFactory {
     return legend;
   }
 
+  /**
+   * Returns the legend options for input window rects.
+   *
+   * @param withHierarchy Whether to include the hierarchy legend options.
+   */
   static makeLegendForInputWindowRects(
-    withHierarchy: boolean,
-  ): RectLegendOption[] {
+      withHierarchy: boolean,
+      ): RectLegendOption[] {
     const legend: RectLegendOption[] = [
       RectLegendFactory.makeOptWithFill(
-        RectLegendFactory.VISIBLE,
-        'Visible and touchable',
-      ),
+          RectLegendFactory.VISIBLE,
+          'Visible and touchable',
+          ),
       RectLegendFactory.NOT_VISIBLE_OPTION,
       {
         fill: '',
@@ -96,19 +118,22 @@ export class RectLegendFactory {
       legend.push(...RectLegendFactory.makeLegendForPinnedRects());
     } else {
       legend.push(
-        RectLegendFactory.makeOptWithFill(
-          RectLegendFactory.HAS_CONTENT,
-          'Visible and has input',
-        ),
-        RectLegendFactory.makeOptWithFillNoBorder(
-          RectLegendFactory.HAS_CONTENT,
-          'Not visible and has input',
-        ),
+          RectLegendFactory.makeOptWithFill(
+              RectLegendFactory.HAS_CONTENT,
+              'Visible and has input',
+              ),
+          RectLegendFactory.makeOptWithFillNoBorder(
+              RectLegendFactory.HAS_CONTENT,
+              'Not visible and has input',
+              ),
       );
     }
     return legend;
   }
 
+  /**
+   * Returns the legend options for window state rects.
+   */
   static makeLegendForWindowStateRects(): RectLegendOption[] {
     const legend: RectLegendOption[] = [
       RectLegendFactory.makeOptWithFill(RectLegendFactory.VISIBLE, 'Visible'),
@@ -119,12 +144,15 @@ export class RectLegendFactory {
     return legend;
   }
 
+  /**
+   * Returns the legend options for view rects.
+   */
   static makeLegendForViewRects(): RectLegendOption[] {
     const legend: RectLegendOption[] = [
       RectLegendFactory.makeOptWithFill(
-        RectLegendFactory.HAS_CONTENT,
-        'Visible',
-      ),
+          RectLegendFactory.HAS_CONTENT,
+          'Visible',
+          ),
       RectLegendFactory.NOT_VISIBLE_OPTION,
       RectLegendFactory.SELECTED_OPTION,
     ];
@@ -153,9 +181,9 @@ export class RectLegendFactory {
   }
 
   private static makeOptWithFillNoBorder(
-    fill: string,
-    desc: string,
-  ): RectLegendOption {
+      fill: string,
+      desc: string,
+      ): RectLegendOption {
     const border = RectLegendFactory.NOT_VISIBLE;
     return {fill, desc, border, showInWireFrameMode: false};
   }

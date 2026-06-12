@@ -37,9 +37,9 @@ export function makeUiHierarchyNode(proto: object): UiHierarchyTreeNode {
  * @return True if the nodes are equal, false otherwise.
  */
 export function treeNodeEqualityTester(
-  first: unknown,
-  second: unknown,
-): boolean | undefined {
+    first: unknown,
+    second: unknown,
+    ): boolean|undefined {
   if (first instanceof TreeNode && second instanceof TreeNode) {
     return testTreeNodes(first, second);
   }
@@ -47,10 +47,8 @@ export function treeNodeEqualityTester(
 }
 
 function testTreeNodes(node: TreeNode, expectedNode: TreeNode): boolean {
-  if (
-    node instanceof UiHierarchyTreeNode &&
-    expectedNode instanceof UiHierarchyTreeNode
-  ) {
+  if (node instanceof UiHierarchyTreeNode &&
+      expectedNode instanceof UiHierarchyTreeNode) {
     if (node.heading() !== expectedNode.heading()) {
       return false;
     }
@@ -59,10 +57,8 @@ function testTreeNodes(node: TreeNode, expectedNode: TreeNode): boolean {
     }
     const chips = node.getChips();
     const expChips = expectedNode.getChips();
-    if (
-      chips.length !== expChips.length ||
-      !chips.every((chip, i) => chip === expChips[i])
-    ) {
+    if (chips.length !== expChips.length ||
+        !chips.every((chip, i) => chip === expChips[i])) {
       return false;
     }
   }

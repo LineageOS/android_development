@@ -27,10 +27,13 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+/**
+ * A class that stores the UI data for the Surface Flinger module.
+ */
 export class UiData implements UiDataHierarchy {
   readonly dependencies: TraceType[] = [TraceType.SURFACE_FLINGER];
   rectsToDraw: UiRect[] = [];
-  rectIdToShowState: Map<string, RectShowState> | undefined;
+  rectIdToShowState: Map<string, RectShowState>|undefined;
   displays: DisplayIdentifier[] = [];
   highlightedItem = '';
   highlightedProperty = '';
@@ -40,15 +43,15 @@ export class UiData implements UiDataHierarchy {
   rectsUserOptions: UserOptions = {};
   hierarchyUserOptions: UserOptions = {};
   propertiesUserOptions: UserOptions = {};
-  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>> | undefined;
-  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
+  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>>|undefined;
+  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
   isDarkMode = false;
   isPlaybackPlaying?: boolean;
   isPlaybackInitializing?: boolean;
-  rectSpec: RectSpec | undefined;
-  allRectSpecs: RectSpec[] | undefined;
+  rectSpec: RectSpec|undefined;
+  allRectSpecs: RectSpec[]|undefined;
 
   constructor(
-    public curatedProperties: SfCuratedProperties | undefined = undefined,
+      public curatedProperties: SfCuratedProperties|undefined = undefined,
   ) {}
 }

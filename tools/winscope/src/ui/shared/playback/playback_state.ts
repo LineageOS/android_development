@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * The playback state of the playback controls.
+ */
 export enum PlaybackState {
   FORWARDS,
   BACKWARDS,

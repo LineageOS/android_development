@@ -20,10 +20,10 @@ import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeEntryHierarchyTrees as sfMakeEntryHierarchyTrees} from '@parsers/surface_flinger/entry_hierarchy_tree_factory';
 import {makeEntryHierarchyTrees as wmMakeEntryHierarchyTrees} from '@parsers/window_manager/entry_hierarchy_tree_factory';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceType} from '@trace_api/trace_type';
 import {createQueryResult} from '@trace_processor/perfetto/query_result';
 import {QueryResult} from '@trace_processor/query_result';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
@@ -32,63 +32,63 @@ import {PlaybackPresenterMessage, PlaybackWorkerMessage,} from './playback_messa
 const selfAsWorker = self;
 
 selfAsWorker.addEventListener(
-  'message',
-  async (event: MessageEvent<PlaybackPresenterMessage>) => {
-    const {name, descriptors} = await getPerfettoTraceDescriptors(
-      event.data.perfettoDescriptorsFilePath,
-    );
-    Registry.getInstance().parseDescriptors(name, descriptors);
+    'message',
+    async (event: MessageEvent<PlaybackPresenterMessage>) => {
+      const {name, descriptors} = await getPerfettoTraceDescriptors(
+          event.data.perfettoDescriptorsFilePath,
+      );
+      Registry.getInstance().parseDescriptors(name, descriptors);
 
-    const traceGeometryData = TraceGeometryData.fromDto(
-      event.data.traceGeometryData,
-    );
+      const traceGeometryData = TraceGeometryData.fromDto(
+          event.data.traceGeometryData,
+      );
 
-    const queries = processQueryResults(
-      event.data.start,
-      event.data.end,
-      event.data.snapshotBatches,
-      event.data.nodeBatches,
-    );
-    const snapshot = queries[0];
-    const node = queries[1];
+      const queries = processQueryResults(
+          event.data.start,
+          event.data.end,
+          event.data.snapshotBatches,
+          event.data.nodeBatches,
+      );
+      const snapshot = queries[0];
+      const node = queries[1];
 
-    const trees = buildTraceEntryValue(
-      event.data.type,
-      snapshot,
-      node,
-      event.data.visibleRectsMap,
-      traceGeometryData,
-    );
-    const result: PlaybackWorkerMessage = {
-      bufferRequestId: event.data.bufferRequestId,
-      trees: trees.map((t) => t.toDto()),
-    };
-    postMessage(result);
-  },
+      const trees = buildTraceEntryValue(
+          event.data.type,
+          snapshot,
+          node,
+          event.data.visibleRectsMap,
+          traceGeometryData,
+      );
+      const result: PlaybackWorkerMessage = {
+        bufferRequestId: event.data.bufferRequestId,
+        trees: trees.map((t) => t.toDto()),
+      };
+      postMessage(result);
+    },
 );
 
 function buildTraceEntryValue(
-  traceType: TraceType,
-  snapshotResults: QueryResult | undefined,
-  nodeResults: QueryResult,
-  rectsMap: RectsForTrace,
-  traceGeometryData: TraceGeometryData,
-): HierarchyTreeNode[] {
+    traceType: TraceType,
+    snapshotResults: QueryResult|undefined,
+    nodeResults: QueryResult,
+    rectsMap: RectsForTrace,
+    traceGeometryData: TraceGeometryData,
+    ): HierarchyTreeNode[] {
   switch (traceType) {
     case TraceType.SURFACE_FLINGER:
       return sfMakeEntryHierarchyTrees(
-        assertDefined(snapshotResults),
-        nodeResults,
-        rectsMap,
-        undefined,
-        traceGeometryData,
+          assertDefined(snapshotResults),
+          nodeResults,
+          rectsMap,
+          undefined,
+          traceGeometryData,
       );
     case TraceType.WINDOW_MANAGER:
       return wmMakeEntryHierarchyTrees(
-        nodeResults,
-        rectsMap,
-        undefined,
-        traceGeometryData,
+          nodeResults,
+          rectsMap,
+          undefined,
+          traceGeometryData,
       );
     default:
       throw NOT_IMPLEMENTED_ERROR;
@@ -96,11 +96,11 @@ function buildTraceEntryValue(
 }
 
 function processQueryResults(
-  start: number,
-  end: number,
-  snapshotBatches: Uint8Array[] | undefined,
-  nodeBatches: Uint8Array[],
-): [QueryResult | undefined, QueryResult] {
+    start: number,
+    end: number,
+    snapshotBatches: Uint8Array[]|undefined,
+    nodeBatches: Uint8Array[],
+    ): [QueryResult|undefined, QueryResult] {
   let snapshotQueryResult;
   if (snapshotBatches) {
     const snapshotQueryString = snapshotQuery(start, end);

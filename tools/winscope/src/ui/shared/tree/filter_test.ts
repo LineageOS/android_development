@@ -28,7 +28,7 @@ describe('Filter', () => {
   describe('keeping parents and children', () => {
     beforeEach(() => {
       jasmine.addCustomEqualityTester(treeNodeEqualityTester);
-      const filter = (item: TreeNode | undefined) => {
+      const filter = (item: TreeNode|undefined) => {
         if (item) {
           return item.name === 'keep';
         }
@@ -39,15 +39,13 @@ describe('Filter', () => {
 
     it('discards leaf that does not match filter', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([{id: 'node', name: 'discard'}])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([{id: 'node', name: 'discard'}])
+                     .build();
 
-      const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .build();
+      const expectedRoot =
+          new MockUiTreeBuilder().setId('test').setName('root').build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
@@ -55,82 +53,81 @@ describe('Filter', () => {
 
     it('keeps leaf that matches filter', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([{id: 'node', name: 'keep'}])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([{id: 'node', name: 'keep'}])
+                     .build();
 
       const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([{id: 'node', name: 'keep'}])
-        .build();
+                               .setId('test')
+                               .setName('root')
+                               .setChildren([{id: 'node', name: 'keep'}])
+                               .build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
     });
 
-    it('discards node with children if node and children do not match filter', () => {
-      treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'discard',
-            children: [
-              {
-                id: 'node',
-                name: 'discard',
-              },
-            ],
-          },
-        ])
-        .build();
+    it('discards node with children if node and children do not match filter',
+       () => {
+         treeRoot = new MockUiTreeBuilder()
+                        .setId('test')
+                        .setName('root')
+                        .setChildren([
+                          {
+                            id: 'parent',
+                            name: 'discard',
+                            children: [
+                              {
+                                id: 'node',
+                                name: 'discard',
+                              },
+                            ],
+                          },
+                        ])
+                        .build();
 
-      const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .build();
+         const expectedRoot =
+             new MockUiTreeBuilder().setId('test').setName('root').build();
 
-      operation.apply(treeRoot);
-      expect(treeRoot).toEqual(expectedRoot);
-    });
+         operation.apply(treeRoot);
+         expect(treeRoot).toEqual(expectedRoot);
+       });
 
     it('keeps leaf that matches filter and its non-matching parent', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'discard',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-            ],
-          },
-        ])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([
+                       {
+                         id: 'parent',
+                         name: 'discard',
+                         children: [
+                           {
+                             id: 'child',
+                             name: 'keep',
+                           },
+                         ],
+                       },
+                     ])
+                     .build();
 
       const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'discard',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-            ],
-          },
-        ])
-        .build();
+                               .setId('test')
+                               .setName('root')
+                               .setChildren([
+                                 {
+                                   id: 'parent',
+                                   name: 'discard',
+                                   children: [
+                                     {
+                                       id: 'child',
+                                       name: 'keep',
+                                     },
+                                   ],
+                                 },
+                               ])
+                               .build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
@@ -138,38 +135,38 @@ describe('Filter', () => {
 
     it('keeps parent that matches filter and its non-matching children', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'keep',
-            children: [
-              {
-                id: 'child',
-                name: 'discard',
-              },
-            ],
-          },
-        ])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([
+                       {
+                         id: 'parent',
+                         name: 'keep',
+                         children: [
+                           {
+                             id: 'child',
+                             name: 'discard',
+                           },
+                         ],
+                       },
+                     ])
+                     .build();
 
       const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'keep',
-            children: [
-              {
-                id: 'child',
-                name: 'discard',
-              },
-            ],
-          },
-        ])
-        .build();
+                               .setId('test')
+                               .setName('root')
+                               .setChildren([
+                                 {
+                                   id: 'parent',
+                                   name: 'keep',
+                                   children: [
+                                     {
+                                       id: 'child',
+                                       name: 'discard',
+                                     },
+                                   ],
+                                 },
+                               ])
+                               .build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
@@ -177,38 +174,38 @@ describe('Filter', () => {
 
     it('keeps parent that matches filter and its matching children', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'keep',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-            ],
-          },
-        ])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([
+                       {
+                         id: 'parent',
+                         name: 'keep',
+                         children: [
+                           {
+                             id: 'child',
+                             name: 'keep',
+                           },
+                         ],
+                       },
+                     ])
+                     .build();
 
       const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'keep',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-            ],
-          },
-        ])
-        .build();
+                               .setId('test')
+                               .setName('root')
+                               .setChildren([
+                                 {
+                                   id: 'parent',
+                                   name: 'keep',
+                                   children: [
+                                     {
+                                       id: 'child',
+                                       name: 'keep',
+                                     },
+                                   ],
+                                 },
+                               ])
+                               .build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
@@ -216,15 +213,13 @@ describe('Filter', () => {
 
     it('applies filter to children even if root matches', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('keep')
-        .setChildren([{id: 'node', name: 'discard'}])
-        .build();
+                     .setId('test')
+                     .setName('keep')
+                     .setChildren([{id: 'node', name: 'discard'}])
+                     .build();
 
-      const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('keep')
-        .build();
+      const expectedRoot =
+          new MockUiTreeBuilder().setId('test').setName('keep').build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
@@ -234,7 +229,7 @@ describe('Filter', () => {
   describe('without keeping parents and children', () => {
     beforeEach(() => {
       jasmine.addCustomEqualityTester(treeNodeEqualityTester);
-      const filter = (item: TreeNode | undefined) => {
+      const filter = (item: TreeNode|undefined) => {
         if (item) {
           return item.name === 'keep';
         }
@@ -245,15 +240,13 @@ describe('Filter', () => {
 
     it('discards leaf that does not match filter', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([{id: 'node', name: 'discard'}])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([{id: 'node', name: 'discard'}])
+                     .build();
 
-      const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .build();
+      const expectedRoot =
+          new MockUiTreeBuilder().setId('test').setName('root').build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
@@ -261,152 +254,150 @@ describe('Filter', () => {
 
     it('keeps leaf that matches filter', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([{id: 'node', name: 'keep'}])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([{id: 'node', name: 'keep'}])
+                     .build();
 
       const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([{id: 'node', name: 'keep'}])
-        .build();
+                               .setId('test')
+                               .setName('root')
+                               .setChildren([{id: 'node', name: 'keep'}])
+                               .build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
     });
 
-    it('discards node with children if node and children do not match filter', () => {
-      treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'discard',
-            children: [
-              {
-                id: 'child',
-                name: 'discard',
-              },
-            ],
-          },
-        ])
-        .build();
+    it('discards node with children if node and children do not match filter',
+       () => {
+         treeRoot = new MockUiTreeBuilder()
+                        .setId('test')
+                        .setName('root')
+                        .setChildren([
+                          {
+                            id: 'parent',
+                            name: 'discard',
+                            children: [
+                              {
+                                id: 'child',
+                                name: 'discard',
+                              },
+                            ],
+                          },
+                        ])
+                        .build();
 
-      const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .build();
+         const expectedRoot =
+             new MockUiTreeBuilder().setId('test').setName('root').build();
 
-      operation.apply(treeRoot);
-      expect(treeRoot).toEqual(expectedRoot);
-    });
+         operation.apply(treeRoot);
+         expect(treeRoot).toEqual(expectedRoot);
+       });
 
     it('discards leaf that matches filter but has non-matching parent', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'discard',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-            ],
-          },
-        ])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([
+                       {
+                         id: 'parent',
+                         name: 'discard',
+                         children: [
+                           {
+                             id: 'child',
+                             name: 'keep',
+                           },
+                         ],
+                       },
+                     ])
+                     .build();
 
-      const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .build();
+      const expectedRoot =
+          new MockUiTreeBuilder().setId('test').setName('root').build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);
     });
 
-    it('keeps parent that matches filter and discards its non-matching children', () => {
-      treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'keep',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-              {
-                id: 'child',
-                name: 'discard',
-              },
-            ],
-          },
-        ])
-        .build();
+    it('keeps parent that matches filter and discards its non-matching children',
+       () => {
+         treeRoot = new MockUiTreeBuilder()
+                        .setId('test')
+                        .setName('root')
+                        .setChildren([
+                          {
+                            id: 'parent',
+                            name: 'keep',
+                            children: [
+                              {
+                                id: 'child',
+                                name: 'keep',
+                              },
+                              {
+                                id: 'child',
+                                name: 'discard',
+                              },
+                            ],
+                          },
+                        ])
+                        .build();
 
-      const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'keep',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-            ],
-          },
-        ])
-        .build();
+         const expectedRoot = new MockUiTreeBuilder()
+                                  .setId('test')
+                                  .setName('root')
+                                  .setChildren([
+                                    {
+                                      id: 'parent',
+                                      name: 'keep',
+                                      children: [
+                                        {
+                                          id: 'child',
+                                          name: 'keep',
+                                        },
+                                      ],
+                                    },
+                                  ])
+                                  .build();
 
-      operation.apply(treeRoot);
-      expect(treeRoot).toEqual(expectedRoot);
-    });
+         operation.apply(treeRoot);
+         expect(treeRoot).toEqual(expectedRoot);
+       });
 
     it('keeps parent that matches filter and its matching children', () => {
       treeRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'keep',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-            ],
-          },
-        ])
-        .build();
+                     .setId('test')
+                     .setName('root')
+                     .setChildren([
+                       {
+                         id: 'parent',
+                         name: 'keep',
+                         children: [
+                           {
+                             id: 'child',
+                             name: 'keep',
+                           },
+                         ],
+                       },
+                     ])
+                     .build();
 
       const expectedRoot = new MockUiTreeBuilder()
-        .setId('test')
-        .setName('root')
-        .setChildren([
-          {
-            id: 'parent',
-            name: 'keep',
-            children: [
-              {
-                id: 'child',
-                name: 'keep',
-              },
-            ],
-          },
-        ])
-        .build();
+                               .setId('test')
+                               .setName('root')
+                               .setChildren([
+                                 {
+                                   id: 'parent',
+                                   name: 'keep',
+                                   children: [
+                                     {
+                                       id: 'child',
+                                       name: 'keep',
+                                     },
+                                   ],
+                                 },
+                               ])
+                               .build();
 
       operation.apply(treeRoot);
       expect(treeRoot).toEqual(expectedRoot);

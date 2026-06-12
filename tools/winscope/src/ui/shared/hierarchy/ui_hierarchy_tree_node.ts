@@ -22,12 +22,13 @@ import {DiffType} from '@ui/shared/tree/diff_type';
 import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
 import {Chip} from '@ui/shared/user_input/chip';
 
-export class UiHierarchyTreeNode
-  extends DataHierarchyTreeNode
-  implements UiTreeNode
-{
+/**
+ * A class for UI hierarchy tree node.
+ */
+export class UiHierarchyTreeNode extends DataHierarchyTreeNode implements
+    UiTreeNode {
   private readonly node: DataHierarchyTreeNode;
-  private parent: this | undefined;
+  private parent: this|undefined;
   private chips: Chip[] = [];
   private diff: DiffType = DiffType.NONE;
   private displayName: string;
@@ -41,16 +42,16 @@ export class UiHierarchyTreeNode
   }
 
   static from(
-    node: DataHierarchyTreeNode,
-    parent?: UiHierarchyTreeNode,
-  ): UiHierarchyTreeNode {
+      node: DataHierarchyTreeNode,
+      parent?: UiHierarchyTreeNode,
+      ): UiHierarchyTreeNode {
     const displayNode = new UiHierarchyTreeNode(node);
 
     if (parent) displayNode.setParent(parent);
 
     node.getAllChildren().forEach((child) => {
       displayNode.addOrReplaceChild(
-        UiHierarchyTreeNode.from(child, displayNode),
+          UiHierarchyTreeNode.from(child, displayNode),
       );
     });
 
@@ -61,7 +62,7 @@ export class UiHierarchyTreeNode
     return await this.node.getAllProperties();
   }
 
-  override getEagerPropertyByName(name: string): PropertyTreeNode | undefined {
+  override getEagerPropertyByName(name: string): PropertyTreeNode|undefined {
     return this.node.getEagerPropertyByName(name);
   }
 
@@ -77,11 +78,11 @@ export class UiHierarchyTreeNode
     this.parent = parent;
   }
 
-  override getParent(): this | undefined {
+  override getParent(): this|undefined {
     return this.parent;
   }
 
-  override getZParent(): DataHierarchyTreeNode | undefined {
+  override getZParent(): DataHierarchyTreeNode|undefined {
     return this.node.getZParent();
   }
 
@@ -105,7 +106,7 @@ export class UiHierarchyTreeNode
     return this.diff;
   }
 
-  heading(): string | undefined {
+  heading(): string|undefined {
     return this.showHeading ? this.id.split(' ')[0].split('.')[0] : undefined;
   }
 
@@ -145,7 +146,7 @@ export class UiHierarchyTreeNode
     return true;
   }
 
-  getCopyText(): string | undefined {
+  getCopyText(): string|undefined {
     const heading = this.heading();
     const displayName = this.getDisplayName();
     if (heading) {

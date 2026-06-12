@@ -27,9 +27,9 @@ import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
  * @return The constructed UI property tree node.
  */
 export function makeUiPropertyNode(
-  rootId: string,
-  name: string,
-  value: PropertyValue | undefined,
-): UiPropertyTreeNode {
+    rootId: string,
+    name: string,
+    value: PropertyValue|undefined,
+    ): UiPropertyTreeNode {
   return UiPropertyTreeNode.from(makePropertyNode(rootId, name, value));
 }

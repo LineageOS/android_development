@@ -18,19 +18,20 @@ import {Operation} from '@tree_node/operation';
 import {TreeNode} from '@tree_node/tree_node';
 import {TreeNodeFilter} from '@ui/shared/tree/ui_tree_node_helpers';
 
+/**
+ * A filter for tree nodes.
+ */
 export class Filter<T extends TreeNode> implements Operation<T> {
   constructor(
-    private predicates: TreeNodeFilter[],
-    private keepParentsAndChildren: boolean,
+      private predicates: TreeNodeFilter[],
+      private keepParentsAndChildren: boolean,
   ) {}
 
   apply(node: T): void {
     for (const child of node.getAllChildren()) {
       if (!this.testPredicates(child)) {
-        if (
-          !this.keepParentsAndChildren ||
-          child.getAllChildren().length === 0
-        ) {
+        if (!this.keepParentsAndChildren ||
+            child.getAllChildren().length === 0) {
           node.removeChild(child.id);
         } else if (this.keepParentsAndChildren) {
           this.apply(child);
