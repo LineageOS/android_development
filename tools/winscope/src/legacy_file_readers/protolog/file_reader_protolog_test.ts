@@ -116,8 +116,8 @@ abstract class ParserProtologTest {
         expect(firstPacket.getTrustedUid()).toEqual(trustedUid);
         expect(firstPacket.getTrustedPid()).toEqual(trustedPid);
         expect(firstPacket.hasInternedData()).toBeFalse();
-        expect(firstPacket.hasExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeFalse();
-        expect(firstPacket.hasExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeFalse();
+        expect(firstPacket.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeUndefined();
+        expect(firstPacket.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeUndefined();
 
         const viewerConfigPacket = packets[1];
         expect(viewerConfigPacket.getTrustedPacketSequenceId()).toEqual(
@@ -132,7 +132,7 @@ abstract class ParserProtologTest {
         expect(viewerConfigPacket.getTrustedUid()).toEqual(trustedUid);
         expect(viewerConfigPacket.getTrustedPid()).toBe(0);
         expect(viewerConfigPacket.hasInternedData()).toBeFalse();
-        expect(viewerConfigPacket.hasExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeFalse();
+        expect(viewerConfigPacket.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeUndefined();
 
         checkInternedDataPacket(packets, this.internedData1);
         checkInternedDataPacket(packets, this.internedData2);
@@ -208,7 +208,7 @@ abstract class ParserProtologTest {
               (param: any) => param.toString(),
             ),
         ).toEqual(expectedMsg.sint64Params);
-        expect(packet.hasExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeFalse();
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeUndefined();
         expect(packet.hasInternedData()).toBeFalse();
       }
 
@@ -228,8 +228,8 @@ abstract class ParserProtologTest {
         expect(packet.getInternedData()?.getProtologStringArgsList()).toEqual([
           internedString,
         ]);
-        expect(packet.hasExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeFalse();
-        expect(packet.hasExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeFalse();
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeUndefined();
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeUndefined();
       }
     });
   }

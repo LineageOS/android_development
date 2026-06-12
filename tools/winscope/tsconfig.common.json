@@ -34,6 +34,7 @@
         "parsers/*"
       ],
       "@protos/*": [
+        "../deps_build/protos/protos/*",
         "../deps_build/protos/*"
       ],
       "@services/*": [

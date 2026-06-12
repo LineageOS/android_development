@@ -115,7 +115,8 @@ async function build() {
 
     // Perfetto trace
     buildProtos(
-      getProtoFiles(path.join(PERFETTO_TOP, 'protos/perfetto/trace')),
+      getProtoFiles(path.join(PERFETTO_TOP, 'protos/perfetto/trace'))
+        .concat(getProtoFiles(path.join(PERFETTO_TOP, 'protos/third_party/android'))),
       'perfetto/trace',
       true // generate descriptor set for reflection
     ),
