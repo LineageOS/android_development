@@ -28,8 +28,7 @@ describe('Thumbnail', () => {
   let videoFrameCacheHasSpy: jasmine.Spy<(index: number) => boolean>;
   let videoFrameCacheOnDestroySpy: jasmine.Spy;
   let mediaBasedFrameTryDrawSpy: jasmine.Spy<
-    (canvas: HTMLCanvasElement, updateCanvasDimensions: boolean) => void
-  >;
+      (canvas: HTMLCanvasElement, updateCanvasDimensions: boolean) => void>;
 
   const mockVideoData = new Uint8Array([1, 2, 3]);
   const config = {
@@ -51,29 +50,31 @@ describe('Thumbnail', () => {
   };
 
   beforeEach(() => {
-    parseWebCodecDataSpy = jasmine
-      .createSpy()
-      .and.returnValue(Promise.resolve(mockWebCodecDataNoRotation));
+    parseWebCodecDataSpy = jasmine.createSpy().and.returnValue(
+        Promise.resolve(mockWebCodecDataNoRotation));
 
     videoFrameCacheHasSpy = spyOn(
-      VideoFrameCache.prototype,
-      'has',
-    ).and.returnValue(false);
+                                VideoFrameCache.prototype,
+                                'has',
+                                )
+                                .and.returnValue(false);
 
-    videoFrameCacheGetSpy = spyOn(
-      VideoFrameCache.prototype,
-      'get',
-    ).and.callFake((index) => {
-      videoFrameCacheHasSpy.withArgs(index).and.returnValue(true);
-      return Promise.resolve({
-        frame: {} as ImageBitmap,
-        rotationAngle: 0,
-      });
-    });
+    videoFrameCacheGetSpy =
+        spyOn(
+            VideoFrameCache.prototype,
+            'get',
+            )
+            .and.callFake((index) => {
+              videoFrameCacheHasSpy.withArgs(index).and.returnValue(true);
+              return Promise.resolve({
+                frame: {} as ImageBitmap,
+                rotationAngle: 0,
+              });
+            });
     videoFrameCacheOnDestroySpy = spyOn(VideoFrameCache.prototype, 'onDestroy');
     mediaBasedFrameTryDrawSpy = spyOn(
-      MediaBasedFrame.prototype,
-      'tryDrawOnCanvas',
+        MediaBasedFrame.prototype,
+        'tryDrawOnCanvas',
     );
   });
 
@@ -92,7 +93,7 @@ describe('Thumbnail', () => {
 
   it('calculates dimensions properly when rotated', async () => {
     parseWebCodecDataSpy.and.returnValue(
-      Promise.resolve(mockWebCodecDataWithRotation),
+        Promise.resolve(mockWebCodecDataWithRotation),
     );
     thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
 
@@ -116,31 +117,33 @@ describe('Thumbnail', () => {
     const canvas = document.createElement('canvas');
     const mockFrame = {} as ImageBitmap;
     videoFrameCacheGetSpy.and.returnValue(
-      Promise.resolve({
-        frame: mockFrame,
-        rotationAngle: 90,
-      }),
+        Promise.resolve({
+          frame: mockFrame,
+          rotationAngle: 90,
+        }),
     );
     parseWebCodecDataSpy.and.returnValue(
-      Promise.resolve(mockWebCodecDataWithRotation),
+        Promise.resolve(mockWebCodecDataWithRotation),
     );
     thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
 
     const result = await thumbnail.drawFrame(
-      canvas,
-      42,
-      SeekDirection.FORWARDS,
+        canvas,
+        42,
+        SeekDirection.FORWARDS,
     );
 
     expect(result).toBeTrue();
-    expect(videoFrameCacheGetSpy).toHaveBeenCalledWith(
-      42,
-      SeekDirection.FORWARDS,
-    );
+    expect(videoFrameCacheGetSpy)
+        .toHaveBeenCalledWith(
+            42,
+            SeekDirection.FORWARDS,
+        );
 
     expect(mediaBasedFrameTryDrawSpy).toHaveBeenCalledWith(canvas, true);
-    const mediaBasedFrame = mediaBasedFrameTryDrawSpy.calls.mostRecent()
-      .object as MediaBasedFrame<ImageBitmap>;
+    const mediaBasedFrame =
+        mediaBasedFrameTryDrawSpy.calls.mostRecent().object as
+        MediaBasedFrame<ImageBitmap>;
     expect(mediaBasedFrame['image']).toBe(mockFrame);
     expect(mediaBasedFrame['rotationAngle']).toBe(90);
     expect(mediaBasedFrame.size).toEqual({width: 266, height: 150});

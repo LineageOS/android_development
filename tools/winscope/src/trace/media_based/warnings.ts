@@ -21,14 +21,17 @@ import {UserWarning} from '@messaging/user_warning';
  */
 export function makeWarningVideoFrameCacheStall() {
   return new UserWarning(
-    'video frame cache stall',
-    `Failed to fully load screen recording due to browser constraints.\nIf using Chrome, try disabling chrome://flags/#disable-accelerated-video-decode and reloading Winscope.`,
+      'video frame cache stall',
+      `Failed to fully load screen recording due to browser constraints.\nIf using Chrome, try disabling chrome://flags/#disable-accelerated-video-decode and reloading Winscope.`,
   );
 }
 
-export function makeWarningVideoFrameCacheWorkerError(msg: string | undefined) {
+/**
+ * A warning for when the video frame cache worker encounters an error.
+ */
+export function makeWarningVideoFrameCacheWorkerError(msg: string|undefined) {
   return new UserWarning(
-    'video frame cache worker error',
-    `Error in loading screen recording${msg ? `: ${msg}` : '.'}`,
+      'video frame cache worker error',
+      `Error in loading screen recording${msg ? `: ${msg}` : '.'}`,
   );
 }
