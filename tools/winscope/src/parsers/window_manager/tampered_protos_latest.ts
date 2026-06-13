@@ -19,9 +19,8 @@ import {Registry} from '@trace/proto_utils/tampered_message_type';
 
 function getEntryField() {
   return assertDefined(
-    Registry.getInstance().getWinscopeExtensionsType().fields[
-      '.perfetto.protos.WinscopeExtensionsImpl.windowmanager'
-    ],
+      Registry.getInstance().getWinscopeExtensionsType().fields
+          ['.com.android.internal.FrameworksBaseWinscopeExtensions.windowmanager'],
   );
 }
 

@@ -22,9 +22,9 @@ import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {queryArgs} from '@parsers/perfetto/query_helpers';
+import {Registry, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
-import {Registry, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {LazyPropertiesStrategyType, PropertiesProvider,} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
@@ -226,9 +226,10 @@ function makeViewLazyPropertiesStrategy(
 function getProtoViewField(): TamperedProtoField {
   const winscopeExtensions = Registry.getInstance().getWinscopeExtensionsType();
   const viewcapture = assertDefined(
-    winscopeExtensions.fields[
-      '.perfetto.protos.WinscopeExtensionsImpl.viewcapture'
-    ]?.resolve(),
+      winscopeExtensions
+          .fields
+              ['.com.android.internal.FrameworksBaseWinscopeExtensions.viewcapture']
+          ?.resolve(),
   );
   return assertDefined(viewcapture.fields['views']);
 }

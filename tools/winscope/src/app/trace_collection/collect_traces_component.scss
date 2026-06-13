@@ -45,6 +45,7 @@
   position: absolute;
   top: 0;
   right: 0;
+  padding-right: 5px;
   align-content: center;
   z-index: 10;
   height: 48px;
@@ -182,6 +183,10 @@ mat-card-content {
 .target-tabs .mat-mdc-tab-body-wrapper,
 .connection-tabs .mat-mdc-tab-body-wrapper {
   flex-grow: 1;
+}
+
+.connection-tabs .mat-mdc-tab-header {
+  max-width: calc(100% - 45px);
 }
 
 .tabbed-section {

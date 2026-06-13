@@ -16,12 +16,12 @@
 
 import {assertDefined} from '@common/assert';
 import {utf8Encode} from '@common/string_helpers';
-import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
-import {getPerfettoTraceDescriptors, PerfettoInternedString, PerfettoProtoLogViewerConfig, PerfettoTracePacket,} from '@compat/protobuf';
+import {getPerfettoTraceDescriptors, FrameworksNativeWinscopeTracePacket, PerfettoInternedString, PerfettoProtoLogViewerConfig, PerfettoTracePacket} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
 import {TraceType} from '@trace_api/trace_type';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 
@@ -105,7 +105,7 @@ abstract class ParserProtologTest {
           trustedPid,
         );
         expect(
-          packets.filter((packet) => packet.getProtologMessage()).length,
+          packets.filter((packet) => packet.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).length,
         ).toEqual(this.timestampCount);
 
         const firstPacket = packets[0];
@@ -116,8 +116,8 @@ abstract class ParserProtologTest {
         expect(firstPacket.getTrustedUid()).toEqual(trustedUid);
         expect(firstPacket.getTrustedPid()).toEqual(trustedPid);
         expect(firstPacket.hasInternedData()).toBeFalse();
-        expect(firstPacket.hasProtologViewerConfig()).toBeFalse();
-        expect(firstPacket.hasProtologMessage()).toBeFalse();
+        expect(firstPacket.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeUndefined();
+        expect(firstPacket.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeUndefined();
 
         const viewerConfigPacket = packets[1];
         expect(viewerConfigPacket.getTrustedPacketSequenceId()).toEqual(
@@ -126,13 +126,13 @@ abstract class ParserProtologTest {
         expect(viewerConfigPacket.getSequenceFlags()).toEqual(
           PerfettoTracePacket.SequenceFlags.SEQ_UNSPECIFIED,
         );
-        expect(viewerConfigPacket.getProtologViewerConfig()).toEqual(
+        expect(viewerConfigPacket.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toEqual(
           this.expectedConfig,
         );
         expect(viewerConfigPacket.getTrustedUid()).toEqual(trustedUid);
         expect(viewerConfigPacket.getTrustedPid()).toBe(0);
         expect(viewerConfigPacket.hasInternedData()).toBeFalse();
-        expect(viewerConfigPacket.hasProtologMessage()).toBeFalse();
+        expect(viewerConfigPacket.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeUndefined();
 
         checkInternedDataPacket(packets, this.internedData1);
         checkInternedDataPacket(packets, this.internedData2);
@@ -187,28 +187,28 @@ abstract class ParserProtologTest {
         expect(packet.getTimestamp()?.toString()).toEqual(
           expectedMsg.timestamp,
         );
-        expect(packet.getProtologMessage()?.getMessageId()?.toString()).toEqual(
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)?.getMessageId()?.toString()).toEqual(
           expectedMsg.messageId,
         );
-        expect(packet.getProtologMessage()?.getStrParamIidsList()).toEqual(
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)?.getStrParamIidsList()).toEqual(
           expectedMsg.strParamIids,
         );
-        expect(packet.getProtologMessage()?.getBooleanParamsList()).toEqual(
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)?.getBooleanParamsList()).toEqual(
           expectedMsg.booleanParams,
         );
-        expect(packet.getProtologMessage()?.getDoubleParamsList()).toEqual(
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)?.getDoubleParamsList()).toEqual(
           expectedMsg.doubleParams,
         );
         expect(
           packet
-            .getProtologMessage()
+            .getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
             ?.getSint64ParamsList()
             ?.map(
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               (param: any) => param.toString(),
             ),
         ).toEqual(expectedMsg.sint64Params);
-        expect(packet.hasProtologViewerConfig()).toBeFalse();
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeUndefined();
         expect(packet.hasInternedData()).toBeFalse();
       }
 
@@ -228,8 +228,8 @@ abstract class ParserProtologTest {
         expect(packet.getInternedData()?.getProtologStringArgsList()).toEqual([
           internedString,
         ]);
-        expect(packet.hasProtologViewerConfig()).toBeFalse();
-        expect(packet.hasProtologMessage()).toBeFalse();
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)).toBeUndefined();
+        expect(packet.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)).toBeUndefined();
       }
     });
   }

@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import {makeConverterNoRteOffsets, makeConverterWithUtcOffset, makeElapsedTimestamp, makeRealTimestamp, makeZeroTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {PerfettoClockSnapshot} from '@compat/protobuf';
+import {makeConverterNoRteOffsets, makeConverterWithUtcOffset, makeElapsedTimestamp, makeRealTimestamp, makeZeroTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoLayersSnapshotProto} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceType} from '@trace_api/trace_type';
 
@@ -80,11 +80,14 @@ describe('FileReaderSurfaceFlingerDump', () => {
       );
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-        packets[0]
-          .getSurfaceflingerLayersSnapshot()
-          ?.getLayers()
-          ?.getLayersList()?.length,
-      ).toBe(94);
+          (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
+                                       .surfaceflingerLayersSnapshot) as
+           PerfettoLayersSnapshotProto)
+              ?.getLayers()
+              ?.getLayersList()
+              ?.length,
+          )
+          .toBe(94);
     });
 
     it('converts to valid perfetto trace', async () => {
@@ -121,11 +124,14 @@ describe('FileReaderSurfaceFlingerDump', () => {
       );
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-        packets[0]
-          .getSurfaceflingerLayersSnapshot()
-          ?.getLayers()
-          ?.getLayersList()?.length,
-      ).toBe(91);
+          (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
+                                       .surfaceflingerLayersSnapshot) as
+           PerfettoLayersSnapshotProto)
+              ?.getLayers()
+              ?.getLayersList()
+              ?.length,
+          )
+          .toBe(91);
     });
 
     it('converts to valid perfetto trace', async () => {

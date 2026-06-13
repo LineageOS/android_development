@@ -195,6 +195,7 @@ describe('TreeNodeComponent', () => {
       .build();
     root.setCopyText('copiable');
     dom.setComponentInput('node', root);
+    dom.setComponentInput('showCopyButtons', true);
     await dom.whenStable();
     await dom.findAndClick('.icon-wrapper-copy button');
     expect(mockCopyText).toHaveBeenCalledWith('copiable');
@@ -210,6 +211,7 @@ describe('TreeNodeComponent', () => {
     child1.setCopyText('copiable');
     dom.setComponentInput('node', child1);
     dom.setComponentInput('isLeaf', true);
+    dom.setComponentInput('showCopyButtons', true);
     await dom.whenStable();
     await dom.findAndClick('.icon-wrapper-copy button');
     expect(mockCopyText).toHaveBeenCalledWith('copiable');

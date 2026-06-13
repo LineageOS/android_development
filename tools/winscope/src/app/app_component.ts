@@ -481,11 +481,6 @@ export class AppComponent implements WinscopeEventListener {
     this.changeDetectorRef.detectChanges();
   }
 
-  private async loadRemoteTrace(traceUrl: string) {
-    const rTrace = {url: traceUrl};
-    await this.mediator.onWinscopeEvent(new RemoteToolDownloadStart([rTrace]));
-  }
-
   onCollapsedTimelineSizeChanged(height: number) {
     this.collapsedTimelineHeight.set(height);
   }
@@ -1057,6 +1052,11 @@ export class AppComponent implements WinscopeEventListener {
     ) {
       this.showUserGuide.set(true);
     }
+  }
+
+  private async loadRemoteTrace(traceUrl: string) {
+    const rTrace = {url: traceUrl};
+    await this.mediator.onWinscopeEvent(new RemoteToolDownloadStart([rTrace]));
   }
 }
 

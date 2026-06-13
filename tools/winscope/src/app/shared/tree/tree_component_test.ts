@@ -22,6 +22,7 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
+import {MouseEventButton} from '@common/mouse_event_button';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
@@ -194,6 +195,22 @@ describe('TreeComponent', () => {
     await checkNodeScrolling();
   });
 
+  it('does not scroll when filteredRows only changes', async () => {
+    await restrictElementHeight();
+    dom.setComponentInput('highlightedItem', 'Root node');
+    await waitForNodeStability();
+
+    dom.setComponentInput('highlightedItem', '79 Child79');
+    await waitForNodeStability();
+    const spy = getScrollSpy();
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.calls.reset();
+
+    component.filteredRows.set([...component.filteredRows()]);
+    await dom.whenStable();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('sets initial expanded state to true by default for all nodes', async () => {
     await waitForNodeStability();
     checkIsExpanded(true);
@@ -304,6 +321,7 @@ describe('TreeComponent', () => {
       .build();
     tree.setCopyText('copy text');
     dom.setComponentInput('nodeRows', makeNodeRows(tree));
+    dom.setComponentInput('showCopyButtons', true);
     await waitForNodeStability();
 
     const spy = spyOn(component, 'onNodeClick');
@@ -313,8 +331,7 @@ describe('TreeComponent', () => {
   });
 
   it('handles arrow down press', async () => {
-    dom.setComponentInput('handleArrowPress', true);
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
     await dom.keydownArrowDown(true);
@@ -326,16 +343,14 @@ describe('TreeComponent', () => {
   });
 
   it('handles arrow down press when on last row', async () => {
-    dom.setComponentInput('handleArrowPress', true);
     dom.setComponentInput('highlightedItem', '79 Child79');
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('79 Child79');
   });
 
   it('handles arrow up press', async () => {
-    dom.setComponentInput('handleArrowPress', true);
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('79 Child79');
     await dom.keydownArrowUp(true);
@@ -345,26 +360,23 @@ describe('TreeComponent', () => {
   });
 
   it('handles arrow up press when on first row', async () => {
-    dom.setComponentInput('handleArrowPress', true);
     dom.setComponentInput('highlightedItem', 'RootNode Root node');
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
   });
 
-  it('arrow press robust to no current trees', async () => {
-    dom.setComponentInput('handleArrowPress', true);
+  it('arrow up/down press robust to no current trees', async () => {
     dom.setComponentInput('nodeRows', []);
-    await dom.whenStable();
+    await allowArrowPresses();
     await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('');
     await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('');
   });
 
-  it('arrow press skips nodes hidden by collapsed parent', async () => {
-    dom.setComponentInput('handleArrowPress', true);
-    await dom.whenStable();
+  it('arrow up/down press skips nodes hidden by collapsed parent', async () => {
+    await allowArrowPresses();
     await dom.get('#nodeChild0 .toggle-tree-btn').click();
     await dom.keydownArrowDown(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
@@ -374,6 +386,82 @@ describe('TreeComponent', () => {
     expect(component.highlightedItem()).toBe('2 Child2');
     await dom.keydownArrowUp(true);
     expect(component.highlightedItem()).toBe('0 Child0');
+  });
+
+  it('handles arrow right press on closed node', async () => {
+    dom.setComponentInput('highlightedItem', '0 Child0');
+    await allowArrowPresses(true);
+    await dom.get('#nodeChild0 .toggle-tree-btn').click();
+    expect(dom.find('#nodeChild1')).toBeUndefined();
+    await dom.keydownArrowRight();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    expect(dom.find('#nodeChild1')).toBeDefined();
+  });
+
+  it('handles arrow right press on open node', async () => {
+    dom.setComponentInput('highlightedItem', 'RootNode Root node');
+    await allowArrowPresses(true);
+    await dom.keydownArrowRight();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    await dom.keydownArrowRight();
+    expect(component.highlightedItem()).toBe('1 Child1');
+  });
+
+  it('handles arrow right press on leaf node', async () => {
+    dom.setComponentInput('highlightedItem', '1 Child1');
+    await allowArrowPresses(true);
+    await dom.keydownArrowRight();
+    expect(component.highlightedItem()).toBe('1 Child1');
+  });
+
+  it('handles arrow left press on open node', async () => {
+    dom.setComponentInput('highlightedItem', '0 Child0');
+    await allowArrowPresses(true);
+    expect(dom.find('#nodeChild1')).toBeDefined();
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    expect(dom.find('#nodeChild1')).toBeUndefined();
+  });
+
+  it('handles arrow left press on child node that is closed or leaf', async () => {
+    dom.setComponentInput('highlightedItem', '1 Child1');
+    await allowArrowPresses(true);
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('0 Child0');
+    expect(dom.find('#nodeChild1')).toBeUndefined();
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+  });
+
+  it('handles arrow left press on root node that is closed', async () => {
+    dom.setComponentInput('highlightedItem', 'RootNode Root node');
+    await allowArrowPresses(true);
+    await dom.get('.toggle-tree-btn').click();
+    await dom.keydownArrowLeft();
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+  });
+
+  it('ignores arrow left/right press but handles up/down when tree is not focused', async () => {
+    dom.setComponentInput('highlightedItem', 'RootNode Root node');
+    await allowArrowPresses();
+    // tree is not focused (activeElement is body)
+    await dom.keydownArrowRight(true);
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+    await dom.keydownArrowLeft(true);
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+    await dom.keydownArrowDown(true);
+    expect(component.highlightedItem()).toBe('0 Child0');
+    await dom.keydownArrowUp(true);
+    expect(component.highlightedItem()).toBe('RootNode Root node');
+  });
+
+  it('unfocuses tree when escape key is pressed', async () => {
+    await allowArrowPresses(true);
+    expect(document.activeElement).toBe(component.elementRef.nativeElement);
+    await dom.keydownEsc();
+    expect(document.activeElement).not.toBe(component.elementRef.nativeElement);
   });
 
   it('passes input template for data view to tree node', async () => {
@@ -392,6 +480,112 @@ describe('TreeComponent', () => {
       expect(node.dataView()).toEqual(testTemplate);
     });
   });
+
+  it('copies hidden intermittent nodes when scrolled out of view', async () => {
+    await waitForNodeStability();
+    const treeNodes = dom.findAll('tree-node');
+    expect(treeNodes.length).toBeGreaterThan(5);
+
+    const mockRange = document.createRange();
+    mockRange.setStart(treeNodes[0].getHTMLElement(), 0);
+    mockRange.setEnd(treeNodes[5].getHTMLElement(), 0);
+
+    const {copySpy, setDataSpy} = await simulateSelectionAndCopy(
+      treeNodes[0].getHTMLElement(),
+      treeNodes[5].getHTMLElement(),
+      mockRange,
+    );
+    expect(copySpy).toHaveBeenCalled();
+    expect(setDataSpy).toHaveBeenCalled();
+    const copiedText = setDataSpy.calls.mostRecent().args[1];
+    expect(copiedText.split('\n').length).toBe(6);
+  });
+
+  it('does not intercept copy if selection starts outside the tree component', async () => {
+    await waitForNodeStability();
+    const treeNodes = dom.findAll('tree-node');
+    expect(treeNodes.length).toBeGreaterThan(2);
+    const {outsideDiv, realRange} = createOutsideDivAndRealRange(
+      treeNodes[0].getHTMLElement(),
+    );
+
+    const {copySpy, setDataSpy} = await simulateSelectionAndCopy(
+      outsideDiv,
+      treeNodes[1].getHTMLElement(),
+      realRange,
+    );
+    expect(copySpy).not.toHaveBeenCalled();
+    expect(setDataSpy).not.toHaveBeenCalled();
+  });
+
+  it('does not intercept copy if selection finishes outside the tree component', async () => {
+    await waitForNodeStability();
+    const firstNode = dom.get('tree-node').getHTMLElement();
+    const {outsideDiv, realRange} = createOutsideDivAndRealRange(firstNode);
+
+    const {copySpy, setDataSpy} = await simulateSelectionAndCopy(
+      firstNode,
+      outsideDiv,
+      realRange,
+    );
+    expect(copySpy).not.toHaveBeenCalled();
+    expect(setDataSpy).not.toHaveBeenCalled();
+  });
+
+  function createOutsideDivAndRealRange(startNode: HTMLElement) {
+    const parent = component.elementRef.nativeElement.parentNode as HTMLElement;
+    const outsideDiv = document.createElement('div');
+    outsideDiv.id = 'outside-content';
+    outsideDiv.textContent = 'Content outside component';
+    parent.appendChild(outsideDiv);
+    const realRange = document.createRange();
+    realRange.setStart(startNode, 0);
+    realRange.setEnd(outsideDiv, 1);
+    return {outsideDiv, realRange};
+  }
+
+  async function simulateSelectionAndCopy(
+    startTarget: HTMLElement,
+    endTarget: HTMLElement,
+    mockRange: Range,
+  ): Promise<{copySpy: jasmine.Spy; setDataSpy: jasmine.Spy}> {
+    const mockSelection = {
+      anchorNode: startTarget,
+      focusNode: endTarget,
+      rangeCount: 1,
+      getRangeAt: () => mockRange,
+      toString: () => 'partial selection',
+    } as unknown as Selection;
+    spyOn(window, 'getSelection').and.returnValue(mockSelection);
+
+    const mousedown = new MouseEvent('mousedown', {
+      button: MouseEventButton.MAIN,
+    });
+    Object.defineProperty(mousedown, 'target', {value: startTarget});
+    await dom.dispatchEventInDocument(mousedown);
+
+    const mousemove = new MouseEvent('mousemove', {
+      button: MouseEventButton.AUXILIARY,
+    });
+    Object.defineProperty(mousemove, 'target', {value: endTarget});
+    await dom.dispatchEventInDocument(mousemove);
+
+    const mouseup = new MouseEvent('mouseup', {button: MouseEventButton.MAIN});
+    Object.defineProperty(mouseup, 'target', {value: endTarget});
+    await dom.dispatchEventInDocument(mouseup);
+
+    const clipboardEvent = new ClipboardEvent('copy');
+    const copySpy = spyOn(clipboardEvent, 'preventDefault');
+    const setDataSpy = jasmine.createSpy<(_: string, data: string) => void>(
+      'setData',
+    );
+    Object.defineProperty(clipboardEvent, 'clipboardData', {
+      value: {setData: setDataSpy},
+    });
+    await dom.dispatchEventInDocument(clipboardEvent);
+
+    return {copySpy, setDataSpy};
+  }
 
   function makeNodeRows(tree: UiTreeNode) {
     return flattenNodesToRows([tree], true, false, '');
@@ -465,6 +659,14 @@ describe('TreeComponent', () => {
     htmlElement.style.display = 'flex';
     htmlElement.style.flexDirection = 'column';
     await dom.whenStable();
+  }
+
+  async function allowArrowPresses(withFocus = false) {
+    dom.setComponentInput('handleArrowPress', true);
+    await dom.whenStable();
+    if (withFocus) {
+      component.elementRef.nativeElement.focus();
+    }
   }
 });
 

@@ -17,7 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {InputMethodServiceTraceFileProtoUdc, InputMethodServiceTraceProtoUdc, PerfettoClockSnapshot, PerfettoInputMethodServiceTraceProto, PerfettoTracePacket, WinscopeExtensions, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {InputMethodServiceTraceFileProtoUdc, InputMethodServiceTraceProtoUdc, PerfettoClockSnapshot, PerfettoInputMethodServiceTraceProto, PerfettoTracePacket, FrameworksNativeWinscopeTracePacket, WinscopeExtensions, WinscopeExtensionsImpl} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
@@ -84,7 +84,7 @@ export class FileReaderInputMethodService extends AbstractFileReader<InputMethod
         perfettoProto,
       );
 
-      packet.setWinscopeExtensions(winscopeExtensions);
+      packet.setExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions, winscopeExtensions);
       packets.push(packet);
     }
     return packets;

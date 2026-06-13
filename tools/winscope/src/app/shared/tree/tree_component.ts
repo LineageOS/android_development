@@ -18,6 +18,7 @@ import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, 
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
+import {MouseEventButton} from '@common/mouse_event_button';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
@@ -35,6 +36,10 @@ import {TreeNodeHeightPredictor} from './tree_node_height_predictor';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tree_component.ng.html',
   styleUrls: ['tree_component.scss'],
+  host: {
+    'tabindex': '0',
+    '[class.arrow-navigation-enabled]': 'handleArrowPress()',
+  },
 })
 export class TreeComponent<T extends UiTreeNode> {
   readonly isHighlighted = isHighlighted;
@@ -55,6 +60,7 @@ export class TreeComponent<T extends UiTreeNode> {
   rectIdToShowState = input<Map<string, RectShowState>>();
   handleArrowPress = input<boolean>(false);
   dataView = input<TemplateRef<unknown>>();
+  showCopyButtons = input<boolean>(false);
 
   // Conditionally use stored states. Some traces (e.g. transactions) do not provide
   // items with the "stable id" field needed to search values in the storage.
@@ -71,6 +77,9 @@ export class TreeComponent<T extends UiTreeNode> {
 
   elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private changeDetectorRef = inject(ChangeDetectorRef);
+  private isMouseDown = false;
+  private selectionAnchor: number | undefined = undefined;
+  private selectionFocus: number | undefined = undefined;
 
   constructor() {
     effect(() => {
@@ -106,24 +115,26 @@ export class TreeComponent<T extends UiTreeNode> {
       const rows = this.nodeRows();
       const highlightedItem = this.highlightedItem();
 
-      const highlightedRow = rows.find((r) => r.node.id === highlightedItem);
-      if (highlightedRow) {
-        this.expandParentIfCollapsed(highlightedRow, false);
-      }
-
-      this.updateRenderedNodes();
-
-      const index = untracked(() => {
-        return this.filteredRows().findIndex(
+      // Untracked to avoid creating a dependency on the filteredRows signal,
+      // as this effect should not depend on changes to that signal, but only
+      // write updates to it - otherwise we end up with a scroll update every
+      // time filteredRows is updated.
+      untracked(() => {
+        const highlightedRow = rows.find((r) => r.node.id === highlightedItem);
+        if (highlightedRow) {
+          this.expandParentIfCollapsed(highlightedRow, false);
+        }
+        this.updateRenderedNodes();
+        const index = this.filteredRows().findIndex(
           (n: FlattenedTreeRow<T>) => n.node.id === highlightedItem,
         );
+        if (index === -1) {
+          return;
+        }
+        if (!this.isRowVisible(index)) {
+          this.scrollToIndex(index - 1);
+        }
       });
-      if (index === -1) {
-        return;
-      }
-      if (!this.isRowVisible(index)) {
-        this.scrollToIndex(index - 1);
-      }
     });
 
     afterNextRender(() => {
@@ -251,25 +262,210 @@ export class TreeComponent<T extends UiTreeNode> {
     this.updateRenderedNodes();
   }
 
-  @HostListener('document:keydown', ['$event'])
-  handleKeyboardEvent(event: KeyboardEvent) {
-    if (!this.handleArrowPress() || this.handlingArrowPress) {
+  @HostListener('document:mousedown', ['$event'])
+  onDocumentMouseDown(event: MouseEvent) {
+    if (event.button !== MouseEventButton.MAIN) {
       return;
     }
-    this.handlingArrowPress = true;
-    const domRect = this.elementRef.nativeElement.getBoundingClientRect();
-    const componentVisible = domRect.height > 0 && domRect.width > 0;
-    if (
-      componentVisible &&
-      (event.key === KeyboardEventKey.ARROW_DOWN ||
-        event.key === KeyboardEventKey.ARROW_UP)
-    ) {
-      event.preventDefault();
-      this.onArrowPress(event.key === KeyboardEventKey.ARROW_UP);
+    if (!this.elementRef.nativeElement.contains(event.target as Node)) {
+      return;
+    }
+    this.isMouseDown = true;
+    this.selectionAnchor = undefined;
+    this.selectionFocus = undefined;
+    this.updateSelection(event);
+  }
+
+  @HostListener('document:mousemove', ['$event'])
+  onDocumentMouseMove(event: MouseEvent) {
+    if (event.button === MouseEventButton.MAIN && this.isMouseDown) {
+      this.updateSelection(event);
     }
   }
 
-  private onArrowPress(getPrevious: boolean) {
+  @HostListener('document:mouseup', ['$event'])
+  onDocumentMouseUp(event: MouseEvent) {
+    if (event.button !== MouseEventButton.MAIN) {
+      return;
+    }
+    if (this.isMouseDown) {
+      this.updateSelection(event);
+      this.isMouseDown = false;
+    }
+  }
+
+  @HostListener('document:selectionchange', ['$event'])
+  onDocumentSelectionChange(event: Event) {
+    if (this.isMouseDown) {
+      this.updateSelection();
+    }
+  }
+
+  @HostListener('document:copy', ['$event'])
+  onDocumentCopy(event: ClipboardEvent) {
+    if (
+      this.selectionAnchor === undefined ||
+      this.selectionFocus === undefined
+    ) {
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel || !sel.focusNode) {
+      return;
+    }
+    if (!this.elementRef.nativeElement.contains(sel.focusNode)) {
+      return;
+    }
+
+    const minIndex = Math.min(this.selectionAnchor, this.selectionFocus);
+    const maxIndex = Math.max(this.selectionAnchor, this.selectionFocus);
+
+    const rows = this.filteredRows();
+    if (minIndex < 0 || maxIndex >= rows.length) {
+      return;
+    }
+
+    if (minIndex === maxIndex) {
+      const isFullyInside =
+        sel.anchorNode &&
+        this.elementRef.nativeElement.contains(sel.anchorNode) &&
+        this.elementRef.nativeElement.contains(sel.focusNode);
+
+      if (isFullyInside && sel.rangeCount > 0 && sel.toString().length > 0) {
+        return;
+      }
+    }
+
+    const copiedText = rows
+      .slice(minIndex, maxIndex + 1)
+      .map((row) => this.getNodeCopyText(row.node))
+      .join('\n');
+
+    event.clipboardData?.setData('text/plain', copiedText);
+    event.preventDefault();
+  }
+
+  @HostListener('keydown', ['$event'])
+  onHostKeyDown(event: KeyboardEvent) {
+    if (event.key === KeyboardEventKey.ESCAPE) {
+      this.catchEvent(event);
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      return;
+    }
+
+    if (!this.handleArrowPress() || this.handlingArrowPress) {
+      return;
+    }
+    const domRect = this.elementRef.nativeElement.getBoundingClientRect();
+    const componentVisible = domRect.height > 0 && domRect.width > 0;
+    if (!componentVisible) {
+      return;
+    }
+
+    if (event.key === KeyboardEventKey.ARROW_LEFT) {
+      this.catchEvent(event);
+      this.handlingArrowPress = true;
+      this.onLeftArrowPress();
+    } else if (event.key === KeyboardEventKey.ARROW_RIGHT) {
+      this.catchEvent(event);
+      this.handlingArrowPress = true;
+      this.onRightArrowPress();
+    }
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeyDown(event: KeyboardEvent) {
+    if (!this.handleArrowPress() || this.handlingArrowPress) {
+      return;
+    }
+    const domRect = this.elementRef.nativeElement.getBoundingClientRect();
+    const componentVisible = domRect.height > 0 && domRect.width > 0;
+    if (!componentVisible) {
+      return;
+    }
+    if (
+      event.key === KeyboardEventKey.ARROW_DOWN ||
+      event.key === KeyboardEventKey.ARROW_UP
+    ) {
+      this.catchEvent(event);
+      this.handlingArrowPress = true;
+      this.selectAdjacentNode(event.key === KeyboardEventKey.ARROW_UP);
+    }
+  }
+
+  private onLeftArrowPress() {
+    const nodeRows = this.nodeRows();
+    const currentIndex = this.findCurrentHighlightedRowIndex(nodeRows);
+    if (currentIndex === undefined) {
+      this.handlingArrowPress = false;
+      return;
+    }
+    const currentRow = nodeRows[currentIndex];
+    if (!currentRow.node.isLeaf() && this.isExpanded(currentRow)) {
+      this.setExpandedValue(currentRow, false);
+      this.handlingArrowPress = false;
+      return;
+    }
+    if (currentRow.depth > 0) {
+      for (let i = currentIndex - 1; i >= 0; i--) {
+        if (nodeRows[i].depth < currentRow.depth) {
+          this.highlightedChange.emit(nodeRows[i].node);
+          return;
+        }
+      }
+    }
+    this.handlingArrowPress = false;
+  }
+
+  private onRightArrowPress() {
+    const nodeRows = this.nodeRows();
+    const currentIndex = this.findCurrentHighlightedRowIndex(nodeRows);
+    if (currentIndex === undefined) {
+      this.handlingArrowPress = false;
+      return;
+    }
+    const currentRow = nodeRows[currentIndex];
+    if (currentRow.node.isLeaf()) {
+      this.handlingArrowPress = false;
+      return;
+    }
+    if (!this.isExpanded(currentRow)) {
+      this.setExpandedValue(currentRow, true);
+      this.handlingArrowPress = false;
+      return;
+    }
+    const nextRow = nodeRows[currentIndex + 1];
+    if (nextRow && nextRow.depth === currentRow.depth + 1) {
+      this.highlightedChange.emit(nextRow.node);
+    } else {
+      this.handlingArrowPress = false;
+    }
+  }
+
+  private findCurrentHighlightedRowIndex(
+    nodeRows: Array<FlattenedTreeRow<T>>,
+  ): number | undefined {
+    if (this.isFlattened()) {
+      return undefined;
+    }
+    if (nodeRows.length === 0) {
+      return undefined;
+    }
+    const highlightedItem = this.highlightedItem();
+    const currentHighlightedIndex =
+      highlightedItem.length > 0
+        ? nodeRows.findIndex((n) => n.node.id === highlightedItem)
+        : -1;
+    if (currentHighlightedIndex === -1) {
+      return undefined;
+    }
+    const currentRow = nodeRows[currentHighlightedIndex];
+    return currentHighlightedIndex;
+  }
+
+  private selectAdjacentNode(getPrevious: boolean) {
     const nodeRows = this.nodeRows();
     if (nodeRows.length === 0) {
       this.handlingArrowPress = false;
@@ -368,4 +564,52 @@ export class TreeComponent<T extends UiTreeNode> {
   private isCollapsedInStore(storeKey: string): boolean {
     return this.store().get(storeKey) !== undefined;
   }
+
+  private updateSelection(event?: MouseEvent) {
+    if (!this.isMouseDown) {
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel) {
+      return;
+    }
+
+    const anchorItemId = this.getItemIdFromNode(sel.anchorNode ?? undefined);
+
+    let focusItemId = this.getItemIdFromNode(sel.focusNode ?? undefined);
+    if (focusItemId === undefined && event?.target) {
+      focusItemId = this.getItemIdFromNode(event.target);
+    }
+
+    if (this.selectionAnchor === undefined) {
+      this.selectionAnchor = anchorItemId ?? focusItemId;
+    }
+
+    this.selectionFocus = focusItemId ?? this.selectionFocus ?? anchorItemId;
+  }
+
+  private getItemIdFromNode(node?: Node | EventTarget): number | undefined {
+    if (!(node instanceof Node)) {
+      return undefined;
+    }
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    const treeNode = (el as Element)?.closest('[item-id]');
+    if (treeNode && this.elementRef.nativeElement.contains(treeNode)) {
+      const id = Number(treeNode.getAttribute('item-id'));
+      if (!isNaN(id)) {
+        return id;
+      }
+    }
+    return undefined;
+  }
+
+  private getNodeCopyText(node: T): string {
+    return node.getCopyText() ?? node.getDisplayName();
+  }
+
+  private catchEvent(event: KeyboardEvent) {
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  };
 }

@@ -40,7 +40,7 @@ export declare interface WebCommandMessage {
 }
 
 /** Request from web to background to download the file. */
-export interface OpenRequest extends WebCommandMessage {
+export declare interface OpenRequest extends WebCommandMessage {
   action: MessageType.OPEN_REQUEST;
 }
 
@@ -62,7 +62,7 @@ export declare interface OpenBuganizerResponse extends WebCommandMessage {
 }
 
 /** Attachment metadata. */
-export interface AttachmentMetadata {
+export declare interface AttachmentMetadata {
   bugReportMetadata?: BugReportMetadata;
   author: string;
   name: string;
@@ -79,7 +79,7 @@ export interface AttachmentMetadata {
  * Incorporates all of the metadata that can be retrieved from a bugreport
  * file name.
  */
-export interface BugReportMetadata {
+export declare interface BugReportMetadata {
   uuid?: string;
   hasWinscope: boolean;
   hasTrace: boolean;

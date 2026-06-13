@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {getPerfettoTraceDescriptors, PerfettoClockSnapshot,} from '@compat/protobuf';
+import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoTransactionTraceEntry} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 import {FileReaderTransactions} from './file_reader_transactions';
@@ -63,11 +63,18 @@ describe('FileReaderTransactions', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(712);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      expect(packets[0].hasSurfaceflingerTransactions()).toBeTrue();
       expect(
-        packets[0].getSurfaceflingerTransactions()?.getTransactionsList()
-          ?.length,
-      ).toBe(2);
+          packets[0].getExtension(
+              FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions))
+          .toBeDefined();
+      expect(
+          (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
+                                       .surfaceflingerTransactions) as
+           PerfettoTransactionTraceEntry)
+              ?.getTransactionsList()
+              ?.length,
+          )
+          .toBe(2);
       expect(packets[0].getTimestamp()?.toString()).toEqual('2450981445');
       expect(packets[0].getTimestampClockId()).toEqual(
         PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
@@ -167,11 +174,18 @@ describe('FileReaderTransactions', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(4997);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      expect(packets[0].hasSurfaceflingerTransactions()).toBeTrue();
       expect(
-        packets[0].getSurfaceflingerTransactions()?.getTransactionsList()
-          ?.length,
-      ).toBe(1);
+          packets[0].getExtension(
+              FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions))
+          .toBeDefined();
+      expect(
+          (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
+                                       .surfaceflingerTransactions) as
+           PerfettoTransactionTraceEntry)
+              ?.getTransactionsList()
+              ?.length,
+          )
+          .toBe(1);
       expect(packets[0].getTimestamp()?.toString()).toEqual('14862317023');
       expect(packets[0].getTimestampClockId()).toEqual(
         PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,

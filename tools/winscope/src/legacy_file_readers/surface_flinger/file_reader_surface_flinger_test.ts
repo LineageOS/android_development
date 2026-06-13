@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 import {assertDefined} from '@common/assert';
-import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {getPerfettoTraceDescriptors, PerfettoClockSnapshot,} from '@compat/protobuf';
+import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoLayersSnapshotProto} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider, parseAndConvertToPerfettoTrace,} from '@legacy_file_readers/testing/fixture_utils';
+import {convertToPerfettoTrace, LegacyFileReaderProvider, parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {makeWarningDuplicateLayerIds} from '@parsers/helpers/warnings';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {makeIdMatchFilter} from '@tree_node/helpers';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
@@ -76,11 +76,14 @@ describe('FileReaderSurfaceFlinger', () => {
       expect(packets.length).toBe(21);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-        packets[0]
-          .getSurfaceflingerLayersSnapshot()
-          ?.getLayers()
-          ?.getLayersList()?.length,
-      ).toBe(83);
+          (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
+                                       .surfaceflingerLayersSnapshot) as
+           PerfettoLayersSnapshotProto)
+              ?.getLayers()
+              ?.getLayersList()
+              ?.length,
+          )
+          .toBe(83);
       expect(packets[0].getTimestamp()?.toString()).toEqual('14500282843');
       expect(packets[0].getTimestampClockId()).toEqual(
         PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
@@ -208,11 +211,14 @@ describe('FileReaderSurfaceFlinger', () => {
       expect(packets.length).toBe(3);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-        packets[0]
-          .getSurfaceflingerLayersSnapshot()
-          ?.getLayers()
-          ?.getLayersList()?.length,
-      ).toBe(94);
+          packets[0]
+              .getExtension(FrameworksNativeWinscopeTracePacket
+                                .surfaceflingerLayersSnapshot)
+              ?.getLayers()
+              ?.getLayersList()
+              ?.length,
+          )
+          .toBe(94);
       expect(packets[0].getTimestamp()?.toString()).toEqual('850335483446');
       expect(packets[0].getTimestampClockId()).toEqual(
         PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,

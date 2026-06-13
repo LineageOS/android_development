@@ -15,12 +15,12 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
 import {TimestampConverter} from '@common/time/timestamp_converter';
-import {getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoShellHandlerMapping, PerfettoShellHandlerMappings,} from '@compat/protobuf';
+import {getPerfettoTraceDescriptors, FrameworksNativeWinscopeTracePacket, FrameworksBaseWinscopeTracePacket, PerfettoClockSnapshot, PerfettoShellHandlerMapping, PerfettoShellHandlerMappings} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
 import {TraceType} from '@trace_api/trace_type';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -69,13 +69,13 @@ describe('FileReaderTransitions', () => {
 
   it('sets zero timestamp if both dispatch and send time unavailable', async () => {
     const shellPackets = readerShell.convertToPerfettoPackets(0);
-    assertDefined(shellPackets[2].getShellTransition()).clearDispatchTimeNs();
+    assertDefined(shellPackets[2].getExtension(FrameworksBaseWinscopeTracePacket.shellTransition)).clearDispatchTimeNs();
     spyOn(readerShell, 'convertToPerfettoPackets').and.returnValue(
       shellPackets,
     );
 
     const wmPackets = readerWm.convertToPerfettoPackets(0);
-    assertDefined(wmPackets[1].getShellTransition()).clearSendTimeNs();
+    assertDefined(wmPackets[1].getExtension(FrameworksBaseWinscopeTracePacket.shellTransition)).clearSendTimeNs();
     spyOn(readerWm, 'convertToPerfettoPackets').and.returnValue(wmPackets);
 
     const mergedReader = new FileReaderTransitions(
@@ -105,14 +105,14 @@ describe('FileReaderTransitions', () => {
     shellHandlerMappings.addMapping(m1);
     shellHandlerMappings.addMapping(m2);
 
-    expect(handlerMappingPacket.getShellHandlerMappings()).toEqual(
+    expect(handlerMappingPacket.getExtension(FrameworksBaseWinscopeTracePacket.shellHandlerMappings)).toEqual(
       shellHandlerMappings,
     );
 
     const transition6Packet = assertDefined(
-      packets.find((p) => p.getShellTransition()?.getId() === 6),
+      packets.find((p) => p.getExtension(FrameworksBaseWinscopeTracePacket.shellTransition)?.getId() === 6),
     );
-    const transition6 = assertDefined(transition6Packet.getShellTransition());
+    const transition6 = assertDefined(transition6Packet.getExtension(FrameworksBaseWinscopeTracePacket.shellTransition));
     const sendTime6 = '57649646973488';
     expect(transition6Packet.getTimestamp()?.toString()).toEqual(sendTime6);
     expect(transition6Packet.getTimestampClockId()).toEqual(
@@ -136,7 +136,7 @@ describe('FileReaderTransitions', () => {
     expect(transition6.hasMergeTarget()).toBeFalse();
 
     const transition7Packet = packets[2];
-    const transition7 = assertDefined(transition7Packet.getShellTransition());
+    const transition7 = assertDefined(transition7Packet.getExtension(FrameworksBaseWinscopeTracePacket.shellTransition));
     expect(transition7.getId()).toBe(7);
     const dispatchTime7 = '57649828043313';
     expect(transition7Packet.getTimestamp()?.toString()).toEqual(dispatchTime7);
@@ -152,11 +152,11 @@ describe('FileReaderTransitions', () => {
     );
     expect(transition7.hasHandler()).toBeFalse();
 
-    const transition8 = assertDefined(packets[3].getShellTransition());
+    const transition8 = assertDefined(packets[3].getExtension(FrameworksBaseWinscopeTracePacket.shellTransition));
     expect(transition8.getId()).toBe(8);
     expect(transition8.getFlags()).toBe(128);
 
-    const transition9 = assertDefined(packets[4].getShellTransition());
+    const transition9 = assertDefined(packets[4].getExtension(FrameworksBaseWinscopeTracePacket.shellTransition));
     expect(transition9.getId()).toBe(9);
     expect(transition9.getMergeRequestTimeNs()?.toString()).toEqual(
       '57653389780131',

@@ -184,6 +184,12 @@ describe('PropertiesComponent', () => {
     expect(propSpy).toHaveBeenCalledOnceWith(propDetail);
   });
 
+  it('allows copy buttons in tree component', async () => {
+    await makeAndSetTreeInput();
+    const treeComponent = assertDefined(dom.findByDirective(TreeComponent));
+    expect(treeComponent.showCopyButtons()).toBeTrue();
+  });
+
   it('shows input template for curated properties', async () => {
     await makeAndSetTreeInput();
     const curatedProperties = jasmine.createSpyObj<CuratedProperties>(

@@ -17,7 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket, TargetUdc, TransitionTraceProtoUdc, TransitionUdc,} from '@compat/protobuf';
+import {PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket, FrameworksNativeWinscopeTracePacket, FrameworksBaseWinscopeTracePacket, TargetUdc, TransitionTraceProtoUdc, TransitionUdc} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
@@ -124,7 +124,7 @@ export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
           }),
         );
       }
-      packet.setShellTransition(shellTransition);
+      packet.setExtension(FrameworksBaseWinscopeTracePacket.shellTransition, shellTransition);
       return packet;
     });
   }

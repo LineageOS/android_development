@@ -19,7 +19,7 @@ import {utf8Encode} from '@common/string_helpers';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
-import {PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoProtoLogMessage, PerfettoTracePacket, ProtoLogFileProtoUdc, ProtoLogMessageUdc,} from '@compat/protobuf';
+import {PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoProtoLogMessage, PerfettoTracePacket, FrameworksNativeWinscopeTracePacket, ProtoLogFileProtoUdc, ProtoLogMessageUdc} from '@compat/protobuf';
 import {ProtologJson32, ProtologJson64} from '@compat/protolog';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
@@ -191,7 +191,7 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
         entry.getBooleanParamsList().map((param: boolean) => (param ? 1 : 0)),
       );
 
-      packet.setProtologMessage(protoLogMessage);
+      packet.setExtension(FrameworksNativeWinscopeTracePacket.protologMessage, protoLogMessage);
       packets.push(packet);
     }
 
@@ -210,9 +210,9 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
   ): PerfettoTracePacket {
     const packet = this.createPacket(sequenceId, trustedUid, undefined);
     if (this.is64BitVersion(this.decodedEntries[0])) {
-      packet.setProtologViewerConfig(CONFIG_64);
+      packet.setExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig, CONFIG_64);
     } else {
-      packet.setProtologViewerConfig(CONFIG_32);
+      packet.setExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig, CONFIG_32);
     }
     return packet;
   }

@@ -47,6 +47,7 @@ limitations under the License.
         [isSelected]="isHighlighted(row.node, highlighted)"
         [showStateIcon]="getShowStateIcon(row.node)"
         [dataView]="dataView()"
+        [showCopyButtons]="showCopyButtons()"
         (toggleTreeChange)="toggleTree(row)"
         (rectShowStateChange)="toggleRectShowState(row.node)"
         (expandTreeChange)="expandTree(row)"
