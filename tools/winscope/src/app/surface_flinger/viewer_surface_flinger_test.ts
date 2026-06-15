@@ -35,22 +35,23 @@ describe('ViewerSurfaceFlinger', () => {
     setupTestEnvironment();
   });
 
-  const node = new HierarchyTreeBuilder()
-    .setId('Test Trace')
-    .setName('entry 1')
-    .build();
-  const trace: Trace<HierarchyTreeNode> = new TraceBuilder<HierarchyTreeNode>()
-    .setType(TraceType.SURFACE_FLINGER)
-    .setEntries([node])
-    .build();
+  const node =
+      new HierarchyTreeBuilder().setId('Test Trace').setName('entry 1').build();
+  const trace: Trace<HierarchyTreeNode> =
+      new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setEntries([node])
+          .build();
 
   let viewer: ViewerSurfaceFlinger;
   let componentRef: ComponentRef<ViewerSurfaceFlingerComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ViewerSurfaceFlingerComponent],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [ViewerSurfaceFlingerComponent],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(ViewerSurfaceFlingerComponent);
     componentRef = fixture.componentRef;
     const traces = new Traces();

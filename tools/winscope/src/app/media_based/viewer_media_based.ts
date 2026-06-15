@@ -17,28 +17,27 @@
 import {AbstractViewer} from '@app/shared/abstract_viewer';
 import {assertDefined} from '@common/assert';
 import {Store} from '@common/store/store';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Presenter} from '@ui/media_based/presenter';
 import {UiData} from '@ui/media_based/ui_data';
 import {ViewType} from '@ui/shared/viewers/viewer';
 
 import {ViewerMediaBasedComponent} from './viewer_media_based_component';
 
-export abstract class ViewerMediaBased extends AbstractViewer<
-  MediaBasedTraceEntry,
-  UiData,
-  Presenter
-> {
-  private traces: Array<Trace<MediaBasedTraceEntry>> | undefined;
+/**
+ * Abstract viewer for media based traces.
+ */
+export abstract class ViewerMediaBased extends
+    AbstractViewer<MediaBasedTraceEntry, UiData, Presenter> {
+  private traces: Array<Trace<MediaBasedTraceEntry>>|undefined;
 
   constructor(traces: Traces, store: Store) {
     super(undefined, traces, ViewerMediaBasedComponent, store);
-    this.traces = traces.getTraces(this.getTraceTypeForViewTitle()) as Array<
-      Trace<MediaBasedTraceEntry>
-    >;
+    this.traces = traces.getTraces(this.getTraceTypeForViewTitle()) as
+        Array<Trace<MediaBasedTraceEntry>>;
   }
 
   override getTraces(): Array<Trace<MediaBasedTraceEntry>> {
@@ -46,9 +45,9 @@ export abstract class ViewerMediaBased extends AbstractViewer<
   }
 
   protected override createPresenter(
-    trace: undefined,
-    traces: Traces,
-  ): Presenter {
+      trace: undefined,
+      traces: Traces,
+      ): Presenter {
     const type = this.getTraceTypeForViewTitle();
     this.traces = traces.getTraces(type) as Array<Trace<MediaBasedTraceEntry>>;
     const notifyViewCallback = (uiData: UiData) => {

@@ -26,47 +26,50 @@ import {SearchView} from './search_view';
 export class SearchViewFactoryWm extends AbstractSearchViewFactory {
   override readonly traceType = TraceType.WINDOW_MANAGER;
   private static readonly URL =
-    AbstractSearchViewFactory.BASE_DOCS_URL + 'windowmanager-sql-view';
+      AbstractSearchViewFactory.BASE_DOCS_URL + 'windowmanager-sql-view';
   private static readonly VIEW: SearchView = {
     name: 'wm_search',
     dataType: 'WindowManager container',
     docsUrl: SearchViewFactoryWm.URL,
-    columns: [
-      {
-        name: 'state_id',
-        desc: 'Unique id of entry to which container belongs',
-      },
-      {name: 'ts', desc: 'Timestamp of entry to which container belongs'},
-      {name: 'title', desc: 'Container title'},
-      {name: 'token', desc: 'Container token'},
-      {name: 'parent_token', desc: 'Parent container token'},
-      {name: 'is_visible', desc: 'Container visibility'},
-      {
-        name: 'previous_is_visible',
-        desc: 'Container visibility from previous entry',
-      },
-      {
-        name: 'property',
-        desc: 'Property name accounting for repeated fields',
-      },
-      {
-        name: 'flat_property',
-        desc: 'Property name not accounting for repeated fields',
-      },
-      {name: 'value', desc: 'Property value in string format'},
-      {
-        name: 'previous_value',
-        desc: 'Property value from previous entry in string format',
-      },
-    ],
-    examples: [
-      {
-        query: `SELECT DISTINCT ts, title, token FROM wm_search
+    columns:
+        [
+          {
+            name: 'state_id',
+            desc: 'Unique id of entry to which container belongs',
+          },
+          {name: 'ts', desc: 'Timestamp of entry to which container belongs'},
+          {name: 'title', desc: 'Container title'},
+          {name: 'token', desc: 'Container token'},
+          {name: 'parent_token', desc: 'Parent container token'},
+          {name: 'is_visible', desc: 'Container visibility'},
+          {
+            name: 'previous_is_visible',
+            desc: 'Container visibility from previous entry',
+          },
+          {
+            name: 'property',
+            desc: 'Property name accounting for repeated fields',
+          },
+          {
+            name: 'flat_property',
+            desc: 'Property name not accounting for repeated fields',
+          },
+          {name: 'value', desc: 'Property value in string format'},
+          {
+            name: 'previous_value',
+            desc: 'Property value from previous entry in string format',
+          },
+        ],
+    examples:
+        [
+          {
+            query: `SELECT DISTINCT ts, title, token FROM wm_search
 WHERE title like '%LauncherActivity%'
 AND is_visible=1`,
-        desc: 'returns timestamp for all states where the LauncherActivity window is visible',
-      },
-    ],
+            desc:
+                'returns timestamp for all states where the LauncherActivity window is visible',
+          },
+        ],
   };
 
   static getPossibleSearchViews(): SearchView[] {
@@ -75,7 +78,7 @@ AND is_visible=1`,
 
   override async createSearchViews(): Promise<string[]> {
     const containerArgsTable = await this.createSqlTableWithDefaults(
-      '__intrinsic_windowmanager_windowcontainer',
+        '__intrinsic_windowmanager_windowcontainer',
     );
 
     const sqlCreateTableStateChanges = `
@@ -91,9 +94,9 @@ AND is_visible=1`,
         FROM android_windowmanager STATE;
     `;
     await initializeTableIfNotExists(
-      this.traceProcessor,
-      'wm_state_changes',
-      sqlCreateTableStateChanges,
+        this.traceProcessor,
+        'wm_state_changes',
+        sqlCreateTableStateChanges,
     );
 
     const sqlCreateViewContainerWithProperties = `
@@ -115,9 +118,9 @@ AND is_visible=1`,
           ON PROPERTY.base64_proto_id = CONTAINER.base64_proto_id;
     `;
     await initializeViewIfNotExists(
-      this.traceProcessor,
-      'wm_container_with_properties',
-      sqlCreateViewContainerWithProperties,
+        this.traceProcessor,
+        'wm_container_with_properties',
+        sqlCreateViewContainerWithProperties,
     );
 
     const sqlCreateViewWmSearch = `
@@ -156,9 +159,9 @@ AND is_visible=1`,
       ORDER BY CURRENT.ts;
     `;
     await initializeViewIfNotExists(
-      this.traceProcessor,
-      SearchViewFactoryWm.VIEW.name,
-      sqlCreateViewWmSearch,
+        this.traceProcessor,
+        SearchViewFactoryWm.VIEW.name,
+        sqlCreateViewWmSearch,
     );
 
     return [SearchViewFactoryWm.VIEW.name];

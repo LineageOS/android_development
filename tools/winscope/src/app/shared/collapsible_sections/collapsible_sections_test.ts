@@ -44,8 +44,8 @@ describe('AddDiffsPropertiesTree', () => {
   it('returns true if all sections expanded', () => {
     expect(collapsibleSections.areAllSectionsExpanded()).toBeFalse();
     collapsibleSections.onCollapseStateChange(
-      CollapsibleSectionType.HIERARCHY,
-      false,
+        CollapsibleSectionType.HIERARCHY,
+        false,
     );
     expect(collapsibleSections.areAllSectionsExpanded()).toBeTrue();
   });
@@ -62,70 +62,84 @@ describe('AddDiffsPropertiesTree', () => {
 
   it('returns section of given type if available', () => {
     expect(
-      collapsibleSections.getSection(CollapsibleSectionType.HIERARCHY),
-    ).toEqual({
-      type: CollapsibleSectionType.HIERARCHY,
-      label: 'HIERARCHY',
-      isCollapsed: true,
-    });
+        collapsibleSections.getSection(CollapsibleSectionType.HIERARCHY),
+        )
+        .toEqual({
+          type: CollapsibleSectionType.HIERARCHY,
+          label: 'HIERARCHY',
+          isCollapsed: true,
+        });
     expect(
-      collapsibleSections.getSection(
-        CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES,
-      ),
-    ).toBeUndefined();
+        collapsibleSections.getSection(
+            CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES,
+            ),
+        )
+        .toBeUndefined();
   });
 
   it('returns collapse state of given section type', () => {
     expect(
-      collapsibleSections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY),
-    ).toBeTrue();
+        collapsibleSections.isSectionCollapsed(
+            CollapsibleSectionType.HIERARCHY),
+        )
+        .toBeTrue();
     expect(
-      collapsibleSections.isSectionCollapsed(CollapsibleSectionType.RECTS),
-    ).toBeFalse();
+        collapsibleSections.isSectionCollapsed(CollapsibleSectionType.RECTS),
+        )
+        .toBeFalse();
 
     // robust to given section type not present
     expect(
-      collapsibleSections.isSectionCollapsed(
-        CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES,
-      ),
-    ).toBeFalse();
+        collapsibleSections.isSectionCollapsed(
+            CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES,
+            ),
+        )
+        .toBeFalse();
   });
 
   it('changes collapse state of given section type', () => {
     expect(
-      collapsibleSections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY),
-    ).toBeTrue();
+        collapsibleSections.isSectionCollapsed(
+            CollapsibleSectionType.HIERARCHY),
+        )
+        .toBeTrue();
 
     collapsibleSections.onCollapseStateChange(
-      CollapsibleSectionType.HIERARCHY,
-      false,
+        CollapsibleSectionType.HIERARCHY,
+        false,
     );
     expect(
-      collapsibleSections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY),
-    ).toBeFalse();
+        collapsibleSections.isSectionCollapsed(
+            CollapsibleSectionType.HIERARCHY),
+        )
+        .toBeFalse();
 
     collapsibleSections.onCollapseStateChange(
-      CollapsibleSectionType.HIERARCHY,
-      true,
+        CollapsibleSectionType.HIERARCHY,
+        true,
     );
     expect(
-      collapsibleSections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY),
-    ).toBeTrue();
+        collapsibleSections.isSectionCollapsed(
+            CollapsibleSectionType.HIERARCHY),
+        )
+        .toBeTrue();
 
     // no change in state
     collapsibleSections.onCollapseStateChange(
-      CollapsibleSectionType.HIERARCHY,
-      true,
+        CollapsibleSectionType.HIERARCHY,
+        true,
     );
     expect(
-      collapsibleSections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY),
-    ).toBeTrue();
+        collapsibleSections.isSectionCollapsed(
+            CollapsibleSectionType.HIERARCHY),
+        )
+        .toBeTrue();
 
     // robust to given section type not present
     expect(() => {
       collapsibleSections.onCollapseStateChange(
-        CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES,
-        true,
+          CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES,
+          true,
       );
     }).not.toThrowError();
   });

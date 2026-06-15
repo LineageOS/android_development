@@ -19,6 +19,9 @@ import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {UiData} from '@ui/jank_cujs/ui_data';
 
+/**
+ * Component for the Jank CUJs viewer.
+ */
 @Component({
   selector: 'viewer-jank-cujs',
   standalone: true,

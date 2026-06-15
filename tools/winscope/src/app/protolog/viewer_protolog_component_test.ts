@@ -20,8 +20,8 @@ import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/te
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
-import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
+import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {ProtologEntry, UiData} from '@ui/protolog/ui_data';
@@ -32,10 +32,8 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {ProtologHeightPredictor} from './protolog_height_predictor';
 import {ViewerProtologComponent} from './viewer_protolog_component';
 
-class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<
-  ViewerProtologComponent,
-  UiData
-> {
+class ViewerProtologComponentTest extends
+    AbstractLogViewerComponentTest<ViewerProtologComponent, UiData> {
   protected override readonly testProperties = false;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
@@ -57,8 +55,8 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<
         const logComponent = assertDefined(component.logComponent());
         const spy = spyOn(component.onLogTextFilterChange, 'emit');
         const detail = new LogTextFilterChangeDetail(
-          new LogHeader(this.testSpec),
-          new TextFilter(),
+            new LogHeader(this.testSpec),
+            new TextFilter(),
         );
         logComponent.logTextFilterChange.emit(detail);
         expect(spy).toHaveBeenCalledOnceWith(detail);
@@ -67,33 +65,30 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<
   }
 
   protected override checkTimestampInTable(
-    dom: DOMTestHelper<ViewerProtologComponent>,
-  ): void {
+      dom: DOMTestHelper<ViewerProtologComponent>,
+      ): void {
     const entryTimestamp = dom.get('.scroll .entry .time');
     entryTimestamp.checkTextExact('10ns');
   }
 
-  protected override async setUpTestEnvironment(): Promise<
-    [
-      DOMTestHelper<ViewerProtologComponent>,
-      VirtualScrollViewportComponent,
-      ViewerProtologComponent,
-    ]
-  > {
+  protected override async setUpTestEnvironment(): Promise<[
+    DOMTestHelper<ViewerProtologComponent>,
+    VirtualScrollViewportComponent,
+    ViewerProtologComponent,
+  ]> {
     spyOn(
-      ProtologHeightPredictor.prototype,
-      'getTextColumnWidth',
-    ).and.returnValue(800);
+        ProtologHeightPredictor.prototype,
+        'getTextColumnWidth',
+        )
+        .and.returnValue(800);
 
-    const tree = new HierarchyTreeBuilder()
-      .setId('Protolog')
-      .setName('tree')
-      .build();
+    const tree =
+        new HierarchyTreeBuilder().setId('Protolog').setName('tree').build();
     const ts = makeElapsedTimestamp(BigInt(10));
     const trace = new TraceBuilder<HierarchyTreeNode>()
-      .setEntries([tree, tree])
-      .setTimestamps([ts, ts])
-      .build();
+                      .setEntries([tree, tree])
+                      .setTimestamps([ts, ts])
+                      .build();
 
     const messages: ProtologEntry[] = [];
     const shortMessage = 'test information about message';
@@ -101,40 +96,42 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<
     const traceEntry = trace.getEntry(0);
     for (let i = 0; i < 200; i++) {
       messages.push(
-        new ProtologEntry(traceEntry, [
-          this.testField,
-          this.testField,
-          this.testField,
-          new LogField(
-            {
-              name: 'Test Column Text',
-              cssClass: 'text',
-              columnType: ProtologColumnType.MESSAGE,
-            },
-            i % 2 === 0 ? shortMessage : longMessage,
-          ),
-          new LogField(
-            {
-              name: 'Test Column Location',
-              cssClass: 'source-file',
-              columnType: ProtologColumnType.LOCATION,
-            },
-            'file1',
-          ),
-        ]),
+          new ProtologEntry(
+              traceEntry,
+              [
+                this.testField,
+                this.testField,
+                this.testField,
+                new LogField(
+                    {
+                      name: 'Test Column Text',
+                      cssClass: 'text',
+                      columnType: ProtologColumnType.MESSAGE,
+                    },
+                    i % 2 === 0 ? shortMessage : longMessage,
+                    ),
+                new LogField(
+                    {
+                      name: 'Test Column Location',
+                      cssClass: 'source-file',
+                      columnType: ProtologColumnType.LOCATION,
+                    },
+                    'file1',
+                    ),
+              ]),
       );
     }
     const uiData = new UiData(
-      [new LogHeader(this.testSpec, new LogSelectFilter([]))],
-      messages,
-      150,
-      undefined,
-      undefined,
-      [],
+        [new LogHeader(this.testSpec, new LogSelectFilter([]))],
+        messages,
+        150,
+        undefined,
+        undefined,
+        [],
     );
     return await this.initializeTestEnvironment(
-      uiData,
-      ViewerProtologComponent,
+        uiData,
+        ViewerProtologComponent,
     );
   }
 }

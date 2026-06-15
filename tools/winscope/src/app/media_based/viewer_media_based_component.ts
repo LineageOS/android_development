@@ -28,6 +28,9 @@ import {Timer} from '@common/time/timer';
 
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 
+/**
+ * Component for the Media Based viewer.
+ */
 @Component({
   selector: 'viewer-media-based',
   standalone: true,
@@ -45,7 +48,7 @@ import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ViewerMediaBasedComponent {
-  safeUrl: SafeUrl | undefined = undefined;
+  safeUrl: SafeUrl|undefined = undefined;
   showFetchingEntriesMessage = false;
   shouldMinimize = false;
   index = 0;
@@ -55,14 +58,14 @@ export class ViewerMediaBasedComponent {
   readonly onSetActiveTrace = output<number>();
 
   readonly videoElement =
-    viewChild<ElementRef<HTMLVideoElement>>('videoElement');
+      viewChild<ElementRef<HTMLVideoElement>>('videoElement');
   private canvasElement = viewChild<ElementRef<HTMLCanvasElement>>(
-    'frameCanvasElementOverlay',
+      'frameCanvasElementOverlay',
   );
 
   private sanitizer = inject(DomSanitizer);
   readonly elementRef: ElementRef<HTMLElement> = inject(
-    ElementRef<HTMLElement>,
+      ElementRef<HTMLElement>,
   );
   private changeDetectorRef = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
@@ -115,8 +118,8 @@ export class ViewerMediaBasedComponent {
     return this.titles().length <= 1;
   });
 
-  private frameSize: Size = {width: 720, height: 1280}; // default for Flicker
-  private frameSizeWorker: number | undefined;
+  private frameSize: Size = {width: 720, height: 1280};  // default for Flicker
+  private frameSizeWorker: number|undefined;
 
   private calls = 0;
 
@@ -148,13 +151,11 @@ export class ViewerMediaBasedComponent {
   hasVideoToShow(): boolean {
     const curr = this.currentTraceEntries().at(this.index);
     return (
-      this.safeUrl !== undefined &&
-      curr !== undefined &&
-      curr.frameData !== undefined
-    );
+        this.safeUrl !== undefined && curr !== undefined &&
+        curr.frameData !== undefined);
   }
 
-  getCurrentTime(): number | undefined {
+  getCurrentTime(): number|undefined {
     return this.currentTraceEntries().at(this.index)?.videoTimeSeconds;
   }
 
@@ -203,8 +204,8 @@ export class ViewerMediaBasedComponent {
   private resetFrameSizeWorker() {
     if (this.frameSizeWorker === undefined) {
       this.frameSizeWorker = window.setInterval(
-        () => this.updateFrameSize(),
-        50,
+          () => this.updateFrameSize(),
+          50,
       );
     }
   }
@@ -235,16 +236,18 @@ export class ViewerMediaBasedComponent {
   private updateMaxContainerSize() {
     this.ngZone.run(() => {
       const container = assertDefined(
-        this.elementRef.nativeElement.querySelector<HTMLElement>('.container'),
+          this.elementRef.nativeElement.querySelector<HTMLElement>(
+              '.container'),
       );
       const maxHeight = window.innerHeight - 140;
       const headerHeight =
-        this.elementRef.nativeElement.querySelector('.header')?.clientHeight ??
-        0;
+          this.elementRef.nativeElement.querySelector('.header')
+              ?.clientHeight ??
+          0;
       const maxWidth = Math.min(
-        ((maxHeight - headerHeight) * this.frameSize.width) /
-          this.frameSize.height,
-        window.innerWidth,
+          ((maxHeight - headerHeight) * this.frameSize.width) /
+              this.frameSize.height,
+          window.innerWidth,
       );
       container.style.maxWidth = `${maxWidth}px`;
       this.changeDetectorRef.detectChanges();

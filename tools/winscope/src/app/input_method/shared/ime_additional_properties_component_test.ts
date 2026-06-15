@@ -36,61 +36,63 @@ describe('ImeAdditionalPropertiesComponent', () => {
   let dom: DOMTestHelper<ImeAdditionalPropertiesComponent>;
 
   const additionalProperties = new ImeAdditionalProperties(
-    {
-      id: 'wmStateId',
-      name: 'wmState',
-      wmStateProperties: {
-        timestamp: '1970-01-01, 00:00:00.000000000',
-        focusedApp: 'exampleFocusedApp',
-        focusedWindow: undefined,
-        focusedActivity: undefined,
-        isInputMethodWindowVisible: false,
-        imeControlTarget: makePropertyNode(
-          'DisplayContent.inputMethodControlTarget',
-          'inputMethodControlTarget',
-          undefined,
-        ),
-        imeInputTarget: undefined,
-        imeLayeringTarget: undefined,
-        imeInsetsSourceProvider: undefined,
-      },
-      hierarchyTree: makeHierarchyNode({
-        name: 'wmStateProto',
-      }),
-    },
-    {
-      id: 'ime',
-      name: 'imeLayers',
-      properties: {
-        imeContainer: {
-          id: '123',
-          zOrderRelativeOfId: -1,
-          z: 0,
+      {
+        id: 'wmStateId',
+        name: 'wmState',
+        wmStateProperties: {
+          timestamp: '1970-01-01, 00:00:00.000000000',
+          focusedApp: 'exampleFocusedApp',
+          focusedWindow: undefined,
+          focusedActivity: undefined,
+          isInputMethodWindowVisible: false,
+          imeControlTarget: makePropertyNode(
+              'DisplayContent.inputMethodControlTarget',
+              'inputMethodControlTarget',
+              undefined,
+              ),
+          imeInputTarget: undefined,
+          imeLayeringTarget: undefined,
+          imeInsetsSourceProvider: undefined,
         },
-        inputMethodSurface: {
-          id: '456',
-          isVisible: false,
-        },
-        focusedWindowColor: undefined,
-        root: undefined,
+        hierarchyTree: makeHierarchyNode({
+          name: 'wmStateProto',
+        }),
       },
-      taskLayerOfImeContainer: undefined,
-      taskLayerOfImeSnapshot: undefined,
-    },
+      {
+        id: 'ime',
+        name: 'imeLayers',
+        properties: {
+          imeContainer: {
+            id: '123',
+            zOrderRelativeOfId: -1,
+            z: 0,
+          },
+          inputMethodSurface: {
+            id: '456',
+            isVisible: false,
+          },
+          focusedWindowColor: undefined,
+          root: undefined,
+        },
+        taskLayerOfImeContainer: undefined,
+        taskLayerOfImeSnapshot: undefined,
+      },
   );
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        MatDividerModule,
-        MatIconModule,
-        MatButtonModule,
-        MatTooltipModule,
-        ImeAdditionalPropertiesComponent,
-        CollapsibleSectionTitleComponent,
-        CoordinatesTableComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            MatDividerModule,
+            MatIconModule,
+            MatButtonModule,
+            MatTooltipModule,
+            ImeAdditionalPropertiesComponent,
+            CollapsibleSectionTitleComponent,
+            CoordinatesTableComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(ImeAdditionalPropertiesComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -113,20 +115,21 @@ describe('ImeAdditionalPropertiesComponent', () => {
     dom.get('.placeholder-text').checkTextExact('No IME entry found.');
   });
 
-  it('emits update additional property tree event on wm state button click', async () => {
-    const button = dom.get('.wm-state-button');
-    const spy = spyOn(component.additionalPropertySelected, 'emit');
+  it('emits update additional property tree event on wm state button click',
+     async () => {
+       const button = dom.get('.wm-state-button');
+       const spy = spyOn(component.additionalPropertySelected, 'emit');
 
-    button.checkClassName('selected', false);
-    await button.click();
-    expect(spy).toHaveBeenCalledTimes(1);
-    const detail = spy.calls.mostRecent().args[0];
-    expect(detail?.name).toEqual('Window Manager State');
+       button.checkClassName('selected', false);
+       await button.click();
+       expect(spy).toHaveBeenCalledTimes(1);
+       const detail = spy.calls.mostRecent().args[0];
+       expect(detail?.name).toEqual('Window Manager State');
 
-    dom.setComponentInput('highlightedItem', detail?.treeNode.id);
-    await dom.whenStable();
-    button.checkClassName('selected', true);
-  });
+       dom.setComponentInput('highlightedItem', detail?.treeNode.id);
+       await dom.whenStable();
+       button.checkClassName('selected', true);
+     });
 
   it('propagates new ime container layer on button click', async () => {
     const button = dom.get('.ime-container-button');
@@ -158,9 +161,8 @@ describe('ImeAdditionalPropertiesComponent', () => {
     dom.setComponentInput('isImeManagerService', true);
     await dom.whenStable();
     const imeManagerService = dom.get('.ime-manager-service');
-    imeManagerService
-      .get('.wm-state')
-      .checkTextExact('1970-01-01, 00:00:00.000000000');
+    imeManagerService.get('.wm-state')
+        .checkTextExact('1970-01-01, 00:00:00.000000000');
     expect(dom.find('.ime-control-target-button')).toBeDefined();
   });
 

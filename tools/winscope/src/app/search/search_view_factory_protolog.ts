@@ -28,39 +28,41 @@ export class SearchViewFactoryProtoLog extends AbstractSearchViewFactory {
     name: 'protolog',
     dataType: 'ProtoLog',
     docsUrl: AbstractSearchViewFactory.BASE_DOCS_URL + 'protolog-sql-table',
-    columns: [
-      {
-        name: 'ts',
-        desc: 'Timestamp of log',
-      },
-      {
-        name: 'level',
-        desc: 'Log level',
-      },
-      {
-        name: 'tag',
-        desc: 'Logging group tag',
-      },
-      {
-        name: 'message',
-        desc: 'Log message',
-      },
-      {
-        name: 'stacktrace',
-        desc: 'Stacktrace (if available)',
-      },
-      {
-        name: 'location',
-        desc: 'Code location from which message originates',
-      },
-    ],
-    examples: [
-      {
-        query: `SELECT ts, message, location FROM protolog
+    columns:
+        [
+          {
+            name: 'ts',
+            desc: 'Timestamp of log',
+          },
+          {
+            name: 'level',
+            desc: 'Log level',
+          },
+          {
+            name: 'tag',
+            desc: 'Logging group tag',
+          },
+          {
+            name: 'message',
+            desc: 'Log message',
+          },
+          {
+            name: 'stacktrace',
+            desc: 'Stacktrace (if available)',
+          },
+          {
+            name: 'location',
+            desc: 'Code location from which message originates',
+          },
+        ],
+    examples:
+        [
+          {
+            query: `SELECT ts, message, location FROM protolog
 WHERE message LIKE '%transition%'`,
-        desc: 'returns logs with message containing "transition"',
-      },
-    ],
+            desc: 'returns logs with message containing "transition"',
+          },
+        ],
   };
 
   static getPossibleSearchViews(): SearchView[] {

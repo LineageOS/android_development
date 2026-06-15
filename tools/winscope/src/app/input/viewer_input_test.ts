@@ -35,22 +35,23 @@ describe('ViewerInput', () => {
     setupTestEnvironment();
   });
 
-  const node = new HierarchyTreeBuilder()
-    .setId('Test Trace')
-    .setName('entry 1')
-    .build();
-  const trace: Trace<HierarchyTreeNode> = new TraceBuilder<HierarchyTreeNode>()
-    .setType(TraceType.INPUT_EVENT_MERGED)
-    .setEntries([node])
-    .build();
+  const node =
+      new HierarchyTreeBuilder().setId('Test Trace').setName('entry 1').build();
+  const trace: Trace<HierarchyTreeNode> =
+      new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.INPUT_EVENT_MERGED)
+          .setEntries([node])
+          .build();
 
   let viewer: ViewerInput;
   let componentRef: ComponentRef<ViewerInputComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ViewerInputComponent],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [ViewerInputComponent],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(ViewerInputComponent);
     componentRef = fixture.componentRef;
     const traces = new Traces();
@@ -66,12 +67,13 @@ describe('ViewerInput', () => {
     expect(spy).toHaveBeenCalledOnceWith(detail);
   });
 
-  it('adds component output listener for onRectsUserOptionsChange', async () => {
-    const spy = spyOn(Presenter.prototype, 'onRectsUserOptionsChange');
-    const detail = {opt1: {name: 'test', enabled: true}};
-    componentRef.instance.onRectsUserOptionsChange.emit(detail);
-    expect(spy).toHaveBeenCalledOnceWith(detail);
-  });
+  it('adds component output listener for onRectsUserOptionsChange',
+     async () => {
+       const spy = spyOn(Presenter.prototype, 'onRectsUserOptionsChange');
+       const detail = {opt1: {name: 'test', enabled: true}};
+       componentRef.instance.onRectsUserOptionsChange.emit(detail);
+       expect(spy).toHaveBeenCalledOnceWith(detail);
+     });
 
   it('adds component output listener for onRectDoubleClick', () => {
     const spy = spyOn(Presenter.prototype, 'onRectDoubleClick');
@@ -79,17 +81,20 @@ describe('ViewerInput', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it('adds component output listener for onDispatchPropertiesFilterChange', async () => {
-    const spy = spyOn(Presenter.prototype, 'onDispatchPropertiesFilterChange');
-    const detail = new TextFilter();
-    componentRef.instance.onDispatchPropertiesFilterChange.emit(detail);
-    expect(spy).toHaveBeenCalledOnceWith(detail);
-  });
+  it('adds component output listener for onDispatchPropertiesFilterChange',
+     async () => {
+       const spy =
+           spyOn(Presenter.prototype, 'onDispatchPropertiesFilterChange');
+       const detail = new TextFilter();
+       componentRef.instance.onDispatchPropertiesFilterChange.emit(detail);
+       expect(spy).toHaveBeenCalledOnceWith(detail);
+     });
 
-  it('adds component output listener for onHighlightedPropertyChange', async () => {
-    const spy = spyOn(Presenter.prototype, 'onHighlightedPropertyChange');
-    const detail = 'test';
-    componentRef.instance.onHighlightedPropertyChange.emit(detail);
-    expect(spy).toHaveBeenCalledOnceWith(detail, false);
-  });
+  it('adds component output listener for onHighlightedPropertyChange',
+     async () => {
+       const spy = spyOn(Presenter.prototype, 'onHighlightedPropertyChange');
+       const detail = 'test';
+       componentRef.instance.onHighlightedPropertyChange.emit(detail);
+       expect(spy).toHaveBeenCalledOnceWith(detail, false);
+     });
 });

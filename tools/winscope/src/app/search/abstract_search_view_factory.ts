@@ -22,15 +22,15 @@ import {initializeTableIfNotExists, TraceProcessor,} from '@trace_processor/trac
  */
 export abstract class AbstractSearchViewFactory {
   static readonly BASE_DOCS_URL =
-    'https://source.android.com/docs/core/graphics/winscope/analyze/search#';
+      'https://source.android.com/docs/core/graphics/winscope/analyze/search#';
 
   abstract readonly traceType: TraceType;
 
   constructor(protected traceProcessor: TraceProcessor) {}
 
   protected async createSqlTableWithDefaults(
-    tableName: string,
-  ): Promise<string> {
+      tableName: string,
+      ): Promise<string> {
     const newTableName = `${tableName}_with_defaults`;
     const sql = `
       CREATE PERFETTO TABLE ${newTableName}(

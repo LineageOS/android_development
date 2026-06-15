@@ -18,6 +18,9 @@ import {Component, computed, input} from '@angular/core';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 
+/**
+ * Component for displaying a transform matrix.
+ */
 @Component({
   selector: 'transform-matrix',
   standalone: true,
@@ -47,7 +50,7 @@ export class TransformMatrixComponent {
     return this.getVal(this.matrix().getChildByName('ty'));
   });
 
-  private getVal(node: UiPropertyTreeNode | undefined): string {
+  private getVal(node: UiPropertyTreeNode|undefined): string {
     return node?.formattedValue() ?? 'null';
   }
 }

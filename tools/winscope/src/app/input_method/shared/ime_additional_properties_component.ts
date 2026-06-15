@@ -27,6 +27,9 @@ import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_
 
 import {CoordinatesTableComponent} from './coordinates_table_component';
 
+/**
+ * Component for displaying additional properties for IME traces.
+ */
 @Component({
   selector: 'ime-additional-properties',
   standalone: true,
@@ -46,11 +49,11 @@ export class ImeAdditionalPropertiesComponent {
   readonly collapseButtonClicked = output();
   readonly highlightedIdChange = output<string>();
   readonly additionalPropertySelected =
-    output<AdditionalPropertySelectedDetail>();
+      output<AdditionalPropertySelectedDetail>();
 
   readonly formattedWindowColor = computed<string>(() => {
     const color =
-      this.additionalProperties()?.sf?.properties.focusedWindowColor;
+        this.additionalProperties()?.sf?.properties.focusedWindowColor;
     if (!color) return EMPTY_OBJ_STRING;
     return color.formattedValue();
   });
@@ -66,16 +69,13 @@ export class ImeAdditionalPropertiesComponent {
   });
 
   isHighlighted(
-    item:
-      | TreeNode
-      | ImeContainerProperties
-      | InputMethodSurfaceProperties
-      | undefined,
-  ): boolean {
+      item:|TreeNode|ImeContainerProperties|InputMethodSurfaceProperties|
+      undefined,
+      ): boolean {
     return item ? item.id === this.highlightedItem() : false;
   }
 
-  getButtonColor(node: TreeNode | undefined) {
+  getButtonColor(node: TreeNode|undefined) {
     return this.isHighlighted(node) ? undefined : 'primary';
   }
 
@@ -88,136 +88,144 @@ export class ImeAdditionalPropertiesComponent {
     return timestamp;
   });
 
-  readonly wmHierarchyTree = computed<HierarchyTreeNode | undefined>(() => {
+  readonly wmHierarchyTree = computed<HierarchyTreeNode|undefined>(() => {
     return this.additionalProperties()?.wm?.hierarchyTree;
   });
 
-  readonly wmInsetsSourceProvider = computed<PropertyTreeNode | undefined>(
-    () => {
-      return this.additionalProperties()?.wm?.wmStateProperties
-        .imeInsetsSourceProvider;
-    },
+  readonly wmInsetsSourceProvider = computed<PropertyTreeNode|undefined>(
+      () => {
+        return this.additionalProperties()
+            ?.wm?.wmStateProperties.imeInsetsSourceProvider;
+      },
   );
 
-  readonly wmControlTargetFrame = computed<PropertyTreeNode | undefined>(() => {
+  readonly wmControlTargetFrame = computed<PropertyTreeNode|undefined>(() => {
     return this.additionalProperties()
-      ?.wm?.wmStateProperties.imeInsetsSourceProvider?.getChildByName(
-        'insetsSourceProvider',
-      )
-      ?.getChildByName('controlTarget')
-      ?.getChildByName('windowFrames')
-      ?.getChildByName('frame');
+        ?.wm?.wmStateProperties.imeInsetsSourceProvider
+        ?.getChildByName(
+            'insetsSourceProvider',
+            )
+        ?.getChildByName('controlTarget')
+        ?.getChildByName('windowFrames')
+        ?.getChildByName('frame');
   });
 
   readonly wmInsetsSourceProviderPosition = computed<string>(() => {
     return (
-      this.additionalProperties()
-        ?.wm?.wmStateProperties.imeInsetsSourceProvider?.getChildByName(
-          'insetsSourceProvider',
-        )
-        ?.getChildByName('control')
-        ?.getChildByName('position')
-        ?.formattedValue() ?? 'null'
-    );
+        this.additionalProperties()
+            ?.wm?.wmStateProperties.imeInsetsSourceProvider
+            ?.getChildByName(
+                'insetsSourceProvider',
+                )
+            ?.getChildByName('control')
+            ?.getChildByName('position')
+            ?.formattedValue() ??
+        'null');
   });
 
   readonly wmInsetsSourceProviderIsLeashReady = computed<string>(() => {
     return (
-      this.additionalProperties()
-        ?.wm?.wmStateProperties.imeInsetsSourceProvider?.getChildByName(
-          'insetsSourceProvider',
-        )
-        ?.getChildByName('isLeashReadyForDispatching')
-        ?.formattedValue() ?? 'null'
-    );
+        this.additionalProperties()
+            ?.wm?.wmStateProperties.imeInsetsSourceProvider
+            ?.getChildByName(
+                'insetsSourceProvider',
+                )
+            ?.getChildByName('isLeashReadyForDispatching')
+            ?.formattedValue() ??
+        'null');
   });
 
   readonly wmInsetsSourceProviderControllable = computed<string>(() => {
     return (
-      this.additionalProperties()
-        ?.wm?.wmStateProperties.imeInsetsSourceProvider?.getChildByName(
-          'insetsSourceProvider',
-        )
-        ?.getChildByName('controllable')
-        ?.formattedValue() ?? 'null'
-    );
+        this.additionalProperties()
+            ?.wm?.wmStateProperties.imeInsetsSourceProvider
+            ?.getChildByName(
+                'insetsSourceProvider',
+                )
+            ?.getChildByName('controllable')
+            ?.formattedValue() ??
+        'null');
   });
 
-  readonly wmInsetsSourceProviderSourceFrame = computed<
-    PropertyTreeNode | undefined
-  >(() => {
-    return this.additionalProperties()
-      ?.wm?.wmStateProperties.imeInsetsSourceProvider?.getChildByName('source')
-      ?.getChildByName('frame');
-  });
+  readonly wmInsetsSourceProviderSourceFrame =
+      computed<PropertyTreeNode|undefined>(() => {
+        return this.additionalProperties()
+            ?.wm?.wmStateProperties.imeInsetsSourceProvider
+            ?.getChildByName('source')
+            ?.getChildByName('frame');
+      });
 
   readonly wmInsetsSourceProviderSourceVisible = computed<string>(() => {
     return (
-      this.additionalProperties()
-        ?.wm?.wmStateProperties.imeInsetsSourceProvider?.getChildByName(
-          'source',
-        )
-        ?.getChildByName('visible')
-        ?.formattedValue() ?? 'null'
-    );
+        this.additionalProperties()
+            ?.wm?.wmStateProperties.imeInsetsSourceProvider
+            ?.getChildByName(
+                'source',
+                )
+            ?.getChildByName('visible')
+            ?.formattedValue() ??
+        'null');
   });
 
-  readonly wmInsetsSourceProviderSourceVisibleFrame = computed<
-    PropertyTreeNode | undefined
-  >(() => {
-    return this.additionalProperties()
-      ?.wm?.wmStateProperties.imeInsetsSourceProvider?.getChildByName('source')
-      ?.getChildByName('visibleFrame');
-  });
+  readonly wmInsetsSourceProviderSourceVisibleFrame =
+      computed<PropertyTreeNode|undefined>(() => {
+        return this.additionalProperties()
+            ?.wm?.wmStateProperties.imeInsetsSourceProvider
+            ?.getChildByName('source')
+            ?.getChildByName('visibleFrame');
+      });
 
-  readonly wmImeControlTarget = computed<PropertyTreeNode | undefined>(() => {
+  readonly wmImeControlTarget = computed<PropertyTreeNode|undefined>(() => {
     return this.additionalProperties()?.wm?.wmStateProperties.imeControlTarget;
   });
 
-  readonly wmImeControlTargetTitle = computed<string | undefined>(() => {
+  readonly wmImeControlTargetTitle = computed<string|undefined>(() => {
     return this.additionalProperties()
-      ?.wm?.wmStateProperties.imeControlTarget?.getChildByName(
-        'windowContainer',
-      )
-      ?.getChildByName('identifier')
-      ?.getChildByName('title')
-      ?.formattedValue();
+        ?.wm?.wmStateProperties.imeControlTarget
+        ?.getChildByName(
+            'windowContainer',
+            )
+        ?.getChildByName('identifier')
+        ?.getChildByName('title')
+        ?.formattedValue();
   });
 
-  readonly wmImeInputTarget = computed<PropertyTreeNode | undefined>(() => {
+  readonly wmImeInputTarget = computed<PropertyTreeNode|undefined>(() => {
     return this.additionalProperties()?.wm?.wmStateProperties.imeInputTarget;
   });
 
-  readonly wmImeInputTargetTitle = computed<string | undefined>(() => {
+  readonly wmImeInputTargetTitle = computed<string|undefined>(() => {
     return this.additionalProperties()
-      ?.wm?.wmStateProperties.imeInputTarget?.getChildByName('windowContainer')
-      ?.getChildByName('identifier')
-      ?.getChildByName('title')
-      ?.formattedValue();
+        ?.wm?.wmStateProperties.imeInputTarget
+        ?.getChildByName('windowContainer')
+        ?.getChildByName('identifier')
+        ?.getChildByName('title')
+        ?.formattedValue();
   });
 
-  readonly wmImeLayeringTarget = computed<PropertyTreeNode | undefined>(() => {
+  readonly wmImeLayeringTarget = computed<PropertyTreeNode|undefined>(() => {
     return this.additionalProperties()?.wm?.wmStateProperties.imeLayeringTarget;
   });
 
-  readonly wmImeLayeringTargetTitle = computed<string | undefined>(() => {
+  readonly wmImeLayeringTargetTitle = computed<string|undefined>(() => {
     return this.additionalProperties()
-      ?.wm?.wmStateProperties.imeLayeringTarget?.getChildByName(
-        'windowContainer',
-      )
-      ?.getChildByName('identifier')
-      ?.getChildByName('title')
-      ?.formattedValue();
+        ?.wm?.wmStateProperties.imeLayeringTarget
+        ?.getChildByName(
+            'windowContainer',
+            )
+        ?.getChildByName('identifier')
+        ?.getChildByName('title')
+        ?.formattedValue();
   });
 
-  readonly sfImeContainerScreenBounds = computed<PropertyTreeNode | undefined>(
-    () => {
-      return this.additionalProperties()?.sf?.properties.inputMethodSurface
-        ?.screenBounds;
-    },
+  readonly sfImeContainerScreenBounds = computed<PropertyTreeNode|undefined>(
+      () => {
+        return this.additionalProperties()
+            ?.sf?.properties.inputMethodSurface?.screenBounds;
+      },
   );
 
-  readonly sfImeContainerRect = computed<PropertyTreeNode | undefined>(() => {
+  readonly sfImeContainerRect = computed<PropertyTreeNode|undefined>(() => {
     return this.additionalProperties()?.sf?.properties.inputMethodSurface?.rect;
   });
 
@@ -230,7 +238,7 @@ export class ImeAdditionalPropertiesComponent {
     }
   });
 
-  onClickShowInPropertiesPanelWm(item: TreeNode | undefined, name: string) {
+  onClickShowInPropertiesPanelWm(item: TreeNode|undefined, name: string) {
     if (!item) {
       return;
     }
@@ -238,7 +246,7 @@ export class ImeAdditionalPropertiesComponent {
   }
 
   onClickShowInPropertiesPanelSf(
-    item: ImeContainerProperties | InputMethodSurfaceProperties,
+      item: ImeContainerProperties|InputMethodSurfaceProperties,
   ) {
     this.updateHighlightedItem(item.id);
   }
@@ -249,7 +257,7 @@ export class ImeAdditionalPropertiesComponent {
 
   private updateAdditionalPropertySelected(item: TreeNode, name: string) {
     this.additionalPropertySelected.emit(
-      new AdditionalPropertySelectedDetail(name, item),
+        new AdditionalPropertySelectedDetail(name, item),
     );
   }
 }
