@@ -28,7 +28,7 @@ import {TableProperties} from '@ui/shared/hierarchy/table_properties';
 import {UpdateSfSubtreeDisplayNames} from '@ui/shared/hierarchy/update_sf_subtree_display_names';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {makeFlatOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
+import {makeFlatOption, makeKeyNavigationOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 
 /**
  * The presenter for the InputMethodClients trace.
@@ -48,6 +48,7 @@ export class PresenterInputMethodClients extends AbstractPresenterInputMethod {
               'simplifyNames': makeSimplifyNamesOption(),
               'showOnlyVisible': makeShowOnlyVisibleOption(),
               'flat': makeFlatOption(),
+              'keyNavigation': makeKeyNavigationOption(),
             },
             store,
             ),

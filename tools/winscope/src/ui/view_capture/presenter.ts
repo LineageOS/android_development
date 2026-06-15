@@ -39,7 +39,7 @@ import {UiRect} from '@ui/shared/rects/ui_rect';
 import {makeUiRects, makeVcUiRects} from '@ui/shared/rects/ui_rect_factory';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {makeIgnoreRectShowStateOption, makeShowDefaultsOption, makeShowDiffOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
+import {makeIgnoreRectShowStateOption, makeKeyNavigationOption, makeShowDefaultsOption, makeShowDiffOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {SimplifyNamesVc} from './operations/simplify_names';
@@ -59,6 +59,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
             'showDiff': makeShowDiffOption(),
             'showOnlyVisible': makeShowOnlyVisibleOption(),
             'simplifyNames': makeSimplifyNamesOption(),
+            'keyNavigation': makeKeyNavigationOption(),
           },
           this.store,
           ),

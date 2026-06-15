@@ -72,6 +72,12 @@ export abstract class AbstractPresenterInputMethodTest extends
       name: 'Flat',
       enabled: false,
     },
+    keyNavigation: {
+      name: 'Use key nav',
+      enabled: false,
+      tooltip:
+        'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
+    },
   };
   override readonly expectedPropertiesOpts = {
     showDefaults: {

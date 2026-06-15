@@ -32,7 +32,7 @@ import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {isHighlighted} from '@ui/shared/tree/ui_tree_node_helpers';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {makeFlatOption, makeShowDefaultsOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
+import {makeFlatOption, makeKeyNavigationOption, makeShowDefaultsOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {ImeAdditionalProperties} from './ime_additional_properties';
@@ -85,6 +85,7 @@ export abstract class AbstractPresenterInputMethod extends
               'simplifyNames': makeSimplifyNamesOption(),
               'showOnlyVisible': makeShowOnlyVisibleOption(),
               'flat': makeFlatOption(),
+              'keyNavigation': makeKeyNavigationOption(),
             },
             store,
             ),
