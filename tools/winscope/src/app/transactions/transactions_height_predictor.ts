@@ -20,19 +20,27 @@ import {assertString} from '@common/assert';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {LogEntry} from '@ui/shared/log/ui_data_log';
 
+/**
+ * Predicts the height of a log entry in the transactions viewer.
+ */
 export class TransactionsHeightPredictor extends ItemHeightPredictor<LogEntry> {
   constructor(
-    elementRef: ElementRef<HTMLElement>,
-    getRow: (index: number) => LogEntry | undefined,
+      elementRef: ElementRef<HTMLElement>,
+      getRow: (index: number) => LogEntry | undefined,
   ) {
     super(elementRef, getRow);
   }
 
   protected override predictHeight(row: LogEntry): number {
     const flags = assertString(
-      row.fields.find((f) => f.spec.columnType === TransactionColumnType.FLAGS)
-        ?.value ?? '',
-    ).split(/(?<=\s\|\s)/);
+                      row.fields
+                              .find(
+                                  (f) => f.spec.columnType ===
+                                      TransactionColumnType.FLAGS)
+                              ?.value ??
+                          '',
+                      )
+                      .split(/(?<=\s\|\s)/);
     const flagsColumnWidth = this.getFlagsColumnWidth();
     const charsPerRow = Math.ceil(flagsColumnWidth / this.charWidth);
 

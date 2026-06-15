@@ -35,7 +35,7 @@ export class LoadProgressComponent {
 
   private static readonly MIN_UI_UPDATE_PERIOD_MS = 100;
 
-  static canUpdateComponent(lastUpdateTimeMs: number | undefined): boolean {
+  static canUpdateComponent(lastUpdateTimeMs: number|undefined): boolean {
     if (lastUpdateTimeMs === undefined) {
       return true;
     }
@@ -43,8 +43,7 @@ export class LoadProgressComponent {
     // renders weird stuff when updated too frequently.
     // Also, this way we save some resources.
     return (
-      Date.now() - lastUpdateTimeMs >=
-      LoadProgressComponent.MIN_UI_UPDATE_PERIOD_MS
-    );
+        Date.now() - lastUpdateTimeMs >=
+        LoadProgressComponent.MIN_UI_UPDATE_PERIOD_MS);
   }
 }

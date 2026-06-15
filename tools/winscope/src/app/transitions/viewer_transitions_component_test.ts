@@ -30,47 +30,43 @@ import {TransitionsEntry, UiData} from '@ui/transitions/ui_data';
 
 import {ViewerTransitionsComponent} from './viewer_transitions_component';
 
-class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTest<
-  ViewerTransitionsComponent,
-  UiData
-> {
+class ViewerTransitionsComponentTest extends
+    AbstractLogViewerComponentTest<ViewerTransitionsComponent, UiData> {
   protected override readonly testProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 8;
   protected override readonly propertiesSectionTitle = 'SELECTED TRANSITION';
   protected override readonly propertiesPlaceholder =
-    'No current or selected transition.';
+      'No current or selected transition.';
 
   private readonly transitionTree = new HierarchyTreeBuilder()
-    .setId('TransitionTraceEntry')
-    .setName('transition')
-    .build();
+                                        .setId('TransitionTraceEntry')
+                                        .setName('transition')
+                                        .build();
 
   private readonly transitionProperties = new PropertyTreeBuilder()
-    .setIsRoot(true)
-    .setRootId('TransitionTraceEntry')
-    .setName('transition')
-    .build();
+                                              .setIsRoot(true)
+                                              .setRootId('TransitionTraceEntry')
+                                              .setName('transition')
+                                              .build();
 
   protected override checkTimestampInTable(
-    dom: DOMTestHelper<ViewerTransitionsComponent>,
-  ): void {
+      dom: DOMTestHelper<ViewerTransitionsComponent>,
+      ): void {
     expect(dom.find('.scroll .entry .time')).toBeUndefined();
   }
 
-  protected async setUpTestEnvironment(): Promise<
-    [
-      DOMTestHelper<ViewerTransitionsComponent>,
-      VirtualScrollViewportComponent,
-      ViewerTransitionsComponent,
-    ]
-  > {
+  protected async setUpTestEnvironment(): Promise<[
+    DOMTestHelper<ViewerTransitionsComponent>,
+    VirtualScrollViewportComponent,
+    ViewerTransitionsComponent,
+  ]> {
     const trace = new TraceBuilder<HierarchyTreeNode>()
-      .setType(TraceType.TRANSITION)
-      .setEntries([this.transitionTree])
-      .setTimestamps([makeElapsedTimestamp(BigInt(20))])
-      .build();
+                      .setType(TraceType.TRANSITION)
+                      .setEntries([this.transitionTree])
+                      .setTimestamps([makeElapsedTimestamp(BigInt(20))])
+                      .build();
     const entry = trace.getEntry(0);
 
     const transitions = [];
@@ -86,27 +82,28 @@ class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTest<
     uiData.selectedIndex = 0;
 
     return await this.initializeTestEnvironment(
-      uiData,
-      ViewerTransitionsComponent,
+        uiData,
+        ViewerTransitionsComponent,
     );
   }
 
   private createMockTransition(
-    entry: TraceEntry<HierarchyTreeNode>,
-    i: number,
-  ): TransitionsEntry {
+      entry: TraceEntry<HierarchyTreeNode>,
+      i: number,
+      ): TransitionsEntry {
     return new TransitionsEntry(
-      entry,
-      [
-        this.testField,
-        this.testField,
-        this.testField,
-        this.testField,
-        this.testField,
-        this.testField,
-        new LogField(this.testSpec, i % 2 === 0 ? 'VALUE' : 'VALUE'.repeat(40)),
-      ],
-      async () => this.transitionProperties,
+        entry,
+        [
+          this.testField,
+          this.testField,
+          this.testField,
+          this.testField,
+          this.testField,
+          this.testField,
+          new LogField(
+              this.testSpec, i % 2 === 0 ? 'VALUE' : 'VALUE'.repeat(40)),
+        ],
+        async () => this.transitionProperties,
     );
   }
 }

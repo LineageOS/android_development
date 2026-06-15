@@ -19,9 +19,9 @@ import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_v
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
+import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceType} from '@trace_api/trace_type';
-import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
@@ -33,122 +33,116 @@ import {TransactionsEntry, UiData} from '@ui/transactions/ui_data';
 
 import {ViewerTransactionsComponent} from './viewer_transactions_component';
 
-class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<
-  ViewerTransactionsComponent,
-  UiData
-> {
+class ViewerTransactionsComponentTest extends
+    AbstractLogViewerComponentTest<ViewerTransactionsComponent, UiData> {
   protected override readonly testProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 8;
   protected override readonly propertiesSectionTitle =
-    'PROPERTIES - PROTO DUMP';
+      'PROPERTIES - PROTO DUMP';
   protected override readonly propertiesPlaceholder =
-    'No current or selected transaction with additional properties.';
+      'No current or selected transaction with additional properties.';
 
   protected override checkTimestampInTable(
-    dom: DOMTestHelper<ViewerTransactionsComponent>,
-  ): void {
+      dom: DOMTestHelper<ViewerTransactionsComponent>,
+      ): void {
     const entryTimestamp = dom.get('.scroll .entry .time');
     entryTimestamp.checkTextExact('1ns');
   }
 
-  protected async setUpTestEnvironment(): Promise<
-    [
-      DOMTestHelper<ViewerTransactionsComponent>,
-      VirtualScrollViewportComponent,
-      ViewerTransactionsComponent,
-    ]
-  > {
+  protected async setUpTestEnvironment(): Promise<[
+    DOMTestHelper<ViewerTransactionsComponent>,
+    VirtualScrollViewportComponent,
+    ViewerTransactionsComponent,
+  ]> {
     const hierarchyTree = new HierarchyTreeBuilder()
-      .setId('Transactions')
-      .setName('tree')
-      .build();
+                              .setId('Transactions')
+                              .setName('tree')
+                              .build();
 
     const propertiesTree = new PropertyTreeBuilder()
-      .setRootId('Transactions')
-      .setName('tree')
-      .setValue(undefined)
-      .build();
+                               .setRootId('Transactions')
+                               .setName('tree')
+                               .setValue(undefined)
+                               .build();
 
     const ts = makeElapsedTimestamp(BigInt(1));
 
     const trace = new TraceBuilder<HierarchyTreeNode>()
-      .setEntries([hierarchyTree, hierarchyTree])
-      .setTimestamps([ts, ts])
-      .build();
+                      .setEntries([hierarchyTree, hierarchyTree])
+                      .setTimestamps([ts, ts])
+                      .build();
 
     const entry1 = new TransactionsEntry(
-      trace.getEntry(0),
-      Array.from({length: 7}, () => this.testField).concat([
-        new LogField(
-          {
-            name: 'Test Column',
-            cssClass: 'test-class-flags',
-            columnType: TransactionColumnType.FLAGS,
-          },
-          'VALUE',
-        ),
-      ]),
-      async () => propertiesTree,
+        trace.getEntry(0),
+        Array.from({length: 7}, () => this.testField).concat([
+          new LogField(
+              {
+                name: 'Test Column',
+                cssClass: 'test-class-flags',
+                columnType: TransactionColumnType.FLAGS,
+              },
+              'VALUE',
+              ),
+        ]),
+        async () => propertiesTree,
     );
 
     const uiData = new UiData(
-      [new LogHeader(this.testSpec, new LogSelectFilter([]))],
-      [entry1],
-      1,
-      0,
-      0,
-      flattenNodesToRows(
-        [UiPropertyTreeNode.from(propertiesTree)],
-        false,
-        false,
-        '',
-      ),
-      {},
+        [new LogHeader(this.testSpec, new LogSelectFilter([]))],
+        [entry1],
+        1,
+        0,
+        0,
+        flattenNodesToRows(
+            [UiPropertyTreeNode.from(propertiesTree)],
+            false,
+            false,
+            '',
+            ),
+        {},
     );
     return this.initializeTestEnvironment(uiData, ViewerTransactionsComponent);
   }
 
-  protected override async setUpTestEnvironmentForScroll(): Promise<
-    [
-      DOMTestHelper<ViewerTransactionsComponent>,
-      VirtualScrollViewportComponent,
-      ViewerTransactionsComponent,
-    ]
-  > {
+  protected override async setUpTestEnvironmentForScroll(): Promise<[
+    DOMTestHelper<ViewerTransactionsComponent>,
+    VirtualScrollViewportComponent,
+    ViewerTransactionsComponent,
+  ]> {
     const hierarchyTree = new HierarchyTreeBuilder()
-      .setId('Transactions')
-      .setName('tree')
-      .build();
+                              .setId('Transactions')
+                              .setName('tree')
+                              .build();
 
     const propertiesTree = new PropertyTreeBuilder()
-      .setRootId('Transactions')
-      .setName('tree')
-      .setValue(undefined)
-      .build();
+                               .setRootId('Transactions')
+                               .setName('tree')
+                               .setValue(undefined)
+                               .build();
 
     const ts = makeElapsedTimestamp(BigInt(1));
 
     const trace = new TraceBuilder<HierarchyTreeNode>()
-      .setType(TraceType.TRANSACTIONS)
-      .setEntries([hierarchyTree, hierarchyTree])
-      .setTimestamps([ts, ts])
-      .build();
+                      .setType(TraceType.TRANSACTIONS)
+                      .setEntries([hierarchyTree, hierarchyTree])
+                      .setTimestamps([ts, ts])
+                      .build();
 
     const uiData = new UiData(
-      [],
-      [],
-      0,
-      0,
-      0,
-      flattenNodesToRows(
-        [UiPropertyTreeNode.from(propertiesTree)],
-        false,
-        false,
-        '',
-      ),
-      {},
+        [],
+        [],
+        0,
+        0,
+        0,
+        flattenNodesToRows(
+            [UiPropertyTreeNode.from(propertiesTree)],
+            false,
+            false,
+            '',
+            ),
+        {},
     );
 
     const shortMessage = 'flag1 | flag2';
@@ -157,25 +151,25 @@ class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<
 
     for (let i = 0; i < 200; i++) {
       const entry = new TransactionsEntry(
-        traceEntry,
-        Array.from({length: 8}, () => this.testField).concat([
-          new LogField(
-            {
-              name: 'Test Column Flags',
-              cssClass: 'test-class-flags',
-              columnType: TransactionColumnType.FLAGS,
-            },
-            i % 2 === 0 ? shortMessage : longMessage,
-          ),
-        ]),
-        async () => propertiesTree,
+          traceEntry,
+          Array.from({length: 8}, () => this.testField).concat([
+            new LogField(
+                {
+                  name: 'Test Column Flags',
+                  cssClass: 'test-class-flags',
+                  columnType: TransactionColumnType.FLAGS,
+                },
+                i % 2 === 0 ? shortMessage : longMessage,
+                ),
+          ]),
+          async () => propertiesTree,
       );
       uiData.entries.push(entry);
     }
 
     return await this.initializeTestEnvironment(
-      uiData,
-      ViewerTransactionsComponent,
+        uiData,
+        ViewerTransactionsComponent,
     );
   }
 }

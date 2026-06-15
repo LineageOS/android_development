@@ -26,6 +26,9 @@ import {assertDefined} from '@common/assert';
 import {ShadingMode} from '@ui/shared/rects/shading_mode';
 import {UiData} from '@ui/window_manager/ui_data';
 
+/**
+ * Component for the Window Manager viewer.
+ */
 @Component({
   selector: 'viewer-window-manager',
   standalone: true,
@@ -38,7 +41,8 @@ import {UiData} from '@ui/window_manager/ui_data';
   templateUrl: './viewer_window_manager_component.ng.html',
   styleUrls: ['./viewer_window_manager_component.scss'],
 })
-export class ViewerWindowManagerComponent extends HierarchyViewerComponent<UiData> {
+export class ViewerWindowManagerComponent extends
+    HierarchyViewerComponent<UiData> {
   readonly sections = new CollapsibleSections([
     {
       type: CollapsibleSectionType.RECTS,
@@ -64,6 +68,6 @@ export class ViewerWindowManagerComponent extends HierarchyViewerComponent<UiDat
 
   readonly rectsTitle = computed(() => {
     return assertDefined(this.sections.getSection(CollapsibleSectionType.RECTS))
-      .label;
+        .label;
   });
 }

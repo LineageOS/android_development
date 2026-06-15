@@ -19,10 +19,13 @@ import {ItemHeightPredictor} from '@app/shared/scroll/item_height_predictor';
 import {assertString} from '@common/assert';
 import {LogEntry} from '@ui/shared/log/ui_data_log';
 
+/**
+ * Predicts the height of a log entry in the transitions viewer.
+ */
 export class TransitionsHeightPredictor extends ItemHeightPredictor<LogEntry> {
   constructor(
-    elementRef: ElementRef<HTMLElement>,
-    getRow: (index: number) => LogEntry | undefined,
+      elementRef: ElementRef<HTMLElement>,
+      getRow: (index: number) => LogEntry | undefined,
   ) {
     super(elementRef, getRow);
   }
@@ -30,8 +33,8 @@ export class TransitionsHeightPredictor extends ItemHeightPredictor<LogEntry> {
   override predictHeight(entry: LogEntry): number {
     const participantsHeight = this.predictParticipantsHeight(entry);
     const timestampHeight = this.subItemHeight(
-      entry.traceEntry.getTimestamp().format(),
-      this.getTimestampColumnWidth(),
+        entry.traceEntry.getTimestamp().format(),
+        this.getTimestampColumnWidth(),
     );
     return Math.max(participantsHeight, timestampHeight);
   }

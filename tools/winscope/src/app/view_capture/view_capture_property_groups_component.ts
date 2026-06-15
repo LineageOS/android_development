@@ -18,6 +18,9 @@ import {Component, input} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {VcCuratedProperties} from '@ui/shared/properties/curated_properties';
 
+/**
+ * Component for the View Capture property groups.
+ */
 @Component({
   selector: 'view-capture-property-groups',
   standalone: true,

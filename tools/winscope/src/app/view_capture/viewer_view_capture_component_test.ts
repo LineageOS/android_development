@@ -24,10 +24,8 @@ import {UiData} from '@ui/view_capture/ui_data';
 
 import {ViewerViewCaptureComponent} from './viewer_view_capture_component';
 
-class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTest<
-  UiData,
-  ViewerViewCaptureComponent
-> {
+class ViewerViewCaptureComponentTest extends
+    AbstractHierarchyViewerComponentTest<UiData, ViewerViewCaptureComponent> {
   protected override readonly testRects = true;
   protected override readonly canPropagateProperties = true;
   protected override readonly supportsPlayback = false;
@@ -57,23 +55,23 @@ class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTes
 
       it('injects curated view into properties component', async () => {
         const curatedProperties = jasmine.createSpyObj<VcCuratedProperties>(
-          'curatedProperties',
-          [],
-          {className: 'test class'},
+            'curatedProperties',
+            [],
+            {className: 'test class'},
         );
         const uiData = new UiData(undefined, curatedProperties);
         dom.setComponentInput('inputData', uiData);
         await dom.whenStable();
         expect(
-          dom.find('.properties-view view-capture-property-groups'),
-        ).toBeDefined();
+            dom.find('.properties-view view-capture-property-groups'),
+            )
+            .toBeDefined();
       });
     });
   }
 
   protected override async setUpTestEnvironment(): Promise<
-    [DOMTestHelper<ViewerViewCaptureComponent>, ViewerViewCaptureComponent]
-  > {
+      [DOMTestHelper<ViewerViewCaptureComponent>, ViewerViewCaptureComponent]> {
     return this.initializeTestEnvironment(ViewerViewCaptureComponent);
   }
 }

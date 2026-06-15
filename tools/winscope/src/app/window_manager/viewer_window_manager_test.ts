@@ -36,22 +36,24 @@ describe('ViewerWindowManager', () => {
   });
 
   const node = new HierarchyTreeBuilder()
-    .setId('Test Trace')
-    .setName('entry 1')
-    .setProperties({prop1: 1})
-    .build();
+                   .setId('Test Trace')
+                   .setName('entry 1')
+                   .setProperties({prop1: 1})
+                   .build();
   const trace: Trace<HierarchyTreeNode> = new TraceBuilder<HierarchyTreeNode>()
-    .setType(TraceType.WINDOW_MANAGER)
-    .setEntries([node])
-    .build();
+                                              .setType(TraceType.WINDOW_MANAGER)
+                                              .setEntries([node])
+                                              .build();
 
   let viewer: ViewerWindowManager;
   let componentRef: ComponentRef<ViewerWindowManagerComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ViewerWindowManagerComponent],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [ViewerWindowManagerComponent],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(ViewerWindowManagerComponent);
     componentRef = fixture.componentRef;
     const traces = new Traces();
@@ -60,10 +62,11 @@ describe('ViewerWindowManager', () => {
     viewer.setComponentRef(componentRef);
   });
 
-  it('adds component output listener for onPropagatePropertyClick ', async () => {
-    const spy = spyOn(Presenter.prototype, 'onPropagatePropertyClick');
-    const property = makeUiPropertyNode('', '', false);
-    componentRef.instance.onPropagatePropertyClick.emit(property);
-    expect(spy).toHaveBeenCalledTimes(1);
-  });
+  it('adds component output listener for onPropagatePropertyClick ',
+     async () => {
+       const spy = spyOn(Presenter.prototype, 'onPropagatePropertyClick');
+       const property = makeUiPropertyNode('', '', false);
+       componentRef.instance.onPropagatePropertyClick.emit(property);
+       expect(spy).toHaveBeenCalledTimes(1);
+     });
 });

@@ -25,6 +25,9 @@ import {UiData} from '@ui/transitions/ui_data';
 
 import {TransitionsHeightPredictor} from './transitions_height_predictor';
 
+/**
+ * Component for the Transitions viewer.
+ */
 @Component({
   selector: 'viewer-transitions',
   standalone: true,
@@ -44,7 +47,7 @@ export class ViewerTransitionsComponent extends LogViewerComponent<UiData> {
   ]);
 
   heightPredictor = new TransitionsHeightPredictor(
-    this.elementRef,
-    (index: number) => this.inputData()?.entries[index],
+      this.elementRef,
+      (index: number) => this.inputData()?.entries[index],
   );
 }

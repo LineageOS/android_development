@@ -23,21 +23,21 @@ import {UiData} from '@ui/transitions/ui_data';
 
 import {ViewerTransitionsComponent} from './viewer_transitions_component';
 
-export class ViewerTransitions extends AbstractLogViewer<
-  HierarchyTreeNode,
-  UiData,
-  Presenter
-> {
+/**
+ * Viewer for the Transitions trace.
+ */
+export class ViewerTransitions extends
+    AbstractLogViewer<HierarchyTreeNode, UiData, Presenter> {
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, ViewerTransitionsComponent, store);
   }
 
   protected override createPresenter(
-    trace: Trace<HierarchyTreeNode>,
-    traces: Traces,
-    store: Store,
-    notifyViewCallback: (uiData: UiData) => void,
-  ): Presenter {
+      trace: Trace<HierarchyTreeNode>,
+      traces: Traces,
+      store: Store,
+      notifyViewCallback: (uiData: UiData) => void,
+      ): Presenter {
     return new Presenter(trace, traces, store, notifyViewCallback);
   }
 }
