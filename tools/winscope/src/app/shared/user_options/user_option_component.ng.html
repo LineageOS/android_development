@@ -21,6 +21,8 @@ limitations under the License.
   [class.not-enabled]="!enabled()"
   class="user-option"
   [style.cursor]="'pointer'"
+  [matTooltip]="tooltip()"
+  matTooltipShowDelay="250"
   (click)="onUserOptionChange()"
 >
   <span class="user-option-label" [class.with-chip]="!!chip()">

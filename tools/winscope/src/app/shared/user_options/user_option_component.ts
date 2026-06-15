@@ -17,6 +17,7 @@
 import {ChangeDetectionStrategy, Component, computed, input, model,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Chip} from '@ui/shared/user_input/chip';
@@ -26,7 +27,7 @@ type LogCallback = (key: string, state: boolean, name: string) => void;
 @Component({
   selector: 'user-option',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './user_option_component.ng.html',
   styleUrls: ['user_option_component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

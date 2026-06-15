@@ -77,6 +77,17 @@ describe('UserOptionComponent', () => {
     option.get('.mat-icon').checkTextExact('visibility');
   });
 
+  it('displays option with tooltip', () => {
+    dom.setComponentInput('name', 'option with tooltip');
+    dom.setComponentInput('enabled', false);
+    dom.setComponentInput('isUnavailable', false);
+    dom.setComponentInput('tooltip', 'This is a tooltip');
+    dom.detectChanges();
+
+    const option = dom.get('.user-option');
+    option.checkTooltip('This is a tooltip');
+  });
+
   it('disables option if unavailable', () => {
     dom.setComponentInput('name', 'option 1');
     dom.setComponentInput('enabled', false);
