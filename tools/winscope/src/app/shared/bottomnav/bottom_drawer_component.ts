@@ -75,7 +75,7 @@ const transformDrawer: AnimationTriggerMetadata =
   encapsulation: ViewEncapsulation.None,
 })
 export class MatDrawer {
-  mode = input<'push'|'overlay'>('overlay');
+  readonly mode = input<'push'|'overlay'>('overlay');
   baseHeight = input(0);
 }
 
