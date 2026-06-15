@@ -34,18 +34,19 @@ describe('AppUrlParser', () => {
 
   it('extracts parentOrigin correctly', () => {
     const parser = new AppUrlParser(
-      '?parentOrigin=https://winscope.android.com',
+        '?parentOrigin=https://winscope.android.com',
     );
-    expect(parser.getReportedParentOrigin()).toEqual(
-      'https://winscope.android.com',
-    );
+    expect(parser.getReportedParentOrigin())
+        .toEqual(
+            'https://winscope.android.com',
+        );
   });
 
   it('extracts request correctly', () => {
     const requestObj = {artifacts: [{name: 'art', invocationId: '123'}]};
     const base64Request = btoa(JSON.stringify(requestObj));
     const parser = new AppUrlParser(
-      `?request=${encodeURIComponent(base64Request)}`,
+        `?request=${encodeURIComponent(base64Request)}`,
     );
     expect(parser.getProxyRequest()).toEqual(requestObj);
   });
@@ -63,19 +64,22 @@ describe('AppUrlParser', () => {
     };
     const jsonString = JSON.stringify(requestObj);
     const bytes = new TextEncoder().encode(jsonString);
-    const binString = Array.from(bytes, (byte) =>
-      String.fromCharCode(byte),
-    ).join('');
+    const binString = Array
+                          .from(
+                              bytes,
+                              (byte) => String.fromCharCode(byte),
+                              )
+                          .join('');
     const base64Request = btoa(binString);
     const parser = new AppUrlParser(
-      `?request=${encodeURIComponent(base64Request)}`,
+        `?request=${encodeURIComponent(base64Request)}`,
     );
     expect(parser.getProxyRequest()).toEqual(requestObj);
   });
 
   it('extracts trace_processor_url correctly', () => {
     const parser = new AppUrlParser(
-      '?trace_processor_url=http://localhost:9001',
+        '?trace_processor_url=http://localhost:9001',
     );
     expect(parser.getTraceProcessorUrl()).toEqual('http://localhost:9001');
   });

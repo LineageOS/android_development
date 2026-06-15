@@ -36,13 +36,15 @@ describe('PropertyTreeNodeDataViewComponent', () => {
   let dom: DOMTestHelper<PropertyTreeNodeDataViewComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        MatButtonModule,
-        NoopAnimationsModule,
-        PropertyTreeNodeDataViewComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            MatButtonModule,
+            NoopAnimationsModule,
+            PropertyTreeNodeDataViewComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(PropertyTreeNodeDataViewComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -56,12 +58,12 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     const spy = spyOn(component.timestampClick, 'emit');
     const ts = makeRealTimestamp(BigInt('1659126889102158832'));
     const node = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test node')
-        .setName('timestamp')
-        .setValue(ts)
-        .setFormatter(TIMESTAMP_NODE_FORMATTER)
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test node')
+            .setName('timestamp')
+            .setValue(ts)
+            .setFormatter(TIMESTAMP_NODE_FORMATTER)
+            .build(),
     );
     dom.setComponentInput('node', node);
     await dom.whenStable();
@@ -69,19 +71,19 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     await dom.get('.time').findAndClick('.time-button');
 
     expect(spy).toHaveBeenCalledOnceWith(
-      new TimestampClickDetail(undefined, ts),
+        new TimestampClickDetail(undefined, ts),
     );
   });
 
   it('can emit propagatable node', async () => {
     const spy = spyOn(component.propagatePropertyClick, 'emit');
     const node = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test node')
-        .setName('property')
-        .setValue(12345)
-        .setFormatter(HEX_FORMATTER)
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test node')
+            .setName('property')
+            .setValue(12345)
+            .setFormatter(HEX_FORMATTER)
+            .build(),
     );
     node.setCanPropagate(true);
     dom.setComponentInput('node', node);
@@ -95,12 +97,12 @@ describe('PropertyTreeNodeDataViewComponent', () => {
 
   it('renders diff values parts', async () => {
     const node = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test node')
-        .setName('property')
-        .setValue(12345)
-        .setFormatter(DEFAULT_PROPERTY_FORMATTER)
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test node')
+            .setName('property')
+            .setValue(12345)
+            .setFormatter(DEFAULT_PROPERTY_FORMATTER)
+            .build(),
     );
     node.setDiffValueParts([
       {isOld: false, isNew: false, value: 'f1'},
@@ -119,12 +121,12 @@ describe('PropertyTreeNodeDataViewComponent', () => {
 
   it('shows old value if diff parts not available', async () => {
     const node = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test node')
-        .setName('property')
-        .setValue(12345)
-        .setFormatter(DEFAULT_PROPERTY_FORMATTER)
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test node')
+            .setName('property')
+            .setValue(12345)
+            .setFormatter(DEFAULT_PROPERTY_FORMATTER)
+            .build(),
     );
     node.setDiff(DiffType.MODIFIED);
     node.setOldValue('54321');
@@ -143,20 +145,19 @@ describe('PropertyTreeNodeDataViewComponent', () => {
   });
 
   async function checkValueClass(
-    valueClass: string,
-    hasClass = true,
-    value?: number,
+      valueClass: string,
+      hasClass = true,
+      value?: number,
   ) {
-    const formatter = value
-      ? DEFAULT_PROPERTY_FORMATTER
-      : new FixedStringFormatter(valueClass);
+    const formatter = value ? DEFAULT_PROPERTY_FORMATTER :
+                              new FixedStringFormatter(valueClass);
     const propertyValue = value ?? valueClass;
     const node = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('property')
-      .setValue(propertyValue)
-      .setFormatter(formatter)
-      .build();
+                     .setRootId('test node')
+                     .setName('property')
+                     .setValue(propertyValue)
+                     .setFormatter(formatter)
+                     .build();
     const uiNode = UiPropertyTreeNode.from(node);
     dom.setComponentInput('node', uiNode);
     await dom.whenStable();

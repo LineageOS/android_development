@@ -57,18 +57,18 @@ describe('HierarchyComponent', () => {
   let dom: DOMTestHelper<HierarchyComponent>;
 
   const nodeRows = flattenNodesToRows(
-    [
-      UiHierarchyTreeNode.from(
-        new HierarchyTreeBuilder()
-          .setId('RootNode1')
-          .setName('Root node')
-          .setChildren([{id: 'Child1', name: 'Child node'}])
-          .build(),
-      ),
-    ],
-    false,
-    false,
-    '',
+      [
+        UiHierarchyTreeNode.from(
+            new HierarchyTreeBuilder()
+                .setId('RootNode1')
+                .setName('Root node')
+                .setChildren([{id: 'Child1', name: 'Child node'}])
+                .build(),
+            ),
+      ],
+      false,
+      false,
+      '',
   );
 
   const dependencies = [TraceType.SURFACE_FLINGER];
@@ -81,29 +81,31 @@ describe('HierarchyComponent', () => {
   };
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        HierarchyComponent,
-        HierarchyTreeNodeDataViewComponent,
-        CollapsibleSectionTitleComponent,
-        UserOptionsComponent,
-        SearchBoxComponent,
-        TreeNodeComponent,
-        TreeComponent,
-        VirtualScrollViewportComponent,
-        VirtualRow,
-        CommonModule,
-        MatButtonModule,
-        MatDividerModule,
-        MatInputModule,
-        MatFormFieldModule,
-        NoopAnimationsModule,
-        FormsModule,
-        MatIconModule,
-        MatTooltipModule,
-        ClipboardModule,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            HierarchyComponent,
+            HierarchyTreeNodeDataViewComponent,
+            CollapsibleSectionTitleComponent,
+            UserOptionsComponent,
+            SearchBoxComponent,
+            TreeNodeComponent,
+            TreeComponent,
+            VirtualScrollViewportComponent,
+            VirtualRow,
+            CommonModule,
+            MatButtonModule,
+            MatDividerModule,
+            MatInputModule,
+            MatFormFieldModule,
+            NoopAnimationsModule,
+            FormsModule,
+            MatIconModule,
+            MatTooltipModule,
+            ClipboardModule,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(HierarchyComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -152,19 +154,19 @@ describe('HierarchyComponent', () => {
 
     const placeholderText = dom.get('.placeholder-text');
     placeholderText.checkTextExact(
-      'Placeholder text.' +
-        ` There may be no ${
-          TRACE_INFO[component.dependencies()[0]].name
-        } state associated with the current state in the active trace.` +
-        ' Try changing timeline position.',
+        'Placeholder text.' +
+            ` There may be no ${
+                TRACE_INFO[component.dependencies()[0]]
+                    .name} state associated with the current state in the active trace.` +
+            ' Try changing timeline position.',
     );
 
     dom.setComponentInput('dependencies', []);
     await dom.whenStable();
     placeholderText.checkTextExact(
-      'Placeholder text.' +
-        ' There may be no state for this trace associated with the current state in the active trace.' +
-        ' Try changing timeline position.',
+        'Placeholder text.' +
+            ' There may be no state for this trace associated with the current state in the active trace.' +
+            ' Try changing timeline position.',
     );
   });
 
@@ -201,13 +203,13 @@ describe('HierarchyComponent', () => {
     await dom.findAndClick('.search-box button');
     await dom.findAndDispatchInput('.title-section', 'Root');
     expect(spy).toHaveBeenCalledWith(
-      new TextFilter('Root', [FilterFlag.MATCH_CASE]),
+        new TextFilter('Root', [FilterFlag.MATCH_CASE]),
     );
   });
 
   it('handles change in user options', () => {
     const userOptionsComponent = assertDefined(
-      dom.findByDirective(UserOptionsComponent),
+        dom.findByDirective(UserOptionsComponent),
     );
     const spy = spyOn(component.optionsChange, 'emit');
     const options = {opt: {name: 'opt', enabled: true}};
@@ -228,19 +230,19 @@ describe('HierarchyComponent', () => {
     const newRows = [
       component.nodeRows()[0],
       ...flattenNodesToRows(
-        [
-          UiHierarchyTreeNode.from(
-            new HierarchyTreeBuilder()
-              .setId('RootNode2')
-              .setName('Root node')
-              .setChildren([{id: 'Child2', name: 'Child node'}])
-              .build(),
+          [
+            UiHierarchyTreeNode.from(
+                new HierarchyTreeBuilder()
+                    .setId('RootNode2')
+                    .setName('Root node')
+                    .setChildren([{id: 'Child2', name: 'Child node'}])
+                    .build(),
+                ),
+          ],
+          false,
+          false,
+          '',
           ),
-        ],
-        false,
-        false,
-        '',
-      ),
     ];
     dom.setComponentInput('nodeRows', newRows);
     await dom.whenStable();

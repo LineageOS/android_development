@@ -50,21 +50,25 @@ describe('StringUtils', () => {
     expect(convertSnakeToCamelCase('_field_32')).toBe('_field_32');
     expect(convertSnakeToCamelCase('field_32')).toBe('field_32');
     expect(convertSnakeToCamelCase('field_32_bits')).toBe('field_32Bits');
-    expect(convertSnakeToCamelCase('field_32_bits_lsb')).toEqual(
-      'field_32BitsLsb',
-    );
+    expect(convertSnakeToCamelCase('field_32_bits_lsb'))
+        .toEqual(
+            'field_32BitsLsb',
+        );
     expect(convertSnakeToCamelCase('field_32bits')).toBe('field_32bits');
-    expect(convertSnakeToCamelCase('field_32bits_lsb')).toEqual(
-      'field_32bitsLsb',
-    );
+    expect(convertSnakeToCamelCase('field_32bits_lsb'))
+        .toEqual(
+            'field_32bitsLsb',
+        );
 
-    expect(convertSnakeToCamelCase('_aaa_aaa.bbb_bbb')).toEqual(
-      '_aaaAaa.bbbBbb',
-    );
+    expect(convertSnakeToCamelCase('_aaa_aaa.bbb_bbb'))
+        .toEqual(
+            '_aaaAaa.bbbBbb',
+        );
     expect(convertSnakeToCamelCase('aaa_aaa.bbb_bbb')).toBe('aaaAaa.bbbBbb');
-    expect(convertSnakeToCamelCase('aaa_aaa.field_32bits_lsb.bbb_bbb')).toEqual(
-      'aaaAaa.field_32bitsLsb.bbbBbb',
-    );
+    expect(convertSnakeToCamelCase('aaa_aaa.field_32bits_lsb.bbb_bbb'))
+        .toEqual(
+            'aaaAaa.field_32bitsLsb.bbbBbb',
+        );
   });
 
   it('isAlpha()', () => {

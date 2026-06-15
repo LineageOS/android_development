@@ -22,4 +22,6 @@ import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
   selector: 'hierarchy-viewer-stub',
   template: `<div>hierarchy viewer</div>`,
 })
-export class HierarchyViewerComponentStub extends HierarchyViewerComponent<UiDataHierarchy> {}
+export class HierarchyViewerComponentStub extends
+    HierarchyViewerComponent<UiDataHierarchy> {
+}

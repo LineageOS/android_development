@@ -57,9 +57,9 @@ export class WarningDialogComponent {
  * Data for the warning dialog.
  */
 export interface WarningDialogData {
-  message: string | undefined;
-  actions: string[] | undefined;
-  options: string[] | undefined;
+  message: string|undefined;
+  actions: string[]|undefined;
+  options: string[]|undefined;
   closeText: string;
   singleSelection?: boolean;
 }
@@ -68,6 +68,6 @@ export interface WarningDialogData {
  * Result of the warning dialog.
  */
 export interface WarningDialogResult {
-  closeActionText: string | undefined;
+  closeActionText: string|undefined;
   selectedOptions: string[];
 }

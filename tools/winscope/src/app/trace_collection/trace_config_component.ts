@@ -49,17 +49,18 @@ import {AdvancedConfiguration, CheckboxConfiguration, SelectionConfiguration, Se
   templateUrl: './trace_config_component.ng.html',
   styleUrls: ['trace_config_component.scss'],
 })
-export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfiguration> {
-  readonly advancedSettingsTrigger = signal<CdkOverlayOrigin | undefined>(
-    undefined,
+export class TraceConfigComponent extends
+    AbstractSelectComponent<SelectionConfiguration> {
+  readonly advancedSettingsTrigger = signal<CdkOverlayOrigin|undefined>(
+      undefined,
   );
-  readonly advancedSettingsKey = signal<string | undefined>(undefined);
+  readonly advancedSettingsKey = signal<string|undefined>(undefined);
   readonly componentWidth = signal(0);
 
-  title = input.required<string>();
-  traceConfigStoreKey = input.required<string>();
-  store = input.required<Store>();
-  traceConfig = model.required<TraceConfigurationMap>();
+  readonly title = input.required<string>();
+  readonly traceConfigStoreKey = input.required<string>();
+  readonly store = input.required<Store>();
+  readonly traceConfig = model.required<TraceConfigurationMap>();
 
   readonly getSortedTraceKeys = computed<string[]>(() => {
     const config = this.traceConfig();
@@ -85,9 +86,9 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
 
   ngOnInit() {
     const config = updateConfigsFromStore(
-      JSON.parse(JSON.stringify(this.traceConfig())) as TraceConfigurationMap,
-      this.store(),
-      this.traceConfigStoreKey(),
+        JSON.parse(JSON.stringify(this.traceConfig())) as TraceConfigurationMap,
+        this.store(),
+        this.traceConfigStoreKey(),
     );
     this.traceConfig.set(config);
   }
@@ -135,22 +136,23 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
   }
 
   allOptionsSelected(
-    select: MatSelect,
-    config: SelectionConfiguration,
-  ): boolean {
+      select: MatSelect,
+      config: SelectionConfiguration,
+      ): boolean {
     return (
-      config.options.filter((option) => {
-        return !this.hideOption(option.value, config.filterString ?? '');
-      }).length === (select.value?.length ?? 0)
-    );
+        config.options
+            .filter((option) => {
+              return !this.hideOption(option.value, config.filterString ?? '');
+            })
+            .length === (select.value?.length ?? 0));
   }
 
   onOptionClick(
-    event: MouseEvent,
-    select: MatSelect,
-    option: MatOption,
-    i: number,
-    selectionConfig: SelectionConfiguration,
+      event: MouseEvent,
+      select: MatSelect,
+      option: MatOption,
+      i: number,
+      selectionConfig: SelectionConfiguration,
   ) {
     if (!select.multiple) {
       return;
@@ -179,8 +181,8 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
   hasAdvancedConfig(traceKey: string): boolean {
     const config = assertDefined(this.traceConfig()[traceKey]?.config);
     return (
-      config.checkboxConfigs.length > 0 || config.selectionConfigs.length > 0
-    );
+        config.checkboxConfigs.length > 0 ||
+        config.selectionConfigs.length > 0);
   }
 
   onChipClick(event: MouseEvent, option: SelectionOption) {
@@ -205,20 +207,20 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
   }
 
   asSelectionConfiguration(
-    config: AdvancedConfiguration,
-  ): SelectionConfiguration {
+      config: AdvancedConfiguration,
+      ): SelectionConfiguration {
     return config as SelectionConfiguration;
   }
 
   asCheckboxConfiguration(
-    config: AdvancedConfiguration,
-  ): CheckboxConfiguration {
+      config: AdvancedConfiguration,
+      ): CheckboxConfiguration {
     return config as CheckboxConfiguration;
   }
 
   protected override onToggleAll(
-    select: MatSelect,
-    selectionConfig: SelectionConfiguration,
+      select: MatSelect,
+      selectionConfig: SelectionConfiguration,
   ) {
     const allOpts = selectionConfig.options.map((o) => {
       return o.value;
@@ -230,15 +232,15 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
   }
 
   private blurSelectIfNotMultiple(
-    select: MatSelect,
-    option: MatOption,
-    selectLabel: string,
+      select: MatSelect,
+      option: MatOption,
+      selectLabel: string,
   ) {
     if (select.value === option.value) {
       const selectElement = assertDefined(
-        document.querySelector<HTMLElement>(
-          `mat-select[label="${selectLabel}"]`,
-        ),
+          document.querySelector<HTMLElement>(
+              `mat-select[label="${selectLabel}"]`,
+              ),
       );
       selectElement.blur();
     }

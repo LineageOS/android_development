@@ -28,7 +28,7 @@ interface Step {
   title: string;
   content: string;
   targetSelector?: string;
-  position?: 'top' | 'bottom' | 'left' | 'right' | 'center';
+  position?: 'top'|'bottom'|'left'|'right'|'center';
   traceType?: TraceType;
   category: string;
 }
@@ -61,8 +61,8 @@ export class UserGuideComponent implements OnInit {
 
   readonly store = input.required<Store>();
   readonly closed = output<void>();
-  readonly stepChanged = output<TraceType | undefined>();
-  readonly viewers = input<AngularViewer[]>([]);
+  readonly stepChanged = output<TraceType|undefined>();
+  readonly viewers = input<readonly AngularViewer[]>([]);
 
   readonly currentStepIndex = signal(0);
   readonly highlightStyle = signal<HighlightStyle>({});
@@ -75,30 +75,22 @@ export class UserGuideComponent implements OnInit {
     for (const rawStep of USER_GUIDE_STEPS_JSON) {
       const category = rawStep.category;
 
-      if (
-        category === 'surface_flinger' &&
-        !loadedTypes.includes(TraceType.SURFACE_FLINGER)
-      ) {
+      if (category === 'surface_flinger' &&
+          !loadedTypes.includes(TraceType.SURFACE_FLINGER)) {
         continue;
       }
-      if (
-        category === 'input' &&
-        !loadedTypes.includes(TraceType.INPUT_EVENT_MERGED) &&
-        !loadedTypes.includes(TraceType.INPUT_KEY_EVENT) &&
-        !loadedTypes.includes(TraceType.INPUT_MOTION_EVENT)
-      ) {
+      if (category === 'input' &&
+          !loadedTypes.includes(TraceType.INPUT_EVENT_MERGED) &&
+          !loadedTypes.includes(TraceType.INPUT_KEY_EVENT) &&
+          !loadedTypes.includes(TraceType.INPUT_MOTION_EVENT)) {
         continue;
       }
-      if (
-        category === 'protolog' &&
-        !loadedTypes.includes(TraceType.PROTO_LOG)
-      ) {
+      if (category === 'protolog' &&
+          !loadedTypes.includes(TraceType.PROTO_LOG)) {
         continue;
       }
-      if (
-        category === 'view_capture' &&
-        !loadedTypes.includes(TraceType.VIEW_CAPTURE)
-      ) {
+      if (category === 'view_capture' &&
+          !loadedTypes.includes(TraceType.VIEW_CAPTURE)) {
         continue;
       }
 
@@ -106,7 +98,7 @@ export class UserGuideComponent implements OnInit {
         continue;
       }
 
-      let stepTraceType: TraceType | undefined;
+      let stepTraceType: TraceType|undefined;
       if (rawStep.traceType) {
         stepTraceType = this.resolveTraceType(rawStep.traceType);
       }
@@ -115,12 +107,8 @@ export class UserGuideComponent implements OnInit {
         title: rawStep.title,
         content: rawStep.content,
         targetSelector: rawStep.targetSelector,
-        position: rawStep.position as
-          | 'top'
-          | 'bottom'
-          | 'left'
-          | 'right'
-          | 'center',
+        position: rawStep.position as | 'top' | 'bottom' | 'left' | 'right' |
+            'center',
         traceType: stepTraceType,
         category,
       });
@@ -131,7 +119,7 @@ export class UserGuideComponent implements OnInit {
 
   readonly currentStep = computed(() => this.steps()[this.currentStepIndex()]);
   readonly isLastStep = computed(
-    () => this.currentStepIndex() === this.steps().length - 1,
+      () => this.currentStepIndex() === this.steps().length - 1,
   );
   readonly isFirstStep = computed(() => this.currentStepIndex() === 0);
 
@@ -145,12 +133,12 @@ export class UserGuideComponent implements OnInit {
       if (step) {
         this.stepChanged.emit(step.traceType);
         this.store().add(
-          UserGuideComponent.STORE_KEY_LAST_INDEX,
-          String(this.currentStepIndex()),
+            UserGuideComponent.STORE_KEY_LAST_INDEX,
+            String(this.currentStepIndex()),
         );
         this.store().add(
-          UserGuideComponent.STORE_KEY_PREFIX + step.category,
-          'true',
+            UserGuideComponent.STORE_KEY_PREFIX + step.category,
+            'true',
         );
       }
       setTimeout(() => this.updateHighlight(), 0);
@@ -159,7 +147,7 @@ export class UserGuideComponent implements OnInit {
 
   ngOnInit() {
     const lastIndexStr = this.store().get(
-      UserGuideComponent.STORE_KEY_LAST_INDEX,
+        UserGuideComponent.STORE_KEY_LAST_INDEX,
     );
     if (lastIndexStr) {
       const index = Number(lastIndexStr);
@@ -192,12 +180,12 @@ export class UserGuideComponent implements OnInit {
     const currentCategory = this.currentStep().category;
     const steps = this.steps();
     const nextIdx = steps.findIndex(
-      (step, i) =>
-        i > this.currentStepIndex() && step.category !== currentCategory,
+        (step, i) =>
+            i > this.currentStepIndex() && step.category !== currentCategory,
     );
     this.store().add(
-      UserGuideComponent.STORE_KEY_PREFIX + currentCategory,
-      'true',
+        UserGuideComponent.STORE_KEY_PREFIX + currentCategory,
+        'true',
     );
     if (nextIdx !== -1) {
       this.currentStepIndex.set(nextIdx);
@@ -240,7 +228,7 @@ export class UserGuideComponent implements OnInit {
     return types;
   }
 
-  private resolveTraceType(traceTypeStr: string): TraceType | undefined {
+  private resolveTraceType(traceTypeStr: string): TraceType|undefined {
     switch (traceTypeStr) {
       case 'SURFACE_FLINGER':
         return TraceType.SURFACE_FLINGER;

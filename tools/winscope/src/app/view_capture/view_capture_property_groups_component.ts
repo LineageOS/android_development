@@ -29,5 +29,5 @@ import {VcCuratedProperties} from '@ui/shared/properties/curated_properties';
   styleUrls: ['view_capture_property_groups_component.scss'],
 })
 export class ViewCapturePropertyGroupsComponent {
-  properties = input.required<VcCuratedProperties>();
+  readonly properties = input.required<VcCuratedProperties>();
 }

@@ -33,9 +33,11 @@ describe('UserOptionComponent', () => {
   let dom: DOMTestHelper<UserOptionComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [UserOptionComponent, MatButtonModule, MatIconModule],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [UserOptionComponent, MatButtonModule, MatIconModule],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(UserOptionComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);

@@ -23,4 +23,4 @@ import {Parser} from '@trace_api/parser';
  * package need to be aware that the resulting objects provide both file reader
  * and parser functionality.
  */
-export type FileReaderAndParser<T = unknown> = FileReader & Parser<T>;
+export type FileReaderAndParser<T = unknown> = FileReader&Parser<T>;

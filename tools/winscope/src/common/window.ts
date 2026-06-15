@@ -28,10 +28,10 @@ export function showPopupWindow(url: string): boolean {
     return false;
   }
   const popup = windowOpen(
-    window,
-    sanitizedUrl,
-    '_blank',
-    'width=500,height=500,scrollbars=no,resizable=no,status=no,location=no,toolbar=no,menubar=no',
+      window,
+      sanitizedUrl,
+      '_blank',
+      'width=500,height=500,scrollbars=no,resizable=no,status=no,location=no,toolbar=no,menubar=no',
   );
   if (popup === null) {
     return false;

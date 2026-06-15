@@ -27,10 +27,10 @@ export abstract class AbstractLogViewer<
   PresenterType extends AbstractLogViewerPresenter<UiDataType, TraceEntryType>,
 > extends AbstractViewer<TraceEntryType, UiDataType, PresenterType> {
   protected readonly hasProperties: boolean = true;
-  private handleKeyDown: undefined | ((event: KeyboardEvent) => Promise<void>);
+  private handleKeyDown: undefined|((event: KeyboardEvent) => Promise<void>);
 
   protected override addOutputListeners(
-    component: LogViewerComponent<UiDataType>,
+      component: LogViewerComponent<UiDataType>,
   ) {
     component.onLogFilterChange.subscribe(async (detail) => {
       await this.presenter.onSelectFilterChange(detail.header, detail.value);
@@ -55,10 +55,9 @@ export abstract class AbstractLogViewer<
     this.handleKeyDown = async (event: KeyboardEvent) => {
       const isViewerVisible = isElementVisible(htmlElement);
       const keydownOnInputField =
-        event.target instanceof HTMLElement && isInputTextField(event.target);
-      const isPositionChange =
-        event.key === KeyboardEventKey.ARROW_RIGHT ||
-        event.key === KeyboardEventKey.ARROW_LEFT;
+          event.target instanceof HTMLElement && isInputTextField(event.target);
+      const isPositionChange = event.key === KeyboardEventKey.ARROW_RIGHT ||
+          event.key === KeyboardEventKey.ARROW_LEFT;
       if (!isViewerVisible || keydownOnInputField || !isPositionChange) {
         return;
       }

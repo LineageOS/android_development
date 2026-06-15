@@ -21,11 +21,11 @@ import {QueryResult, Row, RowIterator, WritableQueryResult,} from '@trace_proces
 
 /**
  * Represents a query result where the raw data is received in multiple batches.
- * This class implements `WritableQueryResult` and a skeleton implementation of 'Query Result'
- * to allow appending byte arrays as they become available.
- * It's useful for handling large query results
- * that are streamed or processed in chunks, providing a mechanism to wait
- * until all batches have been received before further processing.
+ * This class implements `WritableQueryResult` and a skeleton implementation of
+ * 'Query Result' to allow appending byte arrays as they become available. It's
+ * useful for handling large query results that are streamed or processed in
+ * chunks, providing a mechanism to wait until all batches have been received
+ * before further processing.
  */
 export class RawDataQueryResult implements WritableQueryResult, QueryResult {
   batches: Uint8Array[] = [];
@@ -70,7 +70,7 @@ export class RawDataQueryResult implements WritableQueryResult, QueryResult {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  error(): string | undefined {
+  error(): string|undefined {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
@@ -117,7 +117,7 @@ export class RawDataQueryResult implements WritableQueryResult, QueryResult {
     }
   }
 
-  reject(error: Error | string): void {
+  reject(error: Error|string): void {
     if (this.rejectAllBatches) {
       this.rejectAllBatches(error);
     }

@@ -25,7 +25,8 @@ import {TracePosition} from '@trace_api/trace_position';
 import {Transformer} from './drawer/transformer';
 
 /**
- * A component for displaying a slider to control the zoom level of the timeline.
+ * A component for displaying a slider to control the zoom level of the
+ * timeline.
  */
 @Component({
   selector: 'slider',
@@ -35,10 +36,10 @@ import {Transformer} from './drawer/transformer';
   styleUrls: ['slider_component.scss'],
 })
 export class SliderComponent {
-  fullRange = input.required<TimeRange>();
-  zoomRange = input.required<TimeRange>();
-  currentPosition = input.required<TracePosition>();
-  timestampConverter = input.required<ComponentTimestampConverter>();
+  readonly fullRange = input.required<TimeRange>();
+  readonly zoomRange = input.required<TimeRange>();
+  readonly currentPosition = input.required<TracePosition>();
+  readonly timestampConverter = input.required<ComponentTimestampConverter>();
 
   readonly onZoomChanged = output<TimeRange>();
 
@@ -49,7 +50,7 @@ export class SliderComponent {
   dragPosition: Point = {x: 0, y: 0};
   viewInitialized = false;
   cursorOffset = 0;
-  slideStartX: number | undefined = undefined;
+  slideStartX: number|undefined = undefined;
 
   private cdr = inject(ChangeDetectorRef);
 
@@ -109,11 +110,11 @@ export class SliderComponent {
 
     // Calculation to adjust for min width slider
     const from = this.getTransformer()
-      .untransform(newX + this.sliderWidth / 2)
-      .minus(zoomRange.to.minus(zoomRange.from).div(BigInt(2)));
+                     .untransform(newX + this.sliderWidth / 2)
+                     .minus(zoomRange.to.minus(zoomRange.from).div(BigInt(2)));
 
     const to = this.timestampConverter().makeTimestampFromNs(
-      from.getValueNs() + zoomRange.endNs - zoomRange.startNs,
+        from.getValueNs() + zoomRange.endNs - zoomRange.startNs,
     );
 
     this.onZoomChanged.emit(new TimeRange(from, to));
@@ -182,14 +183,13 @@ export class SliderComponent {
   private syncDragPositionTo(zoomRange: TimeRange) {
     this.sliderWidth = this.computeSliderWidth();
     const middleOfZoomRange = zoomRange.from.add(
-      zoomRange.to.minus(zoomRange.from).div(BigInt(2)).getValueNs(),
+        zoomRange.to.minus(zoomRange.from).div(BigInt(2)).getValueNs(),
     );
 
     this.dragPosition = {
       // Calculation to account for there being a min width of the slider
-      x:
-        this.getTransformer().transform(middleOfZoomRange) -
-        this.sliderWidth / 2,
+      x: this.getTransformer().transform(middleOfZoomRange) -
+          this.sliderWidth / 2,
       y: 0,
     };
   }
@@ -199,22 +199,20 @@ export class SliderComponent {
   }
 
   private getTransformer(): Transformer {
-    const width = this.viewInitialized
-      ? this.sliderBox().nativeElement.offsetWidth
-      : 0;
+    const width =
+        this.viewInitialized ? this.sliderBox().nativeElement.offsetWidth : 0;
     return new Transformer(
-      this.fullRange(),
-      {from: 0, to: width},
-      this.timestampConverter(),
+        this.fullRange(),
+        {from: 0, to: width},
+        this.timestampConverter(),
     );
   }
 
   private computeSliderWidth() {
     const transformer = this.getTransformer();
     const zoomRange = this.zoomRange();
-    let width =
-      transformer.transform(zoomRange.to) -
-      transformer.transform(zoomRange.from);
+    let width = transformer.transform(zoomRange.to) -
+        transformer.transform(zoomRange.from);
     if (width < MIN_SLIDER_WIDTH) {
       width = MIN_SLIDER_WIDTH;
     }

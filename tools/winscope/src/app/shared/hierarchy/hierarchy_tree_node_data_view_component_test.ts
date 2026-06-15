@@ -33,9 +33,11 @@ describe('HierarchyTreeNodeDataViewComponent', () => {
   let dom: DOMTestHelper<HierarchyTreeNodeDataViewComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [HierarchyTreeNodeDataViewComponent, MatTooltipModule],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [HierarchyTreeNodeDataViewComponent, MatTooltipModule],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(HierarchyTreeNodeDataViewComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);

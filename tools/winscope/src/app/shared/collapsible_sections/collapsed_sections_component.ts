@@ -30,8 +30,8 @@ import {CollapsibleSectionType} from './collapsible_section_type';
   styleUrls: ['collapsed_sections_component.scss'],
 })
 export class CollapsedSectionsComponent {
-  collapsedSections = input.required<CollapsibleSection[]>();
-  sectionChange = output<CollapsibleSectionType>();
+  readonly collapsedSections = input.required<readonly CollapsibleSection[]>();
+  readonly sectionChange = output<CollapsibleSectionType>();
 
   onCollapsedSectionClick(sectionType: CollapsibleSectionType) {
     this.sectionChange.emit(sectionType);

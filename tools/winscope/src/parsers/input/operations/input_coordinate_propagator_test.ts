@@ -29,267 +29,344 @@ describe('InputCoordinatePropagator', () => {
 
     // prettier-ignore
     root = new PropertyTreeBuilder()
-        .setRootId('entries')
-        .setName('dispatchEntries')
-        .setChildren([
-          {name: 'event', children: [
-              {name: 'pointer', children: [
-                  {name: '0', children: [
-                      {name: 'pointerId', value: 0},
-                      {name: 'axisValue', children: [
-                          {name: '0', children: [
-                              {name: 'axis', value: 0},
-                              {name: 'value', value: 1.23},
-                            ]},
-                          {name: '1', children: [
-                              {name: 'axis', value: 1},
-                              {name: 'value', value: 9.87},
-                            ]},
-                        ]},
-                    ]},
-                ]},
-            ]},
-          {name: 'dispatchEvents', children: [
-              {name: '0', children: [
-                  {name: 'dispatchedPointer', children: [
-                      {name: '0', children: [
-                          {name: 'pointerId', value: 0},
-                        ]},
-                    ]},
-                ]},
-           ]},
-        ]).build();
+               .setRootId('entries')
+               .setName('dispatchEntries')
+               .setChildren([
+                 {
+                   name: 'event',
+                   children: [
+                     {
+                       name: 'pointer',
+                       children: [
+                         {
+                           name: '0',
+                           children: [
+                             {name: 'pointerId', value: 0},
+                             {
+                               name: 'axisValue',
+                               children: [
+                                 {
+                                   name: '0',
+                                   children: [
+                                     {name: 'axis', value: 0},
+                                     {name: 'value', value: 1.23},
+                                   ]
+                                 },
+                                 {
+                                   name: '1',
+                                   children: [
+                                     {name: 'axis', value: 1},
+                                     {name: 'value', value: 9.87},
+                                   ]
+                                 },
+                               ]
+                             },
+                           ]
+                         },
+                       ]
+                     },
+                   ]
+                 },
+                 {
+                   name: 'dispatchEvents',
+                   children: [
+                     {
+                       name: '0',
+                       children: [
+                         {
+                           name: 'dispatchedPointer',
+                           children: [
+                             {
+                               name: '0',
+                               children: [
+                                 {name: 'pointerId', value: 0},
+                               ]
+                             },
+                           ]
+                         },
+                       ]
+                     },
+                   ]
+                 },
+               ])
+               .build();
   });
 
   it('propagates coordinates successfully', () => {
     operation.apply(root);
 
-    const axisValueInWindow = root
-      .getChildByName('dispatchEvents')
-      ?.getChildByName('0')
-      ?.getChildByName('dispatchedPointer')
-      ?.getChildByName('0')
-      ?.getChildByName('axisValueInWindow');
+    const axisValueInWindow = root.getChildByName('dispatchEvents')
+                                  ?.getChildByName('0')
+                                  ?.getChildByName('dispatchedPointer')
+                                  ?.getChildByName('0')
+                                  ?.getChildByName('axisValueInWindow');
     expect(axisValueInWindow).toBeDefined();
     expect(
-      axisValueInWindow
-        ?.getChildByName('x')
-        ?.getChildByName('axis')
-        ?.getValue(),
-    ).toBe(0);
+        axisValueInWindow?.getChildByName('x')
+            ?.getChildByName('axis')
+            ?.getValue(),
+        )
+        .toBe(0);
     expect(
-      axisValueInWindow
-        ?.getChildByName('x')
-        ?.getChildByName('value')
-        ?.getValue(),
-    ).toBe(1.23);
+        axisValueInWindow?.getChildByName('x')
+            ?.getChildByName('value')
+            ?.getValue(),
+        )
+        .toBe(1.23);
     expect(
-      axisValueInWindow
-        ?.getChildByName('y')
-        ?.getChildByName('axis')
-        ?.getValue(),
-    ).toBe(1);
+        axisValueInWindow?.getChildByName('y')
+            ?.getChildByName('axis')
+            ?.getValue(),
+        )
+        .toBe(1);
     expect(
-      axisValueInWindow
-        ?.getChildByName('y')
-        ?.getChildByName('value')
-        ?.getValue(),
-    ).toBe(9.87);
+        axisValueInWindow?.getChildByName('y')
+            ?.getChildByName('value')
+            ?.getValue(),
+        )
+        .toBe(9.87);
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('xInDisplay')
-        ?.getValue(),
-    ).toBe(1.23);
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('xInDisplay')
+            ?.getValue(),
+        )
+        .toBe(1.23);
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('yInDisplay')
-        ?.getValue(),
-    ).toBe(9.87);
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('yInDisplay')
+            ?.getValue(),
+        )
+        .toBe(9.87);
   });
 
   it('does not propagate when pointer ids do not match', () => {
     // prettier-ignore
-    const windowDispatchEntries = new PropertyTreeBuilder()
-        .setRootId(root.id)
-        .setName('dispatchEvents')
-        .setChildren([
-          {name: '0', children: [
-              {name: 'dispatchedPointer', children: [
-                  {name: '0', children: [
-                      {name: 'pointerId', value: 4},
-                    ]},
-                ]},
-            ]},
-        ]).build();
+    const windowDispatchEntries =
+        new PropertyTreeBuilder()
+            .setRootId(root.id)
+            .setName('dispatchEvents')
+            .setChildren([
+              {
+                name: '0',
+                children: [
+                  {
+                    name: 'dispatchedPointer',
+                    children: [
+                      {
+                        name: '0',
+                        children: [
+                          {name: 'pointerId', value: 4},
+                        ]
+                      },
+                    ]
+                  },
+                ]
+              },
+            ])
+            .build();
     root.addOrReplaceChild(windowDispatchEntries);
 
     operation.apply(root);
 
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('axisValueInWindow'),
-    ).toBeUndefined();
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('axisValueInWindow'),
+        )
+        .toBeUndefined();
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('xInDisplay'),
-    ).toBeUndefined();
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('xInDisplay'),
+        )
+        .toBeUndefined();
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('yInDisplay'),
-    ).toBeUndefined();
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('yInDisplay'),
+        )
+        .toBeUndefined();
   });
 
   it('only propagates when value is not present', () => {
     // prettier-ignore
-    const windowDispatchEntries = new PropertyTreeBuilder()
-        .setRootId(root.id)
-        .setName('dispatchEvents')
-        .setChildren([
-              {name: '0', children: [
-                  {name: 'dispatchedPointer', children: [
-                      {name: '0', children: [
+    const windowDispatchEntries =
+        new PropertyTreeBuilder()
+            .setRootId(root.id)
+            .setName('dispatchEvents')
+            .setChildren([
+              {
+                name: '0',
+                children: [
+                  {
+                    name: 'dispatchedPointer',
+                    children: [
+                      {
+                        name: '0',
+                        children: [
                           {name: 'pointerId', value: 0},
-                          {name: 'axisValueInWindow', children: [
-                              {name: '0', children: [
+                          {
+                            name: 'axisValueInWindow',
+                            children: [
+                              {
+                                name: '0',
+                                children: [
                                   {name: 'axis', value: 0},
                                   {name: 'value', value: 5},
-                                ]},
-                              {name: '1', children: [
+                                ]
+                              },
+                              {
+                                name: '1',
+                                children: [
                                   {name: 'axis', value: 1},
-                                ]},
-                            ]},
+                                ]
+                              },
+                            ]
+                          },
                           {name: 'xInDisplay', value: 0.98},
                           {name: 'yInDisplay', value: undefined},
-                        ]},
-                    ]},
-                ]},
-            ]).build();
+                        ]
+                      },
+                    ]
+                  },
+                ]
+              },
+            ])
+            .build();
     root.addOrReplaceChild(windowDispatchEntries);
 
     operation.apply(root);
 
-    const axisValueInWindow = root
-      .getChildByName('dispatchEvents')
-      ?.getChildByName('0')
-      ?.getChildByName('dispatchedPointer')
-      ?.getChildByName('0')
-      ?.getChildByName('axisValueInWindow');
+    const axisValueInWindow = root.getChildByName('dispatchEvents')
+                                  ?.getChildByName('0')
+                                  ?.getChildByName('dispatchedPointer')
+                                  ?.getChildByName('0')
+                                  ?.getChildByName('axisValueInWindow');
     expect(axisValueInWindow).toBeDefined();
     expect(axisValueInWindow?.getChildByName('x')).toBeUndefined();
     expect(
-      axisValueInWindow
-        ?.getChildByName('0')
-        ?.getChildByName('axis')
-        ?.getValue(),
-    ).toBe(0);
+        axisValueInWindow?.getChildByName('0')
+            ?.getChildByName('axis')
+            ?.getValue(),
+        )
+        .toBe(0);
     expect(
-      axisValueInWindow
-        ?.getChildByName('0')
-        ?.getChildByName('value')
-        ?.getValue(),
-    ).toBe(5);
+        axisValueInWindow?.getChildByName('0')
+            ?.getChildByName('value')
+            ?.getValue(),
+        )
+        .toBe(5);
     expect(axisValueInWindow?.getChildByName('1')).toBeUndefined();
     expect(
-      axisValueInWindow
-        ?.getChildByName('y')
-        ?.getChildByName('axis')
-        ?.getValue(),
-    ).toBe(1);
+        axisValueInWindow?.getChildByName('y')
+            ?.getChildByName('axis')
+            ?.getValue(),
+        )
+        .toBe(1);
     expect(
-      axisValueInWindow
-        ?.getChildByName('y')
-        ?.getChildByName('value')
-        ?.getValue(),
-    ).toBe(9.87);
+        axisValueInWindow?.getChildByName('y')
+            ?.getChildByName('value')
+            ?.getValue(),
+        )
+        .toBe(9.87);
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('xInDisplay')
-        ?.getValue(),
-    ).toBe(0.98);
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('xInDisplay')
+            ?.getValue(),
+        )
+        .toBe(0.98);
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('yInDisplay')
-        ?.getValue(),
-    ).toBe(9.87);
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('yInDisplay')
+            ?.getValue(),
+        )
+        .toBe(9.87);
   });
 
   it('does not propagate when XY not present in event', () => {
     // prettier-ignore
-    const motionEventNode = new PropertyTreeBuilder()
-        .setRootId(root.id)
-        .setName('event')
-        .setChildren([
-          {name: 'pointer', children: [
-              {name: '0', children: [
-                  {name: 'pointerId', value: 0},
-                  {name: 'axisValue', children: [
-                      {name: '0', children: [
-                          {name: 'axis', value: 0},
-                          {name: 'value', value: undefined},
-                        ]},
-                      {name: '1', children: [
-                          {name: 'axis', value: 1},
-                          {name: 'value', value: 9.87},
-                        ]},
-                    ]},
-                ]},
-            ]},
-        ]).build();
+    const motionEventNode =
+        new PropertyTreeBuilder()
+            .setRootId(root.id)
+            .setName('event')
+            .setChildren([
+              {
+                name: 'pointer',
+                children: [
+                  {
+                    name: '0',
+                    children: [
+                      {name: 'pointerId', value: 0},
+                      {
+                        name: 'axisValue',
+                        children: [
+                          {
+                            name: '0',
+                            children: [
+                              {name: 'axis', value: 0},
+                              {name: 'value', value: undefined},
+                            ]
+                          },
+                          {
+                            name: '1',
+                            children: [
+                              {name: 'axis', value: 1},
+                              {name: 'value', value: 9.87},
+                            ]
+                          },
+                        ]
+                      },
+                    ]
+                  },
+                ]
+              },
+            ])
+            .build();
     root.addOrReplaceChild(motionEventNode);
 
     operation.apply(root);
 
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('axisValueInWindow'),
-    ).toBeUndefined();
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('axisValueInWindow'),
+        )
+        .toBeUndefined();
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('xInDisplay'),
-    ).toBeUndefined();
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('xInDisplay'),
+        )
+        .toBeUndefined();
     expect(
-      root
-        .getChildByName('dispatchEvents')
-        ?.getChildByName('0')
-        ?.getChildByName('dispatchedPointer')
-        ?.getChildByName('0')
-        ?.getChildByName('yInDisplay'),
-    ).toBeUndefined();
+        root.getChildByName('dispatchEvents')
+            ?.getChildByName('0')
+            ?.getChildByName('dispatchedPointer')
+            ?.getChildByName('0')
+            ?.getChildByName('yInDisplay'),
+        )
+        .toBeUndefined();
   });
 });

@@ -48,26 +48,29 @@ describe('transition_timeline_helpers', () => {
       expect(getLifecycle(transition)).toBeUndefined();
     });
 
-    it('returns undefined if send, dispatch, finish and abort times missing', () => {
-      const transition = makeTransition({});
-      expect(getLifecycle(transition)).toBeUndefined();
-    });
+    it('returns undefined if send, dispatch, finish and abort times missing',
+       () => {
+         const transition = makeTransition({});
+         expect(getLifecycle(transition)).toBeUndefined();
+       });
 
-    it('returns undefined if dispatch and finish time before full time range', () => {
-      const transition = makeTransition({
-        dispatchTimeNs: ts8,
-        finishTimeNs: ts9,
-      });
-      expect(getLifecycle(transition)).toBeUndefined();
-    });
+    it('returns undefined if dispatch and finish time before full time range',
+       () => {
+         const transition = makeTransition({
+           dispatchTimeNs: ts8,
+           finishTimeNs: ts9,
+         });
+         expect(getLifecycle(transition)).toBeUndefined();
+       });
 
-    it('returns undefined if send and finish time before full time range', () => {
-      const transition = makeTransition({
-        sendTimeNs: ts8,
-        finishTimeNs: ts9,
-      });
-      expect(getLifecycle(transition)).toBeUndefined();
-    });
+    it('returns undefined if send and finish time before full time range',
+       () => {
+         const transition = makeTransition({
+           sendTimeNs: ts8,
+           finishTimeNs: ts9,
+         });
+         expect(getLifecycle(transition)).toBeUndefined();
+       });
 
     it('returns undefined if shell abort time before full time range', () => {
       const transition = makeTransition({
@@ -87,15 +90,17 @@ describe('transition_timeline_helpers', () => {
       expect(getLifecycle(transition)).toBeUndefined();
     });
 
-    it('returns undefined if finish time missing and dispatch time before full time range', () => {
-      const transition = makeTransition({dispatchTimeNs: ts8});
-      expect(getLifecycle(transition)).toBeUndefined();
-    });
+    it('returns undefined if finish time missing and dispatch time before full time range',
+       () => {
+         const transition = makeTransition({dispatchTimeNs: ts8});
+         expect(getLifecycle(transition)).toBeUndefined();
+       });
 
-    it('returns undefined if finish and dispatch time missing and send time before full time range', () => {
-      const transition = makeTransition({sendTimeNs: ts8});
-      expect(getLifecycle(transition)).toBeUndefined();
-    });
+    it('returns undefined if finish and dispatch time missing and send time before full time range',
+       () => {
+         const transition = makeTransition({sendTimeNs: ts8});
+         expect(getLifecycle(transition)).toBeUndefined();
+       });
 
     it('returns undefined if send time after full time range', () => {
       const transition = makeTransition({
@@ -105,22 +110,24 @@ describe('transition_timeline_helpers', () => {
       expect(getLifecycle(transition)).toBeUndefined();
     });
 
-    it('returns undefined if send time missing and dispatch time after full time range', () => {
-      const transition = makeTransition({
-        dispatchTimeNs: ts21,
-        finishTimeNs: ts22,
-      });
-      expect(getLifecycle(transition)).toBeUndefined();
-    });
+    it('returns undefined if send time missing and dispatch time after full time range',
+       () => {
+         const transition = makeTransition({
+           dispatchTimeNs: ts21,
+           finishTimeNs: ts22,
+         });
+         expect(getLifecycle(transition)).toBeUndefined();
+       });
 
-    it('returns undefined if dispatch time after full time range and abort time present', () => {
-      const transition = makeTransition({
-        dispatchTimeNs: ts21,
-        status: TransitionStatus.ABORTED,
-        shellAbortTimeNs: ts22,
-      });
-      expect(getLifecycle(transition)).toBeUndefined();
-    });
+    it('returns undefined if dispatch time after full time range and abort time present',
+       () => {
+         const transition = makeTransition({
+           dispatchTimeNs: ts21,
+           status: TransitionStatus.ABORTED,
+           shellAbortTimeNs: ts22,
+         });
+         expect(getLifecycle(transition)).toBeUndefined();
+       });
 
     it('returns undefined if only finish time present', () => {
       const transition = makeTransition({finishTimeNs: ts17});
@@ -145,47 +152,49 @@ describe('transition_timeline_helpers', () => {
       });
     });
 
-    it('returns valid pending-to-play range - send time to shell abort time', () => {
-      const transition = makeTransition({
-        sendTimeNs: ts12,
-        status: TransitionStatus.ABORTED,
-        shellAbortTimeNs: ts17,
-      });
-      const expectedRange = new TimeRange(ts12, ts17);
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: expectedRange,
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: false,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: expectedRange,
-      });
-    });
+    it('returns valid pending-to-play range - send time to shell abort time',
+       () => {
+         const transition = makeTransition({
+           sendTimeNs: ts12,
+           status: TransitionStatus.ABORTED,
+           shellAbortTimeNs: ts17,
+         });
+         const expectedRange = new TimeRange(ts12, ts17);
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: expectedRange,
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: false,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: expectedRange,
+         });
+       });
 
-    it('returns valid pending-to-play range - send time to wm abort time', () => {
-      const transition = makeTransition({
-        sendTimeNs: ts12,
-        status: TransitionStatus.ABORTED,
-        wmAbortTimeNs: ts17,
-      });
-      const expectedRange = new TimeRange(ts12, ts17);
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: expectedRange,
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: false,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: expectedRange,
-      });
-    });
+    it('returns valid pending-to-play range - send time to wm abort time',
+       () => {
+         const transition = makeTransition({
+           sendTimeNs: ts12,
+           status: TransitionStatus.ABORTED,
+           wmAbortTimeNs: ts17,
+         });
+         const expectedRange = new TimeRange(ts12, ts17);
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: expectedRange,
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: false,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: expectedRange,
+         });
+       });
 
     it('returns valid pending-to-play range - send time to finish time', () => {
       const transition = makeTransition({
@@ -228,117 +237,124 @@ describe('transition_timeline_helpers', () => {
       });
     });
 
-    it('returns pending-to-play range from visible start to shell abort time', () => {
-      const transition = makeTransition({
-        sendTimeNs: ts8,
-        shellAbortTimeNs: ts17,
-      });
-      const expectedRange = new TimeRange(ts10, ts17);
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: expectedRange,
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: false,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: expectedRange,
-      });
-    });
+    it('returns pending-to-play range from visible start to shell abort time',
+       () => {
+         const transition = makeTransition({
+           sendTimeNs: ts8,
+           shellAbortTimeNs: ts17,
+         });
+         const expectedRange = new TimeRange(ts10, ts17);
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: expectedRange,
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: false,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: expectedRange,
+         });
+       });
 
-    it('returns pending-to-play range from visible start to wm abort time', () => {
-      const transition = makeTransition({sendTimeNs: ts8, wmAbortTimeNs: ts17});
-      const expectedRange = new TimeRange(ts10, ts17);
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: expectedRange,
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: false,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: expectedRange,
-      });
-    });
+    it('returns pending-to-play range from visible start to wm abort time',
+       () => {
+         const transition =
+             makeTransition({sendTimeNs: ts8, wmAbortTimeNs: ts17});
+         const expectedRange = new TimeRange(ts10, ts17);
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: expectedRange,
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: false,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: expectedRange,
+         });
+       });
 
-    it('returns pending-to-play range from visible start to finish time', () => {
-      const transition = makeTransition({
-        sendTimeNs: ts8,
-        wmAbortTimeNs: ts16,
-        finishTimeNs: ts17,
-      });
-      const expectedRange = new TimeRange(ts10, ts17);
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: expectedRange,
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: false,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: expectedRange,
-      });
-    });
+    it('returns pending-to-play range from visible start to finish time',
+       () => {
+         const transition = makeTransition({
+           sendTimeNs: ts8,
+           wmAbortTimeNs: ts16,
+           finishTimeNs: ts17,
+         });
+         const expectedRange = new TimeRange(ts10, ts17);
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: expectedRange,
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: false,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: expectedRange,
+         });
+       });
 
-    it('returns pending-to-play range from unknown start to finish time', () => {
-      const transition = makeTransition({
-        createTimeNs: ts8,
-        finishTimeNs: ts17,
-      });
-      const expectedRange = new TimeRange(ts16, ts17);
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: expectedRange,
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: true,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: expectedRange,
-      });
-    });
+    it('returns pending-to-play range from unknown start to finish time',
+       () => {
+         const transition = makeTransition({
+           createTimeNs: ts8,
+           finishTimeNs: ts17,
+         });
+         const expectedRange = new TimeRange(ts16, ts17);
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: expectedRange,
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: true,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: expectedRange,
+         });
+       });
 
-    it('returns pending-to-play range from unknown start to shell abort time', () => {
-      const transition = makeTransition({shellAbortTimeNs: ts17});
-      const expectedRange = new TimeRange(ts16, ts17);
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: expectedRange,
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: true,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: expectedRange,
-      });
-    });
+    it('returns pending-to-play range from unknown start to shell abort time',
+       () => {
+         const transition = makeTransition({shellAbortTimeNs: ts17});
+         const expectedRange = new TimeRange(ts16, ts17);
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: expectedRange,
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: true,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: expectedRange,
+         });
+       });
 
-    it('returns pending-to-play range from unknown start to wm abort time', () => {
-      const transition = makeTransition({wmAbortTimeNs: ts17});
-      const expectedRange = new TimeRange(ts16, ts17);
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: expectedRange,
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: true,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: expectedRange,
-      });
-    });
+    it('returns pending-to-play range from unknown start to wm abort time',
+       () => {
+         const transition = makeTransition({wmAbortTimeNs: ts17});
+         const expectedRange = new TimeRange(ts16, ts17);
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: expectedRange,
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: true,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: expectedRange,
+         });
+       });
 
     it('returns playing range from start to visible end', () => {
       const transition = makeTransition({
@@ -434,59 +450,61 @@ describe('transition_timeline_helpers', () => {
       });
     });
 
-    it('returns valid pending and playing ranges - pending range before visible min', () => {
-      const transition = makeTransition({
-        sendTimeNs: ts8,
-        status: TransitionStatus.ABORTED,
-        abortTimeNs: ts12,
-        dispatchTimeNs: ts16,
-        finishTimeNs: ts17,
-      });
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: new TimeRange(ts10, ts16),
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: false,
-            unknownEnd: false,
-          },
-          {
-            segment: new TimeRange(ts16, ts17),
-            unknownStart: false,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: new TimeRange(ts10, ts17),
-      });
-    });
+    it('returns valid pending and playing ranges - pending range before visible min',
+       () => {
+         const transition = makeTransition({
+           sendTimeNs: ts8,
+           status: TransitionStatus.ABORTED,
+           abortTimeNs: ts12,
+           dispatchTimeNs: ts16,
+           finishTimeNs: ts17,
+         });
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: new TimeRange(ts10, ts16),
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: false,
+               unknownEnd: false,
+             },
+             {
+               segment: new TimeRange(ts16, ts17),
+               unknownStart: false,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: new TimeRange(ts10, ts17),
+         });
+       });
 
-    it('returns valid pending and playing ranges - playing end after visible max', () => {
-      const transition = makeTransition({
-        sendTimeNs: ts10,
-        status: TransitionStatus.ABORTED,
-        abortTimeNs: ts12,
-        dispatchTimeNs: ts16,
-        finishTimeNs: ts22,
-      });
-      expect(getLifecycle(transition)).toEqual({
-        stages: [
-          {
-            segment: new TimeRange(ts10, ts16),
-            color: PENDING_TO_PLAY_COLOR,
-            activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
-            unknownStart: false,
-            unknownEnd: false,
-          },
-          {
-            segment: new TimeRange(ts16, ts20),
-            unknownStart: false,
-            unknownEnd: false,
-          },
-        ],
-        totalDuration: new TimeRange(ts10, ts20),
-      });
-    });
+    it('returns valid pending and playing ranges - playing end after visible max',
+       () => {
+         const transition = makeTransition({
+           sendTimeNs: ts10,
+           status: TransitionStatus.ABORTED,
+           abortTimeNs: ts12,
+           dispatchTimeNs: ts16,
+           finishTimeNs: ts22,
+         });
+         expect(getLifecycle(transition)).toEqual({
+           stages: [
+             {
+               segment: new TimeRange(ts10, ts16),
+               color: PENDING_TO_PLAY_COLOR,
+               activeColor: PENDING_TO_PLAY_ACTIVE_COLOR,
+               unknownStart: false,
+               unknownEnd: false,
+             },
+             {
+               segment: new TimeRange(ts16, ts20),
+               unknownStart: false,
+               unknownEnd: false,
+             },
+           ],
+           totalDuration: new TimeRange(ts10, ts20),
+         });
+       });
 
     it('returns valid pending and playing ranges - playing end unknown', () => {
       const transition = makeTransition({
@@ -523,14 +541,14 @@ describe('transition_timeline_helpers', () => {
       });
       const lifecycle = assertDefined(getLifecycle(transition));
       const stageStrategy = (stage: TimelineSegment<TimeRange>) =>
-        stage.segment.startNs;
+          stage.segment.startNs;
       const durationStrategy = (stages: Array<TimelineSegment<bigint>>) => {
         return stages.reduce((tot, curr) => (tot += curr.segment), 0n);
       };
       const newLifecycle = convertLifecycle(
-        stageStrategy,
-        durationStrategy,
-        lifecycle,
+          stageStrategy,
+          durationStrategy,
+          lifecycle,
       );
       expect(newLifecycle).toEqual({
         stages: [
@@ -560,10 +578,10 @@ describe('transition_timeline_helpers', () => {
 
   function makeTransition(properties: object): HierarchyTreeNode {
     return new HierarchyTreeBuilder()
-      .setRootNodeFormatter(new SetFormatters())
-      .setId('')
-      .setName('')
-      .setProperties(properties)
-      .build();
+        .setRootNodeFormatter(new SetFormatters())
+        .setId('')
+        .setName('')
+        .setProperties(properties)
+        .build();
   }
 });

@@ -37,19 +37,21 @@ describe('WinscopeProxySetupComponent', () => {
   let dom: DOMTestHelper<WinscopeProxySetupComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        NoopAnimationsModule,
-        CommonModule,
-        MatIconModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatButtonModule,
-        FormsModule,
-        WinscopeProxySetupComponent,
-      ],
-      schemas: [],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            NoopAnimationsModule,
+            CommonModule,
+            MatIconModule,
+            MatFormFieldModule,
+            MatInputModule,
+            MatButtonModule,
+            FormsModule,
+            WinscopeProxySetupComponent,
+          ],
+          schemas: [],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(WinscopeProxySetupComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -68,9 +70,8 @@ describe('WinscopeProxySetupComponent', () => {
   it('correct icon and message displays if no proxy', async () => {
     dom.setComponentInput('state', ConnectionState.NOT_FOUND);
     await dom.whenStable();
-    dom
-      .get('.further-adb-info-text')
-      .checkText('Launch the Winscope ADB Connect proxy');
+    dom.get('.further-adb-info-text')
+        .checkText('Launch the Winscope ADB Connect proxy');
   });
 
   it('correct icon and message displays if invalid proxy', async () => {
@@ -78,10 +79,10 @@ describe('WinscopeProxySetupComponent', () => {
     await dom.whenStable();
     const infoText = dom.get('.further-adb-info-text');
     infoText.checkText(
-      'Your local proxy version is incompatible with Winscope.',
+        'Your local proxy version is incompatible with Winscope.',
     );
     infoText.checkText(
-      `Please update the proxy to version ${component.proxyVersion}`,
+        `Please update the proxy to version ${component.proxyVersion}`,
     );
     dom.get('.adb-icon').checkTextExact('update');
   });
@@ -97,16 +98,16 @@ describe('WinscopeProxySetupComponent', () => {
     dom.setComponentInput('state', ConnectionState.NOT_FOUND);
     const spy: DownloadRequest = jasmine.createSpy('fromUrl');
     dom.setComponentInput(
-      'downloadRequest',
-      (url: string, fileName: string) => {
-        spy(url, fileName);
-      },
+        'downloadRequest',
+        (url: string, fileName: string) => {
+          spy(url, fileName);
+        },
     );
     await dom.whenStable();
     await dom.findAndClick('.download-proxy-btn');
     expect(spy).toHaveBeenCalledWith(
-      component.downloadProxyUrl,
-      'winscope_proxy.py',
+        component.downloadProxyUrl,
+        'winscope_proxy.py',
     );
   });
 

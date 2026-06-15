@@ -19,9 +19,9 @@ import {originAllowList} from '@cross_tool/origin_allow_list';
 
 export class RemoteTraceLoader {
   async fetchTrace(
-    traceUrl: string,
-    filename?: string,
-  ): Promise<File | undefined> {
+      traceUrl: string,
+      filename?: string,
+      ): Promise<File|undefined> {
     try {
       const url = new URL(traceUrl);
       if (!this.isAllowedTraceUrl(url)) {
@@ -30,33 +30,32 @@ export class RemoteTraceLoader {
       }
 
       const resolvedFilename =
-        filename || url.pathname.split('/').pop() || 'winscope_trace.zip';
+          filename || url.pathname.split('/').pop() || 'winscope_trace.zip';
 
       const response = await fetch(traceUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch trace from ${traceUrl}`);
       }
       const blob = await response.blob();
-      // Note: SafeUrl wrappers (such as Closure's safeurl.js) can wrap blob URLs with an incorrect
-      // media type (e.g., always set to "image/png" for strict origin security validation).
-      // Clearing this incorrect type prevents downstream trace parser checks from being confused.
+      // Note: SafeUrl wrappers (such as Closure's safeurl.js) can wrap blob
+      // URLs with an incorrect media type (e.g., always set to "image/png" for
+      // strict origin security validation). Clearing this incorrect type
+      // prevents downstream trace parser checks from being confused.
       const type = blob.type === 'image/png' ? '' : blob.type;
       return new File([blob], resolvedFilename, {type});
     } catch (error) {
-      getLogger('RemoteTraceLoader').error(
-        'Error loading trace from trace_url',
-        error,
-      );
+      getLogger('RemoteTraceLoader')
+          .error(
+              'Error loading trace from trace_url',
+              error,
+          );
       return undefined;
     }
   }
 
   private isAllowedTraceUrl(url: URL): boolean {
-    if (
-      url.protocol !== 'http:' &&
-      url.protocol !== 'https:' &&
-      url.protocol !== 'blob:'
-    ) {
+    if (url.protocol !== 'http:' && url.protocol !== 'https:' &&
+        url.protocol !== 'blob:') {
       return false;
     }
     let origin = url.origin;

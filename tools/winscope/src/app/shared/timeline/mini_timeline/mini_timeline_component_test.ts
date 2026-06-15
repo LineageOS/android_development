@@ -71,39 +71,42 @@ describe('MiniTimelineComponent', () => {
   const timestamp4000 = converter.makeTimestampFromRealNs(BigInt(40000000));
 
   const position800 = TracePosition.fromTimestamp(
-    converter.makeTimestampFromRealNs(BigInt(800)),
+      converter.makeTimestampFromRealNs(BigInt(800)),
   );
 
-  const traces = new TracesBuilder()
-    .setTimestamps(TraceType.SURFACE_FLINGER, [timestamp10])
-    .setTimestamps(TraceType.TRANSACTIONS, [timestamp10, timestamp20])
-    .setTimestamps(TraceType.WINDOW_MANAGER, [timestamp20])
-    .build();
+  const traces =
+      new TracesBuilder()
+          .setTimestamps(TraceType.SURFACE_FLINGER, [timestamp10])
+          .setTimestamps(TraceType.TRANSACTIONS, [timestamp10, timestamp20])
+          .setTimestamps(TraceType.WINDOW_MANAGER, [timestamp20])
+          .build();
   const traceSf = assertDefined(traces.getTrace(TraceType.SURFACE_FLINGER));
   const traceWm = assertDefined(traces.getTrace(TraceType.WINDOW_MANAGER));
   const traceTransactions = assertDefined(
-    traces.getTrace(TraceType.TRANSACTIONS),
+      traces.getTrace(TraceType.TRANSACTIONS),
   );
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        NoopAnimationsModule,
-        FormsModule,
-        MatButtonModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatIconModule,
-        MatSelectModule,
-        MatTooltipModule,
-        ReactiveFormsModule,
-        DragDropModule,
-        CdkMenuModule,
-        MiniTimelineComponent,
-        SliderComponent,
-        MiniTimelineComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            NoopAnimationsModule,
+            FormsModule,
+            MatButtonModule,
+            MatFormFieldModule,
+            MatInputModule,
+            MatIconModule,
+            MatSelectModule,
+            MatTooltipModule,
+            ReactiveFormsModule,
+            DragDropModule,
+            CdkMenuModule,
+            MiniTimelineComponent,
+            SliderComponent,
+            MiniTimelineComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(MiniTimelineComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -111,8 +114,8 @@ describe('MiniTimelineComponent', () => {
     timelineData = await createAndInitializeTimelineData(traces);
     dom.setComponentInput('timelineData', timelineData);
     dom.setComponentInput(
-      'currentTracePosition',
-      timelineData.getCurrentPosition(),
+        'currentTracePosition',
+        timelineData.getCurrentPosition(),
     );
     dom.setComponentInput('selectedTraces', [traceSf]);
     dom.setComponentInput('store', new InMemoryStorage());
@@ -133,39 +136,42 @@ describe('MiniTimelineComponent', () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it('resets zoom to full time range on reset button click if initial zoom unavailable', async () => {
-    const expectedZoomRange = new TimeRange(timestamp15, timestamp16);
-    timelineData.setZoom(expectedZoomRange);
-    const fullRange = timelineData.getFullTimeRange();
-    const zoomRange = timelineData.getZoomRange();
-    expect(zoomRange).toEqual(expectedZoomRange);
-    expect(zoomRange).not.toEqual(fullRange);
-    await dom.whenStable();
-    await dom.findAndClick(resetButtonSelector);
-    expect(timelineData.getZoomRange()).toEqual(fullRange);
-  });
+  it('resets zoom to full time range on reset button click if initial zoom unavailable',
+     async () => {
+       const expectedZoomRange = new TimeRange(timestamp15, timestamp16);
+       timelineData.setZoom(expectedZoomRange);
+       const fullRange = timelineData.getFullTimeRange();
+       const zoomRange = timelineData.getZoomRange();
+       expect(zoomRange).toEqual(expectedZoomRange);
+       expect(zoomRange).not.toEqual(fullRange);
+       await dom.whenStable();
+       await dom.findAndClick(resetButtonSelector);
+       expect(timelineData.getZoomRange()).toEqual(fullRange);
+     });
 
-  it('resets zoom to initial zoom on reset button click if available', async () => {
-    const initialZoom = new TimeRange(timestamp15, timestamp16);
-    dom.setComponentInput('initialZoom', initialZoom);
-    await dom.whenStable();
-    expect(timelineData.getZoomRange()).toEqual(initialZoom);
+  it('resets zoom to initial zoom on reset button click if available',
+     async () => {
+       const initialZoom = new TimeRange(timestamp15, timestamp16);
+       dom.setComponentInput('initialZoom', initialZoom);
+       await dom.whenStable();
+       expect(timelineData.getZoomRange()).toEqual(initialZoom);
 
-    const newZoom = new TimeRange(timestamp10, timestamp16);
-    timelineData.setZoom(newZoom);
-    expect(timelineData.getZoomRange()).toEqual(newZoom);
-    await dom.whenStable();
+       const newZoom = new TimeRange(timestamp10, timestamp16);
+       timelineData.setZoom(newZoom);
+       expect(timelineData.getZoomRange()).toEqual(newZoom);
+       await dom.whenStable();
 
-    await dom.findAndClick(resetButtonSelector);
-    expect(timelineData.getZoomRange()).toEqual(initialZoom);
-    expect(timelineData.getFullTimeRange()).not.toEqual(initialZoom);
-  });
+       await dom.findAndClick(resetButtonSelector);
+       expect(timelineData.getZoomRange()).toEqual(initialZoom);
+       expect(timelineData.getFullTimeRange()).not.toEqual(initialZoom);
+     });
 
   it('show zoom controls when zoomed out', () => {
     const zoomControlDiv = dom.get(zoomControlSelector).getHTMLElement();
-    expect(window.getComputedStyle(zoomControlDiv).visibility).toEqual(
-      'visible',
-    );
+    expect(window.getComputedStyle(zoomControlDiv).visibility)
+        .toEqual(
+            'visible',
+        );
     const zoomButton = dom.get(resetButtonSelector).getHTMLElement();
     expect(window.getComputedStyle(zoomButton).visibility).toBe('visible');
   });
@@ -176,9 +182,10 @@ describe('MiniTimelineComponent', () => {
     await dom.whenStable();
 
     const zoomControlDiv = dom.get(zoomControlSelector).getHTMLElement();
-    expect(window.getComputedStyle(zoomControlDiv).visibility).toEqual(
-      'visible',
-    );
+    expect(window.getComputedStyle(zoomControlDiv).visibility)
+        .toEqual(
+            'visible',
+        );
     const zoomButton = dom.get(resetButtonSelector).getHTMLElement();
     expect(window.getComputedStyle(zoomButton).visibility).toBe('visible');
   });
@@ -226,9 +233,8 @@ describe('MiniTimelineComponent', () => {
       traceTransactions,
     ]);
     await dom.whenStable();
-    const tracesToShowTypes = component
-      .getTracesToShow()
-      .map((trace) => trace.type);
+    const tracesToShowTypes =
+        component.getTracesToShow().map((trace) => trace.type);
     expect(tracesToShowTypes).toEqual([
       TraceType.TRANSACTIONS,
       TraceType.WINDOW_MANAGER,
@@ -321,7 +327,7 @@ describe('MiniTimelineComponent', () => {
     dom.setComponentInput('expandedTimelineScrollEvent', {
       deltaY: -200,
       deltaX: 0,
-      x: 10, // scrolling on pos
+      x: 10,  // scrolling on pos
       target: component.getCanvas(),
     } as unknown as WheelEvent);
     await dom.whenStable();
@@ -410,7 +416,7 @@ describe('MiniTimelineComponent', () => {
 
     while (timelineData.getZoomRange().to !== timestamp4000) {
       await dom.dispatchEventInDocument(
-        new KeyboardEvent('keydown', {code: KeyboardEventCode.D}),
+          new KeyboardEvent('keydown', {code: KeyboardEventCode.D}),
       );
       const zoomRange = timelineData.getZoomRange();
       const increase = zoomRange.startNs - initialZoom.startNs;
@@ -421,13 +427,13 @@ describe('MiniTimelineComponent', () => {
     // cannot move past end of trace
     const finalZoom = timelineData.getZoomRange();
     await dom.dispatchEventInDocument(
-      new KeyboardEvent('keydown', {code: KeyboardEventCode.D}),
+        new KeyboardEvent('keydown', {code: KeyboardEventCode.D}),
     );
     expect(timelineData.getZoomRange()).toEqual(finalZoom);
 
     while (timelineData.getZoomRange().from !== timestamp1000) {
       await dom.dispatchEventInDocument(
-        new KeyboardEvent('keydown', {code: KeyboardEventCode.A}),
+          new KeyboardEvent('keydown', {code: KeyboardEventCode.A}),
       );
       const zoomRange = timelineData.getZoomRange();
       const decrease = finalZoom.startNs - zoomRange.startNs;
@@ -437,7 +443,7 @@ describe('MiniTimelineComponent', () => {
 
     // cannot move before start of trace
     await dom.dispatchEventInDocument(
-      new KeyboardEvent('keydown', {code: KeyboardEventCode.A}),
+        new KeyboardEvent('keydown', {code: KeyboardEventCode.A}),
     );
     expect(timelineData.getZoomRange()).toEqual(initialZoom);
   });
@@ -447,83 +453,84 @@ describe('MiniTimelineComponent', () => {
     const initialZoom = new TimeRange(timestamp1000, timestamp4000);
     dom.setComponentInput('initialZoom', initialZoom);
     dom.setComponentInput(
-      'currentTracePosition',
-      TracePosition.fromTimestamp(timestamp2000),
+        'currentTracePosition',
+        TracePosition.fromTimestamp(timestamp2000),
     );
     // fix width to timeline regardless of browser window size, so that test
     // timestamps are correctly calibrated for usable range
     dom.get('#mini-timeline-wrapper').getHTMLElement().style.minWidth =
-      '1000px';
+        '1000px';
     dom.get('#mini-timeline-wrapper').getHTMLElement().style.maxWidth =
-      '1000px';
+        '1000px';
     await dom.whenStable();
 
     const drawer = assertDefined(component.drawer);
     const usableRange = drawer.getUsableRange();
     await dispatchMouseMoveToCanvas(
-      (usableRange.to - usableRange.from) * 0.25 + drawer.getPadding().left,
+        (usableRange.to - usableRange.from) * 0.25 + drawer.getPadding().left,
     );
 
     const fullRangeQuarterTimestamp = timestamp1750;
     await checkZoomOnTimestamp(
-      fullRangeQuarterTimestamp,
-      BigInt(1),
-      BigInt(4),
-      zoomInByKeyW,
-      zoomOutByKeyS,
+        fullRangeQuarterTimestamp,
+        BigInt(1),
+        BigInt(4),
+        zoomInByKeyW,
+        zoomOutByKeyS,
     );
 
     setCanvasZeroXOffset();
     await checkZoomOnTimestamp(
-      fullRangeQuarterTimestamp,
-      BigInt(1),
-      BigInt(4),
-      zoomInByScrollWheel,
-      zoomOutByScrollWheel,
+        fullRangeQuarterTimestamp,
+        BigInt(1),
+        BigInt(4),
+        zoomInByScrollWheel,
+        zoomOutByScrollWheel,
     );
   });
 
-  it('zooms in/out on current position if within current range and mouse position not available', async () => {
-    await initializeTracesForWASDZoom();
-    const initialZoom = new TimeRange(timestamp1000, timestamp4000);
-    dom.setComponentInput('initialZoom', initialZoom);
-    dom.setComponentInput(
-      'currentTracePosition',
-      TracePosition.fromTimestamp(timestamp1750),
-    );
-    await dom.whenStable();
+  it('zooms in/out on current position if within current range and mouse position not available',
+     async () => {
+       await initializeTracesForWASDZoom();
+       const initialZoom = new TimeRange(timestamp1000, timestamp4000);
+       dom.setComponentInput('initialZoom', initialZoom);
+       dom.setComponentInput(
+           'currentTracePosition',
+           TracePosition.fromTimestamp(timestamp1750),
+       );
+       await dom.whenStable();
 
-    const fullRangeQuarterTimestamp = timestamp1750;
-    await checkZoomOnTimestamp(
-      fullRangeQuarterTimestamp,
-      BigInt(1),
-      BigInt(4),
-      zoomInByKeyW,
-      zoomOutByKeyS,
-    );
+       const fullRangeQuarterTimestamp = timestamp1750;
+       await checkZoomOnTimestamp(
+           fullRangeQuarterTimestamp,
+           BigInt(1),
+           BigInt(4),
+           zoomInByKeyW,
+           zoomOutByKeyS,
+       );
 
-    const zoomInButton = dom.get(zoomInSelector);
-    const zoomOutButton = dom.get(zoomOutSelector);
-    await checkZoomOnTimestamp(
-      fullRangeQuarterTimestamp,
-      BigInt(1),
-      BigInt(4),
-      async () => {
-        await zoomInButton.click();
-      },
-      async () => {
-        await zoomOutButton.click();
-      },
-    );
-  });
+       const zoomInButton = dom.get(zoomInSelector);
+       const zoomOutButton = dom.get(zoomOutSelector);
+       await checkZoomOnTimestamp(
+           fullRangeQuarterTimestamp,
+           BigInt(1),
+           BigInt(4),
+           async () => {
+             await zoomInButton.click();
+           },
+           async () => {
+             await zoomOutButton.click();
+           },
+       );
+     });
 
   it('zooms in/out on current position after mouse leaves canvas', async () => {
     await initializeTracesForWASDZoom();
     const initialZoom = new TimeRange(timestamp1000, timestamp4000);
     dom.setComponentInput('initialZoom', initialZoom);
     dom.setComponentInput(
-      'currentTracePosition',
-      TracePosition.fromTimestamp(timestamp1750),
+        'currentTracePosition',
+        TracePosition.fromTimestamp(timestamp1750),
     );
     await dom.whenStable();
 
@@ -534,70 +541,71 @@ describe('MiniTimelineComponent', () => {
 
     const fullRangeQuarterTimestamp = timestamp1750;
     await checkZoomOnTimestamp(
-      fullRangeQuarterTimestamp,
-      BigInt(1),
-      BigInt(4),
-      zoomInByKeyW,
-      zoomOutByKeyS,
+        fullRangeQuarterTimestamp,
+        BigInt(1),
+        BigInt(4),
+        zoomInByKeyW,
+        zoomOutByKeyS,
     );
 
     const zoomInButton = dom.get(zoomInSelector);
     const zoomOutButton = dom.get(zoomOutSelector);
     await checkZoomOnTimestamp(
-      fullRangeQuarterTimestamp,
-      BigInt(1),
-      BigInt(4),
-      async () => {
-        await zoomInButton.click();
-      },
-      async () => {
-        await zoomOutButton.click();
-      },
+        fullRangeQuarterTimestamp,
+        BigInt(1),
+        BigInt(4),
+        async () => {
+          await zoomInButton.click();
+        },
+        async () => {
+          await zoomOutButton.click();
+        },
     );
   });
 
-  it('zooms in/out on middle of slider bar if current position out of range and mouse position not available', async () => {
-    await initializeTracesForWASDZoom();
-    const initialZoom = new TimeRange(timestamp2000, timestamp4000);
-    dom.setComponentInput('initialZoom', initialZoom);
-    dom.setComponentInput(
-      'currentTracePosition',
-      TracePosition.fromTimestamp(timestamp1750),
-    );
-    await dom.whenStable();
+  it('zooms in/out on middle of slider bar if current position out of range and mouse position not available',
+     async () => {
+       await initializeTracesForWASDZoom();
+       const initialZoom = new TimeRange(timestamp2000, timestamp4000);
+       dom.setComponentInput('initialZoom', initialZoom);
+       dom.setComponentInput(
+           'currentTracePosition',
+           TracePosition.fromTimestamp(timestamp1750),
+       );
+       await dom.whenStable();
 
-    const fullRangeMiddleTimestamp = timestamp3000;
-    await checkZoomOnTimestamp(
-      fullRangeMiddleTimestamp,
-      BigInt(1),
-      BigInt(2),
-      zoomInByKeyW,
-      zoomOutByKeyS,
-    );
+       const fullRangeMiddleTimestamp = timestamp3000;
+       await checkZoomOnTimestamp(
+           fullRangeMiddleTimestamp,
+           BigInt(1),
+           BigInt(2),
+           zoomInByKeyW,
+           zoomOutByKeyS,
+       );
 
-    setCanvasZeroXOffset();
-    await checkZoomOnTimestamp(
-      fullRangeMiddleTimestamp,
-      BigInt(1),
-      BigInt(2),
-      zoomInByScrollWheel,
-      zoomOutByScrollWheel,
-    );
+       setCanvasZeroXOffset();
+       await checkZoomOnTimestamp(
+           fullRangeMiddleTimestamp,
+           BigInt(1),
+           BigInt(2),
+           zoomInByScrollWheel,
+           zoomOutByScrollWheel,
+       );
 
-    const zoomInButton = dom.get(zoomInSelector);
-    const zoomOutButton = dom.get(zoomOutSelector);
-    await checkZoomOnTimestamp(
-      fullRangeMiddleTimestamp,
-      BigInt(1),
-      BigInt(2),
-      async () => {
-        await zoomInButton.click();
-      },
-      async () => {
-        await zoomOutButton.click();
-      },
-    );
-  });
+       const zoomInButton = dom.get(zoomInSelector);
+       const zoomOutButton = dom.get(zoomOutSelector);
+       await checkZoomOnTimestamp(
+           fullRangeMiddleTimestamp,
+           BigInt(1),
+           BigInt(2),
+           async () => {
+             await zoomInButton.click();
+           },
+           async () => {
+             await zoomOutButton.click();
+           },
+       );
+     });
 
   it('zooms in/out on mouse position from expanded timeline', async () => {
     await initializeTracesForWASDZoom();
@@ -606,58 +614,60 @@ describe('MiniTimelineComponent', () => {
     await dom.whenStable();
 
     dom.setComponentInput(
-      'currentTracePosition',
-      TracePosition.fromTimestamp(timestamp2000),
+        'currentTracePosition',
+        TracePosition.fromTimestamp(timestamp2000),
     );
     dom.setComponentInput('expandedTimelineMouseXRatio', 0.25);
     await dom.whenStable();
 
     const fullRangeQuarterTimestamp = timestamp1750;
     await checkZoomOnTimestamp(
-      fullRangeQuarterTimestamp,
-      BigInt(1),
-      BigInt(4),
-      zoomInByKeyW,
-      zoomOutByKeyS,
-      10,
+        fullRangeQuarterTimestamp,
+        BigInt(1),
+        BigInt(4),
+        zoomInByKeyW,
+        zoomOutByKeyS,
+        10,
     );
 
     setCanvasZeroXOffset();
     await checkZoomOnTimestamp(
-      fullRangeQuarterTimestamp,
-      BigInt(1),
-      BigInt(4),
-      zoomInByScrollWheel,
-      zoomOutByScrollWheel,
-      10,
+        fullRangeQuarterTimestamp,
+        BigInt(1),
+        BigInt(4),
+        zoomInByScrollWheel,
+        zoomOutByScrollWheel,
+        10,
     );
   });
 
-  it('draws hover timestamp for mouse position from expanded timeline', async () => {
-    await initializeTracesForWASDZoom();
-    const initialZoom = new TimeRange(timestamp1000, timestamp4000);
-    dom.setComponentInput('initialZoom', initialZoom);
-    dom.setComponentInput(
-      'currentTracePosition',
-      TracePosition.fromTimestamp(timestamp2000),
-    );
-    await dom.whenStable();
+  it('draws hover timestamp for mouse position from expanded timeline',
+     async () => {
+       await initializeTracesForWASDZoom();
+       const initialZoom = new TimeRange(timestamp1000, timestamp4000);
+       dom.setComponentInput('initialZoom', initialZoom);
+       dom.setComponentInput(
+           'currentTracePosition',
+           TracePosition.fromTimestamp(timestamp2000),
+       );
+       await dom.whenStable();
 
-    const drawer = assertDefined(component.drawer);
-    const spy = spyOn(drawer, 'updateHover');
-    const ratio = 0.25;
-    dom.setComponentInput('expandedTimelineMouseXRatio', ratio);
-    await dom.whenStable();
-    expect(spy).toHaveBeenCalledOnceWith({x: ratio * drawer.getWidth(), y: 0});
-  });
+       const drawer = assertDefined(component.drawer);
+       const spy = spyOn(drawer, 'updateHover');
+       const ratio = 0.25;
+       dom.setComponentInput('expandedTimelineMouseXRatio', ratio);
+       await dom.whenStable();
+       expect(spy).toHaveBeenCalledOnceWith(
+           {x: ratio * drawer.getWidth(), y: 0});
+     });
 
   it('emits hover position update', async () => {
     await initializeTracesForWASDZoom();
     const initialZoom = new TimeRange(timestamp1000, timestamp4000);
     dom.setComponentInput('initialZoom', initialZoom);
     dom.setComponentInput(
-      'currentTracePosition',
-      TracePosition.fromTimestamp(timestamp2000),
+        'currentTracePosition',
+        TracePosition.fromTimestamp(timestamp2000),
     );
     await dom.whenStable();
 
@@ -667,17 +677,18 @@ describe('MiniTimelineComponent', () => {
     const xRatio = 0.1;
     const offsetX = xRatio * miniTimelineElement.clientWidth;
     const hoverTs = new Transformer(
-      timelineData.getZoomRange(),
-      assertDefined(component.drawer).getUsableRange(),
-      timelineData.getTimestampConverter(),
-    ).untransform(offsetX);
+                        timelineData.getZoomRange(),
+                        assertDefined(component.drawer).getUsableRange(),
+                        timelineData.getTimestampConverter(),
+                        )
+                        .untransform(offsetX);
 
     await dispatchMouseMoveToCanvas(offsetX);
     expect(spy).toHaveBeenCalledTimes(1);
     const args = assertDefined(spy.calls.mostRecent().args[0]);
     expect(args.posX).toBeCloseTo(
-      offsetX + miniTimelineElement.offsetLeft,
-      0.001,
+        offsetX + miniTimelineElement.offsetLeft,
+        0.001,
     );
     expect(args.ts).toEqual(hoverTs);
     expect(args.xRatio).toBeCloseTo(xRatio, 0.001);
@@ -700,50 +711,53 @@ describe('MiniTimelineComponent', () => {
 
   async function initializeTraces() {
     const traces = new TracesBuilder()
-      .setTimestamps(TraceType.SURFACE_FLINGER, [timestamp10])
-      .setTimestamps(TraceType.WINDOW_MANAGER, [timestamp1000])
-      .build();
+                       .setTimestamps(TraceType.SURFACE_FLINGER, [timestamp10])
+                       .setTimestamps(TraceType.WINDOW_MANAGER, [timestamp1000])
+                       .build();
     dom.setComponentInput(
-      'timelineData',
-      await createAndInitializeTimelineData(traces),
+        'timelineData',
+        await createAndInitializeTimelineData(traces),
     );
     await dom.whenStable();
   }
 
   async function initializeTracesForWASDZoom() {
     const traces = new TracesBuilder()
-      .setTimestamps(TraceType.SURFACE_FLINGER, [
-        timestamp1000,
-        timestamp2000,
-        timestamp4000,
-      ])
-      .build();
+                       .setTimestamps(
+                           TraceType.SURFACE_FLINGER,
+                           [
+                             timestamp1000,
+                             timestamp2000,
+                             timestamp4000,
+                           ])
+                       .build();
     dom.setComponentInput(
-      'timelineData',
-      await createAndInitializeTimelineData(traces),
+        'timelineData',
+        await createAndInitializeTimelineData(traces),
     );
   }
 
   function checkZoomDifference(
-    biggerRange: TimeRange,
-    smallerRange: TimeRange,
+      biggerRange: TimeRange,
+      smallerRange: TimeRange,
   ) {
     expect(biggerRange).not.toBe(smallerRange);
-    expect(smallerRange.startNs).toBeGreaterThanOrEqual(
-      Number(biggerRange.startNs),
-    );
+    expect(smallerRange.startNs)
+        .toBeGreaterThanOrEqual(
+            Number(biggerRange.startNs),
+        );
     expect(smallerRange.endNs).toBeLessThanOrEqual(Number(biggerRange.endNs));
   }
 
   async function zoomInByKeyW() {
     await dom.dispatchEventInDocument(
-      new KeyboardEvent('keydown', {code: KeyboardEventCode.W}),
+        new KeyboardEvent('keydown', {code: KeyboardEventCode.W}),
     );
   }
 
   async function zoomOutByKeyS() {
     await dom.dispatchEventInDocument(
-      new KeyboardEvent('keydown', {code: KeyboardEventCode.S}),
+        new KeyboardEvent('keydown', {code: KeyboardEventCode.S}),
     );
   }
 
@@ -777,12 +791,12 @@ describe('MiniTimelineComponent', () => {
   }
 
   async function checkZoomOnTimestamp(
-    zoomOnTimestamp: Timestamp,
-    ratioNom: bigint,
-    ratioDenom: bigint,
-    zoomInAction: () => Promise<void>,
-    zoomOutAction: () => Promise<void>,
-    scaleFactor = 1,
+      zoomOnTimestamp: Timestamp,
+      ratioNom: bigint,
+      ratioDenom: bigint,
+      zoomInAction: () => Promise<void>,
+      zoomOutAction: () => Promise<void>,
+      scaleFactor = 1,
   ) {
     let currentZoom = timelineData.getZoomRange();
     for (let i = 0; i < 5; i++) {
@@ -793,12 +807,13 @@ describe('MiniTimelineComponent', () => {
       currentZoom = zoomedIn;
 
       const zoomedInTimestamp = zoomedIn.from.add(
-        (zoomedIn.to.minus(zoomedIn.startNs).getValueNs() * ratioNom) /
-          ratioDenom,
+          (zoomedIn.to.minus(zoomedIn.startNs).getValueNs() * ratioNom) /
+              ratioDenom,
       );
       expect(
-        Math.abs(Number(zoomedInTimestamp.minus(zoomOnTimestamp))),
-      ).toBeLessThanOrEqual(5000 * scaleFactor);
+          Math.abs(Number(zoomedInTimestamp.minus(zoomOnTimestamp))),
+          )
+          .toBeLessThanOrEqual(5000 * scaleFactor);
     }
     for (let i = 0; i < 4; i++) {
       await zoomOutAction();
@@ -808,19 +823,19 @@ describe('MiniTimelineComponent', () => {
       currentZoom = zoomedOut;
 
       const zoomedOutTimestamp = zoomedOut.from.add(
-        (zoomedOut.to.minus(zoomedOut.startNs).getValueNs() * ratioNom) /
-          ratioDenom,
+          (zoomedOut.to.minus(zoomedOut.startNs).getValueNs() * ratioNom) /
+              ratioDenom,
       );
       expect(
-        Math.abs(Number(zoomedOutTimestamp.minus(zoomOnTimestamp))),
-      ).toBeLessThanOrEqual(5000 * scaleFactor);
+          Math.abs(Number(zoomedOutTimestamp.minus(zoomOnTimestamp))),
+          )
+          .toBeLessThanOrEqual(5000 * scaleFactor);
     }
   }
 
   async function openContextMenu(miniTimelineComponent: MiniTimelineComponent) {
-    miniTimelineComponent
-      .getCanvas()
-      .dispatchEvent(new MouseEvent('contextmenu'));
+    miniTimelineComponent.getCanvas().dispatchEvent(
+        new MouseEvent('contextmenu'));
     await dom.whenStable();
   }
 

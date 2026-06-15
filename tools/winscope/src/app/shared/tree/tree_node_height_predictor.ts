@@ -31,8 +31,8 @@ export abstract class TreeNodeHeightPredictor<
   private getViewportWidth?: () => number | undefined;
 
   constructor(
-    elementRef: ElementRef<HTMLElement>,
-    getRow: (index: number) => FlattenedTreeRow<T> | undefined,
+      elementRef: ElementRef<HTMLElement>,
+      getRow: (index: number) => FlattenedTreeRow<T>| undefined,
   ) {
     super(elementRef, getRow);
   }
@@ -64,8 +64,8 @@ export abstract class TreeNodeHeightPredictor<
   }
 
   protected abstract getRowWidth(
-    row: FlattenedTreeRow<T>,
-    fullWidth: number,
-  ): number;
+      row: FlattenedTreeRow<T>,
+      fullWidth: number,
+      ): number;
   protected abstract getTextWidths(node: T): number[];
 }

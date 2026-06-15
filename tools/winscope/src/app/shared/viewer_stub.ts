@@ -39,10 +39,10 @@ export class ViewerStub implements AngularViewer {
   private emitAppEvent: EmitEvent = () => Promise.resolve();
 
   constructor(
-    title: string,
-    viewContent?: string,
-    trace?: Trace<unknown>,
-    viewType?: ViewType,
+      title: string,
+      viewContent?: string,
+      trace?: Trace<unknown>,
+      viewType?: ViewType,
   ) {
     this.title = title;
     this.viewContent = viewContent;

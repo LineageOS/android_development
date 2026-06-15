@@ -48,7 +48,7 @@ export class PropertyTreeNodeDataViewComponent {
     return this.node().getValue() instanceof Timestamp;
   });
 
-  readonly timeClass = computed<string | null>(() => {
+  readonly timeClass = computed<string|null>(() => {
     if (this.isTimestamp()) {
       return 'time';
     }

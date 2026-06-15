@@ -35,13 +35,15 @@ describe('TimestampDataViewComponent', () => {
   let dom: DOMTestHelper<TimestampDataViewComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        MatButtonModule,
-        BrowserAnimationsModule,
-        TimestampDataViewComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            MatButtonModule,
+            BrowserAnimationsModule,
+            TimestampDataViewComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(TimestampDataViewComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -55,12 +57,12 @@ describe('TimestampDataViewComponent', () => {
     const spy = spyOn(component.timestampClick, 'emit');
     const ts = makeRealTimestamp(BigInt('1659126889102158832'));
     const node = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test node')
-        .setName('timestamp')
-        .setValue(ts)
-        .setFormatter(TIMESTAMP_NODE_FORMATTER)
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test node')
+            .setName('timestamp')
+            .setValue(ts)
+            .setFormatter(TIMESTAMP_NODE_FORMATTER)
+            .build(),
     );
     dom.setComponentInput('node', node);
     await dom.whenStable();
@@ -68,7 +70,7 @@ describe('TimestampDataViewComponent', () => {
     await dom.get('.time-button').click();
 
     expect(spy).toHaveBeenCalledOnceWith(
-      new TimestampClickDetail(undefined, ts),
+        new TimestampClickDetail(undefined, ts),
     );
   });
 });

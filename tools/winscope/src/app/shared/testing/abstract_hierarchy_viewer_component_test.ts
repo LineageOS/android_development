@@ -68,12 +68,12 @@ export abstract class AbstractHierarchyViewerComponentTest<
 
       it('binds hierarchy view events to output signals', () => {
         const hierarchy = assertDefined(
-          dom.findByDirective(HierarchyComponent),
+            dom.findByDirective(HierarchyComponent),
         );
 
         const filterChangeSpy = spyOn(
-          component.onHierarchyFilterChange,
-          'emit',
+            component.onHierarchyFilterChange,
+            'emit',
         );
         const filter = new TextFilter();
         hierarchy.filterChange.emit(filter);
@@ -85,15 +85,15 @@ export abstract class AbstractHierarchyViewerComponentTest<
         expect(nodeChangeSpy).toHaveBeenCalledOnceWith(node);
 
         const pinnedChangeSpy = spyOn(
-          component.onHierarchyPinnedChange,
-          'emit',
+            component.onHierarchyPinnedChange,
+            'emit',
         );
         hierarchy.pinnedItemChange.emit(node);
         expect(pinnedChangeSpy).toHaveBeenCalledOnceWith(node);
 
         const optionsChangeSpy = spyOn(
-          component.onHierarchyUserOptionsChange,
-          'emit',
+            component.onHierarchyUserOptionsChange,
+            'emit',
         );
         const options = {opt: {name: 'opt', enabled: true}};
         hierarchy.optionsChange.emit(options);
@@ -115,43 +115,43 @@ export abstract class AbstractHierarchyViewerComponentTest<
 
       it('binds properties view events to output signals', () => {
         const properties = assertDefined(
-          dom.findByDirective(PropertiesComponent),
+            dom.findByDirective(PropertiesComponent),
         );
 
         const filterChangeSpy = spyOn(
-          component.onPropertiesFilterChange,
-          'emit',
+            component.onPropertiesFilterChange,
+            'emit',
         );
         const filter = new TextFilter();
         properties.filterChange.emit(filter);
         expect(filterChangeSpy).toHaveBeenCalledOnceWith(filter);
 
         const optionsChangeSpy = spyOn(
-          component.onPropertiesUserOptionsChange,
-          'emit',
+            component.onPropertiesUserOptionsChange,
+            'emit',
         );
         const options = {opt: {name: 'opt', enabled: true}};
         properties.optionsChange.emit(options);
         expect(optionsChangeSpy).toHaveBeenCalledOnceWith(options);
 
         const highlightedPropertyChangeSpy = spyOn(
-          component.onHighlightedPropertyChange,
-          'emit',
+            component.onHighlightedPropertyChange,
+            'emit',
         );
         properties.highlightedPropertyChange.emit('test');
         expect(highlightedPropertyChangeSpy).toHaveBeenCalledOnceWith('test');
 
         const timestampClickSpy = spyOn(component.onTimestampClick, 'emit');
         const detail = new TimestampClickDetail(
-          undefined,
-          makeElapsedTimestamp(BigInt(2)),
+            undefined,
+            makeElapsedTimestamp(BigInt(2)),
         );
         properties.timestampClick.emit(detail);
         expect(timestampClickSpy).toHaveBeenCalledOnceWith(detail);
 
         const propagatePropertyClickSpy = spyOn(
-          component.onPropagatePropertyClick,
-          'emit',
+            component.onPropagatePropertyClick,
+            'emit',
         );
         const node = makeUiPropertyNode('id', 'name', false);
         properties.propagatePropertyClick.emit(node);
@@ -169,15 +169,15 @@ export abstract class AbstractHierarchyViewerComponentTest<
 
       it('handles hierarchy section collapse/expand', async () => {
         await dom.checkSectionCollapseAndExpand(
-          '.hierarchy-view',
-          this.hierarchyTitle,
+            '.hierarchy-view',
+            this.hierarchyTitle,
         );
       });
 
       it('handles properties section collapse/expand', async () => {
         await dom.checkSectionCollapseAndExpand(
-          this.propertiesSelector,
-          this.propertiesTitle,
+            this.propertiesSelector,
+            this.propertiesTitle,
         );
       });
 
@@ -188,8 +188,8 @@ export abstract class AbstractHierarchyViewerComponentTest<
 
         it('handles rects section collapse/expand', async () => {
           await dom.checkSectionCollapseAndExpand(
-            '.rects-view',
-            assertDefined(this.rectsTitle),
+              '.rects-view',
+              assertDefined(this.rectsTitle),
           );
         });
 
@@ -197,16 +197,16 @@ export abstract class AbstractHierarchyViewerComponentTest<
           const rects = assertDefined(dom.findByDirective(RectsComponent));
 
           const highlightedIdChangeSpy = spyOn(
-            component.onHighlightedIdChange,
-            'emit',
+              component.onHighlightedIdChange,
+              'emit',
           );
           const id = 'test';
           rects.highlightedIdChange.emit(id);
           expect(highlightedIdChangeSpy).toHaveBeenCalledOnceWith(id);
 
           const optionsChangeSpy = spyOn(
-            component.onRectsUserOptionsChange,
-            'emit',
+              component.onRectsUserOptionsChange,
+              'emit',
           );
           const options = {opt: {name: 'opt', enabled: true}};
           rects.optionsChange.emit(options);
@@ -223,7 +223,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
           dom.setComponentInput('inputData', inputData);
           await dom.whenStable();
           const propertiesElements = this.playbackPropertiesSelectors.map(
-            s => dom.get(s),
+              s => dom.get(s),
           );
           propertiesElements.forEach((el) => {
             el.checkClassName(disabledClassName);
@@ -246,7 +246,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
           await dom.whenStable();
 
           const propertiesElements = this.playbackPropertiesSelectors.map(
-            s => dom.get(s),
+              s => dom.get(s),
           );
           propertiesElements.forEach((el) => {
             el.checkClassName(disabledClassName);
@@ -279,29 +279,31 @@ export abstract class AbstractHierarchyViewerComponentTest<
   }
 
   protected async initializeTestEnvironment<U extends T>(
-    typeofViewer: Type<U>,
-    _addedDeclarations: object[] = [],
-  ): Promise<[DOMTestHelper<U>, U]> {
-    await TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(withInterceptorsFromDi()),
-        {provide: ComponentFixtureAutoDetect, useValue: true},
-      ],
-      imports: [
-        CommonModule,
-        MatIconModule,
-        MatDividerModule,
-        MatCheckboxModule,
-        MatSliderModule,
-        MatFormFieldModule,
-        MatInputModule,
-        NoopAnimationsModule,
-        FormsModule,
-        MatTooltipModule,
-        MatButtonModule,
-        MatSelectModule,
-      ],
-    }).compileComponents();
+      typeofViewer: Type<U>,
+      _addedDeclarations: object[] = [],
+      ): Promise<[DOMTestHelper<U>, U]> {
+    await TestBed
+        .configureTestingModule({
+          providers: [
+            provideHttpClient(withInterceptorsFromDi()),
+            {provide: ComponentFixtureAutoDetect, useValue: true},
+          ],
+          imports: [
+            CommonModule,
+            MatIconModule,
+            MatDividerModule,
+            MatCheckboxModule,
+            MatSliderModule,
+            MatFormFieldModule,
+            MatInputModule,
+            NoopAnimationsModule,
+            FormsModule,
+            MatTooltipModule,
+            MatButtonModule,
+            MatSelectModule,
+          ],
+        })
+        .compileComponents();
 
     const fixture = TestBed.createComponent<U>(typeofViewer);
     const component = fixture.componentInstance;
@@ -317,7 +319,8 @@ export abstract class AbstractHierarchyViewerComponentTest<
   protected abstract readonly propertiesTitle: string;
   protected readonly rectsTitle?: string;
   protected readonly propertiesSelector: string = '.properties-view';
-  protected readonly playbackPropertiesSelectors: string[] = ['.properties-view'];
+  protected readonly playbackPropertiesSelectors: string[] =
+      ['.properties-view'];
 
   protected abstract setUpTestEnvironment(): Promise<[DOMTestHelper<T>, T]>;
   protected executeSpecializedTests?(): void;

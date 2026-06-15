@@ -20,9 +20,9 @@ import {TraceType} from '@trace_api/trace_type';
 
 export class ShareLinkBuilder {
   constructor(
-    private readonly proxyRequest: RequestData | undefined,
-    private readonly reportedParentOrigin: string | undefined,
-    private readonly isInsideWinscopeProxyFrame: boolean,
+      private readonly proxyRequest: RequestData|undefined,
+      private readonly reportedParentOrigin: string|undefined,
+      private readonly isInsideWinscopeProxyFrame: boolean,
   ) {}
 
   canShareLink(): boolean {
@@ -33,12 +33,12 @@ export class ShareLinkBuilder {
   }
 
   buildShareLink(
-    selectedOptions: string[],
-    currentTimestampNs: string | undefined,
-    activeTraceType: TraceType | undefined,
-    searchQueries: string[],
-    bookmarks: string[],
-  ): string {
+      selectedOptions: string[],
+      currentTimestampNs: string|undefined,
+      activeTraceType: TraceType|undefined,
+      searchQueries: string[],
+      bookmarks: string[],
+      ): string {
     if (selectedOptions.length === 0) {
       return '';
     }
@@ -67,16 +67,19 @@ export class ShareLinkBuilder {
     const params = new URLSearchParams();
     const jsonString = JSON.stringify(newRequest);
     const bytes = new TextEncoder().encode(jsonString);
-    const binString = Array.from(bytes, (byte) =>
-      String.fromCharCode(byte),
-    ).join('');
+    const binString = Array
+                          .from(
+                              bytes,
+                              (byte) => String.fromCharCode(byte),
+                              )
+                          .join('');
     const base64 = btoa(binString);
 
     params.set('request', base64);
 
     const baseUrl =
-      (this.isInsideWinscopeProxyFrame ? this.reportedParentOrigin : null) ||
-      getRootUrl();
+        (this.isInsideWinscopeProxyFrame ? this.reportedParentOrigin : null) ||
+        getRootUrl();
     return `${baseUrl}?${params.toString()}`;
   }
 }

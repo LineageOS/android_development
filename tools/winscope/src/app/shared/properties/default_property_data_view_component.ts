@@ -26,7 +26,7 @@ import {DiffType} from '@ui/shared/tree/diff_type';
 export class DefaultPropertyDataViewComponent {
   readonly node = input.required<UiPropertyTreeNode>();
 
-  readonly valueClass = computed<string | undefined>(() => {
+  readonly valueClass = computed<string|undefined>(() => {
     const property = this.node().formattedValue();
     if (property === 'null') {
       return property;

@@ -31,7 +31,7 @@ export class SimplifyNames implements Operation<UiHierarchyTreeNode> {
       return;
     }
 
-    const className = classParts.at(-1); // last element
+    const className = classParts.at(-1);  // last element
     node.setDisplayName(`${classParts[0]}.${classParts[1]}.(...).${className}`);
   }
 }

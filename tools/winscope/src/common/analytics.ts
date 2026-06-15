@@ -20,10 +20,10 @@ import {globalConfig} from '@compat/global_config';
 declare global {
   interface Window {
     gtag?: (
-      command: string,
-      target: string,
-      params?: {[key: string]: string | number | boolean},
-    ) => void;
+        command: string,
+        target: string,
+        params?: {[key: string]: string|number|boolean},
+        ) => void;
   }
 }
 
@@ -36,8 +36,8 @@ declare global {
  * @param eventParams The event parameters.
  */
 export function analyticsLogEvent(
-  eventName: Gtag.EventNames | (string & {}),
-  eventParams?: Gtag.ControlParams | Gtag.EventParams | Gtag.CustomParams,
+    eventName: Gtag.EventNames|(string & {}),
+    eventParams?: Gtag.ControlParams|Gtag.EventParams|Gtag.CustomParams,
 ) {
   if (globalConfig.isProdMode()) {
     if (window.gtag) {

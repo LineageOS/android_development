@@ -51,7 +51,6 @@ import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
-
 import {Observable, Subscription} from 'rxjs';
 
 import {TraceConfigComponent} from './trace_config_component';
@@ -85,13 +84,10 @@ import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class CollectTracesComponent
-  implements
-    ProgressListener,
-    WinscopeEventListener,
-    WinscopeEventEmitter,
-    ConnectionStateListener
-{
+export class CollectTracesComponent implements ProgressListener,
+                                               WinscopeEventListener,
+                                               WinscopeEventEmitter,
+                                               ConnectionStateListener {
   objectKeys = Object.keys;
   AdbConnectionType = AdbConnectionType;
   AdbDeviceState = AdbDeviceState;
@@ -101,25 +97,25 @@ export class CollectTracesComponent
 
   readonly progressMessage = signal<string>('Fetching...');
   readonly progressIcon = signal<string>('sync');
-  readonly progressPercentage = signal<number | undefined>(undefined);
+  readonly progressPercentage = signal<number|undefined>(undefined);
   readonly targetTabIndex = signal<number>(0);
   readonly connectionTabIndex = signal<number>(0);
   readonly traceConfig = signal<TraceConfigurationMap>(
-    makeDefaultTraceConfigMap(),
+      makeDefaultTraceConfigMap(),
   );
   readonly dumpConfig = signal<TraceConfigurationMap>(
-    makeDefaultDumpConfigMap(),
+      makeDefaultDumpConfigMap(),
   );
   readonly errorText = signal<string>('');
   readonly refreshDumps = signal<boolean>(false);
   readonly state = signal<ConnectionState>(ConnectionState.CONNECTING);
   readonly isChangingConnection = signal<boolean>(false);
   private readonly isExternalOperationInProgress = signal<boolean>(false);
-  readonly selectedDevice = signal<AdbDeviceConnection | undefined>(undefined);
+  readonly selectedDevice = signal<AdbDeviceConnection|undefined>(undefined);
 
   lastUiProgressUpdateTimeMs?: number;
   requestedTraceTypes: RequestedTraceTypes[] = [];
-  controller: TraceCollectionController | undefined;
+  controller: TraceCollectionController|undefined;
 
   readonly storeKeyPrefixTraceConfig = 'TraceSettings.';
   readonly storeKeyPrefixDumpConfig = 'DumpSettings.';
@@ -147,9 +143,8 @@ export class CollectTracesComponent
 
   readonly isLoadOperationInProgress = computed<boolean>(() => {
     return (
-      this.state() === ConnectionState.LOADING_DATA ||
-      this.isExternalOperationInProgress()
-    );
+        this.state() === ConnectionState.LOADING_DATA ||
+        this.isExternalOperationInProgress());
   });
 
   readonly isTracing = computed<boolean>(() => {
@@ -162,10 +157,8 @@ export class CollectTracesComponent
 
   readonly isDumpingState = computed<boolean>(() => {
     return (
-      this.refreshDumps() ||
-      this.state() === ConnectionState.DUMPING_STATE ||
-      this.isLoadOperationInProgress()
-    );
+        this.refreshDumps() || this.state() === ConnectionState.DUMPING_STATE ||
+        this.isLoadOperationInProgress());
   });
 
   readonly disableTraceSection = computed<boolean>(() => {
@@ -174,8 +167,8 @@ export class CollectTracesComponent
 
   readonly adbSuccess = computed<boolean>(() => {
     return (
-      this.isChangingConnection() || !this.notConnected.includes(this.state())
-    );
+        this.isChangingConnection() ||
+        !this.notConnected.includes(this.state()));
   });
 
   private changeDetectorRef = inject(ChangeDetectorRef);
@@ -185,20 +178,19 @@ export class CollectTracesComponent
 
   private progressSub?: Subscription;
 
-  setProgressObservable(obs: Observable<ProgressUpdate> | undefined): void {
+  setProgressObservable(obs: Observable<ProgressUpdate>|undefined): void {
     this.progressSub?.unsubscribe();
-    this.progressSub = obs
-      ?.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((update) => {
-        if (update.success !== undefined) {
-          this.onOperationFinished(update.success);
-        } else {
-          this.onProgressUpdate(update.message, update.percentage);
-        }
-      });
+    this.progressSub =
+        obs?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((update) => {
+          if (update.success !== undefined) {
+            this.onOperationFinished(update.success);
+          } else {
+            this.onProgressUpdate(update.message, update.percentage);
+          }
+        });
   }
 
-  getConnectionType(): AdbConnectionType | undefined {
+  getConnectionType(): AdbConnectionType|undefined {
     return this.controller?.getConnectionType();
   }
 
@@ -239,7 +231,7 @@ export class CollectTracesComponent
     return this.state() === ConnectionState.IDLE || this.isTracingOrLoading();
   }
 
-  selectedDeviceName(): string | undefined {
+  selectedDeviceName(): string|undefined {
     const selectedDevice = this.selectedDevice();
     return selectedDevice ? this.getDeviceName(selectedDevice) : undefined;
   }
@@ -267,16 +259,16 @@ export class CollectTracesComponent
       case AppRefreshDumpsRequest:
         return await this.onAppRefreshDumpsRequest();
       default:
-        getLogger('CollectTracesComponent').trace(
-          'Not processing event ' + event.constructor.name,
-        );
+        getLogger('CollectTracesComponent')
+            .trace(
+                'Not processing event ' + event.constructor.name,
+            );
     }
   }
 
-  onProgressUpdate(message: string, progressPercentage: number | undefined) {
-    if (
-      !LoadProgressComponent.canUpdateComponent(this.lastUiProgressUpdateTimeMs)
-    ) {
+  onProgressUpdate(message: string, progressPercentage: number|undefined) {
+    if (!LoadProgressComponent.canUpdateComponent(
+            this.lastUiProgressUpdateTimeMs)) {
       return;
     }
     this.isExternalOperationInProgress.set(true);
@@ -304,9 +296,8 @@ export class CollectTracesComponent
 
   readonly showAllDevices = computed<boolean>(() => {
     return (
-      this.state() === ConnectionState.IDLE &&
-      this.selectedDevice() === undefined
-    );
+        this.state() === ConnectionState.IDLE &&
+        this.selectedDevice() === undefined);
   });
 
   async onChangeDeviceButton() {
@@ -331,7 +322,7 @@ export class CollectTracesComponent
 
     const sfReq = requestedTraces.includes(UiTraceTarget.SURFACE_FLINGER_TRACE);
     const transactionsReq = requestedTraces.includes(
-      UiTraceTarget.TRANSACTIONS,
+        UiTraceTarget.TRANSACTIONS,
     );
     const wmReq = requestedTraces.includes(UiTraceTarget.WINDOW_MANAGER_TRACE);
     const imeValidFrameMapping = sfReq && transactionsReq && wmReq;
@@ -345,7 +336,8 @@ export class CollectTracesComponent
       const closeText = 'Collect traces anyway';
       const optionText = 'Do not show again';
       const data: WarningDialogData = {
-        message: `Cannot build frame mapping for IME with selected traces - some Winscope features may not work properly.
+        message:
+            `Cannot build frame mapping for IME with selected traces - some Winscope features may not work properly.
 
         Consider the following selection for valid frame mapping:
         Surface Flinger, Transactions, Window Manager, IME`,
@@ -358,16 +350,15 @@ export class CollectTracesComponent
         disableClose: true,
         panelClass: 'warning-panel',
       });
-      dialogRef
-        .beforeClosed()
-        .subscribe((result: WarningDialogResult | undefined) => {
-          if (result?.selectedOptions.includes(optionText)) {
-            this.store().add(this.storeKeyImeWarning, 'true');
-          }
-          if (result?.closeActionText === closeText) {
-            this.requestTraces(requestedTraces);
-          }
-        });
+      dialogRef.beforeClosed().subscribe(
+          (result: WarningDialogResult|undefined) => {
+            if (result?.selectedOptions.includes(optionText)) {
+              this.store().add(this.storeKeyImeWarning, 'true');
+            }
+            if (result?.closeActionText === closeText) {
+              this.requestTraces(requestedTraces);
+            }
+          });
     });
   }
 
@@ -386,19 +377,20 @@ export class CollectTracesComponent
       };
     });
     Analytics.Tracing.logCollectDumps(
-      requestedTraceTypes.map((t) => t.name),
-      this.getConnectionType(),
+        requestedTraceTypes.map((t) => t.name),
+        this.getConnectionType(),
     );
 
     const requestedDumpsWithConfig: UserRequest[] = requestedDumps.map(
-      (target) => {
-        const enabledConfig = this.requestedEnabledConfig(target, dumpConfig);
-        const selectedConfig = this.requestedSelectedConfig(target, dumpConfig);
-        return {
-          target,
-          config: enabledConfig.concat(selectedConfig),
-        };
-      },
+        (target) => {
+          const enabledConfig = this.requestedEnabledConfig(target, dumpConfig);
+          const selectedConfig =
+              this.requestedSelectedConfig(target, dumpConfig);
+          return {
+            target,
+            config: enabledConfig.concat(selectedConfig),
+          };
+        },
     );
 
     const controller = assertDefined(this.controller);
@@ -436,9 +428,8 @@ export class CollectTracesComponent
 
   deviceNeedsAuthFromWinscope(device: AdbDeviceConnection): boolean {
     return (
-      device.getState() === AdbDeviceState.UNAUTHORIZED &&
-      this.getConnectionType() === AdbConnectionType.WDP
-    );
+        device.getState() === AdbDeviceState.UNAUTHORIZED &&
+        this.getConnectionType() === AdbConnectionType.WDP);
   }
 
   getDeviceStateIcon(state: AdbDeviceState): string {
@@ -467,8 +458,8 @@ export class CollectTracesComponent
   }
 
   onAvailableTracesChange(
-    newTraces: UiTraceTarget[],
-    removedTraces: UiTraceTarget[],
+      newTraces: UiTraceTarget[],
+      removedTraces: UiTraceTarget[],
   ) {
     const traceConfig = this.traceConfig();
     newTraces.forEach((trace) => {
@@ -536,11 +527,12 @@ export class CollectTracesComponent
   private async onAppRefreshDumpsRequest() {
     this.targetTabIndex.set(1);
     this.dumpConfig.set(
-      updateConfigsFromStore(
-        JSON.parse(JSON.stringify(this.dumpConfig())) as TraceConfigurationMap,
-        this.store(),
-        this.storeKeyPrefixDumpConfig,
-      ),
+        updateConfigsFromStore(
+            JSON.parse(JSON.stringify(this.dumpConfig())) as
+                TraceConfigurationMap,
+            this.store(),
+            this.storeKeyPrefixDumpConfig,
+            ),
     );
     this.refreshDumps.set(true);
   }
@@ -552,7 +544,7 @@ export class CollectTracesComponent
     }
     this.controller = new TraceCollectionController(adbConnectionType, this);
     this.connectionTabIndex.set(
-      adbConnectionType === AdbConnectionType.WINSCOPE_PROXY ? 1 : 0,
+        adbConnectionType === AdbConnectionType.WINSCOPE_PROXY ? 1 : 0,
     );
     this.store().add(this.storeKeyAdbConnectionType, adbConnectionType);
     await this.controller.restartConnection();
@@ -567,8 +559,8 @@ export class CollectTracesComponent
       };
     });
     Analytics.Tracing.logCollectTraces(
-      this.requestedTraceTypes.map((t) => t.name),
-      this.getConnectionType(),
+        this.requestedTraceTypes.map((t) => t.name),
+        this.getConnectionType(),
     );
 
     if (requestedTraces.length === 0) {
@@ -577,24 +569,26 @@ export class CollectTracesComponent
     }
 
     const requestedTracesWithConfig: UserRequest[] = requestedTraces.map(
-      (target) => {
-        const enabledConfig = this.requestedEnabledConfig(target, traceConfig);
-        const selectedConfig = this.requestedSelectedConfig(
-          target,
-          traceConfig,
-        );
-        return {
-          target,
-          config: enabledConfig.concat(selectedConfig),
-        };
-      },
+        (target) => {
+          const enabledConfig =
+              this.requestedEnabledConfig(target, traceConfig);
+          const selectedConfig = this.requestedSelectedConfig(
+              target,
+              traceConfig,
+          );
+          return {
+            target,
+            config: enabledConfig.concat(selectedConfig),
+          };
+        },
     );
     const startTimeMs = Date.now();
     await this.setState(ConnectionState.STARTING_TRACE);
-    await assertDefined(this.controller).startTrace(
-      assertDefined(this.selectedDevice()),
-      requestedTracesWithConfig,
-    );
+    await assertDefined(this.controller)
+        .startTrace(
+            assertDefined(this.selectedDevice()),
+            requestedTracesWithConfig,
+        );
     if (this.state() === ConnectionState.STARTING_TRACE) {
       Analytics.Tracing.logStartTime(Date.now() - startTimeMs);
       await this.setState(ConnectionState.TRACING);
@@ -604,33 +598,35 @@ export class CollectTracesComponent
   private async fetchLastSessionData() {
     await this.setState(ConnectionState.LOADING_DATA);
     const startTimeMs = Date.now();
-    const files = await assertDefined(this.controller).fetchLastSessionData(
-      assertDefined(this.selectedDevice()),
-    );
+    const files = await assertDefined(this.controller)
+                      .fetchLastSessionData(
+                          assertDefined(this.selectedDevice()),
+                      );
     if (files.length === 0) {
       Analytics.Proxy.logNoFilesFound();
     }
     const size = files.reduce((total, file) => (total += file.size), 0);
     Analytics.Loading.logFileExtractionTime(
-      'device',
-      Date.now() - startTimeMs,
-      size,
+        'device',
+        Date.now() - startTimeMs,
+        size,
     );
     return files;
   }
 
   private getRequests(configMap: TraceConfigurationMap): UiTraceTarget[] {
     return Object.keys(configMap)
-      .filter((dumpKey: string) => {
-        return configMap[dumpKey].config.enabled && dumpKey in UiTraceTarget;
-      })
-      .map((key) => Number(key)) as UiTraceTarget[];
+               .filter((dumpKey: string) => {
+                 return configMap[dumpKey].config.enabled &&
+                     dumpKey in UiTraceTarget;
+               })
+               .map((key) => Number(key)) as UiTraceTarget[];
   }
 
   private requestedEnabledConfig(
-    target: UiTraceTarget,
-    configMap: TraceConfigurationMap,
-  ): UserRequestConfig[] {
+      target: UiTraceTarget,
+      configMap: TraceConfigurationMap,
+      ): UserRequestConfig[] {
     const trace = configMap[target];
     assertTrue(trace?.config.enabled ?? false);
     const req: UserRequestConfig[] = [];
@@ -643,44 +639,44 @@ export class CollectTracesComponent
   }
 
   private requestedSelectedConfig(
-    target: UiTraceTarget,
-    configMap: TraceConfigurationMap,
-  ): UserRequestConfig[] {
+      target: UiTraceTarget,
+      configMap: TraceConfigurationMap,
+      ): UserRequestConfig[] {
     const trace = configMap[target];
     assertTrue(trace?.config.enabled ?? false);
     return trace.config.selectionConfigs.flatMap(
-      (con: SelectionConfiguration) => {
-        if (
-          !Array.isArray(con.value) ||
-          con.options.every((opt) => opt.chip === undefined)
-        ) {
-          return {key: con.key, value: con.value};
-        }
-
-        const subRequests = con.value.map((val) => {
-          const config: UserRequestConfig = {
-            key: val,
-            value: undefined,
-          };
-          const chip = assertDefined(
-            con.options.find((o) => o.value === val),
-          ).chip;
-          if (chip?.enabled) {
-            config.value = chip.key;
+        (con: SelectionConfiguration) => {
+          if (!Array.isArray(con.value) ||
+              con.options.every((opt) => opt.chip === undefined)) {
+            return {key: con.key, value: con.value};
           }
-          return config;
-        });
-        return {key: con.key, subRequests};
-      },
+
+          const subRequests = con.value.map((val) => {
+            const config: UserRequestConfig = {
+              key: val,
+              value: undefined,
+            };
+            const chip = assertDefined(
+                             con.options.find((o) => o.value === val),
+                             )
+                             .chip;
+            if (chip?.enabled) {
+              config.value = chip.key;
+            }
+            return config;
+          });
+          return {key: con.key, subRequests};
+        },
     );
   }
 
   private updateMediaBasedConfig(device: AdbDeviceConnection) {
     const traceConfig = this.traceConfig();
     const screenRecordingConfig =
-      traceConfig[UiTraceTarget.SCREEN_RECORDING].config;
+        traceConfig[UiTraceTarget.SCREEN_RECORDING].config;
     const displaysConfig = assertDefined(
-      screenRecordingConfig.selectionConfigs.find((c) => c.key === 'displays'),
+        screenRecordingConfig.selectionConfigs.find(
+            (c) => c.key === 'displays'),
     );
     const multiDisplay = device.hasMultiDisplayScreenRecording();
     const displayOptions = device.getDisplays().map((d) => {
@@ -689,10 +685,10 @@ export class CollectTracesComponent
 
     if (multiDisplay && !Array.isArray(displaysConfig.value)) {
       screenRecordingConfig.selectionConfigs =
-        makeScreenRecordingSelectionConfigs(displayOptions, []);
+          makeScreenRecordingSelectionConfigs(displayOptions, []);
     } else if (!multiDisplay && Array.isArray(displaysConfig.value)) {
       screenRecordingConfig.selectionConfigs =
-        makeScreenRecordingSelectionConfigs(displayOptions, '');
+          makeScreenRecordingSelectionConfigs(displayOptions, '');
     } else {
       screenRecordingConfig.selectionConfigs[0].options = displayOptions;
     }
@@ -700,8 +696,9 @@ export class CollectTracesComponent
     const dumpConfig = this.dumpConfig();
     const screenshotConfig = dumpConfig[UiTraceTarget.SCREENSHOT].config;
     assertDefined(
-      screenshotConfig.selectionConfigs.find((c) => c.key === 'displays'),
-    ).options = displayOptions;
+        screenshotConfig.selectionConfigs.find((c) => c.key === 'displays'),
+        )
+        .options = displayOptions;
   }
 
   private updateProtologConfig(device: AdbDeviceConnection) {
@@ -724,15 +721,11 @@ export class CollectTracesComponent
     this.state.set(newState);
     this.errorText.set(errorText);
 
-    const maybeRefreshDumps =
-      this.refreshDumps() &&
-      newState !== ConnectionState.LOADING_DATA &&
-      newState !== ConnectionState.CONNECTING;
-    if (
-      maybeRefreshDumps &&
-      newState === ConnectionState.IDLE &&
-      this.selectedDevice()
-    ) {
+    const maybeRefreshDumps = this.refreshDumps() &&
+        newState !== ConnectionState.LOADING_DATA &&
+        newState !== ConnectionState.CONNECTING;
+    if (maybeRefreshDumps && newState === ConnectionState.IDLE &&
+        this.selectedDevice()) {
       await this.dumpState();
     } else if (maybeRefreshDumps) {
       // device is not connected or proxy is not started/invalid/in error state
@@ -771,7 +764,7 @@ export class CollectTracesComponent
         return;
       }
       default:
-      // do nothing
+        // do nothing
     }
   }
 

@@ -42,10 +42,10 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 export class SearchBoxComponent extends AbstractFormFieldComponent {
   FilterFlag = FilterFlag;
 
-  textFilter = input<TextFilter | undefined>();
-  filterName = input<string>('filter');
-  canSearch = input<boolean>(false);
-  multipleMatches = input<boolean>(true);
+  readonly textFilter = input<TextFilter|undefined>();
+  readonly filterName = input<string>('filter');
+  readonly canSearch = input<boolean>(false);
+  readonly multipleMatches = input<boolean>(true);
 
   readonly currentTextFilter = computed<TextFilter>(() => {
     return this.textFilter() ?? new TextFilter();
@@ -57,12 +57,11 @@ export class SearchBoxComponent extends AbstractFormFieldComponent {
 
   formFieldClasses() {
     return (
-      'search-box small-icon-container ' +
-      ((this.currentTextFilter().filterString.length ?? 0) > 0
-        ? 'highlighted '
-        : '') +
-      this.formFieldClass()
-    );
+        'search-box small-icon-container ' +
+        ((this.currentTextFilter().filterString.length ?? 0) > 0 ?
+             'highlighted ' :
+             '') +
+        this.formFieldClass());
   }
 
   hasFlag(flag: FilterFlag): boolean {

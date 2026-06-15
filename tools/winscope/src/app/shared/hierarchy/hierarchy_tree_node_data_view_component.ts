@@ -29,7 +29,7 @@ import {Chip} from '@ui/shared/user_input/chip';
 export class HierarchyTreeNodeDataViewComponent {
   readonly node = input.required<UiHierarchyTreeNode>();
 
-  readonly nameTooltip = computed<string | undefined>(() => {
+  readonly nameTooltip = computed<string|undefined>(() => {
     const n = this.node();
     if (n.name !== n.getDisplayName()) {
       return n.name;
@@ -41,7 +41,8 @@ export class HierarchyTreeNodeDataViewComponent {
     return [
       'tree-view-internal-chip',
       'tree-view-chip',
-      'tree-view-chip' + '-' + (chip.type.toString() || 'default'),
+      'tree-view-chip' +
+          '-' + (chip.type.toString() || 'default'),
     ];
   }
 }

@@ -47,21 +47,23 @@ describe('DefaultTimelineRowComponent', () => {
   let dom: DOMTestHelper<DefaultTimelineRowComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        FormsModule,
-        MatButtonModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatIconModule,
-        MatSelectModule,
-        MatTooltipModule,
-        ReactiveFormsModule,
-        NoopAnimationsModule,
-        DragDropModule,
-        DefaultTimelineRowComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            FormsModule,
+            MatButtonModule,
+            MatFormFieldModule,
+            MatInputModule,
+            MatIconModule,
+            MatSelectModule,
+            MatTooltipModule,
+            ReactiveFormsModule,
+            NoopAnimationsModule,
+            DragDropModule,
+            DefaultTimelineRowComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(DefaultTimelineRowComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -74,9 +76,10 @@ describe('DefaultTimelineRowComponent', () => {
   it('can draw entries', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(110));
     const drawRectSpy = spyOn(
-      component.canvasDrawer,
-      'drawRect',
-    ).and.callThrough();
+                            component.canvasDrawer,
+                            'drawRect',
+                            )
+                            .and.callThrough();
     await dom.whenStable();
 
     const rectHeight = component.canvasDrawer.getScaledCanvasHeight();
@@ -84,31 +87,38 @@ describe('DefaultTimelineRowComponent', () => {
     const alpha = 0.2;
 
     const canvasWidth =
-      component.canvasDrawer.getScaledCanvasWidth() - rectWidth;
+        component.canvasDrawer.getScaledCanvasWidth() - rectWidth;
 
     const color = component.color();
 
     expect(drawRectSpy).toHaveBeenCalledTimes(4);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(0, 0, rectWidth, rectHeight),
-      color,
-      alpha,
-    );
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(Math.floor((canvasWidth * 2) / 100), 0, rectWidth, rectHeight),
-      color,
-      alpha,
-    );
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(Math.floor((canvasWidth * 5) / 100), 0, rectWidth, rectHeight),
-      color,
-      alpha,
-    );
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(Math.floor((canvasWidth * 60) / 100), 0, rectWidth, rectHeight),
-      color,
-      alpha,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(0, 0, rectWidth, rectHeight),
+            color,
+            alpha,
+        );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor((canvasWidth * 2) / 100), 0, rectWidth, rectHeight),
+            color,
+            alpha,
+        );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor((canvasWidth * 5) / 100), 0, rectWidth, rectHeight),
+            color,
+            alpha,
+        );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor((canvasWidth * 60) / 100), 0, rectWidth, rectHeight),
+            color,
+            alpha,
+        );
   });
 
   it('can draw entries zoomed in', async () => {
@@ -121,14 +131,16 @@ describe('DefaultTimelineRowComponent', () => {
     const alpha = 0.2;
 
     const canvasWidth =
-      component.canvasDrawer.getScaledCanvasWidth() - rectWidth;
+        component.canvasDrawer.getScaledCanvasWidth() - rectWidth;
 
     expect(drawRectSpy).toHaveBeenCalledTimes(1);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(Math.floor((canvasWidth * 10) / 25), 0, rectWidth, rectHeight),
-      component.color(),
-      alpha,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor((canvasWidth * 10) / 25), 0, rectWidth, rectHeight),
+            component.color(),
+            alpha,
+        );
   });
 
   it('can draw hovering entry', async () => {
@@ -137,38 +149,44 @@ describe('DefaultTimelineRowComponent', () => {
     await dom.whenRenderingDone();
 
     const drawRectSpy = spyOn(
-      component.canvasDrawer,
-      'drawRect',
-    ).and.callThrough();
+                            component.canvasDrawer,
+                            'drawRect',
+                            )
+                            .and.callThrough();
     const drawRectBorderSpy = spyOn(
-      component.canvasDrawer,
-      'drawRectBorder',
-    ).and.callThrough();
+                                  component.canvasDrawer,
+                                  'drawRectBorder',
+                                  )
+                                  .and.callThrough();
 
     const event = new MouseEvent('mousemove');
     spyOnProperty(event, 'offsetX').and.returnValue(5);
-    spyOnProperty(event, 'offsetY').and.returnValue(
-      component.canvasDrawer.getScaledCanvasHeight() / 2,
-    );
+    spyOnProperty(event, 'offsetY')
+        .and.returnValue(
+            component.canvasDrawer.getScaledCanvasHeight() / 2,
+        );
     component.getCanvas().dispatchEvent(event);
 
     const rectHeight = component.canvasDrawer.getScaledCanvasHeight();
     const rectWidth = rectHeight;
 
-    expect(assertDefined(component.hoveringEntry()).getValueNs()).toBe(
-      BigInt(10),
-    );
+    expect(assertDefined(component.hoveringEntry()).getValueNs())
+        .toBe(
+            BigInt(10),
+        );
     expect(drawRectSpy).toHaveBeenCalledTimes(1);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(0, 0, rectWidth, rectHeight),
-      component.color(),
-      1.0,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(0, 0, rectWidth, rectHeight),
+            component.color(),
+            1.0,
+        );
 
     expect(drawRectBorderSpy).toHaveBeenCalledTimes(1);
-    expect(drawRectBorderSpy).toHaveBeenCalledWith(
-      new Rect(0, 0, rectWidth, rectHeight),
-    );
+    expect(drawRectBorderSpy)
+        .toHaveBeenCalledWith(
+            new Rect(0, 0, rectWidth, rectHeight),
+        );
 
     await dom.whenStable();
   });
@@ -176,7 +194,8 @@ describe('DefaultTimelineRowComponent', () => {
   it('can draw correct entry on click of first entry', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(110));
     await dom.whenStable();
-    // 9 rect draws - 4 entry rects present + 4 for redraw + 1 for selected entry
+    // 9 rect draws - 4 entry rects present + 4 for redraw + 1 for selected
+    // entry
     await drawCorrectEntryOnClick(0, BigInt(10), 9);
   });
 
@@ -185,42 +204,47 @@ describe('DefaultTimelineRowComponent', () => {
     await dom.whenStable();
 
     const canvasWidth = Math.floor(
-      component.canvasDrawer.getScaledCanvasWidth() -
-        component.canvasDrawer.getScaledCanvasHeight(),
+        component.canvasDrawer.getScaledCanvasWidth() -
+            component.canvasDrawer.getScaledCanvasHeight(),
     );
     const entryPos = Math.floor((canvasWidth * 5) / 100);
 
-    // 9 rect draws - 4 entry rects present + 4 for redraw + 1 for selected entry
+    // 9 rect draws - 4 entry rects present + 4 for redraw + 1 for selected
+    // entry
     await drawCorrectEntryOnClick(entryPos, BigInt(15), 9);
   });
 
-  it('can draw correct entry on click when timeline zoomed in near start', async () => {
-    setTraceAndSelectionRange(BigInt(10), BigInt(15));
-    await dom.whenStable();
+  it('can draw correct entry on click when timeline zoomed in near start',
+     async () => {
+       setTraceAndSelectionRange(BigInt(10), BigInt(15));
+       await dom.whenStable();
 
-    const canvasWidth = Math.floor(
-      component.canvasDrawer.getScaledCanvasWidth() -
-        component.canvasDrawer.getScaledCanvasHeight(),
-    );
-    const entryPos = Math.floor((canvasWidth * 2) / 5);
+       const canvasWidth = Math.floor(
+           component.canvasDrawer.getScaledCanvasWidth() -
+               component.canvasDrawer.getScaledCanvasHeight(),
+       );
+       const entryPos = Math.floor((canvasWidth * 2) / 5);
 
-    // 7 rect draws - 3 entry rects present + 3 for redraw + 1 for selected entry
-    await drawCorrectEntryOnClick(entryPos, BigInt(12), 7);
-  });
+       // 7 rect draws - 3 entry rects present + 3 for redraw + 1 for selected
+       // entry
+       await drawCorrectEntryOnClick(entryPos, BigInt(12), 7);
+     });
 
-  it('can draw correct entry on click when timeline zoomed in near end', async () => {
-    setTraceAndSelectionRange(BigInt(60), BigInt(80));
-    await dom.whenStable();
+  it('can draw correct entry on click when timeline zoomed in near end',
+     async () => {
+       setTraceAndSelectionRange(BigInt(60), BigInt(80));
+       await dom.whenStable();
 
-    const canvasWidth = Math.floor(
-      component.canvasDrawer.getScaledCanvasWidth() -
-        component.canvasDrawer.getScaledCanvasHeight(),
-    );
-    const entryPos = Math.floor((canvasWidth * 10) / 20);
+       const canvasWidth = Math.floor(
+           component.canvasDrawer.getScaledCanvasWidth() -
+               component.canvasDrawer.getScaledCanvasHeight(),
+       );
+       const entryPos = Math.floor((canvasWidth * 10) / 20);
 
-    // 3 rect draws - 1 entry rects present + 1 for redraw + 1 for selected entry
-    await drawCorrectEntryOnClick(entryPos, BigInt(70), 3);
-  });
+       // 3 rect draws - 1 entry rects present + 1 for redraw + 1 for selected
+       // entry
+       await drawCorrectEntryOnClick(entryPos, BigInt(70), 3);
+     });
 
   it('emits scroll event', async () => {
     setTraceAndSelectionRange(BigInt(10), BigInt(110));
@@ -253,32 +277,32 @@ describe('DefaultTimelineRowComponent', () => {
 
   function setTraceAndSelectionRange(low: bigint, high: bigint) {
     dom.setComponentInput(
-      'trace',
-      new TraceBuilder<{}>()
-        .setType(TraceType.TRANSITION)
-        .setEntries([{}, {}, {}, {}])
-        .setTimestamps([
-          converter.makeTimestampFromRealNs(BigInt(10)),
-          converter.makeTimestampFromRealNs(BigInt(12)),
-          converter.makeTimestampFromRealNs(BigInt(15)),
-          converter.makeTimestampFromRealNs(BigInt(70)),
-        ])
-        .build(),
+        'trace',
+        new TraceBuilder<{}>()
+            .setType(TraceType.TRANSITION)
+            .setEntries([{}, {}, {}, {}])
+            .setTimestamps([
+              converter.makeTimestampFromRealNs(BigInt(10)),
+              converter.makeTimestampFromRealNs(BigInt(12)),
+              converter.makeTimestampFromRealNs(BigInt(15)),
+              converter.makeTimestampFromRealNs(BigInt(70)),
+            ])
+            .build(),
     );
     dom.setComponentInput(
-      'selectionRange',
-      new TimeRange(
-        converter.makeTimestampFromRealNs(low),
-        converter.makeTimestampFromRealNs(high),
-      ),
+        'selectionRange',
+        new TimeRange(
+            converter.makeTimestampFromRealNs(low),
+            converter.makeTimestampFromRealNs(high),
+            ),
     );
     dom.setComponentInput('timestampConverter', converter);
   }
 
   async function drawCorrectEntryOnClick(
-    xPos: number,
-    expectedTimestampNs: bigint,
-    rectSpyCalls: number,
+      xPos: number,
+      expectedTimestampNs: bigint,
+      rectSpyCalls: number,
   ) {
     const drawRectSpy = spyOn(component.canvasDrawer, 'drawRect');
     const drawRectBorderSpy = spyOn(component.canvasDrawer, 'drawRectBorder');
@@ -290,17 +314,19 @@ describe('DefaultTimelineRowComponent', () => {
 
     const event = new MouseEvent('mousedown');
     spyOnProperty(event, 'offsetX').and.returnValue(xPos + 1);
-    spyOnProperty(event, 'offsetY').and.returnValue(
-      component.canvasDrawer.getScaledCanvasHeight() / 2,
-    );
+    spyOnProperty(event, 'offsetY')
+        .and.returnValue(
+            component.canvasDrawer.getScaledCanvasHeight() / 2,
+        );
     component.getCanvas().dispatchEvent(event);
     await dom.whenStable();
 
     await Promise.all(waitPromises);
 
     expect(
-      assertDefined(component.selectedEntry()).getTimestamp().getValueNs(),
-    ).toBe(expectedTimestampNs);
+        assertDefined(component.selectedEntry()).getTimestamp().getValueNs(),
+        )
+        .toBe(expectedTimestampNs);
 
     const rectHeight = component.canvasDrawer.getScaledCanvasHeight() - 2;
     const rectWidth = rectHeight;
@@ -308,11 +334,12 @@ describe('DefaultTimelineRowComponent', () => {
     const expectedRect = new Rect(xPos + 1, 1, rectWidth, rectHeight);
 
     expect(drawRectSpy).toHaveBeenCalledTimes(rectSpyCalls);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      expectedRect,
-      component.color(),
-      1.0,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            expectedRect,
+            component.color(),
+            1.0,
+        );
 
     expect(drawRectBorderSpy).toHaveBeenCalledTimes(1);
     expect(drawRectBorderSpy).toHaveBeenCalledWith(expectedRect);

@@ -20,9 +20,9 @@ import {isElementOverflowing} from '@common/dom';
 
 @Directive()
 export abstract class AbstractFormFieldComponent {
-  label = input<string>('Filter');
-  appearance = input<MatFormFieldAppearance>('fill');
-  formFieldClass = input<string>('');
+  readonly label = input<string>('Filter');
+  readonly appearance = input<MatFormFieldAppearance>('fill');
+  readonly formFieldClass = input<string>('');
 
   disableFormFieldTooltip(formField: MatFormField) {
     const el = formField._elementRef.nativeElement;

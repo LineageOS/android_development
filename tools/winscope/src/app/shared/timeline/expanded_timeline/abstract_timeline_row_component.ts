@@ -30,18 +30,18 @@ import {CanvasDrawer} from './canvas_drawer';
  */
 @Directive()
 export abstract class AbstractTimelineRowComponent<T> {
-  timestampConverter = input.required<ComponentTimestampConverter>();
-  selectionRange = input.required<TimeRange>();
-  trace = input.required<Trace<T>>();
-  color = input<string>('#AF5CF7');
-  isActive = input<boolean>(false);
+  readonly timestampConverter = input.required<ComponentTimestampConverter>();
+  readonly selectionRange = input.required<TimeRange>();
+  readonly trace = input.required<Trace<T>>();
+  readonly color = input<string>('#AF5CF7');
+  readonly isActive = input<boolean>(false);
 
-  selectedEntry = model<TraceEntry<T>>();
+  readonly selectedEntry = model<TraceEntry<T>>();
 
   readonly onScrollEvent = output<WheelEvent>();
   readonly onTraceClicked = output<Trace<unknown>>();
   readonly onTracePositionUpdate = output<TracePosition>();
-  readonly onMouseXRatioUpdate = output<number | undefined>();
+  readonly onMouseXRatioUpdate = output<number|undefined>();
 
   canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   wrapperRef = viewChild.required<ElementRef>('wrapper');
@@ -82,7 +82,8 @@ export abstract class AbstractTimelineRowComponent<T> {
   initializeCanvas() {
     const canvas = this.getCanvas();
 
-    // Reset any size before computing new size to avoid it interfering with size computations
+    // Reset any size before computing new size to avoid it interfering with
+    // size computations
     canvas.width = 0;
     canvas.height = 0;
     canvas.style.width = 'auto';
@@ -92,12 +93,11 @@ export abstract class AbstractTimelineRowComponent<T> {
 
     const computedStyle = getComputedStyle(htmlElement);
     const width = htmlElement.offsetWidth;
-    const height =
-      htmlElement.offsetHeight -
-      // tslint:disable-next-line:ban
-      parseFloat(computedStyle.paddingTop) -
-      // tslint:disable-next-line:ban
-      parseFloat(computedStyle.paddingBottom);
+    const height = htmlElement.offsetHeight -
+        // tslint:disable-next-line:ban
+        parseFloat(computedStyle.paddingTop) -
+        // tslint:disable-next-line:ban
+        parseFloat(computedStyle.paddingBottom);
 
     const HiPPIwidth = window.devicePixelRatio * width;
     const HiPPIheight = window.devicePixelRatio * height;
@@ -139,8 +139,8 @@ export abstract class AbstractTimelineRowComponent<T> {
 
     const entry = this.getEntryAt(mousePoint);
     const selectedEntry = this.selectedEntry();
-    // Revisit: This can probably get made better by getting the transition and checking
-    // both the end and start timestamps match
+    // Revisit: This can probably get made better by getting the transition and
+    // checking both the end and start timestamps match
     if (entry && entry !== selectedEntry) {
       this.redraw();
       this.selectedEntry.set(entry);
@@ -189,7 +189,7 @@ export abstract class AbstractTimelineRowComponent<T> {
   }
 
   abstract drawTimeline(): void;
-  protected abstract getEntryAt(mousePoint: Point): TraceEntry<T> | undefined;
+  protected abstract getEntryAt(mousePoint: Point): TraceEntry<T>|undefined;
   protected abstract onHover(mousePoint: Point): void;
   protected abstract handleMouseOut(e: MouseEvent): void;
 }

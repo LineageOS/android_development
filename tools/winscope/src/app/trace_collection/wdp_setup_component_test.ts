@@ -33,16 +33,18 @@ describe('WdpSetupComponent', () => {
   let dom: DOMTestHelper<WdpSetupComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        NoopAnimationsModule,
-        CommonModule,
-        MatIconModule,
-        MatButtonModule,
-        WdpSetupComponent,
-      ],
-      schemas: [],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            NoopAnimationsModule,
+            CommonModule,
+            MatIconModule,
+            MatButtonModule,
+            WdpSetupComponent,
+          ],
+          schemas: [],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(WdpSetupComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -65,7 +67,7 @@ describe('WdpSetupComponent', () => {
     await dom.whenStable();
     const text = dom.get('.further-adb-info-text');
     text.checkText(
-      "Failed to connect. Web Device Proxy doesn't seem to be running.",
+        'Failed to connect. Web Device Proxy doesn\'t seem to be running.',
     );
     text.checkText('Please check you have Web Device Proxy installed.');
     await checkRetryButton();
@@ -73,28 +75,27 @@ describe('WdpSetupComponent', () => {
     const windowSpy = spyOn(window, 'open');
     await dom.findAndClick('.install');
     expect(windowSpy).toHaveBeenCalledOnceWith(
-      'https://tools.google.com/dlpage/android_web_device_proxy',
-      '_blank',
-      undefined,
+        'https://tools.google.com/dlpage/android_web_device_proxy',
+        '_blank',
+        undefined,
     );
 
     windowSpy.calls.reset();
     await dom.findAndClickByIndex('.install', 1);
     expect(windowSpy).toHaveBeenCalledOnceWith(
-      'http://go/web-device-proxy#setup',
-      '_blank',
-      undefined,
+        'http://go/web-device-proxy#setup',
+        '_blank',
+        undefined,
     );
   });
 
   it('correct icon and message displays if unauthorized proxy', async () => {
     dom.setComponentInput('state', ConnectionState.UNAUTH);
     await dom.whenStable();
-    dom
-      .get('.adb-info')
-      .checkTextExact(
-        'Web Device Proxy not yet authorized. Enable popups and try again.',
-      );
+    dom.get('.adb-info')
+        .checkTextExact(
+            'Web Device Proxy not yet authorized. Enable popups and try again.',
+        );
     dom.get('.adb-icon').checkTextExact('lock');
     await checkRetryButton();
     expect(dom.find('.install')).toBeUndefined();

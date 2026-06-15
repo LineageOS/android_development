@@ -30,14 +30,14 @@ export class Transformer {
   private canvasOffset: number;
 
   constructor(
-    private tsRange: TimeRange,
-    private canvasPosRange: RenderedRange,
-    private timestampConverter: ComponentTimestampConverter,
+      private tsRange: TimeRange,
+      private canvasPosRange: RenderedRange,
+      private timestampConverter: ComponentTimestampConverter,
   ) {
     this.tsRangeWidth = BigInt(this.tsRange.endNs - this.tsRange.startNs);
     // Needs to be a whole number to be compatible with bigints
     this.canvasWidth = Math.round(
-      this.canvasPosRange.to - this.canvasPosRange.from,
+        this.canvasPosRange.to - this.canvasPosRange.from,
     );
 
     this.tsOffset = this.tsRange.startNs;
@@ -47,18 +47,16 @@ export class Transformer {
 
   transform(x: Timestamp): number {
     return (
-      this.canvasOffset +
-      (this.canvasWidth * Number(x.getValueNs() - this.tsOffset)) /
-        Number(this.tsRangeWidth)
-    );
+        this.canvasOffset +
+        (this.canvasWidth * Number(x.getValueNs() - this.tsOffset)) /
+            Number(this.tsRangeWidth));
   }
 
   untransform(x: number): Timestamp {
     x = Math.round(x);
-    const valueNs =
-      this.tsOffset +
-      (BigInt(x - this.canvasOffset) * this.tsRangeWidth) /
-        BigInt(this.canvasWidth);
+    const valueNs = this.tsOffset +
+        (BigInt(x - this.canvasOffset) * this.tsRangeWidth) /
+            BigInt(this.canvasWidth);
     return this.timestampConverter.makeTimestampFromNs(valueNs);
   }
 }

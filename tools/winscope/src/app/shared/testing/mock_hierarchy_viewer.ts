@@ -24,27 +24,24 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {NotifyLogViewCallbackType} from '@ui/shared/log/abstract_log_viewer_presenter';
 
-export class MockViewer extends AbstractHierarchyViewer<
-  HierarchyTreeNode,
-  UiDataHierarchy,
-  MockPresenter
-> {
+export class MockViewer extends
+    AbstractHierarchyViewer<HierarchyTreeNode, UiDataHierarchy, MockPresenter> {
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, HierarchyViewerComponentStub, store);
   }
 
   protected override createPresenter(
-    trace: Trace<HierarchyTreeNode>,
-    traces: Traces,
-    store: Store,
-    notifyViewCallback: NotifyLogViewCallbackType<UiDataHierarchy>,
-  ): MockPresenter {
+      trace: Trace<HierarchyTreeNode>,
+      traces: Traces,
+      store: Store,
+      notifyViewCallback: NotifyLogViewCallbackType<UiDataHierarchy>,
+      ): MockPresenter {
     return new MockPresenter(
-      trace,
-      traces,
-      store,
-      notifyViewCallback,
-      undefined,
+        trace,
+        traces,
+        store,
+        notifyViewCallback,
+        undefined,
     );
   }
 

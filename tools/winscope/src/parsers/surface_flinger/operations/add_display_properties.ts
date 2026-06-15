@@ -37,21 +37,21 @@ export class AddDisplayProperties implements Operation<PropertyTreeNode> {
 
   private addIsOnProperty(display: PropertyTreeNode) {
     const layerStack = Number(
-      assertDefined(display.getChildByName('layerStack')?.getValue() ?? 0),
+        assertDefined(display.getChildByName('layerStack')?.getValue() ?? 0),
     );
 
     assertTrue(
-      layerStack !== -1,
-      () =>
-        'layerStack = -1; false assumption that layerStack is always unsigned',
+        layerStack !== -1,
+        () =>
+            'layerStack = -1; false assumption that layerStack is always unsigned',
     );
 
     display.addOrReplaceChild(
-      DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
-        display.id,
-        'isOn',
-        layerStack !== UINT32_MAX,
-      ),
+        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
+            display.id,
+            'isOn',
+            layerStack !== UINT32_MAX,
+            ),
     );
   }
 
@@ -60,20 +60,20 @@ export class AddDisplayProperties implements Operation<PropertyTreeNode> {
 
     const size = display.getChildByName('size');
     const width = assertDefined(
-      size?.getChildByName('w')?.getValue<number>() ?? 0,
+        size?.getChildByName('w')?.getValue<number>() ?? 0,
     );
     const height = assertDefined(
-      size?.getChildByName('h')?.getValue<number>() ?? 0,
+        size?.getChildByName('h')?.getValue<number>() ?? 0,
     );
     const smallestWidth = this.dpiFromPx(Math.min(width, height), dpiX);
     const isLargeScreen = smallestWidth >= AddDisplayProperties.TABLET_MIN_DPS;
 
     display.addOrReplaceChild(
-      DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
-        display.id,
-        'isLargeScreen',
-        isLargeScreen,
-      ),
+        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
+            display.id,
+            'isLargeScreen',
+            isLargeScreen,
+            ),
     );
   }
 

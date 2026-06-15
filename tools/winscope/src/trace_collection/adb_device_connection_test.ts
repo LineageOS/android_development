@@ -22,8 +22,8 @@ import {AdbDeviceConnectionListener, AdbDeviceState,} from './adb_device_connect
 
 describe('AdbDeviceConnection', () => {
   const listener = jasmine.createSpyObj<AdbDeviceConnectionListener>(
-    'AdbDeviceConnectionListener',
-    ['onAvailableTracesChange'],
+      'AdbDeviceConnectionListener',
+      ['onAvailableTracesChange'],
   );
 
   const testId = '35562';
@@ -42,14 +42,15 @@ describe('AdbDeviceConnection', () => {
 
   beforeEach(() => {
     connection = new MockAdbDeviceConnection(
-      testId,
-      testModel,
-      AdbDeviceState.AVAILABLE,
-      listener,
+        testId,
+        testModel,
+        AdbDeviceState.AVAILABLE,
+        listener,
     );
-    runShellCmdSpy = spyOn(connection, 'runShellCommand').and.returnValue(
-      Promise.resolve(''),
-    );
+    runShellCmdSpy = spyOn(connection, 'runShellCommand')
+                         .and.returnValue(
+                             Promise.resolve(''),
+                         );
     listener.onAvailableTracesChange.calls.reset();
     userNotifierChecker.reset();
   });
@@ -60,20 +61,20 @@ describe('AdbDeviceConnection', () => {
 
   it('formats name for offline device', () => {
     const connection = new MockAdbDeviceConnection(
-      testId,
-      testModel,
-      AdbDeviceState.OFFLINE,
-      listener,
+        testId,
+        testModel,
+        AdbDeviceState.OFFLINE,
+        listener,
     );
     expect(connection.getFormattedName()).toBe('offline Pixel (35562)');
   });
 
   it('formats name for unauthorized device', () => {
     const connection = new MockAdbDeviceConnection(
-      testId,
-      testModel,
-      AdbDeviceState.UNAUTHORIZED,
-      listener,
+        testId,
+        testModel,
+        AdbDeviceState.UNAUTHORIZED,
+        listener,
     );
     expect(connection.getFormattedName()).toBe('unauthorized Pixel (35562)');
   });
@@ -84,65 +85,66 @@ describe('AdbDeviceConnection', () => {
 
   it('updates availability of wayland trace if available', async () => {
     await connection.updateAvailableTraces();
-    expect(listener.onAvailableTracesChange).toHaveBeenCalledOnceWith(
-      [UiTraceTarget.WAYLAND],
-      [],
-    );
+    expect(listener.onAvailableTracesChange)
+        .toHaveBeenCalledOnceWith(
+            [UiTraceTarget.WAYLAND],
+            [],
+        );
   });
 
   it('updates availability of traces if not available', async () => {
-    runShellCmdSpy
-      .withArgs('service check Wayland')
-      .and.returnValue('not found');
+    runShellCmdSpy.withArgs('service check Wayland')
+        .and.returnValue('not found');
     await connection.updateAvailableTraces();
-    expect(listener.onAvailableTracesChange).toHaveBeenCalledOnceWith(
-      [],
-      [UiTraceTarget.WAYLAND],
-    );
+    expect(listener.onAvailableTracesChange)
+        .toHaveBeenCalledOnceWith(
+            [],
+            [UiTraceTarget.WAYLAND],
+        );
   });
 
-  it('updates hasMultiDisplayScreenRecording via screenrecord --version - old version', async () => {
-    runShellCmdSpy.withArgs(srVersionCmd).and.returnValue('1.3');
-    await connection.updateProperties({});
-    expect(connection.hasMultiDisplayScreenRecording()).toBeFalse();
-  });
+  it('updates hasMultiDisplayScreenRecording via screenrecord --version - old version',
+     async () => {
+       runShellCmdSpy.withArgs(srVersionCmd).and.returnValue('1.3');
+       await connection.updateProperties({});
+       expect(connection.hasMultiDisplayScreenRecording()).toBeFalse();
+     });
 
-  it('updates hasMultiDisplayScreenRecording via screenrecord --version - compatible version', async () => {
-    runShellCmdSpy.withArgs(srVersionCmd).and.returnValue('1.4');
-    await connection.updateProperties({});
-    expect(connection.hasMultiDisplayScreenRecording()).toBeTrue();
-  });
+  it('updates hasMultiDisplayScreenRecording via screenrecord --version - compatible version',
+     async () => {
+       runShellCmdSpy.withArgs(srVersionCmd).and.returnValue('1.4');
+       await connection.updateProperties({});
+       expect(connection.hasMultiDisplayScreenRecording()).toBeTrue();
+     });
 
-  it('updates hasMultiDisplayScreenRecording via screenrecord --help - old version', async () => {
-    runShellCmdSpy
-      .withArgs(srVersionCmd)
-      .and.returnValue('unrecognized option');
-    runShellCmdSpy.withArgs(srHelpCmd).and.returnValue('v1.3');
-    await connection.updateProperties({});
-    expect(connection.hasMultiDisplayScreenRecording()).toBeFalse();
-  });
+  it('updates hasMultiDisplayScreenRecording via screenrecord --help - old version',
+     async () => {
+       runShellCmdSpy.withArgs(srVersionCmd)
+           .and.returnValue('unrecognized option');
+       runShellCmdSpy.withArgs(srHelpCmd).and.returnValue('v1.3');
+       await connection.updateProperties({});
+       expect(connection.hasMultiDisplayScreenRecording()).toBeFalse();
+     });
 
-  it('updates hasMultiDisplayScreenRecording via screenrecord --help - compatible version', async () => {
-    runShellCmdSpy
-      .withArgs(srVersionCmd)
-      .and.returnValue('unrecognized option');
-    runShellCmdSpy.withArgs(srHelpCmd).and.returnValue('v1.4');
-    await connection.updateProperties({});
-    expect(connection.hasMultiDisplayScreenRecording()).toBeTrue();
-  });
+  it('updates hasMultiDisplayScreenRecording via screenrecord --help - compatible version',
+     async () => {
+       runShellCmdSpy.withArgs(srVersionCmd)
+           .and.returnValue('unrecognized option');
+       runShellCmdSpy.withArgs(srHelpCmd).and.returnValue('v1.4');
+       await connection.updateProperties({});
+       expect(connection.hasMultiDisplayScreenRecording()).toBeTrue();
+     });
 
   it('handles error in screen recording command', async () => {
-    runShellCmdSpy
-      .withArgs(srVersionCmd)
-      .and.throwError(new Error('test error'));
+    runShellCmdSpy.withArgs(srVersionCmd)
+        .and.throwError(new Error('test error'));
     await expectAsync(connection.updateProperties({})).toBeResolved();
     expect(connection.hasMultiDisplayScreenRecording()).toBeFalse();
   });
 
   it('adds display', async () => {
-    runShellCmdSpy
-      .withArgs(dumpsysCmd)
-      .and.returnValue('Display 12345 Extra Info displayName="Test Display"');
+    runShellCmdSpy.withArgs(dumpsysCmd)
+        .and.returnValue('Display 12345 Extra Info displayName="Test Display"');
     await connection.updateProperties({});
     expect(connection.getDisplays()).toEqual([
       '"Test Display" 12345 Extra Info',
@@ -150,17 +152,15 @@ describe('AdbDeviceConnection', () => {
   });
 
   it('adds display with missing displayName', async () => {
-    runShellCmdSpy
-      .withArgs(dumpsysCmd)
-      .and.returnValue('Display 12345 Extra Info');
+    runShellCmdSpy.withArgs(dumpsysCmd)
+        .and.returnValue('Display 12345 Extra Info');
     await connection.updateProperties({});
     expect(connection.getDisplays()).toEqual(['12345 Extra Info']);
   });
 
   it('clears display', async () => {
-    runShellCmdSpy
-      .withArgs(dumpsysCmd)
-      .and.returnValue('Display 12345 Extra Info');
+    runShellCmdSpy.withArgs(dumpsysCmd)
+        .and.returnValue('Display 12345 Extra Info');
     await connection.updateProperties({});
     expect(connection.getDisplays().length).toBe(1);
     runShellCmdSpy.withArgs(dumpsysCmd).and.returnValue('');
@@ -188,9 +188,8 @@ describe('AdbDeviceConnection', () => {
 
   it('finds files via first matcher as root', async () => {
     setDeviceAsRoot();
-    runShellCmdSpy
-      .withArgs('su root find filepath -name m1')
-      .and.returnValue('file');
+    runShellCmdSpy.withArgs('su root find filepath -name m1')
+        .and.returnValue('file');
     expect(await connection.findFiles('filepath', ['m1', 'm2'])).toEqual([
       'file',
     ]);
@@ -205,9 +204,8 @@ describe('AdbDeviceConnection', () => {
 
   it('finds files via second matcher as root', async () => {
     setDeviceAsRoot();
-    runShellCmdSpy
-      .withArgs('su root find filepath -name m2')
-      .and.returnValue('file');
+    runShellCmdSpy.withArgs('su root find filepath -name m2')
+        .and.returnValue('file');
     expect(await connection.findFiles('filepath', ['m1', 'm2'])).toEqual([
       'file',
     ]);
@@ -219,9 +217,8 @@ describe('AdbDeviceConnection', () => {
   });
 
   it('handles "Permission denied" error', async () => {
-    runShellCmdSpy
-      .withArgs('su root find filepath')
-      .and.returnValue('Permission denied');
+    runShellCmdSpy.withArgs('su root find filepath')
+        .and.returnValue('Permission denied');
     expect(await connection.findFiles('filepath', [])).toEqual([]);
   });
 
@@ -241,11 +238,11 @@ describe('AdbDeviceConnection', () => {
   });
 
   it('updates protolog groups depending on device state change', async () => {
-    runShellCmdSpy
-      .withArgs(protologCmd)
-      .and.returnValue(
-        'ProtoLog groups registered with service' + '\n- GROUP_1',
-      );
+    runShellCmdSpy.withArgs(protologCmd)
+        .and.returnValue(
+            'ProtoLog groups registered with service' +
+                '\n- GROUP_1',
+        );
     await connection.updateProperties({});
     expect(connection.getProtologGroups()).toEqual(['GROUP_1']);
 

@@ -31,13 +31,15 @@ describe('CollapsibleSectionTitleComponent', () => {
   let dom: DOMTestHelper<CollapsibleSectionTitleComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        CollapsibleSectionTitleComponent,
-        MatButtonModule,
-        MatIconModule,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            CollapsibleSectionTitleComponent,
+            MatButtonModule,
+            MatIconModule,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(CollapsibleSectionTitleComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);

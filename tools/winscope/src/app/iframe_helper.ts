@@ -17,20 +17,18 @@
 import {getLogger} from '@compat/logging';
 import {originAllowList} from '@cross_tool/origin_allow_list';
 
-export function getWindowTop(): Window | null {
+export function getWindowTop(): Window|null {
   return window.top;
 }
 
 export function isInsideWinscopeProxyFrame(
-  reportedParentOrigin: string | undefined,
-  windowSelf: Window = window.self, // Visible for testing
-  windowTop: Window | null | undefined = undefined, // Visible for testing
-  getWindowTopFn: () => Window | null = getWindowTop, // Visible for testing
-): boolean {
-  if (
-    !reportedParentOrigin ||
-    !originAllowList.isAllowedIframeParentOrigin(reportedParentOrigin)
-  ) {
+    reportedParentOrigin: string|undefined,
+    windowSelf: Window = window.self,                    // Visible for testing
+    windowTop: Window|null|undefined = undefined,        // Visible for testing
+    getWindowTopFn: () => Window | null = getWindowTop,  // Visible for testing
+    ): boolean {
+  if (!reportedParentOrigin ||
+      !originAllowList.isAllowedIframeParentOrigin(reportedParentOrigin)) {
     return false;
   }
 
@@ -38,10 +36,11 @@ export function isInsideWinscopeProxyFrame(
     const top = windowTop !== undefined ? windowTop : getWindowTopFn();
     return windowSelf !== top;
   } catch (e) {
-    getLogger('IframeHelper').error(
-      'Error checking if inside Winscope proxy frame',
-      e,
-    );
+    getLogger('IframeHelper')
+        .error(
+            'Error checking if inside Winscope proxy frame',
+            e,
+        );
     return true;
   }
 }

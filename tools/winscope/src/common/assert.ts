@@ -18,19 +18,19 @@
  * Asserts that the given value is defined.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not defined.
  * @return The value, asserted to be defined.
  */
 export function assertDefined<A>(
-  value: A | null | undefined,
-  lazyErrorMessage?: () => string,
-): A {
+    value: A|null|undefined,
+    lazyErrorMessage?: () => string,
+    ): A {
   if (value === undefined || value === null) {
     throw new Error(
-      lazyErrorMessage
-        ? lazyErrorMessage()
-        : `Expected value, but found ${value?.toString()}`,
+        lazyErrorMessage ? lazyErrorMessage() :
+                           `Expected value, but found ${value?.toString()}`,
     );
   }
   return value;
@@ -40,13 +40,14 @@ export function assertDefined<A>(
  * Asserts that the given value is true.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not true.
  */
 export function assertTrue(value: boolean, lazyErrorMessage?: () => string) {
   if (!value) {
     throw new Error(
-      lazyErrorMessage ? lazyErrorMessage() : 'Expected value to be true',
+        lazyErrorMessage ? lazyErrorMessage() : 'Expected value to be true',
     );
   }
 }
@@ -68,19 +69,19 @@ export function assertUnreachable(_: never): never {
  * Asserts that the given value is a string.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a string.
  * @return The value, asserted to be a string.
  */
 export function assertString<A>(
-  value: A | null | undefined,
-  lazyErrorMessage?: () => string,
-): string {
+    value: A|null|undefined,
+    lazyErrorMessage?: () => string,
+    ): string {
   if (typeof value !== 'string') {
     throw new Error(
-      lazyErrorMessage
-        ? lazyErrorMessage()
-        : `Expected string, but found ${value?.toString()}`,
+        lazyErrorMessage ? lazyErrorMessage() :
+                           `Expected string, but found ${value?.toString()}`,
     );
   }
   return value;
@@ -90,14 +91,15 @@ export function assertString<A>(
  * Asserts that the given value is a string or undefined.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a string or undefined.
  * @return The value, asserted to be a string or undefined.
  */
 export function assertStringOrUndefined<A>(
-  value: A | null | undefined,
-  lazyErrorMessage?: () => string,
-): string | undefined {
+    value: A|null|undefined,
+    lazyErrorMessage?: () => string,
+    ): string|undefined {
   if (value === null || value === undefined) {
     return undefined;
   }
@@ -108,19 +110,19 @@ export function assertStringOrUndefined<A>(
  * Asserts that the given value is a number.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a number.
  * @return The value, asserted to be a number.
  */
 export function assertNumber<A>(
-  value: A | null | undefined,
-  lazyErrorMessage?: () => string,
-): number {
+    value: A|null|undefined,
+    lazyErrorMessage?: () => string,
+    ): number {
   if (typeof value !== 'number') {
     throw new Error(
-      lazyErrorMessage
-        ? lazyErrorMessage()
-        : `Expected number, but found ${value?.toString()}`,
+        lazyErrorMessage ? lazyErrorMessage() :
+                           `Expected number, but found ${value?.toString()}`,
     );
   }
   return value;
@@ -130,14 +132,15 @@ export function assertNumber<A>(
  * Asserts that the given value is a number or undefined.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a number or undefined.
  * @return The value, asserted to be a number or undefined.
  */
 export function assertNumberOrUndefined<A>(
-  value: A | null | undefined,
-  lazyErrorMessage?: () => string,
-): number | undefined {
+    value: A|null|undefined,
+    lazyErrorMessage?: () => string,
+    ): number|undefined {
   if (value === null || value === undefined) {
     return undefined;
   }
@@ -148,19 +151,19 @@ export function assertNumberOrUndefined<A>(
  * Asserts that the given value is a bigint.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a bigint.
  * @return The value, asserted to be a bigint.
  */
 export function assertBigInt<A>(
-  value: A | null | undefined,
-  lazyErrorMessage?: () => string,
-): bigint {
+    value: A|null|undefined,
+    lazyErrorMessage?: () => string,
+    ): bigint {
   if (typeof value !== 'bigint') {
     throw new Error(
-      lazyErrorMessage
-        ? lazyErrorMessage()
-        : `Expected bigint, but found ${value?.toString()}`,
+        lazyErrorMessage ? lazyErrorMessage() :
+                           `Expected bigint, but found ${value?.toString()}`,
     );
   }
   return value;
@@ -170,14 +173,15 @@ export function assertBigInt<A>(
  * Asserts that the given value is a bigint or undefined.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a bigint or undefined.
  * @return The value, asserted to be a bigint or undefined.
  */
 export function assertBigIntOrUndefined<A>(
-  value: A | null | undefined,
-  lazyErrorMessage?: () => string,
-): bigint | undefined {
+    value: A|null|undefined,
+    lazyErrorMessage?: () => string,
+    ): bigint|undefined {
   if (value === null || value === undefined) {
     return undefined;
   }

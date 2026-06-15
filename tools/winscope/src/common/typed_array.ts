@@ -16,16 +16,8 @@
 /**
  * A type alias for a typed array.
  */
-type TypedArray =
-  | Int8Array
-  | Uint8Array
-  | Uint8ClampedArray
-  | Int16Array
-  | Uint16Array
-  | Int32Array
-  | Uint32Array
-  | Float32Array
-  | Float64Array;
+type TypedArray =|Int8Array|Uint8Array|Uint8ClampedArray|Int16Array|Uint16Array|
+    Int32Array|Uint32Array|Float32Array|Float64Array;
 
 /**
  * Utility functions for working with arrays.
@@ -40,10 +32,10 @@ type TypedArray =
  * @return True if the arrays are equal, false otherwise.
  */
 export function equal<T>(
-  a: T[] | TypedArray,
-  b: T[] | TypedArray,
-  predicate: (a: T | number, b: T | number) => boolean = (a, b) => a === b,
-): boolean {
+    a: T[]|TypedArray,
+    b: T[]|TypedArray,
+    predicate: (a: T|number, b: T|number) => boolean = (a, b) => a === b,
+    ): boolean {
   if (a.length !== b.length) {
     return false;
   }
@@ -66,9 +58,9 @@ export function equal<T>(
  *   it is not found.
  */
 export function searchSubarray<T>(
-  array: T[] | TypedArray,
-  subarray: T[] | TypedArray,
-): number | undefined {
+    array: T[]|TypedArray,
+    subarray: T[]|TypedArray,
+    ): number|undefined {
   for (let i = 0; i + subarray.length <= array.length; ++i) {
     let match = true;
 
@@ -97,9 +89,9 @@ export function searchSubarray<T>(
  *   undefined if no such element exists.
  */
 export function binarySearch<T>(
-  values: T[] | TypedArray,
-  target: T,
-): number | undefined {
+    values: T[]|TypedArray,
+    target: T,
+    ): number|undefined {
   if (values.length === 0) {
     return undefined;
   }
@@ -132,9 +124,9 @@ export function binarySearch<T>(
  *   target value, or undefined if no such element exists.
  */
 export function binarySearchFirstGreaterOrEqual<T>(
-  values: T[] | TypedArray,
-  target: T,
-): number | undefined {
+    values: T[]|TypedArray,
+    target: T,
+    ): number|undefined {
   if (values.length === 0) {
     return undefined;
   }
@@ -142,7 +134,7 @@ export function binarySearchFirstGreaterOrEqual<T>(
   let low = 0;
   let high = values.length - 1;
 
-  let result: number | undefined;
+  let result: number|undefined;
 
   while (low <= high) {
     const mid = (low + high) >> 1;
@@ -173,9 +165,9 @@ export function binarySearchFirstGreaterOrEqual<T>(
  *   value, or undefined if no such element exists.
  */
 export function binarySearchFirstGreater<T>(
-  values: T[] | TypedArray,
-  target: T,
-): number | undefined {
+    values: T[]|TypedArray,
+    target: T,
+    ): number|undefined {
   if (values.length === 0) {
     return undefined;
   }
@@ -183,7 +175,7 @@ export function binarySearchFirstGreater<T>(
   let low = 0;
   let high = values.length - 1;
 
-  let result: number | undefined;
+  let result: number|undefined;
 
   while (low <= high) {
     const mid = (low + high) >> 1;
@@ -213,9 +205,9 @@ export function binarySearchFirstGreater<T>(
  *   value, or undefined if no such element exists.
  */
 export function binarySearchLastLessThan<T>(
-  values: T[] | TypedArray,
-  target: T,
-): number | undefined {
+    values: T[]|TypedArray,
+    target: T,
+    ): number|undefined {
   if (values.length === 0) {
     return undefined;
   }
@@ -223,7 +215,7 @@ export function binarySearchLastLessThan<T>(
   let low = 0;
   let high = values.length - 1;
 
-  let result: number | undefined;
+  let result: number|undefined;
 
   while (low <= high) {
     const mid = (low + high) >> 1;

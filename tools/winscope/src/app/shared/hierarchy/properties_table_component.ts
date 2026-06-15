@@ -26,5 +26,5 @@ import {TableProperties} from '@ui/shared/hierarchy/table_properties';
 export class PropertiesTableComponent {
   objectEntries = Object.entries;
 
-  properties = input.required<TableProperties>();
+  readonly properties = input.required<TableProperties>();
 }

@@ -57,39 +57,37 @@ export class MiniTimelineComponent {
   private static readonly SLIDER_HORIZONTAL_STEP = 30;
   private static readonly SENSITIVITY_FACTOR = 5;
 
-  timelineData = input.required<TimelineData>();
-  currentTracePosition = input.required<TracePosition>();
-  selectedTraces = input.required<Array<Trace<unknown>>>();
-  store = input.required<PersistentStore>();
+  readonly timelineData = input.required<TimelineData>();
+  readonly currentTracePosition = input.required<TracePosition>();
+  readonly selectedTraces = input.required<ReadonlyArray<Trace<unknown>>>();
+  readonly store = input.required<PersistentStore>();
 
-  initialZoom = input<TimeRange>();
-  expandedTimelineScrollEvent = input<WheelEvent>();
-  expandedTimelineMouseXRatio = input<number>();
-  bookmarks = input<Timestamp[]>([]);
+  readonly initialZoom = input<TimeRange>();
+  readonly expandedTimelineScrollEvent = input<WheelEvent>();
+  readonly expandedTimelineMouseXRatio = input<number>();
+  readonly bookmarks = input<readonly Timestamp[]>([]);
 
   readonly onTracePositionUpdate = output<TracePosition>();
-  readonly onSeekTimestampUpdate = output<Timestamp | undefined>();
+  readonly onSeekTimestampUpdate = output<Timestamp|undefined>();
   readonly onRemoveAllBookmarks = output<void>();
-  readonly onToggleBookmark = output<{
-    range: TimeRange;
-    rangeContainsBookmark: boolean;
-  }>();
+  readonly onToggleBookmark =
+      output<{range: TimeRange; rangeContainsBookmark: boolean;}>();
   readonly onTraceClicked = output<[Trace<unknown>, Timestamp]>();
-  readonly onHoverPositionUpdate = output<HoverPositionUpdate | undefined>();
+  readonly onHoverPositionUpdate = output<HoverPositionUpdate|undefined>();
 
   outerWrapper = viewChild.required<ElementRef<HTMLElement>>('outerWrapper');
   miniTimelineWrapper = viewChild.required<ElementRef<HTMLElement>>(
-    'miniTimelineWrapper',
+      'miniTimelineWrapper',
   );
   canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   readonly getTracesToShow = computed<Array<Trace<unknown>>>(() => {
     return (
-      this.selectedTraces()
-        .slice()
-        .sort((a, b) => compareByDisplayOrder(a.type, b.type))
-        .reverse() ?? []
-    ); // reversed to ensure display is ordered top to bottom
+        this.selectedTraces()
+            .slice()
+            .sort((a, b) => compareByDisplayOrder(a.type, b.type))
+            .reverse() ??
+        []);  // reversed to ensure display is ordered top to bottom
   });
 
   readonly toggleBookmarkText = computed(() => {
@@ -109,17 +107,17 @@ export class MiniTimelineComponent {
   });
 
   readonly miniTimelineHelpTooltip =
-    'Use L/R arrow keys to navigate timeline highlighted with blue background.\n' +
-    'To change highlighted timeline, click directly on different timeline row, ' +
-    'or click trace tab corresponding to timeline you want to navigate. To select screen recording timeline, ' +
-    'double click overlay.\n' +
-    'Click to open documentation for more information.';
+      'Use L/R arrow keys to navigate timeline highlighted with blue background.\n' +
+      'To change highlighted timeline, click directly on different timeline row, ' +
+      'or click trace tab corresponding to timeline you want to navigate. To select screen recording timeline, ' +
+      'double click overlay.\n' +
+      'Click to open documentation for more information.';
 
-  drawer: MiniTimelineDrawer | undefined = undefined;
-  private lastMousePosX: number | undefined;
-  private hoverTimestamp: Timestamp | undefined;
+  drawer: MiniTimelineDrawer|undefined = undefined;
+  private lastMousePosX: number|undefined;
+  private hoverTimestamp: Timestamp|undefined;
   private lastMoves: WheelEvent[] = [];
-  private lastRightClickTimeRange = signal<TimeRange | undefined>(undefined);
+  private lastRightClickTimeRange = signal<TimeRange|undefined>(undefined);
 
   private changeDetectorRef = inject(ChangeDetectorRef);
 
@@ -129,12 +127,11 @@ export class MiniTimelineComponent {
       if (!this.drawer) {
         return;
       }
-      this.lastMousePosX = mouseXRatio
-        ? mouseXRatio * this.drawer.getWidth()
-        : undefined;
+      this.lastMousePosX =
+          mouseXRatio ? mouseXRatio * this.drawer.getWidth() : undefined;
       this.updateHoverTimestamp();
       this.drawer.updateHover(
-        this.lastMousePosX ? {x: this.lastMousePosX, y: 0} : undefined,
+          this.lastMousePosX ? {x: this.lastMousePosX, y: 0} : undefined,
       );
     });
 
@@ -171,14 +168,14 @@ export class MiniTimelineComponent {
     const updateTimestampCallback = (timestamp: Timestamp) => {
       this.onSeekTimestampUpdate.emit(undefined);
       this.onTracePositionUpdate.emit(
-        this.timelineData().makePositionFromActiveTrace(timestamp),
+          this.timelineData().makePositionFromActiveTrace(timestamp),
       );
     };
 
     const onClickCallback = (
-      timestamp: Timestamp,
-      trace: Trace<unknown> | undefined,
-    ) => {
+        timestamp: Timestamp,
+        trace: Trace<unknown>|undefined,
+        ) => {
       if (trace) {
         this.onTraceClicked.emit([trace, timestamp]);
         this.onSeekTimestampUpdate.emit(undefined);
@@ -188,13 +185,13 @@ export class MiniTimelineComponent {
     };
 
     this.drawer = new MiniTimelineDrawerImpl(
-      this.getCanvas(),
-      () => this.getMiniCanvasDrawerInput(),
-      (position) => {
-        this.onSeekTimestampUpdate.emit(position);
-      },
-      updateTimestampCallback,
-      onClickCallback,
+        this.getCanvas(),
+        () => this.getMiniCanvasDrawerInput(),
+        (position) => {
+          this.onSeekTimestampUpdate.emit(position);
+        },
+        updateTimestampCallback,
+        onClickCallback,
     );
 
     const initialZoom = this.initialZoom();
@@ -220,15 +217,15 @@ export class MiniTimelineComponent {
     const zoomRange = timelineData.getZoomRange();
     const usableRange = drawer.getUsableRange();
     const transformer = new Transformer(
-      zoomRange,
-      usableRange,
-      timelineData.getTimestampConverter(),
+        zoomRange,
+        usableRange,
+        timelineData.getTimestampConverter(),
     );
     this.lastRightClickTimeRange.set(
-      new TimeRange(
-        transformer.untransform(clickRange.from),
-        transformer.untransform(clickRange.to),
-      ),
+        new TimeRange(
+            transformer.untransform(clickRange.from),
+            transformer.untransform(clickRange.to),
+            ),
     );
   }
 
@@ -260,10 +257,8 @@ export class MiniTimelineComponent {
       this.updateSliderPosition(MiniTimelineComponent.SLIDER_HORIZONTAL_STEP);
     }
 
-    if (
-      event.code !== KeyboardEventCode.W &&
-      event.code !== KeyboardEventCode.S
-    ) {
+    if (event.code !== KeyboardEventCode.W &&
+        event.code !== KeyboardEventCode.S) {
       return;
     }
 
@@ -293,7 +288,7 @@ export class MiniTimelineComponent {
   resetZoom() {
     Analytics.Navigation.logZoom('reset', 'timeline');
     this.onZoomChanged(
-      this.initialZoom() ?? this.timelineData().getFullTimeRange(),
+        this.initialZoom() ?? this.timelineData().getFullTimeRange(),
     );
   }
 
@@ -343,26 +338,27 @@ export class MiniTimelineComponent {
   goToDocumentation() {
     Analytics.Help.logDocumentationOpened();
     const url =
-      'https://source.android.com/docs/core/graphics/winscope/analyze/navigate';
+        'https://source.android.com/docs/core/graphics/winscope/analyze/navigate';
     windowOpen(window, trySanitizeUrl(url), '_blank');
   }
 
   private getMiniCanvasDrawerInput() {
     const timelineData = this.timelineData();
     return new MiniTimelineDrawerInput(
-      timelineData.getFullTimeRange(),
-      this.currentTracePosition().timestamp,
-      timelineData.getSelectionTimeRange(),
-      timelineData.getZoomRange(),
-      this.getTracesToShow(),
-      timelineData,
-      this.bookmarks(),
-      this.store().get('dark-mode') === 'true',
+        timelineData.getFullTimeRange(),
+        this.currentTracePosition().timestamp,
+        timelineData.getSelectionTimeRange(),
+        timelineData.getZoomRange(),
+        this.getTracesToShow(),
+        timelineData,
+        this.bookmarks(),
+        this.store().get('dark-mode') === 'true',
     );
   }
 
   private makeHiPPICanvas() {
-    // Reset any size before computing new size to avoid it interfering with size computations
+    // Reset any size before computing new size to avoid it interfering with
+    // size computations
     const canvas = this.getCanvas();
     canvas.width = 0;
     canvas.height = 0;
@@ -394,12 +390,12 @@ export class MiniTimelineComponent {
     setTimeout(() => this.lastMoves.shift(), 1000);
 
     const xMoveAmount = this.lastMoves.reduce(
-      (accumulator, it) => accumulator + it.deltaX,
-      0,
+        (accumulator, it) => accumulator + it.deltaX,
+        0,
     );
     const yMoveAmount = this.lastMoves.reduce(
-      (accumulator, it) => accumulator + it.deltaY,
-      0,
+        (accumulator, it) => accumulator + it.deltaY,
+        0,
     );
 
     if (Math.abs(yMoveAmount) > Math.abs(xMoveAmount)) {
@@ -414,7 +410,7 @@ export class MiniTimelineComponent {
       const canvas = event.target as HTMLCanvasElement;
       const drawer = assertDefined(this.drawer);
       this.lastMousePosX =
-        (drawer.getWidth() * event.offsetX) / canvas.offsetWidth;
+          (drawer.getWidth() * event.offsetX) / canvas.offsetWidth;
       this.updateHoverTimestamp();
     }
     const isZoomIn = event.deltaY < 0;
@@ -428,7 +424,7 @@ export class MiniTimelineComponent {
 
   private updateHorizontalScroll(event: WheelEvent) {
     const scrollAmount =
-      event.deltaX / MiniTimelineComponent.SENSITIVITY_FACTOR;
+        event.deltaX / MiniTimelineComponent.SENSITIVITY_FACTOR;
     this.updateSliderPosition(scrollAmount);
   }
 
@@ -439,13 +435,12 @@ export class MiniTimelineComponent {
 
     const usableRange = assertDefined(this.drawer).getUsableRange();
     const transformer = new Transformer(
-      zoomRange,
-      usableRange,
-      timelineData.getTimestampConverter(),
+        zoomRange,
+        usableRange,
+        timelineData.getTimestampConverter(),
     );
-    const shiftAmount = transformer
-      .untransform(usableRange.from + step)
-      .minus(zoomRange.startNs);
+    const shiftAmount = transformer.untransform(usableRange.from + step)
+                            .minus(zoomRange.startNs);
 
     let newFrom = zoomRange.from.add(shiftAmount);
     let newTo = zoomRange.to.add(shiftAmount);
@@ -473,21 +468,19 @@ export class MiniTimelineComponent {
   }
 
   private zoom(
-    zoomRatio: {nominator: bigint; denominator: bigint},
-    zoomOn?: Timestamp,
+      zoomRatio: {nominator: bigint; denominator: bigint},
+      zoomOn?: Timestamp,
   ) {
     const timelineData = this.timelineData();
     const fullRange = timelineData.getFullTimeRange();
     const currentZoomRange = timelineData.getZoomRange();
     const currentZoomWidth = currentZoomRange.to.minus(currentZoomRange.from);
-    const zoomToWidth = currentZoomWidth
-      .times(zoomRatio.nominator)
-      .div(zoomRatio.denominator);
+    const zoomToWidth =
+        currentZoomWidth.times(zoomRatio.nominator).div(zoomRatio.denominator);
 
     const cursorPosition = this.currentTracePosition().timestamp;
-    const currentMiddle = currentZoomRange.from
-      .add(currentZoomRange.to)
-      .div(BigInt(2));
+    const currentMiddle =
+        currentZoomRange.from.add(currentZoomRange.to).div(BigInt(2));
 
     let newFrom: Timestamp;
     let newTo: Timestamp;
@@ -502,15 +495,13 @@ export class MiniTimelineComponent {
     }
 
     newFrom = zoomTowards.minus(
-      zoomToWidth
-        .times(zoomTowards.minus(currentZoomRange.from).getValueNs())
-        .div(currentZoomWidth.getValueNs()),
+        zoomToWidth.times(zoomTowards.minus(currentZoomRange.from).getValueNs())
+            .div(currentZoomWidth.getValueNs()),
     );
 
     newTo = zoomTowards.add(
-      zoomToWidth
-        .times(currentZoomRange.to.minus(zoomTowards).getValueNs())
-        .div(currentZoomWidth.getValueNs()),
+        zoomToWidth.times(currentZoomRange.to.minus(zoomTowards).getValueNs())
+            .div(currentZoomWidth.getValueNs()),
     );
 
     if (newFrom.getValueNs() < fullRange.startNs) {
@@ -534,18 +525,18 @@ export class MiniTimelineComponent {
     }
     const timelineData = this.timelineData();
     this.hoverTimestamp = new Transformer(
-      timelineData.getZoomRange(),
-      assertDefined(this.drawer).getUsableRange(),
-      timelineData.getTimestampConverter(),
-    ).untransform(this.lastMousePosX);
+                              timelineData.getZoomRange(),
+                              assertDefined(this.drawer).getUsableRange(),
+                              timelineData.getTimestampConverter(),
+                              )
+                              .untransform(this.lastMousePosX);
     const miniTimelineWrapper = this.miniTimelineWrapper();
-    const posX =
-      (miniTimelineWrapper.nativeElement.offsetLeft ?? 0) + this.lastMousePosX;
+    const posX = (miniTimelineWrapper.nativeElement.offsetLeft ?? 0) +
+        this.lastMousePosX;
     this.onHoverPositionUpdate.emit({
       posX,
-      xRatio:
-        this.lastMousePosX /
-        (miniTimelineWrapper.nativeElement.clientWidth ?? this.lastMousePosX),
+      xRatio: this.lastMousePosX /
+          (miniTimelineWrapper.nativeElement.clientWidth ?? this.lastMousePosX),
       ts: this.hoverTimestamp,
     });
   }
