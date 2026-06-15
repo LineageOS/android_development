@@ -398,7 +398,10 @@ export class LoadedFileData {
   }
 
   private addCurrTimeToFilename(filename: string, currTime: string): string {
-    if (globalConfig.isDevMode() || navigator.webdriver) {
+    if (
+      globalConfig.isDevMode() ||
+      (navigator.webdriver && !globalConfig.isTestMode())
+    ) {
       return filename;
     }
     return new UserTimestamp(filename).addOrReplaceFilenameFormatTimestamp(
