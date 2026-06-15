@@ -278,4 +278,18 @@ describe('HierarchyComponent', () => {
     await dom.markForCheckAndWaitStable();
     await checkTooltips([warningEl], [warning.message]);
   });
+
+  it('enables accessibility navigation', async () => {
+    const tree = assertDefined(dom.findByDirective(TreeComponent));
+    expect(tree.enableAccessibilityNav()).toBeFalse();
+    dom.setComponentInput('userOptions', {
+      keyNavigation: {
+        name: 'keyNavigation',
+        enabled: true,
+        isUnavailable: false,
+      },
+    });
+    await dom.whenStable();
+    expect(tree.enableAccessibilityNav()).toBeTrue();
+  });
 });

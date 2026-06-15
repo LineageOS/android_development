@@ -38,7 +38,7 @@ import {TreeNodeHeightPredictor} from './tree_node_height_predictor';
   styleUrls: ['tree_component.scss'],
   host: {
     'tabindex': '0',
-    '[class.arrow-navigation-enabled]': 'handleArrowPress()',
+    '[class.arrow-navigation-enabled]': 'enableAccessibilityNav()',
   },
 })
 export class TreeComponent<T extends UiTreeNode> {
@@ -61,6 +61,7 @@ export class TreeComponent<T extends UiTreeNode> {
   readonly handleArrowPress = input<boolean>(false);
   readonly dataView = input<TemplateRef<unknown>>();
   readonly showCopyButtons = input<boolean>(false);
+  readonly enableAccessibilityNav = input<boolean>(false);
 
   // Conditionally use stored states. Some traces (e.g. transactions) do not
   // provide items with the "stable id" field needed to search values in the
@@ -340,22 +341,25 @@ export class TreeComponent<T extends UiTreeNode> {
     event.preventDefault();
   }
 
-  @HostListener('keydown', ['$event'])
-  onHostKeyDown(event: KeyboardEvent) {
-    if (event.key === KeyboardEventKey.ESCAPE) {
-      this.catchEvent(event);
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur();
-      }
-      return;
-    }
-
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeyDown(event: KeyboardEvent) {
     if (!this.handleArrowPress() || this.handlingArrowPress) {
       return;
     }
     const domRect = this.elementRef.nativeElement.getBoundingClientRect();
     const componentVisible = domRect.height > 0 && domRect.width > 0;
     if (!componentVisible) {
+      return;
+    }
+
+    if (event.key === KeyboardEventKey.ARROW_DOWN ||
+        event.key === KeyboardEventKey.ARROW_UP) {
+      this.catchEvent(event);
+      this.handlingArrowPress = true;
+      this.selectAdjacentNode(event.key === KeyboardEventKey.ARROW_UP);
+    }
+
+    if (!this.enableAccessibilityNav()) {
       return;
     }
 
@@ -367,24 +371,6 @@ export class TreeComponent<T extends UiTreeNode> {
       this.catchEvent(event);
       this.handlingArrowPress = true;
       this.onRightArrowPress();
-    }
-  }
-
-  @HostListener('document:keydown', ['$event'])
-  onDocumentKeyDown(event: KeyboardEvent) {
-    if (!this.handleArrowPress() || this.handlingArrowPress) {
-      return;
-    }
-    const domRect = this.elementRef.nativeElement.getBoundingClientRect();
-    const componentVisible = domRect.height > 0 && domRect.width > 0;
-    if (!componentVisible) {
-      return;
-    }
-    if (event.key === KeyboardEventKey.ARROW_DOWN ||
-        event.key === KeyboardEventKey.ARROW_UP) {
-      this.catchEvent(event);
-      this.handlingArrowPress = true;
-      this.selectAdjacentNode(event.key === KeyboardEventKey.ARROW_UP);
     }
   }
 

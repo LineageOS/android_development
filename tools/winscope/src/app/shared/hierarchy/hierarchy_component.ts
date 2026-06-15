@@ -105,6 +105,12 @@ export class HierarchyComponent {
     });
   });
 
+  readonly isFlattened = computed(() => this.userOptions()['flat']?.enabled);
+
+  readonly enableAccessibilityNav = computed(() => {
+    return this.userOptions()['keyNavigation']?.enabled ?? false;
+  });
+
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
   readonly heightPredictor = new HierarchyNodeHeightPredictor(
@@ -119,8 +125,6 @@ export class HierarchyComponent {
   trackById(_: number, child: UiHierarchyTreeNode): string {
     return child.id;
   }
-
-  readonly isFlattened = computed(() => this.userOptions()['flat']?.enabled);
 
   disableTooltip(el: HTMLElement): boolean {
     return !isElementOverflowing(el);

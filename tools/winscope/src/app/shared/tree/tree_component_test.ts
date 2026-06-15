@@ -397,7 +397,7 @@ describe('TreeComponent', () => {
     await allowArrowPresses(true);
     await dom.get('#nodeChild0 .toggle-tree-btn').click();
     expect(dom.find('#nodeChild1')).toBeUndefined();
-    await dom.keydownArrowRight();
+    await dom.keydownArrowRight(true);
     expect(component.highlightedItem()).toBe('0 Child0');
     expect(dom.find('#nodeChild1')).toBeDefined();
   });
@@ -405,16 +405,16 @@ describe('TreeComponent', () => {
   it('handles arrow right press on open node', async () => {
     dom.setComponentInput('highlightedItem', 'RootNode Root node');
     await allowArrowPresses(true);
-    await dom.keydownArrowRight();
+    await dom.keydownArrowRight(true);
     expect(component.highlightedItem()).toBe('0 Child0');
-    await dom.keydownArrowRight();
+    await dom.keydownArrowRight(true);
     expect(component.highlightedItem()).toBe('1 Child1');
   });
 
   it('handles arrow right press on leaf node', async () => {
     dom.setComponentInput('highlightedItem', '1 Child1');
     await allowArrowPresses(true);
-    await dom.keydownArrowRight();
+    await dom.keydownArrowRight(true);
     expect(component.highlightedItem()).toBe('1 Child1');
   });
 
@@ -422,7 +422,7 @@ describe('TreeComponent', () => {
     dom.setComponentInput('highlightedItem', '0 Child0');
     await allowArrowPresses(true);
     expect(dom.find('#nodeChild1')).toBeDefined();
-    await dom.keydownArrowLeft();
+    await dom.keydownArrowLeft(true);
     expect(component.highlightedItem()).toBe('0 Child0');
     expect(dom.find('#nodeChild1')).toBeUndefined();
   });
@@ -431,12 +431,12 @@ describe('TreeComponent', () => {
      async () => {
        dom.setComponentInput('highlightedItem', '1 Child1');
        await allowArrowPresses(true);
-       await dom.keydownArrowLeft();
+       await dom.keydownArrowLeft(true);
        expect(component.highlightedItem()).toBe('0 Child0');
-       await dom.keydownArrowLeft();
+       await dom.keydownArrowLeft(true);
        expect(component.highlightedItem()).toBe('0 Child0');
        expect(dom.find('#nodeChild1')).toBeUndefined();
-       await dom.keydownArrowLeft();
+       await dom.keydownArrowLeft(true);
        expect(component.highlightedItem()).toBe('RootNode Root node');
      });
 
@@ -444,15 +444,14 @@ describe('TreeComponent', () => {
     dom.setComponentInput('highlightedItem', 'RootNode Root node');
     await allowArrowPresses(true);
     await dom.get('.toggle-tree-btn').click();
-    await dom.keydownArrowLeft();
+    await dom.keydownArrowLeft(true);
     expect(component.highlightedItem()).toBe('RootNode Root node');
   });
 
-  it('ignores arrow left/right press but handles up/down when tree is not focused',
+  it('ignores arrow left/right press but handles up/down when key nav is disabled',
      async () => {
        dom.setComponentInput('highlightedItem', 'RootNode Root node');
-       await allowArrowPresses();
-       // tree is not focused (activeElement is body)
+       await allowArrowPresses(false);
        await dom.keydownArrowRight(true);
        expect(component.highlightedItem()).toBe('RootNode Root node');
        await dom.keydownArrowLeft(true);
@@ -462,13 +461,6 @@ describe('TreeComponent', () => {
        await dom.keydownArrowUp(true);
        expect(component.highlightedItem()).toBe('RootNode Root node');
      });
-
-  it('unfocuses tree when escape key is pressed', async () => {
-    await allowArrowPresses(true);
-    expect(document.activeElement).toBe(component.elementRef.nativeElement);
-    await dom.keydownEsc();
-    expect(document.activeElement).not.toBe(component.elementRef.nativeElement);
-  });
 
   it('passes input template for data view to tree node', async () => {
     await restrictElementHeight();
@@ -670,12 +662,10 @@ describe('TreeComponent', () => {
     await dom.whenStable();
   }
 
-  async function allowArrowPresses(withFocus = false) {
+  async function allowArrowPresses(enableAccessibilityNav = false) {
     dom.setComponentInput('handleArrowPress', true);
+    dom.setComponentInput('enableAccessibilityNav', enableAccessibilityNav);
     await dom.whenStable();
-    if (withFocus) {
-      component.elementRef.nativeElement.focus();
-    }
   }
 });
 
