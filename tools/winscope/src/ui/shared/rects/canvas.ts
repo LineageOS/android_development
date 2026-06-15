@@ -100,7 +100,7 @@ export class Canvas {
       private canvasRects: HTMLElement,
       private canvasLabels?: HTMLElement,
       private isDarkMode = () => false,
-      private propagateUpdateHighlightedItem = (_: string) => {},
+      private propagateHighlightedItem = (_: string) => {},
   ) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -966,7 +966,7 @@ export class Canvas {
     div.style.pointerEvents = 'auto';
     div.style.cursor = 'pointer';
     div.addEventListener('click', () => {
-      this.propagateUpdateHighlightedItem(label.rectId);
+      this.propagateHighlightedItem(label.rectId);
     });
 
     const labelCss = new CSS2DObject(div);

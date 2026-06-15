@@ -319,7 +319,7 @@ export class RectsComponent implements OnInit, OnDestroy {
           this.largeRectsCanvasElement,
           this.largeRectsLabelsElement,
           () => this.isDarkMode(),
-          (id) => this.highlightedIdChange.emit(id),
+          (id) => this.onLabelClick(id),
       );
       const gl = this.largeRectsCanvas.renderer.getContext();
       if (!gl || (gl.isContextLost && gl.isContextLost())) {
@@ -347,6 +347,10 @@ export class RectsComponent implements OnInit, OnDestroy {
     }
 
     this.largeRectsCanvasElement.addEventListener(
+        'mousedown',
+        (event) => this.onCanvasMouseDown(event),
+    );
+    this.largeRectsLabelsElement.addEventListener(
         'mousedown',
         (event) => this.onCanvasMouseDown(event),
     );
@@ -491,6 +495,7 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   onCanvasMouseDown(event: MouseEvent) {
     this.activeDragButton = event.button;
+    this.panning.set(false);
     document.addEventListener('mousemove', this.mouseMoveListener);
     document.addEventListener('mouseup', this.mouseUpListener);
   }
@@ -554,6 +559,14 @@ export class RectsComponent implements OnInit, OnDestroy {
     if (id !== undefined) {
       this.notifyHighlightedItem(id);
     }
+  }
+
+  onLabelClick(id: string) {
+    if (this.panning()) {
+      this.panning.set(false);
+      return;
+    }
+    this.notifyHighlightedItem(id);
   }
 
   onRectDblClick(event: MouseEvent) {

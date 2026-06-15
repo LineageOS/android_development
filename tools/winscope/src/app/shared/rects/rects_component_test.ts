@@ -630,35 +630,21 @@ describe('RectsComponent', () => {
     expect(highlightedIdSpy).toHaveBeenCalledOnceWith(testString);
   });
 
-  it('pans view without emitting rect id', async () => {
-    await setRectAndDisplayGroup0();
-    const cameraBefore = updateViewPositionSpy.calls.mostRecent().args[0];
-    expect(cameraBefore.panScreenDistance.dx).toBe(0);
-    expect(cameraBefore.panScreenDistance.dy).toBe(0);
-    const boundingBoxBefore = updateViewPositionSpy.calls.mostRecent().args[1];
-    resetSpies();
+  it('pans view on rect mousedown without emitting rect id', async () => {
+    const {boundingBoxBefore, highlightedIdSpy} = await setUpPanTest();
+    await panView(largeRectsCanvasSelector);
+    checkViewPanned(boundingBoxBefore);
+    spyOn(Canvas.prototype, 'getClickedRectId').and.returnValue(rectGroup0.id);
+    await checkHighlightedOnClick(largeRectsCanvasSelector, highlightedIdSpy);
+  });
 
-    const testString = 'test_id';
-    spyOn(Canvas.prototype, 'getClickedRectId').and.returnValue(testString);
-    const highlightedIdSpy = spyOn(component.highlightedIdChange, 'emit');
-
-    await panView();
-    expect(updateViewPositionSpy).toHaveBeenCalledTimes(1);
-    expect(updateRectsSpy).not.toHaveBeenCalled();
-    expect(updateLabelsSpy).not.toHaveBeenCalled();
-    expect(renderViewSpy).toHaveBeenCalled();
-
-    const [cameraAfter, boundingBoxAfter] =
-        updateViewPositionSpy.calls.mostRecent().args;
-    expect(cameraAfter.panScreenDistance.dx).toBe(5);
-    expect(cameraAfter.panScreenDistance.dy).toBe(10);
-    expect(boundingBoxAfter).toEqual(boundingBoxBefore);
-
-    await dom.findAndClick(largeRectsCanvasSelector);
-    expect(highlightedIdSpy).not.toHaveBeenCalled();
-
-    await dom.findAndClick(largeRectsCanvasSelector);
-    expect(highlightedIdSpy).toHaveBeenCalledOnceWith(testString);
+  it('pans view on label mousedown without emitting rect id', async () => {
+    updateLabelsSpy.and.callThrough();
+    renderViewSpy.and.callThrough();
+    const {boundingBoxBefore, highlightedIdSpy} = await setUpPanTest();
+    await panView('.large-rects-labels');
+    checkViewPanned(boundingBoxBefore);
+    await checkHighlightedOnClick('.rect-label', highlightedIdSpy);
   });
 
   it('rotates view with right click', async () => {
@@ -781,7 +767,7 @@ describe('RectsComponent', () => {
     await updateRotationSlider();
     await updateSeparationSlider();
     await dom.findAndClick(zoomInSelector);
-    await panView();
+    await panView(largeRectsCanvasSelector);
     resetSpies();
 
     await dom.findAndClick('.reset-button');
@@ -1069,6 +1055,8 @@ describe('RectsComponent', () => {
     dom.setComponentInput('displays', [displayGroup0]);
     await dom.whenStable();
     await dom.whenRenderingDone();
+    await dom.whenStable();
+    await dom.whenRenderingDone();
   }
 
   async function checkSelectedDisplay(
@@ -1162,14 +1150,49 @@ describe('RectsComponent', () => {
         .build();
   }
 
-  async function panView() {
-    const canvas = dom.get(largeRectsCanvasSelector);
+  async function setUpPanTest() {
+    await setRectAndDisplayGroup0();
+    const cameraBefore = updateViewPositionSpy.calls.mostRecent().args[0];
+    expect(cameraBefore.panScreenDistance.dx).toBe(0);
+    expect(cameraBefore.panScreenDistance.dy).toBe(0);
+    const boundingBoxBefore = updateViewPositionSpy.calls.mostRecent().args[1];
+    resetSpies();
+    const highlightedIdSpy = spyOn(component.highlightedIdChange, 'emit');
+    return {boundingBoxBefore, highlightedIdSpy};
+  }
+
+  async function panView(canvasSelector: string) {
+    const canvas = dom.get(canvasSelector);
     await canvas.dispatchEvent(new MouseEvent('mousedown'));
     const mouseMoveEvent = new MouseEvent('mousemove');
     Object.defineProperty(mouseMoveEvent, 'movementX', {value: 5});
     Object.defineProperty(mouseMoveEvent, 'movementY', {value: 10});
     await dom.dispatchEventInDocument(mouseMoveEvent);
     await dom.dispatchEventInDocument(new MouseEvent('mouseup'));
+  }
+
+  function checkViewPanned(boundingBoxBefore: Box3D) {
+    expect(updateViewPositionSpy).toHaveBeenCalledTimes(1);
+    expect(updateRectsSpy).not.toHaveBeenCalled();
+    expect(updateLabelsSpy).not.toHaveBeenCalled();
+    expect(renderViewSpy).toHaveBeenCalled();
+
+    const [cameraAfter, boundingBoxAfter] =
+        updateViewPositionSpy.calls.mostRecent().args;
+    expect(cameraAfter.panScreenDistance.dx).toBe(5);
+    expect(cameraAfter.panScreenDistance.dy).toBe(10);
+    expect(boundingBoxAfter).toEqual(boundingBoxBefore);
+  }
+
+  async function checkHighlightedOnClick(
+    selector: string,
+    highlightedIdSpy: jasmine.Spy,
+  ) {
+    await dom.findAndClick(selector);
+    expect(highlightedIdSpy).not.toHaveBeenCalled();
+
+    await dom.findAndClick(selector);
+    expect(highlightedIdSpy).toHaveBeenCalledOnceWith(rectGroup0.id);
   }
 
   async function rotateView() {
