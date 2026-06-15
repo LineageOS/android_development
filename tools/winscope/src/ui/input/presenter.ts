@@ -39,7 +39,7 @@ import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {makeInputRects} from '@ui/shared/rects/ui_rect_factory';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {makeShowDefaultsOption, makeShowOnlyVisibleOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {convertRectIdToLayerorDisplayName, makeDisplayIdentifiers,} from '@ui/surface_flinger/presenter';
 
@@ -102,20 +102,14 @@ export class Presenter extends
   protected override logPresenter = new LogPresenter<InputEntry>();
   protected override propertiesPresenter = new PropertiesPresenter(
       {
-        'showDefaults': {
-          name: 'Show defaults',
-          enabled: true,
-        },
+        'showDefaults': makeShowDefaultsOption(true),
       },
       new TextFilter(),
       [],
   );
   protected dispatchPropertiesPresenter = new PropertiesPresenter(
       {
-        'showDefaults': {
-          name: 'Show defaults',
-          enabled: true,
-        },
+        'showDefaults': makeShowDefaultsOption(true),
       },
       new TextFilter(),
       Presenter.DENYLIST_DISPATCH_PROPERTIES,
@@ -161,11 +155,7 @@ export class Presenter extends
                 icon: 'pan_tool_alt',
                 enabled: false,
               },
-              'showOnlyVisible': {
-                name: 'Show only',
-                chip: VISIBLE_CHIP,
-                enabled: true,
-              },
+              'showOnlyVisible': makeShowOnlyVisibleOption(true),
             },
             store,
             ),

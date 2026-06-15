@@ -32,7 +32,10 @@ import {RectSpec} from '@ui/shared/rects/rect_spec';
 import {treeNodeEqualityTester} from '@ui/shared/tree/testing/ui_tree_node_test_helpers';
 import {Chip} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  UserOptions,
+  makeSimplifyNamesOption,
+} from '@ui/shared/user_input/user_options';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 
 import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from './abstract_hierarchy_viewer_presenter';
@@ -176,11 +179,10 @@ export abstract class AbstractHierarchyViewerPresenterTest<
         it('simplifies names in hierarchy tree', async () => {
           const longName = assertDefined(this.treeNodeLongName);
           const shortName = assertDefined(this.treeNodeShortName);
+          const simplifyNamesOption = makeSimplifyNamesOption();
+          simplifyNamesOption.enabled = false;
           const userOptions: UserOptions = {
-            simplifyNames: {
-              name: 'Simplify names',
-              enabled: false,
-            },
+            simplifyNames: simplifyNamesOption,
           };
 
           await presenter.onAppEvent(this.getPositionUpdate());

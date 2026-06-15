@@ -36,7 +36,10 @@ import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} fro
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
 import {UiDataLog} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  UserOptions,
+  makeShowDefaultsOption,
+} from '@ui/shared/user_input/user_options';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 describe('AbstractLogViewerPresenter', () => {
@@ -379,11 +382,10 @@ describe('AbstractLogViewerPresenter', () => {
   it('shows/hides defaults', async () => {
     await sendPositionUpdate(positionUpdate);
     expect(assertDefined(uiData.propertyNodes).length).toBe(4);
+    const showDefaultsOption = makeShowDefaultsOption();
+    showDefaultsOption.enabled = true;
     const userOptions: UserOptions = {
-      showDefaults: {
-        name: 'Show defaults',
-        enabled: true,
-      },
+      showDefaults: showDefaultsOption,
     };
     await presenter.onPropertiesUserOptionsChange(userOptions);
     expect(uiData.propertiesUserOptions).toEqual(userOptions);

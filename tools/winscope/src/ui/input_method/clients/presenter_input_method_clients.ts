@@ -28,7 +28,7 @@ import {TableProperties} from '@ui/shared/hierarchy/table_properties';
 import {UpdateSfSubtreeDisplayNames} from '@ui/shared/hierarchy/update_sf_subtree_display_names';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {makeFlatOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 
 /**
  * The presenter for the InputMethodClients trace.
@@ -45,19 +45,9 @@ export class PresenterInputMethodClients extends AbstractPresenterInputMethod {
         createPersistentStoreProxy<UserOptions>(
             'ImeHierarchyOptions',
             {
-              'simplifyNames': {
-                name: 'Simplify names',
-                enabled: true,
-              },
-              'showOnlyVisible': {
-                name: 'Show only',
-                chip: VISIBLE_CHIP,
-                enabled: false,
-              },
-              'flat': {
-                name: 'Flat',
-                enabled: false,
-              },
+              'simplifyNames': makeSimplifyNamesOption(),
+              'showOnlyVisible': makeShowOnlyVisibleOption(),
+              'flat': makeFlatOption(),
             },
             store,
             ),

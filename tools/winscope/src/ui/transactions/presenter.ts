@@ -30,7 +30,7 @@ import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {makeShowDefaultsOption, UserOptions,} from '@ui/shared/user_input/user_options';
 
 import {TransactionsEntry, UiData} from './ui_data';
 
@@ -103,15 +103,7 @@ export class Presenter extends
         createPersistentStoreProxy<UserOptions>(
             'TransactionsPropertyOptions',
             {
-              'showDefaults': {
-                name: 'Show defaults',
-                enabled: false,
-                tooltip: `
-                  If checked, shows the value of all properties.
-                  Otherwise, hides all properties whose value is
-                  the default for its data type.
-                `,
-              },
+              'showDefaults': makeShowDefaultsOption(),
             },
             store,
             ),

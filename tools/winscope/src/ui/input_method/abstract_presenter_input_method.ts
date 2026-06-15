@@ -32,7 +32,7 @@ import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {isHighlighted} from '@ui/shared/tree/ui_tree_node_helpers';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {makeFlatOption, makeShowDefaultsOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {ImeAdditionalProperties} from './ime_additional_properties';
@@ -82,19 +82,9 @@ export abstract class AbstractPresenterInputMethod extends
         createPersistentStoreProxy<UserOptions>(
             'ImeHierarchyOptions',
             {
-              'simplifyNames': {
-                name: 'Simplify names',
-                enabled: true,
-              },
-              'showOnlyVisible': {
-                name: 'Show only',
-                chip: VISIBLE_CHIP,
-                enabled: false,
-              },
-              'flat': {
-                name: 'Flat',
-                enabled: false,
-              },
+              'simplifyNames': makeSimplifyNamesOption(),
+              'showOnlyVisible': makeShowOnlyVisibleOption(),
+              'flat': makeFlatOption(),
             },
             store,
             ),
@@ -109,13 +99,7 @@ export abstract class AbstractPresenterInputMethod extends
         createPersistentStoreProxy<UserOptions>(
             'ImePropertiesOptions',
             {
-              'showDefaults': {
-                name: 'Show defaults',
-                enabled: false,
-                tooltip: `If checked, shows the value of all properties.
-Otherwise, hides all properties whose value is
-the default for its data type.`,
-              },
+              'showDefaults': makeShowDefaultsOption(),
             },
             store,
             ),

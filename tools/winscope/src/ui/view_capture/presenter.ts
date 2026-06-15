@@ -39,7 +39,7 @@ import {UiRect} from '@ui/shared/rects/ui_rect';
 import {makeUiRects, makeVcUiRects} from '@ui/shared/rects/ui_rect_factory';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {makeIgnoreRectShowStateOption, makeShowDefaultsOption, makeShowDiffOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {SimplifyNamesVc} from './operations/simplify_names';
@@ -56,20 +56,9 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       createPersistentStoreProxy<UserOptions>(
           'VcHierarchyOptions',
           {
-            'showDiff': {
-              name: 'Show diff',
-              enabled: false,
-              isUnavailable: false,
-            },
-            'showOnlyVisible': {
-              name: 'Show only',
-              chip: VISIBLE_CHIP,
-              enabled: false,
-            },
-            'simplifyNames': {
-              name: 'Simplify names',
-              enabled: true,
-            },
+            'showDiff': makeShowDiffOption(),
+            'showOnlyVisible': makeShowOnlyVisibleOption(),
+            'simplifyNames': makeSimplifyNamesOption(),
           },
           this.store,
           ),
@@ -85,16 +74,8 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       createPersistentStoreProxy<UserOptions>(
           'VcRectsOptions',
           {
-            'ignoreRectShowState': {
-              name: 'Ignore',
-              icon: 'visibility',
-              enabled: false,
-            },
-            'showOnlyVisible': {
-              name: 'Show only',
-              chip: VISIBLE_CHIP,
-              enabled: false,
-            },
+            'ignoreRectShowState': makeIgnoreRectShowStateOption(),
+            'showOnlyVisible': makeShowOnlyVisibleOption(),
           },
           this.store,
           ),
@@ -106,18 +87,8 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       createPersistentStoreProxy<UserOptions>(
           'VcPropertyOptions',
           {
-            'showDiff': {
-              name: 'Show diff',
-              enabled: false,
-              isUnavailable: false,
-            },
-            'showDefaults': {
-              name: 'Show defaults',
-              enabled: false,
-              tooltip: `If checked, shows the value of all properties.
-Otherwise, hides all properties whose value is
-the default for its data type.`,
-            },
+            'showDiff': makeShowDiffOption(),
+            'showDefaults': makeShowDefaultsOption(),
           },
           this.store,
           ),
