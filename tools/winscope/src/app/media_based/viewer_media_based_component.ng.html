@@ -32,16 +32,15 @@ limitations under the License.
         </div>
       </div>
     </ng-template>
-    <mat-card-title class="header">
-      <button mat-button class="button-drag draggable" cdkDragHandle>
+    <mat-card-title class="header draggable" cdkDragHandle>
+      <button mat-button class="button-drag">
         <mat-icon class="drag-icon">drag_indicator</mat-icon>
       </button>
       @let currTitles = titles();
       @if (hasOneOrLessTitles()) {
         <span
           #titleText
-          cdkDragHandle
-          class="mat-body-2 overlay-title text-no-overflow draggable"
+          class="mat-body-2 overlay-title text-no-overflow"
           [matTooltip]="currTitles.at(index)"
           matTooltipPosition="above"
           [matTooltipShowDelay]="300"
