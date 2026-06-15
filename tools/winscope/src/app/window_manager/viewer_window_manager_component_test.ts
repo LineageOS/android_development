@@ -37,7 +37,7 @@ class ViewerWindowManagerComponentTest extends
     return this.initializeTestEnvironment(ViewerWindowManagerComponent);
   }
 
-  protected override getUiDataForPlaybackTests(): UiData {
+  protected override getUiData(): UiData {
     return new UiData();
   }
 }

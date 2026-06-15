@@ -89,7 +89,7 @@ class ViewerSurfaceFlingerComponentTest extends
          });
 
       it('handles rect type change in input', async () => {
-        let uiData = new UiData(undefined);
+        let uiData = this.getUiData();
         uiData.rectSpec = {
           type: TraceRectType.LAYERS,
           icon: '',
@@ -103,7 +103,7 @@ class ViewerSurfaceFlingerComponentTest extends
             TraceRectType.LAYERS.toUpperCase(),
         );
 
-        uiData = new UiData(undefined);
+        uiData = this.getUiData();
         uiData.rectSpec = {
           type: TraceRectType.INPUT_WINDOWS,
           icon: '',
@@ -129,7 +129,7 @@ class ViewerSurfaceFlingerComponentTest extends
     ]);
   }
 
-  protected override getUiDataForPlaybackTests(): UiData {
+  protected override getUiData(): UiData {
     return new UiData(undefined);
   }
 }

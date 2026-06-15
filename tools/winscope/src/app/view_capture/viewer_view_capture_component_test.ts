@@ -74,6 +74,10 @@ class ViewerViewCaptureComponentTest extends
       [DOMTestHelper<ViewerViewCaptureComponent>, ViewerViewCaptureComponent]> {
     return this.initializeTestEnvironment(ViewerViewCaptureComponent);
   }
+
+  protected override getUiData(): UiData {
+    return new UiData();
+  }
 }
 
 describe('ViewerViewCaptureComponent', () => {

@@ -21,6 +21,7 @@ import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makePropertyNode} from '@tree_node/testing/tree_node_test_helpers';
 import {ImeUiData} from '@ui/input_method/ime_ui_data';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
+import {TraceType} from '@trace_api/trace_type';
 
 import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_component';
 import {ViewerInputMethodComponent} from './viewer_input_method_component';
@@ -88,6 +89,10 @@ class ViewerInputMethodComponentTest extends
     return this.initializeTestEnvironment(ViewerInputMethodComponent, [
       ImeAdditionalPropertiesComponent,
     ]);
+  }
+
+  protected override getUiData(): ImeUiData {
+    return new ImeUiData(TraceType.INPUT_METHOD_CLIENTS);
   }
 }
 

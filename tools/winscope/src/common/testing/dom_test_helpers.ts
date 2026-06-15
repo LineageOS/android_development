@@ -215,15 +215,19 @@ export class DOMTestHelper<T> {
     this.root.addEventListener(event, listener);
   }
 
-  async keydownEnter(init?: KeyboardEventInit) {
+  async keydownEnter(init?: KeyboardEventInit, toDocument = false) {
     const params = {key: KeyboardEventKey.ENTER};
     Object.assign(params, init);
     const event = new KeyboardEvent('keydown', params);
-    await this.dispatchEvent(event);
+    if (toDocument) {
+      await this.dispatchEventInDocument(event);
+    } else {
+      await this.dispatchEvent(event);
+    }
   }
 
-  async keydownEsc() {
-    await this.keydownByKey(KeyboardEventKey.ESCAPE);
+  async keydownEsc(toDocument = false) {
+    await this.keydownByKey(KeyboardEventKey.ESCAPE, toDocument);
   }
 
   async keydownSpace() {

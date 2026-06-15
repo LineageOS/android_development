@@ -34,6 +34,7 @@ import {HierarchyViewerComponent} from '@app/shared/hierarchy/hierarchy_viewer_c
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
 import {assertDefined} from '@common/assert';
+import {KeyboardEventKey} from '@common/dom';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {makeUiHierarchyNode} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
@@ -41,6 +42,7 @@ import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {makeUiPropertyNode} from '@ui/shared/properties/testing/ui_property_tree_node_test_helpers';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {makeKeyNavigationOption} from '@ui/shared/user_input/user_options';
 import {RectShowStateChangeDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
 
 import {setupTestEnvironment as globalSetupTestEnvironment} from './test_environment';
@@ -214,11 +216,87 @@ export abstract class AbstractHierarchyViewerComponentTest<
         });
       }
 
+      describe('Keyboard navigation', () => {
+        it('enables key navigation on Enter if visible', async () => {
+          const optionsSpy = await setUpKeyNavigation(this.getUiData(), false);
+          await dom.keydownEnter(undefined, true);
+          expect(optionsSpy).toHaveBeenCalledWith({
+            'keyNavigation': makeKeyNavigationOption(true),
+          });
+        });
+
+        it('disables key navigation on Escape if visible', async () => {
+          const optionsSpy = await setUpKeyNavigation(this.getUiData(), true);
+          await dom.keydownEsc(true);
+          expect(optionsSpy).toHaveBeenCalledWith({
+            'keyNavigation': makeKeyNavigationOption(false),
+          });
+        });
+
+        it('ignores Enter if key navigation is already enabled', async () => {
+          const optionsSpy = await setUpKeyNavigation(this.getUiData(), true);
+          await dom.keydownEnter(undefined, true);
+          expect(optionsSpy).not.toHaveBeenCalled();
+        });
+
+        it('ignores Escape if key navigation is already disabled', async () => {
+          const optionsSpy = await setUpKeyNavigation(this.getUiData(), false);
+          await dom.keydownEsc(true);
+          expect(optionsSpy).not.toHaveBeenCalled();
+        });
+
+        it('ignores Enter/Escape if not visible', async () => {
+          const optionsSpy = await setUpKeyNavigation(this.getUiData(), false);
+          const element = dom.getHTMLElement();
+          const spy = spyOn(element, 'getBoundingClientRect').and.returnValue(
+            new DOMRect(0, 0, 0, 0),
+          );
+
+          await dom.keydownEnter(undefined, true);
+          expect(optionsSpy).not.toHaveBeenCalled();
+
+          await dom.keydownEsc(true);
+          expect(optionsSpy).not.toHaveBeenCalled();
+        });
+
+        it('ignores Enter/Escape if event target is an input field',
+           async () => {
+             const optionsSpy =
+                 await setUpKeyNavigation(this.getUiData(), false);
+
+             const input = document.createElement('input');
+             input.type = 'text';
+             document.body.appendChild(input);
+
+             const event = new KeyboardEvent('keydown', {
+               key: KeyboardEventKey.ENTER,
+               bubbles: true,
+             });
+             input.dispatchEvent(event);
+
+             expect(optionsSpy).not.toHaveBeenCalled();
+             document.body.removeChild(input);
+           });
+
+        async function setUpKeyNavigation(inputData: U, enabled: boolean) {
+          const optionsChangeSpy = spyOn(
+            component.onHierarchyUserOptionsChange,
+            'emit',
+          );
+          inputData.hierarchyUserOptions = {
+            'keyNavigation': makeKeyNavigationOption(enabled),
+          };
+          dom.setComponentInput('inputData', inputData);
+          await dom.whenStable();
+          return optionsChangeSpy;
+        }
+      });
+
       if (this.supportsPlayback) {
         const disabledClassName = 'disabled-component';
 
         it('disables properties while playback is playing', async () => {
-          let inputData = assertDefined(this.getUiDataForPlaybackTests?.());
+          let inputData = this.getUiData();
           inputData.isPlaybackPlaying = true;
           dom.setComponentInput('inputData', inputData);
           await dom.whenStable();
@@ -229,7 +307,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
             el.checkClassName(disabledClassName);
           });
 
-          inputData = assertDefined(this.getUiDataForPlaybackTests?.());
+          inputData = this.getUiData();
           inputData.isPlaybackPlaying = false;
           dom.setComponentInput('inputData', inputData);
           await dom.whenStable();
@@ -239,7 +317,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
         });
 
         it('disables UI while playback is initializing', async () => {
-          let uiData = assertDefined(this.getUiDataForPlaybackTests?.());
+          let uiData = this.getUiData();
           uiData.isPlaybackPlaying = false;
           uiData.isPlaybackInitializing = true;
           dom.setComponentInput('inputData', uiData);
@@ -258,7 +336,7 @@ export abstract class AbstractHierarchyViewerComponentTest<
           const rects = dom.get('.rects-view');
           rects.checkClassName(disabledClassName);
 
-          uiData = assertDefined(this.getUiDataForPlaybackTests?.());
+          uiData = this.getUiData();
           uiData.isPlaybackPlaying = true;
           uiData.isPlaybackInitializing = false;
           dom.setComponentInput('inputData', uiData);
@@ -324,5 +402,5 @@ export abstract class AbstractHierarchyViewerComponentTest<
 
   protected abstract setUpTestEnvironment(): Promise<[DOMTestHelper<T>, T]>;
   protected executeSpecializedTests?(): void;
-  protected getUiDataForPlaybackTests?(): U;
+  protected abstract getUiData(): U;
 }
