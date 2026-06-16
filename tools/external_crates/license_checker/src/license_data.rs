@@ -79,6 +79,20 @@ pub(crate) static LICENSES: &[License] = &[
         license_type: LicenseType::NOTICE,
     },
     License {
+        name: "HPND",
+        text: None,
+        file_names: &["LICENSE-HPND"],
+        module_license_file_name: "MODULE_LICENSE_HPND",
+        license_type: LicenseType::NOTICE,
+    },
+    License {
+        name: "HPND-sell-variant",
+        text: None,
+        file_names: &["LICENSE-HPND-sell-variant"],
+        module_license_file_name: "MODULE_LICENSE_HPND",
+        license_type: LicenseType::NOTICE,
+    },
+    License {
         name: "ISC",
         text: Some(include_str!("licenses/ISC.txt")),
         file_names: &[],
@@ -134,6 +148,20 @@ pub(crate) static LICENSES: &[License] = &[
         // Note: LICENSE-UNICODE is not unambiguous
         file_names: &[],
         module_license_file_name: "MODULE_LICENSE_UNICODE",
+        license_type: LicenseType::NOTICE,
+    },
+    License {
+        name: "W3C",
+        text: None,
+        file_names: &["LICENSE-W3C"],
+        module_license_file_name: "MODULE_LICENSE_W3C",
+        license_type: LicenseType::NOTICE,
+    },
+    License {
+        name: "X11",
+        text: None,
+        file_names: &["LICENSE-X11"],
+        module_license_file_name: "MODULE_LICENSE_X11",
         license_type: LicenseType::NOTICE,
     },
     License {
