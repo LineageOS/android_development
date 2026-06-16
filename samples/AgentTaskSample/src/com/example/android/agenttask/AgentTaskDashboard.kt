@@ -60,9 +60,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -79,8 +82,9 @@ fun AgentTaskDashboard(
         (
             stateEnabled: Boolean,
             eventEnabled: Boolean,
+            stateIconResId: Int,
             eventText: String,
-            iconResId: Int,
+            eventBackgroundResId: Int?,
             targetApp: LauncherApp?,
         ) -> Unit,
     onClearTask: () -> Unit,
@@ -101,6 +105,20 @@ fun AgentTaskDashboard(
         )
     }
     var selectedIconOption by remember { mutableStateOf(availableIcons[0]) }
+
+    val availableBackgrounds = remember {
+        listOf(
+            BackgroundOption(null, "Default (Null)"),
+            BackgroundOption(
+                R.drawable.ic_pill_animated_background,
+                "Pill Gradient (AVD)",
+                isAnimated = true,
+                selectedTextColor = Color.White,
+            ),
+        )
+    }
+    var selectedBackgroundOption by remember { mutableStateOf(availableBackgrounds[0]) }
+
     var selectionTrigger by remember { mutableStateOf(0) }
 
     // Trigger initial status checks
@@ -226,6 +244,85 @@ fun AgentTaskDashboard(
         Spacer(modifier = Modifier.size(16.dp))
 
         Text(
+            text = "Select Event Background:",
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
+        )
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            availableBackgrounds.forEach { option ->
+                val isSelected = selectedBackgroundOption == option
+                key(option) {
+                    var atEnd by remember { mutableStateOf(false) }
+                    LaunchedEffect(isSelected) { atEnd = isSelected }
+
+                    val backgroundModifier =
+                        if (option.resId != null) {
+                            val clipModifier = Modifier.clip(RoundedCornerShape(8.dp))
+                            if (option.isAnimated) {
+                                val image =
+                                    AnimatedImageVector.animatedVectorResource(id = option.resId)
+                                val painter =
+                                    rememberAnimatedVectorPainter(
+                                        animatedImageVector = image,
+                                        atEnd = atEnd,
+                                    )
+                                clipModifier.paint(painter, contentScale = ContentScale.Fit)
+                            } else {
+                                clipModifier.paint(
+                                    painterResource(id = option.resId),
+                                    contentScale = ContentScale.Fit,
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                            Modifier.clickable { selectedBackgroundOption = option }
+                                .then(backgroundModifier)
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color =
+                                        if (isSelected) MaterialTheme.colorScheme.primary
+                                        else Color.Gray,
+                                    shape = RoundedCornerShape(8.dp),
+                                )
+                                .padding(8.dp),
+                    ) {
+                        val textColor =
+                            if (isSelected) {
+                                if (option.selectedTextColor != Color.Unspecified) {
+                                    option.selectedTextColor
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                }
+                            } else {
+                                if (option.selectedTextColor != Color.Unspecified) {
+                                    option.selectedTextColor.copy(alpha = 0.6f)
+                                } else {
+                                    Color.Gray
+                                }
+                            }
+                        Text(
+                            text = option.label,
+                            color = textColor,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.size(16.dp))
+
+        Text(
             text = "Select Click Action Target:",
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
@@ -309,7 +406,14 @@ fun AgentTaskDashboard(
         ) {
             Button(
                 onClick = {
-                    onSetTask(true, false, eventText, selectedIconOption.resId, selectedTargetApp)
+                    onSetTask(
+                        true,
+                        false,
+                        selectedIconOption.resId,
+                        eventText,
+                        selectedBackgroundOption.resId,
+                        selectedTargetApp,
+                    )
                 },
                 modifier = Modifier.weight(1f),
             ) {
@@ -318,7 +422,14 @@ fun AgentTaskDashboard(
             Spacer(modifier = Modifier.width(16.dp))
             Button(
                 onClick = {
-                    onSetTask(false, true, eventText, selectedIconOption.resId, selectedTargetApp)
+                    onSetTask(
+                        false,
+                        true,
+                        selectedIconOption.resId,
+                        eventText,
+                        selectedBackgroundOption.resId,
+                        selectedTargetApp,
+                    )
                 },
                 modifier = Modifier.weight(1f),
             ) {
@@ -333,7 +444,14 @@ fun AgentTaskDashboard(
         ) {
             Button(
                 onClick = {
-                    onSetTask(true, true, eventText, selectedIconOption.resId, selectedTargetApp)
+                    onSetTask(
+                        true,
+                        true,
+                        selectedIconOption.resId,
+                        eventText,
+                        selectedBackgroundOption.resId,
+                        selectedTargetApp,
+                    )
                 },
                 modifier = Modifier.weight(1f),
             ) {
@@ -470,6 +588,13 @@ private fun StatusText(label: String, value: Boolean?) {
 }
 
 private data class IconOption(val resId: Int, val label: String, val isAnimated: Boolean = false)
+
+private data class BackgroundOption(
+    val resId: Int?,
+    val label: String,
+    val isAnimated: Boolean = false,
+    val selectedTextColor: Color = Color.Unspecified,
+)
 
 private fun Drawable.toImageBitmap(): ImageBitmap {
     if (this is BitmapDrawable) {

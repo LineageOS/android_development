@@ -176,14 +176,22 @@ class AgentTaskController(
         context: Context,
         stateEnabled: Boolean,
         eventEnabled: Boolean,
+        stateIconResId: Int,
         eventText: String,
-        iconResId: Int,
+        eventBackgroundResId: Int?,
         targetApp: LauncherApp?,
     ) {
         val sbm = statusBarManager ?: return
 
         val summary =
-            buildRequestSummary(stateEnabled, eventEnabled, eventText, iconResId, targetApp)
+            buildRequestSummary(
+                stateEnabled = stateEnabled,
+                eventEnabled = eventEnabled,
+                stateIconResId = stateIconResId,
+                eventText = eventText,
+                eventBackgroundResId = eventBackgroundResId,
+                targetApp = targetApp,
+            )
         uiState =
             uiState.copy(
                 lastOperationOutcome =
@@ -217,10 +225,10 @@ class AgentTaskController(
                     )
 
                 // 2. Load the selected vector drawable icon
-                val stateIcon = Icon.createWithResource(context, iconResId)
+                val stateIcon = Icon.createWithResource(context, stateIconResId)
 
                 // 3. Assemble the task state if enabled
-                val contentDescription = getContentDescriptionForIcon(iconResId)
+                val contentDescription = getContentDescriptionForIcon(stateIconResId)
                 val state =
                     if (stateEnabled) {
                         AgentTaskState.Builder(stateIcon, contentDescription, pendingIntent)
@@ -232,9 +240,14 @@ class AgentTaskController(
 
                 // 4. Assemble the task event if enabled
                 val eventIcon = targetApp?.icon
+                val eventBackground =
+                    eventBackgroundResId?.let { Icon.createWithResource(context, it) }
                 val event =
                     if (eventEnabled) {
-                        AgentTaskEvent.Builder(eventText, pendingIntent).setIcon(eventIcon).build()
+                        AgentTaskEvent.Builder(eventText, pendingIntent)
+                            .setIcon(eventIcon)
+                            .setTextBackground(eventBackground)
+                            .build()
                     } else {
                         null
                     }
@@ -316,18 +329,19 @@ class AgentTaskController(
     private fun buildRequestSummary(
         stateEnabled: Boolean,
         eventEnabled: Boolean,
+        stateIconResId: Int,
         eventText: String,
-        iconResId: Int,
+        eventBackgroundResId: Int?,
         targetApp: LauncherApp?,
     ): String {
         val iconName =
-            when (iconResId) {
+            when (stateIconResId) {
                 R.drawable.ic_agent_task -> "Default"
                 R.drawable.ic_agent_task_done -> "Done"
                 R.drawable.ic_agent_task_play -> "Play"
                 R.drawable.ic_agent_task_spinning -> "Spinning (AVD)"
                 R.drawable.ic_agent_task_pulsing -> "Pulsing (AVD)"
-                else -> "Unknown ($iconResId)"
+                else -> "Unknown ($stateIconResId)"
             }
         val targetName = targetApp?.label ?: "Self"
         val parts = mutableListOf<String>()
@@ -335,7 +349,13 @@ class AgentTaskController(
             parts.add("State (Icon: $iconName, Target: $targetName)")
         }
         if (eventEnabled) {
-            parts.add("Event (\"$eventText\", Target: $targetName)")
+            val eventBackgroundName =
+                if (eventBackgroundResId != null) {
+                    "Pill Gradient"
+                } else {
+                    "Default"
+                }
+            parts.add("Event (\"$eventText\", Target: $targetName, Bg: $eventBackgroundName)")
         }
         if (parts.isEmpty()) {
             return "Empty Update"
