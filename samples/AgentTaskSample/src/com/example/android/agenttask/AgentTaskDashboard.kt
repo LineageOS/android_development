@@ -116,6 +116,12 @@ fun AgentTaskDashboard(
                 isAnimated = true,
                 selectedTextColor = Color.White,
             ),
+            BackgroundOption(
+                R.drawable.ic_tall_striped_background,
+                "Tall Stripes",
+                isAnimated = false,
+                selectedTextColor = Color.Black,
+            ),
         )
     }
     var selectedBackgroundOption by remember { mutableStateOf(availableBackgrounds[0]) }

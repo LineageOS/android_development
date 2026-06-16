@@ -352,10 +352,11 @@ class AgentTaskController(
         }
         if (eventEnabled) {
             val eventBackgroundName =
-                if (eventBackgroundResId != null) {
-                    "Pill Gradient"
-                } else {
-                    "Default"
+                when (eventBackgroundResId) {
+                    R.drawable.ic_pill_animated_background -> "Pill Gradient"
+                    R.drawable.ic_tall_striped_background -> "Tall Stripes"
+                    null -> "Default"
+                    else -> "Unknown ($eventBackgroundResId)"
                 }
             parts.add("Event (\"$eventText\", Target: $targetName, Bg: $eventBackgroundName)")
         }
