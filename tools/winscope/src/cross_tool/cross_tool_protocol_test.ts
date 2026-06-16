@@ -41,11 +41,11 @@ describe('CrossToolProtocol', () => {
     beforeEach(() => {
       setUpTestEnvironment();
       window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: FAKE_ORIGIN,
-          source: window,
-          data: {type: MessageType.PING},
-        }),
+          new MessageEvent('message', {
+            origin: FAKE_ORIGIN,
+            source: window,
+            data: {type: MessageType.PING},
+          }),
       );
       expect(emitSpy).toHaveBeenCalledOnceWith(new RemoteToolInitialized());
       emitSpy.calls.reset();
@@ -102,11 +102,11 @@ Check the test run artifacts for trace files
         stackTrace,
       };
       window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: FAKE_ORIGIN,
-          source: window,
-          data: message,
-        }),
+          new MessageEvent('message', {
+            origin: FAKE_ORIGIN,
+            source: window,
+            data: message,
+          }),
       );
       const emittedEvent = emitSpy.calls.mostRecent().args[0];
       expect(emittedEvent).toBeInstanceOf(RemoteToolTimestampReceived);
@@ -126,11 +126,11 @@ Check the test run artifacts for trace files
         stackTrace,
       };
       window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: FAKE_ORIGIN,
-          source: window,
-          data: message,
-        }),
+          new MessageEvent('message', {
+            origin: FAKE_ORIGIN,
+            source: window,
+            data: message,
+          }),
       );
       expect(emitSpy).not.toHaveBeenCalled();
     });
@@ -141,11 +141,11 @@ Check the test run artifacts for trace files
         stackTrace: undefined,
       };
       window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: FAKE_ORIGIN,
-          source: window,
-          data: message,
-        }),
+          new MessageEvent('message', {
+            origin: FAKE_ORIGIN,
+            source: window,
+            data: message,
+          }),
       );
       expect(emitSpy).not.toHaveBeenCalled();
     });
@@ -159,11 +159,11 @@ Check the test run artifacts for trace files
     it('is allowed timestamp sync based on remote tool origin', () => {
       expect(protocol.isAllowedTimestampSync()).toBeFalse();
       window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: FAKE_ORIGIN,
-          source: window,
-          data: {type: MessageType.PING},
-        }),
+          new MessageEvent('message', {
+            origin: FAKE_ORIGIN,
+            source: window,
+            data: {type: MessageType.PING},
+          }),
       );
       expect(protocol.isAllowedTimestampSync()).toBeTrue();
     });
@@ -171,11 +171,11 @@ Check the test run artifacts for trace files
     it('is not allowed timestamp sync based on remote tool origin', () => {
       expect(protocol.isAllowedTimestampSync()).toBeFalse();
       window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: 'http://unauthorized-origin.com',
-          source: window,
-          data: {type: MessageType.PING},
-        }),
+          new MessageEvent('message', {
+            origin: 'http://unauthorized-origin.com',
+            source: window,
+            data: {type: MessageType.PING},
+          }),
       );
       expect(protocol.isAllowedTimestampSync()).toBeFalse();
       expect(emitSpy).not.toHaveBeenCalled();
@@ -184,11 +184,11 @@ Check the test run artifacts for trace files
     it('toggles whether timestamp sync is allowed', () => {
       expect(protocol.getAllowTimestampSync()).toBeFalse();
       window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: FAKE_ORIGIN,
-          source: window,
-          data: {type: MessageType.PING},
-        }),
+          new MessageEvent('message', {
+            origin: FAKE_ORIGIN,
+            source: window,
+            data: {type: MessageType.PING},
+          }),
       );
       expect(protocol.getAllowTimestampSync()).toBeTrue();
       expect(emitSpy).toHaveBeenCalledOnceWith(new RemoteToolInitialized());
@@ -204,21 +204,22 @@ Check the test run artifacts for trace files
 
     it('parses request data from URL params', async () => {
       spyOn(URLSearchParams.prototype, 'get')
-        .withArgs('request')
-        .and.returnValue(btoa(JSON.stringify({openedWithArtifacts: true})));
+          .withArgs('request')
+          .and.returnValue(btoa(JSON.stringify({openedWithArtifacts: true})));
       window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: FAKE_ORIGIN,
-          source: window,
-          data: {type: MessageType.PING},
-        }),
+          new MessageEvent('message', {
+            origin: FAKE_ORIGIN,
+            source: window,
+            data: {type: MessageType.PING},
+          }),
       );
       await waitToBeCalled(emitSpy, 2);
       expect(emitSpy).toHaveBeenCalledTimes(2);
       expect(emitSpy.calls.argsFor(0)[0]).toBeInstanceOf(RemoteToolInitialized);
-      expect(emitSpy.calls.argsFor(1)[0]).toBeInstanceOf(
-        RemoteToolWaitingForFiles,
-      );
+      expect(emitSpy.calls.argsFor(1)[0])
+          .toBeInstanceOf(
+              RemoteToolWaitingForFiles,
+          );
     });
   });
 

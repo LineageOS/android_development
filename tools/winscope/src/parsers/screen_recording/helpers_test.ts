@@ -22,42 +22,50 @@ describe('ParserScreenRecording helpers', () => {
     expect(toUintLittleEndian(new Uint8Array([0xff, 0xff]), 0, 0)).toBe(0n);
     expect(toUintLittleEndian(new Uint8Array([0xff, 0xff]), 1, 1)).toBe(0n);
 
-    expect(toUintLittleEndian(new Uint8Array([0x00, 0x01, 0xff]), 0, 1)).toBe(
-      0n,
-    );
-    expect(toUintLittleEndian(new Uint8Array([0x00, 0x01, 0xff]), 1, 2)).toBe(
-      1n,
-    );
-    expect(toUintLittleEndian(new Uint8Array([0x00, 0x01, 0xff]), 2, 3)).toBe(
-      255n,
-    );
+    expect(toUintLittleEndian(new Uint8Array([0x00, 0x01, 0xff]), 0, 1))
+        .toBe(
+            0n,
+        );
+    expect(toUintLittleEndian(new Uint8Array([0x00, 0x01, 0xff]), 1, 2))
+        .toBe(
+            1n,
+        );
+    expect(toUintLittleEndian(new Uint8Array([0x00, 0x01, 0xff]), 2, 3))
+        .toBe(
+            255n,
+        );
 
     expect(toUintLittleEndian(new Uint8Array([0x00, 0x00]), 0, 2)).toBe(0n);
     expect(toUintLittleEndian(new Uint8Array([0x01, 0x00]), 0, 2)).toBe(1n);
     expect(toUintLittleEndian(new Uint8Array([0x00, 0x01]), 0, 2)).toBe(256n);
-    expect(toUintLittleEndian(new Uint8Array([0xff, 0xff]), 0, 2)).toEqual(
-      0xffffn,
-    );
+    expect(toUintLittleEndian(new Uint8Array([0xff, 0xff]), 0, 2))
+        .toEqual(
+            0xffffn,
+        );
 
     expect(
-      toUintLittleEndian(new Uint8Array([0xff, 0xff, 0xff, 0xff]), 0, 4),
-    ).toBe(0xffffffffn);
+        toUintLittleEndian(new Uint8Array([0xff, 0xff, 0xff, 0xff]), 0, 4),
+        )
+        .toBe(0xffffffffn);
 
     expect(
-      toUintLittleEndian(
-        new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
-        0,
-        8,
-      ),
-    ).toBe(0xffffffffffffffffn);
+        toUintLittleEndian(
+            new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
+            0,
+            8,
+            ),
+        )
+        .toBe(0xffffffffffffffffn);
 
     expect(
-      toUintLittleEndian(
-        new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
-        0,
-        9,
-      ),
-    ).toBe(0xffffffffffffffffffn);
+        toUintLittleEndian(
+            new Uint8Array(
+                [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
+            0,
+            9,
+            ),
+        )
+        .toBe(0xffffffffffffffffffn);
   });
 
   it('toIntLittleEndian', () => {
@@ -76,74 +84,90 @@ describe('ParserScreenRecording helpers', () => {
     expect(toIntLittleEndian(new Uint8Array([0xff, 0xff]), 0, 2)).toBe(-1n);
 
     expect(
-      toIntLittleEndian(new Uint8Array([0xff, 0xff, 0xff, 0x7f]), 0, 4),
-    ).toBe(0x7fffffffn);
+        toIntLittleEndian(new Uint8Array([0xff, 0xff, 0xff, 0x7f]), 0, 4),
+        )
+        .toBe(0x7fffffffn);
     expect(
-      toIntLittleEndian(new Uint8Array([0x00, 0x00, 0x00, 0x80]), 0, 4),
-    ).toBe(-0x80000000n);
+        toIntLittleEndian(new Uint8Array([0x00, 0x00, 0x00, 0x80]), 0, 4),
+        )
+        .toBe(-0x80000000n);
     expect(
-      toIntLittleEndian(new Uint8Array([0x01, 0x00, 0x00, 0x80]), 0, 4),
-    ).toBe(-0x7fffffffn);
+        toIntLittleEndian(new Uint8Array([0x01, 0x00, 0x00, 0x80]), 0, 4),
+        )
+        .toBe(-0x7fffffffn);
     expect(
-      toIntLittleEndian(new Uint8Array([0xff, 0xff, 0xff, 0xff]), 0, 4),
-    ).toBe(-1n);
+        toIntLittleEndian(new Uint8Array([0xff, 0xff, 0xff, 0xff]), 0, 4),
+        )
+        .toBe(-1n);
 
     expect(
-      toIntLittleEndian(
-        new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]),
-        0,
-        8,
-      ),
-    ).toBe(0x7fffffffffffffffn);
+        toIntLittleEndian(
+            new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]),
+            0,
+            8,
+            ),
+        )
+        .toBe(0x7fffffffffffffffn);
     expect(
-      toIntLittleEndian(
-        new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80]),
-        0,
-        8,
-      ),
-    ).toBe(-0x8000000000000000n);
+        toIntLittleEndian(
+            new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80]),
+            0,
+            8,
+            ),
+        )
+        .toBe(-0x8000000000000000n);
     expect(
-      toIntLittleEndian(
-        new Uint8Array([0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80]),
-        0,
-        8,
-      ),
-    ).toBe(-0x7fffffffffffffffn);
+        toIntLittleEndian(
+            new Uint8Array([0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80]),
+            0,
+            8,
+            ),
+        )
+        .toBe(-0x7fffffffffffffffn);
     expect(
-      toIntLittleEndian(
-        new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
-        0,
-        8,
-      ),
-    ).toBe(-1n);
+        toIntLittleEndian(
+            new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
+            0,
+            8,
+            ),
+        )
+        .toBe(-1n);
 
     expect(
-      toIntLittleEndian(
-        new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]),
-        0,
-        9,
-      ),
-    ).toBe(0x7fffffffffffffffffn);
+        toIntLittleEndian(
+            new Uint8Array(
+                [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]),
+            0,
+            9,
+            ),
+        )
+        .toBe(0x7fffffffffffffffffn);
     expect(
-      toIntLittleEndian(
-        new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80]),
-        0,
-        9,
-      ),
-    ).toBe(-0x800000000000000000n);
+        toIntLittleEndian(
+            new Uint8Array(
+                [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80]),
+            0,
+            9,
+            ),
+        )
+        .toBe(-0x800000000000000000n);
     expect(
-      toIntLittleEndian(
-        new Uint8Array([0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80]),
-        0,
-        9,
-      ),
-    ).toBe(-0x7fffffffffffffffffn);
+        toIntLittleEndian(
+            new Uint8Array(
+                [0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80]),
+            0,
+            9,
+            ),
+        )
+        .toBe(-0x7fffffffffffffffffn);
     expect(
-      toIntLittleEndian(
-        new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
-        0,
-        9,
-      ),
-    ).toBe(-1n);
+        toIntLittleEndian(
+            new Uint8Array(
+                [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
+            0,
+            9,
+            ),
+        )
+        .toBe(-1n);
   });
 });

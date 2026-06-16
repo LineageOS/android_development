@@ -32,10 +32,8 @@ describe('TraceRectBuilderFromQueryRow', () => {
 
   beforeEach(() => {
     row = makeSpyRowIterator();
-    builder = new TraceRectBuilderFromQueryRow()
-      .setRow(row)
-      .setId(id)
-      .setName(name);
+    builder =
+        new TraceRectBuilderFromQueryRow().setRow(row).setId(id).setName(name);
   });
 
   it('throws error if row not set', () => {
@@ -48,8 +46,9 @@ describe('TraceRectBuilderFromQueryRow', () => {
 
   it('throws error if name not set', () => {
     expect(
-      new TraceRectBuilderFromQueryRow().setRow(row).setId(id).build,
-    ).toThrowError();
+        new TraceRectBuilderFromQueryRow().setRow(row).setId(id).build,
+        )
+        .toThrowError();
   });
 
   it('makes rect with default values from default columns', () => {
@@ -77,9 +76,10 @@ describe('TraceRectBuilderFromQueryRow', () => {
     row.get.withArgs('w1').and.returnValue(400);
     row.get.withArgs('h1').and.returnValue(200);
     const expectedRect = makeExpectedRect({x: 2, y: 3, w: 400, h: 200});
-    expect(builder.setRectColumns(['x1', 'y1', 'w1', 'h1']).build()).toEqual(
-      expectedRect,
-    );
+    expect(builder.setRectColumns(['x1', 'y1', 'w1', 'h1']).build())
+        .toEqual(
+            expectedRect,
+        );
   });
 
   it('extracts isVisible from provided column', () => {
@@ -153,11 +153,11 @@ describe('TraceRectBuilderFromQueryRow', () => {
     const fillRegion = new Region([new Rect(1, 2, 3, 4), new Rect(5, 6, 7, 8)]);
     const expectedRect = makeExpectedRect({fillRegion});
     expect(
-      builder
-        .addFillRegionRect(fillRegion.rects[0])
-        .addFillRegionRect(fillRegion.rects[1])
-        .build(),
-    ).toEqual(expectedRect);
+        builder.addFillRegionRect(fillRegion.rects[0])
+            .addFillRegionRect(fillRegion.rects[1])
+            .build(),
+        )
+        .toEqual(expectedRect);
   });
 
   function setDefaultColumnValues() {
@@ -190,20 +190,22 @@ describe('TraceRectBuilderFromQueryRow', () => {
 
   function makeExpectedRect(params?: ExpectedParams) {
     const defaultMatrix = TransformMatrix.IDENTITY;
-    const builder = new TraceRectBuilder()
-      .setX(params?.x ?? 1)
-      .setY(params?.y ?? 1)
-      .setWidth(params?.w ?? 200)
-      .setHeight(params?.h ?? 400)
-      .setId(id)
-      .setName(name)
-      .setTransform(params?.transformMatrix ?? defaultMatrix)
-      .setGroupId(params?.groupId ?? 3)
-      .setIsVisible(params?.isVisible !== undefined ? params.isVisible : true)
-      .setIsDisplay(params?.isDisplay ?? false)
-      .setIsActiveDisplay(params?.isActiveDisplay ?? false)
-      .setDepth(params?.depth ?? 5)
-      .setIsSpy(params?.isSpy ?? false);
+    const builder =
+        new TraceRectBuilder()
+            .setX(params?.x ?? 1)
+            .setY(params?.y ?? 1)
+            .setWidth(params?.w ?? 200)
+            .setHeight(params?.h ?? 400)
+            .setId(id)
+            .setName(name)
+            .setTransform(params?.transformMatrix ?? defaultMatrix)
+            .setGroupId(params?.groupId ?? 3)
+            .setIsVisible(
+                params?.isVisible !== undefined ? params.isVisible : true)
+            .setIsDisplay(params?.isDisplay ?? false)
+            .setIsActiveDisplay(params?.isActiveDisplay ?? false)
+            .setDepth(params?.depth ?? 5)
+            .setIsSpy(params?.isSpy ?? false);
 
     if (params?.opacity) {
       builder.setOpacity(params.opacity);

@@ -30,9 +30,9 @@ describe('PersistentStoreObject', () => {
       key2: true,
     };
     const storeObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
+        'storeKey',
+        defaultValues,
+        mockStorage,
     );
 
     expect(storeObject.key1).toBe('value');
@@ -45,9 +45,9 @@ describe('PersistentStoreObject', () => {
       key2: true,
     };
     const storeObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
+        'storeKey',
+        defaultValues,
+        mockStorage,
     );
 
     storeObject.key1 = 'someOtherValue';
@@ -62,17 +62,17 @@ describe('PersistentStoreObject', () => {
       key2: true,
     };
     const storeObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
+        'storeKey',
+        defaultValues,
+        mockStorage,
     );
     storeObject.key1 = 'someOtherValue';
     storeObject.key2 = false;
 
     const newStoreObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
+        'storeKey',
+        defaultValues,
+        mockStorage,
     );
     expect(newStoreObject.key1).toBe('someOtherValue');
     expect(newStoreObject.key2).toBeFalse();
@@ -84,9 +84,9 @@ describe('PersistentStoreObject', () => {
       key2: true,
     };
     const storeObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
+        'storeKey',
+        defaultValues,
+        mockStorage,
     );
     expect(storeObject.key1).toBe('value');
     expect(storeObject.key2).toBeTrue();
@@ -96,15 +96,15 @@ describe('PersistentStoreObject', () => {
       key2: false,
     };
     const newStoreObject = createPersistentStoreProxy(
-      'storeKey',
-      newDefaultValues,
-      mockStorage,
+        'storeKey',
+        newDefaultValues,
+        mockStorage,
     );
     expect(newStoreObject.key1).toBe('someOtherValue');
     expect(newStoreObject.key2).toBeFalse();
   });
 
-  it("can't update non leaf configs", () => {
+  it('can\'t update non leaf configs', () => {
     const defaultValues = {
       key1: 'value',
       key2: {
@@ -112,9 +112,9 @@ describe('PersistentStoreObject', () => {
       },
     };
     const storeObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
+        'storeKey',
+        defaultValues,
+        mockStorage,
     );
     expect(() => (storeObject.key2 = {key3: false})).toThrowError();
   });
@@ -127,9 +127,9 @@ describe('PersistentStoreObject', () => {
       },
     };
     const storeObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
+        'storeKey',
+        defaultValues,
+        mockStorage,
     );
     expect(storeObject.key2.key3).toBeTrue();
 
@@ -138,9 +138,9 @@ describe('PersistentStoreObject', () => {
     expect(storeObject.key2.key3).toBeFalse();
 
     const storeObject2 = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
+        'storeKey',
+        defaultValues,
+        mockStorage,
     );
     expect(storeObject2.key2.key3).toBeFalse();
   });
@@ -153,9 +153,9 @@ describe('PersistentStoreObject', () => {
       },
     };
     const storeObject1 = createPersistentStoreProxy(
-      'storeKey',
-      schema1,
-      mockStorage,
+        'storeKey',
+        schema1,
+        mockStorage,
     );
     expect(storeObject1.key1).toBe('value1');
     expect(storeObject1.key2.key3).toBeTrue();
@@ -171,9 +171,9 @@ describe('PersistentStoreObject', () => {
       key2: true,
     };
     const storeObject2 = createPersistentStoreProxy(
-      'storeKey',
-      schema2,
-      mockStorage,
+        'storeKey',
+        schema2,
+        mockStorage,
     );
     expect(storeObject2.key1.key3).toBe('value2');
     expect(storeObject2.key2).toBeTrue();

@@ -38,9 +38,10 @@ export enum TimestampType {
 
 /**
  * Formats timestamps as real-world dates and times.
- * This class takes a `Timestamp` and converts it into a human-readable date and time string,
- * considering a provided UTC offset. It's useful for displaying timestamps that
- * represent specific moments in real time, such as when an event occurred.
+ * This class takes a `Timestamp` and converts it into a human-readable date and
+ * time string, considering a provided UTC offset. It's useful for displaying
+ * timestamps that represent specific moments in real time, such as when an
+ * event occurred.
  */
 export class RealTimestampFormatter implements TimestampFormatter {
   constructor(private utcOffset: UTCOffset) {}
@@ -52,10 +53,8 @@ export class RealTimestampFormatter implements TimestampFormatter {
   format(timestampNs: bigint): string {
     const timestampNanos = timestampNs + (this.utcOffset.getValueNs() ?? 0n);
     const ms = divideAndRound(timestampNanos, TIME_UNIT_TO_NANO.ms);
-    const formattedTimestamp = new Date(Number(ms))
-      .toISOString()
-      .replace('Z', '')
-      .replace('T', ', ');
+    const formattedTimestamp =
+        new Date(Number(ms)).toISOString().replace('Z', '').replace('T', ', ');
     return formattedTimestamp;
   }
 }
@@ -71,16 +70,15 @@ export class RealTimestampFormatter implements TimestampFormatter {
 export class ElapsedTimestampFormatter {
   format(timestampNs: bigint): string {
     let leftNanos = timestampNs;
-    const parts: Array<{value: bigint; unit: string}> = TIME_UNITS.slice()
-      .reverse()
-      .map(({nanosInUnit, unit}) => {
-        let amountOfUnit = 0n;
-        if (leftNanos >= nanosInUnit) {
-          amountOfUnit = leftNanos / nanosInUnit;
-        }
-        leftNanos = leftNanos % nanosInUnit;
-        return {value: amountOfUnit, unit};
-      });
+    const parts: Array<{value: bigint; unit: string}> =
+        TIME_UNITS.slice().reverse().map(({nanosInUnit, unit}) => {
+          let amountOfUnit = 0n;
+          if (leftNanos >= nanosInUnit) {
+            amountOfUnit = leftNanos / nanosInUnit;
+          }
+          leftNanos = leftNanos % nanosInUnit;
+          return {value: amountOfUnit, unit};
+        });
 
     // Remove all 0ed units at start
     while (parts.length > 1 && parts[0].value === 0n) {
@@ -92,12 +90,13 @@ export class ElapsedTimestampFormatter {
 }
 
 /**
- * A singleton instance of `RealTimestampFormatter` configured to format timestamps in UTC.
- * This is useful for displaying timestamps as real-world dates and times without any
- * offset, representing the time in Coordinated Universal Time.
+ * A singleton instance of `RealTimestampFormatter` configured to format
+ * timestamps in UTC. This is useful for displaying timestamps as real-world
+ * dates and times without any offset, representing the time in Coordinated
+ * Universal Time.
  */
 export const REAL_TIMESTAMP_FORMATTER_UTC = new RealTimestampFormatter(
-  new UTCOffset(),
+    new UTCOffset(),
 );
 /**
  * Formats timestamps representing elapsed time since an arbitrary point.

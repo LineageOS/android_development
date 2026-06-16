@@ -27,49 +27,51 @@ describe('AddCujProperties', () => {
   });
 
   it('adds all cuj properties', () => {
-    const propertyRoot = new PropertyTreeBuilder()
-      .setRootId('EventLogTrace')
-      .setName('event')
-      .setIsRoot(true)
-      .setChildren([
-        {name: 'eventTimestamp', value: 1681207048025596830n},
-        {name: 'pid', value: 2806},
-        {name: 'uid', value: 10227},
-        {name: 'tid', value: 3604},
-        {name: 'tag', value: EventTag.JANK_CUJ_BEGIN_TAG},
-        {
-          name: 'eventData',
-          value: '[66,1681207048025580000,2661012903966,2661012904007,]',
-        },
-      ])
-      .build();
+    const propertyRoot =
+        new PropertyTreeBuilder()
+            .setRootId('EventLogTrace')
+            .setName('event')
+            .setIsRoot(true)
+            .setChildren([
+              {name: 'eventTimestamp', value: 1681207048025596830n},
+              {name: 'pid', value: 2806},
+              {name: 'uid', value: 10227},
+              {name: 'tid', value: 3604},
+              {name: 'tag', value: EventTag.JANK_CUJ_BEGIN_TAG},
+              {
+                name: 'eventData',
+                value: '[66,1681207048025580000,2661012903966,2661012904007,]',
+              },
+            ])
+            .build();
 
-    const expectedRoot = new PropertyTreeBuilder()
-      .setRootId('EventLogTrace')
-      .setName('event')
-      .setIsRoot(true)
-      .setChildren([
-        {name: 'eventTimestamp', value: 1681207048025596830n},
-        {name: 'pid', value: 2806},
-        {name: 'uid', value: 10227},
-        {name: 'tid', value: 3604},
-        {name: 'tag', value: EventTag.JANK_CUJ_BEGIN_TAG},
-        {
-          name: 'eventData',
-          value: '[66,1681207048025580000,2661012903966,2661012904007,]',
-        },
-        {name: 'cujType', value: 66},
-        {
-          name: 'cujTimestamp',
-          children: [
-            {name: 'unixNanos', value: 1681207048025580000n},
-            {name: 'elapsedNanos', value: 2661012903966n},
-            {name: 'systemUptimeNanos', value: 2661012904007n},
-          ],
-        },
-        {name: 'cujTag', value: undefined},
-      ])
-      .build();
+    const expectedRoot =
+        new PropertyTreeBuilder()
+            .setRootId('EventLogTrace')
+            .setName('event')
+            .setIsRoot(true)
+            .setChildren([
+              {name: 'eventTimestamp', value: 1681207048025596830n},
+              {name: 'pid', value: 2806},
+              {name: 'uid', value: 10227},
+              {name: 'tid', value: 3604},
+              {name: 'tag', value: EventTag.JANK_CUJ_BEGIN_TAG},
+              {
+                name: 'eventData',
+                value: '[66,1681207048025580000,2661012903966,2661012904007,]',
+              },
+              {name: 'cujType', value: 66},
+              {
+                name: 'cujTimestamp',
+                children: [
+                  {name: 'unixNanos', value: 1681207048025580000n},
+                  {name: 'elapsedNanos', value: 2661012903966n},
+                  {name: 'systemUptimeNanos', value: 2661012904007n},
+                ],
+              },
+              {name: 'cujTag', value: undefined},
+            ])
+            .build();
 
     operation.apply(propertyRoot);
     expect(propertyRoot).toEqual(expectedRoot);

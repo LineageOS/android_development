@@ -15,11 +15,14 @@
  */
 
 // TODO (b/262667224):
-//  deduplicate all the type definitions in this file when we move Winscope to google3.
-//  The definitions were duplicated from these source files:
-//  - google3/wireless/android/tools/android_bug_tool/app/platform/web/interface/command.ts
-//  - google3/wireless/android/tools/android_bug_tool/app/platform/web/interface/attachment_metadata.ts
-//  - google3/wireless/android/tools/android_bug_tool/app/platform/web/interface/bug_report_metadata.ts
+//  deduplicate all the type definitions in this file when we move Winscope to
+//  google3. The definitions were duplicated from these source files:
+//  -
+//  google3/wireless/android/tools/android_bug_tool/app/platform/web/interface/command.ts
+//  -
+//  google3/wireless/android/tools/android_bug_tool/app/platform/web/interface/attachment_metadata.ts
+//  -
+//  google3/wireless/android/tools/android_bug_tool/app/platform/web/interface/bug_report_metadata.ts
 
 /** Describes the type of message enclosed in a {@code WebCommandMessage}. */
 export enum MessageType {
@@ -52,10 +55,10 @@ export declare interface OpenBuganizerResponse extends WebCommandMessage {
   issueId: string;
 
   /** issue title */
-  issueTitle: string | undefined;
+  issueTitle: string|undefined;
 
   /** issue access level */
-  issueAccessLevel: IssueAccessLimit | undefined;
+  issueAccessLevel: IssueAccessLimit|undefined;
 
   /** Attachment list. */
   attachments: AttachmentMetadata[];

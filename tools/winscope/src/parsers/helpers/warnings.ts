@@ -23,28 +23,29 @@ import {TraceType} from '@trace_api/trace_type';
  */
 export function makeWarningDuplicateLayerIds(layerIds: number[]) {
   return new UserWarning(
-    'duplicate layer id',
-    makeErrorMessageDuplicateLayerIds(layerIds),
+      'duplicate layer id',
+      makeErrorMessageDuplicateLayerIds(layerIds),
   );
 }
 
 function makeErrorMessageDuplicateLayerIds(layerIds: number[]) {
   const optionalPlural = layerIds.length > 1 ? 's' : '';
-  return `Duplicate SF layer id${optionalPlural} ${layerIds.join(
-    ', ',
-  )} found - adding as "Duplicate" to the hierarchy`;
+  return `Duplicate SF layer id${optionalPlural} ${
+      layerIds.join(
+          ', ',
+          )} found - adding as "Duplicate" to the hierarchy`;
 }
 
 /**
  * A warning for when a traces parser fails to be created.
  */
 export function makeWarningFailedToCreateTracesParser(
-  traceType: TraceType,
-  errorMessage: string,
+    traceType: TraceType,
+    errorMessage: string,
 ) {
   return new UserWarning(
-    'failed to create traces parser',
-    `Failed to create ${TRACE_INFO[traceType].name} parser: ${errorMessage}`,
+      'failed to create traces parser',
+      `Failed to create ${TRACE_INFO[traceType].name} parser: ${errorMessage}`,
   );
 }
 
@@ -52,12 +53,12 @@ export function makeWarningFailedToCreateTracesParser(
  * A warning for an invalid legacy trace.
  */
 export function makeWarningInvalidLegacyTrace(
-  descriptors: string[],
-  errorMessage: string,
+    descriptors: string[],
+    errorMessage: string,
 ) {
   return new UserWarning(
-    'invalid legacy trace',
-    `${descriptors.join(', ')}: ${errorMessage}`,
+      'invalid legacy trace',
+      `${descriptors.join(', ')}: ${errorMessage}`,
   );
 }
 
@@ -65,12 +66,12 @@ export function makeWarningInvalidLegacyTrace(
  * A warning for an invalid non-perfetto trace.
  */
 export function makeWarningInvalidNonPerfettoTrace(
-  descriptors: string[],
-  errorMessage: string,
+    descriptors: string[],
+    errorMessage: string,
 ) {
   return new UserWarning(
-    'invalid non-perfetto trace',
-    `${descriptors.join(', ')}: ${errorMessage}`,
+      'invalid non-perfetto trace',
+      `${descriptors.join(', ')}: ${errorMessage}`,
   );
 }
 
@@ -78,12 +79,12 @@ export function makeWarningInvalidNonPerfettoTrace(
  * A warning for an invalid Perfetto trace.
  */
 export function makeWarningInvalidPerfettoTrace(
-  descriptor: string,
-  errorMessages: string[],
+    descriptor: string,
+    errorMessages: string[],
 ) {
   return new UserWarning(
-    'invalid perfetto trace',
-    `${descriptor}: ${errorMessages.join(', ')}`,
+      'invalid perfetto trace',
+      `${descriptor}: ${errorMessages.join(', ')}`,
   );
 }
 
@@ -92,8 +93,8 @@ export function makeWarningInvalidPerfettoTrace(
  */
 export function makeWarningMissingLayerIds() {
   return new UserWarning(
-    'missing layer ids',
-    'Cannot parse some layers due to null or undefined layer id',
+      'missing layer ids',
+      'Cannot parse some layers due to null or undefined layer id',
   );
 }
 
@@ -102,8 +103,8 @@ export function makeWarningMissingLayerIds() {
  */
 export function makeWarningMissingVsyncId(tableName: string) {
   return new UserWarning(
-    'missing vsync id',
-    `missing vsync_id value for one or more entries in ${tableName}`,
+      'missing vsync id',
+      `missing vsync_id value for one or more entries in ${tableName}`,
   );
 }
 
@@ -112,8 +113,8 @@ export function makeWarningMissingVsyncId(tableName: string) {
  */
 export function makeWarningMonotonicScreenRecording() {
   return new UserWarning(
-    'monotonic screen recording',
-    `Screen recording may not be synchronized with the
+      'monotonic screen recording',
+      `Screen recording may not be synchronized with the
       other traces. Metadata contains monotonic time instead of elapsed.`,
   );
 }
@@ -123,19 +124,19 @@ export function makeWarningMonotonicScreenRecording() {
  */
 export function makeWarningRecursiveLayerIds(layerIds: number[]) {
   return new UserWarning(
-    'recursive layer id',
-    makeErrorMessageRecursiveLayerIds(layerIds),
+      'recursive layer id',
+      makeErrorMessageRecursiveLayerIds(layerIds),
   );
 }
 
 function makeErrorMessageRecursiveLayerIds(layerIds: number[]) {
   const optionalPlural = layerIds.length > 1 ? 's' : '';
   return (
-    `Recursive SF layer${optionalPlural} ${layerIds.join(
-      ', ',
-    )} found - same value set for id and parent,` +
-    ` so added to separate root in hierarchy.`
-  );
+      `Recursive SF layer${optionalPlural} ${
+          layerIds.join(
+              ', ',
+              )} found - same value set for id and parent,` +
+      ` so added to separate root in hierarchy.`);
 }
 
 /**
@@ -143,7 +144,7 @@ function makeErrorMessageRecursiveLayerIds(layerIds: number[]) {
  */
 export function makeWarningTraceSearchQueryFailed(errorMessage: string) {
   return new UserWarning(
-    'trace search query failed',
-    `Search query failed: ${errorMessage}`,
+      'trace search query failed',
+      `Search query failed: ${errorMessage}`,
   );
 }

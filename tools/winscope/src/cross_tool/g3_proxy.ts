@@ -26,7 +26,7 @@ export declare interface ArtifactIdentifier {
 export declare interface RequestData {
   artifacts: ArtifactIdentifier[];
   testMode?: boolean;
-  origin?: string; // For tracking the origin of the request.
+  origin?: string;  // For tracking the origin of the request.
   useBetaWinscope?: boolean;
   searchQueries?: string[];
   timestamp?: string;

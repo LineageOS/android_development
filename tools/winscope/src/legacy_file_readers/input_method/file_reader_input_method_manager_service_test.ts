@@ -15,12 +15,12 @@
  */
 
 import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
-import {getPerfettoTraceDescriptors, FrameworksNativeWinscopeTracePacket, WinscopeExtensionsImpl} from '@compat/protobuf';
+import {FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, WinscopeExtensionsImpl} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
-import {TraceType} from '@trace_api/trace_type';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 import {FileReaderInputMethodManagerService} from './file_reader_input_method_manager_service';
@@ -34,19 +34,21 @@ describe('FileReaderInputMethodManagerService', () => {
       Registry.getInstance().parseDescriptors(name, descriptors);
       setupJspbTesting();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      reader = await new LegacyFileReaderProvider([
-        FileReaderInputMethodManagerService.createInstance,
-      ])
-        .addFile(
-          'traces/elapsed_and_real_timestamp/InputMethodManagerService.pb',
-        )
-        .get();
+      reader =
+          await new LegacyFileReaderProvider([
+            FileReaderInputMethodManagerService.createInstance,
+          ])
+              .addFile(
+                  'traces/elapsed_and_real_timestamp/InputMethodManagerService.pb',
+                  )
+              .get();
     });
 
     it('has expected trace type', () => {
-      expect(reader.getTraceType()).toEqual(
-        TraceType.INPUT_METHOD_MANAGER_SERVICE,
-      );
+      expect(reader.getTraceType())
+          .toEqual(
+              TraceType.INPUT_METHOD_MANAGER_SERVICE,
+          );
     });
 
     it('provides timestamps', () => {
@@ -59,20 +61,22 @@ describe('FileReaderInputMethodManagerService', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(1);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      const data = packets[0]
-        .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
-        ?.getExtension(WinscopeExtensionsImpl.inputmethodManagerService);
+      const data =
+          packets[0]
+              .getExtension(
+                  FrameworksNativeWinscopeTracePacket.winscopeExtensions)
+              ?.getExtension(WinscopeExtensionsImpl.inputmethodManagerService);
       expect(data?.hasInputMethodManagerService()).toBeTrue();
-      expect(data?.getWhere()).toBe(
-        'InputMethodManagerService#startInputOrWindowGainedFocus',
-      );
+      expect(data?.getWhere())
+          .toBe(
+              'InputMethodManagerService#startInputOrWindowGainedFocus',
+          );
       expect(packets[0].getTimestamp()?.toString()).toEqual('15963782518');
     });
 
     it('converts to valid perfetto trace', async () => {
-      const perfettoParser = (
-        await convertToPerfettoTrace([reader], makeConverterNoRteOffsets())
-      )[0];
+      const perfettoParser = (await convertToPerfettoTrace(
+          [reader], makeConverterNoRteOffsets()))[0];
 
       expect(perfettoParser.getTimestamps()).toEqual([
         makeRealTimestamp(1659107090565549479n),
@@ -80,9 +84,10 @@ describe('FileReaderInputMethodManagerService', () => {
 
       const entry = await perfettoParser.getEntry(0);
       expect(entry).toBeInstanceOf(HierarchyTreeNode);
-      expect(entry.getEagerPropertyByName('where')?.getValue<string>()).toBe(
-        'InputMethodManagerService#startInputOrWindowGainedFocus',
-      );
+      expect(entry.getEagerPropertyByName('where')?.getValue<string>())
+          .toBe(
+              'InputMethodManagerService#startInputOrWindowGainedFocus',
+          );
     });
   });
 
@@ -91,36 +96,42 @@ describe('FileReaderInputMethodManagerService', () => {
 
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      reader = await new LegacyFileReaderProvider([
-        FileReaderInputMethodManagerService.createInstance,
-      ])
-        .addFile('traces/elapsed_timestamp/InputMethodManagerService.pb')
-        .get();
+      reader =
+          await new LegacyFileReaderProvider([
+            FileReaderInputMethodManagerService.createInstance,
+          ])
+              .addFile('traces/elapsed_timestamp/InputMethodManagerService.pb')
+              .get();
     });
 
     it('has expected trace type', () => {
-      expect(reader.getTraceType()).toEqual(
-        TraceType.INPUT_METHOD_MANAGER_SERVICE,
-      );
+      expect(reader.getTraceType())
+          .toEqual(
+              TraceType.INPUT_METHOD_MANAGER_SERVICE,
+          );
     });
 
     it('provides timestamps', () => {
-      expect(reader.getTimestamps()[0]).toEqual(
-        makeElapsedTimestamp(1149226290110n),
-      );
+      expect(reader.getTimestamps()[0])
+          .toEqual(
+              makeElapsedTimestamp(1149226290110n),
+          );
     });
 
     it('converts to valid perfetto packets', async () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(3);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      const data = packets[0]
-        .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
-        ?.getExtension(WinscopeExtensionsImpl.inputmethodManagerService);
+      const data =
+          packets[0]
+              .getExtension(
+                  FrameworksNativeWinscopeTracePacket.winscopeExtensions)
+              ?.getExtension(WinscopeExtensionsImpl.inputmethodManagerService);
       expect(data?.hasInputMethodManagerService()).toBeTrue();
-      expect(data?.getWhere()).toBe(
-        'InputMethodManagerService#startInputOrWindowGainedFocus',
-      );
+      expect(data?.getWhere())
+          .toBe(
+              'InputMethodManagerService#startInputOrWindowGainedFocus',
+          );
       expect(packets[0].getTimestamp()?.toString()).toEqual('1149226290110');
     });
   });

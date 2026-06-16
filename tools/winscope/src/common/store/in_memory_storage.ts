@@ -39,12 +39,13 @@ export class InMemoryStorage implements Store {
    * @return The value associated with the key, or undefined if the key is not
    *     found.
    */
-  get(key: string): string | undefined {
+  get(key: string): string|undefined {
     return this.store[key] ?? undefined;
   }
 
   /**
-   * Clears all key-value pairs from the store that match the given key substring.
+   * Clears all key-value pairs from the store that match the given key
+   * substring.
    *
    * @param keySubstring The key substring to match.
    */

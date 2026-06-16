@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 
+/**
+ * A mock implementation of Long.
+ *
+ * This is a simple implementation of Long that only supports the toString()
+ * method.
+ */
 export class MockLong {
   constructor(
-    public low: number,
-    public high: number,
+      public low: number,
+      public high: number,
   ) {}
 
   toString() {

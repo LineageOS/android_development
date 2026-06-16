@@ -21,51 +21,56 @@ import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
+/**
+ * An operation for updating transforms.
+ */
 export class UpdateTransforms implements Operation<PropertyTreeNode> {
   apply(value: PropertyTreeNode): void {
     this.updateDeprecatedTransform(
-      value.getChildByName('transform'),
-      value.getChildByName('position'),
+        value.getChildByName('transform'),
+        value.getChildByName('position'),
     );
 
     this.updateDeprecatedTransform(
-      value.getChildByName('requestedTransform'),
-      value.getChildByName('requestedPosition'),
+        value.getChildByName('requestedTransform'),
+        value.getChildByName('requestedPosition'),
     );
 
     this.updateDeprecatedTransform(
-      value.getChildByName('bufferTransform'),
-      undefined,
+        value.getChildByName('bufferTransform'),
+        undefined,
     );
 
     const inputWindowInfo = value.getChildByName('inputWindowInfo');
     if (inputWindowInfo) {
       this.updateDeprecatedTransform(
-        inputWindowInfo.getChildByName('transform'),
-        undefined,
+          inputWindowInfo.getChildByName('transform'),
+          undefined,
       );
     }
   }
 
   private updateDeprecatedTransform(
-    transformNode: PropertyTreeNode | undefined,
-    positionNode: PropertyTreeNode | undefined,
+      transformNode: PropertyTreeNode|undefined,
+      positionNode: PropertyTreeNode|undefined,
   ) {
     if (!transformNode) return;
     if (transformNode.getChildByName('matrix')) return;
 
     this.adjustDeprecatedTransformNode(transformNode);
 
-    const newMatrix = UpdateTransforms.createTransform(
-      transformNode,
-      positionNode,
-    ).matrix;
+    const newMatrix = UpdateTransforms
+                          .createTransform(
+                              transformNode,
+                              positionNode,
+                              )
+                          .matrix;
     transformNode.addOrReplaceChild(
-      DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
-        transformNode.id,
-        'matrix',
-        newMatrix,
-      ),
+        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
+            transformNode.id,
+            'matrix',
+            newMatrix,
+            ),
     );
     transformNode.removeChild(`${transformNode.id}.dsdx`);
     transformNode.removeChild(`${transformNode.id}.dtdx`);
@@ -73,9 +78,10 @@ export class UpdateTransforms implements Operation<PropertyTreeNode> {
     transformNode.removeChild(`${transformNode.id}.dtdy`);
   }
 
-  // Adjust the transform node to correct for transforms that are incorrectly written
-  // to the proto. Fields written with LayerProtoHelper#writeToProtoDeprecated need
-  // to be updated. See frameworks/native/services/surfaceflinger/LayerProtoHelper.cpp.
+  // Adjust the transform node to correct for transforms that are incorrectly
+  // written to the proto. Fields written with
+  // LayerProtoHelper#writeToProtoDeprecated need to be updated. See
+  // frameworks/native/services/surfaceflinger/LayerProtoHelper.cpp.
   private adjustDeprecatedTransformNode(transformNode: PropertyTreeNode) {
     const dsdx = transformNode.getChildByName('dsdx')?.getValue<number>() ?? 0;
     const dtdx = transformNode.getChildByName('dsdy')?.getValue<number>() ?? 0;
@@ -84,52 +90,52 @@ export class UpdateTransforms implements Operation<PropertyTreeNode> {
 
     const id = transformNode.id;
     transformNode.addOrReplaceChild(
-      DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(id, 'dsdx', dsdx),
+        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(id, 'dsdx', dsdx),
     );
     transformNode.addOrReplaceChild(
-      DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(id, 'dtdx', dtdx),
+        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(id, 'dtdx', dtdx),
     );
     transformNode.addOrReplaceChild(
-      DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(id, 'dtdy', dtdy),
+        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(id, 'dtdy', dtdy),
     );
     transformNode.addOrReplaceChild(
-      DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(id, 'dsdy', dsdy),
+        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(id, 'dsdy', dsdy),
     );
   }
 
   static createTransform(
-    transformNode: PropertyTreeNode,
-    position?: PropertyTreeNode,
-  ): Transform {
+      transformNode: PropertyTreeNode,
+      position?: PropertyTreeNode,
+      ): Transform {
     if (transformNode.getAllChildren().length === 0) return Transform.EMPTY;
 
     const transformType =
-      transformNode.getChildByName('type')?.getValue<number>() ?? 0;
+        transformNode.getChildByName('type')?.getValue<number>() ?? 0;
     const matrixNode = transformNode.getChildByName('matrix');
 
     if (matrixNode) {
       return new Transform(
-        transformType,
-        TransformMatrix.from({
-          dsdx: assertDefined(
-            matrixNode.getChildByName('dsdx')?.getValue<number>(),
-          ),
-          dtdx: assertDefined(
-            matrixNode.getChildByName('dtdx')?.getValue<number>(),
-          ),
-          tx: assertDefined(
-            matrixNode.getChildByName('tx')?.getValue<number>(),
-          ),
-          dtdy: assertDefined(
-            matrixNode.getChildByName('dtdy')?.getValue<number>(),
-          ),
-          dsdy: assertDefined(
-            matrixNode.getChildByName('dsdy')?.getValue<number>(),
-          ),
-          ty: assertDefined(
-            matrixNode.getChildByName('ty')?.getValue<number>(),
-          ),
-        }),
+          transformType,
+          TransformMatrix.from({
+            dsdx: assertDefined(
+                matrixNode.getChildByName('dsdx')?.getValue<number>(),
+                ),
+            dtdx: assertDefined(
+                matrixNode.getChildByName('dtdx')?.getValue<number>(),
+                ),
+            tx: assertDefined(
+                matrixNode.getChildByName('tx')?.getValue<number>(),
+                ),
+            dtdy: assertDefined(
+                matrixNode.getChildByName('dtdy')?.getValue<number>(),
+                ),
+            dsdy: assertDefined(
+                matrixNode.getChildByName('dsdy')?.getValue<number>(),
+                ),
+            ty: assertDefined(
+                matrixNode.getChildByName('ty')?.getValue<number>(),
+                ),
+          }),
       );
     }
 
@@ -141,15 +147,15 @@ export class UpdateTransforms implements Operation<PropertyTreeNode> {
     }
 
     return new Transform(
-      transformType,
-      TransformMatrix.from({
-        dsdx: transformNode.getChildByName('dsdx')?.getValue<number>() ?? 0,
-        dtdx: transformNode.getChildByName('dtdx')?.getValue<number>() ?? 0,
-        tx: x,
-        dtdy: transformNode.getChildByName('dtdy')?.getValue<number>() ?? 0,
-        dsdy: transformNode.getChildByName('dsdy')?.getValue<number>() ?? 0,
-        ty: y,
-      }),
+        transformType,
+        TransformMatrix.from({
+          dsdx: transformNode.getChildByName('dsdx')?.getValue<number>() ?? 0,
+          dtdx: transformNode.getChildByName('dtdx')?.getValue<number>() ?? 0,
+          tx: x,
+          dtdy: transformNode.getChildByName('dtdy')?.getValue<number>() ?? 0,
+          dsdy: transformNode.getChildByName('dsdy')?.getValue<number>() ?? 0,
+          ty: y,
+        }),
     );
   }
 }

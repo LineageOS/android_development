@@ -40,21 +40,26 @@ describe('user_timestamp', () => {
       expect(new UserTimestamp('1s').isHumanElapsedTimeFormat()).toBeTrue();
       expect(new UserTimestamp('1s0ms').isHumanElapsedTimeFormat()).toBeTrue();
       expect(
-        new UserTimestamp('1s0ms0ns').isHumanElapsedTimeFormat(),
-      ).toBeTrue();
+          new UserTimestamp('1s0ms0ns').isHumanElapsedTimeFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp('0d1s1ms').isHumanElapsedTimeFormat(),
-      ).toBeTrue();
+          new UserTimestamp('0d1s1ms').isHumanElapsedTimeFormat(),
+          )
+          .toBeTrue();
       expect(new UserTimestamp('1h0m').isHumanElapsedTimeFormat()).toBeTrue();
       expect(
-        new UserTimestamp('1h1m1s1ms').isHumanElapsedTimeFormat(),
-      ).toBeTrue();
+          new UserTimestamp('1h1m1s1ms').isHumanElapsedTimeFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp('1d0s1ms').isHumanElapsedTimeFormat(),
-      ).toBeTrue();
+          new UserTimestamp('1d0s1ms').isHumanElapsedTimeFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp('1d1h0m1s1ms').isHumanElapsedTimeFormat(),
-      ).toBeTrue();
+          new UserTimestamp('1d1h0m1s1ms').isHumanElapsedTimeFormat(),
+          )
+          .toBeTrue();
       expect(new UserTimestamp('1d').isHumanElapsedTimeFormat()).toBeTrue();
     });
 
@@ -71,48 +76,62 @@ describe('user_timestamp', () => {
   describe('isRealTimeOnlyFormat', () => {
     it('accepts all expected inputs', () => {
       expect(
-        new UserTimestamp('22:04:54.186').isRealTimeOnlyFormat(),
-      ).toBeTrue();
+          new UserTimestamp('22:04:54.186').isRealTimeOnlyFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp('22:04:54.186777').isRealTimeOnlyFormat(),
-      ).toBeTrue();
+          new UserTimestamp('22:04:54.186777').isRealTimeOnlyFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp('22:04:54.186234769').isRealTimeOnlyFormat(),
-      ).toBeTrue();
+          new UserTimestamp('22:04:54.186234769').isRealTimeOnlyFormat(),
+          )
+          .toBeTrue();
     });
 
     it('rejects all expected inputs', () => {
       expect(
-        new UserTimestamp(
-          '2022-11-10, 22:04:54.186123456',
-        ).isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-11-10, 22:04:54.186123456',
+              )
+              .isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp(
-          '2022-11-10T22:04:54.186123456',
-        ).isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-11-10T22:04:54.186123456',
+              )
+              .isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2:04:54.186123456').isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2:04:54.186123456').isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('25:04:54.186123456').isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp('25:04:54.186123456').isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('22:4:54.186123456').isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp('22:4:54.186123456').isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('22:04:4.186123456').isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp('22:04:4.186123456').isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('22:60:54.186123456').isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp('22:60:54.186123456').isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('22:04:60.186123456').isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp('22:04:60.186123456').isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('22:04:54.1861234562').isRealTimeOnlyFormat(),
-      ).toBeFalse();
+          new UserTimestamp('22:04:54.1861234562').isRealTimeOnlyFormat(),
+          )
+          .toBeFalse();
       expect(new UserTimestamp('22:04:54.').isRealTimeOnlyFormat()).toBeFalse();
     });
   });
@@ -120,98 +139,129 @@ describe('user_timestamp', () => {
   describe('isRealDateTimeFormat', () => {
     it('accepts all expected inputs', () => {
       expect(
-        new UserTimestamp('2022-11-10, 22:04:54.186').isRealDateTimeFormat(),
-      ).toBeTrue();
+          new UserTimestamp('2022-11-10, 22:04:54.186').isRealDateTimeFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp('2022-11-10, 22:04:54.186777').isRealDateTimeFormat(),
-      ).toBeTrue();
+          new UserTimestamp('2022-11-10, 22:04:54.186777')
+              .isRealDateTimeFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp(
-          '2022-11-10, 22:04:54.186234769',
-        ).isRealDateTimeFormat(),
-      ).toBeTrue();
+          new UserTimestamp(
+              '2022-11-10, 22:04:54.186234769',
+              )
+              .isRealDateTimeFormat(),
+          )
+          .toBeTrue();
     });
 
     it('rejects all expected inputs', () => {
       expect(
-        new UserTimestamp(
-          '2022-11-10T22:04:54.186234769',
-        ).isRealDateTimeFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-11-10T22:04:54.186234769',
+              )
+              .isRealDateTimeFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp(
-          '2022-13-10, 22:04:54.186123456',
-        ).isRealDateTimeFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-13-10, 22:04:54.186123456',
+              )
+              .isRealDateTimeFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp(
-          '2022-11-32, 22:04:54.186123456',
-        ).isRealDateTimeFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-11-32, 22:04:54.186123456',
+              )
+              .isRealDateTimeFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp(
-          '2022-11-10, 25:04:54.186123456',
-        ).isRealDateTimeFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-11-10, 25:04:54.186123456',
+              )
+              .isRealDateTimeFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp(
-          '2022-11-10, 22:60:54.186123456',
-        ).isRealDateTimeFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-11-10, 22:60:54.186123456',
+              )
+              .isRealDateTimeFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp(
-          '2022-11-10, 22:04:60.186123456',
-        ).isRealDateTimeFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-11-10, 22:04:60.186123456',
+              )
+              .isRealDateTimeFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp(
-          '2022-11-10, 22:04:54.1861234568',
-        ).isRealDateTimeFormat(),
-      ).toBeFalse();
+          new UserTimestamp(
+              '2022-11-10, 22:04:54.1861234568',
+              )
+              .isRealDateTimeFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2022-11-10, 22:04:54.').isRealDateTimeFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-11-10, 22:04:54.').isRealDateTimeFormat(),
+          )
+          .toBeFalse();
     });
   });
 
   describe('isISOFormat', () => {
     it('accepts all expected inputs', () => {
       expect(
-        new UserTimestamp('2022-11-10T22:04:54.186').isISOFormat(),
-      ).toBeTrue();
+          new UserTimestamp('2022-11-10T22:04:54.186').isISOFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp('2022-11-10T22:04:54.186777').isISOFormat(),
-      ).toBeTrue();
+          new UserTimestamp('2022-11-10T22:04:54.186777').isISOFormat(),
+          )
+          .toBeTrue();
       expect(
-        new UserTimestamp('2022-11-10T22:04:54.186234769').isISOFormat(),
-      ).toBeTrue();
+          new UserTimestamp('2022-11-10T22:04:54.186234769').isISOFormat(),
+          )
+          .toBeTrue();
     });
 
     it('rejects all expected inputs', () => {
       expect(
-        new UserTimestamp('2022-11-10, 22:04:54.186234769').isISOFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-11-10, 22:04:54.186234769').isISOFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2022-13-10T22:04:54.186123456').isISOFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-13-10T22:04:54.186123456').isISOFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2022-11-32T22:04:54.186123456').isISOFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-11-32T22:04:54.186123456').isISOFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2022-11-10T25:04:54.186123456').isISOFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-11-10T25:04:54.186123456').isISOFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2022-11-10T22:60:54.186123456').isISOFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-11-10T22:60:54.186123456').isISOFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2022-11-10T22:04:60.186123456').isISOFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-11-10T22:04:60.186123456').isISOFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2022-11-10T22:04:54.1861234568').isISOFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-11-10T22:04:54.1861234568').isISOFormat(),
+          )
+          .toBeFalse();
       expect(
-        new UserTimestamp('2022-11-10T22:04:54.').isISOFormat(),
-      ).toBeFalse();
+          new UserTimestamp('2022-11-10T22:04:54.').isISOFormat(),
+          )
+          .toBeFalse();
     });
   });
 
@@ -236,17 +286,21 @@ describe('user_timestamp', () => {
     });
 
     it('throws for invalid new timestamp', () => {
-      expect(() =>
-        new UserTimestamp(
-          'name_2022-11-10_22_04_54',
-        ).addOrReplaceFilenameFormatTimestamp('2022-11-11_10:03:22'),
-      ).toThrow();
+      expect(
+          () => new UserTimestamp(
+                    'name_2022-11-10_22_04_54',
+                    )
+                    .addOrReplaceFilenameFormatTimestamp('2022-11-11_10:03:22'),
+          )
+          .toThrow();
     });
 
     function checkTsAddedToFilename(filename: string, newPrefix = filename) {
       expect(
-        new UserTimestamp(filename).addOrReplaceFilenameFormatTimestamp(newTs),
-      ).toBe(newPrefix + '_' + newTs);
+          new UserTimestamp(filename).addOrReplaceFilenameFormatTimestamp(
+              newTs),
+          )
+          .toBe(newPrefix + '_' + newTs);
     }
   });
 });

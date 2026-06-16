@@ -24,7 +24,7 @@ import {UserNotificationListener} from '@messaging/user_notification_listener';
  */
 class UserNotifierImpl {
   private notifications: UserNotification[] = [];
-  private notificationListener: UserNotificationListener | undefined;
+  private notificationListener: UserNotificationListener|undefined;
 
   setNotificationListener(snackBarOpener: UserNotificationListener) {
     this.notificationListener = snackBarOpener;
@@ -39,8 +39,8 @@ class UserNotifierImpl {
     if (this.notifications.length === 0) return;
     this.notifications.forEach((notif) => {
       Analytics.UserNotification.logUserWarning(
-        notif.descriptor,
-        notif.message,
+          notif.descriptor,
+          notif.message,
       );
     });
     this.notificationListener?.onNotifications(this.notifications);

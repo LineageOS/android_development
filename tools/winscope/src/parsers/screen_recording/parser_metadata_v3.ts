@@ -20,18 +20,22 @@ import {type Sample} from 'mp4box';
 
 import {extractSamplesFromMp4Track, parseLongFromBuffer, ParserResult, ScreenRecordingParser, WINSCOPE_MAGIC_STRING,} from './helpers';
 
-// Metadata v3 is written sample-by-sample. Each sample contains:
-// - Realtime-to-elapsed time offset in ns (8B little endian)
-// - Elapsed time accounting for elapsed-to-monotonic offset in ns (8B little endian)
-
-// The first sample also contains the following data preceding the above:
-// - Winscope magic string (#VV1NSC0PET1ME2#, 16B)
-// - Metadata version number (4B little endian)
-
+/**
+ * A parser for screen recordings that uses the metadata v3 to determine the
+ * timestamps.
+ * Metadata v3 is written sample-by-sample. Each sample contains:
+ * - Realtime-to-elapsed time offset in ns (8B little endian)
+ * - Elapsed time accounting for elapsed-to-monotonic offset in ns (8B little
+ * endian)
+ *
+ * The first sample also contains the following data preceding the above:
+ * - Winscope magic string (#VV1NSC0PET1ME2#, 16B)
+ * - Metadata version number (4B little endian)
+ */
 export class ParserMetadataV3 implements ScreenRecordingParser {
   async parse(videoData: Uint8Array): Promise<ParserResult> {
-    // do not set boot time offset as it is more accurate to use the updated offsets
-    // from each sample
+    // do not set boot time offset as it is more accurate to use the updated
+    // offsets from each sample
 
     const samples = await extractSamplesFromMp4Track(videoData, (info) => {
       assertTrue(info.videoTracks.length === 1);
@@ -53,8 +57,8 @@ export class ParserMetadataV3 implements ScreenRecordingParser {
       let realToElapsedOffsetNs: bigint;
       let elapsedTimeNs: bigint;
       [offset, realToElapsedOffsetNs] = parseLongFromBuffer(
-        sample.data,
-        offset,
+          sample.data,
+          offset,
       );
       [offset, elapsedTimeNs] = parseLongFromBuffer(sample.data, offset);
       timestamps.push(elapsedTimeNs + realToElapsedOffsetNs);

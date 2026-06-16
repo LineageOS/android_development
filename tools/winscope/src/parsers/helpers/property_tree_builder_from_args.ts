@@ -16,9 +16,9 @@
 
 import {assertBigIntOrUndefined, assertDefined, assertNumberOrUndefined, assertString, assertStringOrUndefined,} from '@common/assert';
 import {convertSnakeToCamelCase} from '@common/string_helpers';
-import {RowIterator} from '@trace_processor/query_result';
 import {getDefaultValue, LeafValue, stripEnumPrefix,} from '@trace/proto_utils/field_value_helpers';
 import {TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {RowIterator} from '@trace_processor/query_result';
 import {PropertySource, PropertyTreeNode, PropertyValue,} from '@tree_node/property_tree_node';
 import {PropertyTreeNodeFactory} from '@tree_node/property_tree_node_factory';
 
@@ -27,11 +27,12 @@ import {AbstractPropertyTreeBuilder} from './abstract_property_tree_builder';
 /**
  * A builder for creating a property tree from an args table query result.
  */
-export class PropertyTreeBuilderFromArgs extends AbstractPropertyTreeBuilder<RowIterator> {
+export class PropertyTreeBuilderFromArgs extends
+    AbstractPropertyTreeBuilder<RowIterator> {
   private readonly factory = new PropertyTreeNodeFactory();
-  private rootMessageType: TamperedMessageType | undefined;
+  private rootMessageType: TamperedMessageType|undefined;
   private denylistProperties: string[] = [];
-  private rowValidityCheck: ((row: RowIterator) => boolean) | undefined;
+  private rowValidityCheck: ((row: RowIterator) => boolean)|undefined;
   private useRootIdWithoutChange = false;
 
   setRootMessageType(value: TamperedMessageType): this {
@@ -63,19 +64,16 @@ export class PropertyTreeBuilderFromArgs extends AbstractPropertyTreeBuilder<Row
     }
 
     const rootNode = this.factory.makePropertyRoot(
-      this.useRootIdWithoutChange
-        ? assertDefined(this.rootId).toString()
-        : rootNodeId,
-      assertDefined(this.rootName),
-      PropertySource.PROTO,
-      undefined,
+        this.useRootIdWithoutChange ? assertDefined(this.rootId).toString() :
+                                      rootNodeId,
+        assertDefined(this.rootName),
+        PropertySource.PROTO,
+        undefined,
     );
 
-    for (
-      const it = this.data;
-      it.valid() && (!this.rowValidityCheck || this.rowValidityCheck(it));
-      it.next()
-    ) {
+    for (const it = this.data;
+         it.valid() && (!this.rowValidityCheck || this.rowValidityCheck(it));
+         it.next()) {
       const keyParts = this.extractKeyParts(assertString(it.get('key')));
       if (keyParts.some((part) => this.denylistProperties.includes(part))) {
         continue;
@@ -85,29 +83,28 @@ export class PropertyTreeBuilderFromArgs extends AbstractPropertyTreeBuilder<Row
       const propertyName = keyParts[keyParts.length - 1];
 
       const value = this.makeValue(
-        assertString(it.get('value_type')),
-        assertBigIntOrUndefined(it.get('int_value')),
-        assertNumberOrUndefined(it.get('real_value')),
-        assertStringOrUndefined(it.get('string_value')),
+          assertString(it.get('value_type')),
+          assertBigIntOrUndefined(it.get('int_value')),
+          assertNumberOrUndefined(it.get('real_value')),
+          assertStringOrUndefined(it.get('string_value')),
       );
 
       const field = this.getProtoField(keyParts);
-      const transformedValue = field
-        ? this.transformValueFromField(value, field)
-        : value;
+      const transformedValue =
+          field ? this.transformValueFromField(value, field) : value;
 
       const node =
-        field !== undefined && transformedValue === getDefaultValue(field)
-          ? this.factory.makeDefaultProperty(
+          field !== undefined && transformedValue === getDefaultValue(field) ?
+          this.factory.makeDefaultProperty(
               directParent.id,
               propertyName,
               transformedValue,
-            )
-          : this.factory.makeProtoProperty(
+              ) :
+          this.factory.makeProtoProperty(
               directParent.id,
               propertyName,
               transformedValue,
-            );
+          );
       directParent.addOrReplaceChild(node);
     }
 
@@ -115,8 +112,8 @@ export class PropertyTreeBuilderFromArgs extends AbstractPropertyTreeBuilder<Row
   }
 
   private findOrMakeDirectParent(
-    rootNode: PropertyTreeNode,
-    keyParts: string[],
+      rootNode: PropertyTreeNode,
+      keyParts: string[],
   ) {
     let directParent = rootNode;
     for (const part of keyParts.slice(0, keyParts.length - 1)) {
@@ -125,9 +122,9 @@ export class PropertyTreeBuilderFromArgs extends AbstractPropertyTreeBuilder<Row
         directParent = existingNode;
       } else {
         const node = this.factory.makeProtoProperty(
-          directParent.id,
-          part,
-          undefined,
+            directParent.id,
+            part,
+            undefined,
         );
         directParent.addOrReplaceChild(node);
         directParent = node;
@@ -137,18 +134,17 @@ export class PropertyTreeBuilderFromArgs extends AbstractPropertyTreeBuilder<Row
   }
 
   private extractKeyParts(key: string): string[] {
-    return key
-      .replace(/\[/g, '.')
-      .replace(/\]/g, '')
-      .split('.')
-      .map((token: string) => {
-        return convertSnakeToCamelCase(token);
-      });
+    return key.replace(/\[/g, '.')
+        .replace(/\]/g, '')
+        .split('.')
+        .map((token: string) => {
+          return convertSnakeToCamelCase(token);
+        });
   }
 
-  private getProtoField(keyParts: string[]): TamperedProtoField | undefined {
+  private getProtoField(keyParts: string[]): TamperedProtoField|undefined {
     let messageType = assertDefined(this.rootMessageType);
-    let field: TamperedProtoField | undefined;
+    let field: TamperedProtoField|undefined;
     for (const part of keyParts) {
       if (Number.isInteger(Number(part))) {
         continue;
@@ -167,9 +163,9 @@ export class PropertyTreeBuilderFromArgs extends AbstractPropertyTreeBuilder<Row
   }
 
   private transformValueFromField(
-    value: LeafValue | undefined,
-    field: TamperedProtoField,
-  ): PropertyValue | undefined {
+      value: LeafValue|undefined,
+      field: TamperedProtoField,
+      ): PropertyValue|undefined {
     if (!field.repeated && !Array.isArray(value)) {
       switch (field.type) {
         case 'double':
@@ -216,11 +212,11 @@ export class PropertyTreeBuilderFromArgs extends AbstractPropertyTreeBuilder<Row
   }
 
   private makeValue(
-    valueType: string,
-    intValue: bigint | undefined,
-    realValue: number | undefined,
-    stringValue: string | undefined,
-  ): LeafValue | undefined {
+      valueType: string,
+      intValue: bigint|undefined,
+      realValue: number|undefined,
+      stringValue: string|undefined,
+      ): LeafValue|undefined {
     switch (valueType) {
       case 'bool':
         return Boolean(intValue);

@@ -19,15 +19,15 @@ import {TraceType} from '@trace_api/trace_type';
 describe('PerfettoAbstractParser', () => {
   it('robust to perfetto trace with no trace entries', async () => {
     const {parsers} = await getPerfettoParsers(
-      'invalid_files/no_winscope_traces.perfetto-trace',
+        'invalid_files/no_winscope_traces.perfetto-trace',
     );
     expect(parsers.length).toBe(0);
   });
 
   it('has expected descriptors', async () => {
     const {parser} = await getPerfettoParser(
-      TraceType.SURFACE_FLINGER,
-      'traces/perfetto/layers_trace.perfetto-trace',
+        TraceType.SURFACE_FLINGER,
+        'traces/perfetto/layers_trace.perfetto-trace',
     );
     expect(parser.getDescriptors()).toEqual(['layers_trace.perfetto-trace']);
   });

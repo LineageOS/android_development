@@ -29,23 +29,23 @@ describe('AddWindowType', () => {
 
   it('creates WindowType.STARTING from WindowTypePrefix.STARTING name', () => {
     const propertyRoot = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setIsRoot(true)
-      .setName(WindowTypePrefix.STARTING)
-      .build();
+                             .setRootId('test node')
+                             .setIsRoot(true)
+                             .setName(WindowTypePrefix.STARTING)
+                             .build();
 
     const expectedRoot = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setIsRoot(true)
-      .setName(WindowTypePrefix.STARTING)
-      .setChildren([
-        {
-          name: 'windowType',
-          value: WindowType.STARTING,
-          source: PropertySource.CALCULATED,
-        },
-      ])
-      .build();
+                             .setRootId('test node')
+                             .setIsRoot(true)
+                             .setName(WindowTypePrefix.STARTING)
+                             .setChildren([
+                               {
+                                 name: 'windowType',
+                                 value: WindowType.STARTING,
+                                 source: PropertySource.CALCULATED,
+                               },
+                             ])
+                             .build();
 
     operation.apply(propertyRoot);
     expect(propertyRoot).toEqual(expectedRoot);
@@ -53,81 +53,99 @@ describe('AddWindowType', () => {
 
   it('creates WindowType.STARTING from WindowTypePrefix.DEBUGGER name', () => {
     const propertyRoot = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setIsRoot(true)
-      .setName(WindowTypePrefix.DEBUGGER)
-      .build();
+                             .setRootId('test node')
+                             .setIsRoot(true)
+                             .setName(WindowTypePrefix.DEBUGGER)
+                             .build();
 
     const expectedRoot = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setIsRoot(true)
-      .setName(WindowTypePrefix.DEBUGGER)
-      .setChildren([
-        {
-          name: 'windowType',
-          value: WindowType.STARTING,
-          source: PropertySource.CALCULATED,
-        },
-      ])
-      .build();
+                             .setRootId('test node')
+                             .setIsRoot(true)
+                             .setName(WindowTypePrefix.DEBUGGER)
+                             .setChildren([
+                               {
+                                 name: 'windowType',
+                                 value: WindowType.STARTING,
+                                 source: PropertySource.CALCULATED,
+                               },
+                             ])
+                             .build();
 
     operation.apply(propertyRoot);
     expect(propertyRoot).toEqual(expectedRoot);
   });
 
-  it('creates WindowType.EXITING when name does not start with WindowTypePrefix.DEBUGGER', () => {
-    const propertyRoot = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setIsRoot(true)
-      .setName('state')
-      .setChildren([
-        {name: 'window', children: [{name: 'animatingExit', value: undefined}]},
-      ])
-      .build();
+  it('creates WindowType.EXITING when name does not start with WindowTypePrefix.DEBUGGER',
+     () => {
+       const propertyRoot =
+           new PropertyTreeBuilder()
+               .setRootId('test node')
+               .setIsRoot(true)
+               .setName('state')
+               .setChildren([
+                 {
+                   name: 'window',
+                   children: [{name: 'animatingExit', value: undefined}]
+                 },
+               ])
+               .build();
 
-    const expectedRoot = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setIsRoot(true)
-      .setName('state')
-      .setChildren([
-        {name: 'window', children: [{name: 'animatingExit', value: undefined}]},
-        {
-          name: 'windowType',
-          value: WindowType.EXITING,
-          source: PropertySource.CALCULATED,
-        },
-      ])
-      .build();
+       const expectedRoot =
+           new PropertyTreeBuilder()
+               .setRootId('test node')
+               .setIsRoot(true)
+               .setName('state')
+               .setChildren([
+                 {
+                   name: 'window',
+                   children: [{name: 'animatingExit', value: undefined}]
+                 },
+                 {
+                   name: 'windowType',
+                   value: WindowType.EXITING,
+                   source: PropertySource.CALCULATED,
+                 },
+               ])
+               .build();
 
-    operation.apply(propertyRoot);
-    expect(propertyRoot).toEqual(expectedRoot);
-  });
+       operation.apply(propertyRoot);
+       expect(propertyRoot).toEqual(expectedRoot);
+     });
 
-  it('creates WindowType.EXITING when name starts with WindowTypePrefix.DEBUGGER', () => {
-    const propertyRoot = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setIsRoot(true)
-      .setName(WindowTypePrefix.DEBUGGER)
-      .setChildren([
-        {name: 'window', children: [{name: 'animatingExit', value: undefined}]},
-      ])
-      .build();
+  it('creates WindowType.EXITING when name starts with WindowTypePrefix.DEBUGGER',
+     () => {
+       const propertyRoot =
+           new PropertyTreeBuilder()
+               .setRootId('test node')
+               .setIsRoot(true)
+               .setName(WindowTypePrefix.DEBUGGER)
+               .setChildren([
+                 {
+                   name: 'window',
+                   children: [{name: 'animatingExit', value: undefined}]
+                 },
+               ])
+               .build();
 
-    const expectedRoot = new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setIsRoot(true)
-      .setName(WindowTypePrefix.DEBUGGER)
-      .setChildren([
-        {name: 'window', children: [{name: 'animatingExit', value: undefined}]},
-        {
-          name: 'windowType',
-          value: WindowType.EXITING,
-          source: PropertySource.CALCULATED,
-        },
-      ])
-      .build();
+       const expectedRoot =
+           new PropertyTreeBuilder()
+               .setRootId('test node')
+               .setIsRoot(true)
+               .setName(WindowTypePrefix.DEBUGGER)
+               .setChildren([
+                 {
+                   name: 'window',
+                   children: [{name: 'animatingExit', value: undefined}]
+                 },
+                 {
+                   name: 'windowType',
+                   value: WindowType.EXITING,
+                   source: PropertySource.CALCULATED,
+                 },
+               ])
+               .build();
 
-    operation.apply(propertyRoot);
-    expect(propertyRoot).toEqual(expectedRoot);
-  });
+       operation.apply(propertyRoot);
+       expect(propertyRoot).toEqual(expectedRoot);
+     });
 });

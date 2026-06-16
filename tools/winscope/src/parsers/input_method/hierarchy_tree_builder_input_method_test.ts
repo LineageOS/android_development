@@ -32,17 +32,17 @@ describe('HierarchyTreeBuilderInputMethod', () => {
     jasmine.addCustomEqualityTester(treeNodeEqualityTester);
     builder = new HierarchyTreeBuilderInputMethod();
     entryPropertiesTree = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('InputMethod')
-      .setName('entry')
-      .build();
+                              .setIsRoot(true)
+                              .setRootId('InputMethod')
+                              .setName('entry')
+                              .build();
     entry = new PropertiesProvider(
-      entryPropertiesTree,
-      async () => entryPropertiesTree,
-      undefined,
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
+        entryPropertiesTree,
+        async () => entryPropertiesTree,
+        undefined,
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
     );
   });
 
@@ -60,16 +60,16 @@ describe('HierarchyTreeBuilderInputMethod', () => {
     const root = builder.setRoot(entry).setChildren([]).build();
 
     const expectedRoot = new HierarchyTreeNode(
-      'InputMethod entry',
-      'entry',
-      new PropertiesProvider(
-        entryPropertiesTree,
-        async () => entryPropertiesTree,
-        undefined,
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-      ),
+        'InputMethod entry',
+        'entry',
+        new PropertiesProvider(
+            entryPropertiesTree,
+            async () => entryPropertiesTree,
+            undefined,
+            OperationChain.emptyChain<PropertyTreeNode>(),
+            OperationChain.emptyChain<PropertyTreeNode>(),
+            OperationChain.emptyChain<PropertyTreeNode>(),
+            ),
     );
 
     expect(root).toEqual(expectedRoot);
@@ -77,36 +77,36 @@ describe('HierarchyTreeBuilderInputMethod', () => {
 
   it('builds root with children correctly', () => {
     const childProps = new PropertyTreeBuilder()
-      .setRootId('Service')
-      .setName('child')
-      .setIsRoot(true)
-      .build();
+                           .setRootId('Service')
+                           .setName('child')
+                           .setIsRoot(true)
+                           .build();
 
     const childProvider = new PropertiesProvider(
-      childProps,
-      async () => childProps,
-      undefined,
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
+        childProps,
+        async () => childProps,
+        undefined,
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
     );
 
     const root = builder.setRoot(entry).setChildren([childProvider]).build();
 
     const expectedRoot = new HierarchyTreeNode(
-      'InputMethod entry',
-      'entry',
-      new PropertiesProvider(
-        entryPropertiesTree,
-        async () => entryPropertiesTree,
-        undefined,
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-      ),
+        'InputMethod entry',
+        'entry',
+        new PropertiesProvider(
+            entryPropertiesTree,
+            async () => entryPropertiesTree,
+            undefined,
+            OperationChain.emptyChain<PropertyTreeNode>(),
+            OperationChain.emptyChain<PropertyTreeNode>(),
+            OperationChain.emptyChain<PropertyTreeNode>(),
+            ),
     );
     expectedRoot.addOrReplaceChild(
-      new HierarchyTreeNode('Service child', 'child', childProvider),
+        new HierarchyTreeNode('Service child', 'child', childProvider),
     );
 
     expect(root).toEqual(expectedRoot);

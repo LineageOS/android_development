@@ -17,6 +17,9 @@
 import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
+/**
+ * A list of operations for the input method hierarchy tree.
+ */
 export interface OperationLists {
   entryEager: Array<Operation<PropertyTreeNode>>;
   entryCommon: Array<Operation<PropertyTreeNode>>;

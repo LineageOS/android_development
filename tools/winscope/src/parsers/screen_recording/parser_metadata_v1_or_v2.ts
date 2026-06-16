@@ -16,14 +16,17 @@
 
 import {parseIntFromBuffer, parseLongFromBuffer, ParserResult, ScreenRecordingParser,} from './helpers';
 
-//  Metadata v2 is written as a binary array with the following format:
-//  - Winscope magic string
-//  - Metadata version number (4B little endian)
-//  - Realtime-to-elapsed time offset in ns (8B little endian)
-//  - Recorded frames count (4B little endian)
-//  - For each recorded frame:
-//      - System time in elapsed clock timebase in ns (8B little endian)
-
+/**
+ * A parser for screen recordings that uses the metadata v1 or v2 to determine
+ * the timestamps.
+ *  Metadata v2 is written as a binary array with the following format:
+ *  - Winscope magic string
+ *  - Metadata version number (4B little endian)
+ *  - Realtime-to-elapsed time offset in ns (8B little endian)
+ *  - Recorded frames count (4B little endian)
+ *  - For each recorded frame:
+ *      - System time in elapsed clock timebase in ns (8B little endian)
+ */
 export class ParserMetadataV1Or2 implements ScreenRecordingParser {
   private posTimeOffset: number;
 
@@ -33,13 +36,13 @@ export class ParserMetadataV1Or2 implements ScreenRecordingParser {
 
   async parse(videoData: Uint8Array): Promise<ParserResult> {
     const [posCount, realToBootTimeOffsetNs] = parseLongFromBuffer(
-      videoData,
-      this.posTimeOffset,
+        videoData,
+        this.posTimeOffset,
     );
     const [posTimestamps, count] = parseIntFromBuffer(videoData, posCount);
     if (posTimestamps + count * 8 > videoData.length) {
       throw new TypeError(
-        'Failed to parse timestamps. Video data is too short.',
+          'Failed to parse timestamps. Video data is too short.',
       );
     }
     const timestamps: bigint[] = [];

@@ -18,11 +18,11 @@ import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getParserInput} from '@parsers/testing/fixture_utils';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 describe('ParserInput', () => {
@@ -40,7 +40,7 @@ describe('ParserInput', () => {
   describe('key and motion events', () => {
     beforeEach(async () => {
       parser = await getParserInput(
-        'traces/perfetto/input-events.perfetto-trace',
+          'traces/perfetto/input-events.perfetto-trace',
       );
     });
 
@@ -80,19 +80,23 @@ describe('ParserInput', () => {
     it('provides correct entries from individual event traces', async () => {
       const keyEvent = await parser.getEntry(6);
       expect(
-        keyEvent.getEagerPropertyByName('eventId')?.getValue()?.toString(),
-      ).toEqual('759309047');
-      expect(keyEvent.getEagerPropertyByName('type')?.formattedValue()).toEqual(
-        'KEY',
-      );
+          keyEvent.getEagerPropertyByName('eventId')?.getValue()?.toString(),
+          )
+          .toEqual('759309047');
+      expect(keyEvent.getEagerPropertyByName('type')?.formattedValue())
+          .toEqual(
+              'KEY',
+          );
 
       const motionEvent = await parser.getEntry(0);
       expect(
-        motionEvent.getEagerPropertyByName('eventId')?.getValue()?.toString(),
-      ).toEqual('330184796');
-      expect(motionEvent.getEagerPropertyByName('type')?.formattedValue()).toBe(
-        'MOTION',
-      );
+          motionEvent.getEagerPropertyByName('eventId')?.getValue()?.toString(),
+          )
+          .toEqual('330184796');
+      expect(motionEvent.getEagerPropertyByName('type')?.formattedValue())
+          .toBe(
+              'MOTION',
+          );
     });
 
     it('supports VSYNCID custom query', async () => {
@@ -107,14 +111,14 @@ describe('ParserInput', () => {
 
     it('supports VSYNCID custom query with missing vsync_ids', async () => {
       const missingVsyncIdsParser = await getParserInput(
-        'traces/perfetto/input-missing-vsync-ids.perfetto-trace',
+          'traces/perfetto/input-missing-vsync-ids.perfetto-trace',
       );
       const entries = await missingVsyncIdsParser.customQuery(
-        CustomQueryType.VSYNCID,
-        {
-          start: 0,
-          end: missingVsyncIdsParser.getLengthEntries(),
-        },
+          CustomQueryType.VSYNCID,
+          {
+            start: 0,
+            end: missingVsyncIdsParser.getLengthEntries(),
+          },
       );
       expect(entries).toHaveSize(missingVsyncIdsParser.getLengthEntries());
     });
@@ -123,7 +127,7 @@ describe('ParserInput', () => {
   describe('key events', () => {
     beforeEach(async () => {
       parser = await getParserInput(
-        'traces/perfetto/input-key-events.perfetto-trace',
+          'traces/perfetto/input-key-events.perfetto-trace',
       );
     });
 
@@ -154,19 +158,20 @@ describe('ParserInput', () => {
       const entries = await parser.getAllEntries();
       expect(entries.length).toBe(2);
       expect(
-        entries.every((entry) => {
-          return (
-            entry?.getEagerPropertyByName('type')?.formattedValue() === 'KEY'
-          );
-        }),
-      ).toBeTrue();
+          entries.every((entry) => {
+            return (
+                entry?.getEagerPropertyByName('type')?.formattedValue() ===
+                'KEY');
+          }),
+          )
+          .toBeTrue();
     });
   });
 
   describe('motion events', () => {
     beforeEach(async () => {
       parser = await getParserInput(
-        'traces/perfetto/input-motion-events.perfetto-trace',
+          'traces/perfetto/input-motion-events.perfetto-trace',
       );
     });
 
@@ -201,12 +206,13 @@ describe('ParserInput', () => {
       const entries = await parser.getAllEntries();
       expect(entries.length).toBe(6);
       expect(
-        entries.every((entry) => {
-          return (
-            entry?.getEagerPropertyByName('type')?.formattedValue() === 'MOTION'
-          );
-        }),
-      ).toBeTrue();
+          entries.every((entry) => {
+            return (
+                entry?.getEagerPropertyByName('type')?.formattedValue() ===
+                'MOTION');
+          }),
+          )
+          .toBeTrue();
     });
   });
 });

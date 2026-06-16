@@ -16,10 +16,10 @@
 import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 describe('PerfettoParserInputMethodService', () => {
@@ -29,12 +29,11 @@ describe('PerfettoParserInputMethodService', () => {
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    parser = (
-      await getPerfettoParser(
-        TraceType.INPUT_METHOD_SERVICE,
-        'traces/perfetto/ime.perfetto-trace',
-      )
-    ).parser;
+    parser = (await getPerfettoParser(
+                  TraceType.INPUT_METHOD_SERVICE,
+                  'traces/perfetto/ime.perfetto-trace',
+                  ))
+                 .parser;
   });
 
   it('has expected trace type', () => {

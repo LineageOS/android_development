@@ -31,10 +31,10 @@ describe('UpdateTransforms', () => {
   beforeEach(() => {
     operation = new UpdateTransforms();
     propertyRoot = new PropertyTreeBuilder()
-      .setRootId('test')
-      .setName('node')
-      .setIsRoot(true)
-      .build();
+                       .setRootId('test')
+                       .setName('node')
+                       .setIsRoot(true)
+                       .build();
     deprecatedProtoTransform = {
       dsdx: 1,
       dtdx: 2,
@@ -50,96 +50,97 @@ describe('UpdateTransforms', () => {
 
   it('adds matrix to transform', () => {
     propertyRoot.addOrReplaceChild(
-      makePropertyNode(propertyRoot.id, 'transform', deprecatedProtoTransform),
+        makePropertyNode(
+            propertyRoot.id, 'transform', deprecatedProtoTransform),
     );
     propertyRoot.addOrReplaceChild(
-      makePropertyNode(propertyRoot.id, 'position', protoPosition),
+        makePropertyNode(propertyRoot.id, 'position', protoPosition),
     );
 
     const expectedRoot = makeExpectedMatrixNode(propertyRoot.id, 'transform');
 
     operation.apply(propertyRoot);
     const transformNode = assertDefined(
-      propertyRoot.getChildByName('transform'),
+        propertyRoot.getChildByName('transform'),
     );
     expect(transformNode.getChildByName('matrix')).toEqual(expectedRoot);
   });
 
   it('adds matrix to requested transform', () => {
     propertyRoot.addOrReplaceChild(
-      makePropertyNode(
-        propertyRoot.id,
-        'requestedTransform',
-        deprecatedProtoTransform,
-      ),
+        makePropertyNode(
+            propertyRoot.id,
+            'requestedTransform',
+            deprecatedProtoTransform,
+            ),
     );
     propertyRoot.addOrReplaceChild(
-      makePropertyNode(propertyRoot.id, 'requestedPosition', protoPosition),
+        makePropertyNode(propertyRoot.id, 'requestedPosition', protoPosition),
     );
 
     const expectedRoot = makeExpectedMatrixNode(
-      propertyRoot.id,
-      'requestedTransform',
+        propertyRoot.id,
+        'requestedTransform',
     );
 
     operation.apply(propertyRoot);
     const transformNode = assertDefined(
-      propertyRoot.getChildByName('requestedTransform'),
+        propertyRoot.getChildByName('requestedTransform'),
     );
     expect(transformNode.getChildByName('matrix')).toEqual(expectedRoot);
   });
 
   it('adds matrix to buffer transform', () => {
     propertyRoot.addOrReplaceChild(
-      makePropertyNode(
-        propertyRoot.id,
-        'bufferTransform',
-        deprecatedProtoTransform,
-      ),
+        makePropertyNode(
+            propertyRoot.id,
+            'bufferTransform',
+            deprecatedProtoTransform,
+            ),
     );
 
     const expectedRoot = makeExpectedMatrixNode(
-      propertyRoot.id,
-      'bufferTransform',
+        propertyRoot.id,
+        'bufferTransform',
     );
 
     operation.apply(propertyRoot);
     const transformNode = assertDefined(
-      propertyRoot.getChildByName('bufferTransform'),
+        propertyRoot.getChildByName('bufferTransform'),
     );
     expect(transformNode.getChildByName('matrix')).toEqual(expectedRoot);
   });
 
   it('adds matrix to input window info transform', () => {
     const inputWindowInfo = makePropertyNode(
-      propertyRoot.id,
-      'inputWindowInfo',
-      {
-        transform: deprecatedProtoTransform,
-      },
+        propertyRoot.id,
+        'inputWindowInfo',
+        {
+          transform: deprecatedProtoTransform,
+        },
     );
 
     propertyRoot.addOrReplaceChild(inputWindowInfo);
 
     const expectedRoot = makeExpectedMatrixNode(
-      inputWindowInfo.id,
-      'transform',
+        inputWindowInfo.id,
+        'transform',
     );
 
     operation.apply(propertyRoot);
     const inputWindowNode = assertDefined(
-      propertyRoot.getChildByName('inputWindowInfo'),
+        propertyRoot.getChildByName('inputWindowInfo'),
     );
     const transformNode = assertDefined(
-      inputWindowNode.getChildByName('transform'),
+        inputWindowNode.getChildByName('transform'),
     );
     expect(transformNode.getChildByName('matrix')).toEqual(expectedRoot);
   });
 
   function makeExpectedMatrixNode(
-    rootId: string,
-    transformName: string,
-  ): PropertyTreeNode {
+      rootId: string,
+      transformName: string,
+      ): PropertyTreeNode {
     return makeCalculatedPropertyNode(`${rootId}.${transformName}`, 'matrix', {
       dsdx: 1,
       dtdx: 4,

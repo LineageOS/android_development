@@ -21,11 +21,11 @@ import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyFileReaderFactory} from '@legacy_file_readers/common/legacy_file_reader_factory';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
 import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
+import {ParserKeyEvent} from '@parsers/input/parser_key_event';
+import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
 import {ParserInputMethodClients} from '@parsers/input_method/parser_input_method_clients';
 import {ParserInputMethodManagerService} from '@parsers/input_method/parser_input_method_manager_service';
 import {ParserInputMethodService} from '@parsers/input_method/parser_input_method_service';
-import {ParserKeyEvent} from '@parsers/input/parser_key_event';
-import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
 import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
 import {ParserProtolog} from '@parsers/protolog/parser_protolog';
 import {ParserSurfaceFlinger} from '@parsers/surface_flinger/parser_surface_flinger';
@@ -41,7 +41,8 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 /**
  * Provides a file reader for a legacy trace file from the test fixtures.
  */
-export class LegacyFileReaderProvider extends ProcessedFileProvider<LegacyFileReader> {
+export class LegacyFileReaderProvider extends
+    ProcessedFileProvider<LegacyFileReader> {
   constructor(private readonly constructors: FileReaderConstructor[]) {
     super();
   }
@@ -50,15 +51,15 @@ export class LegacyFileReaderProvider extends ProcessedFileProvider<LegacyFileRe
    * @return The file readers for the specified trace files.
    */
   protected override async processFiles(
-    files: TraceFile[],
-  ): Promise<LegacyFileReader[]> {
+      files: TraceFile[],
+      ): Promise<LegacyFileReader[]> {
     const factory = new LegacyFileReaderFactory();
     for (const constructor of this.constructors) {
       factory.addConstructor(constructor);
     }
     const processedFiles = await factory.processFiles(
-      files,
-      this.timestampConverter,
+        files,
+        this.timestampConverter,
     );
     return processedFiles.supportedFiles;
   }
@@ -73,17 +74,16 @@ export class LegacyFileReaderProvider extends ProcessedFileProvider<LegacyFileRe
  * @return The converted Perfetto trace.
  */
 export async function parseAndConvertToPerfettoTrace(
-  fileName: string,
-  constructors: FileReaderConstructor[],
-  existingPerfettoFile?: TraceFile,
-): Promise<Parser<HierarchyTreeNode>> {
-  const fileReader = await new LegacyFileReaderProvider(constructors)
-    .addFile(fileName)
-    .get();
+    fileName: string,
+    constructors: FileReaderConstructor[],
+    existingPerfettoFile?: TraceFile,
+    ): Promise<Parser<HierarchyTreeNode>> {
+  const fileReader =
+      await new LegacyFileReaderProvider(constructors).addFile(fileName).get();
   const parsers = await convertToPerfettoTrace(
-    [fileReader],
-    makeConverterNoRteOffsets(),
-    existingPerfettoFile,
+      [fileReader],
+      makeConverterNoRteOffsets(),
+      existingPerfettoFile,
   );
   return parsers[0];
 }
@@ -97,20 +97,20 @@ export async function parseAndConvertToPerfettoTrace(
  * @return The converted Perfetto trace.
  */
 export async function convertToPerfettoTrace(
-  fileReaders: LegacyFileReader[],
-  timestampConverter: TimestampConverter,
-  existingPerfettoFile?: TraceFile,
-): Promise<Array<Parser<HierarchyTreeNode>>> {
+    fileReaders: LegacyFileReader[],
+    timestampConverter: TimestampConverter,
+    existingPerfettoFile?: TraceFile,
+    ): Promise<Array<Parser<HierarchyTreeNode>>> {
   const converter = new LegacyToPerfettoConverter()
-    .setLegacyFileReaders(fileReaders)
-    .setAllFileReaders(fileReaders);
+                        .setLegacyFileReaders(fileReaders)
+                        .setAllFileReaders(fileReaders);
   if (existingPerfettoFile) {
     converter.setPerfettoFile(existingPerfettoFile);
   }
   const perfettoTrace = assertDefined(await converter.convert());
   const processed = await createPerfettoParserFactory().processFile(
-    perfettoTrace,
-    timestampConverter,
+      perfettoTrace,
+      timestampConverter,
   );
   createTimestamps(processed.parsers, true, timestampConverter);
   return processed.parsers;
@@ -118,16 +118,16 @@ export async function convertToPerfettoTrace(
 
 function createPerfettoParserFactory(): PerfettoParserFactory {
   return new PerfettoParserFactory()
-    .addParser(ParserInputMethodClients.createInstance)
-    .addParser(ParserInputMethodManagerService.createInstance)
-    .addParser(ParserInputMethodService.createInstance)
-    .addParser(ParserProtolog.createInstance)
-    .addParser(ParserSurfaceFlinger.createInstance)
-    .addParser(ParserTransactions.createInstance)
-    .addParser(ParserTransitions.createInstance)
-    .addParser(ParserViewCapture.createInstance)
-    .addParser(ParserWindowManager.createInstance)
-    .addParser(ParserMotionEvent.createInstance)
-    .addParser(ParserKeyEvent.createInstance)
-    .addParser(ParserCujs.createInstance);
+      .addParser(ParserInputMethodClients.createInstance)
+      .addParser(ParserInputMethodManagerService.createInstance)
+      .addParser(ParserInputMethodService.createInstance)
+      .addParser(ParserProtolog.createInstance)
+      .addParser(ParserSurfaceFlinger.createInstance)
+      .addParser(ParserTransactions.createInstance)
+      .addParser(ParserTransitions.createInstance)
+      .addParser(ParserViewCapture.createInstance)
+      .addParser(ParserWindowManager.createInstance)
+      .addParser(ParserMotionEvent.createInstance)
+      .addParser(ParserKeyEvent.createInstance)
+      .addParser(ParserCujs.createInstance);
 }

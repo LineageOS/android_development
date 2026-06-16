@@ -17,23 +17,35 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoClockSnapshot, PerfettoTracePacket, FrameworksNativeWinscopeTracePacket, PerfettoWindowManagerTraceEntry, WindowManagerTraceFileProtoUdc, WindowManagerTraceProtoUdc, WinscopeExtensions, WinscopeExtensionsImpl} from '@compat/protobuf';
+import {FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoTracePacket, PerfettoWindowManagerTraceEntry, WindowManagerTraceFileProtoUdc, WindowManagerTraceProtoUdc, WinscopeExtensions, WinscopeExtensionsImpl} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
 
-export class FileReaderWindowManager extends AbstractFileReader<WindowManagerTraceProtoUdc> {
+/**
+ * A parser for legacy WindowManager trace files.
+ */
+export class FileReaderWindowManager extends
+    AbstractFileReader<WindowManagerTraceProtoUdc> {
   private static readonly MAGIC_NUMBER = [
-    0x09, 0x57, 0x49, 0x4e, 0x54, 0x52, 0x41, 0x43, 0x45,
-  ]; // .WINTRACE
+    0x09,
+    0x57,
+    0x49,
+    0x4e,
+    0x54,
+    0x52,
+    0x41,
+    0x43,
+    0x45,
+  ];  // .WINTRACE
 
-  private realToBootTimeOffsetNs: bigint | undefined;
+  private realToBootTimeOffsetNs: bigint|undefined;
 
   static async createInstance(
-    trace: TraceFile,
-    timestampConverter: ParserTimestampConverter,
-  ): Promise<LegacyFileReader[]> {
+      trace: TraceFile,
+      timestampConverter: ParserTimestampConverter,
+      ): Promise<LegacyFileReader[]> {
     return new FileReaderWindowManager(trace, timestampConverter).read();
   }
 
@@ -45,17 +57,17 @@ export class FileReaderWindowManager extends AbstractFileReader<WindowManagerTra
     return FileReaderWindowManager.MAGIC_NUMBER;
   }
 
-  override getRealToBootTimeOffsetNs(): bigint | undefined {
+  override getRealToBootTimeOffsetNs(): bigint|undefined {
     return this.realToBootTimeOffsetNs;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
   override decodeTrace(
-    buffer: Uint8Array,
-  ): readonly WindowManagerTraceProtoUdc[] {
+      buffer: Uint8Array,
+      ): readonly WindowManagerTraceProtoUdc[] {
     const decoded = WindowManagerTraceFileProtoUdc.deserializeBinary(buffer);
     const timeOffset = BigInt(decoded.getRealToElapsedTimeOffsetNanos() ?? '0');
     this.realToBootTimeOffsetNs = timeOffset !== 0n ? timeOffset : undefined;
@@ -63,10 +75,10 @@ export class FileReaderWindowManager extends AbstractFileReader<WindowManagerTra
   }
 
   protected override getTimestamp(
-    entry: WindowManagerTraceProtoUdc,
-  ): Timestamp {
+      entry: WindowManagerTraceProtoUdc,
+      ): Timestamp {
     return this.timestampConverter.makeTimestampFromBootTimeNs(
-      BigInt(assertDefined(entry.getElapsedRealtimeNanos())),
+        BigInt(assertDefined(entry.getElapsedRealtimeNanos())),
     );
   }
 
@@ -76,20 +88,21 @@ export class FileReaderWindowManager extends AbstractFileReader<WindowManagerTra
       const packet = new PerfettoTracePacket();
       packet.setTimestamp(assertDefined(entry.getElapsedRealtimeNanos()));
       packet.setTimestampClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
       packet.setTrustedPacketSequenceId(sequenceId);
 
       const perfettoProto = PerfettoWindowManagerTraceEntry.deserializeBinary(
-        entry.serializeBinary(),
+          entry.serializeBinary(),
       );
       const extensions = new WinscopeExtensions();
       extensions.setExtension(
-        WinscopeExtensionsImpl.windowmanager,
-        perfettoProto,
+          WinscopeExtensionsImpl.windowmanager,
+          perfettoProto,
       );
 
-      packet.setExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions, extensions);
+      packet.setExtension(
+          FrameworksNativeWinscopeTracePacket.winscopeExtensions, extensions);
 
       packets.push(packet);
     }

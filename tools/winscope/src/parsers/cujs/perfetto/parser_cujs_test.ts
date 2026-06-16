@@ -16,10 +16,10 @@
 
 import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {DEFAULT_PROPERTY_FORMATTER, TIMESTAMP_NODE_FORMATTER,} from '@trace/formatters';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {DEFAULT_PROPERTY_FORMATTER, TIMESTAMP_NODE_FORMATTER,} from '@trace/formatters';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertySource} from '@tree_node/property_tree_node';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
@@ -29,12 +29,11 @@ describe('ParserCujs', () => {
 
   beforeAll(async () => {
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    parser = (
-      await getPerfettoParser(
-        TraceType.CUJS,
-        'traces/perfetto/cujs.perfetto-trace',
-      )
-    ).parser;
+    parser = (await getPerfettoParser(
+                  TraceType.CUJS,
+                  'traces/perfetto/cujs.perfetto-trace',
+                  ))
+                 .parser;
   });
 
   it('has expected trace type', () => {
@@ -62,34 +61,34 @@ describe('ParserCujs', () => {
     const entries = await parser.getAllEntries();
 
     const expected = new PropertyTreeBuilder()
-      .setRootId('CujTrace')
-      .setName('cuj')
-      .setIsRoot(true)
-      .setChildren([
-        {
-          name: 'cujType',
-          value: 'LAUNCHER_APP_CLOSE_TO_HOME',
-          formatter: DEFAULT_PROPERTY_FORMATTER,
-          source: PropertySource.TP,
-        },
-        {
-          name: 'ts',
-          value: makeRealTimestamp(1754580962747188031n),
-          formatter: TIMESTAMP_NODE_FORMATTER,
-        },
-        {
-          name: 'endTimestamp',
-          value: makeRealTimestamp(1754580963548041327n),
-          formatter: TIMESTAMP_NODE_FORMATTER,
-        },
-        {
-          name: 'canceled',
-          value: false,
-          source: PropertySource.TP,
-          formatter: DEFAULT_PROPERTY_FORMATTER,
-        },
-      ])
-      .build();
+                         .setRootId('CujTrace')
+                         .setName('cuj')
+                         .setIsRoot(true)
+                         .setChildren([
+                           {
+                             name: 'cujType',
+                             value: 'LAUNCHER_APP_CLOSE_TO_HOME',
+                             formatter: DEFAULT_PROPERTY_FORMATTER,
+                             source: PropertySource.TP,
+                           },
+                           {
+                             name: 'ts',
+                             value: makeRealTimestamp(1754580962747188031n),
+                             formatter: TIMESTAMP_NODE_FORMATTER,
+                           },
+                           {
+                             name: 'endTimestamp',
+                             value: makeRealTimestamp(1754580963548041327n),
+                             formatter: TIMESTAMP_NODE_FORMATTER,
+                           },
+                           {
+                             name: 'canceled',
+                             value: false,
+                             source: PropertySource.TP,
+                             formatter: DEFAULT_PROPERTY_FORMATTER,
+                           },
+                         ])
+                         .build();
     expected.setIsRoot(true);
 
     expect(await entries[1]?.getAllProperties()).toEqual(expected);

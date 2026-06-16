@@ -25,27 +25,27 @@ function getEntryField() {
 }
 
 function getWindowManagerServiceField() {
-  return assertDefined(getEntryField().resolve()).fields[
-    'windowManagerService'
-  ];
+  return assertDefined(getEntryField().resolve())
+      .fields['windowManagerService'];
 }
 
 function getRootWindowContainerField() {
-  return assertDefined(getWindowManagerServiceField().resolve()).fields[
-    'rootWindowContainer'
-  ];
+  return assertDefined(getWindowManagerServiceField().resolve())
+      .fields['rootWindowContainer'];
 }
 
 function getWindowContainerField() {
-  return assertDefined(getRootWindowContainerField().resolve()).fields[
-    'windowContainer'
-  ];
+  return assertDefined(getRootWindowContainerField().resolve())
+      .fields['windowContainer'];
 }
 
 function getWindowContainerChildField() {
   return assertDefined(getWindowContainerField().resolve()).fields['children'];
 }
 
+/**
+ * A list of latest tampered protos for WindowManager.
+ */
 export const TAMPERED_PROTOS_LATEST = {
   get entryField() {
     return getEntryField();

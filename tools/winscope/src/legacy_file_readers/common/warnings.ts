@@ -21,8 +21,8 @@ import {UserWarning} from '@messaging/user_warning';
  */
 export function makeWarningFailedToConvertLegacyTraces(errorMessage: string) {
   return new UserWarning(
-    'failed to convert legacy trace',
-    `Legacy to perfetto conversion failed: ${errorMessage}
+      'failed to convert legacy trace',
+      `Legacy to perfetto conversion failed: ${errorMessage}
 Discarding legacy traces.`,
   );
 }

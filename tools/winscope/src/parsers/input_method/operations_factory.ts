@@ -22,20 +22,29 @@ import {TamperedProtoField} from '@trace/proto_utils/tampered_message_type';
 import {CHILD_DENYLIST_PROPERTIES} from './child_denylist_properties';
 import {OperationLists} from './operation_lists';
 
+/**
+ * Creates a list of operations for the input method hierarchy tree.
+ *
+ * @param entryField The field of the entry proto.
+ * @param childField The field of the child proto.
+ * @param childEagerProperties The list of properties that are eager in the
+ *     child proto.
+ * @return A list of operations for the input method hierarchy tree.
+ */
 export function makeOperations(
-  entryField: TamperedProtoField,
-  childField: TamperedProtoField,
-  childEagerProperties: string[],
-): OperationLists {
+    entryField: TamperedProtoField,
+    childField: TamperedProtoField,
+    childEagerProperties: string[],
+    ): OperationLists {
   return {
     entryEager: [new AddDefaults(entryField, CHILD_DENYLIST_PROPERTIES)],
     entryCommon: [new SetFormatters(entryField)],
     entryLazy: [
       new AddDefaults(
-        entryField,
-        undefined,
-        CHILD_DENYLIST_PROPERTIES.concat([childField.name]),
-      ),
+          entryField,
+          undefined,
+          CHILD_DENYLIST_PROPERTIES.concat([childField.name]),
+          ),
     ],
 
     childEager: [new AddDefaults(childField, childEagerProperties)],

@@ -27,7 +27,8 @@ class MockTimestampFormatter implements TimestampFormatter {
 }
 
 describe('utc_offset_resolver', () => {
-  // Sun, 31 Jul 2022 04:55:41 GMT to test timestamp conversion between different days
+  // Sun, 31 Jul 2022 04:55:41 GMT to test timestamp conversion between
+  // different days
   const testRealNs = 1659243341051481088n;
   const testFormatter = new MockTimestampFormatter();
   const testTimestamp = new Timestamp(testRealNs, testFormatter);
@@ -38,13 +39,12 @@ describe('utc_offset_resolver', () => {
 
   describe('initialize timezone offset from lambda', () => {
     it('check utc-1 offset is correctly read and set from lambda', async () => {
-      const spy = jasmine
-        .createSpy()
-        .and.returnValue(Promise.resolve(-60n * TIME_UNIT_TO_NANO.m));
+      const spy = jasmine.createSpy().and.returnValue(
+          Promise.resolve(-60n * TIME_UNIT_TO_NANO.m));
       const utcOffset = await getResolvedUTCOffset(
-        UTC_TIMEZONE_INFO,
-        testTimestamp,
-        spy,
+          UTC_TIMEZONE_INFO,
+          testTimestamp,
+          spy,
       );
 
       expect(spy).toHaveBeenCalledTimes(1);
@@ -53,9 +53,9 @@ describe('utc_offset_resolver', () => {
 
     it('check utc+7 offset is correctly read and set from lambda', async () => {
       const utcOffset = await getResolvedUTCOffset(
-        UTC_TIMEZONE_INFO,
-        testTimestamp,
-        () => Promise.resolve(420n * TIME_UNIT_TO_NANO.m),
+          UTC_TIMEZONE_INFO,
+          testTimestamp,
+          () => Promise.resolve(420n * TIME_UNIT_TO_NANO.m),
       );
 
       expect(utcOffset.format()).toBe('UTC+07:00');
@@ -64,36 +64,36 @@ describe('utc_offset_resolver', () => {
 
   it('creates correct offset for different timezones', async () => {
     const utcOffsetLondon = await getResolvedUTCOffset(
-      {
-        timezone: 'Europe/London',
-        locale: 'en-US',
-      },
-      testTimestamp,
+        {
+          timezone: 'Europe/London',
+          locale: 'en-US',
+        },
+        testTimestamp,
     );
 
     expect(utcOffsetLondon.format()).toBe('UTC+01:00');
 
     const utcOffsetZurich = await getResolvedUTCOffset(
-      {
-        timezone: 'Europe/Zurich',
-        locale: 'en-US',
-      },
-      testTimestamp,
+        {
+          timezone: 'Europe/Zurich',
+          locale: 'en-US',
+        },
+        testTimestamp,
     );
     expect(utcOffsetZurich.format()).toBe('UTC+02:00');
 
     const utcOffsetWestCoast = await getResolvedUTCOffset(
-      {
-        timezone: 'America/Los_Angeles',
-        locale: 'en-US',
-      },
-      testTimestamp,
+        {
+          timezone: 'America/Los_Angeles',
+          locale: 'en-US',
+        },
+        testTimestamp,
     );
     expect(utcOffsetWestCoast.format()).toBe('UTC-07:00');
 
     const utcOffsetIndia = await getResolvedUTCOffset(
-      ASIA_TIMEZONE_INFO,
-      testTimestamp,
+        ASIA_TIMEZONE_INFO,
+        testTimestamp,
     );
     expect(utcOffsetIndia.format()).toBe('UTC+05:30');
   });

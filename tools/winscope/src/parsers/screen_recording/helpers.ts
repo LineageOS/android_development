@@ -16,7 +16,7 @@
 
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {MP4FileOnReady, parseMp4} from '@trace/media_based/helpers';
-import {type MP4File, type FileInfo, type Track, type Sample} from 'mp4box';
+import {type MP4File, type FileInfo, type Sample, type Track} from 'mp4box';
 
 /**
  * Callback to parse an MP4 and retrieve timestamps.
@@ -26,11 +26,11 @@ import {type MP4File, type FileInfo, type Track, type Sample} from 'mp4box';
  * @param resolve To be called when all timestamps are retrieved
  */
 export type MP4FileOnReadyTimestamps = (
-  info: FileInfo,
-  mp4File: MP4File,
-  timestamps: bigint[],
-  resolve: (value: void | PromiseLike<void>) => void,
-) => void;
+    info: FileInfo,
+    mp4File: MP4File,
+    timestamps: bigint[],
+    resolve: (value: void|PromiseLike<void>) => void,
+    ) => void;
 
 /**
  * Implemented by different parsers depending on which version
@@ -49,8 +49,22 @@ export interface ParserResult {
  * Magic string for Winscope screen recordings: #VV1NSC0PET1ME2#
  */
 export const WINSCOPE_MAGIC_STRING = [
-  0x23, 0x56, 0x56, 0x31, 0x4e, 0x53, 0x43, 0x30, 0x50, 0x45, 0x54, 0x31, 0x4d,
-  0x45, 0x32, 0x23,
+  0x23,
+  0x56,
+  0x56,
+  0x31,
+  0x4e,
+  0x53,
+  0x43,
+  0x30,
+  0x50,
+  0x45,
+  0x54,
+  0x31,
+  0x4d,
+  0x45,
+  0x32,
+  0x23,
 ];
 
 /**
@@ -59,9 +73,9 @@ export const WINSCOPE_MAGIC_STRING = [
  * @param elapsedRealTimeNanos Real to elapsed time offset
  */
 export async function parseTimestampsFromMp4VideoTrack(
-  videoData: Uint8Array,
-  elapsedRealTimeNanos: bigint,
-): Promise<bigint[]> {
+    videoData: Uint8Array,
+    elapsedRealTimeNanos: bigint,
+    ): Promise<bigint[]> {
   const samples = await extractSamplesFromMp4Track(videoData, (info) => {
     return info.videoTracks[0];
   });
@@ -70,7 +84,7 @@ export async function parseTimestampsFromMp4VideoTrack(
   samples.forEach((sample: Sample) => {
     const timeSeconds = sample.duration / sample.timescale;
     const timeNs = BigInt(
-      Math.floor(Number(TIME_UNIT_TO_NANO.s) * timeSeconds),
+        Math.floor(Number(TIME_UNIT_TO_NANO.s) * timeSeconds),
     );
     curr += timeNs;
     timestamps.push(curr);
@@ -84,9 +98,9 @@ export async function parseTimestampsFromMp4VideoTrack(
  * @param chooseTrack Strategy to choose which track to extract samples from
  */
 export async function extractSamplesFromMp4Track(
-  videoData: Uint8Array,
-  chooseTrack: (info: FileInfo) => Track,
-): Promise<Sample[]> {
+    videoData: Uint8Array,
+    chooseTrack: (info: FileInfo) => Track,
+    ): Promise<Sample[]> {
   const allSamples: Sample[] = [];
   const onReady: MP4FileOnReady = (info, mp4File, resolve) => {
     const track = chooseTrack(info);
@@ -112,9 +126,9 @@ export async function extractSamplesFromMp4Track(
  * @return The new position in buffer and Long value
  */
 export function parseLongFromBuffer(
-  videoData: Uint8Array,
-  pos: number,
-): [number, bigint] {
+    videoData: Uint8Array,
+    pos: number,
+    ): [number, bigint] {
   if (pos + 8 > videoData.length) {
     throw new TypeError('Failed to parse Long. Video data is too short.');
   }
@@ -130,9 +144,9 @@ export function parseLongFromBuffer(
  * @return The new position in buffer and Int value
  */
 export function parseIntFromBuffer(
-  videoData: Uint8Array,
-  pos: number,
-): [number, number] {
+    videoData: Uint8Array,
+    pos: number,
+    ): [number, number] {
   if (pos + 4 > videoData.length) {
     throw new TypeError('Failed to parse Int. Video data is too short.');
   }
@@ -150,10 +164,10 @@ export function parseIntFromBuffer(
  * @return The bigint representation of the bytes in little-endian order.
  */
 export function toUintLittleEndian(
-  buffer: Uint8Array,
-  start: number,
-  end: number,
-): bigint {
+    buffer: Uint8Array,
+    start: number,
+    end: number,
+    ): bigint {
   let result = 0n;
   for (let i = end - 1; i >= start; --i) {
     result *= 256n;
@@ -173,10 +187,10 @@ export function toUintLittleEndian(
  *   treating the bytes as a signed integer.
  */
 export function toIntLittleEndian(
-  buffer: Uint8Array,
-  start: number,
-  end: number,
-): bigint {
+    buffer: Uint8Array,
+    start: number,
+    end: number,
+    ): bigint {
   const numOfBits = BigInt(Math.max(0, 8 * (end - start)));
   if (numOfBits <= 0n) {
     return 0n;

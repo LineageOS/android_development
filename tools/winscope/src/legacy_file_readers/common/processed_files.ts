@@ -17,6 +17,11 @@
 import {FileReader} from '@trace_api/file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 
+/**
+ * The result of processing a list of trace files.
+ *
+ * @template T The type of the file readers.
+ */
 export interface ProcessedFiles<T extends FileReader> {
   supportedFiles: T[];
   unsupportedFiles: TraceFile[];

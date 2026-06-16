@@ -27,21 +27,20 @@ import {extractAllRects, extractRect} from './rect_extractor';
 describe('WindowManager RectExtractor', () => {
   it('handles row without rect id', () => {
     const traceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-      'traceGeometryData',
-      ['getRect'],
+        'traceGeometryData',
+        ['getRect'],
     );
-    traceGeometryData.getRect
-      .withArgs(2n)
-      .and.returnValue(new Rect(1, 2, 3, 4));
+    traceGeometryData.getRect.withArgs(2n).and.returnValue(
+        new Rect(1, 2, 3, 4));
 
     const row = makeSpyRowIterator();
     row.get.withArgs('rect_id').and.returnValue(null);
 
     const rect = extractRect(
-      row,
-      'WindowState 1234 WindowName',
-      'WindowName',
-      traceGeometryData,
+        row,
+        'WindowState 1234 WindowName',
+        'WindowName',
+        traceGeometryData,
     );
     expect(rect).toBeUndefined();
   });
@@ -56,27 +55,26 @@ describe('WindowManager RectExtractor', () => {
 
   it('extracts WindowState rect', () => {
     const expectedRect = new TraceRectBuilder()
-      .setX(1)
-      .setY(2)
-      .setWidth(3)
-      .setHeight(4)
-      .setId('WindowState 1234 WindowName')
-      .setName('WindowName')
-      .setGroupId(1)
-      .setIsVisible(true)
-      .setIsDisplay(false)
-      .setDepth(2)
-      .setOpacity(0)
-      .setIsSpy(false)
-      .build();
+                             .setX(1)
+                             .setY(2)
+                             .setWidth(3)
+                             .setHeight(4)
+                             .setId('WindowState 1234 WindowName')
+                             .setName('WindowName')
+                             .setGroupId(1)
+                             .setIsVisible(true)
+                             .setIsDisplay(false)
+                             .setDepth(2)
+                             .setOpacity(0)
+                             .setIsSpy(false)
+                             .build();
 
     const traceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-      'traceGeometryData',
-      ['getRect'],
+        'traceGeometryData',
+        ['getRect'],
     );
-    traceGeometryData.getRect
-      .withArgs(2n)
-      .and.returnValue(new Rect(1, 2, 3, 4));
+    traceGeometryData.getRect.withArgs(2n).and.returnValue(
+        new Rect(1, 2, 3, 4));
 
     const row = makeSpyRowIterator();
     row.get.withArgs('rect_id').and.returnValue(2n);
@@ -84,15 +82,14 @@ describe('WindowManager RectExtractor', () => {
     row.get.withArgs('group_id').and.returnValue(1n);
     row.get.withArgs('depth').and.returnValue(2n);
     row.get.withArgs('opacity').and.returnValue(0);
-    row.get
-      .withArgs('container_type')
-      .and.returnValue(ContainerType.WindowState);
+    row.get.withArgs('container_type')
+        .and.returnValue(ContainerType.WindowState);
 
     const rect = extractRect(
-      row,
-      'WindowState 1234 WindowName',
-      'WindowName',
-      traceGeometryData,
+        row,
+        'WindowState 1234 WindowName',
+        'WindowName',
+        traceGeometryData,
     );
     expect(rect).toEqual(expectedRect);
   });
@@ -104,19 +101,19 @@ describe('WindowManager RectExtractor', () => {
         {
           primaryRects: [
             new TraceRectBuilder()
-              .setX(5)
-              .setY(6)
-              .setWidth(4)
-              .setHeight(3)
-              .setId('testId testName')
-              .setName('testName')
-              .setGroupId(0)
-              .setIsVisible(true)
-              .setIsDisplay(false)
-              .setDepth(4)
-              .setOpacity(1)
-              .setIsSpy(false)
-              .build(),
+                .setX(5)
+                .setY(6)
+                .setWidth(4)
+                .setHeight(3)
+                .setId('testId testName')
+                .setName('testName')
+                .setGroupId(0)
+                .setIsVisible(true)
+                .setIsDisplay(false)
+                .setDepth(4)
+                .setOpacity(1)
+                .setIsSpy(false)
+                .build(),
           ],
           secondaryRects: [],
         },
@@ -127,19 +124,19 @@ describe('WindowManager RectExtractor', () => {
         {
           primaryRects: [
             new TraceRectBuilder()
-              .setX(1)
-              .setY(2)
-              .setWidth(3)
-              .setHeight(4)
-              .setId('testId testName')
-              .setName('testName')
-              .setGroupId(0)
-              .setIsVisible(false)
-              .setIsDisplay(false)
-              .setDepth(8)
-              .setOpacity(0.5)
-              .setIsSpy(false)
-              .build(),
+                .setX(1)
+                .setY(2)
+                .setWidth(3)
+                .setHeight(4)
+                .setId('testId testName')
+                .setName('testName')
+                .setGroupId(0)
+                .setIsVisible(false)
+                .setIsDisplay(false)
+                .setDepth(8)
+                .setOpacity(0.5)
+                .setIsSpy(false)
+                .build(),
           ],
           secondaryRects: [],
         },
@@ -151,19 +148,19 @@ describe('WindowManager RectExtractor', () => {
         {
           primaryRects: [
             new TraceRectBuilder()
-              .setX(1)
-              .setY(2)
-              .setWidth(3)
-              .setHeight(4)
-              .setId('testId testName')
-              .setName('testName')
-              .setGroupId(0)
-              .setIsVisible(true)
-              .setIsDisplay(false)
-              .setDepth(4)
-              .setOpacity(1)
-              .setIsSpy(false)
-              .build(),
+                .setX(1)
+                .setY(2)
+                .setWidth(3)
+                .setHeight(4)
+                .setId('testId testName')
+                .setName('testName')
+                .setGroupId(0)
+                .setIsVisible(true)
+                .setIsDisplay(false)
+                .setDepth(4)
+                .setOpacity(1)
+                .setIsSpy(false)
+                .build(),
           ],
           secondaryRects: [],
         },
@@ -174,19 +171,19 @@ describe('WindowManager RectExtractor', () => {
         {
           primaryRects: [
             new TraceRectBuilder()
-              .setX(5)
-              .setY(6)
-              .setWidth(4)
-              .setHeight(3)
-              .setId('testId testName')
-              .setName('testName')
-              .setGroupId(0)
-              .setIsVisible(false)
-              .setIsDisplay(false)
-              .setDepth(8)
-              .setOpacity(0.5)
-              .setIsSpy(false)
-              .build(),
+                .setX(5)
+                .setY(6)
+                .setWidth(4)
+                .setHeight(3)
+                .setId('testId testName')
+                .setName('testName')
+                .setGroupId(0)
+                .setIsVisible(false)
+                .setIsDisplay(false)
+                .setDepth(8)
+                .setOpacity(0.5)
+                .setIsSpy(false)
+                .build(),
           ],
           secondaryRects: [],
         },
@@ -199,15 +196,13 @@ describe('WindowManager RectExtractor', () => {
     ]);
 
     const traceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-      'traceGeometryData',
-      ['getRect'],
+        'traceGeometryData',
+        ['getRect'],
     );
-    traceGeometryData.getRect
-      .withArgs(1n)
-      .and.returnValue(new Rect(5, 6, 4, 3));
-    traceGeometryData.getRect
-      .withArgs(2n)
-      .and.returnValue(new Rect(1, 2, 3, 4));
+    traceGeometryData.getRect.withArgs(1n).and.returnValue(
+        new Rect(5, 6, 4, 3));
+    traceGeometryData.getRect.withArgs(2n).and.returnValue(
+        new Rect(1, 2, 3, 4));
 
     const iter = makeSpyRowIterator();
     const rows: Array<{[key: string]: ColumnType | null}> = [
@@ -255,53 +250,51 @@ describe('WindowManager RectExtractor', () => {
     setupMockIteratorWithRows(iter, rows);
 
     const rects = extractAllRects(
-      iter,
-      traceGeometryData,
-      () => 'testId',
-      () => 'testName',
+        iter,
+        traceGeometryData,
+        () => 'testId',
+        () => 'testName',
     );
     expect(rects).toEqual(expectedRects);
   });
 
   function checkExtractsDisplayRect(isActive: boolean) {
     const expectedRect = new TraceRectBuilder()
-      .setX(1)
-      .setY(2)
-      .setWidth(3)
-      .setHeight(4)
-      .setId('DisplayContent 1234 DisplayName')
-      .setName('Display - DisplayName')
-      .setGroupId(1)
-      .setIsVisible(false)
-      .setIsDisplay(true)
-      .setIsActiveDisplay(isActive)
-      .setDepth(2)
-      .setIsSpy(false)
-      .build();
+                             .setX(1)
+                             .setY(2)
+                             .setWidth(3)
+                             .setHeight(4)
+                             .setId('DisplayContent 1234 DisplayName')
+                             .setName('Display - DisplayName')
+                             .setGroupId(1)
+                             .setIsVisible(false)
+                             .setIsDisplay(true)
+                             .setIsActiveDisplay(isActive)
+                             .setDepth(2)
+                             .setIsSpy(false)
+                             .build();
 
     const traceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-      'traceGeometryData',
-      ['getRect'],
+        'traceGeometryData',
+        ['getRect'],
     );
-    traceGeometryData.getRect
-      .withArgs(2n)
-      .and.returnValue(new Rect(1, 2, 3, 4));
+    traceGeometryData.getRect.withArgs(2n).and.returnValue(
+        new Rect(1, 2, 3, 4));
 
     const row = makeSpyRowIterator();
     row.get.withArgs('rect_id').and.returnValue(2n);
     row.get.withArgs('is_visible').and.returnValue(1n);
     row.get.withArgs('group_id').and.returnValue(1n);
     row.get.withArgs('depth').and.returnValue(2n);
-    row.get
-      .withArgs('container_type')
-      .and.returnValue(ContainerType.DisplayContent);
+    row.get.withArgs('container_type')
+        .and.returnValue(ContainerType.DisplayContent);
     row.get.withArgs('focused_display_id').and.returnValue(isActive ? 1n : 0n);
 
     const rect = extractRect(
-      row,
-      'DisplayContent 1234 DisplayName',
-      'DisplayName',
-      traceGeometryData,
+        row,
+        'DisplayContent 1234 DisplayName',
+        'DisplayName',
+        traceGeometryData,
     );
     expect(rect).toEqual(expectedRect);
   }

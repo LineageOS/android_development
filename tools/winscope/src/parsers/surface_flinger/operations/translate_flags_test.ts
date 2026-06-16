@@ -28,16 +28,16 @@ describe('TranslateFlags', () => {
   beforeEach(() => {
     operation = new TranslateFlags();
     propertyRoot = new PropertyTreeNode(
-      'test node',
-      'node',
-      PropertySource.PROTO,
-      undefined,
+        'test node',
+        'node',
+        PropertySource.PROTO,
+        undefined,
     );
     expectedRoot = new PropertyTreeNode(
-      'test node',
-      'node',
-      PropertySource.PROTO,
-      undefined,
+        'test node',
+        'node',
+        PropertySource.PROTO,
+        undefined,
     );
   });
 

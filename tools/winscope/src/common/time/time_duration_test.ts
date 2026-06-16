@@ -26,28 +26,32 @@ describe('TimeDuration', () => {
     const expected0 = makeExpectedString(0);
     expect(new TimeDuration(0n).format()).toEqual(expected0);
     expect(new TimeDuration(1000n).format()).toEqual(expected0);
-    expect(new TimeDuration(10n * MILLISECOND).format()).toEqual(
-      makeExpectedString(10),
-    );
+    expect(new TimeDuration(10n * MILLISECOND).format())
+        .toEqual(
+            makeExpectedString(10),
+        );
 
     const expected1000 = makeExpectedString(1000);
     expect(new TimeDuration(SECOND - 1n).format()).toEqual(expected1000);
     expect(new TimeDuration(SECOND).format()).toEqual(expected1000);
-    expect(new TimeDuration(SECOND + MILLISECOND).format()).toEqual(
-      makeExpectedString(1001),
-    );
+    expect(new TimeDuration(SECOND + MILLISECOND).format())
+        .toEqual(
+            makeExpectedString(1001),
+        );
 
     const expected60000 = makeExpectedString(60000);
     expect(new TimeDuration(MINUTE - 1n).format()).toEqual(expected60000);
     expect(new TimeDuration(MINUTE).format()).toEqual(expected60000);
 
     const expected61001 = makeExpectedString(61001);
-    expect(new TimeDuration(MINUTE + SECOND + MILLISECOND).format()).toEqual(
-      expected61001,
-    );
+    expect(new TimeDuration(MINUTE + SECOND + MILLISECOND).format())
+        .toEqual(
+            expected61001,
+        );
     expect(
-      new TimeDuration(MINUTE + SECOND + MILLISECOND + 1n).format(),
-    ).toEqual(expected61001);
+        new TimeDuration(MINUTE + SECOND + MILLISECOND + 1n).format(),
+        )
+        .toEqual(expected61001);
   });
 
   function makeExpectedString(value: number) {

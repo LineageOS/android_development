@@ -17,7 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket, FrameworksNativeWinscopeTracePacket, FrameworksBaseWinscopeTracePacket, TargetUdc, TransitionTraceProtoUdc, TransitionUdc} from '@compat/protobuf';
+import {FrameworksBaseWinscopeTracePacket, FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket, TargetUdc, TransitionTraceProtoUdc, TransitionUdc} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
@@ -27,12 +27,12 @@ import {TraceType} from '@trace_api/trace_type';
  * Parser for WM Transition trace files.
  */
 export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
-  private realToBootTimeOffsetNs: bigint | undefined;
+  private realToBootTimeOffsetNs: bigint|undefined;
 
   static async createInstance(
-    trace: TraceFile,
-    timestampConverter: ParserTimestampConverter,
-  ): Promise<LegacyFileReader[]> {
+      trace: TraceFile,
+      timestampConverter: ParserTimestampConverter,
+      ): Promise<LegacyFileReader[]> {
     return new FileReaderTransitionsWm(trace, timestampConverter).read();
   }
 
@@ -40,11 +40,11 @@ export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
     return TraceType.WM_TRANSITION;
   }
 
-  override getRealToBootTimeOffsetNs(): bigint | undefined {
+  override getRealToBootTimeOffsetNs(): bigint|undefined {
     return this.realToBootTimeOffsetNs;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
@@ -52,7 +52,7 @@ export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
     const decodedProto = TransitionTraceProtoUdc.deserializeBinary(buffer);
 
     const timeOffset = BigInt(
-      decodedProto.getRealToElapsedTimeOffsetNanos() ?? '0',
+        decodedProto.getRealToElapsedTimeOffsetNanos() ?? '0',
     );
     this.realToBootTimeOffsetNs = timeOffset !== 0n ? timeOffset : undefined;
 
@@ -60,7 +60,7 @@ export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
   }
 
   override getMagicNumber(): number[] {
-    return [0x09, 0x54, 0x52, 0x4e, 0x54, 0x52, 0x41, 0x43, 0x45]; // .TRNTRACE
+    return [0x09, 0x54, 0x52, 0x4e, 0x54, 0x52, 0x41, 0x43, 0x45];  // .TRNTRACE
   }
 
   override convertToPerfettoPackets(): PerfettoTracePacket[] {
@@ -69,7 +69,7 @@ export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
       const ns = entry.getSendTimeNs() ?? 0n;
       packet.setTimestamp(ns.toString());
       packet.setTimestampClockId(
-        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
 
       const shellTransition = new PerfettoShellTransition();
@@ -88,17 +88,17 @@ export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
       }
       if (entry.hasStartTransactionId()) {
         shellTransition.setStartTransactionId(
-          assertDefined(entry.getStartTransactionId()),
+            assertDefined(entry.getStartTransactionId()),
         );
       }
       if (entry.hasFinishTransactionId()) {
         shellTransition.setFinishTransactionId(
-          assertDefined(entry.getFinishTransactionId()),
+            assertDefined(entry.getFinishTransactionId()),
         );
       }
       if (entry.hasStartingWindowRemoveTimeNs()) {
         shellTransition.setStartingWindowRemoveTimeNs(
-          assertDefined(entry.getStartingWindowRemoveTimeNs()),
+            assertDefined(entry.getStartingWindowRemoveTimeNs()),
         );
       }
       if (entry.hasType()) {
@@ -110,21 +110,23 @@ export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
       const targets = entry.getTargetsList();
       if (targets && targets.length > 0) {
         shellTransition.setChangesList(
-          targets.map((target: TargetUdc) => {
-            const t = new PerfettoShellTransition.Change();
-            if (target.hasMode()) t.setMode(assertDefined(target.getMode()));
-            if (target.hasLayerId()) {
-              t.setLayerId(assertDefined(target.getLayerId()));
-            }
-            if (target.hasWindowId()) {
-              t.setWindowId(assertDefined(target.getWindowId()));
-            }
-            if (target.hasFlags()) t.setFlags(assertDefined(target.getFlags()));
-            return t;
-          }),
+            targets.map((target: TargetUdc) => {
+              const t = new PerfettoShellTransition.Change();
+              if (target.hasMode()) t.setMode(assertDefined(target.getMode()));
+              if (target.hasLayerId()) {
+                t.setLayerId(assertDefined(target.getLayerId()));
+              }
+              if (target.hasWindowId()) {
+                t.setWindowId(assertDefined(target.getWindowId()));
+              }
+              if (target.hasFlags())
+                t.setFlags(assertDefined(target.getFlags()));
+              return t;
+            }),
         );
       }
-      packet.setExtension(FrameworksBaseWinscopeTracePacket.shellTransition, shellTransition);
+      packet.setExtension(
+          FrameworksBaseWinscopeTracePacket.shellTransition, shellTransition);
       return packet;
     });
   }
@@ -132,10 +134,10 @@ export class FileReaderTransitionsWm extends AbstractFileReader<TransitionUdc> {
   protected override getTimestamp(entry: TransitionUdc): Timestamp {
     // for consistency with all transitions, elapsed nanos are defined as
     // wm send time else INVALID_TIME_NS
-    return entry.hasSendTimeNs()
-      ? this.timestampConverter.makeTimestampFromBootTimeNs(
-          BigInt(entry.getSendTimeNs() ?? '0'),
-        )
-      : this.timestampConverter.makeZeroTimestamp();
+    return entry.hasSendTimeNs() ?
+        this.timestampConverter.makeTimestampFromBootTimeNs(
+            BigInt(entry.getSendTimeNs() ?? '0'),
+            ) :
+        this.timestampConverter.makeZeroTimestamp();
   }
 }

@@ -25,15 +25,14 @@ import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_
  */
 export class AddWindowType extends AddOperation<PropertyTreeNode> {
   protected override makeProperties(
-    windowState: PropertyTreeNode,
-  ): PropertyTreeNode[] {
+      windowState: PropertyTreeNode,
+      ): PropertyTreeNode[] {
     let windowType = WindowType.UNKNOWN;
 
     if (windowState.name.startsWith(WindowTypePrefix.STARTING)) {
       windowType = WindowType.STARTING;
     } else if (
-      windowState.getChildByName('window')?.getChildByName('animatingExit')
-    ) {
+        windowState.getChildByName('window')?.getChildByName('animatingExit')) {
       windowType = WindowType.EXITING;
     } else if (windowState.name.startsWith(WindowTypePrefix.DEBUGGER)) {
       windowType = WindowType.STARTING;
@@ -41,10 +40,10 @@ export class AddWindowType extends AddOperation<PropertyTreeNode> {
 
     return [
       DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
-        windowState.id,
-        'windowType',
-        windowType,
-      ),
+          windowState.id,
+          'windowType',
+          windowType,
+          ),
     ];
   }
 }

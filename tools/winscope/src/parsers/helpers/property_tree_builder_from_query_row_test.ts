@@ -28,9 +28,8 @@ describe('PropertyTreeBuilderFromQueryRow', () => {
   let builder: PropertyTreeBuilderFromQueryRow;
 
   beforeEach(() => {
-    builder = new PropertyTreeBuilderFromQueryRow()
-      .setRootId(1)
-      .setRootName('rootName');
+    builder = new PropertyTreeBuilderFromQueryRow().setRootId(1).setRootName(
+        'rootName');
   });
 
   it('throws error if columns not set', () => {
@@ -39,15 +38,15 @@ describe('PropertyTreeBuilderFromQueryRow', () => {
 
   it('converts column name from snake to camel case', () => {
     const expectedRoot = new PropertyTreeBuilder()
-      .setRootId('1')
-      .setName('rootName')
-      .setIsRoot(true)
-      .setSource(PropertySource.TP)
-      .setChildren([
-        {name: 'testProp', value: 1n},
-        {name: 'otherProp', value: 'test_value'},
-      ])
-      .build();
+                             .setRootId('1')
+                             .setName('rootName')
+                             .setIsRoot(true)
+                             .setSource(PropertySource.TP)
+                             .setChildren([
+                               {name: 'testProp', value: 1n},
+                               {name: 'otherProp', value: 'test_value'},
+                             ])
+                             .build();
 
     const tree = builder.setColumns(columns).setData(spyRow).build();
     expect(tree).toEqual(expectedRoot);
@@ -55,41 +54,39 @@ describe('PropertyTreeBuilderFromQueryRow', () => {
 
   it('converts column to boolean value', () => {
     const expectedRoot = new PropertyTreeBuilder()
-      .setRootId('1')
-      .setName('rootName')
-      .setIsRoot(true)
-      .setSource(PropertySource.TP)
-      .setChildren([
-        {name: 'testProp', value: true},
-        {name: 'otherProp', value: 'test_value'},
-      ])
-      .build();
+                             .setRootId('1')
+                             .setName('rootName')
+                             .setIsRoot(true)
+                             .setSource(PropertySource.TP)
+                             .setChildren([
+                               {name: 'testProp', value: true},
+                               {name: 'otherProp', value: 'test_value'},
+                             ])
+                             .build();
 
-    const tree = builder
-      .setColumns(columns)
-      .setConvertColumnToBoolean(columns[0])
-      .setData(spyRow)
-      .build();
+    const tree = builder.setColumns(columns)
+                     .setConvertColumnToBoolean(columns[0])
+                     .setData(spyRow)
+                     .build();
     expect(tree).toEqual(expectedRoot);
   });
 
   it('converts column to number value', () => {
     const expectedRoot = new PropertyTreeBuilder()
-      .setRootId('1')
-      .setName('rootName')
-      .setIsRoot(true)
-      .setSource(PropertySource.TP)
-      .setChildren([
-        {name: 'testProp', value: 1},
-        {name: 'otherProp', value: 'test_value'},
-      ])
-      .build();
+                             .setRootId('1')
+                             .setName('rootName')
+                             .setIsRoot(true)
+                             .setSource(PropertySource.TP)
+                             .setChildren([
+                               {name: 'testProp', value: 1},
+                               {name: 'otherProp', value: 'test_value'},
+                             ])
+                             .build();
 
-    const tree = builder
-      .setColumns(columns)
-      .setConvertColumnToNumber(columns[0])
-      .setData(spyRow)
-      .build();
+    const tree = builder.setColumns(columns)
+                     .setConvertColumnToNumber(columns[0])
+                     .setData(spyRow)
+                     .build();
     expect(tree).toEqual(expectedRoot);
   });
 });

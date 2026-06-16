@@ -30,15 +30,18 @@ import {QueryResult, QueryResults} from '@trace_processor/query_result';
 import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 
+/**
+ * A parser for search traces.
+ */
 export class ParserSearch implements Parser<QueryResult> {
   private queryResult?: QueryResult;
   private timestamps: Timestamp[] = [];
   private hasValidTimestamps = false;
 
   constructor(
-    private readonly query: string,
-    private timestampConverter: TimestampConverter,
-    private readonly tsColumn = 'ts',
+      private readonly query: string,
+      private timestampConverter: TimestampConverter,
+      private readonly tsColumn = 'ts',
   ) {}
 
   onDestroy() {
@@ -83,14 +86,14 @@ export class ParserSearch implements Parser<QueryResult> {
   }
 
   getQueryResults(
-    _: EntriesRange,
-  ): Promise<QueryResults<QueryResult | RawDataQueryResult>> {
+      _: EntriesRange,
+      ): Promise<QueryResults<QueryResult|RawDataQueryResult>> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
   customQuery<Q extends CustomQueryType>(
-    _: Q,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+      _: Q,
+      ): Promise<CustomQueryParserResultTypeMap[Q]> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
@@ -98,11 +101,11 @@ export class ParserSearch implements Parser<QueryResult> {
     return [this.query];
   }
 
-  getRealToMonotonicTimeOffsetNs(): bigint | undefined {
+  getRealToMonotonicTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
-  getRealToBootTimeOffsetNs(): bigint | undefined {
+  getRealToBootTimeOffsetNs(): bigint|undefined {
     return undefined;
   }
 
@@ -119,7 +122,7 @@ export class ParserSearch implements Parser<QueryResult> {
           } else {
             hasValidTimestamps = true;
             this.timestamps.push(
-              this.timestampConverter.makeTimestampFromBootTimeNs(maybeNs),
+                this.timestampConverter.makeTimestampFromBootTimeNs(maybeNs),
             );
           }
         }
@@ -129,9 +132,11 @@ export class ParserSearch implements Parser<QueryResult> {
       this.hasValidTimestamps = hasValidTimestamps;
     } catch (e) {
       Analytics.TraceSearch.logQueryFailure();
-      UserNotifier.add(
-        makeWarningTraceSearchQueryFailed((e as Error).message),
-      ).notify();
+      UserNotifier
+          .add(
+              makeWarningTraceSearchQueryFailed((e as Error).message),
+              )
+          .notify();
       throw e;
     }
   }
@@ -142,8 +147,8 @@ export class ParserSearch implements Parser<QueryResult> {
 
   private validateQueryResult(): QueryResult {
     return assertDefined(
-      this.queryResult,
-      () => 'Attempted to retrieve query result before running search query.',
+        this.queryResult,
+        () => 'Attempted to retrieve query result before running search query.',
     );
   }
 }

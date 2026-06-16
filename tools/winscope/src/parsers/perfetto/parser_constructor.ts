@@ -28,8 +28,8 @@ import {AbstractParser} from './abstract_parser';
  * parsing a specific {@link TraceFile}.
  */
 export type ParserConstructor = (
-  traceFile: TraceFile,
-  traceProcessor: TraceProcessor,
-  timestampConverter: ParserTimestampConverter,
-  traceGeometryData: TraceGeometryData,
-) => Promise<Array<AbstractParser<HierarchyTreeNode>>>;
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+    ) => Promise<Array<AbstractParser<HierarchyTreeNode>>>;

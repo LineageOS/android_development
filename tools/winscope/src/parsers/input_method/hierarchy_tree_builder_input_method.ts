@@ -18,6 +18,9 @@ import {HierarchyTreeBuilder} from '@parsers/helpers/hierarchy_tree_builder';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertiesProvider} from '@tree_node/properties_provider';
 
+/**
+ * A hierarchy tree builder for input method events.
+ */
 export class HierarchyTreeBuilderInputMethod extends HierarchyTreeBuilder<string> {
   private childIdentifier = 'child';
 

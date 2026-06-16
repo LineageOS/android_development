@@ -27,7 +27,6 @@ import {TestLegacyFileReader} from './test_legacy_file_reader';
  * providing a fluent interface to set up different reader configurations,
  * such as trace type and timestamps.
  */
-
 export class TestLegacyFileReaderBuilder extends TestFileReaderBuilder {
   private tracePackets: PerfettoTracePacket[] = [];
 
@@ -42,12 +41,12 @@ export class TestLegacyFileReaderBuilder extends TestFileReaderBuilder {
     }
 
     return new TestLegacyFileReader(
-      this.type,
-      this.timestamps,
-      this.descriptors,
-      this.noOffsets,
-      this.traceFile ?? new TraceFile(new File([], this.descriptors[0])),
-      this.tracePackets,
+        this.type,
+        this.timestamps,
+        this.descriptors,
+        this.noOffsets,
+        this.traceFile ?? new TraceFile(new File([], this.descriptors[0])),
+        this.tracePackets,
     );
   }
 }
