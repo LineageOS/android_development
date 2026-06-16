@@ -20,6 +20,7 @@ package {
 android_library {
     name: "PlatformComposeSceneTransitionLayoutDemoLib",
     manifest: "AndroidManifest.xml",
+    strict_deps: "error",
 
     srcs: [
         "src/**/*.kt",
@@ -30,13 +31,34 @@ android_library {
         "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
         "//frameworks/libs/systemui/mechanics/compose:mechanics-compose",
+        "//frameworks/libs/systemui/mechanics:mechanics",
 
         // Public APIs
-        "androidx.compose.runtime_runtime",
+        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material_material-icons-core",
         "androidx.compose.material3_material3",
         "androidx.compose.material3_material3-window-size-class",
-        "androidx.compose.material_material-icons-core",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.runtime_runtime-annotation",
+        "androidx.compose.runtime_runtime-saveable",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
         "androidx.window_window",
+        "kotlinx_coroutines",
     ],
 
     kotlincflags: [
