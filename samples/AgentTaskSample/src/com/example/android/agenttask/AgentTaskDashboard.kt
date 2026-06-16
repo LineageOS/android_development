@@ -100,8 +100,9 @@ fun AgentTaskDashboard(
             IconOption(R.drawable.ic_agent_task, "Default", isAnimated = false),
             IconOption(R.drawable.ic_agent_task_done, "Done", isAnimated = false),
             IconOption(R.drawable.ic_agent_task_play, "Play", isAnimated = false),
-            IconOption(R.drawable.ic_agent_task_spinning, "Spinning", isAnimated = true),
-            IconOption(R.drawable.ic_agent_task_pulsing, "Pulsing", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_spinning, "Spin (1x)", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_pulsing, "Pulse (1x)", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_loading, "Loading (∞)", isAnimated = true),
         )
     }
     var selectedIconOption by remember { mutableStateOf(availableIcons[0]) }

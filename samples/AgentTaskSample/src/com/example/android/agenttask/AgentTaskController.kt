@@ -322,6 +322,7 @@ class AgentTaskController(
             R.drawable.ic_agent_task -> "Agent task is active"
             R.drawable.ic_agent_task_spinning -> "Agent task is connecting"
             R.drawable.ic_agent_task_pulsing -> "Agent task is active"
+            R.drawable.ic_agent_task_loading -> "Agent task is loading"
             else -> "Agent task state updated"
         }
     }
@@ -341,6 +342,7 @@ class AgentTaskController(
                 R.drawable.ic_agent_task_play -> "Play"
                 R.drawable.ic_agent_task_spinning -> "Spinning (AVD)"
                 R.drawable.ic_agent_task_pulsing -> "Pulsing (AVD)"
+                R.drawable.ic_agent_task_loading -> "Loading (AVD, Infinite)"
                 else -> "Unknown ($stateIconResId)"
             }
         val targetName = targetApp?.label ?: "Self"
