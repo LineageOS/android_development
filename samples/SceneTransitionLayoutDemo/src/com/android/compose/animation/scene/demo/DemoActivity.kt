@@ -17,6 +17,8 @@
 package com.android.compose.animation.scene.demo
 
 import android.os.Bundle
+import android.os.PerfettoCategories
+import android.util.Log
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawn
@@ -51,16 +53,24 @@ import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.lifecycleScope
 import com.android.compose.modifiers.thenIf
+import com.android.compose.tracing.CompositionSlicesTracing
+import com.android.compose.tracing.RecompositionCauseTracing
 import com.android.mechanics.debug.MotionValueDebuggerProvider
 
+private const val TAG = "DemoActivity"
+
 class DemoActivity : ComponentActivity() {
+    private var recompositionCauseTracing: RecompositionCauseTracing? = null
+
     private companion object {
         const val INITIAL_SCENE_EXTRA = "initial_scene"
         const val FULLSCREEN_EXTRA = "fullscreen"
         const val DISABLE_RIPPLE_EXTRA = "disable_ripple"
         const val NOTIFICATIONS_IN_SHADE = "notifications_in_shade"
         const val OVERLAYS_EXTRA = "overlays"
+        const val ENABLE_TRACING_EXTRA = "enable_tracing"
     }
 
     init {
@@ -80,6 +90,14 @@ class DemoActivity : ComponentActivity() {
         val disableRipple = intent.extras?.getBoolean(DISABLE_RIPPLE_EXTRA) ?: false
         val enableOverlays = intent.extras?.getBoolean(OVERLAYS_EXTRA) ?: false
         val notificationsInShade = intent.extras?.getInt(NOTIFICATIONS_IN_SHADE, 10) ?: 10
+        val enableTracing = intent.extras?.getBoolean(ENABLE_TRACING_EXTRA) ?: false
+
+        if (enableTracing) {
+            Log.d(TAG, "Enabling composition tracing")
+            PerfettoCategories.registerCategories()
+            CompositionSlicesTracing.enable()
+            recompositionCauseTracing = RecompositionCauseTracing(lifecycleScope).apply { enable() }
+        }
 
         setContent {
             var configuration by
@@ -120,6 +138,14 @@ class DemoActivity : ComponentActivity() {
                 ReportDrawn()
             }
         }
+    }
+
+    override fun onDestroy() {
+        recompositionCauseTracing?.let {
+            it.disable()
+            CompositionSlicesTracing.disable()
+        }
+        super.onDestroy()
     }
 }
 

@@ -27,6 +27,7 @@ android_library {
 
     static_libs: [
         // Private APIs
+        "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
         "//frameworks/libs/systemui/mechanics/compose:mechanics-compose",
 
