@@ -17,6 +17,8 @@
 package com.android.development.apps.crossdeviceauth.debug
 
 import android.companion.AssociationInfo
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import android.companion.ActionRequest
 import android.companion.ActionResult
 import android.companion.CompanionDeviceService
@@ -64,11 +66,10 @@ private const val TAG = "DemoCompanionService"
  * choose other means to transmit the token to the Verifier device, such as
  * external communication channels, QR codes, etc.
  */
-class DemoCompanionService : CompanionDeviceService() {
+@AndroidEntryPoint(value = CompanionDeviceService::class)
+class DemoCompanionService : Hilt_DemoCompanionService() {
+    @Inject lateinit var repository: CrossDeviceAuthRepository
     private val bgScope = CoroutineScope(Dispatchers.IO)
-
-    private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
-    private var btSocket: BluetoothSocket? = null
 
     private val companionDeviceManager by lazy {
         getSystemService(CompanionDeviceManager::class.java)
@@ -79,16 +80,29 @@ class DemoCompanionService : CompanionDeviceService() {
 
         if (request.action == ActionRequest.REQUEST_TRANSPORT) {
             when (request.operation) {
-                ActionRequest.OP_ACTIVATE -> handleActivateTransport(associationInfo)
-                ActionRequest.OP_DEACTIVATE -> handleDeactivateTransport(associationInfo)
+                ActionRequest.OP_ACTIVATE -> {
+                    if (repository.role == CrossDeviceAuthRepository.AppRole.ORIGINATOR && repository.isInitiator) {
+                        handleActivateTransport(associationInfo)
+                    } else {
+                        Log.i(TAG, "Ignoring OP_ACTIVATE: role=${repository.role}, isInitiator=${repository.isInitiator}")
+                        notifyResult(
+                            associationInfo.id,
+                            ActionResult.RESULT_FAILED_TO_ACTIVATE
+                        )
+                    }
+                }
+                ActionRequest.OP_DEACTIVATE -> {
+                    handleDeactivateTransport(associationInfo.id)
+                }
             }
         }
     }
 
     private fun handleActivateTransport(associationInfo: AssociationInfo) {
-        val mac = associationInfo.deviceMacAddress?.toString() ?: associationInfo.deviceId?.customId
+        val mac = associationInfo.deviceMacAddress?.toString() ?:
+            associationInfo.deviceId?.customId
         if (mac == null) {
-            Log.e(TAG, "Cannot activate transport: MAC address is null")
+            Log.e(TAG, "Failed to activate transport: MAC is null")
             notifyResult(associationInfo.id, ActionResult.RESULT_FAILED_TO_ACTIVATE)
             return
         }
@@ -97,9 +111,10 @@ class DemoCompanionService : CompanionDeviceService() {
             try {
                 val bluetoothManager = getSystemService(BluetoothManager::class.java)
                 val adapter = bluetoothManager?.adapter
-                val device = adapter?.getRemoteDevice(mac.uppercase())
+                val device = adapter?.getRemoteDevice(mac.uppercase()) ?:
+                    throw IllegalStateException("Failed to get remote device for $mac")
 
-                if (device != null && device.bondState != BluetoothDevice.BOND_BONDED) {
+                if (device.bondState != BluetoothDevice.BOND_BONDED) {
                     Log.i(TAG, "Device $mac is not bonded. Waiting for bond...")
                     val bonded = waitForBond(device)
                     if (!bonded) {
@@ -111,73 +126,46 @@ class DemoCompanionService : CompanionDeviceService() {
                 }
 
                 Log.i(TAG, "Connecting to MAC: $mac...")
-                val socket = device?.createRfcommSocketToServiceRecord(SPP_UUID)
-                if (socket == null) {
-                    Log.e(TAG, "Failed to create socket")
-                    notifyResult(associationInfo.id, ActionResult.RESULT_FAILED_TO_ACTIVATE)
-                    return@launch
+                try {
+                    repository.activeSystemSocket?.close()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error closing old socket: ${e.message}")
                 }
+
+                val socket = device.createRfcommSocketToServiceRecord(SYSTEM_CHANNEL_RECORD.second)
                 socket.connect()
+                Log.i(TAG, "Connected to $mac successfully on System Channel")
+                repository.activeSystemSocket = socket
 
-                Log.i(TAG, "Connected to $mac successfully")
-                btSocket = socket
-
-                // Read 16 bytes of UUID (token)
-                val inputStream = socket.inputStream
-                val buffer = ByteArray(16)
-                var bytesRead = 0
-                while (bytesRead < 16) {
-                    val read = inputStream.read(buffer, bytesRead, 16 - bytesRead)
-                    if (read == -1) break
-                    bytesRead += read
-                }
-
-                if (bytesRead == 16) {
-                    val byteBuffer = ByteBuffer.wrap(buffer)
-                    val uuid = UUID(byteBuffer.long, byteBuffer.long)
-                    Log.i(TAG, "Received UUID: $uuid")
-
-                    // Broadcast to MainActivity to auto-populate UI
-                    val intent = Intent(CrossDeviceAuthRepository.ACTION_UUID_RECEIVED).apply {
-                        putExtra("uuid", uuid.toString())
-                        putExtra("mac", mac)
-                    }
-                    sendBroadcast(intent)
-                } else {
-                    throw IllegalStateException("Failed to read 16 byte UUID")
-                }
-
-                Log.i(TAG, "We are Verifier. Attaching transport for associationId=${associationInfo.id}")
+                Log.i(TAG, "Attaching transport for associationId=${associationInfo.id}")
                 attachSystemDataTransport(
                     associationInfo.id,
                     socket.inputStream,
                     socket.outputStream,
                 )
-
                 notifyResult(associationInfo.id, ActionResult.RESULT_ACTIVATED)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to establish transport", e)
+                Log.i(TAG, "Attached transport successfully")
 
-                btSocket?.close()
-                btSocket = null
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to connect/setup transport as client", e)
+
+                repository.activeSystemSocket?.close()
+                repository.activeSystemSocket = null
 
                 notifyResult(associationInfo.id, ActionResult.RESULT_FAILED_TO_ACTIVATE)
             }
         }
     }
 
-    private fun handleDeactivateTransport(associationInfo: AssociationInfo) {
+    private fun handleDeactivateTransport(associationId: Int) {
         bgScope.launch {
             try {
-                Log.i(TAG, "Deactivating transport for associationId=${associationInfo.id}")
-
-                detachSystemDataTransport(associationInfo.id)
-                btSocket?.close()
-                btSocket = null
+                Log.i(TAG, "Deactivating transport for associationId=$associationId")
+                repository.disconnectTransport(associationId)
             } catch (e: Exception) {
                 Log.e(TAG, "Error deactivating transport", e)
             } finally {
-                notifyResult(associationInfo.id, ActionResult.RESULT_DEACTIVATED)
+                notifyResult(associationId, ActionResult.RESULT_DEACTIVATED)
             }
         }
     }
@@ -201,17 +189,25 @@ class DemoCompanionService : CompanionDeviceService() {
                     context.unregisterReceiver(this)
 
                     if (continuation.isActive) {
-                        val state = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR)
+                        val state = intent.getIntExtra(
+                            BluetoothDevice.EXTRA_BOND_STATE,
+                            BluetoothDevice.ERROR
+                        )
                         if (state == BluetoothDevice.BOND_BONDED) {
                             continuation.resume(true)
                         } else if (state == BluetoothDevice.BOND_NONE) {
-                            Log.w(TAG, "Bonding failed, state went to NONE, reason=${intent.getIntExtra(BluetoothDevice.EXTRA_UNBOND_REASON, BluetoothDevice.ERROR)}")
+                            val reason = intent.getIntExtra(
+                                BluetoothDevice.EXTRA_UNBOND_REASON,
+                                BluetoothDevice.ERROR
+                            )
+                            Log.w(TAG, "Bonding failed, state went to NONE, reason=$reason")
                             continuation.resume(false)
                         }
                     }
                 }
             }
         }
+
         registerReceiver(
             receiver,
             IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED),
@@ -225,11 +221,14 @@ class DemoCompanionService : CompanionDeviceService() {
 
         bgScope.launch {
             delay(35_000)
+
             if (continuation.isActive) {
                 Log.w(TAG, "Timeout waiting for bond")
+
                 try {
                     unregisterReceiver(receiver)
                 } catch (e: Exception) { /* ignore */ }
+
                 continuation.resume(false)
             }
         }
@@ -238,6 +237,17 @@ class DemoCompanionService : CompanionDeviceService() {
     override fun onDestroy() {
         super.onDestroy()
 
-        btSocket?.close()
+        try {
+            repository.activeSystemSocket?.close()
+        } catch (e: Exception) { /* ignore */}
+        try {
+            repository.activeAppSocket?.close()
+        } catch (e: Exception) { /* ignore */}
+    }
+
+    companion object {
+        val SYSTEM_CHANNEL_RECORD =
+            "CrossDeviceAuthSystem" to
+            UUID.fromString("8df8d3e0-1c25-4b1f-937a-e4905d6dbf82")
     }
 }

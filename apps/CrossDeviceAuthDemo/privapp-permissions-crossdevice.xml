@@ -16,7 +16,6 @@
   -->
 <permissions>
     <privapp-permissions package="com.android.development.apps.crossdeviceauth.debug">
-        <permission name="android.permission.MANAGE_COMPANION_DEVICES" />
         <permission name="android.permission.REQUEST_COMPANION_SELF_MANAGED" />
         <permission name="android.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES" />
     </privapp-permissions>

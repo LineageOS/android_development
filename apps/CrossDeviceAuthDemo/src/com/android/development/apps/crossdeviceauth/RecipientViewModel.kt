@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
+import android.util.Log
 import androidx.lifecycle.viewModelScope
 import android.content.IntentSender
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,6 +35,8 @@ import android.security.authenticationpolicy.CrossDeviceAuthenticationException
 import java.nio.ByteBuffer
 import java.util.UUID
 
+private const val TAG = "RecipientViewModel"
+
 /** UI state for the recipient device. */
 data class RecipientUiState(
     val connectionStatus: ConnectionStatus = ConnectionStatus.Disconnected,
@@ -41,8 +44,7 @@ data class RecipientUiState(
     val verificationOutcome: String = "",
     val outcomeColor: Color = Color.Black,
     val isVerifyEnabled: Boolean = false,
-    val isDisassociateEnabled: Boolean = false,
-    val isPairingRequired: Boolean = false
+    val isDisassociateEnabled: Boolean = false
 )
 
 /** ViewModel for the recipient device. */
@@ -55,8 +57,9 @@ class RecipientViewModel @Inject constructor(
     /** The UI state of the recipient device. */
     val uiState: StateFlow<RecipientUiState> = _uiState.asStateFlow()
 
-    /** Exposes the association pending flow from repository. */
-    val associationPendingFlow: SharedFlow<IntentSender> = repository.associationPendingFlow
+    /** If an association is pending. */
+    val associationPendingFlow: SharedFlow<IntentSender> =
+        repository.associationPendingFlow
 
     private var activeAssociation: DemoDevice? = null
     private var sharedRemoteDeviceMac: String = ""
@@ -70,6 +73,7 @@ class RecipientViewModel @Inject constructor(
 
         viewModelScope.launch {
             repository.uuidReceived.collectLatest { (uuid, mac) ->
+                Log.i(TAG, "Collected UUID from flow: $uuid")
                 sharedRemoteDeviceMac = mac
                 _uiState.value = _uiState.value.copy(
                     inputUuid = uuid,
@@ -80,21 +84,8 @@ class RecipientViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            repository.bondStateChanged.collectLatest { (address, bondState) ->
-                val activeMac = activeAssociation?.macAddress?.uppercase()
-                    ?: sharedRemoteDeviceMac.uppercase()
-                if (address.uppercase() == activeMac) {
-                    val isPaired = bondState == BluetoothDevice.BOND_BONDED
-                    _uiState.value = _uiState.value.copy(
-                        connectionStatus = if (isPaired) {
-                            ConnectionStatus.Connected(activeAssociation?.displayName ?: "Unknown Device")
-                        } else {
-                            ConnectionStatus.PairingRequired
-                        },
-                        isPairingRequired = !isPaired,
-                        isVerifyEnabled = isPaired && _uiState.value.inputUuid.isNotEmpty()
-                    )
-                }
+            repository.bondStateChanged.collectLatest {
+                updateBondState()
             }
         }
     }
@@ -109,7 +100,6 @@ class RecipientViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 connectionStatus = ConnectionStatus.Disconnected,
                 isDisassociateEnabled = false,
-                isPairingRequired = false,
                 isVerifyEnabled = false
             )
         }
@@ -124,8 +114,12 @@ class RecipientViewModel @Inject constructor(
             val name = activeAssociation?.displayName ?: "Associated Device"
 
             _uiState.value = _uiState.value.copy(
-                connectionStatus = if (isPaired) ConnectionStatus.Connected(name) else ConnectionStatus.PairingRequired,
-                isPairingRequired = !isPaired,
+                connectionStatus =
+                    if (isPaired) {
+                        ConnectionStatus.Connected(name)
+                    } else {
+                        ConnectionStatus.PairingRequired
+                    },
                 isDisassociateEnabled = activeAssociation != null,
                 isVerifyEnabled = isPaired && _uiState.value.inputUuid.isNotEmpty()
             )
@@ -139,13 +133,6 @@ class RecipientViewModel @Inject constructor(
             inputUuid = uuid,
             isVerifyEnabled = isConnected && uuid.isNotEmpty()
         )
-    }
-
-    /** Initiates pairing with the active association if needed. */
-    fun initiatePairing() {
-        val mac = activeAssociation?.macAddress
-            ?: sharedRemoteDeviceMac.takeIf { it.isNotEmpty() } ?: return
-        repository.initiatePairing(mac)
     }
 
     /** Removes the active association. */
