@@ -267,4 +267,9 @@ pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
         cargo_toml_license: Some("MIT"),
         corrected_license_expr: "MIT AND HPND-sell-variant",
     },
+    CrateLicenseSpecialCase {
+        crate_name: "wayland-protocols-wlr",
+        cargo_toml_license: Some("MIT"),
+        corrected_license_expr: "MIT AND HPND-sell-variant",
+    },
 ];
