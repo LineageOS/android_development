@@ -55,7 +55,7 @@ import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/pr
 import {trySanitizeUrl} from '@compat/safevalues';
 import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
-import {RequestData} from '@cross_tool/g3_proxy';
+import {RequestData} from '@cross_tool/remote_artifact';
 import {RemoteToolDownloadStart} from '@cross_tool/remote_tool_events';
 import {Analytics} from '@logging/analytics';
 import {ProgressListener} from '@messaging/progress_listener';

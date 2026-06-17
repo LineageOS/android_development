@@ -54,7 +54,7 @@ import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
 import {makeConverterZeroRteOffsets, makeRealTimestamp,} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
-import {RequestData} from '@cross_tool/g3_proxy';
+import {RequestData} from '@cross_tool/remote_artifact';
 import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_file_reader_and_parser_builder';
 import {TestFileReaderBuilder} from '@legacy_file_readers/testing/test_file_reader_builder';
 import {WinscopeEvent} from '@messaging/winscope_event';

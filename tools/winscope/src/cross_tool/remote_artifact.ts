@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,17 +14,20 @@
  * limitations under the License.
  */
 
+import {ExternalArtifactSource} from '@compat/external_artifact';
 import {TraceType} from '@trace_api/trace_type';
 
-/** An identifier for a test artifact. */
+/** An identifier for a remote artifact. */
 export declare interface ArtifactIdentifier {
   name: string;
-  invocationId: string;
+  source?: ExternalArtifactSource;
+  invocationId?: string;  // For legacy compatibility
 }
 
 /** The request data to be encoded in the URL as a base64 string. */
 export declare interface RequestData {
-  artifacts: ArtifactIdentifier[];
+  artifacts: Array<ArtifactIdentifier>;
+  openedWithArtifacts?: boolean;
   testMode?: boolean;
   origin?: string;  // For tracking the origin of the request.
   useBetaWinscope?: boolean;
@@ -32,5 +35,5 @@ export declare interface RequestData {
   timestamp?: string;
   traceType?: TraceType;
   bookmarks?: string[];
-  openedWithArtifacts?: boolean;
+  testFailureInfo?: {stackTrace: string};
 }

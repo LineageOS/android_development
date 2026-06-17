@@ -15,7 +15,7 @@
  */
 
 import {getRootUrl} from '@common/window';
-import {RequestData} from '@cross_tool/g3_proxy';
+import {RequestData} from '@cross_tool/remote_artifact';
 import {TraceType} from '@trace_api/trace_type';
 
 export class ShareLinkBuilder {

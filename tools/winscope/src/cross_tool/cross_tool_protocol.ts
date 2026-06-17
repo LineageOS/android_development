@@ -24,7 +24,7 @@ import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {AppResetRequest} from '@ui/shared/events/app_events';
 
-import {RequestData} from './g3_proxy';
+import {RequestData} from './remote_artifact';
 import {Message, MessageBugReport, MessageFiles, MessageTestFailureInfo, MessageTimestamp, MessageType, TimestampType,} from './messages';
 import {isAllowed, isOriginAllowedTimestampSync, isUnauthorizedOriginExpected,} from './origin_allow_list';
 import {RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from './remote_tool_events';

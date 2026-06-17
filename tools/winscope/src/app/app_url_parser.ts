@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {RequestData} from '@cross_tool/g3_proxy';
+import {RequestData} from '@cross_tool/remote_artifact';
 
 export class AppUrlParser {
   private readonly searchParams: URLSearchParams;
