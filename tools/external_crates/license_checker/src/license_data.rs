@@ -272,4 +272,9 @@ pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
         cargo_toml_license: Some("MIT"),
         corrected_license_expr: "MIT AND HPND-sell-variant",
     },
+    CrateLicenseSpecialCase {
+        crate_name: "cursor-icon",
+        cargo_toml_license: Some("MIT OR Apache-2.0 OR Zlib"),
+        corrected_license_expr: "(MIT OR Apache-2.0 OR Zlib) AND W3C",
+    },
 ];
