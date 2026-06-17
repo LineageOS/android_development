@@ -47,14 +47,21 @@ class MainActivity : ComponentActivity() {
                     AgentTaskDashboard(
                         uiState = controller.uiState,
                         onRefreshStatus = { controller.refreshStatus() },
-                        onSetTask = { stateEnabled, eventEnabled, eventText, iconResId, targetApp ->
+                        onSetTask = {
+                            stateEnabled,
+                            eventEnabled,
+                            stateIconResId,
+                            eventText,
+                            eventBackgroundResId,
+                            targetApp ->
                             controller.setAgentTask(
-                                this@MainActivity,
-                                stateEnabled,
-                                eventEnabled,
-                                eventText,
-                                iconResId,
-                                targetApp,
+                                context = this@MainActivity,
+                                stateEnabled = stateEnabled,
+                                eventEnabled = eventEnabled,
+                                stateIconResId = stateIconResId,
+                                eventText = eventText,
+                                eventBackgroundResId = eventBackgroundResId,
+                                targetApp = targetApp,
                             )
                         },
                         onClearTask = { controller.clearAgentTask() },
