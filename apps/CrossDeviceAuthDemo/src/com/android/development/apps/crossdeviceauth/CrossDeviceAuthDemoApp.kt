@@ -19,5 +19,15 @@ package com.android.development.apps.crossdeviceauth.debug
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 
+import javax.inject.Inject
+
 @HiltAndroidApp(value = Application::class)
-class CrossDeviceAuthDemoApp : Hilt_CrossDeviceAuthDemoApp()
+class CrossDeviceAuthDemoApp : Hilt_CrossDeviceAuthDemoApp() {
+    @Inject lateinit var repository: CrossDeviceAuthRepository
+
+    override fun onCreate() {
+        super.onCreate()
+
+        repository.start()
+    }
+}
