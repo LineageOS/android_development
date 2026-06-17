@@ -257,4 +257,9 @@ pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
         cargo_toml_license: None,
         corrected_license_expr: "ISC AND BSD-3-Clause",
     },
+    CrateLicenseSpecialCase {
+        crate_name: "xkbcommon",
+        cargo_toml_license: Some("MIT"),
+        corrected_license_expr: "MIT AND HPND AND X11",
+    },
 ];
