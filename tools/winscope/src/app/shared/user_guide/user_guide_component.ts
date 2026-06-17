@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {Component, computed, effect, HostListener, input, OnInit, output, signal,} from '@angular/core';
+import {Component, computed, effect, input, OnInit, output, signal,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -53,6 +53,9 @@ export interface HighlightStyle {
   imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './user_guide_component.ng.html',
   styleUrls: ['./user_guide_component.scss'],
+  host: {
+    '(window:resize)': 'onWindowResize()',
+  },
 })
 export class UserGuideComponent implements OnInit {
   static STORE_KEY_PREFIX = 'guide-viewed-';
@@ -203,7 +206,6 @@ export class UserGuideComponent implements OnInit {
     this.closed.emit();
   }
 
-  @HostListener('window:resize')
   onWindowResize() {
     this.updateHighlight();
   }

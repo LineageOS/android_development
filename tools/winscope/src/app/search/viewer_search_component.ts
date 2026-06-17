@@ -16,7 +16,7 @@
 
 import {CdkAccordionItem, CdkAccordionModule} from '@angular/cdk/accordion';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {afterNextRender, Component, computed, effect, ElementRef, HostListener, output, signal, TemplateRef, untracked, viewChild, viewChildren,} from '@angular/core';
+import {afterNextRender, Component, computed, effect, ElementRef, output, signal, TemplateRef, untracked, viewChild, viewChildren,} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -75,6 +75,9 @@ import {SEARCH_VIEWS} from './trace_search_initializer';
   selector: 'viewer-search',
   templateUrl: './viewer_search_component.ng.html',
   styleUrls: ['./viewer_search_component.scss'],
+  host: {
+    '(window:resize)': 'onResize()',
+  },
 })
 export class ViewerSearchComponent extends ViewerComponent<UiData> {
   saveQueryField = viewChild<TemplateRef<unknown>>('saveQueryField');
@@ -302,7 +305,6 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
     }
   }
 
-  @HostListener('window:resize')
   onResize() {
     this.globalSearchTitleHeight.set(
         this.globalSearchTitle()?.nativeElement.clientHeight ?? 48,

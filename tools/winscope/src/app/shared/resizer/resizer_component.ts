@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Component, computed, effect, ElementRef, HostListener, inject, input,} from '@angular/core';
+import {Component, computed, effect, ElementRef, inject, input,} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MouseEventButton} from '@common/mouse_event_button';
 import {Store} from '@common/store/store';
@@ -25,6 +25,9 @@ import {Store} from '@common/store/store';
   imports: [MatIconModule],
   templateUrl: './resizer_component.ng.html',
   styleUrls: ['./resizer_component.scss'],
+  host: {
+    '(mousedown)': 'onMouseDown($event)',
+  },
 })
 export class ResizerComponent {
   private draggingReverse = false;
@@ -66,7 +69,6 @@ export class ResizerComponent {
     this.dependentView().style.flex = '';
   }
 
-  @HostListener('mousedown', ['$event'])
   onMouseDown(event: MouseEvent) {
     if (event.button !== MouseEventButton.MAIN) {
       return;

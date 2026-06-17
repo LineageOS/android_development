@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {computed, Directive, ElementRef, HostListener, input, model, output, viewChild,} from '@angular/core';
+import {computed, Directive, ElementRef, input, model, output, viewChild,} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {TimeRange} from '@common/time/time';
@@ -28,7 +28,11 @@ import {CanvasDrawer} from './canvas_drawer';
 /**
  * An abstract component for a single row in the expanded timeline view.
  */
-@Directive()
+@Directive({
+  host: {
+    '(wheel)': 'onScroll($event)',
+  },
+})
 export abstract class AbstractTimelineRowComponent<T> {
   readonly timestampConverter = input.required<ComponentTimestampConverter>();
   readonly selectionRange = input.required<TimeRange>();
@@ -161,8 +165,7 @@ export abstract class AbstractTimelineRowComponent<T> {
     this.onHover(mousePoint);
   }
 
-  @HostListener('wheel', ['$event'])
-  updateScroll(event: WheelEvent) {
+  onScroll(event: WheelEvent) {
     event.preventDefault();
     this.onScrollEvent.emit(event);
   }

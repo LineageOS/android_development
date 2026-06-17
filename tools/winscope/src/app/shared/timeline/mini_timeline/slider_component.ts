@@ -15,7 +15,7 @@
  */
 
 import {CdkDragEnd, CdkDragMove, CdkDragStart, DragDropModule,} from '@angular/cdk/drag-drop';
-import {ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, input, output, viewChild,} from '@angular/core';
+import {ChangeDetectorRef, Component, effect, ElementRef, inject, input, output, viewChild,} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {TimeRange, Timestamp} from '@common/time/time';
@@ -34,6 +34,9 @@ import {Transformer} from './drawer/transformer';
   imports: [DragDropModule],
   templateUrl: './slider_component.ng.html',
   styleUrls: ['slider_component.scss'],
+  host: {
+    '(window:resize)': 'onResize()',
+  },
 })
 export class SliderComponent {
   readonly fullRange = input.required<TimeRange>();
@@ -80,7 +83,6 @@ export class SliderComponent {
     this.cdr.detectChanges();
   }
 
-  @HostListener('window:resize')
   onResize() {
     this.syncDragPositionTo(this.zoomRange());
     this.syncCursorPositionTo(this.currentPosition().timestamp);

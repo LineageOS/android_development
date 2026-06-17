@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, resource, signal, viewChild, ViewEncapsulation,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, resource, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
@@ -86,6 +86,12 @@ import {PlaybackControlsComponent} from './playback_component';
   ],
   templateUrl: './timeline_component.ng.html',
   styleUrls: ['timeline_component.scss'],
+  host: {
+    '(window:resize)': 'onResize()',
+    '(document:focusin)': 'onFocusIn($event)',
+    '(document:focusout)': 'onFocusOut($event)',
+    '(document:keydown)': 'onDocumentKeyDown($event)',
+  },
 })
 export class TimelineComponent implements WinscopeEventEmitter,
                                           WinscopeEventListener {
@@ -501,7 +507,6 @@ export class TimelineComponent implements WinscopeEventEmitter,
     return TRACE_INFO[trace.type].name + (trace.isDump() ? ' Dump' : '');
   }
 
-  @HostListener('window:resize')
   onResize() {
     const frameCanvasEntry = this.frameCanvasEntry();
     if (frameCanvasEntry) {
@@ -510,22 +515,19 @@ export class TimelineComponent implements WinscopeEventEmitter,
     this.updateCollapsedTimelineHeight();
   }
 
-  @HostListener('document:focusin', ['$event'])
-  handleFocusInEvent(event: FocusEvent) {
+  onFocusIn(event: FocusEvent) {
     if (event.target instanceof HTMLElement && isInputTextField(event.target)) {
       this.isInputFormFocused = true;
     }
   }
 
-  @HostListener('document:focusout', ['$event'])
-  handleFocusOutEvent(event: FocusEvent) {
+  onFocusOut(event: FocusEvent) {
     if (event.target instanceof HTMLElement && isInputTextField(event.target)) {
       this.isInputFormFocused = false;
     }
   }
 
-  @HostListener('document:keydown', ['$event'])
-  async handleKeyboardEvent(event: KeyboardEvent) {
+  async onDocumentKeyDown(event: KeyboardEvent) {
     if (this.isDisabled() || this.isInputFormFocused ||
         !this.timelineData().hasMoreThanOneDistinctTimestamp() ||
         this.isProcessingKeyPress) {

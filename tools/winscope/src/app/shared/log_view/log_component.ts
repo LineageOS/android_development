@@ -18,7 +18,7 @@ import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CdkMenuModule, CdkMenuTrigger} from '@angular/cdk/menu';
 import {ScrollingModule} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, untracked, viewChild, viewChildren,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, signal, untracked, viewChild, viewChildren,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
@@ -59,6 +59,11 @@ import {SelectWithFilterComponent} from './select_with_filter_component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './log_component.ng.html',
   styleUrls: ['./log_component.scss'],
+  host: {
+    '(document:keydown)': 'onDocumentKeyDown($event)',
+    '(window:resize)': 'onResize()',
+    '(document:copy)': 'onDocumentCopy($event)',
+  },
 })
 export class LogComponent {
   Array = Array;
@@ -182,7 +187,6 @@ export class LogComponent {
     this.updateTableMarginEnd();
   }
 
-  @HostListener('window:resize')
   onResize() {
     this.updateTableMarginEnd();
     this.virtualScrollViewport().checkViewportSize();
@@ -243,8 +247,7 @@ export class LogComponent {
     }
   }
 
-  @HostListener('document:keydown', ['$event'])
-  async handleKeyboardEvent(event: KeyboardEvent) {
+  async onDocumentKeyDown(event: KeyboardEvent) {
     const logComponentVisible = isElementVisible(this.elementRef.nativeElement);
     if (event.key === KeyboardEventKey.ARROW_DOWN && logComponentVisible) {
       event.stopPropagation();
@@ -303,7 +306,6 @@ export class LogComponent {
     return filter instanceof LogTextFilter;
   }
 
-  @HostListener('document:copy', ['$event'])
   onDocumentCopy(event: ClipboardEvent) {
     const componentElement = this.elementRef.nativeElement;
     const logComponentVisible = isElementVisible(componentElement);

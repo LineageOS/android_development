@@ -15,7 +15,7 @@
  */
 
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, signal, viewChild,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -52,6 +52,11 @@ import {SliderComponent} from './slider_component';
   ],
   templateUrl: './mini_timeline_component.ng.html',
   styleUrls: ['mini_timeline_component.scss'],
+  host: {
+    '(document:keydown)': 'onDocumentKeyDown($event)',
+    '(window:resize)': 'onResize()',
+    '(wheel)': 'onScroll($event)',
+  },
 })
 export class MiniTimelineComponent {
   private static readonly SLIDER_HORIZONTAL_STEP = 30;
@@ -229,7 +234,6 @@ export class MiniTimelineComponent {
     );
   }
 
-  @HostListener('window:resize')
   onResize() {
     this.makeHiPPICanvas();
     this.drawer?.draw();
@@ -245,8 +249,7 @@ export class MiniTimelineComponent {
     this.updateHoverTimestamp();
   }
 
-  @HostListener('document:keydown', ['$event'])
-  async handleKeyboardEvent(event: KeyboardEvent) {
+  onDocumentKeyDown(event: KeyboardEvent) {
     if ((event.target as HTMLElement).tagName === 'INPUT') {
       return;
     }
@@ -302,7 +305,6 @@ export class MiniTimelineComponent {
     this.zoomOut();
   }
 
-  @HostListener('wheel', ['$event'])
   onScroll(event: WheelEvent) {
     if ((event.target as HTMLElement)?.id !== 'mini-timeline-canvas') {
       return;

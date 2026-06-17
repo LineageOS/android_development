@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, HostListener, inject, InjectionToken, input, NgZone, output, signal, viewChild,} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, inject, InjectionToken, input, NgZone, output, signal, viewChild,} from '@angular/core';
 import {fromEvent, Observable, ReplaySubject, Subject} from 'rxjs';
 import {debounceTime, map, takeUntil} from 'rxjs/operators';
 
@@ -65,6 +65,9 @@ export class VirtualRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './virtual_scroll_viewport_component.ng.html',
   styleUrls: ['virtual_scroll_viewport_component.scss'],
+  host: {
+    '(window:resize)': 'onWindowResize()',
+  },
 })
 export class VirtualScrollViewportComponent {
   private readonly destroyed = new ReplaySubject<void>(1);
@@ -191,7 +194,6 @@ export class VirtualScrollViewportComponent {
     this.updateSpacer();
   }
 
-  @HostListener('window:resize')
   onWindowResize() {
     this.onResize();
   }

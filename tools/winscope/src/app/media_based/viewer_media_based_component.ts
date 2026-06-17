@@ -15,7 +15,7 @@
  */
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, output, viewChild,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, NgZone, output, viewChild,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
@@ -46,6 +46,9 @@ import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
   templateUrl: './viewer_media_based_component.ng.html',
   styleUrls: ['viewer_media_based_component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
+  host: {
+    '(window:resize)': 'onResize()',
+  },
 })
 export class ViewerMediaBasedComponent {
   safeUrl: SafeUrl|undefined = undefined;
@@ -127,7 +130,6 @@ export class ViewerMediaBasedComponent {
     this.clearFrameSizeWorker();
   }
 
-  @HostListener('window:resize')
   onResize() {
     this.updateMaxContainerSize();
   }

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, HostListener, input, output, viewChildren,} from '@angular/core';
+import {ChangeDetectionStrategy, Component, input, output, viewChildren,} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Trace} from '@trace_api/trace';
@@ -41,6 +41,9 @@ import {TransitionTimelineComponent} from './transition_timeline_component';
   templateUrl: './expanded_timeline_component.ng.html',
   styleUrls: ['expanded_timeline_component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
+  host: {
+    '(window:resize)': 'onResize()',
+  },
 })
 export class ExpandedTimelineComponent {
   readonly timelineData = input.required<TimelineData>();
@@ -55,7 +58,6 @@ export class ExpandedTimelineComponent {
   TRACE_INFO = TRACE_INFO;
   TraceType = TraceType;
 
-  @HostListener('window:resize')
   onResize() {
     this.resizeCanvases();
   }

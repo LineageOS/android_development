@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, inject, input, OnDestroy, OnInit, output, signal, untracked, viewChild,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, OnDestroy, OnInit, output, signal, untracked, viewChild,} from '@angular/core';
 import {MatButtonModule, MatIconButton} from '@angular/material/button';
 import {MatButtonToggleChange, MatButtonToggleModule,} from '@angular/material/button-toggle';
 import {MatDividerModule} from '@angular/material/divider';
@@ -65,6 +65,10 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
   ],
   templateUrl: './rects_component.ng.html',
   styleUrls: ['./rects_component.scss'],
+  host: {
+    '(wheel)': 'onScroll($event)',
+    '(window:resize)': 'onResize()',
+  },
 })
 export class RectsComponent implements OnInit, OnDestroy {
   Analytics = Analytics;
@@ -471,7 +475,6 @@ export class RectsComponent implements OnInit, OnDestroy {
     this.redrawLargeRectsAndLabels(true);
   }
 
-  @HostListener('wheel', ['$event'])
   onScroll(event: WheelEvent) {
     if ((event.target as HTMLElement).className === 'large-rects-canvas') {
       event.preventDefault();
@@ -485,7 +488,6 @@ export class RectsComponent implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener('window:resize')
   onResize() {
     this.updateLargeRectsPosition();
     if (this.hasMiniRects()) {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, input, output, signal, TemplateRef, untracked, viewChild,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, inject, input, output, signal, TemplateRef, untracked, viewChild,} from '@angular/core';
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
@@ -39,6 +39,12 @@ import {TreeNodeHeightPredictor} from './tree_node_height_predictor';
   host: {
     'tabindex': '0',
     '[class.arrow-navigation-enabled]': 'enableAccessibilityNav()',
+    '(document:mousedown)': 'onDocumentMouseDown($event)',
+    '(document:mousemove)': 'onDocumentMouseMove($event)',
+    '(document:mouseup)': 'onDocumentMouseUp($event)',
+    '(document:selectionchange)': 'onDocumentSelectionChange($event)',
+    '(document:copy)': 'onDocumentCopy($event)',
+    '(document:keydown)': 'onDocumentKeyDown($event)',
   },
 })
 export class TreeComponent<T extends UiTreeNode> {
@@ -262,7 +268,6 @@ export class TreeComponent<T extends UiTreeNode> {
     this.updateRenderedNodes();
   }
 
-  @HostListener('document:mousedown', ['$event'])
   onDocumentMouseDown(event: MouseEvent) {
     if (event.button !== MouseEventButton.MAIN) {
       return;
@@ -276,14 +281,12 @@ export class TreeComponent<T extends UiTreeNode> {
     this.updateSelection(event);
   }
 
-  @HostListener('document:mousemove', ['$event'])
   onDocumentMouseMove(event: MouseEvent) {
     if (event.button === MouseEventButton.MAIN && this.isMouseDown) {
       this.updateSelection(event);
     }
   }
 
-  @HostListener('document:mouseup', ['$event'])
   onDocumentMouseUp(event: MouseEvent) {
     if (event.button !== MouseEventButton.MAIN) {
       return;
@@ -294,14 +297,12 @@ export class TreeComponent<T extends UiTreeNode> {
     }
   }
 
-  @HostListener('document:selectionchange', ['$event'])
   onDocumentSelectionChange(event: Event) {
     if (this.isMouseDown) {
       this.updateSelection();
     }
   }
 
-  @HostListener('document:copy', ['$event'])
   onDocumentCopy(event: ClipboardEvent) {
     if (this.selectionAnchor === undefined ||
         this.selectionFocus === undefined) {
@@ -341,7 +342,6 @@ export class TreeComponent<T extends UiTreeNode> {
     event.preventDefault();
   }
 
-  @HostListener('document:keydown', ['$event'])
   onDocumentKeyDown(event: KeyboardEvent) {
     if (!this.handleArrowPress() || this.handlingArrowPress) {
       return;
