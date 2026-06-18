@@ -353,51 +353,51 @@ describe('LogPresenter', () => {
 
   async function buildTestEntries(): Promise<LogEntry[]> {
     return [
-      {
-        traceEntry: trace.getEntry(0),
-        fields: [
-          new LogField(STRING_COLUMN, 'stringValue'),
-          new LogField(NUMBER_COLUMN, 0),
-          new LogField(TIMESTAMP_COLUMN, timestamp1),
-        ],
-        getPropertiesTree: async () => await trace.getEntry(0).getValue(),
-      },
-      {
-        traceEntry: trace.getEntry(1),
-        fields: [
-          new LogField(STRING_COLUMN, 'differentValue'),
-          new LogField(NUMBER_COLUMN, 1),
-          new LogField(TIMESTAMP_COLUMN, timestamp2),
-        ],
-        getPropertiesTree: async () => await trace.getEntry(1).getValue(),
-      },
-      {
-        traceEntry: trace.getEntry(2),
-        fields: [
-          new LogField(STRING_COLUMN, 'stringValue'),
-          new LogField(NUMBER_COLUMN, 2),
-          new LogField(TIMESTAMP_COLUMN, timestamp3),
-        ],
-        getPropertiesTree: async () => await trace.getEntry(2).getValue(),
-      },
-      {
-        traceEntry: trace.getEntry(3),
-        fields: [
-          new LogField(STRING_COLUMN, 'differentValue'),
-          new LogField(NUMBER_COLUMN, 3),
-          new LogField(TIMESTAMP_COLUMN, timestamp4),
-        ],
-        getPropertiesTree: async () => await trace.getEntry(3).getValue(),
-      },
-      {
-        traceEntry: trace.getEntry(3),
-        fields: [
-          new LogField(STRING_COLUMN, 'string'),
-          new LogField(NUMBER_COLUMN, 3),
-          new LogField(TIMESTAMP_COLUMN, timestamp4),
-        ],
-        getPropertiesTree: async () => await trace.getEntry(3).getValue(),
-      },
+      new LogEntry(
+          trace.getEntry(0),
+          [
+            new LogField(STRING_COLUMN, 'stringValue'),
+            new LogField(NUMBER_COLUMN, 0),
+            new LogField(TIMESTAMP_COLUMN, timestamp1),
+          ],
+          async () => await trace.getEntry(0).getValue(),
+          ),
+      new LogEntry(
+          trace.getEntry(1),
+          [
+            new LogField(STRING_COLUMN, 'differentValue'),
+            new LogField(NUMBER_COLUMN, 1),
+            new LogField(TIMESTAMP_COLUMN, timestamp2),
+          ],
+          async () => await trace.getEntry(1).getValue(),
+          ),
+      new LogEntry(
+          trace.getEntry(2),
+          [
+            new LogField(STRING_COLUMN, 'stringValue'),
+            new LogField(NUMBER_COLUMN, 2),
+            new LogField(TIMESTAMP_COLUMN, timestamp3),
+          ],
+          async () => await trace.getEntry(2).getValue(),
+          ),
+      new LogEntry(
+          trace.getEntry(3),
+          [
+            new LogField(STRING_COLUMN, 'differentValue'),
+            new LogField(NUMBER_COLUMN, 3),
+            new LogField(TIMESTAMP_COLUMN, timestamp4),
+          ],
+          async () => await trace.getEntry(3).getValue(),
+          ),
+      new LogEntry(
+          trace.getEntry(3),
+          [
+            new LogField(STRING_COLUMN, 'string'),
+            new LogField(NUMBER_COLUMN, 3),
+            new LogField(TIMESTAMP_COLUMN, timestamp4),
+          ],
+          async () => await trace.getEntry(3).getValue(),
+          ),
     ];
   }
 

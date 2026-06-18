@@ -362,7 +362,11 @@ describe('LogComponent', () => {
                2,
            );
        const entries = [...component.entries()];
-       const entryCopy = {...entries[1]};
+       const entryCopy = new LogEntry(
+           entries[1].traceEntry,
+           entries[1].fields,
+           entries[1].getPropertiesTree,
+       );
        spyOn(entryCopy.traceEntry, 'hasValidTimestamp').and.returnValue(false);
        entries[1] = entryCopy;
        dom.setComponentInput('entries', entries);
@@ -428,8 +432,7 @@ describe('LogComponent', () => {
     const entry = dom.get('.scroll .entry .test-2');
     expect(entry.find('.copy-button')).toBeUndefined();
     const entries = [...component.entries()];
-    const entryCopy = {...entries[0]};
-    const fieldsCopy: LogField[] = [...entryCopy.fields];
+    const fieldsCopy: LogField[] = [...entries[0].fields];
     fieldsCopy[1] = new LogField(
         {
           ...fieldsCopy[1].spec,
@@ -441,7 +444,11 @@ describe('LogComponent', () => {
         fieldsCopy[1].propagateEntryTimestamp,
         fieldsCopy[1].tooltip,
     );
-    entryCopy.fields = fieldsCopy;
+    const entryCopy = new LogEntry(
+        entries[0].traceEntry,
+        fieldsCopy,
+        entries[0].getPropertiesTree,
+    );
     entries[0] = entryCopy;
 
     dom.setComponentInput('entries', entries);
@@ -667,11 +674,10 @@ describe('LogComponent', () => {
                       .setTimestamps([entryTime, entryTime])
                       .build();
 
-    const entry: LogEntry = {
-      traceEntry: trace.getEntry(0),
-      fields,
-      getPropertiesTree: undefined,
-    };
+    const entry = new LogEntry(
+        trace.getEntry(0),
+        fields,
+    );
 
     const headers = [
       new LogHeader(
@@ -714,16 +720,14 @@ describe('LogComponent', () => {
                       .setTimestamps([entryTime, entryTime])
                       .build();
 
-    const entry1: LogEntry = {
-      traceEntry: trace.getEntry(0),
-      fields: fields1,
-      getPropertiesTree: undefined,
-    };
-    const entry2: LogEntry = {
-      traceEntry: trace.getEntry(1),
-      fields: fields2,
-      getPropertiesTree: undefined,
-    };
+    const entry1 = new LogEntry(
+        trace.getEntry(0),
+        fields1,
+    );
+    const entry2 = new LogEntry(
+        trace.getEntry(1),
+        fields2,
+    );
 
     const entries = [entry1, entry2];
 

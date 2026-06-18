@@ -26,7 +26,7 @@ import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
-import {LocationField, ProtologEntry, UiData} from './ui_data';
+import {LocationField, UiData} from './ui_data';
 
 /**
  * A presenter for the Protolog module.
@@ -104,8 +104,9 @@ export class Presenter extends
     ];
   }
 
-  protected override async makeUiDataEntries(): Promise<ProtologEntry[]> {
-    const messages: ProtologEntry[] = [];
+  protected override async makeUiDataEntries():
+      Promise<LogEntry<HierarchyTreeNode>[]> {
+    const messages: LogEntry<HierarchyTreeNode>[] = [];
     const messageNodes = await this.trace.getAllEntryValues();
 
     for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;
@@ -137,7 +138,7 @@ export class Presenter extends
             ),
         new LogField(Presenter.COLUMNS.text, message),
       ];
-      messages.push(new ProtologEntry(entry, fields));
+      messages.push(new LogEntry(entry, fields));
     }
 
     return messages;

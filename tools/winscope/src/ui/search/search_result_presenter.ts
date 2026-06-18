@@ -22,7 +22,7 @@ import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared
 import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {LogEntry, LogField, LogFieldValue, LogHeader,} from '@ui/shared/log/ui_data_log';
 
-import {SearchResult} from './ui_data';
+import {SearchResult, SearchResultEntry} from './ui_data';
 
 /**
  * A presenter for the search result.
@@ -137,24 +137,7 @@ export class SearchResultPresenter extends
           this.convertToLogFieldValue(value);
       fields.push(new LogField(header.spec, fieldValue));
     }
-    return {
-      traceEntry,
-      fields,
-      getPropertiesTree: undefined,
-      formatForClipboard(timeOnly: boolean): string {
-        return fields
-            .map((field) => {
-              const value = field.format(timeOnly);
-              const needsQuoting = value.includes('\n') ||
-                  value.includes('\t') || value.includes('"');
-              if (needsQuoting) {
-                return `"${value.replace(/"/g, '""')}"`;
-              }
-              return value;
-            })
-            .join('\t');
-      },
-    };
+    return new SearchResultEntry(traceEntry, fields);
   }
 
   private tryMakeTsFieldValue(

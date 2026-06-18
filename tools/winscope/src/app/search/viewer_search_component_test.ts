@@ -41,9 +41,8 @@ import {Downloader} from '@compat/download';
 import {Analytics} from '@logging/analytics';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {CurrentSearch, ListedSearch, SearchResult, UiData,} from '@ui/search/ui_data';
-import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {CurrentSearch, ListedSearch, SearchResult, SearchResultEntry, UiData,} from '@ui/search/ui_data';
+import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {SaveQueryClickDetail, SearchQueryClickDetail,} from '@ui/shared/viewers/viewer_event_details';
 import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNoResultsToExport,} from '@ui/trace_loading/warnings';
 
@@ -66,30 +65,28 @@ describe('ViewerSearchComponent', () => {
     new LogHeader({name: 'Column, 2', cssClass: 'col2'}),
   ];
 
-  const trace = new TraceBuilder<PropertyTreeNode>()
+  const trace = new TraceBuilder<unknown>()
                     .setTimestamps([
                       makeRealTimestamp(BigInt(100)),
                       makeRealTimestamp(BigInt(200)),
                     ])
                     .build();
 
-  const entries: LogEntry[] = [
-    {
-      traceEntry: trace.getEntry(0),
-      fields: [
-        new LogField(headers[0].spec, 'value 1'),
-        new LogField(headers[1].spec, 'value "2"'),
-      ],
-      getPropertiesTree: undefined,
-    },
-    {
-      traceEntry: trace.getEntry(1),
-      fields: [
-        new LogField(headers[0].spec, 'value 3\nwith newline'),
-        new LogField(headers[1].spec, makeRealTimestamp(BigInt(300))),
-      ],
-      getPropertiesTree: undefined,
-    },
+  const entries: SearchResultEntry[] = [
+    new SearchResultEntry(
+        trace.getEntry(0),
+        [
+          new LogField(headers[0].spec, 'value 1'),
+          new LogField(headers[1].spec, 'value "2"'),
+        ],
+        ),
+    new SearchResultEntry(
+        trace.getEntry(1),
+        [
+          new LogField(headers[0].spec, 'value 3\nwith newline'),
+          new LogField(headers[1].spec, makeRealTimestamp(BigInt(300))),
+        ],
+        ),
   ];
 
   const search = new CurrentSearch(

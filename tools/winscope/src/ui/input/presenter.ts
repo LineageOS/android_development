@@ -83,6 +83,7 @@ export class Presenter extends
     },
     details: {
       name: 'Details',
+      columnType: InputColumnType.DETAILS,
       cssClass: 'input-details',
     },
     dispatchWindows: {

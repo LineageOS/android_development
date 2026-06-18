@@ -73,62 +73,58 @@ the default for its data type.`,
   protected override async makeUiDataEntries(): Promise<LogEntry[]> {
     if (this.trace.lengthEntries === 0) return [];
     const entries: LogEntry[] = [
-      {
-        traceEntry: this.trace.getEntry(0),
-        fields: [
-          new LogField(this.stringTextFilterColumn, 'stringValue'),
-          new LogField(this.numberColumn, 0),
-          new LogField(
-              this.timestampColumn,
-              this.trace.getEntry(0).getTimestamp(),
-              ),
-          new LogField(this.stringSelectColumn, 'stringValue'),
-        ],
-        getPropertiesTree: async () =>
-            (await this.trace.getEntry(0).getValue()).getAllProperties(),
-      },
-      {
-        traceEntry: this.trace.getEntry(1),
-        fields: [
-          new LogField(this.stringTextFilterColumn, 'differentValue'),
-          new LogField(this.numberColumn, 1),
-          new LogField(
-              this.timestampColumn,
-              this.trace.getEntry(1).getTimestamp(),
-              ),
-          new LogField(this.stringSelectColumn, 'differentValue'),
-        ],
-        getPropertiesTree: async () =>
-            (await this.trace.getEntry(1).getValue()).getAllProperties(),
-      },
-      {
-        traceEntry: this.trace.getEntry(2),
-        fields: [
-          new LogField(this.stringTextFilterColumn, 'stringValue'),
-          new LogField(this.numberColumn, 2),
-          new LogField(
-              this.timestampColumn,
-              this.trace.getEntry(2).getTimestamp(),
-              ),
-          new LogField(this.stringSelectColumn, 'stringValue'),
-        ],
-        getPropertiesTree: async () =>
-            (await this.trace.getEntry(2).getValue()).getAllProperties(),
-      },
-      {
-        traceEntry: this.trace.getEntry(3),
-        fields: [
-          new LogField(this.stringTextFilterColumn, 'differentValue'),
-          new LogField(this.numberColumn, 3),
-          new LogField(
-              this.timestampColumn,
-              this.trace.getEntry(3).getTimestamp(),
-              ),
-          new LogField(this.stringSelectColumn, 'differentValue'),
-        ],
-        getPropertiesTree: async () =>
-            (await this.trace.getEntry(3).getValue()).getAllProperties(),
-      },
+      new LogEntry(
+          this.trace.getEntry(0),
+          [
+            new LogField(this.stringTextFilterColumn, 'stringValue'),
+            new LogField(this.numberColumn, 0),
+            new LogField(
+                this.timestampColumn,
+                this.trace.getEntry(0).getTimestamp(),
+                ),
+            new LogField(this.stringSelectColumn, 'stringValue'),
+          ],
+          async () => (await this.trace.getEntry(0).getValue()).getAllProperties(),
+      ),
+      new LogEntry(
+          this.trace.getEntry(1),
+          [
+            new LogField(this.stringTextFilterColumn, 'differentValue'),
+            new LogField(this.numberColumn, 1),
+            new LogField(
+                this.timestampColumn,
+                this.trace.getEntry(1).getTimestamp(),
+                ),
+            new LogField(this.stringSelectColumn, 'differentValue'),
+          ],
+          async () => (await this.trace.getEntry(1).getValue()).getAllProperties(),
+      ),
+      new LogEntry(
+          this.trace.getEntry(2),
+          [
+            new LogField(this.stringTextFilterColumn, 'stringValue'),
+            new LogField(this.numberColumn, 2),
+            new LogField(
+                this.timestampColumn,
+                this.trace.getEntry(2).getTimestamp(),
+                ),
+            new LogField(this.stringSelectColumn, 'stringValue'),
+          ],
+          async () => (await this.trace.getEntry(2).getValue()).getAllProperties(),
+      ),
+      new LogEntry(
+          this.trace.getEntry(3),
+          [
+            new LogField(this.stringTextFilterColumn, 'differentValue'),
+            new LogField(this.numberColumn, 3),
+            new LogField(
+                this.timestampColumn,
+                this.trace.getEntry(3).getTimestamp(),
+                ),
+            new LogField(this.stringSelectColumn, 'differentValue'),
+          ],
+          async () => (await this.trace.getEntry(3).getValue()).getAllProperties(),
+      ),
     ];
     return entries;
   }

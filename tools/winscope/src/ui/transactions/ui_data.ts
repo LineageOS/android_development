@@ -29,7 +29,7 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 export class UiData implements UiDataLog {
   constructor(
       public headers: LogHeader[],
-      public entries: TransactionsEntry[],
+      public entries: LogEntry<HierarchyTreeNode>[],
       public currentIndex: undefined|number,
       public selectedIndex: undefined|number,
       public scrollToIndex: undefined|number,
@@ -45,12 +45,4 @@ export class UiData implements UiDataLog {
   static createEmpty(): UiData {
     return new UiData([], [], undefined, undefined, undefined, undefined, {});
   }
-}
-
-export class TransactionsEntry implements LogEntry {
-  constructor(
-      public traceEntry: TraceEntry<HierarchyTreeNode>,
-      public fields: LogField[],
-      public getPropertiesTree: LazyPropertiesStrategyType|undefined,
-  ) {}
 }

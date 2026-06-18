@@ -41,11 +41,3 @@ export class UiData implements UiDataLog {
     return new UiData([], [], undefined, undefined, undefined, undefined);
   }
 }
-
-export class TransitionsEntry implements LogEntry {
-  constructor(
-      public traceEntry: TraceEntry<HierarchyTreeNode>,
-      public fields: LogField[],
-      public getPropertiesTree: LazyPropertiesStrategyType|undefined,
-  ) {}
-}

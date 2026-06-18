@@ -26,5 +26,6 @@ export enum InputColumnType {
   ACTION,
   DEVICE_ID,
   DISPLAY_ID,
+  DETAILS,
   WINDOWS,
 }

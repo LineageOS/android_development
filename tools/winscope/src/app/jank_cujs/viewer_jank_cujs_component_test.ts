@@ -24,7 +24,7 @@ import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceEntry} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {CujEntry, UiData} from '@ui/jank_cujs/ui_data';
+import {UiData} from '@ui/jank_cujs/ui_data';
 import {LogEntry, LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {ViewerJankCujsComponent} from './viewer_jank_cujs_component';
@@ -74,7 +74,7 @@ class ViewerJankCujsComponentTest extends
   }
 
   private createMockCujEntry(entry: TraceEntry<HierarchyTreeNode>): LogEntry {
-    return new CujEntry(entry, [
+    return new LogEntry(entry, [
       this.testField,
       this.testField,
       this.testField,

@@ -26,10 +26,10 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
-import {TransactionsEntry, UiData} from '@ui/transactions/ui_data';
+import {UiData} from '@ui/transactions/ui_data';
 
 import {ViewerTransactionsComponent} from './viewer_transactions_component';
 
@@ -74,7 +74,7 @@ class ViewerTransactionsComponentTest extends
                       .setTimestamps([ts, ts])
                       .build();
 
-    const entry1 = new TransactionsEntry(
+    const entry1 = new LogEntry(
         trace.getEntry(0),
         Array.from({length: 7}, () => this.testField).concat([
           new LogField(
@@ -150,7 +150,7 @@ class ViewerTransactionsComponentTest extends
     const traceEntry = trace.getEntry(0);
 
     for (let i = 0; i < 200; i++) {
-      const entry = new TransactionsEntry(
+      const entry = new LogEntry(
           traceEntry,
           Array.from({length: 8}, () => this.testField).concat([
             new LogField(

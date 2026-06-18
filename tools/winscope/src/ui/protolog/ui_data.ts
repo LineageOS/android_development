@@ -24,7 +24,7 @@ import {ColumnSpec, LogEntry, LogField, LogFieldValue, LogHeader, UiDataLog,} fr
 export class UiData implements UiDataLog {
   constructor(
       public headers: LogHeader[],
-      public entries: ProtologEntry[],
+      public entries: LogEntry<HierarchyTreeNode>[],
       public currentIndex: undefined|number,
       public selectedIndex: undefined|number,
       public scrollToIndex: undefined|number,
@@ -36,41 +36,6 @@ export class UiData implements UiDataLog {
 
   static createEmpty(): UiData {
     return new UiData([], [], undefined, undefined, undefined, []);
-  }
-}
-
-export class ProtologEntry implements LogEntry {
-  readonly getPropertiesTree = undefined;
-
-  constructor(
-      public traceEntry: TraceEntry<HierarchyTreeNode>,
-      public fields: LogField[],
-  ) {}
-
-  formatForClipboard(timeOnly: boolean): string {
-    const timestamp = this.traceEntry.getTimestamp().format(timeOnly);
-
-    const fieldValues = this.fields.map((field) => {
-      const value = field.value;
-      let stringValue: string;
-      if (Array.isArray(value)) {
-        stringValue = value
-                          .map((item) => {
-                            if (typeof item === 'string') {
-                              return item;
-                            }
-                            return item.propertyValue;
-                          })
-                          .join(', ');
-      } else {
-        stringValue = field.format(timeOnly);
-      }
-
-      return stringValue.replace(/\n/g, '\t');
-    });
-
-    const allColumns: string[] = [timestamp, ...fieldValues];
-    return allColumns.join('\t');
   }
 }
 

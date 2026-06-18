@@ -117,6 +117,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       header: new LogHeader({
         name: 'Details',
         cssClass: 'input-details',
+        columnType: InputColumnType.DETAILS,
       }),
     },
     {

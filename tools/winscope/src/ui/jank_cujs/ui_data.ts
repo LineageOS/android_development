@@ -39,18 +39,6 @@ export class UiData implements UiDataLog {
 }
 
 /**
- * A class that stores a CUJ entry.
- */
-export class CujEntry implements LogEntry {
-  readonly getPropertiesTree = undefined;
-
-  constructor(
-      public traceEntry: TraceEntry<HierarchyTreeNode>,
-      public fields: LogField[],
-  ) {}
-}
-
-/**
  * A class that stores the status of a CUJ.
  */
 export enum CujStatus {

@@ -27,12 +27,12 @@ import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {makeShowDefaultsOption, UserOptions,} from '@ui/shared/user_input/user_options';
 
-import {TransactionsEntry, UiData} from './ui_data';
+import {UiData} from './ui_data';
 
 /**
  * Presenter for the Transactions viewer.
@@ -90,7 +90,7 @@ export class Presenter extends
   };
 
   protected override keepCalculated = true;
-  protected override logPresenter = new LogPresenter<TransactionsEntry>();
+  protected override logPresenter = new LogPresenter<LogEntry>();
   protected override propertiesPresenter: PropertiesPresenter;
 
   constructor(
@@ -164,8 +164,8 @@ export class Presenter extends
     this.propertiesPresenter.updateDefaultAllowList(allowlist);
   }
 
-  protected override async makeUiDataEntries(): Promise<TransactionsEntry[]> {
-    const entries: TransactionsEntry[] = [];
+  protected override async makeUiDataEntries(): Promise<LogEntry[]> {
+    const entries: LogEntry[] = [];
     const entryNodes = await this.trace.getAllEntryValues();
 
     for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;
@@ -233,7 +233,7 @@ export class Presenter extends
           new LogField(Presenter.COLUMNS.layerOrDisplayId, layerOrDisplayId),
           new LogField(Presenter.COLUMNS.flags, flags),
         ];
-        entries.push(new TransactionsEntry(entry, fields, getPropertiesTree));
+        entries.push(new LogEntry(entry, fields, getPropertiesTree));
       }
     }
     return entries;

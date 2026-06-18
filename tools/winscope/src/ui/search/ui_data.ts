@@ -41,6 +41,22 @@ export class CurrentSearch {
   ) {}
 }
 
+export class SearchResultEntry extends LogEntry {
+  override formatForClipboard(timeOnly: boolean): string {
+    return this.fields
+        .map((field) => {
+          const value = field.format(timeOnly);
+          const needsQuoting = value.includes('\n') || value.includes('\t') ||
+              value.includes('"');
+          if (needsQuoting) {
+            return `"${value.replace(/"/g, '""')}"`;
+          }
+          return value;
+        })
+        .join('\t');
+  }
+}
+
 /**
  * A class that stores the search result for a given search query.
  */
@@ -53,7 +69,7 @@ export class SearchResult implements UiDataLog {
 
   constructor(
       readonly headers: LogHeader[],
-      readonly entries: LogEntry[],
+      readonly entries: SearchResultEntry[],
   ) {}
 }
 

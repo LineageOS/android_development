@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {InputColumnType} from '@trace/input/input_column_type';
 import {TraceEntry} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -65,12 +66,14 @@ export class UiData implements UiDataLog {
   }
 }
 
-export class InputEntry implements LogEntry {
+export class InputEntry extends LogEntry<HierarchyTreeNode> {
   constructor(
-      public traceEntry: TraceEntry<HierarchyTreeNode>,
-      public fields: LogField[],
-      public getPropertiesTree: LazyPropertiesStrategyType|undefined,
-      public getDispatchPropertiesTree: LazyPropertiesStrategyType|undefined,
-      public surfaceFlingerEntry: TraceEntry<HierarchyTreeNode>|undefined,
-  ) {}
+      traceEntry: TraceEntry<HierarchyTreeNode>,
+      fields: LogField[],
+      getPropertiesTree: LazyPropertiesStrategyType|undefined,
+      readonly getDispatchPropertiesTree: LazyPropertiesStrategyType|undefined,
+      readonly surfaceFlingerEntry: TraceEntry<HierarchyTreeNode>|undefined,
+  ) {
+    super(traceEntry, fields, getPropertiesTree, [InputColumnType.DETAILS]);
+  }
 }

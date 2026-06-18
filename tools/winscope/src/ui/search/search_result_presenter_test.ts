@@ -18,6 +18,7 @@ import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
+import {Timer} from '@common/time/timer';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -30,7 +31,7 @@ import {AbstractLogViewerPresenterTest} from '@ui/shared/log/testing/abstract_lo
 import {LogField, LogFieldValue, LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {SearchResultPresenter} from './search_result_presenter';
-import {SearchResult} from './ui_data';
+import {SearchResult, SearchResultEntry} from './ui_data';
 
 class SearchResultPresenterTest extends
     AbstractLogViewerPresenterTest<SearchResult> {
@@ -130,9 +131,9 @@ class SearchResultPresenterTest extends
   override executePropertiesChecksAfterPositionUpdate(result: SearchResult) {
     const firstEntry = assertDefined(this.trace).getEntry(0);
     expect(result.entries).toEqual([
-      {
-        traceEntry: firstEntry,
-        fields: [
+      new SearchResultEntry(
+        firstEntry,
+        [
           new LogField(
               this.expectedHeaders[0].header.spec,
               firstEntry.getTimestamp(),
@@ -150,9 +151,7 @@ class SearchResultPresenterTest extends
                                         // 'time_ns' to Timestamp
               ),
         ],
-        getPropertiesTree: undefined,
-        formatForClipboard: jasmine.any(Function),
-      },
+      ),
     ]);
   }
 
@@ -374,8 +373,9 @@ class SearchResultPresenterTest extends
             await localPresenter.onAppEvent(
                 assertDefined(this.getPositionUpdate()),
             );
+            await new Timer().wait(() => !assertDefined(result).isFetchingData);
             const entry = assertDefined(result).entries[0];
-            const formatted = assertDefined(entry.formatForClipboard)(false);
+            const formatted = entry.formatForClipboard(false);
 
             const tsPart = entry.fields[0].format(false);
             const expected = expectedOutputs[i](tsPart);

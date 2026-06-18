@@ -22,9 +22,9 @@ import {Trace} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 
-import {CujEntry, CujStatus, UiData} from './ui_data';
+import {CujStatus, UiData} from './ui_data';
 
 /**
  * A presenter for the Jank CUJs module.
@@ -54,7 +54,8 @@ export class Presenter extends
     },
   };
 
-  protected override logPresenter = new LogPresenter<CujEntry>();
+  protected override logPresenter =
+      new LogPresenter<LogEntry<HierarchyTreeNode>>();
 
   constructor(
       trace: Trace<HierarchyTreeNode>,
@@ -74,8 +75,9 @@ export class Presenter extends
     ];
   }
 
-  protected override async makeUiDataEntries(): Promise<CujEntry[]> {
-    const cujs: CujEntry[] = [];
+  protected override async makeUiDataEntries():
+      Promise<LogEntry<HierarchyTreeNode>[]> {
+    const cujs: LogEntry<HierarchyTreeNode>[] = [];
     const entryNodes = await this.trace.getAllEntryValues();
 
     for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;
@@ -131,7 +133,7 @@ export class Presenter extends
             statusIconColor,
             ),
       ];
-      cujs.push(new CujEntry(entry, fields));
+      cujs.push(new LogEntry(entry, fields));
     }
 
     return cujs;

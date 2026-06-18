@@ -25,8 +25,8 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
-import {TransitionsEntry, UiData} from '@ui/transitions/ui_data';
+import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {UiData} from '@ui/transitions/ui_data';
 
 import {ViewerTransitionsComponent} from './viewer_transitions_component';
 
@@ -90,8 +90,8 @@ class ViewerTransitionsComponentTest extends
   private createMockTransition(
       entry: TraceEntry<HierarchyTreeNode>,
       i: number,
-      ): TransitionsEntry {
-    return new TransitionsEntry(
+      ): LogEntry {
+    return new LogEntry(
         entry,
         [
           this.testField,

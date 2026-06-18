@@ -64,13 +64,56 @@ export class LogHeader {
 }
 
 /**
- * An interface for log entry.
+ * An class for log entry.
  */
-export interface LogEntry {
-  traceEntry: TraceEntry<unknown>;
-  fields: LogField[];
-  getPropertiesTree: LazyPropertiesStrategyType|undefined;
-  formatForClipboard?: (timeOnly: boolean) => string;
+export class LogEntry<T = unknown> {
+  readonly traceEntry: TraceEntry<T>;
+  readonly fields: LogField[];
+  readonly getPropertiesTree: LazyPropertiesStrategyType|undefined;
+  private readonly columnDenylistForCopy: number[];
+
+  constructor(
+      traceEntry: TraceEntry<T>,
+      fields: LogField[],
+      getPropertiesTree: LazyPropertiesStrategyType|undefined = undefined,
+      columnDenylistForCopy: number[] = [],
+  ) {
+    this.traceEntry = traceEntry;
+    this.fields = fields;
+    this.getPropertiesTree = getPropertiesTree;
+    this.columnDenylistForCopy = columnDenylistForCopy;
+  }
+
+  formatForClipboard(timeOnly: boolean): string {
+    const timestamp = this.traceEntry.getTimestamp().format(timeOnly);
+
+    const fieldValues =
+        this.fields
+            .filter(
+                (field) => field.spec.columnType === undefined ||
+                    !this.columnDenylistForCopy.includes(field.spec.columnType))
+            .map((field) => {
+              const value = field.value;
+              let stringValue: string;
+              if (Array.isArray(value)) {
+                stringValue = value
+                                  .map((item) => {
+                                    if (typeof item === 'string') {
+                                      return item;
+                                    }
+                                    return item.propertyValue;
+                                  })
+                                  .join('');
+              } else {
+                stringValue = field.format(timeOnly);
+              }
+
+              return stringValue.replace(/\n/g, '\t');
+            });
+
+    const allColumns: string[] = [timestamp, ...fieldValues];
+    return allColumns.join('\t');
+  }
 }
 
 /**

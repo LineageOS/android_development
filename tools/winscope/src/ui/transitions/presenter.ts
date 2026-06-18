@@ -26,13 +26,13 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
-import {ColumnSpec, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {ColumnSpec, LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UpdateTransitionChanges} from '@ui/transitions/operations/update_transition_changes';
 import {UpdateTransitionParticipants} from '@ui/transitions/operations/update_transition_participants';
 
-import {TransitionsEntry, UiData} from './ui_data';
+import {UiData} from './ui_data';
 
 export class Presenter extends
     AbstractLogViewerPresenter<UiData, HierarchyTreeNode> {
@@ -77,7 +77,8 @@ export class Presenter extends
   private uniqueFieldValues = new Map<ColumnSpec, Set<string>>();
 
   protected override keepCalculated = false;
-  protected override logPresenter = new LogPresenter<TransitionsEntry>(false);
+  protected override logPresenter =
+      new LogPresenter<LogEntry<HierarchyTreeNode>>(false);
   protected override propertiesPresenter = new PropertiesPresenter(
       {},
       new TextFilter(),
@@ -143,7 +144,7 @@ export class Presenter extends
 
   protected override async makeUiDataEntries(
       headers: LogHeader[],
-      ): Promise<TransitionsEntry[]> {
+      ): Promise<LogEntry<HierarchyTreeNode>[]> {
     // Revisit:: Ideally we should refactor the parsers to
     // keep a map of time -> rowId, instead of relying on table order
     headers.forEach((header) => {
@@ -190,19 +191,19 @@ export class Presenter extends
     return result;
   }
 
-  private sortTransitions(transitions: TransitionsEntry[]) {
-    const getId = (a: TransitionsEntry) =>
+  private sortTransitions(transitions: LogEntry[]) {
+    const getId = (a: LogEntry) =>
         assertDefined(
             a.fields.find((field) => field.spec === Presenter.COLUMNS.id),
             )
             .value;
-    transitions.sort((a: TransitionsEntry, b: TransitionsEntry) => {
+    transitions.sort((a: LogEntry, b: LogEntry) => {
       return getId(a) <= getId(b) ? -1 : 1;
     });
   }
 
-  private async makeTransitions(): Promise<TransitionsEntry[]> {
-    const transitions: TransitionsEntry[] = [];
+  private async makeTransitions(): Promise<LogEntry<HierarchyTreeNode>[]> {
+    const transitions: LogEntry<HierarchyTreeNode>[] = [];
     const entryNodes = await this.trace.getAllEntryValues();
 
     for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;
@@ -265,7 +266,7 @@ export class Presenter extends
             ),
       ];
       transitions.push(
-          new TransitionsEntry(
+          new LogEntry(
               entry, fields,
               async () => {
                 const properties = await transitionNode.getAllProperties();

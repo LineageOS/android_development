@@ -24,9 +24,9 @@ import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {ProtologEntry, UiData} from '@ui/protolog/ui_data';
+import {UiData} from '@ui/protolog/ui_data';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
-import {LogField, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogField, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {ProtologHeightPredictor} from './protolog_height_predictor';
@@ -90,13 +90,13 @@ class ViewerProtologComponentTest extends
                       .setTimestamps([ts, ts])
                       .build();
 
-    const messages: ProtologEntry[] = [];
+    const messages: LogEntry<HierarchyTreeNode>[] = [];
     const shortMessage = 'test information about message';
     const longMessage = shortMessage.repeat(10) + 'keep';
     const traceEntry = trace.getEntry(0);
     for (let i = 0; i < 200; i++) {
       messages.push(
-          new ProtologEntry(
+          new LogEntry(
               traceEntry,
               [
                 this.testField,
