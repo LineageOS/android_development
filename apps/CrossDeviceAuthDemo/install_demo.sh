@@ -16,6 +16,15 @@
 
 set -e
 
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ANDROID_BUILD_TOP="${ANDROID_BUILD_TOP:-$(cd "${SCRIPT_DIR}/../../.." && pwd)}"
+
+if [ ! -f "${ANDROID_BUILD_TOP}/build/envsetup.sh" ]; then
+  echo "Error: Could not locate Android checkout root at ${ANDROID_BUILD_TOP}."
+  echo "Please run this script from within the Android checkout, or set ANDROID_BUILD_TOP."
+  exit 1
+fi
+
 # Automated Privileged Installation Script for CrossDeviceAuthDemo
 # Usage: ./install_demo.sh [-s <device_serial>] [--reset-pairing]
 
@@ -92,14 +101,14 @@ adb ${SERIAL} shell mkdir -p /system/priv-app/CrossDeviceAuthDemo
 PRODUCT="${TARGET_PRODUCT:-tokay}"
 
 echo "--> Pushing CrossDeviceAuthDemo APK for product: $PRODUCT..."
-adb ${SERIAL} push out/target/product/${PRODUCT}/system/priv-app/CrossDeviceAuthDemo/CrossDeviceAuthDemo.apk /system/priv-app/CrossDeviceAuthDemo/CrossDeviceAuthDemo.apk
+adb ${SERIAL} push "${ANDROID_BUILD_TOP}/out/target/product/${PRODUCT}/system/priv-app/CrossDeviceAuthDemo/CrossDeviceAuthDemo.apk" /system/priv-app/CrossDeviceAuthDemo/CrossDeviceAuthDemo.apk
 
 echo "--> Aligning system permissions (chmod 644)..."
 adb ${SERIAL} shell chmod 644 /system/priv-app/CrossDeviceAuthDemo/CrossDeviceAuthDemo.apk
 
 # Step C: Push privileged permissions allowlist XML
 echo "--> Pushing privileged permissions allowlist XML..."
-adb ${SERIAL} push development/apps/CrossDeviceAuthDemo/privapp-permissions-crossdevice.xml /system/etc/permissions/privapp-permissions-crossdevice.xml
+adb ${SERIAL} push "${SCRIPT_DIR}/privapp-permissions-crossdevice.xml" /system/etc/permissions/privapp-permissions-crossdevice.xml
 
 echo "--> Aligning allowlist XML permissions (chmod 644)..."
 adb ${SERIAL} shell chmod 644 /system/etc/permissions/privapp-permissions-crossdevice.xml
@@ -108,11 +117,12 @@ adb ${SERIAL} shell chmod 644 /system/etc/permissions/privapp-permissions-crossd
 echo "--> Performing clean reboot to parse and register the new privileged package..."
 adb ${SERIAL} reboot
 
-echo "--> Waiting for the device to boot up cleanly (this may take 30-45 seconds)..."
+echo "--> Waiting for the device to boot up cleanly..."
 adb ${SERIAL} wait-for-device
-
-# Wait a few extra seconds to ensure the system package manager daemon has fully loaded
-sleep 5
+while [ "$(adb ${SERIAL} shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do
+  sleep 1
+done
+sleep 2
 
 # Step E: Grant dangerous runtime and privileged platform permissions automatically post-boot
 echo "--> Authorizing Bluetooth, Location and Message Delivery platform permissions..."
@@ -125,7 +135,11 @@ if [ "$RESET_PAIRING" = true ]; then
   echo "--> Resetting Bluetooth bonds and CDM associations..."
   adb ${SERIAL} root
   sleep 1
-  adb ${SERIAL} shell cmd companiondevice disassociate-all 0 || echo "Failed to disassociate CDM"
+  if adb ${SERIAL} shell service check companiondevice | grep -q "Service companiondevice: found"; then
+    adb ${SERIAL} shell cmd companiondevice disassociate-all 0 || echo "Failed to disassociate CDM"
+  else
+    echo "companiondevice service not found or not ready, skipping CDM reset"
+  fi
   adb ${SERIAL} shell cmd bluetooth_manager factoryReset || echo "Failed to reset Bluetooth"
   sleep 2
   adb ${SERIAL} shell cmd bluetooth_manager enable || echo "Failed to enable Bluetooth"

@@ -17,6 +17,8 @@
 import {assertBigInt, assertDefined, assertNumberOrUndefined, assertString,} from '@common/assert';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
+import {EMPTY_OBJ_STRING, FixedStringFormatter} from '@trace/formatters';
+import {LayerFlag} from '@trace/surface_flinger/layer_flag';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Trace} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
@@ -24,8 +26,6 @@ import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {EMPTY_OBJ_STRING, FixedStringFormatter} from '@trace/formatters';
-import {LayerFlag} from '@trace/surface_flinger/layer_flag';
 import {DataHierarchyTreeNode, HierarchyTreeNode,} from '@tree_node/hierarchy_tree_node';
 import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
 import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
@@ -55,99 +55,99 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   ];
 
   protected override hierarchyPresenter = new HierarchyPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'SfHierarchyOptions',
-      {
-        'showDiff': {
-          name: 'Show diff',
-          enabled: false,
-          isUnavailable: false,
-        },
-        'showOnlyVisible': {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
-        'simplifyNames': {
-          name: 'Simplify names',
-          enabled: true,
-        },
-        'flat': {
-          name: 'Flat',
-          enabled: false,
-        },
-      },
-      this.store,
-    ),
-    new TextFilter(),
-    Presenter.DENYLIST_PROPERTY_NAMES,
-    true,
-    false,
-    this.getEntryFormattedTimestamp,
+      createPersistentStoreProxy<UserOptions>(
+          'SfHierarchyOptions',
+          {
+            'showDiff': {
+              name: 'Show diff',
+              enabled: false,
+              isUnavailable: false,
+            },
+            'showOnlyVisible': {
+              name: 'Show only',
+              chip: VISIBLE_CHIP,
+              enabled: false,
+            },
+            'simplifyNames': {
+              name: 'Simplify names',
+              enabled: true,
+            },
+            'flat': {
+              name: 'Flat',
+              enabled: false,
+            },
+          },
+          this.store,
+          ),
+      new TextFilter(),
+      Presenter.DENYLIST_PROPERTY_NAMES,
+      true,
+      false,
+      this.getEntryFormattedTimestamp,
   );
   protected override rectsPresenter = new RectsPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'SfRectsOptions',
-      {
-        'ignoreRectShowState': {
-          name: 'Ignore',
-          icon: 'visibility',
-          enabled: false,
-        },
-        'showOnlyVisible': {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
+      createPersistentStoreProxy<UserOptions>(
+          'SfRectsOptions',
+          {
+            'ignoreRectShowState': {
+              name: 'Ignore',
+              icon: 'visibility',
+              enabled: false,
+            },
+            'showOnlyVisible': {
+              name: 'Show only',
+              chip: VISIBLE_CHIP,
+              enabled: false,
+            },
+          },
+          this.store,
+          ),
+      (tree: HierarchyTreeNode) => {
+        if (this.rectSpecs[this.rectSpecIndex].type === TraceRectType.LAYERS) {
+          return makeUiRects(tree, this.viewCapturePackageNames);
+        }
+        return makeInputRects(tree, (_) => false);
       },
-      this.store,
-    ),
-    (tree: HierarchyTreeNode) => {
-      if (this.rectSpecs[this.rectSpecIndex].type === TraceRectType.LAYERS) {
-        return makeUiRects(tree, this.viewCapturePackageNames);
-      }
-      return makeInputRects(tree, (_) => false);
-    },
-    (displays: UiRect[]) =>
-      makeDisplayIdentifiers(displays, this.wmFocusedDisplayId),
-    convertRectIdToLayerorDisplayName,
+      (displays: UiRect[]) =>
+          makeDisplayIdentifiers(displays, this.wmFocusedDisplayId),
+      convertRectIdToLayerorDisplayName,
   );
   protected override propertiesPresenter = new PropertiesPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'SfPropertyOptions',
-      {
-        'showDiff': {
-          name: 'Show diff',
-          enabled: false,
-          isUnavailable: false,
-        },
-        'showDefaults': {
-          name: 'Show defaults',
-          enabled: false,
-          tooltip: `If checked, shows the value of all properties.
+      createPersistentStoreProxy<UserOptions>(
+          'SfPropertyOptions',
+          {
+            'showDiff': {
+              name: 'Show diff',
+              enabled: false,
+              isUnavailable: false,
+            },
+            'showDefaults': {
+              name: 'Show defaults',
+              enabled: false,
+              tooltip: `If checked, shows the value of all properties.
 Otherwise, hides all properties whose value is
 the default for its data type.`,
-        },
-      },
-      this.store,
-    ),
-    new TextFilter(),
-    Presenter.DENYLIST_PROPERTY_NAMES,
-    undefined,
-    ['a', 'type'],
+            },
+          },
+          this.store,
+          ),
+      new TextFilter(),
+      Presenter.DENYLIST_PROPERTY_NAMES,
+      undefined,
+      ['a', 'type'],
   );
   protected override playbackPresenter = new PlaybackPresenter(
-    (event) => {
-      return this.emitWinscopeEvent(event);
-    },
-    assertDefined(this.traces.getTrace(TraceType.SURFACE_FLINGER)),
+      (event) => {
+        return this.emitWinscopeEvent(event);
+      },
+      assertDefined(this.traces.getTrace(TraceType.SURFACE_FLINGER)),
   );
   protected override multiTraceType = undefined;
 
-  private viewCapturePackageNames: string[] | undefined;
-  private curatedProperties: SfCuratedProperties | undefined;
-  private wmTrace: Trace<HierarchyTreeNode> | undefined;
-  private wmFocusedDisplayId: number | undefined;
+  private viewCapturePackageNames: string[]|undefined;
+  private curatedProperties: SfCuratedProperties|undefined;
+  private wmTrace: Trace<HierarchyTreeNode>|undefined;
+  private wmFocusedDisplayId: number|undefined;
   private rectSpecs: RectSpec[] = [
     {
       type: TraceRectType.LAYERS,
@@ -164,10 +164,10 @@ the default for its data type.`,
   private currPositionHasViewCapture = false;
 
   constructor(
-    trace: Trace<HierarchyTreeNode>,
-    traces: Traces,
-    store: Readonly<Store>,
-    notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
+      trace: Trace<HierarchyTreeNode>,
+      traces: Traces,
+      store: Readonly<Store>,
+      notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
   ) {
     super(trace, traces, store, notifyViewCallback, new UiData());
     this.uiData.allRectSpecs = this.rectSpecs;
@@ -179,16 +179,16 @@ the default for its data type.`,
       return;
     }
     const rectHasViewCapture = this.viewCapturePackageNames.some(
-      (packageName) => rectId.includes(packageName),
+        (packageName) => rectId.includes(packageName),
     );
     if (!rectHasViewCapture) {
       return;
     }
     const newActiveTrace = assertDefined(
-      this.traces.getTrace<HierarchyTreeNode>(TraceType.VIEW_CAPTURE),
+        this.traces.getTrace<HierarchyTreeNode>(TraceType.VIEW_CAPTURE),
     );
     await this.emitWinscopeEvent(
-      new TabbedViewSwitchRequest(newActiveTrace, {sfRectId: rectId}),
+        new TabbedViewSwitchRequest(newActiveTrace, {sfRectId: rectId}),
     );
   }
 
@@ -207,7 +207,7 @@ the default for its data type.`,
   onRectTypeButtonClicked(type: TraceRectType) {
     this.rectSpecIndex = this.rectSpecs.findIndex((spec) => spec.type === type);
     const currentHierarchyTrees =
-      this.hierarchyPresenter.getAllCurrentHierarchyTrees();
+        this.hierarchyPresenter.getAllCurrentHierarchyTrees();
     if (currentHierarchyTrees) {
       this.rectsPresenter?.applyHierarchyTreesChange(currentHierarchyTrees);
     }
@@ -215,13 +215,12 @@ the default for its data type.`,
   }
 
   protected override getOverrideDisplayName(
-    selected: SelectedTree,
-  ): string | undefined {
-    return selected.tree.isRoot()
-      ? this.hierarchyPresenter
-          .getCurrentHierarchyTreeNames(selected.trace)
-          ?.at(0)
-      : undefined;
+      selected: SelectedTree,
+      ): string|undefined {
+    return selected.tree.isRoot() ?
+        this.hierarchyPresenter.getCurrentHierarchyTreeNames(selected.trace)
+            ?.at(0) :
+        undefined;
   }
 
   protected override keepCalculated(tree: HierarchyTreeNode): boolean {
@@ -233,7 +232,7 @@ the default for its data type.`,
       const tracesVc = this.traces.getTraces(TraceType.VIEW_CAPTURE);
       const promisesPackageName = tracesVc.map(async (trace) => {
         const packageAndWindow = await trace.customQuery(
-          CustomQueryType.VIEW_CAPTURE_METADATA,
+            CustomQueryType.VIEW_CAPTURE_METADATA,
         );
         return packageAndWindow.packageName;
       });
@@ -243,8 +242,8 @@ the default for its data type.`,
   }
 
   protected override async processDataAfterPositionUpdate(
-    event: TracePositionUpdate,
-  ): Promise<void> {
+      event: TracePositionUpdate,
+      ): Promise<void> {
     if (this.playbackPresenter.isPlaying()) {
       this.hierarchyPresenter.setShowDiffAvailability(false);
     } else {
@@ -252,7 +251,7 @@ the default for its data type.`,
     }
 
     const vcTrace = this.traces.getTrace<HierarchyTreeNode>(
-      TraceType.VIEW_CAPTURE,
+        TraceType.VIEW_CAPTURE,
     );
     if (!vcTrace) {
       return;
@@ -272,17 +271,15 @@ the default for its data type.`,
     const propertiesTree = this.propertiesPresenter.getPropertiesTree();
 
     if (selectedHierarchyTree && propertiesTree) {
-      if (
-        selectedHierarchyTree.tree.isRoot() ||
-        selectedHierarchyTree.tree.name === 'WinscopeRecursiveLayerRoot'
-      ) {
+      if (selectedHierarchyTree.tree.isRoot() ||
+          selectedHierarchyTree.tree.name === 'WinscopeRecursiveLayerRoot') {
         this.curatedProperties = undefined;
       } else {
         const layerIdToNodeId = this.makeLayerIdToNodeIdMap();
         this.curatedProperties = this.getCuratedProperties(
-          selectedHierarchyTree.tree,
-          propertiesTree,
-          layerIdToNodeId,
+            selectedHierarchyTree.tree,
+            propertiesTree,
+            layerIdToNodeId,
         );
       }
     } else {
@@ -293,53 +290,53 @@ the default for its data type.`,
   private makeLayerIdToNodeIdMap() {
     const layerIdToNodeId = new Map<bigint, string>();
     const tree =
-      this.hierarchyPresenter.getAllCurrentHierarchyTrees()?.[0].trees[0];
+        this.hierarchyPresenter.getAllCurrentHierarchyTrees()?.[0].trees[0];
     tree?.forEachNodeDfs((node) => {
       if (node.isRoot()) {
         return;
       }
       layerIdToNodeId.set(
-        assertBigInt(node.getEagerPropertyByName('layerId')?.getValue()),
-        node.id,
+          assertBigInt(node.getEagerPropertyByName('layerId')?.getValue()),
+          node.id,
       );
     });
     return layerIdToNodeId;
   }
 
   private getCuratedProperties(
-    hTree: DataHierarchyTreeNode,
-    pTree: PropertyTreeNode,
-    layerIdToNodeId: Map<bigint, string>,
-  ): SfCuratedProperties {
+      hTree: DataHierarchyTreeNode,
+      pTree: PropertyTreeNode,
+      layerIdToNodeId: Map<bigint, string>,
+      ): SfCuratedProperties {
     const inputWindowInfo = pTree.getChildByName('inputWindowInfo');
-    const hasInputChannel =
-      inputWindowInfo !== undefined &&
-      inputWindowInfo.getAllChildren().length > 0;
+    const hasInputChannel = inputWindowInfo !== undefined &&
+        inputWindowInfo.getAllChildren().length > 0;
 
-    const cropLayerId = hasInputChannel
-      ? assertDefined(
-          inputWindowInfo.getChildByName('cropLayerId'),
-        ).formattedValue()
-      : '-1';
+    const cropLayerId = hasInputChannel ?
+        assertDefined(
+            inputWindowInfo.getChildByName('cropLayerId'),
+            )
+            .formattedValue() :
+        '-1';
 
     const flags = assertDefined(pTree.getChildByName('flags'));
 
     const bufferTransform = pTree.getChildByName('bufferTransform');
     const bufferTransformTypeFlags =
-      bufferTransform?.getChildByName('type')?.formattedValue() ?? 'null';
+        bufferTransform?.getChildByName('type')?.formattedValue() ?? 'null';
 
     const zOrderRelativeOfNode = assertDefined(
-      pTree.getChildByName('zOrderRelativeOf'),
+        pTree.getChildByName('zOrderRelativeOf'),
     );
-    let relativeParent: string | SfLayerSummary =
-      zOrderRelativeOfNode.formattedValue();
+    let relativeParent: string|SfLayerSummary =
+        zOrderRelativeOfNode.formattedValue();
     if (relativeParent !== 'none') {
       // update zOrderRelativeOf property formatter to zParent node id
       zOrderRelativeOfNode.setFormatter(
-        new FixedStringFormatter(assertDefined(hTree.getZParent()).id),
+          new FixedStringFormatter(assertDefined(hTree.getZParent()).id),
       );
       relativeParent = this.getLayerSummary(
-        zOrderRelativeOfNode.formattedValue(),
+          zOrderRelativeOfNode.formattedValue(),
       );
     }
 
@@ -349,82 +346,84 @@ the default for its data type.`,
       calcTransform: pTree.getChildByName('transform'),
       calcCrop: this.getRectPropertyValue(pTree, 'bounds'),
       finalBounds: assertDefined(
-        pTree.getChildByName('screenBounds'),
-      ).formattedValue(),
+                       pTree.getChildByName('screenBounds'),
+                       )
+                       .formattedValue(),
       reqTransform: pTree.getChildByName('requestedTransform'),
       bufferSize: assertDefined(
-        pTree.getChildByName('activeBuffer'),
-      ).formattedValue(),
+                      pTree.getChildByName('activeBuffer'),
+                      )
+                      .formattedValue(),
       frameNumber: assertDefined(
-        pTree.getChildByName('currFrame'),
-      ).formattedValue(),
+                       pTree.getChildByName('currFrame'),
+                       )
+                       .formattedValue(),
       bufferTransformType: bufferTransformTypeFlags,
       destinationFrame: assertDefined(
-        pTree.getChildByName('destinationFrame'),
-      ).formattedValue(),
+                            pTree.getChildByName('destinationFrame'),
+                            )
+                            .formattedValue(),
       z: assertDefined(pTree.getChildByName('z')).formattedValue(),
       relativeParent,
-      relativeChildren: hTree
-        .getRelativeChildren()
-        .map((c) => this.getLayerSummary(c.id)),
+      relativeChildren:
+          hTree.getRelativeChildren().map((c) => this.getLayerSummary(c.id)),
       calcColor: this.getColorPropertyValue(pTree, 'color'),
       calcShadowRadius: this.getPixelPropertyValue(pTree, 'shadowRadius'),
       calcCornerRadii: this.getCornerRadiiValue(
-        pTree,
-        'cornerRadii',
-        'cornerRadius',
-      ),
+          pTree,
+          'cornerRadii',
+          'cornerRadius',
+          ),
       calcCornerRadiusCrop: this.getRectPropertyValue(
-        pTree,
-        'cornerRadiusCrop',
-      ),
+          pTree,
+          'cornerRadiusCrop',
+          ),
       backgroundBlurRadius: this.getPixelPropertyValue(
-        pTree,
-        'backgroundBlurRadius',
-      ),
+          pTree,
+          'backgroundBlurRadius',
+          ),
       reqColor: this.getColorPropertyValue(pTree, 'requestedColor'),
       reqCornerRadii: this.getCornerRadiiValue(
-        pTree,
-        'requestedCornerRadii',
-        'requestedCornerRadius',
-      ),
+          pTree,
+          'requestedCornerRadii',
+          'requestedCornerRadius',
+          ),
       reqCrop: this.getRectPropertyValue(pTree, 'crop'),
       inputTransform: inputWindowInfo?.getChildByName('transform'),
-      inputRegion: inputWindowInfo
-        ?.getChildByName('touchableRegion')
-        ?.formattedValue(),
-      focusable: hasInputChannel
-        ? assertDefined(
-            inputWindowInfo.getChildByName('focusable'),
-          ).formattedValue()
-        : 'null',
+      inputRegion:
+          inputWindowInfo?.getChildByName('touchableRegion')?.formattedValue(),
+      focusable: hasInputChannel ?
+          assertDefined(
+              inputWindowInfo.getChildByName('focusable'),
+              )
+              .formattedValue() :
+          'null',
       cropTouchRegionWithItem: cropLayerId,
-      replaceTouchRegionWithCrop: hasInputChannel
-        ? (inputWindowInfo
-            .getChildByName('replaceTouchableRegionWithCrop')
-            ?.formattedValue() ?? 'false')
-        : 'false',
+      replaceTouchRegionWithCrop: hasInputChannel ?
+          (inputWindowInfo.getChildByName('replaceTouchableRegionWithCrop')
+               ?.formattedValue() ??
+           'false') :
+          'false',
       inputConfig:
-        inputWindowInfo?.getChildByName('inputConfig')?.formattedValue() ??
-        'null',
-      ignoreDestinationFrame:
-        ((flags.getValue<number>() ?? 0) &
-          LayerFlag.IGNORE_DESTINATION_FRAME) ===
-        LayerFlag.IGNORE_DESTINATION_FRAME,
+          inputWindowInfo?.getChildByName('inputConfig')?.formattedValue() ??
+          'null',
+      ignoreDestinationFrame: ((flags.getValue<number>() ?? 0) &
+                               LayerFlag.IGNORE_DESTINATION_FRAME) ===
+          LayerFlag.IGNORE_DESTINATION_FRAME,
       hasInputChannel,
     };
     return curated;
   }
 
   private getSummaryOfVisibility(
-    layerIdToNodeId: Map<bigint, string>,
-    pTree: PropertyTreeNode,
-  ): SfSummaryProperty[] {
+      layerIdToNodeId: Map<bigint, string>,
+      pTree: PropertyTreeNode,
+      ): SfSummaryProperty[] {
     const summary: SfSummaryProperty[] = [];
     const visibilityReason = pTree.getChildByName('visibilityReason');
     if (visibilityReason && visibilityReason.getAllChildren().length > 0) {
       const reason = this.mapNodeArrayToString(
-        visibilityReason.getAllChildren(),
+          visibilityReason.getAllChildren(),
       );
       summary.push({key: 'Invisible due to', simpleValue: reason});
     }
@@ -441,9 +440,8 @@ the default for its data type.`,
       });
     }
 
-    const partiallyOccludedBy = pTree
-      .getChildByName('partiallyOccludedBy')
-      ?.getAllChildren();
+    const partiallyOccludedBy =
+        pTree.getChildByName('partiallyOccludedBy')?.getAllChildren();
     if (partiallyOccludedBy && partiallyOccludedBy.length > 0) {
       summary.push({
         key: 'Partially occluded by',
@@ -498,17 +496,15 @@ the default for its data type.`,
   }
 
   private getCornerRadiiValue(
-    tree: PropertyTreeNode,
-    cornerRadiiLabel: string,
-    cornerRadiusLabel: string,
-  ): string {
+      tree: PropertyTreeNode,
+      cornerRadiiLabel: string,
+      cornerRadiusLabel: string,
+      ): string {
     let [tl, tr, bl, br] = ['0', '0', '0', '0'];
     const radiiNode = assertDefined(tree.getChildByName(cornerRadiiLabel));
     const radii = radiiNode.getAllChildren();
-    if (
-      radii.length > 0 &&
-      radii.every((r) => r.source !== PropertySource.DEFAULT)
-    ) {
+    if (radii.length > 0 &&
+        radii.every((r) => r.source !== PropertySource.DEFAULT)) {
       radii.forEach((r) => {
         const value = r.formattedValue();
         switch (r.name) {
@@ -526,7 +522,7 @@ the default for its data type.`,
             return;
           default:
             throw new Error(
-              `Encountered unexpected corner radius node: ${r.name}`,
+                `Encountered unexpected corner radius node: ${r.name}`,
             );
         }
       });
@@ -545,27 +541,27 @@ the default for its data type.`,
     if (!this.wmTrace || this.wmFocusedDisplayId !== undefined) {
       return;
     }
-    const wmEntry: HierarchyTreeNode | undefined =
-      await findCorrespondingEntry<HierarchyTreeNode>(
-        this.wmTrace,
-        event.position,
-      )?.getValue();
+    const wmEntry: HierarchyTreeNode|undefined =
+        await findCorrespondingEntry<HierarchyTreeNode>(
+            this.wmTrace,
+            event.position,
+            )
+            ?.getValue();
     if (wmEntry) {
       this.wmFocusedDisplayId = Number(
-        assertBigInt(
-          wmEntry
-            .getEagerPropertyByName('focusedDisplayId')
-            ?.getValue<bigint>(),
-        ),
+          assertBigInt(
+              wmEntry.getEagerPropertyByName('focusedDisplayId')
+                  ?.getValue<bigint>(),
+              ),
       );
     }
   }
 }
 
 export function makeDisplayIdentifiers(
-  rects: UiRect[],
-  focusedDisplayId?: number,
-): DisplayIdentifier[] {
+    rects: UiRect[],
+    focusedDisplayId?: number,
+    ): DisplayIdentifier[] {
   const ids: DisplayIdentifier[] = [];
 
   const isActive = (display: UiRect) => {
@@ -593,9 +589,8 @@ export function makeDisplayIdentifiers(
 
     if (!ids.find((identifier) => identifier.groupId === rect.groupId)) {
       offscreenDisplayCount++;
-      const name =
-        'Offscreen Display' +
-        (offscreenDisplayCount > 1 ? ` ${offscreenDisplayCount}` : '');
+      const name = 'Offscreen Display' +
+          (offscreenDisplayCount > 1 ? ` ${offscreenDisplayCount}` : '');
       ids.push({displayId: -1, groupId: rect.groupId, name, isActive: false});
     }
   });
@@ -607,7 +602,6 @@ export function convertRectIdToLayerorDisplayName(id: string) {
   if (id.startsWith('Display')) return id.split('-').slice(1).join('-').trim();
   const idMinusStartLayerId = id.split(' ').slice(1).join(' ');
   const idSplittingEndLayerId = idMinusStartLayerId.split('#');
-  return idSplittingEndLayerId
-    .slice(0, idSplittingEndLayerId.length - 1)
-    .join('#');
+  return idSplittingEndLayerId.slice(0, idSplittingEndLayerId.length - 1)
+      .join('#');
 }

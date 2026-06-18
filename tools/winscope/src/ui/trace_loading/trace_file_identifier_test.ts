@@ -34,9 +34,10 @@ import {makeWarningMissingPersistentTrace, makeWarningNoValidFiles, makeWarningT
 describe('TraceFileIdentifier', () => {
   const identifier = new TraceFileIdentifier<FileReader>();
   const persistentTracingProperty =
-    'persist.debug.perfetto.persistent_sysui_tracing_for_bugreport';
+      'persist.debug.perfetto.persistent_sysui_tracing_for_bugreport';
 
-  // Could be any file, we just need an instance of File to be used as a fake bugreport archive
+  // Could be any file, we just need an instance of File to be used as a fake
+  // bugreport archive
   const bugreportArchive = new File([new ArrayBuffer(0)], 'test_bugreport.zip');
 
   let userNotifierChecker: UserNotifierChecker;
@@ -53,9 +54,9 @@ describe('TraceFileIdentifier', () => {
     it('ignores non-trace dirs', async () => {
       const pickedBugreportFiles = [
         makeTraceFile(
-          'FS/data/misc/wmtrace/surface_flinger.bp',
-          bugreportArchive,
-        ),
+            'FS/data/misc/wmtrace/surface_flinger.bp',
+            bugreportArchive,
+            ),
         makeTraceFile('FS/data/misc/wmtrace/transactions.bp', bugreportArchive),
         makeTraceFile('proto/window_CRITICAL.proto', bugreportArchive),
         makeTraceFile('proto/input_method_CRITICAL.proto', bugreportArchive),
@@ -63,8 +64,8 @@ describe('TraceFileIdentifier', () => {
       ];
 
       const ignoredBugreportFile = makeTraceFile(
-        'FS/data/misc/ignored-dir/wm_transition_trace.bp',
-        bugreportArchive,
+          'FS/data/misc/ignored-dir/wm_transition_trace.bp',
+          bugreportArchive,
       );
 
       const bugreportFiles = [
@@ -79,17 +80,17 @@ describe('TraceFileIdentifier', () => {
       //    -> trace file must not be ignored
       //
       // Note:
-      // The even weirder corner case where two bugreports are loaded at the same time is
-      // currently not properly handled.
+      // The even weirder corner case where two bugreports are loaded at the
+      // same time is currently not properly handled.
       const plainTraceFile = makeTraceFile(
-        'would-be-ignored-if-was-part-of-bugreport/input_method_clients.pb',
+          'would-be-ignored-if-was-part-of-bugreport/input_method_clients.pb',
       );
 
       const result = await identifier.identifyFiles(
-        [...bugreportFiles, plainTraceFile],
-        tryIdentifyLegacy,
-        tryIdentifyNonPerfetto,
-        (file) => tryIdentifyPerfetto(file, []),
+          [...bugreportFiles, plainTraceFile],
+          tryIdentifyLegacy,
+          tryIdentifyNonPerfetto,
+          (file) => tryIdentifyPerfetto(file, []),
       );
       expect(result.perfetto.length).toBe(0);
       expect(result.metadata?.timezoneInfo).toBeDefined();
@@ -101,85 +102,87 @@ describe('TraceFileIdentifier', () => {
 
     it('picks perfetto sysui.pftrace (persistent session)', async () => {
       const perfettoSysUi = makeTraceFile(
-        'FS/data/misc/perfetto-traces/bugreport/sysui.pftrace',
-        bugreportArchive,
+          'FS/data/misc/perfetto-traces/bugreport/sysui.pftrace',
+          bugreportArchive,
       );
       const otherFiles = [
         makeTraceFile(
-          'FS/data/misc/perfetto-traces/other.perfetto-trace',
-          bugreportArchive,
-        ),
+            'FS/data/misc/perfetto-traces/other.perfetto-trace',
+            bugreportArchive,
+            ),
         makeTraceFile(
-          'FS/data/misc/perfetto-traces/other.pftrace',
-          bugreportArchive,
-        ),
+            'FS/data/misc/perfetto-traces/other.pftrace',
+            bugreportArchive,
+            ),
         makeTraceFile(
-          'FS/data/misc/perfetto-traces/bugreport/other.pftrace',
-          bugreportArchive,
-          10,
-        ),
+            'FS/data/misc/perfetto-traces/bugreport/other.pftrace',
+            bugreportArchive,
+            10,
+            ),
       ];
       await checkPerfettoPicked(perfettoSysUi, otherFiles);
     });
 
-    it('picks perfetto systrace.pftrace (traceur or aot session) over sysui.pftrace', async () => {
-      const perfettoSysTrace = makeTraceFile(
-        'FS/data/misc/perfetto-traces/bugreport/systrace.pftrace',
-        bugreportArchive,
-      );
-      await checkPerfettoPicked(perfettoSysTrace, [
-        makeTraceFile(
-          'FS/data/misc/perfetto-traces/bugreport/sysui.pftrace',
-          bugreportArchive,
-          10,
-        ),
-      ]);
-    });
+    it('picks perfetto systrace.pftrace (traceur or aot session) over sysui.pftrace',
+       async () => {
+         const perfettoSysTrace = makeTraceFile(
+             'FS/data/misc/perfetto-traces/bugreport/systrace.pftrace',
+             bugreportArchive,
+         );
+         await checkPerfettoPicked(perfettoSysTrace, [
+           makeTraceFile(
+               'FS/data/misc/perfetto-traces/bugreport/sysui.pftrace',
+               bugreportArchive,
+               10,
+               ),
+         ]);
+       });
 
     it('picks single file in perfetto directory', async () => {
       const perfettoTest = makeTraceFile(
-        'FS/data/misc/perfetto-traces/bugreport/test.pftrace',
-        bugreportArchive,
+          'FS/data/misc/perfetto-traces/bugreport/test.pftrace',
+          bugreportArchive,
       );
       await checkPerfettoPicked(perfettoTest, []);
     });
 
-    it('sends request for file selection if multiple files in perfetto directory', async () => {
-      let requested: string[] | undefined;
-      identifier.setEmitEvent(async (event: WinscopeEvent) => {
-        if (event instanceof BugreportFileSelectionRequest) {
-          requested = event.filenames;
-          await identifier.onWinscopeEvent(
-            new BugreportFileSelected(event.filenames[1]),
-          );
-        }
-      });
+    it('sends request for file selection if multiple files in perfetto directory',
+       async () => {
+         let requested: string[]|undefined;
+         identifier.setEmitEvent(async (event: WinscopeEvent) => {
+           if (event instanceof BugreportFileSelectionRequest) {
+             requested = event.filenames;
+             await identifier.onWinscopeEvent(
+                 new BugreportFileSelected(event.filenames[1]),
+             );
+           }
+         });
 
-      const perfettoTest = makeTraceFile(
-        'FS/data/misc/perfetto-traces/bugreport/test.pftrace',
-        bugreportArchive,
-      );
-      const perfettoOther = makeTraceFile(
-        'FS/data/misc/perfetto-traces/bugreport/other.pftrace',
-        bugreportArchive,
-      );
-      await checkPerfettoPicked(perfettoOther, [perfettoTest]);
-      expect(requested).toEqual([
-        'FS/data/misc/perfetto-traces/bugreport/test.pftrace',
-        'FS/data/misc/perfetto-traces/bugreport/other.pftrace',
-      ]);
-    });
+         const perfettoTest = makeTraceFile(
+             'FS/data/misc/perfetto-traces/bugreport/test.pftrace',
+             bugreportArchive,
+         );
+         const perfettoOther = makeTraceFile(
+             'FS/data/misc/perfetto-traces/bugreport/other.pftrace',
+             bugreportArchive,
+         );
+         await checkPerfettoPicked(perfettoOther, [perfettoTest]);
+         expect(requested).toEqual([
+           'FS/data/misc/perfetto-traces/bugreport/test.pftrace',
+           'FS/data/misc/perfetto-traces/bugreport/other.pftrace',
+         ]);
+       });
 
     it('ignores perfetto traces not in bugreport directory', async () => {
       const perfettoFiles = [
         makeTraceFile(
-          'FS/data/misc/perfetto-traces/other.perfetto-trace',
-          bugreportArchive,
-        ),
+            'FS/data/misc/perfetto-traces/other.perfetto-trace',
+            bugreportArchive,
+            ),
         makeTraceFile(
-          'FS/data/misc/perfetto-traces/other.pftrace',
-          bugreportArchive,
-        ),
+            'FS/data/misc/perfetto-traces/other.pftrace',
+            bugreportArchive,
+            ),
       ];
       const bugreportFiles = [
         await makeBugreportMainEntryTraceFile(),
@@ -187,42 +190,45 @@ describe('TraceFileIdentifier', () => {
         ...perfettoFiles,
       ];
       const result = await identifier.identifyFiles(
-        bugreportFiles,
-        tryIdentifyLegacy,
-        tryIdentifyNonPerfetto,
-        (file) => tryIdentifyPerfetto(file, perfettoFiles),
+          bugreportFiles,
+          tryIdentifyLegacy,
+          tryIdentifyNonPerfetto,
+          (file) => tryIdentifyPerfetto(file, perfettoFiles),
       );
       expect(result.perfetto.length).toBe(0);
       expect(result.legacy.length).toBe(0);
       userNotifierChecker.expectAdded([makeWarningNoValidFiles()]);
     });
 
-    it('identifies timezone information from bugreport codename file', async () => {
-      const legacyFile = makeTraceFile(
-        'proto/window_CRITICAL.proto',
-        bugreportArchive,
-      );
-      const bugreportFiles = [
-        await makeBugreportMainEntryTraceFile(),
-        await makeBugreportCodenameTraceFile(),
-        legacyFile,
-      ];
+    it('identifies timezone information from bugreport codename file',
+       async () => {
+         const legacyFile = makeTraceFile(
+             'proto/window_CRITICAL.proto',
+             bugreportArchive,
+         );
+         const bugreportFiles = [
+           await makeBugreportMainEntryTraceFile(),
+           await makeBugreportCodenameTraceFile(),
+           legacyFile,
+         ];
 
-      const tryIdentifyLegacyFiles = (files: TraceFile[]) => {
-        return tryIdentifyLegacy(files);
-      };
+         const tryIdentifyLegacyFiles = (files: TraceFile[]) => {
+           return tryIdentifyLegacy(files);
+         };
 
-      const result = await identifier.identifyFiles(
-        bugreportFiles,
-        tryIdentifyLegacyFiles,
-        tryIdentifyNonPerfetto,
-        (file) => tryIdentifyPerfetto(file, []),
-      );
-      expect(result.legacy.flatMap((f) => f.getFiles())).toEqual([legacyFile]);
-      expect(result.perfetto.length).toBe(0);
-      expect(result.metadata?.timezoneInfo).toEqual(ASIA_TIMEZONE_INFO);
-      userNotifierChecker.expectNone();
-    });
+         const result = await identifier.identifyFiles(
+             bugreportFiles,
+             tryIdentifyLegacyFiles,
+             tryIdentifyNonPerfetto,
+             (file) => tryIdentifyPerfetto(file, []),
+         );
+         expect(result.legacy.flatMap((f) => f.getFiles())).toEqual([
+           legacyFile
+         ]);
+         expect(result.perfetto.length).toBe(0);
+         expect(result.metadata?.timezoneInfo).toEqual(ASIA_TIMEZONE_INFO);
+         userNotifierChecker.expectNone();
+       });
 
     it('unzips trace files within bugreport zip', async () => {
       const zippedTraceFile = await makeZippedTraceFile();
@@ -234,73 +240,82 @@ describe('TraceFileIdentifier', () => {
       ];
 
       const result = await identifier.identifyFiles(
-        bugreportFiles,
-        tryIdentifyLegacy,
-        tryIdentifyNonPerfetto,
-        (file) => tryIdentifyPerfetto(file, []),
+          bugreportFiles,
+          tryIdentifyLegacy,
+          tryIdentifyNonPerfetto,
+          (file) => tryIdentifyPerfetto(file, []),
       );
       expect(result.perfetto.length).toBe(0);
       expect(result.metadata?.timezoneInfo).toBeDefined();
       expect(
-        result.legacy.flatMap((fileReaders) => {
-          return fileReaders.getFiles().map((f) => f.file.name);
-        }),
-      ).toEqual([
-        'Surface Flinger/SurfaceFlinger.pb',
-        'Window Manager/WindowManager.pb',
-      ]);
+          result.legacy.flatMap((fileReaders) => {
+            return fileReaders.getFiles().map((f) => f.file.name);
+          }),
+          )
+          .toEqual([
+            'Surface Flinger/SurfaceFlinger.pb',
+            'Window Manager/WindowManager.pb',
+          ]);
       userNotifierChecker.expectNone();
     });
 
     it('warns about missing trace on user build', async () => {
       await checkMissingPerfettoTraceWarning(BuildType.USER, undefined, false, [
-        "'user' builds",
+        '\'user\' builds',
         'expected',
       ]);
     });
 
-    it('warns about missing trace on userdebug build with persistent flag disabled', async () => {
-      await checkMissingPerfettoTraceWarning(BuildType.USERDEBUG, '0', false, [
-        'seems to be disabled',
-        'adb shell setprop',
-      ]);
-    });
+    it('warns about missing trace on userdebug build with persistent flag disabled',
+       async () => {
+         await checkMissingPerfettoTraceWarning(
+             BuildType.USERDEBUG, '0', false, [
+               'seems to be disabled',
+               'adb shell setprop',
+             ]);
+       });
 
-    it('warns about missing trace on userdebug build with persistent flag enabled', async () => {
-      await checkMissingPerfettoTraceWarning(BuildType.USERDEBUG, '1', true, [
-        'No Winscope Perfetto trace found in bug report. Ensure the bugreport comes from a device where persistent tracing is enabled',
-      ]);
-    });
+    it('warns about missing trace on userdebug build with persistent flag enabled',
+       async () => {
+         await checkMissingPerfettoTraceWarning(BuildType.USERDEBUG, '1', true, [
+           'No Winscope Perfetto trace found in bug report. Ensure the bugreport comes from a device where persistent tracing is enabled',
+         ]);
+       });
 
-    it('warns about missing trace on userdebug build with persistent flag unknown', async () => {
-      await checkMissingPerfettoTraceWarning(
-        BuildType.USERDEBUG,
-        undefined,
-        false,
-        [
-          'No Winscope Perfetto trace found in bug report.',
-          `The persistent tracing property ('${persistentTracingProperty}') seems to be disabled`,
-        ],
-      );
-    });
+    it('warns about missing trace on userdebug build with persistent flag unknown',
+       async () => {
+         await checkMissingPerfettoTraceWarning(
+             BuildType.USERDEBUG,
+             undefined,
+             false,
+             [
+               'No Winscope Perfetto trace found in bug report.',
+               `The persistent tracing property ('${
+                   persistentTracingProperty}') seems to be disabled`,
+             ],
+         );
+       });
 
-    it('warns about missing trace on eng build with persistent flag disabled', async () => {
-      await checkMissingPerfettoTraceWarning(BuildType.ENG, '0', false, [
-        'No Winscope Perfetto trace found in bug report.',
-        `The persistent tracing property ('${persistentTracingProperty}') seems to be disabled`,
-      ]);
-    });
+    it('warns about missing trace on eng build with persistent flag disabled',
+       async () => {
+         await checkMissingPerfettoTraceWarning(BuildType.ENG, '0', false, [
+           'No Winscope Perfetto trace found in bug report.',
+           `The persistent tracing property ('${
+               persistentTracingProperty}') seems to be disabled`,
+         ]);
+       });
 
-    it('warns about missing trace on eng build with persistent flag enabled', async () => {
-      await checkMissingPerfettoTraceWarning(BuildType.ENG, '1', true, [
-        'No Winscope Perfetto trace found in bug report. Ensure the bugreport comes from a device where persistent tracing is enabled',
-      ]);
-    });
+    it('warns about missing trace on eng build with persistent flag enabled',
+       async () => {
+         await checkMissingPerfettoTraceWarning(BuildType.ENG, '1', true, [
+           'No Winscope Perfetto trace found in bug report. Ensure the bugreport comes from a device where persistent tracing is enabled',
+         ]);
+       });
 
     it('does not warn if a valid perfetto trace is found', async () => {
       const perfettoSysTrace = makeTraceFile(
-        'FS/data/misc/perfetto-traces/bugreport/systrace.pftrace',
-        bugreportArchive,
+          'FS/data/misc/perfetto-traces/bugreport/systrace.pftrace',
+          bugreportArchive,
       );
       const mainBugreportFilename = 'bugreport-user-build.txt';
       const bugreportFiles = [
@@ -308,14 +323,14 @@ describe('TraceFileIdentifier', () => {
         makeMainBugreportFile(mainBugreportFilename, {
           'persist.sys.timezone': 'America/Los_Angeles',
         }),
-        perfettoSysTrace, // Include the trace file
+        perfettoSysTrace,  // Include the trace file
       ];
 
       const result = await identifier.identifyFiles(
-        bugreportFiles,
-        tryIdentifyLegacy,
-        tryIdentifyNonPerfetto,
-        (file) => tryIdentifyPerfetto(file, [perfettoSysTrace]),
+          bugreportFiles,
+          tryIdentifyLegacy,
+          tryIdentifyNonPerfetto,
+          (file) => tryIdentifyPerfetto(file, [perfettoSysTrace]),
       );
       expect(result.perfetto[0].getFiles()).toEqual([perfettoSysTrace]);
       expect(result.criticalWarnings.length).toBe(0);
@@ -324,8 +339,8 @@ describe('TraceFileIdentifier', () => {
     });
 
     async function checkPerfettoPicked(
-      perfetto: TraceFile,
-      other: TraceFile[],
+        perfetto: TraceFile,
+        other: TraceFile[],
     ) {
       const bugreportFiles = [
         await makeBugreportMainEntryTraceFile(),
@@ -334,10 +349,10 @@ describe('TraceFileIdentifier', () => {
         perfetto,
       ];
       const result = await identifier.identifyFiles(
-        bugreportFiles,
-        tryIdentifyLegacy,
-        tryIdentifyNonPerfetto,
-        (file) => tryIdentifyPerfetto(file, [perfetto, ...other]),
+          bugreportFiles,
+          tryIdentifyLegacy,
+          tryIdentifyNonPerfetto,
+          (file) => tryIdentifyPerfetto(file, [perfetto, ...other]),
       );
       expect(result.perfetto[0].getFiles()).toEqual([perfetto]);
       expect(result.legacy.length).toBe(0);
@@ -382,10 +397,10 @@ describe('TraceFileIdentifier', () => {
       const medium = makeTraceFile('medium.perfetto-trace', undefined, 20);
       const large = makeTraceFile('large.perfetto-trace', undefined, 30);
       const result = await identifier.identifyFiles(
-        [small, large, medium],
-        tryIdentifyLegacy,
-        tryIdentifyNonPerfetto,
-        (file) => tryIdentifyPerfetto(file, [small, medium, large]),
+          [small, large, medium],
+          tryIdentifyLegacy,
+          tryIdentifyNonPerfetto,
+          (file) => tryIdentifyPerfetto(file, [small, medium, large]),
       );
       expect(result.perfetto[0].getFiles()[0]).toEqual(large);
       expect(result.legacy.length).toBe(0);
@@ -396,29 +411,30 @@ describe('TraceFileIdentifier', () => {
       ]);
     });
 
-    it('picks largest perfetto trace from those without perfetto ext', async () => {
-      const small = makeTraceFile('small', undefined, 10);
-      const medium = makeTraceFile('medium', undefined, 20);
-      const large = makeTraceFile('large', undefined, 30);
+    it('picks largest perfetto trace from those without perfetto ext',
+       async () => {
+         const small = makeTraceFile('small', undefined, 10);
+         const medium = makeTraceFile('medium', undefined, 20);
+         const large = makeTraceFile('large', undefined, 30);
 
-      const tryIdentifyUnsupported = async (files: TraceFile[]) => {
-        return {
-          supportedFiles: [],
-          unsupportedFiles: files,
-        };
-      };
+         const tryIdentifyUnsupported = async (files: TraceFile[]) => {
+           return {
+             supportedFiles: [],
+             unsupportedFiles: files,
+           };
+         };
 
-      const result = await identifier.identifyFiles(
-        [small, large, medium],
-        tryIdentifyUnsupported,
-        tryIdentifyUnsupported,
-        (file) => tryIdentifyPerfetto(file, [small, medium, large]),
-      );
-      expect(result.perfetto[0].getFiles()[0]).toEqual(large);
-      expect(result.legacy.length).toBe(0);
-      expect(result.metadata).toBeUndefined();
-      userNotifierChecker.expectNone();
-    });
+         const result = await identifier.identifyFiles(
+             [small, large, medium],
+             tryIdentifyUnsupported,
+             tryIdentifyUnsupported,
+             (file) => tryIdentifyPerfetto(file, [small, medium, large]),
+         );
+         expect(result.perfetto[0].getFiles()[0]).toEqual(large);
+         expect(result.legacy.length).toBe(0);
+         expect(result.metadata).toBeUndefined();
+         userNotifierChecker.expectNone();
+       });
 
     it('extracts screen recording metadata', async () => {
       const metadataJson = await makeMetadataJsonFile();
@@ -431,20 +447,20 @@ describe('TraceFileIdentifier', () => {
         };
       };
 
-      let identifiedMetadata: TraceMetadata | undefined;
+      let identifiedMetadata: TraceMetadata|undefined;
       const tryIdentifyNonPerfettoFiles = (
-        files: TraceFile[],
-        metadata: TraceMetadata,
-      ) => {
+          files: TraceFile[],
+          metadata: TraceMetadata,
+          ) => {
         identifiedMetadata = metadata;
         return tryIdentifyNonPerfetto(files);
       };
 
       const result = await identifier.identifyFiles(
-        [screenRecording, metadataJson],
-        tryIdentifyLegacyFiles,
-        tryIdentifyNonPerfettoFiles,
-        (file) => tryIdentifyPerfetto(file, []),
+          [screenRecording, metadataJson],
+          tryIdentifyLegacyFiles,
+          tryIdentifyNonPerfettoFiles,
+          (file) => tryIdentifyPerfetto(file, []),
       );
       expect(result.legacy.length).toBe(0);
       expect(result.nonPerfetto.flatMap((f) => f.getFiles())).toEqual([
@@ -459,13 +475,13 @@ describe('TraceFileIdentifier', () => {
     });
 
     async function checkPerfettoFilePickedWithoutErrors(
-      perfettoFile: TraceFile,
+        perfettoFile: TraceFile,
     ) {
       const result = await identifier.identifyFiles(
-        [perfettoFile],
-        tryIdentifyLegacy,
-        tryIdentifyNonPerfetto,
-        (file) => tryIdentifyPerfetto(file, [perfettoFile]),
+          [perfettoFile],
+          tryIdentifyLegacy,
+          tryIdentifyNonPerfetto,
+          (file) => tryIdentifyPerfetto(file, [perfettoFile]),
       );
       expect(result.perfetto[0].getFiles()[0]).toEqual(perfettoFile);
       expect(result.legacy.length).toBe(0);
@@ -475,17 +491,16 @@ describe('TraceFileIdentifier', () => {
   });
 
   async function checkMissingPerfettoTraceWarning(
-    buildType: BuildType,
-    persistentFlag: string | undefined,
-    isPersistentTracingEnabled: boolean,
-    expectedMessageSubstrings: string[],
+      buildType: BuildType,
+      persistentFlag: string|undefined,
+      isPersistentTracingEnabled: boolean,
+      expectedMessageSubstrings: string[],
   ) {
     const mainBugreportFilename = `bugreport-${buildType}-build${
-      persistentFlag ? '-flag' + persistentFlag : ''
-    }.txt`;
+        persistentFlag ? '-flag' + persistentFlag : ''}.txt`;
     const properties: {[key: string]: string} = {
       'ro.build.type': buildType,
-      'persist.sys.timezone': 'America/Los_Angeles', // Example timezone
+      'persist.sys.timezone': 'America/Los_Angeles',  // Example timezone
     };
     if (persistentFlag !== undefined) {
       properties[persistentTracingProperty] = persistentFlag;
@@ -497,10 +512,10 @@ describe('TraceFileIdentifier', () => {
     ];
 
     const result = await identifier.identifyFiles(
-      bugreportFiles,
-      tryIdentifyLegacy,
-      tryIdentifyNonPerfetto,
-      (file) => tryIdentifyPerfetto(file, []),
+        bugreportFiles,
+        tryIdentifyLegacy,
+        tryIdentifyNonPerfetto,
+        (file) => tryIdentifyPerfetto(file, []),
     );
 
     expect(result.perfetto.length).toBe(0);
@@ -508,13 +523,13 @@ describe('TraceFileIdentifier', () => {
     expect(result.criticalWarnings.length).toBe(1);
     const warning = result.criticalWarnings[0];
     expect(warning).toEqual(
-      makeWarningMissingPersistentTrace(
-        {
-          buildType,
-          isPersistentTracingEnabled,
-        },
-        persistentTracingProperty,
-      ),
+        makeWarningMissingPersistentTrace(
+            {
+              buildType,
+              isPersistentTracingEnabled,
+            },
+            persistentTracingProperty,
+            ),
     );
 
     expectedMessageSubstrings.forEach((substring) => {
@@ -525,20 +540,20 @@ describe('TraceFileIdentifier', () => {
   }
 
   function makeTraceFile(
-    filename: string,
-    parentArchive?: File,
-    size?: number,
-  ): TraceFile {
+      filename: string,
+      parentArchive?: File,
+      size?: number,
+      ): TraceFile {
     size = size ?? 0;
     const file = new File([new ArrayBuffer(size)], filename);
     return new TraceFile(file as unknown as File, parentArchive);
   }
 
   function makeMainBugreportFile(
-    filename: string, // Should match the content of main_entry.txt
-    properties: {[key: string]: string},
-    parentArchive?: File,
-  ): TraceFile {
+      filename: string,  // Should match the content of main_entry.txt
+      properties: {[key: string]: string},
+      parentArchive?: File,
+      ): TraceFile {
     let content = 'some initial bugreport content...\n';
     for (const [key, value] of Object.entries(properties)) {
       // Add other properties if needed for testing timezone etc.
@@ -551,8 +566,9 @@ describe('TraceFileIdentifier', () => {
   }
 
   async function makeCustomBugreportMainEntryTraceFile(
-    mainBugreportFilename = 'bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
-  ): Promise<TraceFile> {
+      mainBugreportFilename =
+          'bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
+      ): Promise<TraceFile> {
     // Ensure the content matches the filename used in makeMainBugreportFile
     const file = new File([mainBugreportFilename], 'main_entry.txt');
     return new TraceFile(file, bugreportArchive);
@@ -560,73 +576,73 @@ describe('TraceFileIdentifier', () => {
 
   async function makeBugreportMainEntryTraceFile(): Promise<TraceFile> {
     const file = await getFixtureFile(
-      'bugreports/main_entry.txt',
-      'main_entry.txt',
+        'bugreports/main_entry.txt',
+        'main_entry.txt',
     );
     return new TraceFile(file, bugreportArchive);
   }
 
   async function makeBugreportCodenameTraceFile(): Promise<TraceFile> {
     const file = await getFixtureFile(
-      'bugreports/bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
-      'bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
+        'bugreports/bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
+        'bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
     );
     return new TraceFile(file, bugreportArchive);
   }
 
   async function makeZippedTraceFile(): Promise<TraceFile> {
     const file = await getFixtureFile(
-      'archives/winscope.zip',
-      'FS/data/misc/wmtrace/winscope.zip',
+        'archives/winscope.zip',
+        'FS/data/misc/wmtrace/winscope.zip',
     );
     return new TraceFile(file, bugreportArchive);
   }
 
   async function makeMetadataJsonFile(): Promise<TraceFile> {
     const file = await getFixtureFile(
-      'traces/elapsed_and_real_timestamp/screen_recording_metadata.json',
+        'traces/elapsed_and_real_timestamp/screen_recording_metadata.json',
     );
     return new TraceFile(file, bugreportArchive);
   }
 
   async function tryIdentifyNonPerfetto(
-    files: TraceFile[],
-  ): Promise<ProcessedFiles<FileReader>> {
+      files: TraceFile[],
+      ): Promise<ProcessedFiles<FileReader>> {
     return {
       supportedFiles: files.map((f) => {
         return new TestFileReaderBuilder()
-          .setTraceFile(f)
-          .setTimestamps([])
-          .build();
+            .setTraceFile(f)
+            .setTimestamps([])
+            .build();
       }),
       unsupportedFiles: [],
     };
   }
 
   async function tryIdentifyLegacy(
-    files: TraceFile[],
-  ): Promise<ProcessedFiles<LegacyFileReader>> {
+      files: TraceFile[],
+      ): Promise<ProcessedFiles<LegacyFileReader>> {
     return {
       supportedFiles: files.map((f) => {
         return new TestLegacyFileReaderBuilder()
-          .setTraceFile(f)
-          .setTimestamps([])
-          .build();
+            .setTraceFile(f)
+            .setTimestamps([])
+            .build();
       }),
       unsupportedFiles: [],
     };
   }
 
   async function tryIdentifyPerfetto(
-    file: TraceFile,
-    perfettoFiles: TraceFile[],
-  ): Promise<FileReader[]> {
+      file: TraceFile,
+      perfettoFiles: TraceFile[],
+      ): Promise<FileReader[]> {
     if (perfettoFiles.includes(file)) {
       return [
         new TestFileReaderBuilder()
-          .setTraceFile(file)
-          .setTimestamps([])
-          .build(),
+            .setTraceFile(file)
+            .setTimestamps([])
+            .build(),
       ];
     } else {
       return [];

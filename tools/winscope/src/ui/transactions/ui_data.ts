@@ -23,17 +23,19 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+/**
+ * UI data for the Transactions viewer.
+ */
 export class UiData implements UiDataLog {
   constructor(
-    public headers: LogHeader[],
-    public entries: TransactionsEntry[],
-    public currentIndex: undefined | number,
-    public selectedIndex: undefined | number,
-    public scrollToIndex: undefined | number,
-    public propertyNodes:
-      | undefined
-      | Array<FlattenedTreeRow<UiPropertyTreeNode>>,
-    public propertiesUserOptions: UserOptions,
+      public headers: LogHeader[],
+      public entries: TransactionsEntry[],
+      public currentIndex: undefined|number,
+      public selectedIndex: undefined|number,
+      public scrollToIndex: undefined|number,
+      public propertyNodes:|undefined|
+      Array<FlattenedTreeRow<UiPropertyTreeNode>>,
+      public propertiesUserOptions: UserOptions,
   ) {}
 
   isFetchingData = false;
@@ -47,8 +49,8 @@ export class UiData implements UiDataLog {
 
 export class TransactionsEntry implements LogEntry {
   constructor(
-    public traceEntry: TraceEntry<HierarchyTreeNode>,
-    public fields: LogField[],
-    public getPropertiesTree: LazyPropertiesStrategyType | undefined,
+      public traceEntry: TraceEntry<HierarchyTreeNode>,
+      public fields: LogField[],
+      public getPropertiesTree: LazyPropertiesStrategyType|undefined,
   ) {}
 }

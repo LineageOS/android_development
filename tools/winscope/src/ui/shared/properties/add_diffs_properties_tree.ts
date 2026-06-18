@@ -20,24 +20,25 @@ import {DiffType} from '@ui/shared/tree/diff_type';
 
 import {DiffValuePart, UiPropertyTreeNode} from './ui_property_tree_node';
 
+/**
+ * An operation to add diffs to a properties tree.
+ */
 export class AddDiffsPropertiesTree extends AddDiffs<UiPropertyTreeNode> {
   protected override addDiffsToNewRoot = false;
 
   protected override processOldNode(_: UiPropertyTreeNode): void {
-    //do nothing
+    // do nothing
   }
 
   protected override processModifiedNodes(
-    newNode: UiPropertyTreeNode,
-    oldNode: UiPropertyTreeNode,
-  ): void {
+      newNode: UiPropertyTreeNode,
+      oldNode: UiPropertyTreeNode,
+      ): void {
     newNode.setDiff(DiffType.MODIFIED);
     const oldValue = oldNode.formattedValue();
     const newValue = newNode.formattedValue();
-    if (
-      oldValue.includes(FLAG_SEPARATOR) ||
-      newValue.includes(FLAG_SEPARATOR)
-    ) {
+    if (oldValue.includes(FLAG_SEPARATOR) ||
+        newValue.includes(FLAG_SEPARATOR)) {
       const parts = this.processModifiedFlags(oldValue, newValue);
       newNode.setDiffValueParts(parts);
       return;
@@ -46,9 +47,9 @@ export class AddDiffsPropertiesTree extends AddDiffs<UiPropertyTreeNode> {
   }
 
   private processModifiedFlags(
-    oldValue: string,
-    newValue: string,
-  ): DiffValuePart[] {
+      oldValue: string,
+      newValue: string,
+      ): DiffValuePart[] {
     const oldFlags = this.getFlags(oldValue);
     const newFlags = this.getFlags(newValue);
 

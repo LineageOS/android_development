@@ -39,6 +39,9 @@ import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from
 import {UiDataHierarchy} from './ui_data_hierarchy';
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
+/**
+ * An abstract class for hierarchy viewer presenter test.
+ */
 export abstract class AbstractHierarchyViewerPresenterTest<
   UiData extends UiDataHierarchy,
 > {
@@ -72,42 +75,47 @@ export abstract class AbstractHierarchyViewerPresenterTest<
       it('has expected user options', async () => {
         await presenter.onAppEvent(this.getPositionUpdate());
         expect(uiData.hierarchyUserOptions).toEqual(this.expectedHierarchyOpts);
-        expect(uiData.propertiesUserOptions).toEqual(
-          this.expectedPropertiesOpts,
-        );
+        expect(uiData.propertiesUserOptions)
+            .toEqual(
+                this.expectedPropertiesOpts,
+            );
         expect(uiData.rectsUserOptions).toEqual(this.expectedRectsOpts);
       });
 
-      it('after highlighting a node, updates properties on position update', async () => {
-        await presenter.onAppEvent(this.getPositionUpdate());
-        const selectedTree = this.getSelectedTreeAfterPositionUpdate();
-        await presenter.onHighlightedNodeChange(selectedTree);
-        this.executePropertiesChecksAfterPositionUpdate(uiData);
+      it('after highlighting a node, updates properties on position update',
+         async () => {
+           await presenter.onAppEvent(this.getPositionUpdate());
+           const selectedTree = this.getSelectedTreeAfterPositionUpdate();
+           await presenter.onHighlightedNodeChange(selectedTree);
+           this.executePropertiesChecksAfterPositionUpdate(uiData);
 
-        const secondUpdate = this.getSecondPositionUpdate();
-        if (secondUpdate) {
-          await presenter.onAppEvent(secondUpdate);
-          assertDefined(this.executePropertiesChecksAfterSecondPositionUpdate)(
-            uiData,
-          );
-        }
-      });
+           const secondUpdate = this.getSecondPositionUpdate();
+           if (secondUpdate) {
+             await presenter.onAppEvent(secondUpdate);
+             assertDefined(
+                 this.executePropertiesChecksAfterSecondPositionUpdate)(
+                 uiData,
+             );
+           }
+         });
 
-      it('after highlighting by id, updates properties tree on position update', async () => {
-        await presenter.onAppEvent(this.getPositionUpdate());
-        await presenter.onHighlightedIdChange(
-          this.getSelectedTreeAfterPositionUpdate().id,
-        );
-        this.executePropertiesChecksAfterPositionUpdate(uiData);
+      it('after highlighting by id, updates properties tree on position update',
+         async () => {
+           await presenter.onAppEvent(this.getPositionUpdate());
+           await presenter.onHighlightedIdChange(
+               this.getSelectedTreeAfterPositionUpdate().id,
+           );
+           this.executePropertiesChecksAfterPositionUpdate(uiData);
 
-        const secondUpdate = this.getSecondPositionUpdate();
-        if (secondUpdate) {
-          await presenter.onAppEvent(secondUpdate);
-          assertDefined(this.executePropertiesChecksAfterSecondPositionUpdate)(
-            uiData,
-          );
-        }
-      });
+           const secondUpdate = this.getSecondPositionUpdate();
+           if (secondUpdate) {
+             await presenter.onAppEvent(secondUpdate);
+             assertDefined(
+                 this.executePropertiesChecksAfterSecondPositionUpdate)(
+                 uiData,
+             );
+           }
+         });
 
       it('correctly keeps/discards calculated properties', async () => {
         await presenter.onPropertiesUserOptionsChange({
@@ -115,50 +123,53 @@ export abstract class AbstractHierarchyViewerPresenterTest<
         });
         await presenter.onAppEvent(this.getPositionUpdate());
         await presenter.onHighlightedIdChange(
-          assertDefined(uiData.hierarchyNodes?.at(0)).node.id,
+            assertDefined(uiData.hierarchyNodes?.at(0)).node.id,
         );
         const calculatedPropertyInRoot = uiData.propertyNodes?.find(
-          (row) => row.node.source === PropertySource.CALCULATED,
+            (row) => row.node.source === PropertySource.CALCULATED,
         );
-        expect(calculatedPropertyInRoot !== undefined).toEqual(
-          this.keepCalculatedPropertiesInRoot,
-        );
+        expect(calculatedPropertyInRoot !== undefined)
+            .toEqual(
+                this.keepCalculatedPropertiesInRoot,
+            );
 
         await presenter.onHighlightedIdChange(
-          this.getSelectedTreeAfterPositionUpdate().id,
+            this.getSelectedTreeAfterPositionUpdate().id,
         );
         const calculatedPropertyInChild = uiData.propertyNodes?.find(
-          (row) => row.node.source === PropertySource.CALCULATED,
+            (row) => row.node.source === PropertySource.CALCULATED,
         );
-        expect(calculatedPropertyInChild !== undefined).toEqual(
-          this.keepCalculatedPropertiesInChild,
-        );
+        expect(calculatedPropertyInChild !== undefined)
+            .toEqual(
+                this.keepCalculatedPropertiesInChild,
+            );
       });
 
       if (this.shouldExecuteRectTests) {
-        it('sets properties tree and associated ui data from rect', async () => {
-          await presenter.onAppEvent(this.getPositionUpdate());
-          expect(uiData.rectSpec).toEqual(this.expectedInitialRectSpec);
+        it('sets properties tree and associated ui data from rect',
+           async () => {
+             await presenter.onAppEvent(this.getPositionUpdate());
+             expect(uiData.rectSpec).toEqual(this.expectedInitialRectSpec);
 
-          const rect = assertDefined(uiData.rectsToDraw)[
-            assertDefined(this.rectIndex)
-          ];
-          await presenter.onHighlightedIdChange(rect.id);
-          expect(uiData.highlightedItem).toEqual(rect.id);
-          const propertiesTree = assertDefined(
-            uiData.propertyNodes?.at(0),
-          ).node;
-          expect(propertiesTree.id).toEqual(rect.id);
-          expect(propertiesTree.getAllChildren().length).toBeGreaterThan(0);
-          expect(uiData.propertyNodes?.length).toBeGreaterThan(0);
-          assertDefined(this.executeSpecializedChecksForPropertiesFromRect)(
-            uiData,
-          );
-          expect(uiData.rectSpec).toEqual(this.expectedInitialRectSpec);
+             const rect = assertDefined(
+                 uiData.rectsToDraw)[assertDefined(this.rectIndex)];
+             await presenter.onHighlightedIdChange(rect.id);
+             expect(uiData.highlightedItem).toEqual(rect.id);
+             const propertiesTree = assertDefined(
+                                        uiData.propertyNodes?.at(0),
+                                        )
+                                        .node;
+             expect(propertiesTree.id).toEqual(rect.id);
+             expect(propertiesTree.getAllChildren().length).toBeGreaterThan(0);
+             expect(uiData.propertyNodes?.length).toBeGreaterThan(0);
+             assertDefined(this.executeSpecializedChecksForPropertiesFromRect)(
+                 uiData,
+             );
+             expect(uiData.rectSpec).toEqual(this.expectedInitialRectSpec);
 
-          await presenter.onHighlightedIdChange(rect.id);
-          expect(uiData.highlightedItem).toBe('');
-        });
+             await presenter.onHighlightedIdChange(rect.id);
+             expect(uiData.highlightedItem).toBe('');
+           });
       }
 
       if (this.shouldExecuteSimplifyNamesTest) {
@@ -174,13 +185,15 @@ export abstract class AbstractHierarchyViewerPresenterTest<
 
           await presenter.onAppEvent(this.getPositionUpdate());
           const longNameFilter = makeNodeFilter(
-            new TextFilter(longName).getFilterPredicate(),
+              new TextFilter(longName).getFilterPredicate(),
           );
           let nodeWithLongName = assertDefined(
-            assertDefined(uiData.hierarchyNodes).find((row) =>
-              longNameFilter(row.node),
-            ),
-          ).node;
+                                     assertDefined(uiData.hierarchyNodes)
+                                         .find(
+                                             (row) => longNameFilter(row.node),
+                                             ),
+                                     )
+                                     .node;
           expect(nodeWithLongName.getDisplayName()).toEqual(shortName);
           presenter.onPinnedItemChange(nodeWithLongName);
           expect(uiData.pinnedItems).toEqual([nodeWithLongName]);
@@ -188,10 +201,12 @@ export abstract class AbstractHierarchyViewerPresenterTest<
           await presenter.onHierarchyUserOptionsChange(userOptions);
           expect(uiData.hierarchyUserOptions).toEqual(userOptions);
           nodeWithLongName = assertDefined(
-            assertDefined(uiData.hierarchyNodes).find((row) =>
-              longNameFilter(row.node),
-            ),
-          ).node;
+                                 assertDefined(uiData.hierarchyNodes)
+                                     .find(
+                                         (row) => longNameFilter(row.node),
+                                         ),
+                                 )
+                                 .node;
           expect(longName).toContain(nodeWithLongName.getDisplayName());
           expect(uiData.pinnedItems).toEqual([nodeWithLongName]);
         });
@@ -210,116 +225,127 @@ export abstract class AbstractHierarchyViewerPresenterTest<
           isPlayingSpy.and.returnValue(true);
 
           expect(
-            uiData.propertiesUserOptions?.['showDiff']?.isUnavailable,
-          ).toBeTrue();
+              uiData.propertiesUserOptions?.['showDiff']?.isUnavailable,
+              )
+              .toBeTrue();
         });
 
-        it("doesn't update properties tree onHighlightedIdChange if playback is playing", async () => {
-          await presenter.onAppEvent(this.getPositionUpdate());
-          const node = this.getSelectedTreeAfterPositionUpdate();
-          expect(uiData.propertyNodes).toBeUndefined();
-          spyOn(PlaybackPresenter.prototype, 'isPlaying').and.returnValue(true);
+        it('doesn\'t update properties tree onHighlightedIdChange if playback is playing',
+           async () => {
+             await presenter.onAppEvent(this.getPositionUpdate());
+             const node = this.getSelectedTreeAfterPositionUpdate();
+             expect(uiData.propertyNodes).toBeUndefined();
+             spyOn(PlaybackPresenter.prototype, 'isPlaying')
+                 .and.returnValue(true);
 
-          await presenter.onHighlightedIdChange(node.id);
-          expect(uiData.propertyNodes).toBeUndefined();
-        });
+             await presenter.onHighlightedIdChange(node.id);
+             expect(uiData.propertyNodes).toBeUndefined();
+           });
 
-        it("doesn't update properties tree onHighlightedNodeChange if playback is playing", async () => {
-          await presenter.onAppEvent(this.getPositionUpdate());
-          const node = this.getSelectedTreeAfterPositionUpdate();
-          expect(uiData.propertyNodes).toBeUndefined();
-          spyOn(PlaybackPresenter.prototype, 'isPlaying').and.returnValue(true);
+        it('doesn\'t update properties tree onHighlightedNodeChange if playback is playing',
+           async () => {
+             await presenter.onAppEvent(this.getPositionUpdate());
+             const node = this.getSelectedTreeAfterPositionUpdate();
+             expect(uiData.propertyNodes).toBeUndefined();
+             spyOn(PlaybackPresenter.prototype, 'isPlaying')
+                 .and.returnValue(true);
 
-          await presenter.onHighlightedNodeChange(node);
-          expect(uiData.propertyNodes).toBeUndefined();
-        });
+             await presenter.onHighlightedNodeChange(node);
+             expect(uiData.propertyNodes).toBeUndefined();
+           });
 
-        it("doesn't update properties tree on trace position update if playback is playing", async () => {
-          await presenter.onAppEvent(this.getPositionUpdate());
-          const node = this.getSelectedTreeAfterPositionUpdate();
-          await presenter.onHighlightedIdChange(node.id);
-          expect(uiData.propertyNodes).toBeDefined();
-          const prevProperties = uiData.propertyNodes;
-          spyOn(PlaybackPresenter.prototype, 'isPlaying').and.returnValue(true);
+        it('doesn\'t update properties tree on trace position update if playback is playing',
+           async () => {
+             await presenter.onAppEvent(this.getPositionUpdate());
+             const node = this.getSelectedTreeAfterPositionUpdate();
+             await presenter.onHighlightedIdChange(node.id);
+             expect(uiData.propertyNodes).toBeDefined();
+             const prevProperties = uiData.propertyNodes;
+             spyOn(PlaybackPresenter.prototype, 'isPlaying')
+                 .and.returnValue(true);
 
-          await presenter.onAppEvent(
-            assertDefined(this.getSecondPositionUpdate()),
-          );
-          expect(uiData.propertyNodes).toEqual(prevProperties);
-        });
+             await presenter.onAppEvent(
+                 assertDefined(this.getSecondPositionUpdate()),
+             );
+             expect(uiData.propertyNodes).toEqual(prevProperties);
+           });
 
-        it('initializes playback when a PlaybackStart event is received', async () => {
-          const traceGeometryData = new TraceGeometryData(
-            new Map([[0n, new Rect(0, 0, 0, 0)]]),
-            new Map([[0n, new TransformMatrix(1, 1, 1, 1, 1, 1)]]),
-          );
-          const playbackPresenterSpy = spyOn(
-            PlaybackPresenter.prototype,
-            'play',
-          ).and.returnValue(Promise.resolve());
-          const event = new PlaybackStateChangePropagate(
-            PlaybackState.FORWARDS,
-            0,
-            traceGeometryData,
-          );
-          await presenter.onAppEvent(event);
-          expect(playbackPresenterSpy).toHaveBeenCalled();
-          expect(uiData.isPlaybackInitializing).toEqual(true);
-        });
+        it('initializes playback when a PlaybackStart event is received',
+           async () => {
+             const traceGeometryData = new TraceGeometryData(
+                 new Map([[0n, new Rect(0, 0, 0, 0)]]),
+                 new Map([[0n, new TransformMatrix(1, 1, 1, 1, 1, 1)]]),
+             );
+             const playbackPresenterSpy =
+                 spyOn(
+                     PlaybackPresenter.prototype,
+                     'play',
+                     )
+                     .and.returnValue(Promise.resolve());
+             const event = new PlaybackStateChangePropagate(
+                 PlaybackState.FORWARDS,
+                 0,
+                 traceGeometryData,
+             );
+             await presenter.onAppEvent(event);
+             expect(playbackPresenterSpy).toHaveBeenCalled();
+             expect(uiData.isPlaybackInitializing).toEqual(true);
+           });
 
         it('changes uiData state on PlaybackHandled', async () => {
           let event = new PlaybackStateChangeHandled(
-            PlaybackState.FORWARDS,
-            TraceType.SURFACE_FLINGER,
+              PlaybackState.FORWARDS,
+              TraceType.SURFACE_FLINGER,
           );
           await presenter.onAppEvent(event);
           expect(uiData.isPlaybackPlaying).toEqual(true);
           expect(uiData.isPlaybackInitializing).toEqual(false);
 
           event = new PlaybackStateChangeHandled(
-            PlaybackState.PAUSED,
-            TraceType.SURFACE_FLINGER,
+              PlaybackState.PAUSED,
+              TraceType.SURFACE_FLINGER,
           );
           await presenter.onAppEvent(event);
           expect(uiData.isPlaybackPlaying).toEqual(false);
         });
 
-        it('pauses playback when a PlaybackPause event is received', async () => {
-          const playbackPresenterSpy = spyOn(
-            PlaybackPresenter.prototype,
-            'pause',
-          );
-          const event = new PlaybackStateChangeRequest(
-            TraceType.SURFACE_FLINGER,
-            PlaybackState.PAUSED,
-          );
-          await presenter.onAppEvent(event);
-          expect(playbackPresenterSpy).toHaveBeenCalled();
-        });
+        it('pauses playback when a PlaybackPause event is received',
+           async () => {
+             const playbackPresenterSpy = spyOn(
+                 PlaybackPresenter.prototype,
+                 'pause',
+             );
+             const event = new PlaybackStateChangeRequest(
+                 TraceType.SURFACE_FLINGER,
+                 PlaybackState.PAUSED,
+             );
+             await presenter.onAppEvent(event);
+             expect(playbackPresenterSpy).toHaveBeenCalled();
+           });
 
-        it('changes playback speed when a PlaybackSpeedChange event is received', async () => {
-          const playbackPresenterSpy = spyOn(
-            PlaybackPresenter.prototype,
-            'changeSpeed',
-          );
-          const event = new PlaybackSpeedChange(TraceType.SURFACE_FLINGER, 2);
-          await presenter.onAppEvent(event);
-          expect(playbackPresenterSpy).toHaveBeenCalled();
-        });
+        it('changes playback speed when a PlaybackSpeedChange event is received',
+           async () => {
+             const playbackPresenterSpy = spyOn(
+                 PlaybackPresenter.prototype,
+                 'changeSpeed',
+             );
+             const event =
+                 new PlaybackSpeedChange(TraceType.SURFACE_FLINGER, 2);
+             await presenter.onAppEvent(event);
+             expect(playbackPresenterSpy).toHaveBeenCalled();
+           });
       }
 
       function chipEqualityTester(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        first: any,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        second: any,
-      ): boolean | undefined {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          first: any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          second: any,
+          ): boolean|undefined {
         if (first instanceof Chip || second instanceof Chip) {
           return (
-            first.short === second.short &&
-            first.long === second.long &&
-            first.type === second.type
-          );
+              first.short === second.short && first.long === second.long &&
+              first.type === second.type);
         }
         return undefined;
       }
@@ -346,23 +372,23 @@ export abstract class AbstractHierarchyViewerPresenterTest<
 
   abstract setUpTestEnvironment(): Promise<void>;
   abstract createPresenter(
-    callback: NotifyHierarchyViewCallbackType<UiData>,
-    store: Store,
-  ): AbstractHierarchyViewerPresenter<UiData>;
+      callback: NotifyHierarchyViewCallbackType<UiData>,
+      store: Store,
+      ): AbstractHierarchyViewerPresenter<UiData>;
   abstract createPresenterWithEmptyTrace(
-    callback: NotifyHierarchyViewCallbackType<UiData>,
-  ): AbstractHierarchyViewerPresenter<UiData>;
+      callback: NotifyHierarchyViewCallbackType<UiData>,
+      ): AbstractHierarchyViewerPresenter<UiData>;
   abstract getPositionUpdate(): TracePositionUpdate;
-  abstract getSecondPositionUpdate(): TracePositionUpdate | undefined;
+  abstract getSecondPositionUpdate(): TracePositionUpdate|undefined;
   abstract getSelectedTree(): UiHierarchyTreeNode;
   abstract getSelectedTreeAfterPositionUpdate(): UiHierarchyTreeNode;
   abstract executePropertiesChecksAfterPositionUpdate(
-    uiData: UiDataHierarchy,
-  ): void;
+      uiData: UiDataHierarchy,
+      ): void;
 
   executeSpecializedChecksForPropertiesFromRect?(uiData: UiDataHierarchy): void;
   executePropertiesChecksAfterSecondPositionUpdate?(
-    uiData: UiDataHierarchy,
-  ): void;
+      uiData: UiDataHierarchy,
+      ): void;
   executeSpecializedTests?(): void;
 }

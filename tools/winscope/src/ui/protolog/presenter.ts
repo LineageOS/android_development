@@ -17,8 +17,8 @@
 import {assertDefined} from '@common/assert';
 import {FilterFlag} from '@common/filter_flag';
 import {Store} from '@common/store/store';
-import {Trace} from '@trace_api/trace';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
+import {Trace} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
@@ -28,10 +28,11 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {LocationField, ProtologEntry, UiData} from './ui_data';
 
-export class Presenter extends AbstractLogViewerPresenter<
-  UiData,
-  HierarchyTreeNode
-> {
+/**
+ * A presenter for the Protolog module.
+ */
+export class Presenter extends
+    AbstractLogViewerPresenter<UiData, HierarchyTreeNode> {
   private static readonly COLUMNS = {
     logLevel: {
       name: 'Log Level',
@@ -60,20 +61,20 @@ export class Presenter extends AbstractLogViewerPresenter<
   };
   private static readonly NO_LOCATION = '<NO_LOC>';
   private static readonly NO_LOCATION_TOOLTIP_MESSAGE =
-    'Location information (file and line) is unavailable. This is because ProtoLog entries are only preprocessed to include source locations when logged from Java files with a configured protologtool genrule. Kotlin files are not currently supported for this preprocessing.';
+      'Location information (file and line) is unavailable. This is because ProtoLog entries are only preprocessed to include source locations when logged from Java files with a configured protologtool genrule. Kotlin files are not currently supported for this preprocessing.';
   protected override logPresenter = new LogPresenter<LogEntry>();
 
   constructor(
-    trace: Trace<HierarchyTreeNode>,
-    notifyViewCallback: NotifyLogViewCallbackType<UiData>,
-    store: Store,
+      trace: Trace<HierarchyTreeNode>,
+      notifyViewCallback: NotifyLogViewCallbackType<UiData>,
+      store: Store,
   ) {
     super(trace, store, notifyViewCallback, UiData.createEmpty());
     const levelOrder = ['VERBOSE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'WTF'];
     this.filterOptionSorters[Presenter.COLUMNS.logLevel.name] = (
-      a: string,
-      b: string,
-    ) => {
+        a: string,
+        b: string,
+        ) => {
       const indexA = levelOrder.indexOf(a);
       const indexB = levelOrder.indexOf(b);
       if (indexA === -1 && indexB === -1) return 0;
@@ -87,19 +88,19 @@ export class Presenter extends AbstractLogViewerPresenter<
     return [
       new LogHeader(Presenter.COLUMNS.logLevel, new LogSelectFilter([])),
       new LogHeader(
-        Presenter.COLUMNS.tag,
-        new LogSelectFilter([], false, '150'),
-      ),
+          Presenter.COLUMNS.tag,
+          new LogSelectFilter([], false, '150'),
+          ),
       new LogHeader(
-        Presenter.COLUMNS.sourceFile,
-        new LogSelectFilter([], true, '300'),
-      ),
+          Presenter.COLUMNS.sourceFile,
+          new LogSelectFilter([], true, '300'),
+          ),
       new LogHeader(
-        Presenter.COLUMNS.text,
-        new LogTextFilter(
-          new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
-        ),
-      ),
+          Presenter.COLUMNS.text,
+          new LogTextFilter(
+              new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
+              ),
+          ),
     ];
   }
 
@@ -107,37 +108,33 @@ export class Presenter extends AbstractLogViewerPresenter<
     const messages: ProtologEntry[] = [];
     const messageNodes = await this.trace.getAllEntryValues();
 
-    for (
-      let traceIndex = 0;
-      traceIndex < this.trace.lengthEntries;
-      ++traceIndex
-    ) {
+    for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;
+         ++traceIndex) {
       const entry = this.trace.getEntry(traceIndex);
       const messageNode = assertDefined(messageNodes[traceIndex]);
 
       const level =
-        messageNode.getEagerPropertyByName('level')?.formattedValue() ??
-        Presenter.VALUE_NA;
-      const tag =
-        messageNode.getEagerPropertyByName('tag')?.formattedValue() ??
-        Presenter.VALUE_NA;
+          messageNode.getEagerPropertyByName('level')?.formattedValue() ??
+          Presenter.VALUE_NA;
+      const tag = messageNode.getEagerPropertyByName('tag')?.formattedValue() ??
+          Presenter.VALUE_NA;
       const location =
-        messageNode.getEagerPropertyByName('location')?.formattedValue() ??
-        Presenter.NO_LOCATION;
+          messageNode.getEagerPropertyByName('location')?.formattedValue() ??
+          Presenter.NO_LOCATION;
       const message =
-        messageNode.getEagerPropertyByName('message')?.formattedValue() ??
-        Presenter.VALUE_NA;
+          messageNode.getEagerPropertyByName('message')?.formattedValue() ??
+          Presenter.VALUE_NA;
 
       const fields: LogField[] = [
         new LogField(Presenter.COLUMNS.logLevel, level),
         new LogField(Presenter.COLUMNS.tag, tag),
         new LocationField(
-          Presenter.COLUMNS.sourceFile,
-          location,
-          location === Presenter.NO_LOCATION
-            ? Presenter.NO_LOCATION_TOOLTIP_MESSAGE
-            : undefined,
-        ),
+            Presenter.COLUMNS.sourceFile,
+            location,
+            location === Presenter.NO_LOCATION ?
+                Presenter.NO_LOCATION_TOOLTIP_MESSAGE :
+                undefined,
+            ),
         new LogField(Presenter.COLUMNS.text, message),
       ];
       messages.push(new ProtologEntry(entry, fields));
@@ -148,9 +145,8 @@ export class Presenter extends AbstractLogViewerPresenter<
 
   protected override async updateFiltersInHeaders(headers: LogHeader[]) {
     await Promise.all(
-      headers
-        .filter((header) => header.filter instanceof LogSelectFilter)
-        .map((header) => this.updateFilterByCustomQuery(header)),
+        headers.filter((header) => header.filter instanceof LogSelectFilter)
+            .map((header) => this.updateFilterByCustomQuery(header)),
     );
   }
 }

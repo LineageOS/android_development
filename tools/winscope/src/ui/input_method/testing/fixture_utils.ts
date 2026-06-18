@@ -34,51 +34,50 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
  * @return The trace.
  */
 export async function getTrace<T extends TraceType>(
-  type: T,
-  filename: string,
-): Promise<Trace<T>> {
+    type: T,
+    filename: string,
+    ): Promise<Trace<T>> {
   const converter = makeConverterNoRteOffsets();
   const nonPerfettoParsers = await new NonPerfettoParserProvider()
-    .addFile(filename)
-    .setTimestampConverter(converter)
-    .getAll();
+                                 .addFile(filename)
+                                 .setTimestampConverter(converter)
+                                 .getAll();
   expect(nonPerfettoParsers.length).toBeLessThanOrEqual(1);
   if (nonPerfettoParsers.length === 1) {
     expect(nonPerfettoParsers[0].getTraceType()).toEqual(type);
     return new TraceBuilder<T>()
-      .setType(type)
-      .setParser(nonPerfettoParsers[0] as unknown as Parser<T>)
-      .build();
+        .setType(type)
+        .setParser(nonPerfettoParsers[0] as unknown as Parser<T>)
+        .build();
   }
 
   const {parsers: perfettoParsers} = await getPerfettoParsers(filename);
   expect(perfettoParsers.length).toBe(1);
   expect(perfettoParsers[0].getTraceType()).toEqual(type);
   return new TraceBuilder<T>()
-    .setType(type)
-    .setParser(perfettoParsers[0] as unknown as Parser<T>)
-    .build();
+      .setType(type)
+      .setParser(perfettoParsers[0] as unknown as Parser<T>)
+      .build();
 }
 
 /**
  * @return The IME trace entries.
  */
 export async function getImeTraceEntries(): Promise<
-  [Map<TraceType, HierarchyTreeNode>, Map<TraceType, HierarchyTreeNode>]
-> {
+    [Map<TraceType, HierarchyTreeNode>, Map<TraceType, HierarchyTreeNode>]> {
   const fileReaders = await new LegacyFileReaderProvider([
-    FileReaderSurfaceFlinger.createInstance,
-    FileReaderInputMethodService.createInstance,
-    FileReaderInputMethodManagerService.createInstance,
-    FileReaderInputMethodClients.createInstance,
-    FileReaderWindowManager.createInstance,
-  ])
-    .addFile('traces/ime/SurfaceFlinger_with_IME.pb')
-    .addFile('traces/ime/InputMethodService.pb')
-    .addFile('traces/ime/InputMethodManagerService.pb')
-    .addFile('traces/ime/InputMethodClients.pb')
-    .addFile('traces/ime/WindowManager_with_IME.pb')
-    .getAll();
+                        FileReaderSurfaceFlinger.createInstance,
+                        FileReaderInputMethodService.createInstance,
+                        FileReaderInputMethodManagerService.createInstance,
+                        FileReaderInputMethodClients.createInstance,
+                        FileReaderWindowManager.createInstance,
+                      ])
+                          .addFile('traces/ime/SurfaceFlinger_with_IME.pb')
+                          .addFile('traces/ime/InputMethodService.pb')
+                          .addFile('traces/ime/InputMethodManagerService.pb')
+                          .addFile('traces/ime/InputMethodClients.pb')
+                          .addFile('traces/ime/WindowManager_with_IME.pb')
+                          .getAll();
 
   const [
     clientsParser,

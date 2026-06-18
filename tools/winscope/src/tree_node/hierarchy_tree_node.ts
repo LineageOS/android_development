@@ -21,14 +21,17 @@ import {PropertyTreeNode} from './property_tree_node';
 import {TraceRect, TraceRectDto} from './trace_rect';
 import {TreeNode} from './tree_node';
 
+/**
+ * An abstract node in a hierarchy tree.
+ */
 export abstract class DataHierarchyTreeNode extends TreeNode {
   abstract getAllProperties(): Promise<PropertyTreeNode>;
-  abstract getEagerPropertyByName(name: string): PropertyTreeNode | undefined;
+  abstract getEagerPropertyByName(name: string): PropertyTreeNode|undefined;
   abstract getRects(): TraceRect[];
   abstract getSecondaryRects(): TraceRect[];
-  abstract getZParent(): DataHierarchyTreeNode | undefined;
+  abstract getZParent(): DataHierarchyTreeNode|undefined;
   abstract setParent(parent: DataHierarchyTreeNode): void;
-  abstract getParent(): DataHierarchyTreeNode | undefined;
+  abstract getParent(): DataHierarchyTreeNode|undefined;
   abstract getRelativeChildren(): DataHierarchyTreeNode[];
   abstract getWarnings(): Warning[];
 }
@@ -39,15 +42,15 @@ export abstract class DataHierarchyTreeNode extends TreeNode {
 export class HierarchyTreeNode extends DataHierarchyTreeNode {
   private rects: TraceRect[] = [];
   private secondaryRects: TraceRect[] = [];
-  private zParent: HierarchyTreeNode | undefined;
-  private parent: this | undefined;
+  private zParent: HierarchyTreeNode|undefined;
+  private parent: this|undefined;
   private readonly relativeChildren: HierarchyTreeNode[] = [];
 
   constructor(
-    id: string,
-    name: string,
-    private readonly propertiesProvider: PropertiesProvider,
-    private readonly warnings: Warning[] = [],
+      id: string,
+      name: string,
+      private readonly propertiesProvider: PropertiesProvider,
+      private readonly warnings: Warning[] = [],
   ) {
     super(id, name);
   }
@@ -70,17 +73,17 @@ export class HierarchyTreeNode extends DataHierarchyTreeNode {
     const nodesMap = new Map<string, HierarchyTreeNode>();
 
     const reconstructNode = (
-      nodeDto: HierarchyTreeNodeDto,
-    ): HierarchyTreeNode => {
+        nodeDto: HierarchyTreeNodeDto,
+        ): HierarchyTreeNode => {
       const node = new HierarchyTreeNode(
-        nodeDto.id,
-        nodeDto.name,
-        PropertiesProvider.fromDto(nodeDto.propertiesProvider),
-        nodeDto.warnings ?? [],
+          nodeDto.id,
+          nodeDto.name,
+          PropertiesProvider.fromDto(nodeDto.propertiesProvider),
+          nodeDto.warnings ?? [],
       );
       node.setRects((nodeDto.rects || []).map((r) => TraceRect.fromDto(r)));
       node.setSecondaryRects(
-        (nodeDto.secondaryRects || []).map((r) => TraceRect.fromDto(r)),
+          (nodeDto.secondaryRects || []).map((r) => TraceRect.fromDto(r)),
       );
       nodesMap.set(node.id, node);
 
@@ -129,7 +132,7 @@ export class HierarchyTreeNode extends DataHierarchyTreeNode {
     return await this.propertiesProvider.getAll();
   }
 
-  override getEagerPropertyByName(name: string): PropertyTreeNode | undefined {
+  override getEagerPropertyByName(name: string): PropertyTreeNode|undefined {
     return this.propertiesProvider.getEagerProperties().getChildByName(name);
   }
 
@@ -153,7 +156,7 @@ export class HierarchyTreeNode extends DataHierarchyTreeNode {
     this.zParent = value;
   }
 
-  override getZParent(): HierarchyTreeNode | undefined {
+  override getZParent(): HierarchyTreeNode|undefined {
     return this.zParent ?? this.parent;
   }
 
@@ -161,7 +164,7 @@ export class HierarchyTreeNode extends DataHierarchyTreeNode {
     this.parent = parent;
   }
 
-  override getParent(): this | undefined {
+  override getParent(): this|undefined {
     return this.parent;
   }
 
@@ -177,7 +180,7 @@ export class HierarchyTreeNode extends DataHierarchyTreeNode {
     return !this.parent;
   }
 
-  findAncestor(targetNodeFilter: (node: this) => boolean): this | undefined {
+  findAncestor(targetNodeFilter: (node: this) => boolean): this|undefined {
     let ancestor = this.getParent();
 
     while (ancestor && !targetNodeFilter(ancestor)) {

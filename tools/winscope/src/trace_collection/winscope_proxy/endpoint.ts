@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * The endpoints for the Winscope Proxy server.
+ */
 export enum Endpoint {
   DEVICES = '/devices/',
   STATUS = '/status/',

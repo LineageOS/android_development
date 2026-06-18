@@ -18,10 +18,13 @@ import {FilterFlag} from '@common/filter_flag';
 import {StringFilterPredicate} from '@common/string_filter_predicate';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
+/**
+ * An abstract class for log filter.
+ */
 export abstract class LogFilter {
   constructor(
-    public innerFilterWidthCss: string,
-    public outerFilterWidthCss: string,
+      public innerFilterWidthCss: string,
+      public outerFilterWidthCss: string,
   ) {}
 
   abstract updateFilterValue(value: string[]): void;
@@ -29,11 +32,14 @@ export abstract class LogFilter {
   abstract keepOnlyMatches(): boolean;
 }
 
+/**
+ * A class for log text filter.
+ */
 export class LogTextFilter extends LogFilter {
   constructor(
-    public textFilter: TextFilter,
-    innerFilterWidthCss = '100',
-    outerFilterWidthCss = '100%',
+      public textFilter: TextFilter,
+      innerFilterWidthCss = '100',
+      outerFilterWidthCss = '100%',
   ) {
     super(innerFilterWidthCss, outerFilterWidthCss);
   }
@@ -51,15 +57,18 @@ export class LogTextFilter extends LogFilter {
   }
 }
 
+/**
+ * A class for log select filter.
+ */
 export class LogSelectFilter extends LogFilter {
   private filterValue: string[] = [];
   private readonly filterPredicate: StringFilterPredicate;
 
   constructor(
-    public options: string[],
-    readonly shouldFilterBySubstring = false,
-    innerFilterWidthCss = '100',
-    outerFilterWidthCss = '100%',
+      public options: string[],
+      readonly shouldFilterBySubstring = false,
+      innerFilterWidthCss = '100',
+      outerFilterWidthCss = '100%',
   ) {
     super(innerFilterWidthCss, outerFilterWidthCss);
 

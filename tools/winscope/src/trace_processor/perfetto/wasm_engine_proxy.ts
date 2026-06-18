@@ -12,13 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import {traceProcessorWasmUrl} from '@compat/wasm_modules';
+
 
 
 
 import {EngineBase} from './engine';
 import {assertExists, assertTrue} from './logging';
-
-import {traceProcessorWasmUrl} from '@compat/wasm_modules';
 
 let bundlePath: string;
 let idleWasmWorker: Worker;
@@ -26,13 +26,13 @@ let idleWasmWorker: Worker;
 // V8 reuses the same tiered-up wasm code across workers. Lazy because
 // unit-test setups transitively import this file but never start a wasm
 // worker — fetching the .wasm at module-load would error there.
-let precompiledWasmModule: Promise<WebAssembly.Module> | undefined;
+let precompiledWasmModule: Promise<WebAssembly.Module>|undefined;
 
 export function initWasm(root: string) {
   if (precompiledWasmModule === undefined) {
     const wasmUrl = traceProcessorWasmUrl();
     precompiledWasmModule = WebAssembly.compileStreaming(
-      fetch(wasmUrl.toString()),
+        fetch(wasmUrl.toString()),
     );
   }
   bundlePath = root + 'engine_bundle.js';
@@ -90,4 +90,3 @@ declare interface WorkerMessage {
   port: MessagePort;
   wasmModule: WebAssembly.Module;
 }
-

@@ -30,12 +30,15 @@ const CUJ_ICON = 'label';
 const INPUT_ICON = 'touch_app';
 const SEARCH_ICON = 'search';
 
+/**
+ * A map containing information and metadata for each `TraceType`.
+ * This includes display properties like name, icon, and color,
+ * as well as practical information like the directory for downloading
+ * archived traces and the legacy file extension.
+ */
 export declare interface TraceInfoMap {
   [key: number]: {
-    name: string;
-    icon: string;
-    color: string;
-    downloadArchiveDir: string;
+    name: string; icon: string; color: string; downloadArchiveDir: string;
     legacyExt: string;
   };
 }

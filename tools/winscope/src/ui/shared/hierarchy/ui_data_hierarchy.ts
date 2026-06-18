@@ -25,13 +25,16 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
+/**
+ * An interface for UI data hierarchy.
+ */
 export interface UiDataHierarchy {
   highlightedItem: string;
   pinnedItems: UiHierarchyTreeNode[];
   hierarchyUserOptions: UserOptions;
-  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>> | undefined;
+  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>>|undefined;
   propertiesUserOptions: UserOptions;
-  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
+  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
   highlightedProperty: string;
   hierarchyFilter: TextFilter;
   propertiesFilter: TextFilter;
@@ -39,7 +42,7 @@ export interface UiDataHierarchy {
   isPlaybackInitializing?: boolean;
   isDarkMode?: boolean;
   rectsToDraw?: UiRect[];
-  rectIdToShowState?: Map<string, RectShowState> | undefined;
+  rectIdToShowState?: Map<string, RectShowState>|undefined;
   displays?: DisplayIdentifier[];
   rectsUserOptions?: UserOptions;
   rectSpec?: RectSpec;

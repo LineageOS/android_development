@@ -29,11 +29,11 @@ describe('PropagateHashCodes', () => {
 
   it('allows hashCode propagation', () => {
     const root = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test 12345')
-        .setName('root')
-        .setChildren([{name: 'hashCode', value: 67890}])
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test 12345')
+            .setName('root')
+            .setChildren([{name: 'hashCode', value: 67890}])
+            .build(),
     );
     operation.apply(root);
     const hashCode = assertDefined(root.getChildByName('hashCode'));
@@ -42,19 +42,25 @@ describe('PropagateHashCodes', () => {
 
   it('does not allow hashCode propagation for layer fields', () => {
     const root = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test 12345')
-        .setName('root')
-        .setChildren([
-          {
-            name: 'surfaceControl',
-            children: [{name: 'hashCode', value: 67890}],
-          },
-          {name: 'leash', children: [{name: 'hashCode', value: 67890}]},
-          {name: 'capturedLeash', children: [{name: 'hashCode', value: 67890}]},
-          {name: 'startLeash', children: [{name: 'hashCode', value: 67890}]},
-        ])
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test 12345')
+            .setName('root')
+            .setChildren([
+              {
+                name: 'surfaceControl',
+                children: [{name: 'hashCode', value: 67890}],
+              },
+              {name: 'leash', children: [{name: 'hashCode', value: 67890}]},
+              {
+                name: 'capturedLeash',
+                children: [{name: 'hashCode', value: 67890}]
+              },
+              {
+                name: 'startLeash',
+                children: [{name: 'hashCode', value: 67890}]
+              },
+            ])
+            .build(),
     );
 
     operation.apply(root);
@@ -66,11 +72,11 @@ describe('PropagateHashCodes', () => {
 
   it('does not allow hashCode propagation if value is for current node', () => {
     const root = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test ' + (12345).toString(16) + ' title')
-        .setName('root')
-        .setChildren([{name: 'hashCode', value: 12345}])
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test ' + (12345).toString(16) + ' title')
+            .setName('root')
+            .setChildren([{name: 'hashCode', value: 12345}])
+            .build(),
     );
     operation.apply(root);
     const hashCode = assertDefined(root.getChildByName('hashCode'));
@@ -79,11 +85,11 @@ describe('PropagateHashCodes', () => {
 
   it('does not allow propagation for non hashCode fields', () => {
     const root = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test 12345')
-        .setName('root')
-        .setChildren([{name: 'hash', value: 67890}])
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test 12345')
+            .setName('root')
+            .setChildren([{name: 'hash', value: 67890}])
+            .build(),
     );
     operation.apply(root);
     const hash = assertDefined(root.getChildByName('hash'));

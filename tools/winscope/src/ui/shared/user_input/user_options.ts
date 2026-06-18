@@ -16,10 +16,16 @@
 
 import {Chip} from './chip';
 
+/**
+ * An interface for a user options.
+ */
 export declare interface UserOptions {
   [key: string]: UserOption;
 }
 
+/**
+ * An interface for a user option.
+ */
 export declare interface UserOption {
   name: string;
   enabled: boolean;

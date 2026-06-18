@@ -25,27 +25,27 @@ import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from './property_tree_node_factory';
  * This is used to fetch properties that are not eagerly loaded.
  */
 export type LazyPropertiesStrategyType = (
-  tp?: TraceProcessor,
-  argSetId?: bigint,
-) => Promise<PropertyTreeNode>;
+    tp?: TraceProcessor,
+    argSetId?: bigint,
+    ) => Promise<PropertyTreeNode>;
 
 /**
  * A provider for properties of a tree node.
  */
 export class PropertiesProvider {
-  private lazyPropertiesRoot: PropertyTreeNode | undefined;
-  private allPropertiesRoot: PropertyTreeNode | undefined;
+  private lazyPropertiesRoot: PropertyTreeNode|undefined;
+  private allPropertiesRoot: PropertyTreeNode|undefined;
 
   constructor(
-    private readonly eagerPropertiesRoot: PropertyTreeNode,
-    private lazyPropertiesStrategy: LazyPropertiesStrategyType | undefined,
-    private tp: TraceProcessor | undefined,
-    private readonly commonOperations: OperationChain<PropertyTreeNode>,
-    private readonly eagerOperations: OperationChain<PropertyTreeNode>,
-    private readonly lazyOperations: OperationChain<PropertyTreeNode>,
+      private readonly eagerPropertiesRoot: PropertyTreeNode,
+      private lazyPropertiesStrategy: LazyPropertiesStrategyType|undefined,
+      private tp: TraceProcessor|undefined,
+      private readonly commonOperations: OperationChain<PropertyTreeNode>,
+      private readonly eagerOperations: OperationChain<PropertyTreeNode>,
+      private readonly lazyOperations: OperationChain<PropertyTreeNode>,
   ) {
     this.eagerPropertiesRoot = this.commonOperations.apply(
-      this.eagerOperations.apply(eagerPropertiesRoot),
+        this.eagerOperations.apply(eagerPropertiesRoot),
     );
   }
 
@@ -57,12 +57,12 @@ export class PropertiesProvider {
 
   static fromDto(dto: PropertiesProviderDto): PropertiesProvider {
     return new PropertiesProvider(
-      PropertyTreeNode.fromDto(dto.eagerPropertiesRoot),
-      undefined,
-      undefined,
-      OperationChain.emptyChain(),
-      OperationChain.emptyChain(),
-      OperationChain.emptyChain(),
+        PropertyTreeNode.fromDto(dto.eagerPropertiesRoot),
+        undefined,
+        undefined,
+        OperationChain.emptyChain(),
+        OperationChain.emptyChain(),
+        OperationChain.emptyChain(),
     );
   }
 
@@ -78,24 +78,24 @@ export class PropertiesProvider {
     if (this.allPropertiesRoot) return this.allPropertiesRoot;
 
     const root = DEFAULT_PROPERTY_TREE_NODE_FACTORY.makePropertyRoot(
-      this.eagerPropertiesRoot.id,
-      this.eagerPropertiesRoot.name,
-      PropertySource.PROTO,
-      undefined,
+        this.eagerPropertiesRoot.id,
+        this.eagerPropertiesRoot.name,
+        PropertySource.PROTO,
+        undefined,
     );
     const children = [...this.eagerPropertiesRoot.getAllChildren()];
 
-    // all eager properties have already had operations applied so no need to reapply
+    // all eager properties have already had operations applied so no need to
+    // reapply
     if (!this.lazyPropertiesRoot && this.lazyPropertiesStrategy !== undefined) {
-      const argSetId = this.eagerPropertiesRoot
-        .getChildByName('argSetId')
-        ?.getValue<bigint>();
+      const argSetId = this.eagerPropertiesRoot.getChildByName('argSetId')
+                           ?.getValue<bigint>();
       const lazyProperties = await this.lazyPropertiesStrategy(
-        this.tp,
-        argSetId,
+          this.tp,
+          argSetId,
       );
       this.lazyPropertiesRoot = this.commonOperations.apply(
-        this.lazyOperations.apply(lazyProperties),
+          this.lazyOperations.apply(lazyProperties),
       );
     }
     if (this.lazyPropertiesRoot) {

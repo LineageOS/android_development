@@ -31,10 +31,10 @@ export class TracesBuilder {
   private readonly traceBuilders = new Map<TraceType, TraceBuilder<{}>>();
 
   setEntries(
-    type: TraceType,
-    entries: Array<{}>,
-    descriptors?: string[],
-  ): TracesBuilder {
+      type: TraceType,
+      entries: Array<{}>,
+      descriptors?: string[],
+      ): TracesBuilder {
     const builder = this.getOrCreateTraceBuilder(type);
     builder.setEntries(entries);
     if (descriptors) builder.setDescriptors(descriptors);
@@ -42,17 +42,17 @@ export class TracesBuilder {
   }
 
   setTimestamps(
-    type: TraceType,
-    timestamps: Timestamp[],
-    descriptors?: string[],
-  ): TracesBuilder {
+      type: TraceType,
+      timestamps: Timestamp[],
+      descriptors?: string[],
+      ): TracesBuilder {
     const builder = this.getOrCreateTraceBuilder(type);
     builder.setTimestamps(timestamps);
     if (descriptors) builder.setDescriptors(descriptors);
     return this;
   }
 
-  setFrameMap(type: TraceType, frameMap: FrameMap | undefined): TracesBuilder {
+  setFrameMap(type: TraceType, frameMap: FrameMap|undefined): TracesBuilder {
     const builder = this.getOrCreateTraceBuilder(type);
     builder.setFrameMap(frameMap);
     return this;

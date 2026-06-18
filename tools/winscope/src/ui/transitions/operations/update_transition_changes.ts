@@ -18,21 +18,19 @@ import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
 import {AbstractUpdateLayersAndWindows} from './abstract_update_layers_and_windows';
 
-export class UpdateTransitionChanges extends AbstractUpdateLayersAndWindows<PropertyTreeNode> {
+export class UpdateTransitionChanges extends
+    AbstractUpdateLayersAndWindows<PropertyTreeNode> {
   apply(node: PropertyTreeNode): void {
-    node
-      ?.getChildByName('changes')
-      ?.getAllChildren()
-      .forEach((change) => {
-        const layerId = change.getChildByName('layerId');
-        if (layerId) {
-          this.updateLayerId(layerId);
-        }
+    node?.getChildByName('changes')?.getAllChildren().forEach((change) => {
+      const layerId = change.getChildByName('layerId');
+      if (layerId) {
+        this.updateLayerId(layerId);
+      }
 
-        const windowId = change.getChildByName('windowId');
-        if (windowId) {
-          this.updateWindowId(windowId);
-        }
-      });
+      const windowId = change.getChildByName('windowId');
+      if (windowId) {
+        this.updateWindowId(windowId);
+      }
+    });
   }
 }

@@ -28,16 +28,16 @@ describe('PropertyTreeNodeFactory', () => {
 
   it('makes property node root', () => {
     const node = factory.makePropertyRoot(
-      '1 rootName',
-      'rootName',
-      PropertySource.PROTO,
-      undefined,
+        '1 rootName',
+        'rootName',
+        PropertySource.PROTO,
+        undefined,
     );
     const expectedNode = new PropertyTreeNode(
-      '1 rootName',
-      'rootName',
-      PropertySource.PROTO,
-      undefined,
+        '1 rootName',
+        'rootName',
+        PropertySource.PROTO,
+        undefined,
     );
     expect(node).toEqual(expectedNode);
   });
@@ -46,11 +46,11 @@ describe('PropertyTreeNodeFactory', () => {
     const node = factory.makeProtoProperty('1 rootName', 'name', 'rootName');
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('name')
-      .setSource(PropertySource.PROTO)
-      .setValue('rootName')
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('name')
+                             .setSource(PropertySource.PROTO)
+                             .setValue('rootName')
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
@@ -59,11 +59,11 @@ describe('PropertyTreeNodeFactory', () => {
     const node = factory.makeProtoProperty('1 rootName', 'id', 1);
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('id')
-      .setSource(PropertySource.PROTO)
-      .setValue(1)
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('id')
+                             .setSource(PropertySource.PROTO)
+                             .setValue(1)
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
@@ -72,28 +72,28 @@ describe('PropertyTreeNodeFactory', () => {
     const node = factory.makeProtoProperty('1 rootName', 'isPresent', true);
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('isPresent')
-      .setSource(PropertySource.PROTO)
-      .setValue(true)
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('isPresent')
+                             .setSource(PropertySource.PROTO)
+                             .setValue(true)
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
 
   it('makes node with bigint value', () => {
     const node = factory.makeProtoProperty(
-      '1 rootName',
-      'bigIntProp',
-      BigInt(123),
+        '1 rootName',
+        'bigIntProp',
+        BigInt(123),
     );
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('bigIntProp')
-      .setSource(PropertySource.PROTO)
-      .setValue(BigInt(123))
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('bigIntProp')
+                             .setSource(PropertySource.PROTO)
+                             .setValue(BigInt(123))
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
@@ -101,32 +101,32 @@ describe('PropertyTreeNodeFactory', () => {
   it('makes node with empty object value', () => {
     const node = factory.makeProtoProperty('RootId name', '', {});
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('RootId')
-      .setIsRoot(true)
-      .setName('name')
-      .setSource(PropertySource.PROTO)
-      .setValue({})
-      .build();
+                             .setRootId('RootId')
+                             .setIsRoot(true)
+                             .setName('name')
+                             .setSource(PropertySource.PROTO)
+                             .setValue({})
+                             .build();
     expect(node).toEqual(expectedNode);
   });
 
   it('makes simple properties nested in object', () => {
     const nestedProperty = {size: 3, isPresent: false};
     const node = factory.makeProtoProperty(
-      '1 rootName',
-      'nestedProperty',
-      nestedProperty,
+        '1 rootName',
+        'nestedProperty',
+        nestedProperty,
     );
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('nestedProperty')
-      .setSource(PropertySource.PROTO)
-      .setChildren([
-        {name: 'size', value: 3},
-        {name: 'isPresent', value: false},
-      ])
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('nestedProperty')
+                             .setSource(PropertySource.PROTO)
+                             .setChildren([
+                               {name: 'size', value: 3},
+                               {name: 'isPresent', value: false},
+                             ])
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
@@ -134,21 +134,21 @@ describe('PropertyTreeNodeFactory', () => {
   it('makes simple properties nested in array', () => {
     const nestedProperty = [1, 2, 3];
     const node = factory.makeProtoProperty(
-      '1 rootName',
-      'nestedProperty',
-      nestedProperty,
+        '1 rootName',
+        'nestedProperty',
+        nestedProperty,
     );
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('nestedProperty')
-      .setSource(PropertySource.PROTO)
-      .setChildren([
-        {name: '0', value: 1},
-        {name: '1', value: 2},
-        {name: '2', value: 3},
-      ])
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('nestedProperty')
+                             .setSource(PropertySource.PROTO)
+                             .setChildren([
+                               {name: '0', value: 1},
+                               {name: '1', value: 2},
+                               {name: '2', value: 3},
+                             ])
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
@@ -156,26 +156,26 @@ describe('PropertyTreeNodeFactory', () => {
   it('makes object properties nested in array', () => {
     const nestedProperty = [{width: 4, height: 8}];
     const node = factory.makeProtoProperty(
-      '1 rootName',
-      'nestedProperty',
-      nestedProperty,
+        '1 rootName',
+        'nestedProperty',
+        nestedProperty,
     );
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('nestedProperty')
-      .setSource(PropertySource.PROTO)
-      .setChildren([
-        {
-          name: '0',
-          value: undefined,
-          children: [
-            {name: 'width', value: 4},
-            {name: 'height', value: 8},
-          ],
-        },
-      ])
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('nestedProperty')
+                             .setSource(PropertySource.PROTO)
+                             .setChildren([
+                               {
+                                 name: '0',
+                                 value: undefined,
+                                 children: [
+                                   {name: 'width', value: 4},
+                                   {name: 'height', value: 8},
+                                 ],
+                               },
+                             ])
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
@@ -183,64 +183,64 @@ describe('PropertyTreeNodeFactory', () => {
   it('makes array properties nested in array', () => {
     const nestedProperty = [[44, 88]];
     const node = factory.makeProtoProperty(
-      '1 rootName',
-      'nestedProperty',
-      nestedProperty,
+        '1 rootName',
+        'nestedProperty',
+        nestedProperty,
     );
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('nestedProperty')
-      .setSource(PropertySource.PROTO)
-      .setChildren([
-        {
-          name: '0',
-          value: undefined,
-          children: [
-            {name: '0', value: 44},
-            {name: '1', value: 88},
-          ],
-        },
-      ])
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('nestedProperty')
+                             .setSource(PropertySource.PROTO)
+                             .setChildren([
+                               {
+                                 name: '0',
+                                 value: undefined,
+                                 children: [
+                                   {name: '0', value: 44},
+                                   {name: '1', value: 88},
+                                 ],
+                               },
+                             ])
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
 
   it('makes simple calculated property', () => {
     const node = factory.makeCalculatedProperty(
-      '1 rootName',
-      'isVisible',
-      true,
+        '1 rootName',
+        'isVisible',
+        true,
     );
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('isVisible')
-      .setSource(PropertySource.CALCULATED)
-      .setValue(true)
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('isVisible')
+                             .setSource(PropertySource.CALCULATED)
+                             .setValue(true)
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
 
   it('makes nested calculated property', () => {
     const node = factory.makeCalculatedProperty(
-      '1 rootName',
-      'zOrderPath',
-      [0, 1, 2],
+        '1 rootName',
+        'zOrderPath',
+        [0, 1, 2],
     );
 
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 rootName')
-      .setName('zOrderPath')
-      .setSource(PropertySource.CALCULATED)
-      .setChildren([
-        {name: '0', value: 0},
-        {name: '1', value: 1},
-        {name: '2', value: 2},
-      ])
-      .build();
+                             .setRootId('1 rootName')
+                             .setName('zOrderPath')
+                             .setSource(PropertySource.CALCULATED)
+                             .setChildren([
+                               {name: '0', value: 0},
+                               {name: '1', value: 1},
+                               {name: '2', value: 2},
+                             ])
+                             .build();
 
     expect(node).toEqual(expectedNode);
   });
@@ -248,11 +248,11 @@ describe('PropertyTreeNodeFactory', () => {
   it('makes simple TP property', () => {
     const node = factory.makeTpProperty('1 root', 'prop', 2);
     const expectedNode = new PropertyTreeBuilder()
-      .setRootId('1 root')
-      .setName('prop')
-      .setSource(PropertySource.TP)
-      .setValue(2)
-      .build();
+                             .setRootId('1 root')
+                             .setName('prop')
+                             .setSource(PropertySource.TP)
+                             .setValue(2)
+                             .build();
     expect(node).toEqual(expectedNode);
   });
 });

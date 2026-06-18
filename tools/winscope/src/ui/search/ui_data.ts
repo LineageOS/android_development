@@ -30,33 +30,42 @@ export class UiData {
   }
 }
 
+/**
+ * A class that stores the current search.
+ */
 export class CurrentSearch {
   constructor(
-    readonly uid: number,
-    public query?: string,
-    public result?: SearchResult,
+      readonly uid: number,
+      public query?: string,
+      public result?: SearchResult,
   ) {}
 }
 
+/**
+ * A class that stores the search result for a given search query.
+ */
 export class SearchResult implements UiDataLog {
-  selectedIndex: undefined | number = undefined;
-  scrollToIndex: undefined | number = undefined;
-  currentIndex: undefined | number = undefined;
+  selectedIndex: undefined|number = undefined;
+  scrollToIndex: undefined|number = undefined;
+  currentIndex: undefined|number = undefined;
   isFetchingData = false;
   checkScrollViewportCount = 0;
 
   constructor(
-    readonly headers: LogHeader[],
-    readonly entries: LogEntry[],
+      readonly headers: LogHeader[],
+      readonly entries: LogEntry[],
   ) {}
 }
 
+/**
+ * A class that stores a listed search.
+ */
 export class ListedSearch {
   readonly timeMs: number;
   constructor(
-    readonly query: string,
-    readonly name = query,
-    timeMs?: number,
+      readonly query: string,
+      readonly name = query,
+      timeMs?: number,
   ) {
     this.timeMs = timeMs ?? Date.now();
   }

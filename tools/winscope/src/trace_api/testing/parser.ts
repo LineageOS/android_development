@@ -36,15 +36,14 @@ import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
  */
 export class ParserMock<T> implements Parser<T> {
   constructor(
-    private readonly type: TraceType,
-    private readonly timestamps: Timestamp[],
-    private readonly entries: T[],
-    private readonly customQueryResult: Map<
-      CustomQueryType,
-      Map<CustomQueryParamTypeMap[CustomQueryType], object>
-    >,
-    private readonly descriptors: string[],
-    private readonly isCorrupted: boolean,
+      private readonly type: TraceType,
+      private readonly timestamps: Timestamp[],
+      private readonly entries: T[],
+      private readonly customQueryResult:
+          Map<CustomQueryType,
+              Map<CustomQueryParamTypeMap[CustomQueryType], object>>,
+      private readonly descriptors: string[],
+      private readonly isCorrupted: boolean,
   ) {
     if (timestamps.length !== entries.length) {
       throw new Error(`Timestamps and entries must have the same length`);
@@ -85,34 +84,32 @@ export class ParserMock<T> implements Parser<T> {
   }
 
   getQueryResults(
-    _: EntriesRange,
-  ): Promise<QueryResults<QueryResult | RawDataQueryResult>> {
+      _: EntriesRange,
+      ): Promise<QueryResults<QueryResult|RawDataQueryResult>> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
   customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+      type: Q,
+      entriesRange: EntriesRange,
+      param?: CustomQueryParamTypeMap[Q],
+      ): Promise<CustomQueryParserResultTypeMap[Q]> {
     const resultMap = this.customQueryResult.get(type);
-    let result =
-      (param ? resultMap?.get(param) : undefined) ??
-      resultMap?.values().next().value;
+    let result = (param ? resultMap?.get(param) : undefined) ??
+        resultMap?.values().next().value;
     if (result === undefined) {
       throw new Error(
-        `This mock was not configured to support custom query type '${type}' with param ${param}. Something missing in your test set up?`,
+          `This mock was not configured to support custom query type '${
+              type}' with param ${
+              param}. Something missing in your test set up?`,
       );
     }
-    if (
-      type !== CustomQueryType.SF_LAYERS_ID_AND_NAME &&
-      Array.isArray(result)
-    ) {
+    if (type !== CustomQueryType.SF_LAYERS_ID_AND_NAME &&
+        Array.isArray(result)) {
       result = result.slice(entriesRange.start, entriesRange.end);
     }
-    return Promise.resolve(result) as Promise<
-      CustomQueryParserResultTypeMap[Q]
-    >;
+    return Promise.resolve(result) as
+        Promise<CustomQueryParserResultTypeMap[Q]>;
   }
 
   isPerfetto(): boolean {

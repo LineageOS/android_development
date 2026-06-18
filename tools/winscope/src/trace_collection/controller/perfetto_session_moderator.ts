@@ -22,50 +22,62 @@ import {makeWarningProxyTracingWarnings} from '@trace_collection/warnings';
 
 import {TracingSession} from './tracing_session';
 
-// Perfetto files
+/** Filepaths for Perfetto configs and traces. */
 export const PERFETTO_TRACE_FILE =
-  '/data/misc/perfetto-traces/winscope-proxy-trace.perfetto-trace';
+    '/data/misc/perfetto-traces/winscope-proxy-trace.perfetto-trace';
+/** Filepath for Perfetto dump. */
 export const PERFETTO_DUMP_FILE =
-  '/data/misc/perfetto-traces/winscope-proxy-dump.perfetto-trace';
+    '/data/misc/perfetto-traces/winscope-proxy-dump.perfetto-trace';
+/** Filepath for Perfetto trace config. */
 export const PERFETTO_TRACE_CONFIG_FILE =
-  '/data/misc/perfetto-configs/winscope-proxy-trace.conf';
+    '/data/misc/perfetto-configs/winscope-proxy-trace.conf';
+/** Filepath for Perfetto dump config. */
 export const PERFETTO_DUMP_CONFIG_FILE =
-  '/data/misc/perfetto-configs/winscope-proxy-dump.conf';
+    '/data/misc/perfetto-configs/winscope-proxy-dump.conf';
+/** Unique session name for Perfetto trace. */
 export const PERFETTO_UNIQUE_SESSION_NAME = 'winscope proxy perfetto tracing';
 
-// Perfetto query helpers
+/**
+ * The header for the Perfetto tracing sessions table.
+ */
 export const PERFETTO_TRACING_SESSIONS_START = `TRACING SESSIONS:
 
 ID      UID     STATE      BUF (#) KB   DUR (s)   #DS  STARTED  NAME
 ===     ===     =====      ==========   =======   ===  =======  ====\n`;
+/**
+ * The footer for the Perfetto tracing sessions table.
+ */
 export const PERFETTO_TRACING_SESSIONS_END =
-  '\nNOTE: Some tracing sessions are not reported in the list above.';
+    '\nNOTE: Some tracing sessions are not reported in the list above.';
 
+/**
+ * The moderator for Perfetto sessions.
+ */
 export class PerfettoSessionModerator {
-  private queryResult: string | undefined;
+  private queryResult: string|undefined;
   private prevSessionActive = false;
-  private concurrentSessions: number | undefined;
+  private concurrentSessions: number|undefined;
   private configFilepath: string;
 
   constructor(
-    private device: AdbDeviceConnection,
-    private isDump: boolean,
-    private readonly logger: Logger = getLogger('PerfettoSessionModerator'),
+      private device: AdbDeviceConnection,
+      private isDump: boolean,
+      private readonly logger: Logger = getLogger('PerfettoSessionModerator'),
   ) {
-    this.configFilepath = isDump
-      ? PERFETTO_DUMP_CONFIG_FILE
-      : PERFETTO_TRACE_CONFIG_FILE;
+    this.configFilepath =
+        isDump ? PERFETTO_DUMP_CONFIG_FILE : PERFETTO_TRACE_CONFIG_FILE;
   }
 
   async clearPreviousConfigFiles() {
     this.logger.debug(
-      'Clearing perfetto config file for previous tracing session',
+        'Clearing perfetto config file for previous tracing session',
     );
     const output = await this.device.runShellCommand(
-      `rm -f ${this.configFilepath}`,
+        `rm -f ${this.configFilepath}`,
     );
     this.logger.debug(
-      `Cleared perfetto config file for previous tracing session. Output: ${output}`,
+        `Cleared perfetto config file for previous tracing session. Output: ${
+            output}`,
     );
   }
 
@@ -76,7 +88,7 @@ export class PerfettoSessionModerator {
     const tooManyPerfettoSessions = this.concurrentSessions >= 5;
     if (tooManyPerfettoSessions) {
       const warning =
-        'Limit of 5 Perfetto sessions reached on device. Will attempt to collect legacy traces.';
+          'Limit of 5 Perfetto sessions reached on device. Will attempt to collect legacy traces.';
       UserNotifier.add(makeWarningProxyTracingWarnings([warning])).notify();
     }
     return tooManyPerfettoSessions;
@@ -91,11 +103,11 @@ export class PerfettoSessionModerator {
     }
     this.logger.debug('Stopping already-running winscope perfetto session.');
     const output = await this.device?.runShellCommand(
-      'perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop',
+        'perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop',
     );
     this.prevSessionActive = false;
     this.logger.debug(
-      `Stopped already-running winscope perfetto session. Output: ${output}`,
+        `Stopped already-running winscope perfetto session. Output: ${output}`,
     );
   }
 
@@ -109,7 +121,7 @@ export class PerfettoSessionModerator {
       return new TracingSession(this.makePerfettoDumpTarget(dataSourceConfigs));
     } else {
       return new TracingSession(
-        this.makePerfettoTraceTarget(dataSourceConfigs),
+          this.makePerfettoTraceTarget(dataSourceConfigs),
       );
     }
   }
@@ -125,9 +137,9 @@ export class PerfettoSessionModerator {
 
   private makePerfettoDumpTarget(dataSourceConfigs: string[]) {
     return new TraceTarget(
-      'PerfettoDump',
-      [],
-      `cat << EOF > ${PERFETTO_DUMP_CONFIG_FILE}
+        'PerfettoDump',
+        [],
+        `cat << EOF > ${PERFETTO_DUMP_CONFIG_FILE}
 ${dataSourceConfigs.join('\n')}
 buffers: {
   size_kb: 500000
@@ -138,16 +150,16 @@ EOF
 rm -f ${PERFETTO_DUMP_FILE}
 perfetto --out ${PERFETTO_DUMP_FILE} --txt --config ${PERFETTO_DUMP_CONFIG_FILE}
 echo 'Dumped perfetto'`,
-      '',
-      [new AdbFileIdentifier(PERFETTO_DUMP_FILE, [], 'dump.perfetto-trace')],
+        '',
+        [new AdbFileIdentifier(PERFETTO_DUMP_FILE, [], 'dump.perfetto-trace')],
     );
   }
 
   private makePerfettoTraceTarget(dataSourceConfigs: string[]) {
     return new TraceTarget(
-      'PerfettoTrace',
-      [],
-      `cat << EOF > ${PERFETTO_TRACE_CONFIG_FILE}
+        'PerfettoTrace',
+        [],
+        `cat << EOF > ${PERFETTO_TRACE_CONFIG_FILE}
 ${dataSourceConfigs.join('\n')}
 data_sources {
   config {
@@ -180,11 +192,13 @@ write_into_file: true
 unique_session_name: "${PERFETTO_UNIQUE_SESSION_NAME}"
 EOF
 rm -f ${PERFETTO_TRACE_FILE}
-perfetto --out ${PERFETTO_TRACE_FILE} --txt --config ${PERFETTO_TRACE_CONFIG_FILE} --detach=WINSCOPE-PROXY-TRACING-SESSION
+perfetto --out ${PERFETTO_TRACE_FILE} --txt --config ${
+            PERFETTO_TRACE_CONFIG_FILE} --detach=WINSCOPE-PROXY-TRACING-SESSION
 echo 'Perfetto trace started.'`,
-      `perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop
+        `perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop
 echo 'Perfetto trace stopped.'`,
-      [new AdbFileIdentifier(PERFETTO_TRACE_FILE, [], 'trace.perfetto-trace')],
+        [new AdbFileIdentifier(
+            PERFETTO_TRACE_FILE, [], 'trace.perfetto-trace')],
     );
   }
 
@@ -196,20 +210,19 @@ echo 'Perfetto trace stopped.'`,
       let concurrentSessions = queryRes.slice(startIndex);
       this.logger.debug(`Concurrent sessions:\n${concurrentSessions}`);
       concurrentSessions = concurrentSessions.slice(
-        PERFETTO_TRACING_SESSIONS_START.length,
+          PERFETTO_TRACING_SESSIONS_START.length,
       );
 
       const endIndex = concurrentSessions.indexOf(
-        PERFETTO_TRACING_SESSIONS_END,
+          PERFETTO_TRACING_SESSIONS_END,
       );
       if (endIndex !== -1) {
         concurrentSessions = concurrentSessions.slice(0, endIndex);
       }
 
-      numberOfConcurrentSessions =
-        concurrentSessions.length > 0
-          ? concurrentSessions.trim().split('\n').length
-          : 0;
+      numberOfConcurrentSessions = concurrentSessions.length > 0 ?
+          concurrentSessions.trim().split('\n').length :
+          0;
 
       if (concurrentSessions.includes(PERFETTO_UNIQUE_SESSION_NAME)) {
         this.prevSessionActive = true;

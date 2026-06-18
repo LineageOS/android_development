@@ -21,6 +21,9 @@ import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
 
 import {DiffType} from './diff_type';
 
+/**
+ * An abstract class that adds diffs to a tree.
+ */
 export abstract class AddDiffs<T extends UiTreeNode> {
   private newIdNodeMap = new Map<string, T>();
   private oldIdNodeMap = new Map<string, T>();
@@ -29,9 +32,9 @@ export abstract class AddDiffs<T extends UiTreeNode> {
   protected abstract processOldNode(oldNode: T): void;
 
   constructor(
-    private isModified: IsModifiedCallbackType,
-    private denylistProperties: string[],
-    private readonly logger: Logger = getLogger('AddDiffs'),
+      private isModified: IsModifiedCallbackType,
+      private denylistProperties: string[],
+      private readonly logger: Logger = getLogger('AddDiffs'),
   ) {}
 
   async executeInPlace(newRoot: T, oldRoot?: T): Promise<void> {
@@ -40,7 +43,7 @@ export abstract class AddDiffs<T extends UiTreeNode> {
     await this.generateDiffNodes(newRoot, oldRoot, [], []);
   }
 
-  private updateIdNodeMap(root: T | undefined): Map<string, T> {
+  private updateIdNodeMap(root: T|undefined): Map<string, T> {
     const idNodeMap = new Map<string, T>();
 
     root?.forEachNodeDfs((node: T) => {
@@ -51,11 +54,11 @@ export abstract class AddDiffs<T extends UiTreeNode> {
   }
 
   private async generateDiffNodes(
-    newNode: T | undefined,
-    oldNode: T | undefined,
-    newNodeSiblingIds: string[],
-    oldNodeSiblingIds: string[],
-  ): Promise<T[]> {
+      newNode: T|undefined,
+      oldNode: T|undefined,
+      newNodeSiblingIds: string[],
+      oldNodeSiblingIds: string[],
+      ): Promise<T[]> {
     if (newNode === undefined && oldNode === undefined) {
       this.logger.error('both new and old trees undefined');
       return [];
@@ -74,10 +77,10 @@ export abstract class AddDiffs<T extends UiTreeNode> {
 
     if (!newNode.isRoot()) {
       const diffNodes = await this.generateDiffNodesForNonRoot(
-        newNode,
-        oldNode,
-        newNodeSiblingIds,
-        oldNodeSiblingIds,
+          newNode,
+          oldNode,
+          newNodeSiblingIds,
+          oldNodeSiblingIds,
       );
       return diffNodes;
     }
@@ -87,19 +90,19 @@ export abstract class AddDiffs<T extends UiTreeNode> {
     return [newNode];
   }
 
-  private async processNewNodeChildren(newNode: T, oldNode: T | undefined) {
+  private async processNewNodeChildren(newNode: T, oldNode: T|undefined) {
     const newChildren = await this.visitChildren(newNode, oldNode);
     newNode.removeAllChildren();
-    newChildren.forEach((child) =>
-      assertDefined(newNode).addOrReplaceChild(child),
+    newChildren.forEach(
+        (child) => assertDefined(newNode).addOrReplaceChild(child),
     );
   }
 
   private async generateDiffNodesForNonRoot(
-    newNode: T,
-    oldNode: T | undefined,
-    newNodeSiblingIds: string[],
-    oldNodeSiblingIds: string[],
+      newNode: T,
+      oldNode: T|undefined,
+      newNodeSiblingIds: string[],
+      oldNodeSiblingIds: string[],
   ) {
     const diffNodes: T[] = [];
     let nextOldNode = oldNode;
@@ -122,10 +125,9 @@ export abstract class AddDiffs<T extends UiTreeNode> {
       }
     }
 
-    if (
-      newNode.id === nextOldNode?.id &&
-      (await this.isModified(newNode, nextOldNode, this.denylistProperties))
-    ) {
+    if (newNode.id === nextOldNode?.id &&
+        (await this.isModified(
+            newNode, nextOldNode, this.denylistProperties))) {
       this.processModifiedNodes(newNode, nextOldNode);
     }
 
@@ -134,7 +136,7 @@ export abstract class AddDiffs<T extends UiTreeNode> {
     return diffNodes;
   }
 
-  private processAddedOrMovedNode(newNode: T): T | undefined {
+  private processAddedOrMovedNode(newNode: T): T|undefined {
     if (this.oldIdNodeMap.get(newNode.id) && this.addDiffsToNewRoot) {
       newNode.setDiff(DiffType.ADDED_MOVE);
       return this.oldIdNodeMap.get(newNode.id);
@@ -158,33 +160,33 @@ export abstract class AddDiffs<T extends UiTreeNode> {
   }
 
   private async visitChildren(
-    newNode: T | undefined,
-    oldNode: T | undefined,
-  ): Promise<T[]> {
+      newNode: T|undefined,
+      oldNode: T|undefined,
+      ): Promise<T[]> {
     const diffChildren: T[] = [];
 
     const newNodeChildren = newNode?.getAllChildren() ?? [];
     const oldNodeChildren = oldNode?.getAllChildren() ?? [];
 
     const numOfChildren = Math.max(
-      newNodeChildren.length,
-      oldNodeChildren.length,
+        newNodeChildren.length,
+        oldNodeChildren.length,
     );
     for (let i = 0; i < numOfChildren; i++) {
       const newChild = newNodeChildren[i];
-      let oldChild: T | undefined = oldNodeChildren[i];
+      let oldChild: T|undefined = oldNodeChildren[i];
 
       if (!oldChild && newChild) {
         oldChild = oldNodeChildren.find(
-          (node: T) => node.name === newChild.name,
+            (node: T) => node.name === newChild.name,
         );
       }
 
       const childDiffTrees = await this.generateDiffNodes(
-        newChild,
-        oldChild,
-        newNodeChildren.map((child: T) => child.id),
-        oldNodeChildren.map((child: T) => child.id),
+          newChild,
+          oldChild,
+          newNodeChildren.map((child: T) => child.id),
+          oldNodeChildren.map((child: T) => child.id),
       );
       childDiffTrees.forEach((child) => diffChildren.push(child));
     }
@@ -194,7 +196,7 @@ export abstract class AddDiffs<T extends UiTreeNode> {
 }
 
 export type IsModifiedCallbackType = (
-  newTree: TreeNode,
-  oldTree: TreeNode,
-  denylistProperties: string[],
-) => Promise<boolean>;
+    newTree: TreeNode,
+    oldTree: TreeNode,
+    denylistProperties: string[],
+    ) => Promise<boolean>;

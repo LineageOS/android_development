@@ -130,30 +130,31 @@ describe('updateConfigsFromStore', () => {
     ]);
   });
 
-  it('does not update select config if stored value different type to default value', () => {
-    updateSelectionConfigOptions();
-    const sourceConfig = {
-      selectionConfigs: [
-        {name: 'test2', key: 'test2', value: ['1']},
-        {name: 'test3', key: 'test3', value: '1'},
-      ],
-    };
-    updateConfigs(sourceConfig);
-    expect(target[traceKey].config.selectionConfigs).toEqual([
-      {
-        name: 'test2',
-        key: 'test2',
-        options: [{value: '1'}, {value: '2'}],
-        value: '1',
-      },
-      {
-        name: 'test3',
-        key: 'test3',
-        options: [{value: '1'}, {value: '2'}],
-        value: ['1'],
-      },
-    ]);
-  });
+  it('does not update select config if stored value different type to default value',
+     () => {
+       updateSelectionConfigOptions();
+       const sourceConfig = {
+         selectionConfigs: [
+           {name: 'test2', key: 'test2', value: ['1']},
+           {name: 'test3', key: 'test3', value: '1'},
+         ],
+       };
+       updateConfigs(sourceConfig);
+       expect(target[traceKey].config.selectionConfigs).toEqual([
+         {
+           name: 'test2',
+           key: 'test2',
+           options: [{value: '1'}, {value: '2'}],
+           value: '1',
+         },
+         {
+           name: 'test3',
+           key: 'test3',
+           options: [{value: '1'}, {value: '2'}],
+           value: ['1'],
+         },
+       ]);
+     });
 
   function updateSelectionConfigOptions() {
     target[traceKey].config.selectionConfigs[0].options = [

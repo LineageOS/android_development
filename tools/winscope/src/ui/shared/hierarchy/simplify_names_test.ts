@@ -36,17 +36,17 @@ describe('SimplifyNames', () => {
     for (let i = 0; i < 10; i++) {
       const child = makeUiHierarchyNode({
         id: i,
-        name: 'node' + '.child'.repeat(10),
+        name: 'node' +
+            '.child'.repeat(10),
       });
       hierarchyRoot.addOrReplaceChild(child);
     }
 
     operation.apply(hierarchyRoot);
-    hierarchyRoot
-      .getAllChildren()
-      .forEach((child) =>
-        expect(child.getDisplayName()).toBe('node.child.(...).child'),
-      );
+    hierarchyRoot.getAllChildren().forEach(
+        (child) =>
+            expect(child.getDisplayName()).toBe('node.child.(...).child'),
+    );
   });
 
   it('does not change already short names', () => {
@@ -64,8 +64,7 @@ describe('SimplifyNames', () => {
     }
 
     operation.apply(hierarchyRoot);
-    hierarchyRoot
-      .getAllChildren()
-      .forEach((child) => expect(child.getDisplayName()).toBe('node.child'));
+    hierarchyRoot.getAllChildren().forEach(
+        (child) => expect(child.getDisplayName()).toBe('node.child'));
   });
 });

@@ -15,8 +15,9 @@
  */
 
 /**
- * Represents an index relative to a specific point in a trace or collection of entries.
- * Useful for operations that need to reference positions without knowing the absolute start.
+ * Represents an index relative to a specific point in a trace or collection of
+ * entries. Useful for operations that need to reference positions without
+ * knowing the absolute start.
  */
 export type RelativeEntryIndex = number;
 /**

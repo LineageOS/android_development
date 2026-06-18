@@ -16,6 +16,9 @@
 
 import {WinscopeEvent} from '@messaging/winscope_event';
 
+/**
+ * An event that is fired when the expanded timeline is toggled.
+ */
 export class ExpandedTimelineToggled implements WinscopeEvent {
   constructor(readonly isTimelineExpanded: boolean) {}
 }

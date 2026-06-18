@@ -28,19 +28,17 @@ import {ParserBuilder} from './parser_builder';
 /**
  * A builder class for creating `Trace` instances in tests.
  * This allows for easy and flexible construction of `Trace` objects
- * with custom properties like entries, timestamps, frame maps, and parser results,
- * without needing to interact directly with the `Trace` or `Parser` constructors.
+ * with custom properties like entries, timestamps, frame maps, and parser
+ * results, without needing to interact directly with the `Trace` or `Parser`
+ * constructors.
  */
 export class TraceBuilder<T> {
   private type = TraceType.SURFACE_FLINGER;
   private parser?: Parser<T>;
   private readonly parserCustomQueryResult = new Map<
-    CustomQueryType,
-    Map<
-      CustomQueryParamTypeMap[CustomQueryType],
-      CustomQueryParserResultTypeMap[CustomQueryType]
-    >
-  >();
+      CustomQueryType,
+      Map<CustomQueryParamTypeMap[CustomQueryType],
+          CustomQueryParserResultTypeMap[CustomQueryType]>>();
   private entries?: T[];
   private timestamps?: Timestamp[];
   private frameMap?: FrameMap;
@@ -85,10 +83,10 @@ export class TraceBuilder<T> {
   }
 
   setParserCustomQueryResult<Q extends CustomQueryType>(
-    type: Q,
-    result: CustomQueryParserResultTypeMap[Q],
-    param?: CustomQueryParamTypeMap[Q],
-  ): TraceBuilder<T> {
+      type: Q,
+      result: CustomQueryParserResultTypeMap[Q],
+      param?: CustomQueryParamTypeMap[Q],
+      ): TraceBuilder<T> {
     const existingResult = this.parserCustomQueryResult.get(type);
     if (existingResult) {
       existingResult.set(param ?? 0, result);
@@ -118,11 +116,11 @@ export class TraceBuilder<T> {
       end: this.parser.getLengthEntries(),
     };
     const trace = new Trace<T>(
-      this.type,
-      this.parser,
-      this.descriptors,
-      undefined,
-      entriesRange,
+        this.type,
+        this.parser,
+        this.descriptors,
+        undefined,
+        entriesRange,
     );
 
     const frameMap = this.getFrameMap();
@@ -134,9 +132,8 @@ export class TraceBuilder<T> {
   }
 
   private createParser(): Parser<T> {
-    const builder = new ParserBuilder<T>()
-      .setType(this.type)
-      .setIsCorrupted(this.isCorrupted);
+    const builder = new ParserBuilder<T>().setType(this.type).setIsCorrupted(
+        this.isCorrupted);
 
     if (this.timestamps) {
       builder.setTimestamps(this.timestamps);
@@ -155,10 +152,10 @@ export class TraceBuilder<T> {
     return builder.build();
   }
 
-  private getFrameMap(): FrameMap | undefined {
+  private getFrameMap(): FrameMap|undefined {
     if (this.frameMap && this.frameMapBuilder) {
       throw new Error(
-        `Cannot set a full frame map as well as individual entry's frames. Pick one of the two options.`,
+          `Cannot set a full frame map as well as individual entry's frames. Pick one of the two options.`,
       );
     }
     if (this.frameMap) {

@@ -21,24 +21,27 @@ import {TransformMatrix} from '@common/geometry/transform_matrix';
 
 import {UiRect} from './ui_rect';
 
+/**
+ * A builder for UiRect.
+ */
 export class UiRectBuilder {
-  x: number | undefined;
-  y: number | undefined;
-  w: number | undefined;
-  h: number | undefined;
-  label: string | undefined;
-  transform: TransformMatrix | undefined;
-  isVisible: boolean | undefined;
-  isDisplay: boolean | undefined;
-  isActiveDisplay: boolean | undefined;
-  id: string | undefined;
-  groupId: number | undefined;
-  isClickable: boolean | undefined;
-  cornerRadii: CornerRadii | undefined;
-  depth: number | undefined;
-  hasContent: boolean | undefined;
-  opacity: number | undefined;
-  fillRegion: Region | undefined;
+  x: number|undefined;
+  y: number|undefined;
+  w: number|undefined;
+  h: number|undefined;
+  label: string|undefined;
+  transform: TransformMatrix|undefined;
+  isVisible: boolean|undefined;
+  isDisplay: boolean|undefined;
+  isActiveDisplay: boolean|undefined;
+  id: string|undefined;
+  groupId: number|undefined;
+  isClickable: boolean|undefined;
+  cornerRadii: CornerRadii|undefined;
+  depth: number|undefined;
+  hasContent: boolean|undefined;
+  opacity: number|undefined;
+  fillRegion: Region|undefined;
   pointerLocationsInRect: Point[] = [];
   rayLocationsInDisplay: Point[] = [];
 
@@ -102,7 +105,7 @@ export class UiRectBuilder {
     return this;
   }
 
-  setCornerRadii(value: CornerRadii | undefined) {
+  setCornerRadii(value: CornerRadii|undefined) {
     this.cornerRadii = value;
     return this;
   }
@@ -117,12 +120,12 @@ export class UiRectBuilder {
     return this;
   }
 
-  setOpacity(value: number | undefined) {
+  setOpacity(value: number|undefined) {
     this.opacity = value;
     return this;
   }
 
-  setFillRegion(value: Region | undefined) {
+  setFillRegion(value: Region|undefined) {
     this.fillRegion = value;
     return this;
   }
@@ -187,25 +190,25 @@ export class UiRectBuilder {
     }
 
     return new UiRect(
-      this.x,
-      this.y,
-      this.w,
-      this.h,
-      this.label,
-      this.isVisible,
-      this.isDisplay,
-      this.isActiveDisplay,
-      this.id,
-      this.groupId,
-      this.isClickable,
-      this.cornerRadii,
-      this.transform,
-      this.depth,
-      this.hasContent,
-      this.opacity,
-      this.fillRegion,
-      this.pointerLocationsInRect,
-      this.rayLocationsInDisplay,
+        this.x,
+        this.y,
+        this.w,
+        this.h,
+        this.label,
+        this.isVisible,
+        this.isDisplay,
+        this.isActiveDisplay,
+        this.id,
+        this.groupId,
+        this.isClickable,
+        this.cornerRadii,
+        this.transform,
+        this.depth,
+        this.hasContent,
+        this.opacity,
+        this.fillRegion,
+        this.pointerLocationsInRect,
+        this.rayLocationsInDisplay,
     );
   }
 }

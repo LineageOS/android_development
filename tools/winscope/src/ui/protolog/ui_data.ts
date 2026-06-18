@@ -18,14 +18,17 @@ import {TraceEntry} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {ColumnSpec, LogEntry, LogField, LogFieldValue, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
 
+/**
+ * A class that stores the UI data for the Protolog module.
+ */
 export class UiData implements UiDataLog {
   constructor(
-    public headers: LogHeader[],
-    public entries: ProtologEntry[],
-    public currentIndex: undefined | number,
-    public selectedIndex: undefined | number,
-    public scrollToIndex: undefined | number,
-    public searchMatches: number[],
+      public headers: LogHeader[],
+      public entries: ProtologEntry[],
+      public currentIndex: undefined|number,
+      public selectedIndex: undefined|number,
+      public scrollToIndex: undefined|number,
+      public searchMatches: number[],
   ) {}
 
   isFetchingData = false;
@@ -40,8 +43,8 @@ export class ProtologEntry implements LogEntry {
   readonly getPropertiesTree = undefined;
 
   constructor(
-    public traceEntry: TraceEntry<HierarchyTreeNode>,
-    public fields: LogField[],
+      public traceEntry: TraceEntry<HierarchyTreeNode>,
+      public fields: LogField[],
   ) {}
 
   formatForClipboard(timeOnly: boolean): string {
@@ -52,13 +55,13 @@ export class ProtologEntry implements LogEntry {
       let stringValue: string;
       if (Array.isArray(value)) {
         stringValue = value
-          .map((item) => {
-            if (typeof item === 'string') {
-              return item;
-            }
-            return item.propertyValue;
-          })
-          .join(', ');
+                          .map((item) => {
+                            if (typeof item === 'string') {
+                              return item;
+                            }
+                            return item.propertyValue;
+                          })
+                          .join(', ');
       } else {
         stringValue = field.format(timeOnly);
       }

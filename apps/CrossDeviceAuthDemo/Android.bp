@@ -18,6 +18,7 @@ android_app {
         "androidx.compose.runtime_runtime",
         "androidx.compose.foundation_foundation",
         "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-core",
         "androidx.activity_activity-compose",
         "androidx.lifecycle_lifecycle-viewmodel-ktx",
         "dagger2",

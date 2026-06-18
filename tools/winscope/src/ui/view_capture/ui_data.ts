@@ -27,12 +27,15 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+/**
+ * UI data for the View Capture viewer.
+ */
 export class UiData implements UiDataHierarchy {
   readonly dependencies: TraceType[] = [TraceType.VIEW_CAPTURE];
   rectsToDraw: UiRect[] = [];
-  rectIdToShowState: Map<string, RectShowState> | undefined;
+  rectIdToShowState: Map<string, RectShowState>|undefined;
   displays: DisplayIdentifier[] = [];
-  rectSpec: RectSpec | undefined;
+  rectSpec: RectSpec|undefined;
   highlightedItem = '';
   highlightedProperty = '';
   hierarchyFilter = new TextFilter();
@@ -40,13 +43,13 @@ export class UiData implements UiDataHierarchy {
   rectsUserOptions: UserOptions = {};
   pinnedItems: UiHierarchyTreeNode[] = [];
   hierarchyUserOptions: UserOptions = {};
-  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>> | undefined;
+  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>>|undefined;
   propertiesUserOptions: UserOptions = {};
-  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
+  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
   isDarkMode = false;
 
   constructor(
-    public sfRects: UiRect[] | undefined = undefined,
-    public curatedProperties: VcCuratedProperties | undefined = undefined,
+      public sfRects: UiRect[]|undefined = undefined,
+      public curatedProperties: VcCuratedProperties|undefined = undefined,
   ) {}
 }

@@ -19,20 +19,23 @@ import {DiffType} from '@ui/shared/tree/diff_type';
 
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
+/**
+ * A class for adding diffs to a hierarchy tree.
+ */
 export class AddDiffsHierarchyTree extends AddDiffs<UiHierarchyTreeNode> {
   protected override addDiffsToNewRoot = true;
 
   protected override processOldNode(oldNode: UiHierarchyTreeNode): void {
-    oldNode.forEachNodeDfs((node: UiHierarchyTreeNode) =>
-      node.setIsOldNode(true),
+    oldNode.forEachNodeDfs(
+        (node: UiHierarchyTreeNode) => node.setIsOldNode(true),
     );
   }
 
   protected override processModifiedNodes(
-    newNode: UiHierarchyTreeNode,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    oldNode: UiHierarchyTreeNode,
-  ): void {
+      newNode: UiHierarchyTreeNode,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      oldNode: UiHierarchyTreeNode,
+      ): void {
     newNode.setDiff(DiffType.MODIFIED);
   }
 }

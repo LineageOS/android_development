@@ -18,6 +18,9 @@ import {Operation} from '@tree_node/operation';
 
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
+/**
+ * An operation to flatten the children of a node.
+ */
 export class FlattenChildren implements Operation<UiHierarchyTreeNode> {
   apply(node: UiHierarchyTreeNode): void {
     const flattenedChildren = this.extractFlattenedChildren(node);
@@ -30,8 +33,8 @@ export class FlattenChildren implements Operation<UiHierarchyTreeNode> {
   }
 
   private extractFlattenedChildren(
-    node: UiHierarchyTreeNode,
-  ): UiHierarchyTreeNode[] {
+      node: UiHierarchyTreeNode,
+      ): UiHierarchyTreeNode[] {
     const children: UiHierarchyTreeNode[] = [];
     node.getAllChildren().forEach((child) => {
       children.push(child);

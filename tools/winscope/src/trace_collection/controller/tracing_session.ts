@@ -20,12 +20,15 @@ import {TraceTarget} from '@trace_collection/trace_target';
 
 import {WINSCOPE_BACKUP_DIR} from './winscope_backup_dir';
 
+/**
+ * A tracing session for a single trace target.
+ */
 export class TracingSession {
   private isTracing = false;
 
   constructor(
-    private target: TraceTarget,
-    private readonly logger: Logger = getLogger('TracingSession'),
+      private target: TraceTarget,
+      private readonly logger: Logger = getLogger('TracingSession'),
   ) {}
 
   async start(device: AdbDeviceConnection) {
@@ -47,7 +50,7 @@ export class TracingSession {
     this.logger.debug(`Starting dump for ${this.target.traceName}`);
     const output = await device.runShellCommand(this.target.startCmd);
     this.logger.debug(
-      `Completed dump for ${this.target.traceName}. Output: ${output}`,
+        `Completed dump for ${this.target.traceName}. Output: ${output}`,
     );
   }
 
@@ -60,24 +63,24 @@ export class TracingSession {
 
       for (const filepath of filepaths) {
         this.logger.debug(
-          `Attempting to move file ${filepath} to ${WINSCOPE_BACKUP_DIR}${file.destName} on device`,
+            `Attempting to move file ${filepath} to ${WINSCOPE_BACKUP_DIR}${
+                file.destName} on device`,
         );
         try {
           const output = await device.runShellCommand(
-            maybeRootParam +
-              `[ -f ${filepath} ] && ` +
-              maybeRootParam +
-              `cp -p ${filepath} ${WINSCOPE_BACKUP_DIR}${file.destName} && ` +
-              maybeRootParam +
-              `rm -f ${filepath}`,
+              maybeRootParam + `[ -f ${filepath} ] && ` + maybeRootParam +
+                  `cp -p ${filepath} ${WINSCOPE_BACKUP_DIR}${
+                      file.destName} && ` +
+                  maybeRootParam + `rm -f ${filepath}`,
           );
           this.logger.debug(
-            `Moved ${filepath} to ${WINSCOPE_BACKUP_DIR}${file.destName} on device.` +
-              ` Output: ${output}`,
+              `Moved ${filepath} to ${WINSCOPE_BACKUP_DIR}${
+                  file.destName} on device.` +
+                  ` Output: ${output}`,
           );
         } catch (e) {
           this.logger.warn(
-            `Unable to move file ${filepath}: ${(e as Error).message}`,
+              `Unable to move file ${filepath}: ${(e as Error).message}`,
           );
         }
       }

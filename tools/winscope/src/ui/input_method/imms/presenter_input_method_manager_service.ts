@@ -20,26 +20,32 @@ import {AbstractPresenterInputMethod} from '@ui/input_method/abstract_presenter_
 import {ImeAdditionalProperties} from '@ui/input_method/ime_additional_properties';
 import {processWindowManagerTraceEntry} from '@ui/input_method/ime_utils';
 
-export class PresenterInputMethodManagerService extends AbstractPresenterInputMethod {
+/**
+ * The presenter for the InputMethodManagerService trace.
+ */
+export class PresenterInputMethodManagerService extends
+    AbstractPresenterInputMethod {
   protected getHierarchyTableProperties() {
-    const inputMethodManagerService = this.hierarchyPresenter
-      .getCurrentHierarchyTreesForTrace(this.imeTrace)
-      ?.at(0)
-      ?.getChildByName('inputMethodManagerService');
+    const inputMethodManagerService =
+        this.hierarchyPresenter.getCurrentHierarchyTreesForTrace(this.imeTrace)
+            ?.at(0)
+            ?.getChildByName('inputMethodManagerService');
 
-    const curMethodId = inputMethodManagerService
-      ?.getEagerPropertyByName('curMethodId')
-      ?.formattedValue();
-    const curFocusedWindowName = inputMethodManagerService
-      ?.getEagerPropertyByName('curFocusedWindowName')
-      ?.formattedValue();
-    const lastImeTargetWindowName = inputMethodManagerService
-      ?.getEagerPropertyByName('lastImeTargetWindowName')
-      ?.formattedValue();
+    const curMethodId =
+        inputMethodManagerService?.getEagerPropertyByName('curMethodId')
+            ?.formattedValue();
+    const curFocusedWindowName =
+        inputMethodManagerService
+            ?.getEagerPropertyByName('curFocusedWindowName')
+            ?.formattedValue();
+    const lastImeTargetWindowName =
+        inputMethodManagerService
+            ?.getEagerPropertyByName('lastImeTargetWindowName')
+            ?.formattedValue();
     const inputShown =
-      inputMethodManagerService
-        ?.getEagerPropertyByName('inputShown')
-        ?.getValue<boolean>() ?? false;
+        inputMethodManagerService?.getEagerPropertyByName('inputShown')
+            ?.getValue<boolean>() ??
+        false;
 
     return {
       'inputMethodId': curMethodId,
@@ -50,18 +56,17 @@ export class PresenterInputMethodManagerService extends AbstractPresenterInputMe
   }
 
   protected override async getAdditionalProperties(
-    wmEntry: HierarchyTreeNode | undefined,
-    sfEntry: HierarchyTreeNode | undefined,
-    wmEntryTimestamp: Timestamp | undefined,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    sfEntryTimestamp: Timestamp | undefined,
-  ): Promise<ImeAdditionalProperties> {
+      wmEntry: HierarchyTreeNode|undefined,
+      sfEntry: HierarchyTreeNode|undefined,
+      wmEntryTimestamp: Timestamp|undefined,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      sfEntryTimestamp: Timestamp|undefined,
+      ): Promise<ImeAdditionalProperties> {
     return new ImeAdditionalProperties(
-      wmEntry
-        ? await processWindowManagerTraceEntry(wmEntry, wmEntryTimestamp)
-        : undefined,
-      undefined,
+        wmEntry ?
+            await processWindowManagerTraceEntry(wmEntry, wmEntryTimestamp) :
+            undefined,
+        undefined,
     );
   }
 }
-

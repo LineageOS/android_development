@@ -27,10 +27,12 @@ import {TraceType} from './trace_type';
 /**
  * Interface for a trace parser.
  *
- * This interface defines the methods required to parse and interact with a specific trace format.
- * It provides access to trace entries, timestamps, version information, and allows for custom queries.
+ * This interface defines the methods required to parse and interact with a
+ * specific trace format. It provides access to trace entries, timestamps,
+ * version information, and allows for custom queries.
  *
- * @template T The type of the individual trace entries parsed by this interface.
+ * @template T The type of the individual trace entries parsed by this
+ *     interface.
  */
 export interface Parser<T> {
   getCoarseVersion(): CoarseVersion;
@@ -39,21 +41,21 @@ export interface Parser<T> {
   getTimestamps(): Timestamp[];
   getEntry(index: AbsoluteEntryIndex): Promise<T>;
   getRangeOfEntries(
-    entriesRange: EntriesRange,
-    precomputedQuery?: QueryResults<QueryResult>,
-  ): Promise<T[]>;
-  getAllEntries(): Promise<Array<T | undefined>>;
+      entriesRange: EntriesRange,
+      precomputedQuery?: QueryResults<QueryResult>,
+      ): Promise<T[]>;
+  getAllEntries(): Promise<Array<T|undefined>>;
   getQueryResults(
-    entriesRange: EntriesRange,
-    queryRawData: boolean,
-  ): Promise<QueryResults<QueryResult | RawDataQueryResult>>;
+      entriesRange: EntriesRange,
+      queryRawData: boolean,
+      ): Promise<QueryResults<QueryResult|RawDataQueryResult>>;
   customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]>;
+      type: Q,
+      entriesRange: EntriesRange,
+      param?: CustomQueryParamTypeMap[Q],
+      ): Promise<CustomQueryParserResultTypeMap[Q]>;
   getDescriptors(): string[];
   isPerfetto(): boolean;
-  getRectsMap?(): Promise<RectsForTrace | undefined>;
+  getRectsMap?(): Promise<RectsForTrace|undefined>;
   onDestroy(): void;
 }

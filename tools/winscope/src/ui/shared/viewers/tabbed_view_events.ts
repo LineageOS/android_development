@@ -20,25 +20,34 @@ import {Trace} from '@trace_api/trace';
 
 import {Viewer, ViewType} from './viewer';
 
+/**
+ * An event that is fired when the tabbed view is switched.
+ */
 export class TabbedViewSwitched implements WinscopeEvent {
   constructor(
-    readonly newFocusedView: Viewer,
-    readonly metadata?: unknown,
+      readonly newFocusedView: Viewer,
+      readonly metadata?: unknown,
   ) {
     assertTrue(
-      newFocusedView.getViewType() === ViewType.TRACE_TAB ||
-        newFocusedView.getViewType() === ViewType.GLOBAL_SEARCH,
+        newFocusedView.getViewType() === ViewType.TRACE_TAB ||
+            newFocusedView.getViewType() === ViewType.GLOBAL_SEARCH,
     );
   }
 }
 
+/**
+ * An event that is fired when a tabbed view is requested to be switched.
+ */
 export class TabbedViewSwitchRequest implements WinscopeEvent {
   constructor(
-    readonly newActiveTrace: Trace<unknown>,
-    readonly metadata?: unknown,
+      readonly newActiveTrace: Trace<unknown>,
+      readonly metadata?: unknown,
   ) {}
 }
 
+/**
+ * An event that is fired when the global view is switched.
+ */
 export class GlobalTabSwitchRequest implements WinscopeEvent {
   constructor(readonly metadata?: unknown) {}
 }

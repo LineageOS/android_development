@@ -38,12 +38,12 @@ export function extractTraces(traces: Traces): Array<Trace<unknown>> {
  * @return A map of TraceType to an array of entries.
  */
 export async function extractEntries(
-  traces: Traces,
-): Promise<Map<TraceType, unknown[]>> {
+    traces: Traces,
+    ): Promise<Map<TraceType, unknown[]>> {
   const traceEntries: Array<[TraceType, unknown[]]> = await Promise.all(
-    traces.mapTrace(async (trace) => {
-      return [trace.type, await extractTraceEntries(trace)];
-    }),
+      traces.mapTrace(async (trace) => {
+        return [trace.type, await extractTraceEntries(trace)];
+      }),
   );
   return new Map<TraceType, unknown[]>(traceEntries);
 }
@@ -55,13 +55,13 @@ export async function extractEntries(
  * @return A map of frame index to a map of TraceType to an array of entries.
  */
 export async function extractFrames(
-  traces: Traces,
-): Promise<Map<AbsoluteFrameIndex, FrameMap>> {
+    traces: Traces,
+    ): Promise<Map<AbsoluteFrameIndex, FrameMap>> {
   const frames: Array<[AbsoluteFrameIndex, FrameMap]> = await Promise.all(
-    traces.mapFrame(async (frame, index) => {
-      const frameEntries = await extractEntries(frame);
-      return [index, frameEntries];
-    }),
+      traces.mapFrame(async (frame, index) => {
+        const frameEntries = await extractEntries(frame);
+        return [index, frameEntries];
+      }),
   );
   return new Map<AbsoluteFrameIndex, FrameMap>(frames);
 }

@@ -19,20 +19,21 @@ import {getLogger, Logger} from '@compat/logging';
 import {AdbWebSocketStream, DataListener} from './adb_websocket_stream';
 import {ErrorListener} from './websocket_stream';
 
+/**
+ * A stream that uses a WebSocket to send and receive data in shell mode.
+ */
 export class ShellStream extends AdbWebSocketStream {
-  private completeResolve:
-    | ((value: void | PromiseLike<void>) => void)
-    | undefined;
+  private completeResolve:|((value: void|PromiseLike<void>) => void)|undefined;
   readonly complete = new Promise<void>((resolve) => {
     this.completeResolve = resolve;
   });
 
   constructor(
-    sock: WebSocket,
-    deviceSerialNumber: string,
-    stdoutListener: DataListener,
-    errorListener: ErrorListener,
-    logger: Logger = getLogger('ShellStream'),
+      sock: WebSocket,
+      deviceSerialNumber: string,
+      stdoutListener: DataListener,
+      errorListener: ErrorListener,
+      logger: Logger = getLogger('ShellStream'),
   ) {
     super(sock, deviceSerialNumber, 'shell', errorListener, logger);
     this.onData = stdoutListener;

@@ -32,180 +32,188 @@ describe('AddChips', () => {
 
   it('adds GPU_CHIP', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('node')
-        .setChildren([
-          {
-            id: 1,
-            name: 'node',
-            properties: {compositionType: LayerCompositionType.GPU},
-          },
-        ])
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('node')
+            .setChildren([
+              {
+                id: 1,
+                name: 'node',
+                properties: {compositionType: LayerCompositionType.GPU},
+              },
+            ])
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
     expect(
-      assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
-    ).toEqual([GPU_CHIP]);
+        assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
+        )
+        .toEqual([GPU_CHIP]);
   });
 
   it('adds HWC_CHIP', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('node')
-        .setChildren([
-          {
-            id: 1,
-            name: 'node',
-            properties: {compositionType: LayerCompositionType.HWC},
-          },
-        ])
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('node')
+            .setChildren([
+              {
+                id: 1,
+                name: 'node',
+                properties: {compositionType: LayerCompositionType.HWC},
+              },
+            ])
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
     expect(
-      assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
-    ).toEqual([HWC_CHIP]);
+        assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
+        )
+        .toEqual([HWC_CHIP]);
   });
 
   it('adds VISIBLE_CHIP', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('node')
-        .setChildren([
-          {
-            id: 1,
-            name: 'node',
-            properties: {isComputedVisible: true},
-          },
-        ])
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('node')
+            .setChildren([
+              {
+                id: 1,
+                name: 'node',
+                properties: {isComputedVisible: true},
+              },
+            ])
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
     expect(
-      assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
-    ).toEqual([VISIBLE_CHIP]);
+        assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
+        )
+        .toEqual([VISIBLE_CHIP]);
   });
 
   it('adds DUPLICATE_CHIP', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('node')
-        .setChildren([
-          {
-            id: 1,
-            name: 'node',
-            properties: {isDuplicate: true},
-          },
-        ])
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('node')
+            .setChildren([
+              {
+                id: 1,
+                name: 'node',
+                properties: {isDuplicate: true},
+              },
+            ])
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
     expect(
-      assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
-    ).toEqual([DUPLICATE_CHIP]);
+        assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
+        )
+        .toEqual([DUPLICATE_CHIP]);
   });
 
   it('adds RELATIVE_Z_CHIP', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('node')
-        .setChildren([
-          {
-            id: 1,
-            name: 'node',
-            properties: {zOrderRelativeOf: 2},
-          },
-        ])
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('node')
+            .setChildren([
+              {
+                id: 1,
+                name: 'node',
+                properties: {zOrderRelativeOf: 2},
+              },
+            ])
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
     expect(
-      assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
-    ).toEqual([RELATIVE_Z_CHIP]);
+        assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
+        )
+        .toEqual([RELATIVE_Z_CHIP]);
   });
 
   it('adds MISSING_Z_PARENT_CHIP', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('node')
-        .setChildren([
-          {
-            id: 1,
-            name: 'node',
-            properties: {zOrderRelativeOf: 2, isMissingZParent: true},
-          },
-        ])
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('node')
+            .setChildren([
+              {
+                id: 1,
+                name: 'node',
+                properties: {zOrderRelativeOf: 2, isMissingZParent: true},
+              },
+            ])
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
     expect(
-      assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
-    ).toEqual([RELATIVE_Z_CHIP, MISSING_Z_PARENT_CHIP]);
+        assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
+        )
+        .toEqual([RELATIVE_Z_CHIP, MISSING_Z_PARENT_CHIP]);
   });
 
   it('adds RELATIVE_Z_PARENT_CHIP', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('node')
-        .setChildren([
-          {
-            id: 2,
-            name: 'parentNode',
-            properties: {layerId: 2, zOrderRelativeOf: -1},
-            children: [
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('node')
+            .setChildren([
               {
-                id: 1,
-                name: 'node',
-                properties: {layerId: 1, zOrderRelativeOf: 2},
+                id: 2,
+                name: 'parentNode',
+                properties: {layerId: 2, zOrderRelativeOf: -1},
+                children: [
+                  {
+                    id: 1,
+                    name: 'node',
+                    properties: {layerId: 1, zOrderRelativeOf: 2},
+                  },
+                ],
               },
-            ],
-          },
-        ])
-        .build(),
+            ])
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
     const parentWithChips = assertDefined(
-      hierarchyRoot.getChildByName('parentNode'),
+        hierarchyRoot.getChildByName('parentNode'),
     );
     expect(parentWithChips.getChips()).toEqual([RELATIVE_Z_PARENT_CHIP]);
     expect(
-      assertDefined(parentWithChips.getChildByName('node')).getChips(),
-    ).toEqual([RELATIVE_Z_CHIP]);
+        assertDefined(parentWithChips.getChildByName('node')).getChips(),
+        )
+        .toEqual([RELATIVE_Z_CHIP]);
   });
 
   it('adds HIDDEN_BY_POLICY_CHIP', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('test')
-        .setName('node')
-        .setChildren([
-          {
-            id: 1,
-            name: 'node',
-            properties: {isHiddenByPolicy: true},
-          },
-        ])
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('test')
+            .setName('node')
+            .setChildren([
+              {
+                id: 1,
+                name: 'node',
+                properties: {isHiddenByPolicy: true},
+              },
+            ])
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
     expect(
-      assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
-    ).toEqual([HIDDEN_BY_POLICY_CHIP]);
+        assertDefined(hierarchyRoot.getChildByName('node')).getChips(),
+        )
+        .toEqual([HIDDEN_BY_POLICY_CHIP]);
   });
 });

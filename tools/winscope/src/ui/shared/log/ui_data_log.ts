@@ -24,21 +24,27 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {LogFilter} from './log_filters';
 
+/**
+ * An interface for UI data log.
+ */
 export interface UiDataLog {
   headers: LogHeader[];
   entries: LogEntry[];
-  selectedIndex: undefined | number;
-  scrollToIndex: undefined | number;
-  currentIndex: undefined | number;
+  selectedIndex: undefined|number;
+  scrollToIndex: undefined|number;
+  currentIndex: undefined|number;
   isFetchingData: boolean;
   checkScrollViewportCount: number;
-  propertyNodes?: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
+  propertyNodes?: Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
   propertiesUserOptions?: UserOptions;
   propertiesFilter?: TextFilter;
   isDarkMode?: boolean;
   searchMatches?: number[];
 }
 
+/**
+ * An interface for column specification.
+ */
 export declare interface ColumnSpec {
   name: string;
   cssClass: string;
@@ -47,28 +53,37 @@ export declare interface ColumnSpec {
   canFilterBySingleOption?: boolean;
 }
 
+/**
+ * A class for log header.
+ */
 export class LogHeader {
   constructor(
-    public spec: ColumnSpec,
-    public filter?: LogFilter,
+      public spec: ColumnSpec,
+      public filter?: LogFilter,
   ) {}
 }
 
+/**
+ * An interface for log entry.
+ */
 export interface LogEntry {
   traceEntry: TraceEntry<unknown>;
   fields: LogField[];
-  getPropertiesTree: LazyPropertiesStrategyType | undefined;
+  getPropertiesTree: LazyPropertiesStrategyType|undefined;
   formatForClipboard?: (timeOnly: boolean) => string;
 }
 
+/**
+ * A class for log field.
+ */
 export class LogField {
   constructor(
-    readonly spec: ColumnSpec,
-    readonly value: LogFieldValue,
-    readonly icon?: string,
-    readonly iconColor?: string,
-    readonly propagateEntryTimestamp?: boolean,
-    readonly tooltip?: string,
+      readonly spec: ColumnSpec,
+      readonly value: LogFieldValue,
+      readonly icon?: string,
+      readonly iconColor?: string,
+      readonly propagateEntryTimestamp?: boolean,
+      readonly tooltip?: string,
   ) {}
 
   format(timeOnly = false): string {
@@ -83,28 +98,37 @@ export class LogField {
   }
 }
 
+/**
+ * A type for log field value.
+ */
 export type LogFieldValue =
-  | string
-  | number
-  | Timestamp
-  | Array<string | ClickableProperty>;
+    |string|number|Timestamp|Array<string|ClickableProperty>;
 
+/**
+ * An interface for clickable property.
+ */
 export interface ClickableProperty {
   propertyValue: string;
-  tooltip: string | undefined;
+  tooltip: string|undefined;
   onClick: () => void;
 }
 
+/**
+ * A class for log filter change detail.
+ */
 export class LogFilterChangeDetail {
   constructor(
-    public header: LogHeader,
-    public value: string[],
+      public header: LogHeader,
+      public value: string[],
   ) {}
 }
 
+/**
+ * A class for log text filter change detail.
+ */
 export class LogTextFilterChangeDetail {
   constructor(
-    public header: LogHeader,
-    public filter: TextFilter,
+      public header: LogHeader,
+      public filter: TextFilter,
   ) {}
 }

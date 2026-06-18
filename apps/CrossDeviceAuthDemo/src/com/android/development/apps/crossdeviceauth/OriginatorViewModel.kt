@@ -42,8 +42,8 @@ data class OriginatorUiState(
     val isSendRequestEnabled: Boolean = false,
     val isAssociateEnabled: Boolean = true,
     val isDisassociateEnabled: Boolean = false,
-    val isPairingRequired: Boolean = false,
-    val associationIntentSender: IntentSender? = null
+    val associationIntentSender: IntentSender? = null,
+    val masqueradeConfig: MasqueradeConfig = MasqueradeConfig()
 )
 
 /** Connection status of the device. */
@@ -56,7 +56,8 @@ sealed class ConnectionStatus {
 /** ViewModel for the originator device. */
 @HiltViewModel
 class OriginatorViewModel @Inject constructor(
-    private val repository: CrossDeviceAuthRepository
+    private val authRepository: CrossDeviceAuthRepository,
+    private val masqueradeRepository: MasqueradeRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OriginatorUiState())
@@ -64,72 +65,84 @@ class OriginatorViewModel @Inject constructor(
     val uiState: StateFlow<OriginatorUiState> = _uiState.asStateFlow()
 
     private var activeAssociation: DemoDevice? = null
+    private var isGenerating = false
 
     init {
         viewModelScope.launch {
-            repository.associations.collectLatest { associations ->
+            authRepository.associations.collectLatest { associations ->
                 updateStateWithAssociations(associations)
             }
         }
 
         viewModelScope.launch {
-            repository.bondStateChanged.collectLatest { (address, bondState) ->
-                val activeMac = activeAssociation?.macAddress?.uppercase()
-                if (address.uppercase() == activeMac) {
-                    val isPaired = bondState == BluetoothDevice.BOND_BONDED
-                    _uiState.value = _uiState.value.copy(
-                        connectionStatus = if (isPaired) {
-                            ConnectionStatus.Connected(activeAssociation?.displayName ?: "Unknown Device")
-                        } else {
-                            ConnectionStatus.PairingRequired
-                        },
-                        isPairingRequired = !isPaired,
-                        isSendRequestEnabled = isPaired
-                    )
-                }
+            authRepository.bondStateChanged.collectLatest {
+                updateBondState()
             }
+        }
+
+        viewModelScope.launch {
+            masqueradeRepository.masqueradeConfigFlow.collectLatest { config ->
+                _uiState.value = _uiState.value.copy(masqueradeConfig = config)
+            }
+        }
+
+    }
+
+    private fun updateSendButtonState() {
+        val isConnected = _uiState.value.connectionStatus is ConnectionStatus.Connected
+        _uiState.value = _uiState.value.copy(
+            isSendRequestEnabled = isConnected && !isGenerating
+        )
+    }
+
+    private fun updateBondState() {
+        val assoc = activeAssociation
+        if (assoc != null) {
+            val name = assoc.displayName
+            val mac = assoc.macAddress
+            val bondState =
+                if (mac != null) {
+                    authRepository.getBondState(mac)
+                } else {
+                    BluetoothDevice.BOND_NONE
+                }
+            val isPaired = bondState == BluetoothDevice.BOND_BONDED
+
+            _uiState.value = _uiState.value.copy(
+                connectionStatus = if (isPaired) {
+                    ConnectionStatus.Connected(name)
+                } else {
+                    ConnectionStatus.PairingRequired
+                },
+                isAssociateEnabled = false,
+                isDisassociateEnabled = true
+            )
+            updateSendButtonState()
+        } else {
+            val hasBond = authRepository.hasBondedDevicesMatchingPattern()
+            _uiState.value = _uiState.value.copy(
+                connectionStatus = ConnectionStatus.Disconnected,
+                isSendRequestEnabled = false,
+                isAssociateEnabled = hasBond,
+                isDisassociateEnabled = false
+            )
         }
     }
 
     private fun updateStateWithAssociations(associations: List<DemoDevice>) {
         if (associations.isNotEmpty()) {
-            val firstAssoc = associations.first()
-            activeAssociation = firstAssoc
-            val name = firstAssoc.displayName
-            val mac = firstAssoc.macAddress
-            val bondState = if (mac != null) repository.getBondState(mac) else BluetoothDevice.BOND_NONE
-            val isPaired = bondState == BluetoothDevice.BOND_BONDED
-
-            _uiState.value = OriginatorUiState(
-                connectionStatus = if (isPaired) ConnectionStatus.Connected(name) else ConnectionStatus.PairingRequired,
-                isSendRequestEnabled = isPaired,
-                isAssociateEnabled = false,
-                isDisassociateEnabled = true,
-                isPairingRequired = !isPaired
-            )
+            activeAssociation = associations.first()
         } else {
             activeAssociation = null
-            _uiState.value = OriginatorUiState(
-                connectionStatus = ConnectionStatus.Disconnected,
-                isSendRequestEnabled = false,
-                isAssociateEnabled = true,
-                isDisassociateEnabled = false,
-                isPairingRequired = false
-            )
         }
-    }
-
-    /** Initiates pairing with the active association if needed. */
-    fun initiatePairing() {
-        val mac = activeAssociation?.macAddress ?: return
-        repository.initiatePairing(mac)
+        updateBondState()
     }
 
     /** Starts the association process with the connected device. */
     fun associateDevice() {
         viewModelScope.launch {
             try {
-                val intentSender = repository.associate()
+                val intentSender = authRepository.associate()
                 _uiState.value = _uiState.value.copy(associationIntentSender = intentSender)
             } catch (e: Exception) {
                 Log.e(TAG, "Association failed", e)
@@ -145,27 +158,57 @@ class OriginatorViewModel @Inject constructor(
     /** Removes the active association. */
     fun removeAssociation() {
         val assoc = activeAssociation ?: return
-        repository.disassociate(assoc.associationId)
+        authRepository.disassociate(assoc.associationId)
     }
 
     /** Sends an authentication request to the active association. */
     fun sendAuthRequest() {
         val assoc = activeAssociation ?: return
 
+        Log.i(TAG, "sendAuthRequest: repository hash=${authRepository.hashCode()}")
         _uiState.value = _uiState.value.copy(generatedToken = "Generating...")
+        isGenerating = true
+        updateSendButtonState()
 
         viewModelScope.launch {
             try {
-                val uuidBytes = repository.createCrossDeviceAuthenticationRequest(assoc.associationId)
+                val uuidBytes = authRepository.createCrossDeviceAuthenticationRequest(assoc.associationId)
                 val buffer = ByteBuffer.wrap(uuidBytes)
                 val uuid = UUID(buffer.long, buffer.long)
-                repository.pendingUuidToSend = uuidBytes
                 _uiState.value = _uiState.value.copy(generatedToken = uuid.toString())
             } catch (e: CrossDeviceAuthenticationException) {
                 _uiState.value = _uiState.value.copy(generatedToken = "Error: ${e.message} (${e.errorCode})")
+                authRepository.disconnectTransport(assoc.associationId)
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(generatedToken = "Error: ${e.message}")
+                authRepository.disconnectTransport(assoc.associationId)
+            } finally {
+                isGenerating = false
+                updateSendButtonState()
             }
+        }
+    }
+
+    /** Sets whether masquerade mode is enabled. */
+    fun setMasqueradeEnabled(enabled: Boolean) {
+        val current = _uiState.value.masqueradeConfig
+        if (enabled) {
+            masqueradeRepository.saveMasqueradeConfig(current.copy(isEnabled = true))
+        } else {
+            masqueradeRepository.resetMasqueradeConfig()
+        }
+    }
+
+    /** Updates the masquerade configuration. */
+    fun updateMasqueradeConfig(config: MasqueradeConfig) {
+        masqueradeRepository.saveMasqueradeConfig(config)
+    }
+
+    /** Sets the app role and disconnects transport if it changed. */
+    fun setRole(role: CrossDeviceAuthRepository.AppRole) {
+        if (authRepository.role != role) {
+            authRepository.role = role
+            authRepository.disconnectAll()
         }
     }
 }

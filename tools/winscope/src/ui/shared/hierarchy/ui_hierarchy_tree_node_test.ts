@@ -34,9 +34,10 @@ describe('UiHierarchyTreeNode', () => {
     const uiNode = UiHierarchyTreeNode.from(node);
     expect(uiNode.id).toEqual(node.id);
     expect(uiNode.name).toEqual(node.name);
-    expect(uiNode.getEagerPropertyByName('prop')?.getValue<boolean>()).toEqual(
-      true,
-    );
+    expect(uiNode.getEagerPropertyByName('prop')?.getValue<boolean>())
+        .toEqual(
+            true,
+        );
   });
 
   it('transfers rects', () => {
@@ -44,18 +45,18 @@ describe('UiHierarchyTreeNode', () => {
     expect(nodeNoRects.getRects()).toEqual([]);
     const rects = [
       new TraceRectBuilder()
-        .setX(0)
-        .setY(0)
-        .setWidth(5)
-        .setHeight(10)
-        .setId('1')
-        .setName('rect1')
-        .setDepth(1)
-        .setGroupId(0)
-        .setIsVisible(false)
-        .setIsDisplay(true)
-        .setIsSpy(false)
-        .build(),
+          .setX(0)
+          .setY(0)
+          .setWidth(5)
+          .setHeight(10)
+          .setId('1')
+          .setName('rect1')
+          .setDepth(1)
+          .setGroupId(0)
+          .setIsVisible(false)
+          .setIsDisplay(true)
+          .setIsSpy(false)
+          .build(),
     ];
     node.setRects(rects);
     const nodeWithRects = UiHierarchyTreeNode.from(node);

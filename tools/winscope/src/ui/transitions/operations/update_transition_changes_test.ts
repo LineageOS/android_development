@@ -37,12 +37,13 @@ describe('UpdateTransitionChanges', () => {
     checkWindowId(propertyRoot, '0x97b5518 (testTitle)');
   });
 
-  it('updates only windowId display name if neither layer id nor token in maps', () => {
-    const propertyRoot = makeRoot(1, 193491296n);
-    operation.apply(propertyRoot);
-    checkLayerId(propertyRoot, '');
-    checkWindowId(propertyRoot, '0xb887160');
-  });
+  it('updates only windowId display name if neither layer id nor token in maps',
+     () => {
+       const propertyRoot = makeRoot(1, 193491296n);
+       operation.apply(propertyRoot);
+       checkLayerId(propertyRoot, '');
+       checkWindowId(propertyRoot, '0xb887160');
+     });
 
   it('handles null id values', () => {
     const propertyRoot = makeRoot(undefined, undefined);
@@ -52,47 +53,47 @@ describe('UpdateTransitionChanges', () => {
   });
 
   function makeRoot(
-    layer: number | undefined,
-    window: bigint | undefined,
-  ): PropertyTreeNode {
+      layer: number|undefined,
+      window: bigint|undefined,
+      ): PropertyTreeNode {
     return new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('TransitionsTraceEntry')
-      .setName('transition')
-      .setChildren([
-        {
-          name: 'changes',
-          children: [
-            {
-              name: '0',
-              children: [
-                {name: 'layerId', value: layer},
-                {name: 'windowId', value: window},
-              ],
-            },
-          ],
-        },
-      ])
-      .build();
+        .setIsRoot(true)
+        .setRootId('TransitionsTraceEntry')
+        .setName('transition')
+        .setChildren([
+          {
+            name: 'changes',
+            children: [
+              {
+                name: '0',
+                children: [
+                  {name: 'layerId', value: layer},
+                  {name: 'windowId', value: window},
+                ],
+              },
+            ],
+          },
+        ])
+        .build();
   }
 
   function checkLayerId(root: PropertyTreeNode, value: string) {
     expect(
-      root
-        ?.getChildByName('changes')
-        ?.getChildByName('0')
-        ?.getChildByName('layerId')
-        ?.formattedValue(),
-    ).toEqual(value);
+        root?.getChildByName('changes')
+            ?.getChildByName('0')
+            ?.getChildByName('layerId')
+            ?.formattedValue(),
+        )
+        .toEqual(value);
   }
 
   function checkWindowId(root: PropertyTreeNode, value: string) {
     expect(
-      root
-        ?.getChildByName('changes')
-        ?.getChildByName('0')
-        ?.getChildByName('windowId')
-        ?.formattedValue(),
-    ).toEqual(value);
+        root?.getChildByName('changes')
+            ?.getChildByName('0')
+            ?.getChildByName('windowId')
+            ?.formattedValue(),
+        )
+        .toEqual(value);
   }
 });

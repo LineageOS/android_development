@@ -26,6 +26,6 @@ export declare interface UiTreeNode extends TreeNode {
   getDiff(): DiffType;
   setDiff(value: DiffType): void;
   hasShowState(): boolean;
-  getCopyText(): string | undefined;
+  getCopyText(): string|undefined;
   canBePinned(): boolean;
 }

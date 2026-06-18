@@ -29,20 +29,25 @@ describe('SimplifyNames', () => {
 
   it('shortens long names', () => {
     hierarchyRoot = UiHierarchyTreeNode.from(
-      new HierarchyTreeBuilder()
-        .setId('ViewNode')
-        .setName('test.package.name@123456789')
-        .setChildren(
-          Array.from({length: 5}, () => {
-            return {id: 'ViewNode', name: 'test.package.name@123456789'};
-          }),
-        )
-        .build(),
+        new HierarchyTreeBuilder()
+            .setId('ViewNode')
+            .setName('test.package.name@123456789')
+            .setChildren(
+                Array.from(
+                    {length: 5},
+                    () => {
+                      return {
+                        id: 'ViewNode',
+                        name: 'test.package.name@123456789'
+                      };
+                    }),
+                )
+            .build(),
     );
 
     operation.apply(hierarchyRoot);
-    hierarchyRoot.forEachNodeDfs((node) =>
-      expect(node.getDisplayName()).toBe('name@123456789'),
+    hierarchyRoot.forEachNodeDfs(
+        (node) => expect(node.getDisplayName()).toBe('name@123456789'),
     );
   });
 });

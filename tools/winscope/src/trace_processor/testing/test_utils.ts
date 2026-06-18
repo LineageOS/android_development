@@ -27,9 +27,9 @@ import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
  * @return A tuple containing the `QueryResult` spy and the `RowIterator` spy.
  */
 export function makeSearchTraceSpies(
-  ts?: Timestamp,
-  additionalColumns: {[key: string]: ColumnType | null} = {},
-): [jasmine.SpyObj<QueryResult>, jasmine.SpyObj<RowIterator>] {
+    ts?: Timestamp,
+    additionalColumns: {[key: string]: ColumnType|null} = {},
+    ): [jasmine.SpyObj<QueryResult>, jasmine.SpyObj<RowIterator>] {
   const spyQueryResult = jasmine.createSpyObj<QueryResult>('result', [
     'numRows',
     'columns',
@@ -57,8 +57,8 @@ export function makeSearchTraceSpies(
   });
 
   spyIter.valid.and.returnValue(true);
-  spyIter.next.and.callFake(() =>
-    assertDefined(spyIter).valid.and.returnValue(false),
+  spyIter.next.and.callFake(
+      () => assertDefined(spyIter).valid.and.returnValue(false),
   );
   spyQueryResult.iter.and.returnValue(spyIter);
 
@@ -71,15 +71,15 @@ export function makeSearchTraceSpies(
  * @return A Promise resolving to the `QueryResult`.
  */
 export async function runQueryAndGetResult(
-  query: string,
-): Promise<QueryResult> {
+    query: string,
+    ): Promise<QueryResult> {
   const tp = TraceProcessorFactory.getSingleInstance();
   return tp.query(query);
 }
 
 export function makeSpyQueryResult(
-  iter?: jasmine.SpyObj<RowIterator>,
-): jasmine.SpyObj<QueryResult> {
+    iter?: jasmine.SpyObj<RowIterator>,
+    ): jasmine.SpyObj<QueryResult> {
   const qr = jasmine.createSpyObj<QueryResult>('result', [
     'numRows',
     'iter',
@@ -99,9 +99,9 @@ export function makeSpyQueryResult(
  * @return The `QueryResult` spy with `numRows` configured.
  */
 export function setNumRowsSpyQueryResult(
-  rows: number,
-  spyQueryResult?: jasmine.SpyObj<QueryResult>,
-): jasmine.SpyObj<QueryResult> {
+    rows: number,
+    spyQueryResult?: jasmine.SpyObj<QueryResult>,
+    ): jasmine.SpyObj<QueryResult> {
   const spy = spyQueryResult ?? makeSpyQueryResult();
   spy.numRows.and.returnValue(rows);
   return spy;
@@ -132,8 +132,8 @@ export function makeSpyRowIterator(): jasmine.SpyObj<RowIterator> {
  *     are column names.
  */
 export function setupMockIteratorWithRows(
-  iter: jasmine.SpyObj<RowIterator>,
-  rows: Array<{[key: string]: ColumnType | null}>,
+    iter: jasmine.SpyObj<RowIterator>,
+    rows: Array<{[key: string]: ColumnType | null}>,
 ) {
   let currentRow = 0;
   iter.valid.and.callFake(() => currentRow < rows.length);
@@ -143,7 +143,7 @@ export function setupMockIteratorWithRows(
   iter.get.and.callFake((key: string) => {
     if (currentRow >= rows.length) {
       throw new Error(
-        `Attempted to 'get' on an invalid row index: ${currentRow}`,
+          `Attempted to 'get' on an invalid row index: ${currentRow}`,
       );
     }
     const rowData = rows[currentRow];

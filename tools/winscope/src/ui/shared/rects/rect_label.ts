@@ -17,6 +17,9 @@
 import {Circle3D} from '@common/geometry/circle3d';
 import {Point3D} from '@common/geometry/point3d';
 
+/**
+ * A label for a rect.
+ */
 export interface RectLabel {
   circle: Circle3D;
   linePoints: Point3D[];

@@ -31,9 +31,8 @@ export const isVisible: (node: TreeNode) => boolean = (node: TreeNode) => {
   if (!(node instanceof UiHierarchyTreeNode)) {
     return false;
   }
-  const isComputedVisible = node
-    .getEagerPropertyByName('isComputedVisible')
-    ?.getValue<boolean>();
+  const isComputedVisible =
+      node.getEagerPropertyByName('isComputedVisible')?.getValue<boolean>();
   if (isComputedVisible !== undefined) {
     return isComputedVisible;
   }

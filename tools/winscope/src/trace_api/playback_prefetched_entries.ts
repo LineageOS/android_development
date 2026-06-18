@@ -25,9 +25,8 @@ import {TraceEntry} from './trace';
  * to be rendered during playback mode.
  */
 export declare interface PlaybackPrefetchedEntries {
-  screenRecording:
-    | TraceEntry<MediaBasedTraceEntry, Promise<CanvasEntry>>
-    | undefined;
-  trace: TraceEntry<HierarchyTreeNode, HierarchyTreeNode> | undefined;
+  screenRecording:|TraceEntry<MediaBasedTraceEntry, Promise<CanvasEntry>>|
+      undefined;
+  trace: TraceEntry<HierarchyTreeNode, HierarchyTreeNode>|undefined;
   seek: Timestamp;
 }

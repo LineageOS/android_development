@@ -31,6 +31,9 @@ function makeMatchersWithWinscopeExts(matcher: string) {
   return WINSCOPE_EXTS.map((ext) => `${matcher}${ext}`);
 }
 
+/**
+ * Parses the user requests and creates a list of tracing sessions.
+ */
 export class UserRequestParser {
   private readonly targetPerfettoDsMap = new Map([
     [UiTraceTarget.SURFACE_FLINGER_TRACE, 'android.surfaceflinger.layers'],
@@ -46,8 +49,8 @@ export class UserRequestParser {
     [UiTraceTarget.EVENTLOG, 'linux.ftrace'],
   ]);
 
-  private perfettoModerator: PerfettoSessionModerator | undefined;
-  private requests: UserRequest[] | undefined;
+  private perfettoModerator: PerfettoSessionModerator|undefined;
+  private requests: UserRequest[]|undefined;
 
   setPerfettoModerator(value: PerfettoSessionModerator) {
     this.perfettoModerator = value;
@@ -66,11 +69,11 @@ export class UserRequestParser {
 
     for (const req of assertDefined(this.requests)) {
       const ds = this.targetPerfettoDsMap.get(req.target);
-      const dataSourceAvailable =
-        ds !== undefined && (await perfettoModerator.isDataSourceAvailable(ds));
+      const dataSourceAvailable = ds !== undefined &&
+          (await perfettoModerator.isDataSourceAvailable(ds));
 
       const isPerfetto =
-        !(await perfettoModerator.isTooManySessions()) && dataSourceAvailable;
+          !(await perfettoModerator.isTooManySessions()) && dataSourceAvailable;
 
       if (isPerfetto) {
         const configFileDs = this.getPerfettoDataSourceConfig(req);
@@ -90,13 +93,13 @@ export class UserRequestParser {
     });
     if (perfettoConfigDataSources.length > 0) {
       sessions.push(
-        perfettoModerator.createTracingSession(perfettoConfigDataSources),
+          perfettoModerator.createTracingSession(perfettoConfigDataSources),
       );
     }
     return sessions;
   }
 
-  private getPerfettoDataSourceConfig(req: UserRequest): string | undefined {
+  private getPerfettoDataSourceConfig(req: UserRequest): string|undefined {
     switch (req.target) {
       case UiTraceTarget.SURFACE_FLINGER_TRACE:
         return this.getSfTracePerfettoConfigDataSource(req);
@@ -125,7 +128,7 @@ export class UserRequestParser {
     }
   }
 
-  private getNonPerfettoTargets(req: UserRequest): TraceTarget[] | undefined {
+  private getNonPerfettoTargets(req: UserRequest): TraceTarget[]|undefined {
     switch (req.target) {
       case UiTraceTarget.SURFACE_FLINGER_TRACE:
         return [this.getSfTraceLegacyTarget(req)];
@@ -169,16 +172,17 @@ export class UserRequestParser {
 
     const spacer = '\n      ';
     const flagsCmd = flags
-      .map((flag: string) => {
-        return `trace_flags: ${flagsMap[flag]}`;
-      })
-      .join(spacer);
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.surfaceflinger.layers',
-      `surfaceflinger_layers_config: {
+                         .map((flag: string) => {
+                           return `trace_flags: ${flagsMap[flag]}`;
+                         })
+                         .join(spacer);
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.surfaceflinger.layers',
+            `surfaceflinger_layers_config: {
       mode: MODE_ACTIVE${flagsCmd.length === 0 ? '' : spacer + flagsCmd}
     }`,
-    );
+        );
   }
 
   private getSfTraceLegacyTarget(req: UserRequest): TraceTarget {
@@ -191,31 +195,32 @@ export class UserRequestParser {
       'virtualdisplays': 1 << 6,
     };
     const {flags, selectedConfigs} = new SfRequestConfigParser(flagsMap).parse(
-      req.config,
+        req.config,
     );
     let flagsValue = 0;
     for (const flag of flags) {
       flagsValue |= flagsMap[flag];
     }
     const setupCommands = [
-      `su root service call SurfaceFlinger 1029 i32 ${selectedConfigs['sfbuffersize']}$`,
+      `su root service call SurfaceFlinger 1029 i32 ${
+          selectedConfigs['sfbuffersize']}$`,
       `su root service call SurfaceFlinger 1033 i32 ${flagsValue}`,
     ];
 
     return new TraceTarget(
-      'SfLegacyTrace',
-      setupCommands,
-      'su root service call SurfaceFlinger 1025 i32 1' +
-        '\necho "SF layers trace (legacy) started."',
-      'su root service call SurfaceFlinger 1025 i32 0 >/dev/null 2>&1' +
-        '\necho "SF layers trace (legacy) stopped."',
-      [
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('layers_trace'),
-          'layers_trace',
-        ),
-      ],
+        'SfLegacyTrace',
+        setupCommands,
+        'su root service call SurfaceFlinger 1025 i32 1' +
+            '\necho "SF layers trace (legacy) started."',
+        'su root service call SurfaceFlinger 1025 i32 0 >/dev/null 2>&1' +
+            '\necho "SF layers trace (legacy) stopped."',
+        [
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('layers_trace'),
+              'layers_trace',
+              ),
+        ],
     );
   }
 
@@ -235,13 +240,14 @@ export class UserRequestParser {
 
     const logLevel = logLevelMap[selectedConfigs['tracinglevel']];
     const logFrequency = frequencyMap[selectedConfigs['tracingtype']];
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.windowmanager',
-      `windowmanager_config: {
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.windowmanager',
+            `windowmanager_config: {
       log_level: ${logLevel}
       log_frequency: ${logFrequency}
     }`,
-    );
+        );
   }
 
   private getWmTraceLegacyTarget(req: UserRequest): TraceTarget {
@@ -254,70 +260,73 @@ export class UserRequestParser {
     ];
 
     return new TraceTarget(
-      'WmLegacyTrace',
-      setupCmds,
-      'su root cmd window tracing start' +
-        '\necho "WM trace (legacy) started."',
-      'su root cmd window tracing stop' + '\necho "WM trace (legacy) stopped."',
-      [
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('wm_trace'),
-          'window_trace',
-        ),
-      ],
+        'WmLegacyTrace',
+        setupCmds,
+        'su root cmd window tracing start' +
+            '\necho "WM trace (legacy) started."',
+        'su root cmd window tracing stop' +
+            '\necho "WM trace (legacy) stopped."',
+        [
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('wm_trace'),
+              'window_trace',
+              ),
+        ],
     );
   }
 
   private getVcPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.viewcapture',
-    );
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.viewcapture',
+        );
   }
 
   private getVcLegacyTarget(): TraceTarget {
     return new TraceTarget(
-      'VcLegacy',
-      [],
-      'su root settings put global view_capture_enabled 1' +
-        '\necho "ViewCapture tracing (legacy) started."',
-      'su root sh -c "cmd launcherapps dump-view-hierarchies >/data/misc/wmtrace/view_capture_trace.zip"' +
-        '\nsu root settings put global view_capture_enabled 0' +
-        '\necho "ViewCapture tracing (legacy) stopped."',
-      [
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          ['view_capture_trace.zip'],
-          'view_capture_trace.zip',
-        ),
-      ],
+        'VcLegacy',
+        [],
+        'su root settings put global view_capture_enabled 1' +
+            '\necho "ViewCapture tracing (legacy) started."',
+        'su root sh -c "cmd launcherapps dump-view-hierarchies >/data/misc/wmtrace/view_capture_trace.zip"' +
+            '\nsu root settings put global view_capture_enabled 0' +
+            '\necho "ViewCapture tracing (legacy) stopped."',
+        [
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              ['view_capture_trace.zip'],
+              'view_capture_trace.zip',
+              ),
+        ],
     );
   }
 
   private getTransactionsPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.surfaceflinger.transactions',
-      `surfaceflinger_transactions_config: {
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.surfaceflinger.transactions',
+            `surfaceflinger_transactions_config: {
       mode: MODE_ACTIVE
     }`,
-    );
+        );
   }
 
   private getTransactionsLegacyTarget(): TraceTarget {
     return new TraceTarget(
-      'TransactionsLegacy',
-      [],
-      'su root service call SurfaceFlinger 1041 i32 1' +
-        '\necho "SF transactions trace (legacy) started."',
-      'su root service call SurfaceFlinger 1041 i32 0 >/dev/null 2>&1' +
-        '\necho "SF transactions trace (legacy) stopped."',
-      [
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('transactions_trace'),
-          'transactions',
-        ),
-      ],
+        'TransactionsLegacy',
+        [],
+        'su root service call SurfaceFlinger 1041 i32 1' +
+            '\necho "SF transactions trace (legacy) started."',
+        'su root service call SurfaceFlinger 1041 i32 0 >/dev/null 2>&1' +
+            '\necho "SF transactions trace (legacy) stopped."',
+        [
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('transactions_trace'),
+              'transactions',
+              ),
+        ],
     );
   }
 
@@ -326,120 +335,125 @@ export class UserRequestParser {
 
     const tracingMode = groups.length === 0 ? 'ENABLE_ALL' : 'DEFAULT';
     const groupOverrides = groups
-      .map((group) => {
-        return `
+                               .map((group) => {
+                                 return `
       group_overrides {
         group_name: "${group.name}"
         collect_stacktrace: ${group.stacktrace}
         log_from: PROTOLOG_LEVEL_VERBOSE
       }`;
-      })
-      .join('');
+                               })
+                               .join('');
 
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.protolog',
-      `protolog_config: {
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.protolog',
+            `protolog_config: {
       tracing_mode: ${tracingMode}${groupOverrides}
     }`,
-    );
+        );
   }
 
   private getProtologLegacyTarget(): TraceTarget {
     return new TraceTarget(
-      'ProtologLegacy',
-      [],
-      'su root cmd window logging start' +
-        '\necho "ProtoLog (legacy) started."',
-      'su root cmd window logging stop >/dev/null 2>&1' +
-        '\necho "ProtoLog (legacy) stopped."',
-      [
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('wm_log'),
-          'proto_log',
-        ),
-      ],
+        'ProtologLegacy',
+        [],
+        'su root cmd window logging start' +
+            '\necho "ProtoLog (legacy) started."',
+        'su root cmd window logging stop >/dev/null 2>&1' +
+            '\necho "ProtoLog (legacy) stopped."',
+        [
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('wm_log'),
+              'proto_log',
+              ),
+        ],
     );
   }
 
   private getImePerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.inputmethod',
-    );
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.inputmethod',
+        );
   }
 
   private getImeLegacyTarget(): TraceTarget {
     return new TraceTarget(
-      'ImeLegacy',
-      [],
-      'su root ime tracing start\necho "IME tracing (legacy) started."',
-      'su root ime tracing stop >/dev/null 2>&1\necho "IME tracing (legacy) stopped."',
-      [
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('ime_trace_clients'),
-          'ime_trace_clients',
-        ),
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('ime_trace_service'),
-          'ime_trace_service',
-        ),
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('ime_trace_managerservice'),
-          'ime_trace_managerservice',
-        ),
-      ],
+        'ImeLegacy',
+        [],
+        'su root ime tracing start\necho "IME tracing (legacy) started."',
+        'su root ime tracing stop >/dev/null 2>&1\necho "IME tracing (legacy) stopped."',
+        [
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('ime_trace_clients'),
+              'ime_trace_clients',
+              ),
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('ime_trace_service'),
+              'ime_trace_service',
+              ),
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('ime_trace_managerservice'),
+              'ime_trace_managerservice',
+              ),
+        ],
     );
   }
 
   private getTransitionsPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'com.android.wm.shell.transition',
-    );
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'com.android.wm.shell.transition',
+        );
   }
 
   private getTransitionsLegacyTarget(): TraceTarget {
     return new TraceTarget(
-      'TransitionsLegacy',
-      [],
-      'su root cmd window shell tracing start ' +
-        '&& su root dumpsys activity service SystemUIService WMShell transitions tracing start' +
-        '\necho "Transition traces (legacy) started."',
-      'su root cmd window shell tracing stop ' +
-        '&& su root dumpsys activity service SystemUIService WMShell transitions tracing stop >/dev/null 2>&1' +
-        '\n echo "Transition traces (legacy) stopped."',
-      [
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('wm_transition_trace'),
-          'wm_transition_trace',
-        ),
-        new AdbFileIdentifier(
-          WINSCOPE_DIR,
-          makeMatchersWithWinscopeExts('shell_transition_trace'),
-          'shell_transition_trace',
-        ),
-      ],
+        'TransitionsLegacy',
+        [],
+        'su root cmd window shell tracing start ' +
+            '&& su root dumpsys activity service SystemUIService WMShell transitions tracing start' +
+            '\necho "Transition traces (legacy) started."',
+        'su root cmd window shell tracing stop ' +
+            '&& su root dumpsys activity service SystemUIService WMShell transitions tracing stop >/dev/null 2>&1' +
+            '\n echo "Transition traces (legacy) stopped."',
+        [
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('wm_transition_trace'),
+              'wm_transition_trace',
+              ),
+          new AdbFileIdentifier(
+              WINSCOPE_DIR,
+              makeMatchersWithWinscopeExts('shell_transition_trace'),
+              'shell_transition_trace',
+              ),
+        ],
     );
   }
 
   private getInputPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.input.inputevent',
-      `android_input_event_config {
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.input.inputevent',
+            `android_input_event_config {
       mode: TRACE_MODE_TRACE_ALL
     }`,
-    );
+        );
   }
 
   private getScreenRecordingTargets(req: UserRequest): TraceTarget[] {
     const {identifiers, showPointerAndTouches} =
-      new ScreenRecordingConfigParser().parse(req.config);
+        new ScreenRecordingConfigParser().parse(req.config);
 
     const val = showPointerAndTouches ? '1' : '0';
-    const setupCmd = `settings put system show_touches ${val} && settings put system pointer_location ${val}`;
+    const setupCmd = `settings put system show_touches ${
+        val} && settings put system pointer_location ${val}`;
     const stopCmd = `settings put system pointer_location 0 && \
       settings put system show_touches 0 && \
       pkill -l SIGINT screenrecord >/dev/null 2>&1`;
@@ -447,23 +461,24 @@ export class UserRequestParser {
     return identifiers.map((id, index) => {
       const startArgs = id === 'active' ? '' : ` --display-id ${id}`;
       const startCmd = `
-      screenrecord --bugreport --bit-rate 8M${startArgs} /data/local/tmp/screen_${id}.mp4 & \
+      screenrecord --bugreport --bit-rate 8M${
+          startArgs} /data/local/tmp/screen_${id}.mp4 & \
       echo "ScreenRecorder started."
       `;
 
       return new TraceTarget(
-        'ScreenRecording' + id,
-        index === 0 ? [setupCmd] : [],
-        startCmd,
-        stopCmd,
-        [
-          new AdbFileIdentifier(
-            `/data/local/tmp/screen_${id}.mp4`,
-            [],
-            `screen_recording_${id}`,
-          ),
-        ],
-        true,
+          'ScreenRecording' + id,
+          index === 0 ? [setupCmd] : [],
+          startCmd,
+          stopCmd,
+          [
+            new AdbFileIdentifier(
+                `/data/local/tmp/screen_${id}.mp4`,
+                [],
+                `screen_recording_${id}`,
+                ),
+          ],
+          true,
       );
     });
   }
@@ -473,50 +488,53 @@ export class UserRequestParser {
 
     return identifiers.map((id) => {
       const startArgs = id === 'active' ? '' : ` -d ${id}`;
-      const startCmd = `screencap -p${startArgs} > /data/local/tmp/screenshot_${id}.png`;
+      const startCmd =
+          `screencap -p${startArgs} > /data/local/tmp/screenshot_${id}.png`;
 
       return new TraceTarget('Screenshot' + id, [], startCmd, '', [
         new AdbFileIdentifier(
-          `/data/local/tmp/screenshot_${id}.png`,
-          [],
-          `screenshot_${id}.png`,
-        ),
+            `/data/local/tmp/screenshot_${id}.png`,
+            [],
+            `screenshot_${id}.png`,
+            ),
       ]);
     });
   }
 
   private getWaylandTarget(): TraceTarget {
     return new TraceTarget(
-      'Wayland',
-      [],
-      'su root service call Wayland 26 i32 1 >/dev/null\necho "Wayland trace started."',
-      'su root service call Wayland 26 i32 0 >/dev/null\necho "Wayland trace ended."',
-      [
-        new AdbFileIdentifier(
-          '/data/misc/wltrace',
-          makeMatchersWithWinscopeExts('wl_trace'),
-          'wl_trace',
-        ),
-      ],
+        'Wayland',
+        [],
+        'su root service call Wayland 26 i32 1 >/dev/null\necho "Wayland trace started."',
+        'su root service call Wayland 26 i32 0 >/dev/null\necho "Wayland trace ended."',
+        [
+          new AdbFileIdentifier(
+              '/data/misc/wltrace',
+              makeMatchersWithWinscopeExts('wl_trace'),
+              'wl_trace',
+              ),
+        ],
     );
   }
 
   private getCujPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'linux.ftrace',
-      `ftrace_config {
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'linux.ftrace',
+            `ftrace_config {
       atrace_apps: "com.android.systemui"
       atrace_apps: "com.google.android.apps.nexuslauncher"
       atrace_apps: "com.android.launcher3"
       atrace_apps: "system_server"
     }`,
-    );
+        );
   }
 
   private getSfDumpPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.surfaceflinger.layers',
-      `surfaceflinger_layers_config: {
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.surfaceflinger.layers',
+            `surfaceflinger_layers_config: {
       mode: MODE_DUMP
       trace_flags: TRACE_FLAG_INPUT
       trace_flags: TRACE_FLAG_COMPOSITION
@@ -525,48 +543,51 @@ export class UserRequestParser {
       trace_flags: TRACE_FLAG_BUFFERS
       trace_flags: TRACE_FLAG_VIRTUAL_DISPLAYS
     }`,
-    );
+        );
   }
 
   private getSfDumpLegacyTarget(): TraceTarget {
     return new TraceTarget(
-      'SfDumpLegacy',
-      [],
-      `su root dumpsys SurfaceFlinger --proto > /data/local/tmp/sf_dump${WINSCOPE_EXT}`,
-      '',
-      [
-        new AdbFileIdentifier(
-          `/data/local/tmp/sf_dump${WINSCOPE_EXT}`,
-          [],
-          'layers_dump',
-        ),
-      ],
+        'SfDumpLegacy',
+        [],
+        `su root dumpsys SurfaceFlinger --proto > /data/local/tmp/sf_dump${
+            WINSCOPE_EXT}`,
+        '',
+        [
+          new AdbFileIdentifier(
+              `/data/local/tmp/sf_dump${WINSCOPE_EXT}`,
+              [],
+              'layers_dump',
+              ),
+        ],
     );
   }
 
   private getWmDumpPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.windowmanager',
-      `windowmanager_config: {
+    return assertDefined(this.perfettoModerator)
+        .makeConfigDataSource(
+            'android.windowmanager',
+            `windowmanager_config: {
       log_level: LOG_LEVEL_VERBOSE
       log_frequency: LOG_FREQUENCY_SINGLE_DUMP
     }`,
-    );
+        );
   }
 
   private getWmDumpLegacyTarget(): TraceTarget {
     return new TraceTarget(
-      'WmDumpLegacy',
-      [],
-      `su root dumpsys window --proto > /data/local/tmp/wm_dump${WINSCOPE_EXT}`,
-      '',
-      [
-        new AdbFileIdentifier(
-          `/data/local/tmp/wm_dump${WINSCOPE_EXT}`,
-          [],
-          'window_dump',
-        ),
-      ],
+        'WmDumpLegacy',
+        [],
+        `su root dumpsys window --proto > /data/local/tmp/wm_dump${
+            WINSCOPE_EXT}`,
+        '',
+        [
+          new AdbFileIdentifier(
+              `/data/local/tmp/wm_dump${WINSCOPE_EXT}`,
+              [],
+              'window_dump',
+              ),
+        ],
     );
   }
 }
@@ -584,9 +605,7 @@ class SfRequestConfigParser {
       if (config.key in this.flagsMap) {
         flags.push(config.key);
       } else if (
-        config.key in this.configs &&
-        typeof config.value === 'string'
-      ) {
+          config.key in this.configs && typeof config.value === 'string') {
         this.configs[config.key] = config.value ?? '';
       }
     });

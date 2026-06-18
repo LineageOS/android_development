@@ -25,26 +25,26 @@ import {VERSION, WINSCOPE_PROXY_URL} from './utils';
 import {WinscopeProxyHostConnection} from './winscope_proxy_host_connection';
 
 type HttpRequestGetType = (
-  path: string,
-  headers: HttpRequestHeaderType,
-  type?: XMLHttpRequest['responseType'],
-) => Promise<HttpResponse>;
+    path: string,
+    headers: HttpRequestHeaderType,
+    type?: XMLHttpRequest['responseType'],
+    ) => Promise<HttpResponse>;
 
 type HttpRequestPostType = (
-  path: string,
-  headers: HttpRequestHeaderType,
-  jsonRequest?: object,
-) => Promise<HttpResponse>;
+    path: string,
+    headers: HttpRequestHeaderType,
+    jsonRequest?: object,
+    ) => Promise<HttpResponse>;
 
 describe('WinscopeProxyHostConnection', () => {
   const listener = jasmine.createSpyObj<ConnectionStateListener>(
-    'ConnectionStateListener',
-    [
-      'onAvailableTracesChange',
-      'onError',
-      'onConnectionStateChange',
-      'onDevicesChange',
-    ],
+      'ConnectionStateListener',
+      [
+        'onAvailableTracesChange',
+        'onError',
+        'onConnectionStateChange',
+        'onDevicesChange',
+      ],
   );
   const getVersionHeader = () => VERSION;
 
@@ -142,15 +142,15 @@ describe('WinscopeProxyHostConnection', () => {
 
     it('invalid version - old minor', async () => {
       const [major, minor, patch] = VERSION.split('.');
-      await checkInvalidVersion(() =>
-        [major, Number(minor) - 1, patch].join('.'),
+      await checkInvalidVersion(
+          () => [major, Number(minor) - 1, patch].join('.'),
       );
     });
 
     it('invalid version - old patch', async () => {
       const [major, minor, patch] = VERSION.split('.');
-      await checkInvalidVersion(() =>
-        [major, minor, Number(patch) - 1].join('.'),
+      await checkInvalidVersion(
+          () => [major, minor, Number(patch) - 1].join('.'),
       );
     });
 
@@ -319,12 +319,14 @@ describe('WinscopeProxyHostConnection', () => {
   });
 
   function setHttpSpies(getResponse: HttpResponse, postResponse = getResponse) {
-    getSpy = spyOn(HttpRequest, 'get').and.returnValue(
-      Promise.resolve(getResponse),
-    );
-    postSpy = spyOn(HttpRequest, 'post').and.returnValue(
-      Promise.resolve(postResponse),
-    );
+    getSpy = spyOn(HttpRequest, 'get')
+                 .and.returnValue(
+                     Promise.resolve(getResponse),
+                 );
+    postSpy = spyOn(HttpRequest, 'post')
+                  .and.returnValue(
+                      Promise.resolve(postResponse),
+                  );
   }
 
   function resetListener() {
@@ -336,9 +338,9 @@ describe('WinscopeProxyHostConnection', () => {
 
   function checkDevicesRequested(header = '') {
     expect(getSpy).toHaveBeenCalledWith(
-      WINSCOPE_PROXY_URL + Endpoint.DEVICES,
-      [['Winscope-Token', header]],
-      undefined,
+        WINSCOPE_PROXY_URL + Endpoint.DEVICES,
+        [['Winscope-Token', header]],
+        undefined,
     );
   }
 });

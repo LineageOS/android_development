@@ -30,15 +30,15 @@ import {WdpDeviceConnection, WdpDeviceConnectionResponse,} from './wdp_device_co
 
 describe('WdpDeviceConnection', () => {
   const listener = jasmine.createSpyObj<AdbDeviceConnectionListener>(
-    'AdbDeviceConnectionListener',
-    ['onAvailableTracesChange', 'onError', 'onConnectionStateChange'],
+      'AdbDeviceConnectionListener',
+      ['onAvailableTracesChange', 'onError', 'onConnectionStateChange'],
   );
   const testId = 'test id';
   const testApproveUrl = 'test_approve_url';
   let connection: WdpDeviceConnection;
   const emptyResp = binaryEncode('').buffer;
   let popupSpy: jasmine.Spy;
-  let openStream: ShellStream | undefined;
+  let openStream: ShellStream|undefined;
 
   beforeEach(() => {
     popupSpy = jasmine.createSpy('showWindow');
@@ -59,10 +59,10 @@ describe('WdpDeviceConnection', () => {
 
     it('shows popup on tryAuthorize', async () => {
       connection = new WdpDeviceConnection(
-        testId,
-        listener,
-        testApproveUrl,
-        popupSpy,
+          testId,
+          listener,
+          testApproveUrl,
+          popupSpy,
       );
       popupSpy.and.returnValue(true);
       await connection.tryAuthorize();
@@ -71,24 +71,26 @@ describe('WdpDeviceConnection', () => {
 
     it('calls listener if popup fails to show', async () => {
       connection = new WdpDeviceConnection(
-        testId,
-        listener,
-        testApproveUrl,
-        popupSpy,
+          testId,
+          listener,
+          testApproveUrl,
+          popupSpy,
       );
       popupSpy.and.returnValue(false);
       await connection.tryAuthorize();
       expect(popupSpy).toHaveBeenCalledOnceWith(testApproveUrl);
-      expect(listener.onError).toHaveBeenCalledOnceWith(
-        'Please enable popups and try again.',
-      );
+      expect(listener.onError)
+          .toHaveBeenCalledOnceWith(
+              'Please enable popups and try again.',
+          );
       listener.onError.calls.reset();
     });
 
     it('closes active trace stream onDestroy', async () => {
-      spyOn(AdbWebSocketStream.prototype, 'write').and.callFake(() =>
-        Promise.resolve(),
-      );
+      spyOn(AdbWebSocketStream.prototype, 'write')
+          .and.callFake(
+              () => Promise.resolve(),
+          );
       await connection.startTrace(new TraceTarget('', [], '', '', [], true));
       const closeSpy = spyOn(AdbWebSocketStream.prototype, 'close');
       connection.onDestroy();
@@ -150,52 +152,54 @@ describe('WdpDeviceConnection', () => {
       expect(connection.getState()).toEqual(AdbDeviceState.OFFLINE);
     });
 
-    it('sets state to UNAUTHORIZED and shows authorization pop up', async () => {
-      popupSpy.and.returnValue(true);
-      await connection.updateProperties({
-        serialNumber: testId,
-        proxyStatus: 'PROXY_UNAUTHORIZED',
-        adbStatus: 'DEVICE',
-        adbProps: {
-          model: 'Pixel_6',
-        },
-        approveUrl: testApproveUrl,
-      });
-      expect(connection.getState()).toEqual(AdbDeviceState.UNAUTHORIZED);
-      expect(popupSpy).toHaveBeenCalledOnceWith(testApproveUrl);
-    });
+    it('sets state to UNAUTHORIZED and shows authorization pop up',
+       async () => {
+         popupSpy.and.returnValue(true);
+         await connection.updateProperties({
+           serialNumber: testId,
+           proxyStatus: 'PROXY_UNAUTHORIZED',
+           adbStatus: 'DEVICE',
+           adbProps: {
+             model: 'Pixel_6',
+           },
+           approveUrl: testApproveUrl,
+         });
+         expect(connection.getState()).toEqual(AdbDeviceState.UNAUTHORIZED);
+         expect(popupSpy).toHaveBeenCalledOnceWith(testApproveUrl);
+       });
 
-    it('only shows device authorization popup if available and not already shown for this device', async () => {
-      popupSpy.and.returnValue(true);
-      const devJson: WdpDeviceConnectionResponse = {
-        serialNumber: testId,
-        proxyStatus: 'PROXY_UNAUTHORIZED',
-        adbStatus: 'DEVICE',
-        adbProps: {
-          model: 'Pixel_6',
-        },
-        approveUrl: undefined,
-      };
-      await connection.updateProperties(devJson);
-      expect(connection.getState()).toEqual(AdbDeviceState.UNAUTHORIZED);
-      expect(popupSpy).not.toHaveBeenCalled();
+    it('only shows device authorization popup if available and not already shown for this device',
+       async () => {
+         popupSpy.and.returnValue(true);
+         const devJson: WdpDeviceConnectionResponse = {
+           serialNumber: testId,
+           proxyStatus: 'PROXY_UNAUTHORIZED',
+           adbStatus: 'DEVICE',
+           adbProps: {
+             model: 'Pixel_6',
+           },
+           approveUrl: undefined,
+         };
+         await connection.updateProperties(devJson);
+         expect(connection.getState()).toEqual(AdbDeviceState.UNAUTHORIZED);
+         expect(popupSpy).not.toHaveBeenCalled();
 
-      devJson.approveUrl = testApproveUrl;
-      await connection.updateProperties(devJson);
-      await connection.updateProperties(devJson);
-      expect(connection.getState()).toEqual(AdbDeviceState.UNAUTHORIZED);
-      expect(popupSpy).toHaveBeenCalledOnceWith(testApproveUrl);
-    });
+         devJson.approveUrl = testApproveUrl;
+         await connection.updateProperties(devJson);
+         await connection.updateProperties(devJson);
+         expect(connection.getState()).toEqual(AdbDeviceState.UNAUTHORIZED);
+         expect(popupSpy).toHaveBeenCalledOnceWith(testApproveUrl);
+       });
 
     function setEmptyRespToAllShellCommands() {
       setShellStreamResponses(
-        [
-          'service check Wayland',
-          'screenrecord --version',
-          'dumpsys SurfaceFlinger --display-id',
-          'cmd protolog_configuration groups list',
-        ],
-        [],
+          [
+            'service check Wayland',
+            'screenrecord --version',
+            'dumpsys SurfaceFlinger --display-id',
+            'cmd protolog_configuration groups list',
+          ],
+          [],
       );
     }
   });
@@ -203,8 +207,8 @@ describe('WdpDeviceConnection', () => {
   describe('shell commands:', () => {
     it('converts command to shell command and output to string', async () => {
       setShellStreamResponses(
-        [],
-        [{command: 'test cmd', resps: ['cmd complete']}],
+          [],
+          [{command: 'test cmd', resps: ['cmd complete']}],
       );
       const output = await connection.runShellCommand('test cmd');
       expect(output).toBe('cmd complete');
@@ -213,8 +217,8 @@ describe('WdpDeviceConnection', () => {
 
     it('handles response over multiple messages', async () => {
       setShellStreamResponses(
-        [],
-        [{command: 'test cmd', resps: ['cmd ', 'complete']}],
+          [],
+          [{command: 'test cmd', resps: ['cmd ', 'complete']}],
       );
       const output = await connection.runShellCommand('test cmd');
       expect(output).toBe('cmd complete');
@@ -222,10 +226,10 @@ describe('WdpDeviceConnection', () => {
 
     it('calls listener on shell command error', async () => {
       setShellStreamResponses(
-        [],
-        [],
-        [],
-        [{command: 'test cmd', resps: ['test error']}],
+          [],
+          [],
+          [],
+          [{command: 'test cmd', resps: ['test error']}],
       );
       const output = await connection.runShellCommand('test cmd');
       expect(output).toBe('');
@@ -240,12 +244,12 @@ describe('WdpDeviceConnection', () => {
     const stopCmd = 'stop cmd';
     const mockTarget = new TraceTarget(targetName, [], startCmd, stopCmd, []);
     const mockSrTarget = new TraceTarget(
-      targetName,
-      [],
-      startCmd,
-      stopCmd,
-      [],
-      true,
+        targetName,
+        [],
+        startCmd,
+        stopCmd,
+        [],
+        true,
     );
 
     let userNotifierChecker: UserNotifierChecker;
@@ -270,31 +274,36 @@ describe('WdpDeviceConnection', () => {
       expect(runShellCmdSpy).toHaveBeenCalledWith(startCmd);
     });
 
-    it('starts trace via non-interactive adb shell command with warnings', async () => {
-      setShellStreamResponses(
-        [],
-        [{command: startCmd, resps: ['Error starting trace.']}],
-      );
-      await connection.startTrace(mockTarget);
-      expect(runShellCmdSpy).toHaveBeenCalledWith(startCmd);
-      userNotifierChecker.expectNotified([
-        makeWarningProxyTracingWarnings(['Error starting trace.']),
-      ]);
-      userNotifierChecker.reset();
-    });
+    it('starts trace via non-interactive adb shell command with warnings',
+       async () => {
+         setShellStreamResponses(
+             [],
+             [{command: startCmd, resps: ['Error starting trace.']}],
+         );
+         await connection.startTrace(mockTarget);
+         expect(runShellCmdSpy).toHaveBeenCalledWith(startCmd);
+         userNotifierChecker.expectNotified([
+           makeWarningProxyTracingWarnings(['Error starting trace.']),
+         ]);
+         userNotifierChecker.reset();
+       });
 
-    it('starts trace via non-interactive adb shell command with warnings and done token present', async () => {
-      setShellStreamResponses(
-        [],
-        [{command: startCmd, resps: ['Trace started. Error starting trace.']}],
-      );
-      await connection.startTrace(mockTarget);
-      expect(runShellCmdSpy).toHaveBeenCalledWith(startCmd);
-      userNotifierChecker.expectNotified([
-        makeWarningProxyTracingWarnings(['Error starting trace.']),
-      ]);
-      userNotifierChecker.reset();
-    });
+    it('starts trace via non-interactive adb shell command with warnings and done token present',
+       async () => {
+         setShellStreamResponses(
+             [],
+             [{
+               command: startCmd,
+               resps: ['Trace started. Error starting trace.']
+             }],
+         );
+         await connection.startTrace(mockTarget);
+         expect(runShellCmdSpy).toHaveBeenCalledWith(startCmd);
+         userNotifierChecker.expectNotified([
+           makeWarningProxyTracingWarnings(['Error starting trace.']),
+         ]);
+         userNotifierChecker.reset();
+       });
 
     it('starts screen recording with no errors', async () => {
       const srShellResponses = [
@@ -314,18 +323,19 @@ describe('WdpDeviceConnection', () => {
       expect(openStream?.isOpen()).toBeTrue();
     });
 
-    it('ends trace via non-interactive adb shell command with no errors', async () => {
-      setShellStreamResponses(
-        [],
-        [
-          {command: startCmd, resps: ['started.']},
-          {command: stopCmd, resps: ['']},
-        ],
-      );
-      await connection.startTrace(mockTarget);
-      await connection.endTrace(mockTarget);
-      expect(runShellCmdSpy).toHaveBeenCalledWith(stopCmd);
-    });
+    it('ends trace via non-interactive adb shell command with no errors',
+       async () => {
+         setShellStreamResponses(
+             [],
+             [
+               {command: startCmd, resps: ['started.']},
+               {command: stopCmd, resps: ['']},
+             ],
+         );
+         await connection.startTrace(mockTarget);
+         await connection.endTrace(mockTarget);
+         expect(runShellCmdSpy).toHaveBeenCalledWith(stopCmd);
+       });
 
     it('ends screen recording with no errors', async () => {
       const srShellResponses = [
@@ -372,7 +382,7 @@ describe('WdpDeviceConnection', () => {
       userNotifierChecker.expectNotified([
         makeWarningProxyTracingErrors([
           'Error ending screen recording on device: ' +
-            'ERROR: please check your display state (must be on at start of trace)',
+              'ERROR: please check your display state (must be on at start of trace)',
         ]),
       ]);
       userNotifierChecker.reset();
@@ -382,25 +392,26 @@ describe('WdpDeviceConnection', () => {
   describe('fetching file:', () => {
     const fileData = binaryEncode('4');
     const encodedData = new ArrayBufferBuilder()
-      .append([
-        'DATA',
-        fileData.length,
-        fileData,
-        'DONE',
-        Uint8Array.from([0, 0, 0, 0]),
-      ])
-      .build();
+                            .append([
+                              'DATA',
+                              fileData.length,
+                              fileData,
+                              'DONE',
+                              Uint8Array.from([0, 0, 0, 0]),
+                            ])
+                            .build();
     const testFilepath = 'test_filepath';
 
     it('sets error state if fetching files fails', async () => {
       setSyncStreamResponses([{filepath: testFilepath, data: fileData}]);
       const data = await connection.pullFile(testFilepath);
       expect(data).toEqual(Uint8Array.from([]));
-      expect(listener.onError).toHaveBeenCalledWith(
-        `Could not parse data:
+      expect(listener.onError)
+          .toHaveBeenCalledWith(
+              `Could not parse data:
 Received: 52
 Error: Expected message data to be ArrayBuffer or Blob.`,
-      );
+          );
       listener.onError.calls.reset();
     });
 
@@ -422,22 +433,20 @@ Error: Expected message data to be ArrayBuffer or Blob.`,
   }
 
   function setShellStreamResponses(
-    commandsWithNoResponse: string[],
-    commandsWithResponse: Array<{command: string; resps: string[]}>,
-    commandsWithOpenStream: Array<{
-      command: string | Uint8Array;
-      resps: string[];
-    }> = [],
-    commandsWithStrResponse: Array<{command: string; resps: string[]}> = [],
+      commandsWithNoResponse: string[],
+      commandsWithResponse: Array<{command: string; resps: string[]}>,
+      commandsWithOpenStream:
+          Array<{command: string | Uint8Array; resps: string[];}> = [],
+      commandsWithStrResponse: Array<{command: string; resps: string[]}> = [],
   ) {
     const shellStreamSpy = spyOn(StreamProvider.prototype, 'createShellStream');
     shellStreamSpy.and.callFake((device, sock, datalistener, errorlistener) => {
       const fakeAdbSocket = makeFakeWebSocket();
       const shellStream = new ShellStream(
-        fakeAdbSocket,
-        device,
-        datalistener,
-        errorlistener,
+          fakeAdbSocket,
+          device,
+          datalistener,
+          errorlistener,
       );
 
       fakeAdbSocket.close.and.callFake(() => {
@@ -446,28 +455,26 @@ Error: Expected message data to be ArrayBuffer or Blob.`,
       });
 
       commandsWithNoResponse.forEach((command) => {
-        fakeAdbSocket.send
-          .withArgs(makeServiceCommandJson(command))
-          .and.callFake(async () => {
-            const message = makeFakeWebSocketMessage(emptyResp);
-            fakeAdbSocket.onmessage!(message);
-            fakeAdbSocket.onclose!(new CloseEvent('close'));
-          });
+        fakeAdbSocket.send.withArgs(makeServiceCommandJson(command))
+            .and.callFake(async () => {
+              const message = makeFakeWebSocketMessage(emptyResp);
+              fakeAdbSocket.onmessage!(message);
+              fakeAdbSocket.onclose!(new CloseEvent('close'));
+            });
       });
       commandsWithResponse.forEach(({command, resps}) => {
-        fakeAdbSocket.send
-          .withArgs(makeServiceCommandJson(command))
-          .and.callFake(async () => {
-            resps.forEach((resp) => {
-              const data = binaryEncode(resp).buffer;
-              const message = makeFakeWebSocketMessage(data);
-              fakeAdbSocket.onmessage!(message);
+        fakeAdbSocket.send.withArgs(makeServiceCommandJson(command))
+            .and.callFake(async () => {
+              resps.forEach((resp) => {
+                const data = binaryEncode(resp).buffer;
+                const message = makeFakeWebSocketMessage(data);
+                fakeAdbSocket.onmessage!(message);
+              });
+              fakeAdbSocket.onclose!(new CloseEvent('close'));
             });
-            fakeAdbSocket.onclose!(new CloseEvent('close'));
-          });
       });
       commandsWithOpenStream.forEach(({command, resps}) => {
-        let data: string | Uint8Array;
+        let data: string|Uint8Array;
         if (typeof command === 'string') {
           data = makeServiceCommandJson(command);
         } else {
@@ -483,22 +490,21 @@ Error: Expected message data to be ArrayBuffer or Blob.`,
         });
       });
       commandsWithStrResponse.forEach(({command, resps}) => {
-        fakeAdbSocket.send
-          .withArgs(makeServiceCommandJson(command))
-          .and.callFake(async () => {
-            resps.forEach((resp) => {
-              const message = makeFakeWebSocketMessage(resp);
-              fakeAdbSocket.onmessage!(message);
+        fakeAdbSocket.send.withArgs(makeServiceCommandJson(command))
+            .and.callFake(async () => {
+              resps.forEach((resp) => {
+                const message = makeFakeWebSocketMessage(resp);
+                fakeAdbSocket.onmessage!(message);
+              });
+              fakeAdbSocket.onclose!(new CloseEvent('close'));
             });
-            fakeAdbSocket.onclose!(new CloseEvent('close'));
-          });
       });
       return shellStream;
     });
   }
 
   function setSyncStreamResponses(
-    responses: Array<{filepath: string; data: ArrayBufferLike | Uint8Array}>,
+      responses: Array<{filepath: string; data: ArrayBufferLike | Uint8Array}>,
   ) {
     const syncStreamSpy = spyOn(StreamProvider.prototype, 'createSyncStream');
     syncStreamSpy.and.callFake((device, sock, errorlistener) => {
@@ -510,26 +516,24 @@ Error: Expected message data to be ArrayBuffer or Blob.`,
         spyOn(syncStream, 'isOpen').and.returnValue(false);
       });
 
-      fakeAdbSocket.send
-        .withArgs(makeServiceCommandJson('', 'sync'))
-        .and.callFake(async () => {
-          const message = makeFakeWebSocketMessage(emptyResp);
-          fakeAdbSocket.onmessage!(message);
-        });
+      fakeAdbSocket.send.withArgs(makeServiceCommandJson('', 'sync'))
+          .and.callFake(async () => {
+            const message = makeFakeWebSocketMessage(emptyResp);
+            fakeAdbSocket.onmessage!(message);
+          });
 
       responses.forEach(({filepath, data}) => {
         const tokens = new ArrayBufferBuilder()
-          .append(['RECV', filepath.length, filepath])
-          .build();
-        fakeAdbSocket.send
-          .withArgs(new Uint8Array(tokens))
-          .and.callFake(async () => {
-            const message = makeFakeWebSocketMessage(data);
-            setTimeout(() => {
-              fakeAdbSocket.onmessage!(message);
-              fakeAdbSocket.onclose!(new CloseEvent('close'));
-            }, 50);
-          });
+                           .append(['RECV', filepath.length, filepath])
+                           .build();
+        fakeAdbSocket.send.withArgs(new Uint8Array(tokens))
+            .and.callFake(async () => {
+              const message = makeFakeWebSocketMessage(data);
+              setTimeout(() => {
+                fakeAdbSocket.onmessage!(message);
+                fakeAdbSocket.onclose!(new CloseEvent('close'));
+              }, 50);
+            });
       });
       return syncStream;
     });

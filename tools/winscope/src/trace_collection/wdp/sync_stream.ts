@@ -21,6 +21,9 @@ import {getLogger, Logger} from '@compat/logging';
 import {AdbWebSocketStream} from './adb_websocket_stream';
 import {ErrorListener} from './websocket_stream';
 
+/**
+ * A stream that uses a WebSocket to send and receive file data through ADB.
+ */
 export class SyncStream extends AdbWebSocketStream {
   private static readonly DATA_ID = 'DATA';
   private static readonly DONE_ID = 'DONE';
@@ -29,10 +32,10 @@ export class SyncStream extends AdbWebSocketStream {
   private lastChunkOffset = 0;
 
   constructor(
-    sock: WebSocket,
-    deviceSerialNumber: string,
-    errorListener: ErrorListener,
-    logger: Logger = getLogger('SyncStream'),
+      sock: WebSocket,
+      deviceSerialNumber: string,
+      errorListener: ErrorListener,
+      logger: Logger = getLogger('SyncStream'),
   ) {
     super(sock, deviceSerialNumber, 'sync', errorListener, logger);
   }
@@ -74,7 +77,7 @@ export class SyncStream extends AdbWebSocketStream {
       return;
     }
     if (startId !== SyncStream.DATA_ID) {
-      this.logger.error("expected 'DATA' id, received", startId);
+      this.logger.error('expected \'DATA\' id, received', startId);
       this.close();
       return;
     }
@@ -106,21 +109,20 @@ export class SyncStream extends AdbWebSocketStream {
 
   private getChunkLength(data: Uint8Array) {
     const dataView = new DataView(
-      data.buffer,
-      data.byteOffset,
-      data.byteLength,
+        data.buffer,
+        data.byteOffset,
+        data.byteLength,
     );
     return dataView.getUint32(0, true);
   }
 
   private containsMultipleChunks(
-    endId: string,
-    chunkLength: number,
-    dataLength: number,
+      endId: string,
+      chunkLength: number,
+      dataLength: number,
   ) {
     return (
-      (endId !== SyncStream.DONE_ID && chunkLength < dataLength) ||
-      (endId === SyncStream.DONE_ID && chunkLength < dataLength - 8)
-    );
+        (endId !== SyncStream.DONE_ID && chunkLength < dataLength) ||
+        (endId === SyncStream.DONE_ID && chunkLength < dataLength - 8));
   }
 }

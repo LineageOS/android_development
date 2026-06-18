@@ -24,10 +24,8 @@ import {MockTreeNode} from './mock_tree_node';
  *
  * The builder is not reusable, it should only be used to build one tree.
  */
-export class MockTreeBuilder extends AbstractTreeBuilder<
-  MockTreeNode,
-  ChildTreeNode
-> {
+export class MockTreeBuilder extends
+    AbstractTreeBuilder<MockTreeNode, ChildTreeNode> {
   setId(value: string): this {
     this.id = value;
     return this;
@@ -39,14 +37,14 @@ export class MockTreeBuilder extends AbstractTreeBuilder<
   }
 
   protected override addOrReplaceChildNode(
-    rootNode: MockTreeNode,
-    child: ChildTreeNode,
-  ): void {
+      rootNode: MockTreeNode,
+      child: ChildTreeNode,
+      ): void {
     const childNode = new MockTreeBuilder()
-      .setId(child.id)
-      .setName(child.name)
-      .setChildren(child.children ?? [])
-      .build();
+                          .setId(child.id)
+                          .setName(child.name)
+                          .setChildren(child.children ?? [])
+                          .build();
     rootNode.addOrReplaceChild(childNode);
   }
 

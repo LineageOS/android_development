@@ -16,6 +16,7 @@
 
 // WINSCOPE MODIFICATION START
 import {getLogger, Logger} from '@compat/logging';
+
 // WINSCOPE MODIFICATION END
 
 import {EngineBase} from './engine';
@@ -57,7 +58,7 @@ export class HttpRpcEngine extends EngineBase {
       this.connectionTimeoutId = setTimeout(() => {
         if (this.websocket && this.websocket.readyState !== WebSocket.OPEN) {
           this.httpRpcLogger.warn(
-            `WebSocket connection to ${this.url} timed out`,
+              `WebSocket connection to ${this.url} timed out`,
           );
           this.disposed = true;
           this.websocket.close();
@@ -86,8 +87,7 @@ export class HttpRpcEngine extends EngineBase {
         this.httpRpcLogger.error('WebSocket error:', e);
         // WINSCOPE MODIFICATION START
         this.rejectAllPendingOperations(
-          'Failed to connect to the local Perfetto Trace Processor service. Please ensure the Trace Processor daemon is running and listening on the expected port.'
-        );
+            'Failed to connect to the local Perfetto Trace Processor service. Please ensure the Trace Processor daemon is running and listening on the expected port.');
         if (this.onDisconnect) {
           this.onDisconnect();
         }
@@ -98,7 +98,7 @@ export class HttpRpcEngine extends EngineBase {
     if (this.connected) {
       this.websocket.send(data);
     } else {
-      this.requestQueue.push(data); // onWebsocketConnected() will flush this.
+      this.requestQueue.push(data);  // onWebsocketConnected() will flush this.
     }
   }
 
@@ -114,7 +114,8 @@ export class HttpRpcEngine extends EngineBase {
 
   private onWebsocketClosed(e: CloseEvent) {
     if (this.disposed) return;
-    this.httpRpcLogger.info(`WebSocket connection closed: ${e.reason || 'No close reason'}`);
+    this.httpRpcLogger.info(
+        `WebSocket connection closed: ${e.reason || 'No close reason'}`);
     if (e.code === 1006 && this.connected) {
       // WINSCOPE MODIFICATION START
       this.httpRpcLogger.info('Websocket closed, reconnecting');
@@ -138,7 +139,8 @@ export class HttpRpcEngine extends EngineBase {
     if (data instanceof ArrayBuffer) {
       this.onRpcResponseBytes(new Uint8Array(data));
     } else {
-      this.httpRpcLogger.warn('Unexpected WebSocket message type: ' + typeof data);
+      this.httpRpcLogger.warn(
+          'Unexpected WebSocket message type: ' + typeof data);
     }
     // WINSCOPE MODIFICATION END
   }

@@ -24,7 +24,7 @@ export class MockUiTreeNode extends MockTreeNode implements UiTreeNode {
   private diff: DiffType = DiffType.NONE;
   private nodeHasShowState = true;
   private nodeCanBePinned = true;
-  private copyText: string | undefined = undefined;
+  private copyText: string|undefined = undefined;
 
   isLeaf(): boolean {
     return this.children.length === 0;
@@ -50,7 +50,7 @@ export class MockUiTreeNode extends MockTreeNode implements UiTreeNode {
     this.nodeHasShowState = value;
   }
 
-  getCopyText(): string | undefined {
+  getCopyText(): string|undefined {
     return this.copyText;
   }
 
