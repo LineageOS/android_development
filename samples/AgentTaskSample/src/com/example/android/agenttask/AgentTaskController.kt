@@ -34,6 +34,7 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -228,7 +229,7 @@ class AgentTaskController(
                 val stateIcon = Icon.createWithResource(context, stateIconResId)
 
                 // 3. Assemble the task state if enabled
-                val contentDescription = getContentDescriptionForIcon(stateIconResId)
+                val contentDescription = "Agent task is ${getIconName(stateIconResId)}"
                 val state =
                     if (stateEnabled) {
                         AgentTaskState.Builder(stateIcon, contentDescription, pendingIntent)
@@ -315,15 +316,31 @@ class AgentTaskController(
         }
     }
 
-    private fun getContentDescriptionForIcon(iconResId: Int): String {
-        return when (iconResId) {
-            R.drawable.ic_agent_task_done -> "Agent task is completed"
-            R.drawable.ic_agent_task_play -> "Agent task is playing"
-            R.drawable.ic_agent_task -> "Agent task is active"
-            R.drawable.ic_agent_task_spinning -> "Agent task is connecting"
-            R.drawable.ic_agent_task_pulsing -> "Agent task is active"
-            R.drawable.ic_agent_task_loading -> "Agent task is loading"
-            else -> "Agent task state updated"
+    /**
+     * Sends 3 custom animated icons to the setAgentTask state API in a row, before each animation
+     * actually finishes.
+     */
+    fun sendThreeAnimatedIcons(context: Context, targetApp: LauncherApp?) {
+        scope.launch {
+            val icons =
+                listOf(
+                    R.drawable.ic_agent_task_sun_to_moon,
+                    R.drawable.ic_agent_task_moon_to_saturn,
+                    R.drawable.ic_agent_task_saturn_to_star,
+                )
+            for ((index, icon) in icons.withIndex()) {
+                setAgentTask(
+                    context = context,
+                    stateEnabled = true,
+                    eventEnabled = false,
+                    stateIconResId = icon,
+                    eventText = "Transition ${index + 1}",
+                    eventBackgroundResId = null,
+                    targetApp = targetApp,
+                )
+                // 0.5 seconds delay between updates (faster than 2s animation of each icon)
+                delay(500)
+            }
         }
     }
 
@@ -335,16 +352,7 @@ class AgentTaskController(
         eventBackgroundResId: Int?,
         targetApp: LauncherApp?,
     ): String {
-        val iconName =
-            when (stateIconResId) {
-                R.drawable.ic_agent_task -> "Default"
-                R.drawable.ic_agent_task_done -> "Done"
-                R.drawable.ic_agent_task_play -> "Play"
-                R.drawable.ic_agent_task_spinning -> "Spinning (AVD)"
-                R.drawable.ic_agent_task_pulsing -> "Pulsing (AVD)"
-                R.drawable.ic_agent_task_loading -> "Loading (AVD, Infinite)"
-                else -> "Unknown ($stateIconResId)"
-            }
+        val iconName = getIconName(stateIconResId)
         val targetName = targetApp?.label ?: "Self"
         val parts = mutableListOf<String>()
         if (stateEnabled) {
@@ -364,6 +372,21 @@ class AgentTaskController(
             return "Empty Update"
         }
         return parts.joinToString(", ")
+    }
+
+    private fun getIconName(iconResId: Int): String {
+        return when (iconResId) {
+            R.drawable.ic_agent_task -> "Default"
+            R.drawable.ic_agent_task_done -> "Done"
+            R.drawable.ic_agent_task_play -> "Play"
+            R.drawable.ic_agent_task_spinning -> "Spinning (AVD)"
+            R.drawable.ic_agent_task_pulsing -> "Pulsing (AVD)"
+            R.drawable.ic_agent_task_loading -> "Loading (AVD, Infinite)"
+            R.drawable.ic_agent_task_sun_to_moon -> "Sun to Moon (AVD)"
+            R.drawable.ic_agent_task_moon_to_saturn -> "Moon to Saturn (AVD)"
+            R.drawable.ic_agent_task_saturn_to_star -> "Saturn to Star (AVD)"
+            else -> "Unknown ($iconResId)"
+        }
     }
 
     private fun getCurrentTimestamp(): String {
