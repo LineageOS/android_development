@@ -186,7 +186,7 @@ limitations under the License.
       matTooltip="Switch to {{ isDarkModeOn() ? 'light' : 'dark' }} mode"
       (click)="toggleDarkMode()"
     >
-      <mat-icon> {{ isDarkModeOn() ? 'brightness_5' : 'brightness_4' }} </mat-icon>
+      <mat-icon> {{ isDarkModeOn() ? 'dark_mode' : 'light_mode' }} </mat-icon>
     </button>
 
     @let canShare = canShareLink();
