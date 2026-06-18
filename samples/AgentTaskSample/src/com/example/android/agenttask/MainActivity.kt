@@ -65,6 +65,9 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         onClearTask = { controller.clearAgentTask() },
+                        onSendThreeAnimatedIcons = { targetApp ->
+                            controller.sendThreeAnimatedIcons(this@MainActivity, targetApp)
+                        },
                     )
                 }
             }
