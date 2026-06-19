@@ -14,8 +14,13 @@
  * limitations under the License.
  */
 
-import {RequestData} from '@cross_tool/remote_artifact';
+import {base64Decode} from '@common/string_helpers';
 
+import {RequestData} from './url_request_data';
+
+/**
+ * A class to parse the URL of the Winscope app and extract URL parameters.
+ */
 export class AppUrlParser {
   private readonly searchParams: URLSearchParams;
 
@@ -35,15 +40,33 @@ export class AppUrlParser {
     return this.searchParams.get('parentOrigin') ?? undefined;
   }
 
-  getProxyRequest(): RequestData|undefined {
+  getSource(): string|undefined {
+    return this.searchParams.get('source') ?? undefined;
+  }
+
+  async getProxyRequest(): Promise<RequestData|undefined> {
     const request = this.searchParams.get('request');
     if (request == null) {
       return undefined;
     }
     try {
-      const binaryString = atob(request);
-      const bytes = Uint8Array.from(binaryString, (c) => c.charCodeAt(0));
-      return JSON.parse(new TextDecoder().decode(bytes)) as RequestData;
+      const encoding = this.searchParams.get('encoding');
+      if (encoding === 'gzip') {
+        const compressedBytes = base64Decode(request);
+        const stream = new Blob([compressedBytes as unknown as BlobPart])
+                           .stream()
+                           .pipeThrough(new DecompressionStream('gzip'));
+        return new Response(stream)
+            .text()
+            .then((jsonText) => {
+              return JSON.parse(jsonText) as RequestData;
+            })
+            .catch(() => undefined);
+      } else {
+        const bytes = base64Decode(request);
+        const jsonText = new TextDecoder().decode(bytes);
+        return JSON.parse(jsonText) as RequestData;
+      }
     } catch {
       return undefined;
     }

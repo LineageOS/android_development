@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import {RequestData} from '@cross_tool/remote_artifact';
 import {TraceType} from '@trace_api/trace_type';
+import {RequestData} from '@url_parser/url_request_data';
 
 import {ShareLinkBuilder} from './share_link_builder';
 

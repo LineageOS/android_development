@@ -54,7 +54,6 @@ import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
 import {makeConverterZeroRteOffsets, makeRealTimestamp,} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
-import {RequestData} from '@cross_tool/remote_artifact';
 import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_file_reader_and_parser_builder';
 import {TestFileReaderBuilder} from '@legacy_file_readers/testing/test_file_reader_builder';
 import {WinscopeEvent} from '@messaging/winscope_event';
@@ -75,6 +74,7 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {RequestData} from '@url_parser/url_request_data';
 import {Observable} from 'rxjs';
 
 import {AppComponent} from './app_component';
@@ -894,10 +894,8 @@ describe('AppComponent', () => {
                                        'getReportedParentOrigin',
                                        )
                                        .and.returnValue(undefined);
-      getProxyRequestSpy = spyOn(component, 'getProxyRequest')
-                               .and.returnValue(
-                                   undefined,
-                               );
+      getProxyRequestSpy =
+          spyOn(component, 'getProxyRequest').and.resolveTo(undefined);
       dom.markForCheck();
     });
 
@@ -936,7 +934,7 @@ describe('AppComponent', () => {
         canShareLinkSpy.and.callThrough();
         spyOn(component, 'isInsideWinscopeProxyFrame').and.returnValue(true);
         getReportedParentOriginSpy.and.returnValue(parentOrigin);
-        getProxyRequestSpy.and.returnValue(request);
+        getProxyRequestSpy.and.resolveTo(request);
         component.updateShareState();
         await dom.markForCheckAndWaitStable();
       });
@@ -947,7 +945,7 @@ describe('AppComponent', () => {
       });
 
       it('is disabled when openedWithArtifacts false', async () => {
-        getProxyRequestSpy.and.returnValue({
+        getProxyRequestSpy.and.resolveTo({
           artifacts: [{name: 'artifact', invocationId: '123'}],
           openedWithArtifacts: false,
         });
@@ -987,7 +985,7 @@ describe('AppComponent', () => {
           artifacts: [],
           openedWithArtifacts: true,
         };
-        getProxyRequestSpy.and.returnValue(request);
+        getProxyRequestSpy.and.resolveTo(request);
 
         component.updateShareState();
         await dom.whenStable();
@@ -1023,10 +1021,8 @@ describe('AppComponent', () => {
       await buildTraces();
       component.dataLoaded.set(true);
       component.showDataLoadedElements.set(true);
-      getProxyRequestSpy = spyOn(component, 'getProxyRequest')
-                               .and.returnValue(
-                                   undefined,
-                               );
+      getProxyRequestSpy =
+          spyOn(component, 'getProxyRequest').and.resolveTo(undefined);
       onWinscopeEventSpy = spyOn(
                                component.mediator,
                                'onWinscopeEvent',
@@ -1045,7 +1041,7 @@ describe('AppComponent', () => {
         artifacts: [],
         bookmarks: ['10', '20'],
       };
-      getProxyRequestSpy.and.returnValue(request);
+      getProxyRequestSpy.and.resolveTo(request);
       await sendOnViewersLoadedEvent();
 
       const bookmarksChangedEvent =
@@ -1083,7 +1079,7 @@ describe('AppComponent', () => {
         artifacts: [],
         timestamp: '15',
       };
-      getProxyRequestSpy.and.returnValue(request);
+      getProxyRequestSpy.and.resolveTo(request);
 
       await sendOnViewersLoadedEvent();
 
@@ -1115,7 +1111,7 @@ describe('AppComponent', () => {
         artifacts: [],
         searchQueries: ['query1', 'query2'],
       };
-      getProxyRequestSpy.and.returnValue(request);
+      getProxyRequestSpy.and.resolveTo(request);
 
       await sendOnViewersLoadedEvent();
 
@@ -1150,7 +1146,7 @@ describe('AppComponent', () => {
         artifacts: [],
         traceType: TraceType.SURFACE_FLINGER,
       };
-      getProxyRequestSpy.and.returnValue(request);
+      getProxyRequestSpy.and.resolveTo(request);
 
       const mockViewer: AngularViewer = {
         getTraces: () => [trace],

@@ -17,7 +17,7 @@
 import {AbtChromeExtensionProtocol} from '@abt_chrome_extension/abt_chrome_extension_protocol';
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule, Location} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, effect, ErrorHandler, inject, NgZone, signal, viewChild, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, effect, ErrorHandler, inject, NgZone, resource, signal, viewChild, ViewEncapsulation,} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -55,7 +55,6 @@ import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/pr
 import {trySanitizeUrl} from '@compat/safevalues';
 import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
-import {RequestData} from '@cross_tool/remote_artifact';
 import {RemoteToolDownloadStart} from '@cross_tool/remote_tool_events';
 import {Analytics} from '@logging/analytics';
 import {ProgressListener} from '@messaging/progress_listener';
@@ -75,8 +74,9 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 import {makeWarningExternalTraceProcessorMp4Only} from '@ui/trace_loading/warnings';
+import {AppUrlParser} from '@url_parser/app_url_parser';
+import {RequestData} from '@url_parser/url_request_data';
 
-import {AppUrlParser} from './app_url_parser';
 import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
 import {isInsideWinscopeProxyFrame} from './iframe_helper';
 import {ShareLinkBuilder} from './share_link_builder';
@@ -189,9 +189,9 @@ export class AppComponent implements WinscopeEventListener {
   readonly generatedShareLink = signal('');
   readonly isDarkModeOn = signal(false);
   readonly downloadProgress = signal<number|undefined>(undefined);
-  readonly proxyRequest = signal<RequestData|undefined>(
-      this.urlParser.getProxyRequest(),
-  );
+  readonly proxyRequest = resource({
+    loader: async () => await this.getProxyRequest(),
+  });
   readonly parentOrigin = signal<string|undefined>(
       this.urlParser.getReportedParentOrigin() ?? undefined,
   );
@@ -204,7 +204,7 @@ export class AppComponent implements WinscopeEventListener {
   });
   readonly shareLinkBuilder = computed(() => {
     return new ShareLinkBuilder(
-        this.proxyRequest(),
+        this.proxyRequest.value(),
         this.parentOrigin(),
         this.isInsideWinscopeProxyFrame(),
     );
@@ -354,6 +354,14 @@ export class AppComponent implements WinscopeEventListener {
         this,
         this.persistentStore,
     );
+
+    effect(() => {
+      const request = this.proxyRequest.value();
+      const isLoading = this.proxyRequest.isLoading();
+      if (!isLoading && request !== undefined) {
+        this.updateShareLink();
+      }
+    });
 
     this.updateShareState();
 
@@ -685,8 +693,8 @@ export class AppComponent implements WinscopeEventListener {
     return this.urlParser.getReportedParentOrigin();
   }
 
-  getProxyRequest(): RequestData|undefined {
-    return this.urlParser.getProxyRequest();
+  async getProxyRequest(): Promise<RequestData|undefined> {
+    return await this.urlParser.getProxyRequest();
   }
 
   openSettings() {
@@ -726,10 +734,9 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   updateShareState() {
-    this.proxyRequest.set(this.getProxyRequest());
+    this.proxyRequest.reload();
     this.parentOrigin.set(this.getReportedParentOrigin() ?? undefined);
     this.updateShareOptionsVisibility();
-    this.updateShareLink();
   }
 
   getTraceSearchQueries(): string[] {
@@ -970,7 +977,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   private async processProxyRequest() {
-    const request = this.getProxyRequest();
+    const request = await this.getProxyRequest();
     if (!request) {
       return;
     }

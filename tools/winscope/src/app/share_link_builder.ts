@@ -15,8 +15,8 @@
  */
 
 import {getRootUrl} from '@common/window';
-import {RequestData} from '@cross_tool/remote_artifact';
 import {TraceType} from '@trace_api/trace_type';
+import {RequestData} from '@url_parser/url_request_data';
 
 export class ShareLinkBuilder {
   constructor(

@@ -16,9 +16,9 @@
 
 import {getLogger, Logger} from '@compat/logging';
 import {decodeRequest, RemoteArtifactFetcher} from '@compat/remote_artifact_fetcher';
-import {ArtifactIdentifier, RequestData} from '@cross_tool/remote_artifact';
 import {RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolWaitingForFiles} from '@cross_tool/remote_tool_events';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
+import {ArtifactIdentifier, RequestData} from '@url_parser/url_request_data';
 
 export class RemoteArtifactBootstrapper {
   private readonly remoteArtifactFetcher = new RemoteArtifactFetcher();

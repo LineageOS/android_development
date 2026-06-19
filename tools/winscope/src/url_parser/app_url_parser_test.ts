@@ -42,40 +42,41 @@ describe('AppUrlParser', () => {
         );
   });
 
-  it('extracts request correctly', () => {
+  it('extracts request correctly', async () => {
     const requestObj = {artifacts: [{name: 'art', invocationId: '123'}]};
     const base64Request = btoa(JSON.stringify(requestObj));
     const parser = new AppUrlParser(
         `?request=${encodeURIComponent(base64Request)}`,
     );
-    expect(parser.getProxyRequest()).toEqual(requestObj);
+    expect(await parser.getProxyRequest()).toEqual(requestObj);
   });
 
-  it('returns undefined for invalid base64 request', () => {
+  it('returns undefined for invalid base64 request', async () => {
     const parser = new AppUrlParser('?request=invalid-base-64');
-    expect(parser.getProxyRequest()).toBeUndefined();
+    expect(await parser.getProxyRequest()).toBeUndefined();
   });
 
-  it('extracts request correctly with Unicode/non-ASCII characters', () => {
-    const requestObj = {
-      artifacts: [],
-      searchQueries: ['🚀 winscope 🌟'],
-      bookmarks: ['🔖 timestamp 🎛️'],
-    };
-    const jsonString = JSON.stringify(requestObj);
-    const bytes = new TextEncoder().encode(jsonString);
-    const binString = Array
-                          .from(
-                              bytes,
-                              (byte) => String.fromCharCode(byte),
-                              )
-                          .join('');
-    const base64Request = btoa(binString);
-    const parser = new AppUrlParser(
-        `?request=${encodeURIComponent(base64Request)}`,
-    );
-    expect(parser.getProxyRequest()).toEqual(requestObj);
-  });
+  it('extracts request correctly with Unicode/non-ASCII characters',
+     async () => {
+       const requestObj = {
+         artifacts: [],
+         searchQueries: ['🚀 winscope 🌟'],
+         bookmarks: ['🔖 timestamp 🎛️'],
+       };
+       const jsonString = JSON.stringify(requestObj);
+       const bytes = new TextEncoder().encode(jsonString);
+       const binString = Array
+                             .from(
+                                 bytes,
+                                 (byte) => String.fromCharCode(byte),
+                                 )
+                             .join('');
+       const base64Request = btoa(binString);
+       const parser = new AppUrlParser(
+           `?request=${encodeURIComponent(base64Request)}`,
+       );
+       expect(await parser.getProxyRequest()).toEqual(requestObj);
+     });
 
   it('extracts trace_processor_url correctly', () => {
     const parser = new AppUrlParser(
