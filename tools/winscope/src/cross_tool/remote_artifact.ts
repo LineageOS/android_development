@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-import {ExternalArtifactSource} from '@compat/external_artifact';
+import {RemoteArtifactSource} from '@compat/remote_artifact';
 import {TraceType} from '@trace_api/trace_type';
 
 /** An identifier for a remote artifact. */
 export declare interface ArtifactIdentifier {
   name: string;
-  source?: ExternalArtifactSource;
+  source?: RemoteArtifactSource;
   invocationId?: string;  // For legacy compatibility
 }
 
