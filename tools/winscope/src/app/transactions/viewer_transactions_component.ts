@@ -25,6 +25,9 @@ import {UiData} from '@ui/transactions/ui_data';
 
 import {TransactionsHeightPredictor} from './transactions_height_predictor';
 
+/**
+ * Component for the Transactions viewer.
+ */
 @Component({
   selector: 'viewer-transactions',
   standalone: true,
@@ -44,7 +47,7 @@ export class ViewerTransactionsComponent extends LogViewerComponent<UiData> {
   ]);
 
   heightPredictor = new TransactionsHeightPredictor(
-    this.elementRef,
-    (index: number) => this.inputData()?.entries[index],
+      this.elementRef,
+      (index: number) => this.inputData()?.entries[index],
   );
 }

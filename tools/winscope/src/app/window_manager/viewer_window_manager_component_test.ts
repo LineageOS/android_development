@@ -21,10 +21,8 @@ import {UiData} from '@ui/window_manager/ui_data';
 
 import {ViewerWindowManagerComponent} from './viewer_window_manager_component';
 
-class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentTest<
-  UiData,
-  ViewerWindowManagerComponent
-> {
+class ViewerWindowManagerComponentTest extends
+    AbstractHierarchyViewerComponentTest<UiData, ViewerWindowManagerComponent> {
   protected override readonly testRects = true;
   protected override readonly canPropagateProperties = true;
   protected override readonly supportsPlayback = true;
@@ -33,9 +31,9 @@ class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentT
   protected override readonly rectsTitle = 'WINDOWS';
   protected override readonly propertiesSelector = '.properties';
 
-  protected override async setUpTestEnvironment(): Promise<
-    [DOMTestHelper<ViewerWindowManagerComponent>, ViewerWindowManagerComponent]
-  > {
+  protected override async setUpTestEnvironment(): Promise<[
+    DOMTestHelper<ViewerWindowManagerComponent>, ViewerWindowManagerComponent
+  ]> {
     return this.initializeTestEnvironment(ViewerWindowManagerComponent);
   }
 

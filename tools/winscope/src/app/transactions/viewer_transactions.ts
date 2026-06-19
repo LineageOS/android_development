@@ -24,21 +24,21 @@ import {UiData} from '@ui/transactions/ui_data';
 
 import {ViewerTransactionsComponent} from './viewer_transactions_component';
 
-export class ViewerTransactions extends AbstractLogViewer<
-  HierarchyTreeNode,
-  UiData,
-  Presenter
-> {
+/**
+ * Viewer for the Transactions trace.
+ */
+export class ViewerTransactions extends
+    AbstractLogViewer<HierarchyTreeNode, UiData, Presenter> {
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, ViewerTransactionsComponent, store);
   }
 
   protected override createPresenter(
-    trace: Trace<HierarchyTreeNode>,
-    traces: Traces,
-    store: Store,
-    notifyViewCallback: (uiData: UiData) => void,
-  ): Presenter {
+      trace: Trace<HierarchyTreeNode>,
+      traces: Traces,
+      store: Store,
+      notifyViewCallback: (uiData: UiData) => void,
+      ): Presenter {
     return new Presenter(trace, store, notifyViewCallback);
   }
 }

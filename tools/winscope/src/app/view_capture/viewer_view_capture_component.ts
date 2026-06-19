@@ -44,7 +44,8 @@ import {ViewCapturePropertyGroupsComponent} from './view_capture_property_groups
   templateUrl: './viewer_view_capture_component.ng.html',
   styleUrls: ['./viewer_view_capture_component.scss'],
 })
-export class ViewerViewCaptureComponent extends HierarchyViewerComponent<UiData> {
+export class ViewerViewCaptureComponent extends
+    HierarchyViewerComponent<UiData> {
   rectsTitle = 'SKETCH';
   sections = new CollapsibleSections([
     {

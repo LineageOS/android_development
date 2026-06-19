@@ -88,6 +88,7 @@ fun AgentTaskDashboard(
             targetApp: LauncherApp?,
         ) -> Unit,
     onClearTask: () -> Unit,
+    onSendThreeAnimatedIcons: (targetApp: LauncherApp?) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -103,6 +104,9 @@ fun AgentTaskDashboard(
             IconOption(R.drawable.ic_agent_task_spinning, "Spin (1x)", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_pulsing, "Pulse (1x)", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_loading, "Loading (∞)", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_sun_to_moon, "Sun ➔ Moon", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_moon_to_saturn, "Moon ➔ Saturn", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_saturn_to_star, "Saturn ➔ Star", isAnimated = true),
         )
     }
     var selectedIconOption by remember { mutableStateOf(availableIcons[0]) }
@@ -112,7 +116,7 @@ fun AgentTaskDashboard(
             BackgroundOption(null, "Default (Null)"),
             BackgroundOption(
                 R.drawable.ic_pill_animated_background,
-                "Pill Gradient (AVD)",
+                "Gradient (AVD)",
                 isAnimated = true,
                 selectedTextColor = Color.White,
             ),
@@ -446,7 +450,7 @@ fun AgentTaskDashboard(
 
         // Action Buttons Row 2: State & Event | Clear
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Button(
@@ -472,6 +476,19 @@ fun AgentTaskDashboard(
                     ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
             ) {
                 Text(text = "Clear Task")
+            }
+        }
+
+        // Action Buttons Row 3: Send 3 Animated Icons
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Button(
+                onClick = { onSendThreeAnimatedIcons(selectedTargetApp) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "Send 3 Animated Icons In A Row")
             }
         }
 

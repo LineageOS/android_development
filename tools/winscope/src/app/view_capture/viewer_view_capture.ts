@@ -25,11 +25,11 @@ import {UiData} from '@ui/view_capture/ui_data';
 
 import {ViewerViewCaptureComponent} from './viewer_view_capture_component';
 
-export class ViewerViewCapture extends AbstractHierarchyViewer<
-  HierarchyTreeNode,
-  UiData,
-  Presenter
-> {
+/**
+ * Viewer for the View Capture trace.
+ */
+export class ViewerViewCapture extends
+    AbstractHierarchyViewer<HierarchyTreeNode, UiData, Presenter> {
   constructor(traces: Traces, store: Store) {
     super(undefined, traces, ViewerViewCaptureComponent, store);
   }
@@ -39,11 +39,11 @@ export class ViewerViewCapture extends AbstractHierarchyViewer<
   }
 
   protected override createPresenter(
-    trace: undefined,
-    traces: Traces,
-    store: Store,
-    notifyViewCallback: (uiData: UiData) => void,
-  ): Presenter {
+      trace: undefined,
+      traces: Traces,
+      store: Store,
+      notifyViewCallback: (uiData: UiData) => void,
+      ): Presenter {
     return new Presenter(traces, store, notifyViewCallback);
   }
 
@@ -52,7 +52,7 @@ export class ViewerViewCapture extends AbstractHierarchyViewer<
   }
 
   protected override addViewerSpecificListeners(
-    component: ViewerViewCaptureComponent,
+      component: ViewerViewCaptureComponent,
   ) {
     component.onMiniRectsDblClick.subscribe(async () => {
       await this.presenter.onMiniRectsDoubleClick();

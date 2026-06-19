@@ -17,7 +17,6 @@
 /**
  * Messages sent from the UI to the VideoFrameCacheWorker.
  */
-
 export declare interface VideoFrameCacheMessage {
   videoDecoderConfig?: VideoDecoderConfig;
   initialBatchSize?: number;
@@ -33,7 +32,6 @@ export declare interface VideoFrameCacheMessage {
 /**
  * Messages sent from the VideoFrameCacheWorker to the UI.
  */
-
 export declare interface VideoFrameCacheWorkerMessage {
   log?: string;
   error?: Error;
