@@ -17,6 +17,9 @@
 import {Component, computed, input} from '@angular/core';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
+/**
+ * Component for displaying a table of coordinates.
+ */
 @Component({
   selector: 'coordinates-table',
   standalone: true,
@@ -29,10 +32,9 @@ export class CoordinatesTableComponent {
   readonly hasCoordinates = computed(() => {
     const coordinates = this.coordinates();
     return (
-      coordinates?.getChildByName('left') ||
-      coordinates?.getChildByName('right') ||
-      coordinates?.getChildByName('top') ||
-      coordinates?.getChildByName('bottom')
-    );
+        coordinates?.getChildByName('left') ||
+        coordinates?.getChildByName('right') ||
+        coordinates?.getChildByName('top') ||
+        coordinates?.getChildByName('bottom'));
   });
 }

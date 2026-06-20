@@ -26,29 +26,29 @@ import {UiData} from '@ui/input/ui_data';
 
 import {ViewerInputComponent} from './viewer_input_component';
 
-export class ViewerInput extends AbstractLogViewer<
-  HierarchyTreeNode,
-  UiData,
-  Presenter
-> {
+/**
+ * Viewer for the Input trace.
+ */
+export class ViewerInput extends
+    AbstractLogViewer<HierarchyTreeNode, UiData, Presenter> {
   constructor(traces: Traces, store: Store) {
     const trace = assertDefined(
-      traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
+        traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
     );
     super(trace, traces, ViewerInputComponent, store);
   }
 
   protected override createPresenter(
-    trace: Trace<HierarchyTreeNode>,
-    traces: Traces,
-    store: Store,
-    notifyViewCallback: (uiData: UiData) => void,
-  ): Presenter {
+      trace: Trace<HierarchyTreeNode>,
+      traces: Traces,
+      store: Store,
+      notifyViewCallback: (uiData: UiData) => void,
+      ): Presenter {
     return new Presenter(traces, trace, store, notifyViewCallback);
   }
 
   protected override addViewerSpecificListeners(
-    component: ViewerInputComponent,
+      component: ViewerInputComponent,
   ) {
     component.onHighlightedIdChange.subscribe(async (detail) => {
       await this.presenter.onHighlightedIdChange(detail);

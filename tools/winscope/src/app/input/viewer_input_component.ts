@@ -28,6 +28,9 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {InputHeightPredictor} from './input_height_predictor';
 
+/**
+ * Component for the Input viewer.
+ */
 @Component({
   selector: 'viewer-input',
   standalone: true,
@@ -76,16 +79,15 @@ export class ViewerInputComponent extends LogViewerComponent<UiData> {
   readonly onRectsDblClick = output<void>();
 
   heightPredictor = new InputHeightPredictor(
-    this.elementRef,
-    (index: number) => this.inputData()?.entries[index],
+      this.elementRef,
+      (index: number) => this.inputData()?.entries[index],
   );
 
   arePropertiesCollapsed(): boolean {
     return (
-      this.sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES) &&
-      this.sections.isSectionCollapsed(
-        CollapsibleSectionType.INPUT_DISPATCH_PROPERTIES,
-      )
-    );
+        this.sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES) &&
+        this.sections.isSectionCollapsed(
+            CollapsibleSectionType.INPUT_DISPATCH_PROPERTIES,
+            ));
   }
 }

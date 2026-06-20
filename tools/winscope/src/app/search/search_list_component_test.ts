@@ -37,17 +37,19 @@ describe('SearchListComponent', () => {
   let testTemplate: TemplateRef<unknown>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        CdkMenuModule,
-        SearchListComponent,
-        TestTemplateComponent,
-        NoopAnimationsModule,
-        MatTooltipModule,
-        MatIconModule,
-        MatButtonModule,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            CdkMenuModule,
+            SearchListComponent,
+            TestTemplateComponent,
+            NoopAnimationsModule,
+            MatTooltipModule,
+            MatIconModule,
+            MatButtonModule,
+          ],
+        })
+        .compileComponents();
     const templateFixture = TestBed.createComponent(TestTemplateComponent);
     const templateComponent = templateFixture.componentInstance;
     templateFixture.detectChanges();
@@ -110,17 +112,15 @@ describe('SearchListComponent', () => {
     dom.setComponentInput('searches', [new ListedSearch('query1', 'name1')]);
     await dom.whenStable();
     const expectedDate = new Date(1000);
-    dom
-      .get('.listed-search-date-options')
-      .checkTextExact(
-        `${expectedDate
-          .toTimeString()
-          .slice(0, 5)}\n${expectedDate.toLocaleDateString()}`,
-      );
+    dom.get('.listed-search-date-options')
+        .checkTextExact(
+            `${expectedDate.toTimeString().slice(0, 5)}\n${
+                expectedDate.toLocaleDateString()}`,
+        );
   });
 
   it('shows options and triggers callback on interaction', async () => {
-    let optionClicked: ListedSearch | undefined;
+    let optionClicked: ListedSearch|undefined;
     dom.setComponentInput('searches', [new ListedSearch('query1', 'name1')]);
     await dom.whenStable();
     // does not show menu button if no options

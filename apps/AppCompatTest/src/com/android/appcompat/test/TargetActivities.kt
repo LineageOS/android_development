@@ -19,6 +19,7 @@ package com.android.appcompat.test
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Bundle
+import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
@@ -34,46 +35,68 @@ open class TargetActivity : AppCompatActivity() {
 
         SizeConstraintMenuActivity.lastLaunchedTaskId = taskId
 
-        val textView =
-            TextView(this).apply {
-                val config = resources.configuration
-                val bounds = windowManager.currentWindowMetrics.bounds
+        setContentView(R.layout.activity_target)
 
-                val info = buildString {
-                    appendLine("Target Activity: ${this@TargetActivity.javaClass.simpleName}")
-                    appendLine("Task ID: $taskId")
-                    appendLine()
-                    appendLine("--- WindowBounds (px) ---")
-                    appendLine("Bounds: ${bounds.width()}w x ${bounds.height()}h")
-                    val calculatedAr =
-                        if (bounds.width() > 0 && bounds.height() > 0) {
-                            val w = bounds.width().toFloat()
-                            val h = bounds.height().toFloat()
-                            if (h > w) h / w else w / h
-                        } else 0f
-                    appendLine("Aspect Ratio: ${String.format("%.2f", calculatedAr)}")
-                    appendLine()
-                    appendLine("--- Configuration (dp) ---")
-                    val oriStr =
-                        when (config.orientation) {
-                            Configuration.ORIENTATION_PORTRAIT -> "Portrait"
-                            Configuration.ORIENTATION_LANDSCAPE -> "Landscape"
-                            else -> "Undefined"
-                        }
-                    appendLine("Orientation: $oriStr")
-                    appendLine(
-                        "Screen Size: ${config.screenWidthDp}dp (W) x ${config.screenHeightDp}dp (H)"
-                    )
-                    appendLine("Smallest Width: ${config.smallestScreenWidthDp}dp")
-                    appendLine("Density: ${config.densityDpi} dpi")
+        val textView = findViewById<TextView>(R.id.info_text_view)
+        val config = resources.configuration
+        val bounds = windowManager.currentWindowMetrics.bounds
+
+        val info = buildString {
+            appendLine("Target Activity: ${this@TargetActivity.javaClass.simpleName}")
+            appendLine("Task ID: $taskId")
+            appendLine()
+            appendLine("--- WindowBounds (px) ---")
+            appendLine("Bounds: ${bounds.width()}w x ${bounds.height()}h")
+            val calculatedAr =
+                if (bounds.width() > 0 && bounds.height() > 0) {
+                    val w = bounds.width().toFloat()
+                    val h = bounds.height().toFloat()
+                    if (h > w) h / w else w / h
+                } else 0f
+            appendLine("Aspect Ratio: ${String.format("%.2f", calculatedAr)}")
+            appendLine()
+            appendLine("--- Configuration (dp) ---")
+            val oriStr =
+                when (config.orientation) {
+                    Configuration.ORIENTATION_PORTRAIT -> "Portrait"
+                    Configuration.ORIENTATION_LANDSCAPE -> "Landscape"
+                    else -> "Undefined"
                 }
+            appendLine("Orientation: $oriStr")
+            appendLine(
+                "Screen Size: ${config.screenWidthDp}dp (W) x ${config.screenHeightDp}dp (H)"
+            )
+            appendLine("Smallest Width: ${config.smallestScreenWidthDp}dp")
+            appendLine("Density: ${config.densityDpi} dpi")
+        }
 
-                text = info
-                textSize = 18f
-                setPadding(32, 32, 32, 32)
-            }
+        textView.text = info
 
-        setContentView(textView)
+        val btnUndefined = findViewById<Button>(R.id.btn_unspecified)
+        val btnPortrait = findViewById<Button>(R.id.btn_portrait)
+        val btnLandscape = findViewById<Button>(R.id.btn_landscape)
+
+        fun updateButtons() {
+            val current = requestedOrientation
+            btnUndefined.isEnabled = current != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            btnPortrait.isEnabled = current != ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            btnLandscape.isEnabled = current != ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+
+        btnUndefined.setOnClickListener {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            updateButtons()
+        }
+        btnPortrait.setOnClickListener {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            updateButtons()
+        }
+        btnLandscape.setOnClickListener {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            updateButtons()
+        }
+
+        updateButtons()
     }
 }
 

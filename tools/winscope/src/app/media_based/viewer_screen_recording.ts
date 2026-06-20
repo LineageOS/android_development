@@ -21,6 +21,9 @@ import {Traces} from '@trace_api/traces';
 import {ViewerMediaBased} from './viewer_media_based';
 import {ViewerMediaBasedComponent} from './viewer_media_based_component';
 
+/**
+ * Viewer for the Screen Recording trace.
+ */
 export class ViewerScreenRecording extends ViewerMediaBased {
   constructor(traces: Traces, store: Store) {
     super(traces, store);
@@ -31,7 +34,7 @@ export class ViewerScreenRecording extends ViewerMediaBased {
   }
 
   protected override addViewerSpecificListeners(
-    component: ViewerMediaBasedComponent,
+      component: ViewerMediaBasedComponent,
   ) {
     component.onOverlayMediaBasedTraceChange.subscribe((detail) => {
       this.presenter.onOverlayScreenRecordingChange(detail);

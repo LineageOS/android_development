@@ -30,9 +30,11 @@ describe('TransformMatrixComponent', () => {
   let dom: DOMTestHelper<TransformMatrixComponent>;
 
   beforeAll(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TransformMatrixComponent],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [TransformMatrixComponent],
+        })
+        .compileComponents();
   });
 
   beforeEach(() => {
@@ -46,17 +48,18 @@ describe('TransformMatrixComponent', () => {
   });
 
   it('displays matrix', async () => {
-    const matrix = new PropertyTreeBuilder()
-      .setRootId('')
-      .setName('matrix')
-      .setFormatter(DEFAULT_PROPERTY_FORMATTER)
-      .setChildren([
-        {name: 'dsdx', value: 1, formatter: DEFAULT_PROPERTY_FORMATTER},
-        {name: 'dtdx', value: 2, formatter: DEFAULT_PROPERTY_FORMATTER},
-        {name: 'dtdy', value: 3, formatter: DEFAULT_PROPERTY_FORMATTER},
-        {name: 'dsdy', value: 4, formatter: DEFAULT_PROPERTY_FORMATTER},
-      ])
-      .build();
+    const matrix =
+        new PropertyTreeBuilder()
+            .setRootId('')
+            .setName('matrix')
+            .setFormatter(DEFAULT_PROPERTY_FORMATTER)
+            .setChildren([
+              {name: 'dsdx', value: 1, formatter: DEFAULT_PROPERTY_FORMATTER},
+              {name: 'dtdx', value: 2, formatter: DEFAULT_PROPERTY_FORMATTER},
+              {name: 'dtdy', value: 3, formatter: DEFAULT_PROPERTY_FORMATTER},
+              {name: 'dsdy', value: 4, formatter: DEFAULT_PROPERTY_FORMATTER},
+            ])
+            .build();
     dom.setComponentInput('matrix', matrix);
     await dom.whenStable();
     expect(dom.findAll('p').map((el) => el.getText())).toEqual([

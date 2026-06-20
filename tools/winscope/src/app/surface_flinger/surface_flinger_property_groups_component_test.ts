@@ -49,19 +49,21 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
   let collapseButtonClicked: boolean;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      providers: [{provide: ComponentFixtureAutoDetect, useValue: true}],
-      imports: [
-        MatDividerModule,
-        MatTooltipModule,
-        MatIconModule,
-        SurfaceFlingerPropertyGroupsComponent,
-        TransformMatrixComponent,
-        CollapsibleSectionTitleComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          providers: [{provide: ComponentFixtureAutoDetect, useValue: true}],
+          imports: [
+            MatDividerModule,
+            MatTooltipModule,
+            MatIconModule,
+            SurfaceFlingerPropertyGroupsComponent,
+            TransformMatrixComponent,
+            CollapsibleSectionTitleComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(
-      SurfaceFlingerPropertyGroupsComponent,
+        SurfaceFlingerPropertyGroupsComponent,
     );
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -85,9 +87,8 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
   });
 
   it('renders simple summary property', () => {
-    dom
-      .get('.summary')
-      .checkTextExact('Invisible due to: reason 1, reason 2, reason 3');
+    dom.get('.summary')
+        .checkTextExact('Invisible due to: reason 1, reason 2, reason 3');
   });
 
   it('renders interactive summary property', () => {
@@ -98,8 +99,8 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
 
   it('emits highlighted id event from layer id in summary', async () => {
     await checkHighlightedIdEventEmittedFromButtonClick(
-      '.summary button',
-      '1 coveringLayer',
+        '.summary button',
+        '1 coveringLayer',
     );
   });
 
@@ -107,9 +108,8 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
     const calculatedDiv = dom.get('.geometry .left-column');
     expect(calculatedDiv.find('transform-matrix')).toBeDefined();
     calculatedDiv.get('.crop').checkTextExact('Crop: ' + EMPTY_OBJ_STRING);
-    calculatedDiv
-      .get('.final-bounds')
-      .checkTextExact('Final Bounds: ' + EMPTY_OBJ_STRING);
+    calculatedDiv.get('.final-bounds')
+        .checkTextExact('Final Bounds: ' + EMPTY_OBJ_STRING);
   });
 
   it('displays requested geometry', () => {
@@ -122,24 +122,20 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
     dom.get('.buffer .size').checkTextExact('Size: ' + EMPTY_OBJ_STRING);
     dom.get('.buffer .frame-number').checkTextExact('Frame Number: 0');
     dom.get('.buffer .transform').checkTextExact('Transform: IDENTITY');
-    dom
-      .get('.buffer .dest-frame')
-      .checkTextExact('Destination Frame: ' + EMPTY_OBJ_STRING);
-    dom
-      .get('.buffer .ignore-frame')
-      .checkTextExact(
-        'Destination Frame ignored because item has eIgnoreDestinationFrame flag set.',
-      );
+    dom.get('.buffer .dest-frame')
+        .checkTextExact('Destination Frame: ' + EMPTY_OBJ_STRING);
+    dom.get('.buffer .ignore-frame')
+        .checkTextExact(
+            'Destination Frame ignored because item has eIgnoreDestinationFrame flag set.',
+        );
   });
 
   it('displays hierarchy info', () => {
     dom.get('.hierarchy-info .z-order').checkTextExact('Z-order: 0');
-    dom
-      .get('.hierarchy-info .rel-parent')
-      .checkTextExact('Relative Parent:  none');
-    dom
-      .get('.hierarchy-info .rel-children')
-      .checkTextExact('Relative Children:  none');
+    dom.get('.hierarchy-info .rel-parent')
+        .checkTextExact('Relative Parent:  none');
+    dom.get('.hierarchy-info .rel-children')
+        .checkTextExact('Relative Children:  none');
   });
 
   it('emits highlighted id event from layer id in rel z parent', async () => {
@@ -152,8 +148,8 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
     dom.setComponentInput('properties', properties);
     await dom.whenStable();
     await checkHighlightedIdEventEmittedFromButtonClick(
-      '.hierarchy-info .rel-parent button',
-      '1 relZParent',
+        '.hierarchy-info .rel-parent button',
+        '1 relZParent',
     );
   });
 
@@ -169,8 +165,8 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
     dom.setComponentInput('properties', properties);
     await dom.whenStable();
     await checkHighlightedIdEventEmittedFromButtonClick(
-      '.hierarchy-info .rel-children button',
-      '2 relZChild',
+        '.hierarchy-info .rel-children button',
+        '2 relZChild',
     );
   });
 
@@ -178,16 +174,14 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
     const calculatedDiv = dom.get('.effects .left-column');
     calculatedDiv.get('.shadow').checkTextExact('Shadow Radius: 1 px');
     calculatedDiv.get('.blur').checkTextExact('Blur Radius: 1 px');
-    calculatedDiv
-      .get('.corner-radius')
-      .checkTextExact('Corner Radii: (1, 2, 3, 4)');
+    calculatedDiv.get('.corner-radius')
+        .checkTextExact('Corner Radii: (1, 2, 3, 4)');
   });
 
   it('displays simple requested effects', () => {
     const requestedDiv = dom.get('.effects .right-column');
-    requestedDiv
-      .get('.corner-radius')
-      .checkTextExact('Corner Radii: (4, 3, 2, 1)');
+    requestedDiv.get('.corner-radius')
+        .checkTextExact('Corner Radii: (4, 3, 2, 1)');
   });
 
   it('displays color and alpha value in effects', () => {
@@ -208,12 +202,10 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
 
     const configDiv = dom.get('.inputs .right-column');
     configDiv.get('.focusable').checkTextExact('Focusable: false');
-    configDiv
-      .get('.crop-touch-region')
-      .checkTextExact('Crop touch region with item: none');
-    configDiv
-      .get('.replace-touch-region')
-      .checkTextExact('Replace touch region with crop: false');
+    configDiv.get('.crop-touch-region')
+        .checkTextExact('Crop touch region with item: none');
+    configDiv.get('.replace-touch-region')
+        .checkTextExact('Replace touch region with crop: false');
     configDiv.get('.input-config').checkTextExact('Input Config: null');
   });
 
@@ -224,8 +216,8 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
   });
 
   async function checkHighlightedIdEventEmittedFromButtonClick(
-    selector: string,
-    expectedId: string,
+      selector: string,
+      expectedId: string,
   ) {
     const emitSpy = spyOn(component.highlightedIdChange, 'emit');
     await dom.findAndClick(selector);

@@ -35,6 +35,9 @@ import {SQL_SCHEMA} from '@compat/autocomplete';
 import {Analytics} from '@logging/analytics';
 import {map} from 'rxjs/operators';
 
+/**
+ * Component for the active search.
+ */
 @Component({
   selector: 'active-search',
   standalone: true,
@@ -71,10 +74,10 @@ export class ActiveSearchComponent {
   searchQueryControl = new FormControl('', Validators.required);
 
   readonly searchQueryInvalid = toSignal(
-    this.searchQueryControl.statusChanges.pipe(
-      map((status) => status === 'INVALID'),
-    ),
-    {initialValue: this.searchQueryControl.invalid},
+      this.searchQueryControl.statusChanges.pipe(
+          map((status) => status === 'INVALID'),
+          ),
+      {initialValue: this.searchQueryControl.invalid},
   );
 
   readonly searchQueryValue = toSignal(this.searchQueryControl.valueChanges, {
@@ -82,7 +85,7 @@ export class ActiveSearchComponent {
   });
 
   readonly editorContainer =
-    viewChild<ElementRef<HTMLElement>>('editorContainer');
+      viewChild<ElementRef<HTMLElement>>('editorContainer');
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private editorView?: EditorView;
   private themeCompartment = new Compartment();
@@ -155,8 +158,8 @@ export class ActiveSearchComponent {
       const isRunning = !!this.runningQuery();
       this.editorView?.dispatch({
         effects: this.readOnlyCompartment.reconfigure(
-          EditorView.editable.of(!isRunning),
-        ),
+            EditorView.editable.of(!isRunning),
+            ),
       });
     });
   }
@@ -173,19 +176,14 @@ export class ActiveSearchComponent {
 
   readonly searchQueryDisabled = computed(() => {
     return (
-      this.searchQueryInvalid() ||
-      this.runningQuery() ||
-      !this.isSearchInitialized()
-    );
+        this.searchQueryInvalid() || this.runningQuery() ||
+        !this.isSearchInitialized());
   });
 
   onTextAreaKeydown(event: KeyboardEvent) {
     event.stopPropagation();
-    if (
-      event.key === KeyboardEventKey.ENTER &&
-      event.ctrlKey &&
-      !this.searchQueryDisabled()
-    ) {
+    if (event.key === KeyboardEventKey.ENTER && event.ctrlKey &&
+        !this.searchQueryDisabled()) {
       event.preventDefault();
       this.onSearchQueryClick();
     }

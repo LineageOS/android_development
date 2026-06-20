@@ -24,10 +24,9 @@ import {UiData} from '@ui/surface_flinger/ui_data';
 import {SurfaceFlingerPropertyGroupsComponent} from './surface_flinger_property_groups_component';
 import {ViewerSurfaceFlingerComponent} from './viewer_surface_flinger_component';
 
-class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponentTest<
-  UiData,
-  ViewerSurfaceFlingerComponent
-> {
+class ViewerSurfaceFlingerComponentTest extends
+    AbstractHierarchyViewerComponentTest<
+        UiData, ViewerSurfaceFlingerComponent> {
   protected override readonly testRects = true;
   protected override readonly canPropagateProperties = true;
   protected override readonly supportsPlayback = true;
@@ -59,8 +58,8 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
 
       it('handles property groups section collapse/expand', async () => {
         await dom.checkSectionCollapseAndExpand(
-          '.property-groups',
-          'PROPERTIES',
+            '.property-groups',
+            'PROPERTIES',
         );
       });
 
@@ -78,15 +77,16 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
         expect(rectTypeClickSpy).toHaveBeenCalledOnceWith(type);
       });
 
-      it('binds highlighted id event to output signal from property groups', () => {
-        const propertyGroups = assertDefined(
-          dom.findByDirective(SurfaceFlingerPropertyGroupsComponent),
-        );
-        const spy = spyOn(component.onHighlightedIdChange, 'emit');
-        const id = 'test';
-        propertyGroups.highlightedIdChange.emit(id);
-        expect(spy).toHaveBeenCalledOnceWith(id);
-      });
+      it('binds highlighted id event to output signal from property groups',
+         () => {
+           const propertyGroups = assertDefined(
+               dom.findByDirective(SurfaceFlingerPropertyGroupsComponent),
+           );
+           const spy = spyOn(component.onHighlightedIdChange, 'emit');
+           const id = 'test';
+           propertyGroups.highlightedIdChange.emit(id);
+           expect(spy).toHaveBeenCalledOnceWith(id);
+         });
 
       it('handles rect type change in input', async () => {
         let uiData = new UiData(undefined);
@@ -99,8 +99,8 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
         await dom.whenStable();
 
         await dom.checkSectionCollapseAndExpand(
-          '.rects-view',
-          TraceRectType.LAYERS.toUpperCase(),
+            '.rects-view',
+            TraceRectType.LAYERS.toUpperCase(),
         );
 
         uiData = new UiData(undefined);
@@ -112,19 +112,17 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
         dom.setComponentInput('inputData', uiData);
         await dom.whenStable();
         await dom.checkSectionCollapseAndExpand(
-          '.rects-view',
-          TraceRectType.INPUT_WINDOWS.toUpperCase(),
+            '.rects-view',
+            TraceRectType.INPUT_WINDOWS.toUpperCase(),
         );
       });
     });
   }
 
-  protected override async setUpTestEnvironment(): Promise<
-    [
-      DOMTestHelper<ViewerSurfaceFlingerComponent>,
-      ViewerSurfaceFlingerComponent,
-    ]
-  > {
+  protected override async setUpTestEnvironment(): Promise<[
+    DOMTestHelper<ViewerSurfaceFlingerComponent>,
+    ViewerSurfaceFlingerComponent,
+  ]> {
     return this.initializeTestEnvironment(ViewerSurfaceFlingerComponent, [
       ViewerSurfaceFlingerComponent,
       SurfaceFlingerPropertyGroupsComponent,

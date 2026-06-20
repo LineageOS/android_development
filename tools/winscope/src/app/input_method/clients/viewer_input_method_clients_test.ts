@@ -36,54 +36,56 @@ describe('ViewerInputMethodClients', () => {
     setupTestEnvironment();
   });
 
-  const node = new HierarchyTreeBuilder()
-    .setId('Test Trace')
-    .setName('entry 1')
-    .build();
-  const trace: Trace<HierarchyTreeNode> = new TraceBuilder<HierarchyTreeNode>()
-    .setType(TraceType.INPUT_METHOD_CLIENTS)
-    .setEntries([node])
-    .build();
+  const node =
+      new HierarchyTreeBuilder().setId('Test Trace').setName('entry 1').build();
+  const trace: Trace<HierarchyTreeNode> =
+      new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.INPUT_METHOD_CLIENTS)
+          .setEntries([node])
+          .build();
 
   let viewer: ViewerInputMethodClients;
   let componentRef: ComponentRef<ViewerInputMethodComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ViewerInputMethodComponent],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [ViewerInputMethodComponent],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(ViewerInputMethodComponent);
     componentRef = fixture.componentRef;
     viewer = new ViewerInputMethodClients(
-      trace,
-      new Traces(),
-      new InMemoryStorage(),
+        trace,
+        new Traces(),
+        new InMemoryStorage(),
     );
     viewer.setComponentRef(componentRef);
   });
 
-  it('adds component output listener for onAdditionalPropertySelected', async () => {
-    const spy = spyOn(
-      PresenterInputMethodClients.prototype,
-      'onAdditionalPropertySelected',
-    );
-    const detail = new AdditionalPropertySelectedDetail('test', node);
-    componentRef.instance.onAdditionalPropertySelected.emit(detail);
-    expect(spy).toHaveBeenCalledOnceWith(detail);
-  });
+  it('adds component output listener for onAdditionalPropertySelected',
+     async () => {
+       const spy = spyOn(
+           PresenterInputMethodClients.prototype,
+           'onAdditionalPropertySelected',
+       );
+       const detail = new AdditionalPropertySelectedDetail('test', node);
+       componentRef.instance.onAdditionalPropertySelected.emit(detail);
+       expect(spy).toHaveBeenCalledOnceWith(detail);
+     });
 
   it('does not add rect event listeners', () => {
     const showStateSpy = spyOn(
-      PresenterInputMethodClients.prototype,
-      'onRectShowStateChange',
+        PresenterInputMethodClients.prototype,
+        'onRectShowStateChange',
     );
     const detail = new RectShowStateChangeDetail('test', RectShowState.SHOW);
     componentRef.instance.onRectShowStateChange.emit(detail);
     expect(showStateSpy).not.toHaveBeenCalled();
 
     const optionsSpy = spyOn(
-      PresenterInputMethodClients.prototype,
-      'onRectsUserOptionsChange',
+        PresenterInputMethodClients.prototype,
+        'onRectsUserOptionsChange',
     );
     componentRef.instance.onRectsUserOptionsChange.emit({});
     expect(optionsSpy).not.toHaveBeenCalled();

@@ -24,11 +24,11 @@ import {ImeUiData} from '@ui/input_method/ime_ui_data';
 import {PresenterInputMethodService} from '@ui/input_method/ims/presenter_input_method_service';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
 
+/**
+ * Viewer for the Input Method Service trace.
+ */
 export class ViewerInputMethodService extends AbstractHierarchyViewer<
-  HierarchyTreeNode,
-  ImeUiData,
-  PresenterInputMethodService
-> {
+    HierarchyTreeNode, ImeUiData, PresenterInputMethodService> {
   protected override readonly hasRects = false;
 
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
@@ -36,16 +36,16 @@ export class ViewerInputMethodService extends AbstractHierarchyViewer<
   }
 
   protected override createPresenter(
-    trace: Trace<HierarchyTreeNode>,
-    traces: Traces,
-    store: Store,
-    imeUiCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
+      trace: Trace<HierarchyTreeNode>,
+      traces: Traces,
+      store: Store,
+      imeUiCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
     return new PresenterInputMethodService(trace, traces, store, imeUiCallback);
   }
 
   protected override addViewerSpecificListeners(
-    component: ViewerInputMethodComponent,
+      component: ViewerInputMethodComponent,
   ) {
     component.onAdditionalPropertySelected.subscribe(async (detail) => {
       await this.presenter.onAdditionalPropertySelected(detail);

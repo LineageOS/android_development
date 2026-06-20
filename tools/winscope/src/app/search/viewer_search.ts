@@ -28,17 +28,17 @@ import {ViewType} from '@ui/shared/viewers/viewer';
 
 import {ViewerSearchComponent} from './viewer_search_component';
 
-export class ViewerSearch extends AbstractViewer<
-  QueryResult,
-  UiData,
-  Presenter
-> {
-  private traces: Traces | undefined;
+/**
+ * Viewer for the Search trace.
+ */
+export class ViewerSearch extends
+    AbstractViewer<QueryResult, UiData, Presenter> {
+  private traces: Traces|undefined;
 
   constructor(
-    traces: Traces,
-    store: Store,
-    timestampConverter: TimestampConverter,
+      traces: Traces,
+      store: Store,
+      timestampConverter: TimestampConverter,
   ) {
     super(undefined, traces, ViewerSearchComponent, store, timestampConverter);
     this.traces = traces;
@@ -53,12 +53,12 @@ export class ViewerSearch extends AbstractViewer<
   }
 
   protected override createPresenter(
-    trace: Trace<QueryResult> | undefined,
-    traces: Traces,
-    store: Store,
-    notifyViewCallback: (uiData: UiData) => void,
-    timestampConverter: TimestampConverter,
-  ): Presenter {
+      trace: Trace<QueryResult>|undefined,
+      traces: Traces,
+      store: Store,
+      notifyViewCallback: (uiData: UiData) => void,
+      timestampConverter: TimestampConverter,
+      ): Presenter {
     this.traces = traces;
     return new Presenter(traces, store, notifyViewCallback, timestampConverter);
   }
@@ -85,8 +85,8 @@ export class ViewerSearch extends AbstractViewer<
     });
     component.onToggleValuesAsTraceTimestamps.subscribe(async (event) => {
       await this.presenter.onToggleValuesAsTraceTimestamps(
-        event.uid,
-        event.detail,
+          event.uid,
+          event.detail,
       );
     });
     component.onArrowDownPress.subscribe(async (event) => {

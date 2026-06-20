@@ -27,6 +27,9 @@ import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_
 
 import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_component';
 
+/**
+ * Component for the Input Method viewer.
+ */
 @Component({
   selector: 'viewer-input-method',
   standalone: true,

@@ -24,6 +24,9 @@ import {MatTooltip, MatTooltipModule} from '@angular/material/tooltip';
 import {isElementOverflowing} from '@common/dom';
 import {ListedSearch} from '@ui/search/ui_data';
 
+/**
+ * Component for the Search list.
+ */
 @Component({
   selector: 'search-list',
   standalone: true,
@@ -44,7 +47,7 @@ export class SearchListComponent {
   readonly placeholderText = input('');
   readonly control = input(new FormControl(''));
 
-  readonly searchOptionsTarget = signal<ListedSearch | undefined>(undefined);
+  readonly searchOptionsTarget = signal<ListedSearch|undefined>(undefined);
 
   showTooltip(search: ListedSearch, el: HTMLElement) {
     return search.name !== search.query || isElementOverflowing(el);
@@ -61,9 +64,9 @@ export class SearchListComponent {
   }
 
   onListItemOptionClick(
-    tooltip: MatTooltip,
-    option: ListItemOption,
-    search: ListedSearch,
+      tooltip: MatTooltip,
+      option: ListItemOption,
+      search: ListedSearch,
   ) {
     tooltip.hide();
     option.onClickCallback?.(search);

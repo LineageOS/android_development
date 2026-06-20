@@ -25,36 +25,38 @@ import {debounceTime, takeUntil} from 'rxjs/operators';
  * @docs-private
  */
 const transformDrawer: AnimationTriggerMetadata =
-  /** Animation that slides a drawer in and out. */
-  trigger('transform', [
-    // We remove the `transform` here completely, rather than setting it to zero, because:
-    // 1. Having a transform can cause elements with ripples or an animated
-    //    transform to shift around in Chrome with an RTL layout (see #10023).
-    // 2. 3d transforms causes text to appear blurry on IE and Edge.
-    state(
-      'open, open-instant',
-      style({
-        transform: 'none',
-        visibility: 'visible',
-      }),
-    ),
-    state(
-      'void',
-      style({
-        // Avoids the shadow showing up when closed in SSR.
-        'box-shadow': 'none',
-        'visibility': 'hidden',
-      }),
-    ),
-    transition('void => open-instant', animate('0ms')),
-    transition(
-      'void <=> open, open-instant => void',
-      animate('400ms cubic-bezier(0.25, 0.8, 0.25, 1)'),
-    ),
-  ]);
+    /** Animation that slides a drawer in and out. */
+    trigger('transform', [
+      // We remove the `transform` here completely, rather than setting it to
+      // zero, because:
+      // 1. Having a transform can cause elements with ripples or an animated
+      //    transform to shift around in Chrome with an RTL layout (see #10023).
+      // 2. 3d transforms causes text to appear blurry on IE and Edge.
+      state(
+          'open, open-instant',
+          style({
+            transform: 'none',
+            visibility: 'visible',
+          }),
+          ),
+      state(
+          'void',
+          style({
+            // Avoids the shadow showing up when closed in SSR.
+            'box-shadow': 'none',
+            'visibility': 'hidden',
+          }),
+          ),
+      transition('void => open-instant', animate('0ms')),
+      transition(
+          'void <=> open, open-instant => void',
+          animate('400ms cubic-bezier(0.25, 0.8, 0.25, 1)'),
+          ),
+    ]);
 
 /**
- * This component corresponds to a drawer that can be opened on the drawer container.
+ * This component corresponds to a drawer that can be opened on the drawer
+ * container.
  */
 @Injectable()
 @Component({
@@ -73,7 +75,7 @@ const transformDrawer: AnimationTriggerMetadata =
   encapsulation: ViewEncapsulation.None,
 })
 export class MatDrawer {
-  mode = input<'push' | 'overlay'>('overlay');
+  readonly mode = input<'push'|'overlay'>('overlay');
   baseHeight = input(0);
 }
 
@@ -140,9 +142,10 @@ export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
   readonly contentMarginChanges = new Subject<Margins>();
 
   /**
-   * Margins to be applied to the content. These are used to push / shrink the drawer content when a
-   * drawer is open. We use margin rather than transform even for push mode because transform breaks
-   * fixed position elements inside of the transformed element.
+   * Margins to be applied to the content. These are used to push / shrink the
+   * drawer content when a drawer is open. We use margin rather than transform
+   * even for push mode because transform breaks fixed position elements inside
+   * of the transformed element.
    */
   private contentMargins: Margins = {
     top: undefined,
@@ -162,11 +165,12 @@ export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
     // Avoid hitting the NgZone through the debounce timeout.
     this.ngZone.runOutsideAngular(() => {
       this.doCheckSubject
-        .pipe(
-          debounceTime(10), // Arbitrary debounce time, less than a frame at 60fps
-          takeUntil(this.destroyed),
-        )
-        .subscribe(() => this.updateContentMargins());
+          .pipe(
+              debounceTime(
+                  10),  // Arbitrary debounce time, less than a frame at 60fps
+              takeUntil(this.destroyed),
+              )
+          .subscribe(() => this.updateContentMargins());
     });
   }
 
@@ -181,39 +185,39 @@ export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
   }
 
   /**
-   * Recalculates and updates the inline styles for the content. Note that this should be used
-   * sparingly, because it causes a reflow.
+   * Recalculates and updates the inline styles for the content. Note that this
+   * should be used sparingly, because it causes a reflow.
    */
   updateContentMargins() {
     // If shift is enabled want to shift the content without resizing it. We do
     // this by adding to the top or bottom margin and simultaneously subtracting
     // the same amount of margin from the other side.
-    let top: number | undefined = 0;
-    let bottom: number | undefined = 0;
+    let top: number|undefined = 0;
+    let bottom: number|undefined = 0;
 
     const drawer = assertDefined(this.drawer());
     const baseHeight = drawer.baseHeight();
     const height = this.getDrawerHeight();
     const shiftAmount =
-      drawer.mode() === 'push' ? Math.max(0, height - baseHeight) : 0;
+        drawer.mode() === 'push' ? Math.max(0, height - baseHeight) : 0;
 
     top -= shiftAmount;
     bottom += baseHeight + shiftAmount;
 
-    // If either `top` or `bottom` is zero, don't set a style to the element. This
-    // allows users to specify a custom size via CSS class in SSR scenarios where the
-    // measured widths will always be zero. Note that we reset to `null` here, rather
-    // than below, in order to ensure that the types in the `if` below are consistent.
+    // If either `top` or `bottom` is zero, don't set a style to the element.
+    // This allows users to specify a custom size via CSS class in SSR scenarios
+    // where the measured widths will always be zero. Note that we reset to
+    // `null` here, rather than below, in order to ensure that the types in the
+    // `if` below are consistent.
     top = top || undefined;
     bottom = bottom || undefined;
 
-    // Pull back into the NgZone since in some cases we could be outside. We need to be careful
-    // to do it only when something changed, otherwise we can end up hitting the zone too often.
+    // Pull back into the NgZone since in some cases we could be outside. We
+    // need to be careful to do it only when something changed, otherwise we can
+    // end up hitting the zone too often.
     this.ngZone.run(() => {
-      if (
-        top !== this.contentMargins.top ||
-        bottom !== this.contentMargins.bottom
-      ) {
+      if (top !== this.contentMargins.top ||
+          bottom !== this.contentMargins.bottom) {
         this.contentMargins = {top, bottom};
         assertDefined(this.content()).setMargins({top, bottom});
         this.contentMarginChanges.next({top, bottom});
@@ -223,13 +227,13 @@ export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
 
   getDrawerHeight(): number {
     const drawerView = this.drawerView();
-    return drawerView?.nativeElement
-      ? drawerView.nativeElement.offsetHeight || 0
-      : 0;
+    return drawerView?.nativeElement ?
+        drawerView.nativeElement.offsetHeight || 0 :
+        0;
   }
 }
 
 interface Margins {
-  top: number | undefined;
-  bottom: number | undefined;
+  top: number|undefined;
+  bottom: number|undefined;
 }

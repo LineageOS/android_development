@@ -50,8 +50,8 @@ export class TraceSearchInitializer {
         const views = await factory.createSearchViews();
         const executionTimeMs = Date.now() - lastQueryStartTime;
         Analytics.TraceSearch.logInitializationTime(
-          TRACE_INFO[factory.traceType].name,
-          executionTimeMs,
+            TRACE_INFO[factory.traceType].name,
+            executionTimeMs,
         );
         searchViews.push(...views);
       }
