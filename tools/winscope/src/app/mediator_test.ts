@@ -66,8 +66,6 @@ import {makeWarningFailedToConnectToExternalProcessor, makeWarningNoTraceTargets
 import {Observable, of} from 'rxjs';
 import {concatMap} from 'rxjs/operators';
 
-import {RemoteTraceLoader} from './remote_trace_loader';
-
 describe('Mediator', () => {
   const TIMESTAMP_INVALID = makeRealTimestamp(BigInt(-1));
   const TIMESTAMP_10 = makeRealTimestamp(BigInt(10));
@@ -95,7 +93,7 @@ describe('Mediator', () => {
   let wmDumpFile: File;
   let loadedFileData: LoadedFileData;
   let timelineData: TimelineData;
-  let abtChromeExtensionProtocol: WinscopeEventEmitter&WinscopeEventListener;
+  let externalTraceBootstrapper: WinscopeEventEmitter&WinscopeEventListener;
   let crossToolProtocol: CrossToolProtocol;
   let appComponent: WinscopeEventListener;
   let timelineComponent: WinscopeEventEmitter&WinscopeEventListener;
@@ -154,7 +152,7 @@ describe('Mediator', () => {
     jasmine.addCustomEqualityTester(tracePositionUpdateEqualityTester);
     loadedFileData = new LoadedFileData();
     timelineData = new TimelineData();
-    abtChromeExtensionProtocol = mixin(
+    externalTraceBootstrapper = mixin(
         new WinscopeEventEmitterStub(),
         new WinscopeEventListenerStub(),
     );
@@ -220,7 +218,7 @@ describe('Mediator', () => {
     mediator = new Mediator(
         loadedFileData,
         timelineData,
-        abtChromeExtensionProtocol,
+        externalTraceBootstrapper,
         crossToolProtocol,
         appComponent,
         new InMemoryStorage(),
@@ -243,7 +241,7 @@ describe('Mediator', () => {
                            .and.returnValue(viewers);
 
     spies = [
-      spyOn(abtChromeExtensionProtocol, 'onWinscopeEvent'),
+      spyOn(externalTraceBootstrapper, 'onWinscopeEvent'),
       spyOn(appComponent, 'onWinscopeEvent'),
       spyOn(collectTracesComponent, 'onOperationFinished'),
       spyOn(collectTracesComponent, 'onProgressUpdate'),
@@ -264,15 +262,16 @@ describe('Mediator', () => {
     ];
   });
 
-  it('notifies ABT chrome extension about app initialization', async () => {
-    expect(abtChromeExtensionProtocol.onWinscopeEvent).not.toHaveBeenCalled();
+  it('notifies external trace bootstrapper about app initialization',
+     async () => {
+       expect(externalTraceBootstrapper.onWinscopeEvent).not.toHaveBeenCalled();
 
-    await mediator.onWinscopeEvent(new AppInitialized());
-    expect(abtChromeExtensionProtocol.onWinscopeEvent)
-        .toHaveBeenCalledOnceWith(
-            new AppInitialized(),
-        );
-  });
+       await mediator.onWinscopeEvent(new AppInitialized());
+       expect(externalTraceBootstrapper.onWinscopeEvent)
+           .toHaveBeenCalledOnceWith(
+               new AppInitialized(),
+           );
+     });
 
   it('handles uploaded traces from Winscope', async () => {
     await mediator.onWinscopeEvent(new AppFilesUploaded(inputFiles));
@@ -495,51 +494,6 @@ describe('Mediator', () => {
     expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(1);
     expect(collectTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
-  });
-
-  it('downloads files when start download event from remote tool contains traces',
-     async () => {
-       const file = new File([''], 'trace.pb');
-       const spyFetch = spyOn(
-                            RemoteTraceLoader.prototype,
-                            'fetchTrace',
-                            )
-                            .and.resolveTo(file);
-       const spyOnEvent = spyOn(mediator, 'onWinscopeEvent').and.callThrough();
-
-       const rTraces = [{url: 'http://localhost/trace.pb', name: 'trace.pb'}];
-       await mediator.onWinscopeEvent(new RemoteToolDownloadStart(rTraces));
-
-       expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalled();
-       expect(spyFetch).toHaveBeenCalledOnceWith(
-           'http://localhost/trace.pb',
-           'trace.pb',
-       );
-       expect(spyOnEvent)
-           .toHaveBeenCalledWith(
-               new RemoteToolFilesReceived([file]),
-           );
-     });
-
-  it('handles failures when downloading files from remote tool', async () => {
-    const spyFetch = spyOn(
-                         RemoteTraceLoader.prototype,
-                         'fetchTrace',
-                         )
-                         .and.resolveTo(undefined);
-
-    const rTraces = [{url: 'http://localhost/trace.pb', name: 'trace.pb'}];
-    await mediator.onWinscopeEvent(new RemoteToolDownloadStart(rTraces));
-
-    expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalled();
-    expect(spyFetch).toHaveBeenCalledOnceWith(
-        'http://localhost/trace.pb',
-        'trace.pb',
-    );
-    expect(uploadTracesComponent.onOperationFinished)
-        .toHaveBeenCalledOnceWith(
-            false,
-        );
   });
 
   it('handles empty downloaded files from remote tool', async () => {

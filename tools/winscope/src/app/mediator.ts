@@ -52,11 +52,11 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader, FileLoaderResult} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
+
 import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToConnectToExternalProcessor, makeWarningFailedToInitializeTimelineData, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
 import {of, Subject} from 'rxjs';
 import {concatMap, delay} from 'rxjs/operators';
 
-import {RemoteTraceLoader} from './remote_trace_loader';
 import {AngularViewer} from './shared/angular_viewer';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 
@@ -64,8 +64,7 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
  * Mediator class for communication between components
  */
 export class Mediator {
-  private abtChromeExtensionProtocol: WinscopeEventEmitter&
-      WinscopeEventListener;
+  private remoteTraceBootstrapper: WinscopeEventEmitter&WinscopeEventListener;
   private crossToolProtocol: CrossToolProtocol;
   private uploadTracesComponent?: WinscopeEventListener&ProgressUpdateListener;
   private collectTracesComponent?: ProgressUpdateListener&WinscopeEventEmitter&
@@ -97,7 +96,7 @@ export class Mediator {
   constructor(
       loadedFileData: LoadedFileData,
       timelineData: TimelineData,
-      abtChromeExtensionProtocol: WinscopeEventEmitter&WinscopeEventListener,
+      remoteTraceBootstrapper: WinscopeEventEmitter&WinscopeEventListener,
       crossToolProtocol: CrossToolProtocol,
       appComponent: WinscopeEventListener,
       storage: Store,
@@ -112,8 +111,8 @@ export class Mediator {
     this.crossToolProtocol = crossToolProtocol;
     this.setEmitEvent(this.crossToolProtocol);
 
-    this.abtChromeExtensionProtocol = abtChromeExtensionProtocol;
-    this.setEmitEvent(this.abtChromeExtensionProtocol);
+    this.remoteTraceBootstrapper = remoteTraceBootstrapper;
+    this.setEmitEvent(this.remoteTraceBootstrapper);
   }
 
   setLoadedFileData(value: LoadedFileData) {
@@ -163,7 +162,7 @@ export class Mediator {
   }
 
   private async onAppInitialized(event: WinscopeEvent) {
-    void this.abtChromeExtensionProtocol.onWinscopeEvent(event);
+    await this.remoteTraceBootstrapper.onWinscopeEvent(event);
   }
 
   private async onAppFilesUploaded(event: AppFilesUploaded) {
@@ -242,6 +241,9 @@ export class Mediator {
       });
       this.uploadTracesComponent?.setProgressObservable(undefined);
       UserNotifier.notify();
+      await this.remoteTraceBootstrapper.onWinscopeEvent(
+          new AppLoadExternalTracesRequest(),
+      );
     } catch (e) {
       this.progressSubject.next({
         message: '',
@@ -329,44 +331,21 @@ export class Mediator {
     this.progressSubject.next({
       message: 'Downloading files...',
     });
-
-    if (event.rTraces.length === 0) {
-      return;
-    }
-
-    const traceLoader = new RemoteTraceLoader();
-    const filesBlobPromises = event.rTraces.map(async (rTrace) => {
-      return await traceLoader.fetchTrace(rTrace.url, rTrace.name);
-    });
-    const files = (await Promise.all(filesBlobPromises))
-                      .filter((file) => file !== undefined);
-
-    const hasInvalidFile = event.rTraces.length !== files.length;
-    if (hasInvalidFile) {
-      UserNotifier
-          .add(
-              new UserWarning(
-                  'failed to load remote trace',
-                  `Failed to load some remote traces.`,
-                  ),
-              )
-          .notify();
-    }
-
-    const loadedSomeFiles = files.length > 0;
-    this.progressSubject.next({
-      message: '',
-      success: loadedSomeFiles,
-    });
-    if (!loadedSomeFiles) {
-      this.uploadTracesComponent?.setProgressObservable(undefined);
-      return;
-    }
-    await this.onWinscopeEvent(new RemoteToolFilesReceived(files));
   }
 
   private async onRemoteToolFilesReceived(event: RemoteToolFilesReceived) {
     this.logger.info('Files received from external tool.');
+    const loadedSomeFiles = event.files.length > 0;
+    if (!loadedSomeFiles) {
+      this.collectTracesComponent?.setProgressObservable(undefined);
+      this.uploadTracesComponent?.setProgressObservable(this.progress$);
+      this.progressSubject.next({
+        message: '',
+        success: false,
+      });
+      this.uploadTracesComponent?.setProgressObservable(undefined);
+      return;
+    }
     await this.processRemoteFilesReceived(event.files, FilesSource.REMOTE_TOOL);
     if (event.deferredTimestamp) {
       await this.processRemoteToolDeferredTimestampReceived(

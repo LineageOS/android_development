@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {AbtChromeExtensionProtocol} from '@abt_chrome_extension/abt_chrome_extension_protocol';
+import {AbtExtensionUrlResolver} from '@abt_chrome_extension/abt_extension_url_resolver';
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule, Location} from '@angular/common';
 import {ChangeDetectorRef, Component, computed, effect, ErrorHandler, inject, NgZone, resource, signal, viewChild, ViewEncapsulation,} from '@angular/core';
@@ -55,7 +55,9 @@ import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/pr
 import {trySanitizeUrl} from '@compat/safevalues';
 import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
+import {RemoteArtifactUrlResolver} from '@cross_tool/remote_artifact_url_resolver';
 import {RemoteToolDownloadStart} from '@cross_tool/remote_tool_events';
+import {TraceParamUrlResolver} from '@cross_tool/trace_param_url_resolver';
 import {Analytics} from '@logging/analytics';
 import {ProgressListener} from '@messaging/progress_listener';
 import {WinscopeEvent} from '@messaging/winscope_event';
@@ -79,6 +81,7 @@ import {RequestData} from '@url_parser/url_request_data';
 
 import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
 import {isInsideWinscopeProxyFrame} from './iframe_helper';
+import {RemoteTraceBootstrapper} from './remote_trace_bootstrapper';
 import {ShareLinkBuilder} from './share_link_builder';
 import {AngularViewer} from './shared/angular_viewer';
 import {TraceViewComponent} from './trace_view_component';
@@ -143,7 +146,16 @@ export class AppComponent implements WinscopeEventListener {
       'Downloading traces is not supported when connected to an external trace processor.';
   timelineData = new TimelineData();
   initialTimelineTabTraceType: TraceType|undefined;
-  abtChromeExtensionProtocol = new AbtChromeExtensionProtocol();
+  remoteTraceBootstrapper = new RemoteTraceBootstrapper(
+      [
+        new RemoteArtifactUrlResolver(),
+        new AbtExtensionUrlResolver(),
+        new TraceParamUrlResolver(),
+      ],
+      [
+        new TraceParamUrlResolver(),
+      ],
+  );
   crossToolProtocol: CrossToolProtocol;
   persistentStore = new PersistentStore();
   viewers: AngularViewer[] = [];
@@ -349,7 +361,7 @@ export class AppComponent implements WinscopeEventListener {
     this.mediator = new Mediator(
         this.loadedFileData,
         this.timelineData,
-        this.abtChromeExtensionProtocol,
+        this.remoteTraceBootstrapper,
         this.crossToolProtocol,
         this,
         this.persistentStore,
@@ -400,9 +412,6 @@ export class AppComponent implements WinscopeEventListener {
           await this.mediator.onWinscopeEvent(
               new AppLoadExternalTracesRequest(),
           );
-          if (traceUrl && this.externalTpConnection.isLocalhostUrl(traceUrl)) {
-            await this.loadRemoteTrace(traceUrl);
-          }
         } catch (error) {
           await this.mediator.onWinscopeEvent(
               new ShowTraceUploadWarning(
@@ -444,7 +453,6 @@ export class AppComponent implements WinscopeEventListener {
     this.setComponentsToMediator();
     await this.mediator.onWinscopeEvent(new AppInitialized());
 
-    const traceUrl = this.urlParser.getTraceUrl();
     const traceProcessorUrl = this.urlParser.getTraceProcessorUrl();
 
     if (traceProcessorUrl) {
@@ -458,8 +466,6 @@ export class AppComponent implements WinscopeEventListener {
                 ),
         );
       }
-    } else if (traceUrl) {
-      await this.loadRemoteTrace(traceUrl);
     }
   }
 
@@ -949,7 +955,7 @@ export class AppComponent implements WinscopeEventListener {
     this.mediator = new Mediator(
         this.loadedFileData,
         this.timelineData,
-        this.abtChromeExtensionProtocol,
+        this.remoteTraceBootstrapper,
         this.crossToolProtocol,
         this,
         this.persistentStore,
@@ -1056,11 +1062,6 @@ export class AppComponent implements WinscopeEventListener {
         'true') {
       this.showUserGuide.set(true);
     }
-  }
-
-  private async loadRemoteTrace(traceUrl: string) {
-    const rTrace = {url: traceUrl};
-    await this.mediator.onWinscopeEvent(new RemoteToolDownloadStart([rTrace]));
   }
 }
 

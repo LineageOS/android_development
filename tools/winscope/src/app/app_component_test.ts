@@ -167,7 +167,8 @@ class MockUploadTracesComponent {
   readonly viewersLoading = signal(false);
   readonly isProcessing = signal(false);
   readonly infoBanner = input<InfoBanner|undefined>();
-  readonly dropBoxText = input<string>('Drag your Winscope file(s) or click to upload');
+  readonly dropBoxText =
+      input<string>('Drag your Winscope file(s) or click to upload');
   readonly fileFilter = input<(files: File[]) => File[]>();
   readonly disabled = input<boolean>(false);
   readonly disabledTooltip = input<string>('');
