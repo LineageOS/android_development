@@ -181,6 +181,7 @@ class AgentTaskController(
         eventText: String,
         eventBackgroundResId: Int?,
         targetApp: LauncherApp?,
+        shouldInterruptPreviousAnimation: Boolean = true,
     ) {
         val sbm = statusBarManager ?: return
 
@@ -233,7 +234,7 @@ class AgentTaskController(
                 val state =
                     if (stateEnabled) {
                         AgentTaskState.Builder(stateIcon, contentDescription, pendingIntent)
-                            .setShouldInterruptPreviousAnimation(true)
+                            .setShouldInterruptPreviousAnimation(shouldInterruptPreviousAnimation)
                             .build()
                     } else {
                         null
@@ -320,7 +321,11 @@ class AgentTaskController(
      * Sends 3 custom animated icons to the setAgentTask state API in a row, before each animation
      * actually finishes.
      */
-    fun sendThreeAnimatedIcons(context: Context, targetApp: LauncherApp?) {
+    fun sendThreeAnimatedIcons(
+        context: Context,
+        targetApp: LauncherApp?,
+        shouldInterruptPreviousAnimationIndex: Int? = null,
+    ) {
         scope.launch {
             val icons =
                 listOf(
@@ -329,6 +334,7 @@ class AgentTaskController(
                     R.drawable.ic_agent_task_saturn_to_star,
                 )
             for ((index, icon) in icons.withIndex()) {
+                val shouldInterrupt = shouldInterruptPreviousAnimationIndex == index
                 setAgentTask(
                     context = context,
                     stateEnabled = true,
@@ -337,6 +343,7 @@ class AgentTaskController(
                     eventText = "Transition ${index + 1}",
                     eventBackgroundResId = null,
                     targetApp = targetApp,
+                    shouldInterruptPreviousAnimation = shouldInterrupt,
                 )
                 // 0.5 seconds delay between updates (faster than 2s animation of each icon)
                 delay(500)
