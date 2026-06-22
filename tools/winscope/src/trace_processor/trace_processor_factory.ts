@@ -26,13 +26,12 @@ export class TraceProcessorFactory {
 
   static getSingleInstance(): TraceProcessor {
     if (!TraceProcessorFactory.tp) {
-      const traceProcessorRootUrl = globalConfig.isTestMode()
-        ? location.origin + '/'
-        : getRootUrl();
+      const traceProcessorRootUrl =
+          globalConfig.isTestMode() ? location.origin + '/' : getRootUrl();
       initWasm(traceProcessorRootUrl);
       const engineId = 'random-id';
       TraceProcessorFactory.tp = new TraceProcessorProxy(
-        new WasmEngineProxy(engineId),
+          new WasmEngineProxy(engineId),
       );
     }
     return TraceProcessorFactory.tp;

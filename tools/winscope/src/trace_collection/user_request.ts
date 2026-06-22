@@ -23,6 +23,6 @@ export declare interface UserRequest {
 
 export declare interface UserRequestConfig {
   key: string;
-  value?: string | string[];
+  value?: string|string[];
   subRequests?: UserRequestConfig[];
 }

@@ -31,36 +31,39 @@ describe('ShareLinkBuilder', () => {
     expect(builder.canShareLink()).toBe(false);
   });
 
-  it('canShareLink returns true if in proxy frame and request has openedWithArtifacts = true', () => {
-    const builder = new ShareLinkBuilder(mockRequest, allowedParent, true);
-    expect(builder.canShareLink()).toBe(true);
-  });
+  it('canShareLink returns true if in proxy frame and request has openedWithArtifacts = true',
+     () => {
+       const builder = new ShareLinkBuilder(mockRequest, allowedParent, true);
+       expect(builder.canShareLink()).toBe(true);
+     });
 
-  it('canShareLink returns false if in proxy frame but request openedWithArtifacts is false', () => {
-    const requestNoArtifacts = {artifacts: [], openedWithArtifacts: false};
-    const builder = new ShareLinkBuilder(
-      requestNoArtifacts,
-      allowedParent,
-      true,
-    );
-    expect(builder.canShareLink()).toBe(false);
-  });
+  it('canShareLink returns false if in proxy frame but request openedWithArtifacts is false',
+     () => {
+       const requestNoArtifacts = {artifacts: [], openedWithArtifacts: false};
+       const builder = new ShareLinkBuilder(
+           requestNoArtifacts,
+           allowedParent,
+           true,
+       );
+       expect(builder.canShareLink()).toBe(false);
+     });
 
   it('buildShareLink returns empty string if no options selected', () => {
     const builder = new ShareLinkBuilder(mockRequest, allowedParent, true);
-    expect(builder.buildShareLink([], undefined, undefined, [], [])).toEqual(
-      '',
-    );
+    expect(builder.buildShareLink([], undefined, undefined, [], []))
+        .toEqual(
+            '',
+        );
   });
 
   it('buildShareLink generates share link with selected options', () => {
     const builder = new ShareLinkBuilder(mockRequest, allowedParent, true);
     const shareUrl = builder.buildShareLink(
-      ['location', 'searchQueries', 'bookmarks'],
-      '1000',
-      TraceType.SURFACE_FLINGER,
-      ['query1'],
-      ['2000'],
+        ['location', 'searchQueries', 'bookmarks'],
+        '1000',
+        TraceType.SURFACE_FLINGER,
+        ['query1'],
+        ['2000'],
     );
 
     expect(shareUrl.startsWith(allowedParent + '?request=')).toBe(true);
@@ -74,39 +77,41 @@ describe('ShareLinkBuilder', () => {
     expect(parsedRequest.bookmarks).toEqual(['2000']);
   });
 
-  it('buildShareLink safely handles Unicode and non-ASCII characters in search queries and bookmarks', () => {
-    const builder = new ShareLinkBuilder(mockRequest, allowedParent, true);
-    const unicodeQuery = '🚀 winscope 🌟';
-    const unicodeBookmark = '🔖 timestamp 🎛️';
-    const shareUrl = builder.buildShareLink(
-      ['searchQueries', 'bookmarks'],
-      undefined,
-      undefined,
-      [unicodeQuery],
-      [unicodeBookmark],
-    );
+  it('buildShareLink safely handles Unicode and non-ASCII characters in search queries and bookmarks',
+     () => {
+       const builder = new ShareLinkBuilder(mockRequest, allowedParent, true);
+       const unicodeQuery = '🚀 winscope 🌟';
+       const unicodeBookmark = '🔖 timestamp 🎛️';
+       const shareUrl = builder.buildShareLink(
+           ['searchQueries', 'bookmarks'],
+           undefined,
+           undefined,
+           [unicodeQuery],
+           [unicodeBookmark],
+       );
 
-    expect(shareUrl.startsWith(allowedParent + '?request=')).toBe(true);
-    const requestParam = new URL(shareUrl).searchParams.get('request')!;
-    const binString = atob(requestParam);
-    const bytes = Uint8Array.from(binString, (char) => char.codePointAt(0)!);
-    const parsedRequest = JSON.parse(
-      new TextDecoder().decode(bytes),
-    ) as RequestData;
+       expect(shareUrl.startsWith(allowedParent + '?request=')).toBe(true);
+       const requestParam = new URL(shareUrl).searchParams.get('request')!;
+       const binString = atob(requestParam);
+       const bytes = Uint8Array.from(binString, (char) => char.codePointAt(0)!);
+       const parsedRequest = JSON.parse(
+                                 new TextDecoder().decode(bytes),
+                                 ) as RequestData;
 
-    expect(parsedRequest.searchQueries).toEqual([unicodeQuery]);
-    expect(parsedRequest.bookmarks).toEqual([unicodeBookmark]);
-  });
+       expect(parsedRequest.searchQueries).toEqual([unicodeQuery]);
+       expect(parsedRequest.bookmarks).toEqual([unicodeBookmark]);
+     });
 
-  it('buildShareLink falls back to root URL if parent origin is not allowed/proxy frame is not verified', () => {
-    const builder = new ShareLinkBuilder(mockRequest, allowedParent, false);
-    const shareUrl = builder.buildShareLink(
-      ['location'],
-      '1000',
-      TraceType.SURFACE_FLINGER,
-      [],
-      [],
-    );
-    expect(shareUrl.startsWith(allowedParent)).toBe(false);
-  });
+  it('buildShareLink falls back to root URL if parent origin is not allowed/proxy frame is not verified',
+     () => {
+       const builder = new ShareLinkBuilder(mockRequest, allowedParent, false);
+       const shareUrl = builder.buildShareLink(
+           ['location'],
+           '1000',
+           TraceType.SURFACE_FLINGER,
+           [],
+           [],
+       );
+       expect(shareUrl.startsWith(allowedParent)).toBe(false);
+     });
 });

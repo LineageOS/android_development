@@ -35,8 +35,8 @@ export function divideAndRound(ns: bigint, div: bigint): bigint {
  * @param values The array of bigints.
  * @return The maximum value in the array, or undefined if the array is empty.
  */
-export function getMax(values: bigint[]): bigint | undefined {
-  let max: bigint | undefined;
+export function getMax(values: bigint[]): bigint|undefined {
+  let max: bigint|undefined;
   for (const value of values) {
     if (max === undefined || value > max) {
       max = value;
@@ -51,8 +51,8 @@ export function getMax(values: bigint[]): bigint | undefined {
  * @param values The array of bigints.
  * @return The minimum value in the array, or undefined if the array is empty.
  */
-export function getMin(values: bigint[]): bigint | undefined {
-  let min: bigint | undefined;
+export function getMin(values: bigint[]): bigint|undefined {
+  let min: bigint|undefined;
   for (const value of values) {
     if (min === undefined || value < min) {
       min = value;

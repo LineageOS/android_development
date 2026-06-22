@@ -23,7 +23,7 @@ interface VirtualScrollViewportHost {
 }
 
 const HOST = new InjectionToken<VirtualScrollViewportHost>(
-  'VirtualScrollViewportHost',
+    'VirtualScrollViewportHost',
 );
 
 function nextAnimationFrame(): Promise<DOMHighResTimeStamp> {
@@ -48,7 +48,7 @@ export class VirtualRow {
 
   constructor(private readonly elementRef: ElementRef<HTMLElement>) {}
 
-  rowIndex = input<number>();
+  readonly rowIndex = input<number>();
 
   ngAfterViewChecked() {
     const rowIndex = this.rowIndex();
@@ -77,21 +77,21 @@ export class VirtualScrollViewportComponent {
   private targetScrollTop = 0;
   readonly visibleRange = signal<RenderedRange>({start: 0, end: 0});
 
-  itemCount = input<number>(0);
-  heightPredictor = input.required<HeightPredictor>();
+  readonly itemCount = input<number>(0);
+  readonly heightPredictor = input.required<HeightPredictor>();
 
   readonly visibleRangeChanged = output<RenderedRange>();
 
   readonly contentWrapper =
-    viewChild.required<ElementRef<HTMLElement>>('contentWrapper');
+      viewChild.required<ElementRef<HTMLElement>>('contentWrapper');
 
   // Spacer used to set the scrolling container height such that the scrollbar
   // can be used over all contents
   readonly spacer = viewChild.required<ElementRef<HTMLElement>>('spacer');
 
   constructor(
-    readonly elementRef: ElementRef<HTMLElement>,
-    private readonly ngZone: NgZone,
+      readonly elementRef: ElementRef<HTMLElement>,
+      private readonly ngZone: NgZone,
   ) {
     effect(() => {
       const itemCount = this.itemCount();
@@ -100,9 +100,11 @@ export class VirtualScrollViewportComponent {
         this.heights.splice(itemCount);
       } else if (this.heights.length < itemCount) {
         this.heights.push(
-          ...Array.from({length: itemCount - this.heights.length}, (_, i) => {
-            return heightPredictor.predict(i + this.heights.length - 1);
-          }),
+            ...Array.from(
+                {length: itemCount - this.heights.length},
+                (_, i) => {
+                  return heightPredictor.predict(i + this.heights.length - 1);
+                }),
         );
         this.updateSpacer();
       }
@@ -116,10 +118,11 @@ export class VirtualScrollViewportComponent {
         this.onResize();
       });
     });
-    this.scrolled = this.ngZone.runOutsideAngular(() =>
-      fromEvent(this.elementRef.nativeElement, 'scroll').pipe(
-        map(() => this.elementRef.nativeElement.scrollTop),
-      ),
+    this.scrolled = this.ngZone.runOutsideAngular(
+        () => fromEvent(this.elementRef.nativeElement, 'scroll')
+                  .pipe(
+                      map(() => this.elementRef.nativeElement.scrollTop),
+                      ),
     );
   }
 
@@ -158,7 +161,7 @@ export class VirtualScrollViewportComponent {
       targetTop += this.heights[i];
     }
     await this.scrollTo(
-      Math.max(0, Math.min(scrollHeight - viewportHeight, targetTop)),
+        Math.max(0, Math.min(scrollHeight - viewportHeight, targetTop)),
     );
   }
 
@@ -169,10 +172,8 @@ export class VirtualScrollViewportComponent {
     this.heights[index] = height;
 
     if (offset !== 0) {
-      const beforeVisibleAnchor =
-        this.anchorIndex &&
-        this.isIndexVisible(this.anchorIndex) &&
-        index < this.anchorIndex;
+      const beforeVisibleAnchor = this.anchorIndex &&
+          this.isIndexVisible(this.anchorIndex) && index < this.anchorIndex;
       const notInRange = index > 0 && index <= this.visibleRange().start;
       if (beforeVisibleAnchor || notInRange) {
         this.scrollTo(this.targetScrollTop + offset);
@@ -234,11 +235,9 @@ export class VirtualScrollViewportComponent {
       return;
     }
     this.targetScrollTop = top;
-    for (
-      let i = 0;
-      i < 3 && this.elementRef.nativeElement.scrollTop !== this.targetScrollTop;
-      i++
-    ) {
+    for (let i = 0; i < 3 &&
+         this.elementRef.nativeElement.scrollTop !== this.targetScrollTop;
+         i++) {
       this.isScrolling = true;
       this.elementRef.nativeElement.scrollTo({
         behavior: 'instant',
@@ -261,10 +260,7 @@ export class VirtualScrollViewportComponent {
 
   private updateVisibleRange(newValue: RenderedRange) {
     const current = this.visibleRange();
-    if (
-      newValue.start !== current.start ||
-      newValue.end !== current.end
-    ) {
+    if (newValue.start !== current.start || newValue.end !== current.end) {
       this.visibleRange.set(newValue);
       this.visibleRangeChanged.emit(newValue);
     }

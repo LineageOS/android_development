@@ -69,75 +69,68 @@ interface Tab {
   templateUrl: './trace_view_component.ng.html',
   styleUrls: ['trace_view_component.scss'],
 })
-export class TraceViewComponent
-  implements WinscopeEventEmitter, WinscopeEventListener
-{
-  readonly viewers = input.required<AngularViewer[]>();
+export class TraceViewComponent implements WinscopeEventEmitter,
+                                           WinscopeEventListener {
+  readonly viewers = input.required<readonly AngularViewer[]>();
   readonly store = input.required<Store>();
-  readonly traceTypesWithParsingErrors = input<
-    Map<TraceType, ParsingErrorType[]>
-  >(new Map());
+  readonly traceTypesWithParsingErrors =
+      input<Map<TraceType, readonly ParsingErrorType[]>>(new Map());
 
   readonly overlayContainer = viewChild.required('overlayContainer', {
     read: ViewContainerRef,
   });
   readonly traceViewContentContainer = viewChild.required(
-    'traceViewContentContainer',
-    {read: ViewContainerRef},
+      'traceViewContentContainer',
+      {read: ViewContainerRef},
   );
 
   private readonly allFilterPresets = signal<string[]>([]);
-  private readonly currentActiveTab = signal<Tab | undefined>(undefined);
+  private readonly currentActiveTab = signal<Tab|undefined>(undefined);
   private readonly viewInitialized = signal(false);
 
   TRACE_INFO = TRACE_INFO;
   readonly tabs = signal<Tab[]>([]);
   readonly isFilterPresetsPanelOpen = signal(false);
   filterPresetNameControl = new FormControl(
-    '',
-    Validators.compose([
-      Validators.required,
-      (control: FormControl) =>
-        this.validateFilterPresetName(
-          control,
-          this.allFilterPresets(),
-          (input: string) =>
-            this.makeFilterPresetName(
-              input,
-              assertDefined(this.getCurrentTabTraceType()),
+      '',
+      Validators.compose([
+        Validators.required,
+        (control: FormControl) => this.validateFilterPresetName(
+            control,
+            this.allFilterPresets(),
+            (input: string) => this.makeFilterPresetName(
+                input,
+                assertDefined(this.getCurrentTabTraceType()),
+                ),
             ),
-        ),
-    ]),
+      ]),
   );
 
-  private getCurrentTabTraceType = computed<TraceType | undefined>(() => {
+  private getCurrentTabTraceType = computed<TraceType|undefined>(() => {
     return this.currentActiveTab()?.viewer.getTraces().at(0)?.type;
   });
 
   readonly currentTabHasFilterPresets = computed(() => {
     const currentTabTraceType = this.getCurrentTabTraceType();
-    return (
-      currentTabTraceType !== undefined &&
-      [
-        TraceType.SURFACE_FLINGER,
-        TraceType.WINDOW_MANAGER,
-        TraceType.INPUT_METHOD_CLIENTS,
-        TraceType.INPUT_METHOD_MANAGER_SERVICE,
-        TraceType.INPUT_METHOD_SERVICE,
-        TraceType.VIEW_CAPTURE,
-        TraceType.PROTO_LOG,
-        TraceType.TRANSACTIONS,
-        TraceType.INPUT_EVENT_MERGED,
-        TraceType.TRANSITION,
-      ].includes(currentTabTraceType)
-    );
+    return (currentTabTraceType !== undefined && [
+      TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
+      TraceType.INPUT_METHOD_CLIENTS,
+      TraceType.INPUT_METHOD_MANAGER_SERVICE,
+      TraceType.INPUT_METHOD_SERVICE,
+      TraceType.VIEW_CAPTURE,
+      TraceType.PROTO_LOG,
+      TraceType.TRANSACTIONS,
+      TraceType.INPUT_EVENT_MERGED,
+      TraceType.TRANSITION,
+    ].includes(currentTabTraceType));
   });
 
   readonly getCurrentFilterPresets = computed(() => {
     const currentTabTraceType = this.getCurrentTabTraceType();
     if (currentTabTraceType === undefined) return [];
-    return this.allFilterPresets().filter((preset) =>
-      preset.includes(TRACE_INFO[currentTabTraceType].name),
+    return this.allFilterPresets().filter(
+        (preset) => preset.includes(TRACE_INFO[currentTabTraceType].name),
     );
   });
 
@@ -153,8 +146,8 @@ export class TraceViewComponent
         return;
       }
       const viewers = this.viewers();
-      this.renderViewsTab(viewers);
-      this.renderViewsOverlay(viewers);
+      this.renderViewsTab([...viewers]);
+      this.renderViewsOverlay([...viewers]);
       firstViewersChange.destroy();
     });
 
@@ -226,16 +219,17 @@ export class TraceViewComponent
     switch (event.constructor) {
       case TabbedViewSwitchRequest:
         return await this.onTabbedViewSwitchRequest(
-          event as TabbedViewSwitchRequest,
+            event as TabbedViewSwitchRequest,
         );
       case GlobalTabSwitchRequest:
         return await this.onGlobalTabSwitchRequest(
-          event as GlobalTabSwitchRequest,
+            event as GlobalTabSwitchRequest,
         );
       default:
-        getLogger('TraceViewComponent').trace(
-          'Not processing event ' + event.constructor.name,
-        );
+        getLogger('TraceViewComponent')
+            .trace(
+                'Not processing event ' + event.constructor.name,
+            );
     }
   }
 
@@ -249,9 +243,8 @@ export class TraceViewComponent
 
   getTabTooltip(viewer: AngularViewer): string {
     const desc = new Set();
-    viewer
-      .getTraces()
-      .forEach((trace) => trace.getDescriptors().forEach((d) => desc.add(d)));
+    viewer.getTraces().forEach(
+        (trace) => trace.getDescriptors().forEach((d) => desc.add(d)));
     return Array.from(desc).join(', ');
   }
 
@@ -279,36 +272,36 @@ export class TraceViewComponent
 
       this.allFilterPresets.update((presets) => [...presets, presetName]);
       this.store().add(
-        this.filterPresetsStoreKey,
-        JSON.stringify(this.allFilterPresets()),
+          this.filterPresetsStoreKey,
+          JSON.stringify(this.allFilterPresets()),
       );
 
       this.filterPresetNameControl.reset();
       this.changeDetectorRef.markForCheck();
       await this.emitAppEvent(
-        new FilterPresetSaveRequest(presetName, currentTabTraceType),
+          new FilterPresetSaveRequest(presetName, currentTabTraceType),
       );
     });
   }
 
   onExistingPresetClick(preset: string) {
     this.emitAppEvent(
-      new FilterPresetApplyRequest(
-        preset,
-        assertDefined(this.getCurrentTabTraceType()),
-      ),
+        new FilterPresetApplyRequest(
+            preset,
+            assertDefined(this.getCurrentTabTraceType()),
+            ),
     );
   }
 
   deletePreset(preset: string) {
-    this.allFilterPresets.update((presets) =>
-      presets.filter((p) => p !== preset),
+    this.allFilterPresets.update(
+        (presets) => presets.filter((p) => p !== preset),
     );
     const store = this.store();
     store.clear(preset);
     store.add(
-      this.filterPresetsStoreKey,
-      JSON.stringify(this.allFilterPresets()),
+        this.filterPresetsStoreKey,
+        JSON.stringify(this.allFilterPresets()),
     );
     this.filterPresetNameControl.updateValueAndValidity();
   }
@@ -328,8 +321,9 @@ export class TraceViewComponent
   }
 
   private async onTabbedViewSwitchRequest(event: TabbedViewSwitchRequest) {
-    const tab = this.tabs().find((tab) =>
-      tab.viewer.getTraces().some((trace) => trace === event.newActiveTrace),
+    const tab = this.tabs().find(
+        (tab) => tab.viewer.getTraces().some(
+            (trace) => trace === event.newActiveTrace),
     );
     await this.showTab(assertDefined(tab), false, event.metadata);
   }
@@ -345,22 +339,21 @@ export class TraceViewComponent
 
   private renderViewsTab(viewers: AngularViewer[]) {
     this.tabs.set(
-      viewers
-        .filter((viewer) => viewer.getViewType() !== ViewType.OVERLAY)
-        .map((viewer) => {
-          return {
-            viewer,
-            addedToDom: false,
-            isTooltipStable: false,
-          };
-        }),
+        viewers.filter((viewer) => viewer.getViewType() !== ViewType.OVERLAY)
+            .map((viewer) => {
+              return {
+                viewer,
+                addedToDom: false,
+                isTooltipStable: false,
+              };
+            }),
     );
 
     if (this.tabs().length > 0) {
       const tabToShow = assertDefined(
-        this.tabs().find(
-          (tab) => tab.viewer.getViewType() !== ViewType.GLOBAL_SEARCH,
-        ),
+          this.tabs().find(
+              (tab) => tab.viewer.getViewType() !== ViewType.GLOBAL_SEARCH,
+              ),
       );
       this.showTab(tabToShow, true);
     }
@@ -368,15 +361,15 @@ export class TraceViewComponent
 
   private renderViewsOverlay(viewers: AngularViewer[]) {
     const overlayViewers: AngularViewer[] = viewers.filter(
-      (viewer) => viewer.getViewType() === ViewType.OVERLAY,
+        (viewer) => viewer.getViewType() === ViewType.OVERLAY,
     );
 
     if (overlayViewers.length > 1) {
       throw new Error(
-        'Only one overlay view is supported. To allow more overlay views, either create more than' +
-          ' one draggable containers in this component or move the cdkDrag directives into the' +
-          " overlay view when the new Angular's directive composition API is available" +
-          ' (https://github.com/angular/angular/issues/8785).',
+          'Only one overlay view is supported. To allow more overlay views, either create more than' +
+              ' one draggable containers in this component or move the cdkDrag directives into the' +
+              ' overlay view when the new Angular\'s directive composition API is available' +
+              ' (https://github.com/angular/angular/issues/8785).',
       );
     }
 
@@ -414,9 +407,9 @@ export class TraceViewComponent
     if (!firstToRender) {
       await this.emitAppEvent(new TabbedViewSwitched(tab.viewer, metadata));
       Analytics.Navigation.logTabSwitched(
-        tab.viewer.getTitle(),
-        Date.now() - startTimeMs,
-        firstSwitch,
+          tab.viewer.getTitle(),
+          Date.now() - startTimeMs,
+          firstSwitch,
       );
     }
     if (firstSwitch) {
@@ -431,13 +424,12 @@ export class TraceViewComponent
   }
 
   private validateFilterPresetName(
-    control: FormControl,
-    filterPresets: string[],
-    makeFilterPresetName: (input: string) => string,
-  ): ValidationErrors | null {
-    const valid =
-      control.value &&
-      !filterPresets.includes(makeFilterPresetName(control.value));
+      control: FormControl,
+      filterPresets: string[],
+      makeFilterPresetName: (input: string) => string,
+      ): ValidationErrors|null {
+    const valid = control.value &&
+        !filterPresets.includes(makeFilterPresetName(control.value));
     return !valid ? {invalidInput: control.value} : null;
   }
 

@@ -21,18 +21,19 @@ import {PropertiesProvider} from '@tree_node/properties_provider';
 /**
  * A hierarchy tree builder for input method events.
  */
-export class HierarchyTreeBuilderInputMethod extends HierarchyTreeBuilder<string> {
+export class HierarchyTreeBuilderInputMethod extends
+    HierarchyTreeBuilder<string> {
   private childIdentifier = 'child';
 
   protected override buildIdentifierToChildrenMap(
-    children: PropertiesProvider[],
-  ): Map<string, readonly HierarchyTreeNode[]> {
+      children: PropertiesProvider[],
+      ): Map<string, readonly HierarchyTreeNode[]> {
     const map = children.reduce((map, child) => {
       const childProperties = child.getEagerProperties();
       const childNode = this.makeNode(
-        childProperties.id,
-        childProperties.name,
-        child,
+          childProperties.id,
+          childProperties.name,
+          child,
       );
       map.set(this.childIdentifier, [childNode]);
       return map;
@@ -41,13 +42,12 @@ export class HierarchyTreeBuilderInputMethod extends HierarchyTreeBuilder<string
   }
 
   protected override assignParentChildRelationships(
-    node: HierarchyTreeNode,
-    identifierToChildren: Map<string, HierarchyTreeNode[]>,
-  ): void {
+      node: HierarchyTreeNode,
+      identifierToChildren: Map<string, HierarchyTreeNode[]>,
+      ): void {
     // only ever one child
-    const child: HierarchyTreeNode | undefined = identifierToChildren
-      .get(this.childIdentifier)
-      ?.at(0);
+    const child: HierarchyTreeNode|undefined =
+        identifierToChildren.get(this.childIdentifier)?.at(0);
     if (child) {
       this.setParentChildRelationship(node, child);
     }

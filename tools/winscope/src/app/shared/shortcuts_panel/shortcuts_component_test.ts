@@ -32,15 +32,17 @@ describe('ShortcutsComponent', () => {
   let dom: DOMTestHelper<ShortcutsComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptorsFromDi())],
-      imports: [
-        NoopAnimationsModule,
-        MatIconModule,
-        MatDialogModule,
-        ShortcutsComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          providers: [provideHttpClient(withInterceptorsFromDi())],
+          imports: [
+            NoopAnimationsModule,
+            MatIconModule,
+            MatDialogModule,
+            ShortcutsComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(ShortcutsComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -75,8 +77,8 @@ describe('ShortcutsComponent', () => {
   });
 
   function checkShortcuts(
-    shortcutsSelector: string,
-    expectedContent: string[][],
+      shortcutsSelector: string,
+      expectedContent: string[][],
   ) {
     const shortcuts = dom.findAll(shortcutsSelector);
     expect(shortcuts.length).toEqual(expectedContent.length);

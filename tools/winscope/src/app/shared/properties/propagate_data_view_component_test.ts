@@ -34,13 +34,15 @@ describe('PropagateDataViewComponent', () => {
   let dom: DOMTestHelper<PropagateDataViewComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        MatButtonModule,
-        BrowserAnimationsModule,
-        PropagateDataViewComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            MatButtonModule,
+            BrowserAnimationsModule,
+            PropagateDataViewComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(PropagateDataViewComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -53,12 +55,12 @@ describe('PropagateDataViewComponent', () => {
   it('can emit propagatable node', async () => {
     const spy = spyOn(component.propagatePropertyClick, 'emit');
     const node = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test node')
-        .setName('property')
-        .setValue(12345)
-        .setFormatter(HEX_FORMATTER)
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test node')
+            .setName('property')
+            .setValue(12345)
+            .setFormatter(HEX_FORMATTER)
+            .build(),
     );
     node.setCanPropagate(true);
     dom.setComponentInput('node', node);
@@ -72,12 +74,12 @@ describe('PropagateDataViewComponent', () => {
 
   it('shows old value if diff modified', async () => {
     const node = UiPropertyTreeNode.from(
-      new PropertyTreeBuilder()
-        .setRootId('test node')
-        .setName('property')
-        .setValue(12345)
-        .setFormatter(HEX_FORMATTER)
-        .build(),
+        new PropertyTreeBuilder()
+            .setRootId('test node')
+            .setName('property')
+            .setValue(12345)
+            .setFormatter(HEX_FORMATTER)
+            .build(),
     );
     node.setCanPropagate(true);
     node.setDiff(DiffType.MODIFIED);

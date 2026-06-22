@@ -23,17 +23,20 @@ import {CUJ_TYPE} from './cuj_type';
 
 /**
  * String used to represent an empty object in formatted output.
- * Useful for clearly indicating that a property tree node represents an empty object.
+ * Useful for clearly indicating that a property tree node represents an empty
+ * object.
  */
 export const EMPTY_OBJ_STRING = '{empty}';
 /**
  * String used to represent an empty array in formatted output.
- * Useful for clearly indicating that a property tree node represents an empty array.
+ * Useful for clearly indicating that a property tree node represents an empty
+ * array.
  */
 export const EMPTY_ARRAY_STRING = '[empty]';
 /**
  * Separator used when concatenating multiple flag strings.
- * This provides a consistent way to display multiple flags within a single formatted string.
+ * This provides a consistent way to display multiple flags within a single
+ * formatted string.
  */
 export const FLAG_SEPARATOR = ' | ';
 
@@ -46,22 +49,24 @@ function formatAsDecimal(value: number): string {
 
 /**
  * Formats a number as a hexadecimal string.
- * This function is useful for displaying numerical values in a hexadecimal format,
- * which is common in low-level system traces and debugging.
+ * This function is useful for displaying numerical values in a hexadecimal
+ * format, which is common in low-level system traces and debugging.
  *
  * @param value The number to format. Negative values are converted to their
  *        32-bit two's complement representation.
- * @param upperCase If true, the hex characters (a-f) will be in upper case. Defaults to false.
- * @param withPrefix If true, the output string will be prefixed with '0x'. Defaults to true.
+ * @param upperCase If true, the hex characters (a-f) will be in upper case.
+ *     Defaults to false.
+ * @param withPrefix If true, the output string will be prefixed with '0x'.
+ *     Defaults to true.
  * @return The hexadecimal string representation of the value.
  */
 export function formatAsHex(
-  value: number,
-  upperCase = false,
-  withPrefix = true,
-): string {
+    value: number,
+    upperCase = false,
+    withPrefix = true,
+    ): string {
   if (value < 0) {
-    value += Math.pow(2, 32); // convert to 2's complement
+    value += Math.pow(2, 32);  // convert to 2's complement
   }
   let hexValue = value.toString(16);
   if (upperCase) {
@@ -77,17 +82,17 @@ function formatAsValueOrNull(value: unknown) {
 class BufferFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     return `w: ${node.getChildByName('width')?.getValue() ?? 0}, h: ${
-      node.getChildByName('height')?.getValue() ?? 0
-    }, stride: ${node.getChildByName('stride')?.getValue()}, format: ${node
-      .getChildByName('format')
-      ?.getValue()}`;
+        node.getChildByName('height')?.getValue() ??
+        0}, stride: ${node.getChildByName('stride')?.getValue()}, format: ${
+        node.getChildByName('format')?.getValue()}`;
   }
 }
 
 /**
- * Formats buffer properties (width, height, stride, format) into a concise string.
- * This formatter is useful for displaying essential buffer information in a readable format
- * within the Winscope UI, making it easier to understand buffer configurations at a glance.
+ * Formats buffer properties (width, height, stride, format) into a concise
+ * string. This formatter is useful for displaying essential buffer information
+ * in a readable format within the Winscope UI, making it easier to understand
+ * buffer configurations at a glance.
  */
 export const BUFFER_FORMATTER = new BufferFormatter();
 
@@ -116,9 +121,10 @@ class ColorFormatter implements PropertyFormatter {
 }
 
 /**
- * Formats color properties (r, g, b, a) from a `PropertyTreeNode` into a concise string.
- * This formatter is useful for displaying color values in a readable format within the Winscope UI,
- * making it easier to understand color configurations.
+ * Formats color properties (r, g, b, a) from a `PropertyTreeNode` into a
+ * concise string. This formatter is useful for displaying color values in a
+ * readable format within the Winscope UI, making it easier to understand color
+ * configurations.
  */
 export const COLOR_FORMATTER = new ColorFormatter();
 
@@ -138,9 +144,9 @@ class CujTypeFormatter implements PropertyFormatter {
 
 /**
  * Formats a CUJ (Critical User Journey) type ID into a more descriptive string.
- * This formatter takes a numeric or string ID and maps it to a known CUJ type name
- * from `CUJ_TYPE`, also including the original ID for clarity. It's useful for
- * displaying CUJ types in a user-friendly format within the Winscope UI.
+ * This formatter takes a numeric or string ID and maps it to a known CUJ type
+ * name from `CUJ_TYPE`, also including the original ID for clarity. It's useful
+ * for displaying CUJ types in a user-friendly format within the Winscope UI.
  */
 export const CUJ_TYPE_FORMATTER = new CujTypeFormatter();
 
@@ -174,14 +180,16 @@ export const DEFAULT_PROPERTY_FORMATTER = new DefaultPropertyFormatter();
  * This formatter is useful for displaying enum properties in the Winscope UI,
  * by mapping the enum's numeric ID to a descriptive string.
  *
- * @param valuesById A map where keys are enum numeric values and values are their string representations.
- * @param overrideValue An optional string to return if the enum value is not found in `valuesById`.
+ * @param valuesById A map where keys are enum numeric values and values are
+ *     their string representations.
+ * @param overrideValue An optional string to return if the enum value is not
+ *     found in `valuesById`.
  *        If not provided, the raw value is returned as a string.
  */
 export class EnumFormatter implements PropertyFormatter {
   constructor(
-    private readonly valuesById: {[key: number]: string},
-    private readonly overrideValue?: string,
+      private readonly valuesById: {[key: number]: string},
+      private readonly overrideValue?: string,
   ) {}
 
   format(node: PropertyTreeNode): string {
@@ -215,9 +223,9 @@ class HexFormatter implements PropertyFormatter {
   }
 }
 /**
- * Formats a numeric property tree node value as a hexadecimal string, prefixed with '0x'.
- * This is useful for displaying values like memory addresses or bitmasks in a standard hexadecimal format
- * within the Winscope UI.
+ * Formats a numeric property tree node value as a hexadecimal string, prefixed
+ * with '0x'. This is useful for displaying values like memory addresses or
+ * bitmasks in a standard hexadecimal format within the Winscope UI.
  */
 export const HEX_FORMATTER = new HexFormatter();
 
@@ -227,9 +235,10 @@ class HexNoPrefixFormatter implements PropertyFormatter {
   }
 }
 /**
- * Formats a numeric property tree node value as a hexadecimal string, without the '0x' prefix.
- * This is useful for displaying hexadecimal values in contexts where the '0x' prefix is redundant
- * or not desired, providing a more compact representation within the Winscope UI.
+ * Formats a numeric property tree node value as a hexadecimal string, without
+ * the '0x' prefix. This is useful for displaying hexadecimal values in contexts
+ * where the '0x' prefix is redundant or not desired, providing a more compact
+ * representation within the Winscope UI.
  */
 export const HEX_NO_PREFIX_FORMATTER = new HexNoPrefixFormatter();
 
@@ -240,9 +249,9 @@ class LayerIdFormatter implements PropertyFormatter {
   }
 }
 /**
- * Formats a layer ID. Returns 'none' for layer IDs of -1 or 0, which commonly represent
- * an invalid or absent layer, and the ID itself otherwise. This makes layer ID properties
- * more readable in the Winscope UI.
+ * Formats a layer ID. Returns 'none' for layer IDs of -1 or 0, which commonly
+ * represent an invalid or absent layer, and the ID itself otherwise. This makes
+ * layer ID properties more readable in the Winscope UI.
  */
 export const LAYER_ID_FORMATTER = new LayerIdFormatter();
 
@@ -254,33 +263,29 @@ class MatrixFormatter implements PropertyFormatter {
     const dsdy = formatAsDecimal(node.getChildByName('dsdy')?.getValue() ?? 0);
     const tx = node.getChildByName('tx');
     const ty = node.getChildByName('ty');
-    if (
-      dsdx === '0' &&
-      dtdx === '0' &&
-      dsdy === '0' &&
-      dtdy === '0' &&
-      !tx &&
-      !ty
-    ) {
+    if (dsdx === '0' && dtdx === '0' && dsdy === '0' && dtdy === '0' && !tx &&
+        !ty) {
       return 'null';
     }
-    const matrix22 = `dsdx: ${dsdx}, dtdx: ${dtdx}, dtdy: ${dtdy}, dsdy: ${dsdy}`;
+    const matrix22 =
+        `dsdx: ${dsdx}, dtdx: ${dtdx}, dtdy: ${dtdy}, dsdy: ${dsdy}`;
     if (!tx && !ty) {
       return matrix22;
     }
     return (
-      matrix22 +
-      `, tx: ${formatAsDecimal(tx?.getValue() ?? 0)}, ty: ${formatAsDecimal(
-        ty?.getValue() ?? 0,
-      )}`
-    );
+        matrix22 +
+        `, tx: ${formatAsDecimal(tx?.getValue() ?? 0)}, ty: ${
+            formatAsDecimal(
+                ty?.getValue() ?? 0,
+                )}`);
   }
 }
 
 /**
- * Formats matrix properties (dsdx, dtdx, dtdy, dsdy, tx, ty) into a concise string.
- * This formatter is useful for displaying transformation matrices in a readable format
- * within the Winscope UI, including special handling for identity or null matrices.
+ * Formats matrix properties (dsdx, dtdx, dtdy, dsdy, tx, ty) into a concise
+ * string. This formatter is useful for displaying transformation matrices in a
+ * readable format within the Winscope UI, including special handling for
+ * identity or null matrices.
  */
 export const MATRIX_FORMATTER = new MatrixFormatter();
 
@@ -306,35 +311,32 @@ class RectFormatter implements PropertyFormatter {
     const left = formatAsDecimal(node.getChildByName('left')?.getValue() ?? 0);
     const top = formatAsDecimal(node.getChildByName('top')?.getValue() ?? 0);
     const right = formatAsDecimal(
-      node.getChildByName('right')?.getValue() ?? 0,
+        node.getChildByName('right')?.getValue() ?? 0,
     );
     const bottom = formatAsDecimal(
-      node.getChildByName('bottom')?.getValue() ?? 0,
+        node.getChildByName('bottom')?.getValue() ?? 0,
     );
 
     return `(${left}, ${top}) - (${right}, ${bottom})`;
   }
 }
 /**
- * Formats rectangle properties (left, top, right, bottom) into a concise string.
- * This formatter is useful for displaying rectangular bounds in a readable format
- * within the Winscope UI.
+ * Formats rectangle properties (left, top, right, bottom) into a concise
+ * string. This formatter is useful for displaying rectangular bounds in a
+ * readable format within the Winscope UI.
  */
 export const RECT_FORMATTER = new RectFormatter();
 
 class RegionFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     let res = 'SkRegion(';
-    node
-      .getChildByName('rect')
-      ?.getAllChildren()
-      .forEach((rectNode: PropertyTreeNode) => {
-        res += `(${rectNode.getChildByName('left')?.getValue() ?? 0}, ${
-          rectNode.getChildByName('top')?.getValue() ?? 0
-        }, ${rectNode.getChildByName('right')?.getValue() ?? 0}, ${
-          rectNode.getChildByName('bottom')?.getValue() ?? 0
-        })`;
-      });
+    node.getChildByName('rect')?.getAllChildren().forEach(
+        (rectNode: PropertyTreeNode) => {
+          res += `(${rectNode.getChildByName('left')?.getValue() ?? 0}, ${
+              rectNode.getChildByName('top')?.getValue() ??
+              0}, ${rectNode.getChildByName('right')?.getValue() ?? 0}, ${
+              rectNode.getChildByName('bottom')?.getValue() ?? 0})`;
+        });
     return res + ')';
   }
 }
@@ -348,8 +350,7 @@ export const REGION_FORMATTER = new RegionFormatter();
 class SizeFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     return `${node.getChildByName('w')?.getValue() ?? 0} x ${
-      node.getChildByName('h')?.getValue() ?? 0
-    }`;
+        node.getChildByName('h')?.getValue() ?? 0}`;
   }
 }
 /**
@@ -394,8 +395,9 @@ class UpperCaseFormatter implements PropertyFormatter {
   }
 }
 /**
- * Formats a property tree node's value by converting it to an upper-case string.
- * This is useful for displaying string values in a consistent upper-case format
- * within the Winscope UI, for example, when presenting enum names or status strings.
+ * Formats a property tree node's value by converting it to an upper-case
+ * string. This is useful for displaying string values in a consistent
+ * upper-case format within the Winscope UI, for example, when presenting enum
+ * names or status strings.
  */
 export const UPPER_CASE_FORMATTER = new UpperCaseFormatter();

@@ -38,7 +38,7 @@ export interface ProcessedFile {
 export class PerfettoParserFactory {
   private static readonly CHUNK_SIZE_BYTES = 50 * 1024 * 1024;
   private static readonly NO_ENTRIES_ERROR_REGEX =
-    /Perfetto trace has no \w+(\w|\s)* entries/;
+      /Perfetto trace has no \w+(\w|\s)* entries/;
   private readonly parserConstructors: ParserConstructor[] = [];
 
   constructor(private readonly logger: Logger = getLogger('ParserFactory')) {}
@@ -49,22 +49,24 @@ export class PerfettoParserFactory {
   }
 
   /**
-   * Creates and initializes parser instances for all available trace types in an
-   * already existing TraceProcessor session.
+   * Creates and initializes parser instances for all available trace types in
+   * an already existing TraceProcessor session.
    *
-   * Unlike {@link processFile}, this method is designed for scenarios where trace data
-   * is already loaded in the TraceProcessor (e.g., hot-reloading or incremental parsing).
-   * It queries the TraceProcessor session directly by instantiating each parser and checking
-   * if they throw a "no entries" or similar error, or if they succeed.
+   * Unlike {@link processFile}, this method is designed for scenarios where
+   * trace data is already loaded in the TraceProcessor (e.g., hot-reloading or
+   * incremental parsing). It queries the TraceProcessor session directly by
+   * instantiating each parser and checking if they throw a "no entries" or
+   * similar error, or if they succeed.
    *
    * @param traceProcessor The active TraceProcessor instance.
    * @param timestampConverter Converter for parsing timestamps.
-   * @return A list of fully-initialized parser instances and the trace geometry data.
+   * @return A list of fully-initialized parser instances and the trace geometry
+   *     data.
    */
   async createParsersForAvailableTraces(
-    traceProcessor: TraceProcessor,
-    timestampConverter: ParserTimestampConverter,
-  ): Promise<{
+      traceProcessor: TraceProcessor,
+      timestampConverter: ParserTimestampConverter,
+      ): Promise<{
     parsers: Array<AbstractParser<HierarchyTreeNode>>;
     traceGeometryData: TraceGeometryData;
   }> {
@@ -77,20 +79,20 @@ export class PerfettoParserFactory {
     const traceFile = new TraceFile(dummyFile);
 
     const parsers = await this.createParsers(
-      traceFile,
-      traceProcessor,
-      timestampConverter,
-      traceGeometryData,
+        traceFile,
+        traceProcessor,
+        timestampConverter,
+        traceGeometryData,
     );
 
     return {parsers, traceGeometryData};
   }
 
   async processFile(
-    traceFile: TraceFile,
-    timestampConverter: ParserTimestampConverter,
-    progressSubject?: Subject<ProgressUpdate>,
-  ): Promise<ProcessedFile> {
+      traceFile: TraceFile,
+      timestampConverter: ParserTimestampConverter,
+      progressSubject?: Subject<ProgressUpdate>,
+      ): Promise<ProcessedFile> {
     const traceProcessor = await this.initializeTraceProcessor();
     try {
       await this.loadFileInTp(traceFile.file, traceProcessor, progressSubject);
@@ -112,31 +114,31 @@ export class PerfettoParserFactory {
     const traceGeometryData = await buildTraceGeometryData(traceProcessor);
 
     const parsers = await this.createParsers(
-      traceFile,
-      traceProcessor,
-      timestampConverter,
-      traceGeometryData,
+        traceFile,
+        traceProcessor,
+        timestampConverter,
+        traceGeometryData,
     );
 
     return {parsers, isPerfettoTrace: true, traceGeometryData};
   }
 
   private async createParsers(
-    traceFile: TraceFile,
-    traceProcessor: TraceProcessor,
-    timestampConverter: ParserTimestampConverter,
-    traceGeometryData: TraceGeometryData,
-  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+      traceFile: TraceFile,
+      traceProcessor: TraceProcessor,
+      timestampConverter: ParserTimestampConverter,
+      traceGeometryData: TraceGeometryData,
+      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     const parsers: Array<AbstractParser<HierarchyTreeNode>> = [];
     const errors: string[] = [];
 
     for (const parserConstructor of this.parserConstructors) {
       try {
         const parserInstances = await parserConstructor(
-          traceFile,
-          traceProcessor,
-          timestampConverter,
-          traceGeometryData,
+            traceFile,
+            traceProcessor,
+            timestampConverter,
+            traceGeometryData,
         );
         for (const parser of parserInstances) {
           await parser.parse();
@@ -152,8 +154,9 @@ export class PerfettoParserFactory {
           continue;
         }
         this.logger.error(
-          `Failed to parse Perfetto trace type using constructor ${(parserConstructor as unknown as {name: string}).name}:`,
-          error,
+            `Failed to parse Perfetto trace type using constructor ${
+                (parserConstructor as unknown as {name: string}).name}:`,
+            error,
         );
         errors.push(error.message);
       }
@@ -166,7 +169,7 @@ export class PerfettoParserFactory {
 
     if (errors.length > 0) {
       UserNotifier.add(
-        makeWarningInvalidPerfettoTrace(traceFile.getDescriptor(), errors),
+          makeWarningInvalidPerfettoTrace(traceFile.getDescriptor(), errors),
       );
     }
 
@@ -189,9 +192,10 @@ export class PerfettoParserFactory {
 
   private async processGeometryTables(traceProcessor: TraceProcessor) {
     await traceProcessor.query('INCLUDE PERFETTO MODULE android.winscope.rect');
-    // External HttpRpcEngine TraceProcessor sessions persist between loads, so we must check if the table already exists before creating it
+    // External HttpRpcEngine TraceProcessor sessions persist between loads, so
+    // we must check if the table already exists before creating it
     const checkTable = await traceProcessor.query(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='winscope_rect'",
+        'SELECT name FROM sqlite_master WHERE type=\'table\' AND name=\'winscope_rect\'',
     );
     if (checkTable.numRows() === 0) {
       await traceProcessor.query(`CREATE PERFETTO TABLE winscope_rect AS
@@ -214,15 +218,12 @@ export class PerfettoParserFactory {
   }
 
   private async loadFileInTp(
-    file: File,
-    traceProcessor: TraceProcessor,
-    progressSubject?: Subject<ProgressUpdate>,
+      file: File,
+      traceProcessor: TraceProcessor,
+      progressSubject?: Subject<ProgressUpdate>,
   ) {
-    for (
-      let chunkStart = 0;
-      chunkStart < file.size;
-      chunkStart += PerfettoParserFactory.CHUNK_SIZE_BYTES
-    ) {
+    for (let chunkStart = 0; chunkStart < file.size;
+         chunkStart += PerfettoParserFactory.CHUNK_SIZE_BYTES) {
       progressSubject?.next({
         message: 'Loading perfetto trace...',
         percentage: (chunkStart / file.size) * 100,

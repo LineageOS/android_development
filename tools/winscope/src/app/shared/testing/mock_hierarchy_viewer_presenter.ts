@@ -36,38 +36,40 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 /**
  * Mock implementation of AbstractHierarchyViewerPresenter for tests.
  */
-export class MockPresenter extends AbstractHierarchyViewerPresenter<UiDataHierarchy> {
+export class MockPresenter extends
+    AbstractHierarchyViewerPresenter<UiDataHierarchy> {
   protected override hierarchyPresenter = new HierarchyPresenter(
-    {opt: {name: '', enabled: false}},
-    new TextFilter(),
-    [],
-    true,
-    false,
-    this.getEntryFormattedTimestamp,
+      {opt: {name: '', enabled: false}},
+      new TextFilter(),
+      [],
+      true,
+      false,
+      this.getEntryFormattedTimestamp,
   );
   protected override propertiesPresenter = new PropertiesPresenter(
-    {opt: {name: '', enabled: false}},
-    new TextFilter(),
-    [],
+      {opt: {name: '', enabled: false}},
+      new TextFilter(),
+      [],
   );
   uiRects: UiRect[] = [];
   displays: DisplayIdentifier[] = [];
 
   constructor(
-    trace: Trace<HierarchyTreeNode>,
-    traces: Traces,
-    store: Store,
-    notifyViewCallback: NotifyHierarchyViewCallbackType<UiDataHierarchy>,
-    protected readonly multiTraceType: TraceType | undefined,
+      trace: Trace<HierarchyTreeNode>,
+      traces: Traces,
+      store: Store,
+      notifyViewCallback: NotifyHierarchyViewCallbackType<UiDataHierarchy>,
+      protected readonly multiTraceType: TraceType|undefined,
   ) {
     super(trace, traces, store, notifyViewCallback, new MockData());
   }
 
   initializeRectsPresenter() {
     this.rectsPresenter = new RectsPresenter(
-      {opt: {name: 'Test opt', enabled: false}},
-      () => this.uiRects,
-      (rectsToDraw: UiRect[]) => (rectsToDraw.length > 0 ? this.displays : []),
+        {opt: {name: 'Test opt', enabled: false}},
+        () => this.uiRects,
+        (rectsToDraw: UiRect[]) =>
+            (rectsToDraw.length > 0 ? this.displays : []),
     );
   }
 
@@ -85,7 +87,7 @@ export class MockPresenter extends AbstractHierarchyViewerPresenter<UiDataHierar
     return false;
   }
 
-  protected override getOverrideDisplayName(): string | undefined {
+  protected override getOverrideDisplayName(): string|undefined {
     return undefined;
   }
 
@@ -101,9 +103,9 @@ export class MockData implements UiDataHierarchy {
   highlightedItem = '';
   pinnedItems: UiHierarchyTreeNode[] = [];
   hierarchyUserOptions: UserOptions = {};
-  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>> | undefined;
+  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>>|undefined;
   propertiesUserOptions: UserOptions = {};
-  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
+  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
   highlightedProperty = '';
   hierarchyFilter = new TextFilter();
   propertiesFilter = new TextFilter();

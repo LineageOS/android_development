@@ -33,7 +33,7 @@ export class TimestampDataViewComponent {
 
   onTimestampClicked() {
     const timestamp: Timestamp = assertDefined(
-      this.node().getValue<Timestamp>(),
+        this.node().getValue<Timestamp>(),
     );
     this.timestampClick.emit(new TimestampClickDetail(undefined, timestamp));
   }

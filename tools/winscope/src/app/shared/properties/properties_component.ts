@@ -53,19 +53,19 @@ export class PropertiesComponent {
   Analytics = Analytics;
   CollapsibleSectionType = CollapsibleSectionType;
 
-  nodeRows = input.required<Array<FlattenedTreeRow<UiPropertyTreeNode>>>();
-  title = input('PROPERTIES');
-  userOptions = input<UserOptions>({});
-  placeholderText = input('');
-  highlightedProperty = input('');
-  curatedProperties = input<CuratedProperties>();
-  isProtoDump = input(false);
-  traceType = input<TraceType>();
-  store = input<PersistentStore>();
-  textFilter = input<TextFilter>();
-  curatedPropertiesView = input<TemplateRef<unknown>>();
+  readonly nodeRows = input.required<ReadonlyArray<FlattenedTreeRow<UiPropertyTreeNode>>>();
+  readonly title = input('PROPERTIES');
+  readonly userOptions = input<UserOptions>({});
+  readonly placeholderText = input('');
+  readonly highlightedProperty = input('');
+  readonly curatedProperties = input<CuratedProperties>();
+  readonly isProtoDump = input(false);
+  readonly traceType = input<TraceType>();
+  readonly store = input<PersistentStore>();
+  readonly textFilter = input<TextFilter>();
+  readonly curatedPropertiesView = input<TemplateRef<unknown>>();
 
-  collapseButtonClicked = output();
+  readonly collapseButtonClicked = output();
   readonly filterChange = output<TextFilter>();
   readonly optionsChange = output<UserOptions>();
   readonly highlightedPropertyChange = output<string>();
@@ -78,19 +78,17 @@ export class PropertiesComponent {
 
   readonly showPlaceholderText = computed(() => {
     return (
-      this.nodeRows().length === 0 &&
-      !this.curatedProperties() &&
-      !!this.placeholderText()
-    );
+        this.nodeRows().length === 0 && !this.curatedProperties() &&
+        !!this.placeholderText());
   });
 
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
   readonly heightPredictor = new PropertyNodeHeightPredictor(
-    this.elementRef,
-    (index: number) => {
-      return this.tree()?.filteredRows().at(index);
-    },
+      this.elementRef,
+      (index: number) => {
+        return this.tree()?.filteredRows().at(index);
+      },
   );
 
   private readonly tree = viewChild(TreeComponent<UiPropertyTreeNode>);
@@ -113,11 +111,10 @@ export class PropertiesComponent {
 
   showCuratedView(): boolean {
     return (
-      this.curatedPropertiesView() !== undefined &&
-      this.curatedProperties() !== undefined &&
-      this.textFilter()?.filterString === '' &&
-      !this.userOptions()['showDiff']?.enabled
-    );
+        this.curatedPropertiesView() !== undefined &&
+        this.curatedProperties() !== undefined &&
+        this.textFilter()?.filterString === '' &&
+        !this.userOptions()['showDiff']?.enabled);
   }
 
   showPropertiesTree(): boolean {

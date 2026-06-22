@@ -67,16 +67,16 @@ export class HierarchyComponent {
   Analytics = Analytics;
   readonly treeStorage = new InMemoryStorage();
 
-  nodeRows = input.required<Array<FlattenedTreeRow<UiHierarchyTreeNode>>>();
-  tableProperties = input<TableProperties>();
-  dependencies = input<TraceType[]>([]);
-  highlightedItem = input('');
-  pinnedItems = input<UiHierarchyTreeNode[]>([]);
-  store = input<PersistentStore>();
-  userOptions = input<UserOptions>({});
-  rectIdToShowState = input<Map<string, RectShowState>>();
-  placeholderText = input('No entry found.');
-  textFilter = input<TextFilter>();
+  readonly nodeRows = input.required<ReadonlyArray<FlattenedTreeRow<UiHierarchyTreeNode>>>();
+  readonly tableProperties = input<TableProperties>();
+  readonly dependencies = input<readonly TraceType[]>([]);
+  readonly highlightedItem = input('');
+  readonly pinnedItems = input<readonly UiHierarchyTreeNode[]>([]);
+  readonly store = input<PersistentStore>();
+  readonly userOptions = input<UserOptions>({});
+  readonly rectIdToShowState = input<Map<string, RectShowState>>();
+  readonly placeholderText = input('No entry found.');
+  readonly textFilter = input<TextFilter>();
 
   readonly collapseButtonClicked = output();
   readonly filterChange = output<TextFilter>();
@@ -91,14 +91,12 @@ export class HierarchyComponent {
 
   readonly getPlaceholderText = computed(() => {
     return (
-      this.placeholderText() +
-      ` There may be no ${
-        this.dependencies().length > 0
-          ? TRACE_INFO[this.dependencies()[0]].name + ' state'
-          : 'state for this trace'
-      } associated with the current state in the active trace.` +
-      ' Try changing timeline position.'
-    );
+        this.placeholderText() +
+        ` There may be no ${
+            this.dependencies().length > 0 ?
+                TRACE_INFO[this.dependencies()[0]].name + ' state' :
+                'state for this trace'} associated with the current state in the active trace.` +
+        ' Try changing timeline position.');
   });
 
   readonly warnings = computed(() => {
@@ -110,10 +108,10 @@ export class HierarchyComponent {
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
   readonly heightPredictor = new HierarchyNodeHeightPredictor(
-    this.elementRef,
-    (index: number) => {
-      return this.tree()?.filteredRows().at(index);
-    },
+      this.elementRef,
+      (index: number) => {
+        return this.tree()?.filteredRows().at(index);
+      },
   );
 
   private readonly tree = viewChild(TreeComponent<UiHierarchyTreeNode>);

@@ -31,25 +31,25 @@ type LogCallback = (key: string, state: boolean, name: string) => void;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserOptionsComponent {
-  userOptions = model.required<UserOptions>();
-  traceType = input<TraceType>();
-  logCallback = input<LogCallback>(() => {});
+  readonly userOptions = model.required<UserOptions>();
+  readonly traceType = input<TraceType>();
+  readonly logCallback = input<LogCallback>(() => {});
 
   optionsList = computed(() => {
     const opts = this.userOptions();
     return Object.keys(opts).map((key) => ({
-      key,
-      ...opts[key],
-    }));
+                                   key,
+                                   ...opts[key],
+                                 }));
   });
 
   onOptionChange(key: string, enabled: boolean) {
     this.userOptions.update((opts) => ({
-      ...opts,
-      [key]: {
-        ...opts[key],
-        enabled,
-      },
-    }));
+                              ...opts,
+                              [key]: {
+                                ...opts[key],
+                                enabled,
+                              },
+                            }));
   }
 }

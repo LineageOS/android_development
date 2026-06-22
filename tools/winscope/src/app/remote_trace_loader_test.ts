@@ -25,106 +25,117 @@ describe('RemoteTraceLoader', () => {
     loader = new RemoteTraceLoader();
   });
 
-  it('fetches and loads trace from trace_url if requested from local origin', async () => {
-    const mockResponse = new Response(
-      new Blob([''], {type: 'application/zip'}),
-      {
-        status: 200,
-        headers: {'Content-Type': 'application/zip'},
-      },
-    );
-    spyOn(window, 'fetch').and.resolveTo(mockResponse);
+  it('fetches and loads trace from trace_url if requested from local origin',
+     async () => {
+       const mockResponse = new Response(
+           new Blob([''], {type: 'application/zip'}),
+           {
+             status: 200,
+             headers: {'Content-Type': 'application/zip'},
+           },
+       );
+       spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
-    const file = await loader.fetchTrace('http://localhost/trace.zip');
+       const file = await loader.fetchTrace('http://localhost/trace.zip');
 
-    expect(window.fetch).toHaveBeenCalledWith('http://localhost/trace.zip');
-    expect(file).toEqual(jasmine.any(File));
-    expect(file?.name).toEqual('trace.zip');
-  });
+       expect(window.fetch).toHaveBeenCalledWith('http://localhost/trace.zip');
+       expect(file).toEqual(jasmine.any(File));
+       expect(file?.name).toEqual('trace.zip');
+     });
 
-  it('fetches and loads trace from trace_url if requested from allowlisted origin', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
-    const mockResponse = new Response(
-      new Blob([''], {type: 'application/zip'}),
-      {
-        status: 200,
-        headers: {'Content-Type': 'application/zip'},
-      },
-    );
-    spyOn(window, 'fetch').and.resolveTo(mockResponse);
+  it('fetches and loads trace from trace_url if requested from allowlisted origin',
+     async () => {
+       spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+       const mockResponse = new Response(
+           new Blob([''], {type: 'application/zip'}),
+           {
+             status: 200,
+             headers: {'Content-Type': 'application/zip'},
+           },
+       );
+       spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
-    const file = await loader.fetchTrace('https://android.com/trace.zip');
+       const file = await loader.fetchTrace('https://android.com/trace.zip');
 
-    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
-      'https://android.com',
-      undefined,
-      {allowLocalhost: true, allowExtension: true},
-    );
-    expect(window.fetch).toHaveBeenCalledWith(
-      'https://android.com/trace.zip',
-    );
-    expect(file).toEqual(jasmine.any(File));
-    expect(file?.name).toEqual('trace.zip');
-  });
+       expect(originAllowList.isAllowed)
+           .toHaveBeenCalledWith(
+               'https://android.com',
+               undefined,
+               {allowLocalhost: true, allowExtension: true},
+           );
+       expect(window.fetch)
+           .toHaveBeenCalledWith(
+               'https://android.com/trace.zip',
+           );
+       expect(file).toEqual(jasmine.any(File));
+       expect(file?.name).toEqual('trace.zip');
+     });
 
-  it('fetches and loads trace from trace_url if requested with custom filename', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
-    const mockResponse = new Response(
-      new Blob([''], {type: 'application/zip'}),
-      {
-        status: 200,
-        headers: {'Content-Type': 'application/zip'},
-      },
-    );
-    spyOn(window, 'fetch').and.resolveTo(mockResponse);
+  it('fetches and loads trace from trace_url if requested with custom filename',
+     async () => {
+       spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+       const mockResponse = new Response(
+           new Blob([''], {type: 'application/zip'}),
+           {
+             status: 200,
+             headers: {'Content-Type': 'application/zip'},
+           },
+       );
+       spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
-    const file = await loader.fetchTrace(
-      'https://android.com/trace.zip',
-      'custom_name.zip',
-    );
+       const file = await loader.fetchTrace(
+           'https://android.com/trace.zip',
+           'custom_name.zip',
+       );
 
-    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
-      'https://android.com',
-      undefined,
-      {allowLocalhost: true, allowExtension: true},
-    );
-    expect(file?.name).toEqual('custom_name.zip');
-  });
+       expect(originAllowList.isAllowed)
+           .toHaveBeenCalledWith(
+               'https://android.com',
+               undefined,
+               {allowLocalhost: true, allowExtension: true},
+           );
+       expect(file?.name).toEqual('custom_name.zip');
+     });
 
-  it('fetches and loads trace from a blob URL from extension origin and strips image/png type', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
-    const mockResponse = new Response(new Blob([''], {type: 'image/png'}), {
-      status: 200,
-      headers: {'Content-Type': 'image/png'},
-    });
-    spyOn(window, 'fetch').and.resolveTo(mockResponse);
+  it('fetches and loads trace from a blob URL from extension origin and strips image/png type',
+     async () => {
+       spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+       const mockResponse = new Response(new Blob([''], {type: 'image/png'}), {
+         status: 200,
+         headers: {'Content-Type': 'image/png'},
+       });
+       spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
-    const file = await loader.fetchTrace(
-      'blob:chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj/uuid-1234',
-      'extension_trace.zip',
-    );
+       const file = await loader.fetchTrace(
+           'blob:chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj/uuid-1234',
+           'extension_trace.zip',
+       );
 
-    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
-      'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj',
-      undefined,
-      {allowLocalhost: true, allowExtension: true},
-    );
-    expect(file?.name).toEqual('extension_trace.zip');
-    expect(file?.type).toEqual('');
-  });
+       expect(originAllowList.isAllowed)
+           .toHaveBeenCalledWith(
+               'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj',
+               undefined,
+               {allowLocalhost: true, allowExtension: true},
+           );
+       expect(file?.name).toEqual('extension_trace.zip');
+       expect(file?.type).toEqual('');
+     });
 
-  it('does not fetch trace if trace_url is from an unauthorized origin', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(false);
-    spyOn(window, 'fetch').and.resolveTo(new Response(null, {status: 200}));
+  it('does not fetch trace if trace_url is from an unauthorized origin',
+     async () => {
+       spyOn(originAllowList, 'isAllowed').and.returnValue(false);
+       spyOn(window, 'fetch').and.resolveTo(new Response(null, {status: 200}));
 
-    const file = await loader.fetchTrace('http://unauthorized.com/trace.zip');
+       const file =
+           await loader.fetchTrace('http://unauthorized.com/trace.zip');
 
-    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
-      'http://unauthorized.com',
-      undefined,
-      {allowLocalhost: true, allowExtension: true},
-    );
-    expect(window.fetch).not.toHaveBeenCalled();
-    expect(file).toBeUndefined();
-  });
+       expect(originAllowList.isAllowed)
+           .toHaveBeenCalledWith(
+               'http://unauthorized.com',
+               undefined,
+               {allowLocalhost: true, allowExtension: true},
+           );
+       expect(window.fetch).not.toHaveBeenCalled();
+       expect(file).toBeUndefined();
+     });
 });

@@ -32,15 +32,15 @@ type LogCallback = (key: string, state: boolean, name: string) => void;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserOptionComponent {
-  name = input.required<string>();
-  enabled = model.required<boolean>();
-  tooltip = input<string>();
-  isUnavailable = input<boolean>(false);
-  chip = input<Chip>();
-  icon = input<string>();
+  readonly name = input.required<string>();
+  readonly enabled = model.required<boolean>();
+  readonly tooltip = input<string>();
+  readonly isUnavailable = input<boolean>(false);
+  readonly chip = input<Chip>();
+  readonly icon = input<string>();
 
-  traceType = input<TraceType>();
-  logCallback = input<LogCallback>(() => {});
+  readonly traceType = input<TraceType>();
+  readonly logCallback = input<LogCallback>(() => {});
 
   buttonColor = computed(() => (this.enabled() ? 'primary' : undefined));
 
@@ -50,9 +50,9 @@ export class UserOptionComponent {
     const newState = !this.enabled();
 
     callback(
-      this.name(),
-      newState,
-      traceType ? TRACE_INFO[traceType].name : 'unknown',
+        this.name(),
+        newState,
+        traceType ? TRACE_INFO[traceType].name : 'unknown',
     );
 
     this.enabled.set(newState);

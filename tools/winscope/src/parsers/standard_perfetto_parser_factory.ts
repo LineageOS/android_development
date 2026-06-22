@@ -15,11 +15,11 @@
  */
 
 import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
+import {ParserKeyEvent} from '@parsers/input/parser_key_event';
+import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
 import {ParserInputMethodClients} from '@parsers/input_method/parser_input_method_clients';
 import {ParserInputMethodManagerService} from '@parsers/input_method/parser_input_method_manager_service';
 import {ParserInputMethodService} from '@parsers/input_method/parser_input_method_service';
-import {ParserKeyEvent} from '@parsers/input/parser_key_event';
-import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
 import {ParserProtolog} from '@parsers/protolog/parser_protolog';
 import {ParserSurfaceFlinger} from '@parsers/surface_flinger/parser_surface_flinger';
 import {ParserTransactions} from '@parsers/transactions/parser_transactions';
@@ -31,16 +31,16 @@ import {PerfettoParserFactory} from './perfetto_parser_factory';
 
 export function createStandardPerfettoParserFactory(): PerfettoParserFactory {
   return new PerfettoParserFactory()
-    .addParser(ParserInputMethodClients.createInstance)
-    .addParser(ParserInputMethodManagerService.createInstance)
-    .addParser(ParserInputMethodService.createInstance)
-    .addParser(ParserProtolog.createInstance)
-    .addParser(ParserSurfaceFlinger.createInstance)
-    .addParser(ParserTransactions.createInstance)
-    .addParser(ParserTransitions.createInstance)
-    .addParser(ParserViewCapture.createInstance)
-    .addParser(ParserWindowManager.createInstance)
-    .addParser(ParserMotionEvent.createInstance)
-    .addParser(ParserKeyEvent.createInstance)
-    .addParser(ParserCujs.createInstance);
+      .addParser(ParserInputMethodClients.createInstance)
+      .addParser(ParserInputMethodManagerService.createInstance)
+      .addParser(ParserInputMethodService.createInstance)
+      .addParser(ParserProtolog.createInstance)
+      .addParser(ParserSurfaceFlinger.createInstance)
+      .addParser(ParserTransactions.createInstance)
+      .addParser(ParserTransitions.createInstance)
+      .addParser(ParserViewCapture.createInstance)
+      .addParser(ParserWindowManager.createInstance)
+      .addParser(ParserMotionEvent.createInstance)
+      .addParser(ParserKeyEvent.createInstance)
+      .addParser(ParserCujs.createInstance);
 }

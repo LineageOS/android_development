@@ -16,19 +16,19 @@
 
 export class TraceTarget {
   constructor(
-    readonly traceName: string,
-    readonly setupCmds: string[],
-    readonly startCmd: string,
-    readonly stopCmd: string,
-    readonly fileIdentifiers: AdbFileIdentifier[],
-    readonly isScreenRecording = false,
+      readonly traceName: string,
+      readonly setupCmds: string[],
+      readonly startCmd: string,
+      readonly stopCmd: string,
+      readonly fileIdentifiers: AdbFileIdentifier[],
+      readonly isScreenRecording = false,
   ) {}
 }
 
 export class AdbFileIdentifier {
   constructor(
-    readonly path: string,
-    readonly matchers: string[],
-    readonly destName: string,
+      readonly path: string,
+      readonly matchers: string[],
+      readonly destName: string,
   ) {}
 }

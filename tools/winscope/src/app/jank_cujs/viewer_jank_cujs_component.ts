@@ -30,4 +30,5 @@ import {UiData} from '@ui/jank_cujs/ui_data';
   styleUrls: ['./viewer_jank_cujs_component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class ViewerJankCujsComponent extends LogViewerComponent<UiData> {}
+export class ViewerJankCujsComponent extends LogViewerComponent<UiData> {
+}

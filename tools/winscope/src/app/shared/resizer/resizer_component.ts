@@ -33,11 +33,11 @@ export class ResizerComponent {
   private unsubscribeMouseMove?: () => void;
   private unsubscribeMouseUp?: () => void;
 
-  dragAxis = input.required<'horizontal' | 'vertical'>();
-  dependentView = input.required<HTMLElement>();
-  minSize = input<number>(36);
-  store = input<Store>();
-  storeKey = input<string>();
+  readonly dragAxis = input.required<'horizontal'|'vertical'>();
+  readonly dependentView = input.required<HTMLElement>();
+  readonly minSize = input<number>(36);
+  readonly store = input<Store>();
+  readonly storeKey = input<string>();
 
   readonly isDraggingVertical = computed(() => {
     return this.dragAxis() === 'vertical';
@@ -73,22 +73,21 @@ export class ResizerComponent {
     }
     const dependentView = this.dependentView();
     const position =
-      this.elementRef.nativeElement.compareDocumentPosition(dependentView);
-    const resizerBeforeDependentView = !!(
-      position & Node.DOCUMENT_POSITION_PRECEDING
-    );
+        this.elementRef.nativeElement.compareDocumentPosition(dependentView);
+    const resizerBeforeDependentView =
+        !!(position & Node.DOCUMENT_POSITION_PRECEDING);
 
     if (this.isDraggingVertical()) {
       this.draggingReverse = this.isDraggingReverse(
-        this.elementRef.nativeElement.offsetTop,
-        dependentView.offsetTop,
-        resizerBeforeDependentView,
+          this.elementRef.nativeElement.offsetTop,
+          dependentView.offsetTop,
+          resizerBeforeDependentView,
       );
     } else {
       this.draggingReverse = this.isDraggingReverse(
-        this.elementRef.nativeElement.offsetLeft,
-        dependentView.offsetLeft,
-        resizerBeforeDependentView,
+          this.elementRef.nativeElement.offsetLeft,
+          dependentView.offsetLeft,
+          resizerBeforeDependentView,
       );
     }
 
@@ -115,13 +114,12 @@ export class ResizerComponent {
   }
 
   private isDraggingReverse(
-    resizerPos: number,
-    dependentPos: number,
-    resizerBeforeDependentView: boolean,
-  ): boolean {
-    return resizerPos === dependentPos
-      ? resizerBeforeDependentView
-      : resizerPos < dependentPos;
+      resizerPos: number,
+      dependentPos: number,
+      resizerBeforeDependentView: boolean,
+      ): boolean {
+    return resizerPos === dependentPos ? resizerBeforeDependentView :
+                                         resizerPos < dependentPos;
   }
 
   private onMouseMove(event: MouseEvent) {
@@ -154,9 +152,8 @@ export class ResizerComponent {
 
   private getDependentViewSize(): number {
     const element = this.dependentView();
-    return this.isDraggingVertical()
-      ? element.offsetHeight
-      : element.offsetWidth;
+    return this.isDraggingVertical() ? element.offsetHeight :
+                                       element.offsetWidth;
   }
 
   private setDependentViewSize(size: number) {

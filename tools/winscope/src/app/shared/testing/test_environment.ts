@@ -20,7 +20,7 @@ import {BrowserDynamicTestingModule, platformBrowserDynamicTesting,} from '@angu
 export function setupTestEnvironment() {
   TestBed.resetTestEnvironment();
   TestBed.initTestEnvironment(
-    [BrowserDynamicTestingModule],
-    platformBrowserDynamicTesting(),
+      [BrowserDynamicTestingModule],
+      platformBrowserDynamicTesting(),
   );
 }

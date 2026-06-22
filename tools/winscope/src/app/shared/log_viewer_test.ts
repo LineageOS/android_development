@@ -40,8 +40,8 @@ describe('AbstractLogViewer', () => {
   });
 
   const testHeader = new LogHeader(
-    {name: 'Test Column', cssClass: 'test-class'},
-    new LogSelectFilter([]),
+      {name: 'Test Column', cssClass: 'test-class'},
+      new LogSelectFilter([]),
   );
 
   let viewer: MockViewer;
@@ -52,32 +52,34 @@ describe('AbstractLogViewer', () => {
 
   beforeAll(async () => {
     trace = new TraceBuilder<HierarchyTreeNode>()
-      .setType(TraceType.TRANSACTIONS)
-      .setEntries([
-        new HierarchyTreeBuilder()
-          .setId('Test Trace')
-          .setName('entry 1')
-          .build(),
-        new HierarchyTreeBuilder()
-          .setId('Test Trace')
-          .setName('entry 2')
-          .build(),
-        new HierarchyTreeBuilder()
-          .setId('Test Trace')
-          .setName('entry 3')
-          .build(),
-        new HierarchyTreeBuilder()
-          .setId('Test Trace')
-          .setName('entry 4')
-          .build(),
-      ])
-      .build();
+                .setType(TraceType.TRANSACTIONS)
+                .setEntries([
+                  new HierarchyTreeBuilder()
+                      .setId('Test Trace')
+                      .setName('entry 1')
+                      .build(),
+                  new HierarchyTreeBuilder()
+                      .setId('Test Trace')
+                      .setName('entry 2')
+                      .build(),
+                  new HierarchyTreeBuilder()
+                      .setId('Test Trace')
+                      .setName('entry 3')
+                      .build(),
+                  new HierarchyTreeBuilder()
+                      .setId('Test Trace')
+                      .setName('entry 4')
+                      .build(),
+                ])
+                .build();
   });
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [LogViewerComponentStub],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [LogViewerComponentStub],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(LogViewerComponentStub);
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     componentRef = fixture.componentRef;
@@ -103,8 +105,8 @@ describe('AbstractLogViewer', () => {
   it('adds component output listener for onTextFilterChange', async () => {
     const spy = spyOn(presenter, 'onTextFilterChange');
     const textFilterDetail = new LogTextFilterChangeDetail(
-      testHeader,
-      new TextFilter(),
+        testHeader,
+        new TextFilter(),
     );
     componentRef.instance.onLogTextFilterChange.emit(textFilterDetail);
     expect(spy).toHaveBeenCalledOnceWith(testHeader, textFilterDetail.filter);
@@ -136,50 +138,53 @@ describe('AbstractLogViewer', () => {
     expect(spy).toHaveBeenCalledOnceWith(detail);
   });
 
-  it('adds component output listener for onPropertiesUserOptionsChange', async () => {
-    const spy = spyOn(presenter, 'onPropertiesUserOptionsChange');
-    const options = {opt1: {name: 'opt1', enabled: true}};
-    componentRef.instance.onPropertiesUserOptionsChange.emit(options);
-    expect(spy).toHaveBeenCalledOnceWith(options);
-  });
+  it('adds component output listener for onPropertiesUserOptionsChange',
+     async () => {
+       const spy = spyOn(presenter, 'onPropertiesUserOptionsChange');
+       const options = {opt1: {name: 'opt1', enabled: true}};
+       componentRef.instance.onPropertiesUserOptionsChange.emit(options);
+       expect(spy).toHaveBeenCalledOnceWith(options);
+     });
 
-  it('adds component output listener for onPropertiesFilterChange', async () => {
-    const spy = spyOn(presenter, 'onPropertiesFilterChange');
-    const filter = new TextFilter();
-    componentRef.instance.onPropertiesFilterChange.emit(filter);
-    expect(spy).toHaveBeenCalledOnceWith(filter);
-  });
+  it('adds component output listener for onPropertiesFilterChange',
+     async () => {
+       const spy = spyOn(presenter, 'onPropertiesFilterChange');
+       const filter = new TextFilter();
+       componentRef.instance.onPropertiesFilterChange.emit(filter);
+       expect(spy).toHaveBeenCalledOnceWith(filter);
+     });
 
-  it('adds component output listener for onPositionChangeByKeyPress', async () => {
-    const htmlElement = dom.getHTMLElement();
-    htmlElement.style.display = 'none';
-    await dom.whenStable();
+  it('adds component output listener for onPositionChangeByKeyPress',
+     async () => {
+       const htmlElement = dom.getHTMLElement();
+       htmlElement.style.display = 'none';
+       await dom.whenStable();
 
-    // element not visible, no spy called
-    const spy = spyOn(presenter, 'onPositionChangeByKeyPress');
-    await dom.keydownArrowLeft(true);
-    await dom.keydownArrowRight(true);
-    await dom.keydownArrowUp(true);
-    expect(spy).not.toHaveBeenCalled();
+       // element not visible, no spy called
+       const spy = spyOn(presenter, 'onPositionChangeByKeyPress');
+       await dom.keydownArrowLeft(true);
+       await dom.keydownArrowRight(true);
+       await dom.keydownArrowUp(true);
+       expect(spy).not.toHaveBeenCalled();
 
-    // element is visible, spy called
-    htmlElement.style.display = '';
-    await dom.whenStable();
-    await dom.keydownArrowLeft(true);
-    expect(spy).toHaveBeenCalledTimes(1);
-    await dom.keydownArrowRight(true);
-    expect(spy).toHaveBeenCalledTimes(2);
+       // element is visible, spy called
+       htmlElement.style.display = '';
+       await dom.whenStable();
+       await dom.keydownArrowLeft(true);
+       expect(spy).toHaveBeenCalledTimes(1);
+       await dom.keydownArrowRight(true);
+       expect(spy).toHaveBeenCalledTimes(2);
 
-    // arrow up does not signify position change, spy not called
-    await dom.keydownArrowUp(true);
-    expect(spy).toHaveBeenCalledTimes(2);
+       // arrow up does not signify position change, spy not called
+       await dom.keydownArrowUp(true);
+       expect(spy).toHaveBeenCalledTimes(2);
 
-    // keydown on input field, spy not called
-    const inputElement = document.createElement('input');
-    inputElement.type = 'text';
-    await dom.keydownArrowLeft(true, inputElement);
-    await dom.keydownArrowRight(true, inputElement);
-    await dom.keydownArrowUp(true, inputElement);
-    expect(spy).toHaveBeenCalledTimes(2);
-  });
+       // keydown on input field, spy not called
+       const inputElement = document.createElement('input');
+       inputElement.type = 'text';
+       await dom.keydownArrowLeft(true, inputElement);
+       await dom.keydownArrowRight(true, inputElement);
+       await dom.keydownArrowUp(true, inputElement);
+       expect(spy).toHaveBeenCalledTimes(2);
+     });
 });

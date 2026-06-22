@@ -33,7 +33,7 @@ export type TimelineTraces = Map<Trace<unknown>, TimelineTrace>;
 export interface TimelineTrace {
   points: number[];
   segments: Array<TimelineSegment<RenderedRange>>;
-  activePoint: number | undefined;
+  activePoint: number|undefined;
   activeSegments: Array<TimelineSegment<RenderedRange>>;
 }
 
@@ -42,14 +42,14 @@ export interface TimelineTrace {
  */
 export class MiniCanvasDrawerData {
   constructor(
-    public selectedPosition: number,
-    public selection: RenderedRange,
-    private timelineTracesGetter: () => Promise<TimelineTraces>,
-    public transformer: Transformer,
-    public bookmarks: number[],
+      public selectedPosition: number,
+      public selection: RenderedRange,
+      private timelineTracesGetter: () => Promise<TimelineTraces>,
+      public transformer: Transformer,
+      public bookmarks: number[],
   ) {}
 
-  private traces: TimelineTraces | undefined = undefined;
+  private traces: TimelineTraces|undefined = undefined;
 
   async getTimelineTraces(): Promise<TimelineTraces> {
     if (this.traces === undefined) {
@@ -60,11 +60,11 @@ export class MiniCanvasDrawerData {
 
   toOutput(): MiniTimelineDrawerOutput {
     return new MiniTimelineDrawerOutput(
-      this.transformer.untransform(this.selectedPosition),
-      new TimeRange(
-        this.transformer.untransform(this.selection.from),
-        this.transformer.untransform(this.selection.to),
-      ),
+        this.transformer.untransform(this.selectedPosition),
+        new TimeRange(
+            this.transformer.untransform(this.selection.from),
+            this.transformer.untransform(this.selection.to),
+            ),
     );
   }
 }

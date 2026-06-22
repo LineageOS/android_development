@@ -17,21 +17,21 @@
 import {equal} from './typed_array';
 
 export function throwIfMagicNumberDoesNotMatch(
-  traceBuffer: Uint8Array,
-  magicNumber: number[],
+    traceBuffer: Uint8Array,
+    magicNumber: number[],
 ) {
   const bufferContainsMagicNumber = startsWithMagicNumber(
-    traceBuffer,
-    magicNumber,
+      traceBuffer,
+      magicNumber,
   );
   if (!bufferContainsMagicNumber) {
-    throw new TypeError("buffer doesn't contain expected magic number");
+    throw new TypeError('buffer doesn\'t contain expected magic number');
   }
 }
 
 export function startsWithMagicNumber(
-  buffer: Uint8Array,
-  magicNumber: number[],
+    buffer: Uint8Array,
+    magicNumber: number[],
 ) {
   return equal(buffer.slice(0, magicNumber.length), magicNumber);
 }

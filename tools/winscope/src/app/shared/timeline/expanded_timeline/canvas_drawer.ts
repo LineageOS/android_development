@@ -22,24 +22,24 @@ import {Rect} from '@common/geometry/rect';
  * A class for drawing shapes on a canvas.
  */
 export class CanvasDrawer {
-  private canvas: HTMLCanvasElement | undefined;
-  private ctx: CanvasRenderingContext2D | undefined;
+  private canvas: HTMLCanvasElement|undefined;
+  private ctx: CanvasRenderingContext2D|undefined;
 
   setCanvas(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const ctx = this.canvas.getContext('2d');
     if (ctx === null) {
-      throw new Error("Couldn't get context from canvas");
+      throw new Error('Couldn\'t get context from canvas');
     }
     this.ctx = ctx;
   }
 
   drawRect(
-    rect: Rect,
-    hexColor: string,
-    alpha: number,
-    withGradientStart = false,
-    withGradientEnd = false,
+      rect: Rect,
+      hexColor: string,
+      alpha: number,
+      withGradientStart = false,
+      withGradientEnd = false,
   ) {
     if (!this.ctx) {
       throw new Error('Canvas not set');
@@ -56,15 +56,15 @@ export class CanvasDrawer {
     this.defineRectPath(rect, this.ctx);
     if (withGradientStart || withGradientEnd) {
       const gradient = this.ctx.createLinearGradient(
-        rect.x,
-        0,
-        rect.x + rect.w,
-        0,
+          rect.x,
+          0,
+          rect.x + rect.w,
+          0,
       );
       const gradientRatio = Math.max(0, Math.min(25 / rect.w, 1));
       gradient.addColorStop(
-        0,
-        withGradientStart ? transparentColor : rgbaColor,
+          0,
+          withGradientStart ? transparentColor : rgbaColor,
       );
       gradient.addColorStop(1, withGradientEnd ? transparentColor : rgbaColor);
       gradient.addColorStop(gradientRatio, rgbaColor);
@@ -90,10 +90,10 @@ export class CanvasDrawer {
   }
 
   private drawEllipsis(
-    centerY: number,
-    startX: number,
-    forwards: boolean,
-    xLim: number,
+      centerY: number,
+      startX: number,
+      forwards: boolean,
+      xLim: number,
   ) {
     if (!this.ctx) {
       return;
@@ -127,10 +127,10 @@ export class CanvasDrawer {
 
   clear() {
     assertDefined(this.ctx).clearRect(
-      0,
-      0,
-      this.getScaledCanvasWidth(),
-      this.getScaledCanvasHeight(),
+        0,
+        0,
+        this.getScaledCanvasWidth(),
+        this.getScaledCanvasHeight(),
     );
   }
 

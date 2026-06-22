@@ -29,23 +29,21 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
-export class MockPresenter extends AbstractLogViewerPresenter<
-  UiDataLog,
-  HierarchyTreeNode
-> {
+export class MockPresenter extends
+    AbstractLogViewerPresenter<UiDataLog, HierarchyTreeNode> {
   protected override logPresenter = new LogPresenter<LogEntry>();
   protected override propertiesPresenter = new PropertiesPresenter(
-    {
-      showDefaults: {
-        name: 'Show defaults',
-        enabled: false,
-        tooltip: `If checked, shows the value of all properties.
+      {
+        showDefaults: {
+          name: 'Show defaults',
+          enabled: false,
+          tooltip: `If checked, shows the value of all properties.
 Otherwise, hides all properties whose value is
 the default for its data type.`,
+        },
       },
-    },
-    new TextFilter(),
-    [],
+      new TextFilter(),
+      [],
   );
   stringTextFilterColumn = {
     name: 'String Column',
@@ -65,9 +63,9 @@ the default for its data type.`,
   };
 
   constructor(
-    trace: Trace<HierarchyTreeNode>,
-    store: Store,
-    notifyViewCallback: NotifyLogViewCallbackType<UiDataLog>,
+      trace: Trace<HierarchyTreeNode>,
+      store: Store,
+      notifyViewCallback: NotifyLogViewCallbackType<UiDataLog>,
   ) {
     super(trace, store, notifyViewCallback, MockData.createEmpty());
   }
@@ -81,13 +79,13 @@ the default for its data type.`,
           new LogField(this.stringTextFilterColumn, 'stringValue'),
           new LogField(this.numberColumn, 0),
           new LogField(
-            this.timestampColumn,
-            this.trace.getEntry(0).getTimestamp(),
-          ),
+              this.timestampColumn,
+              this.trace.getEntry(0).getTimestamp(),
+              ),
           new LogField(this.stringSelectColumn, 'stringValue'),
         ],
         getPropertiesTree: async () =>
-          (await this.trace.getEntry(0).getValue()).getAllProperties(),
+            (await this.trace.getEntry(0).getValue()).getAllProperties(),
       },
       {
         traceEntry: this.trace.getEntry(1),
@@ -95,13 +93,13 @@ the default for its data type.`,
           new LogField(this.stringTextFilterColumn, 'differentValue'),
           new LogField(this.numberColumn, 1),
           new LogField(
-            this.timestampColumn,
-            this.trace.getEntry(1).getTimestamp(),
-          ),
+              this.timestampColumn,
+              this.trace.getEntry(1).getTimestamp(),
+              ),
           new LogField(this.stringSelectColumn, 'differentValue'),
         ],
         getPropertiesTree: async () =>
-          (await this.trace.getEntry(1).getValue()).getAllProperties(),
+            (await this.trace.getEntry(1).getValue()).getAllProperties(),
       },
       {
         traceEntry: this.trace.getEntry(2),
@@ -109,13 +107,13 @@ the default for its data type.`,
           new LogField(this.stringTextFilterColumn, 'stringValue'),
           new LogField(this.numberColumn, 2),
           new LogField(
-            this.timestampColumn,
-            this.trace.getEntry(2).getTimestamp(),
-          ),
+              this.timestampColumn,
+              this.trace.getEntry(2).getTimestamp(),
+              ),
           new LogField(this.stringSelectColumn, 'stringValue'),
         ],
         getPropertiesTree: async () =>
-          (await this.trace.getEntry(2).getValue()).getAllProperties(),
+            (await this.trace.getEntry(2).getValue()).getAllProperties(),
       },
       {
         traceEntry: this.trace.getEntry(3),
@@ -123,13 +121,13 @@ the default for its data type.`,
           new LogField(this.stringTextFilterColumn, 'differentValue'),
           new LogField(this.numberColumn, 3),
           new LogField(
-            this.timestampColumn,
-            this.trace.getEntry(3).getTimestamp(),
-          ),
+              this.timestampColumn,
+              this.trace.getEntry(3).getTimestamp(),
+              ),
           new LogField(this.stringSelectColumn, 'differentValue'),
         ],
         getPropertiesTree: async () =>
-          (await this.trace.getEntry(3).getValue()).getAllProperties(),
+            (await this.trace.getEntry(3).getValue()).getAllProperties(),
       },
     ];
     return entries;
@@ -137,7 +135,7 @@ the default for its data type.`,
 
   protected override makeHeaders(): LogHeader[] {
     const stringFilter = new LogTextFilter(
-      new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
+        new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
     );
     const numberFilter = new LogSelectFilter(['0', '1', '2', '3']);
     const headers = [
@@ -166,16 +164,15 @@ export class MockData implements UiDataLog {
   checkScrollViewportCount = 0;
 
   constructor(
-    public headers: LogHeader[],
-    public entries: LogEntry[],
-    public currentIndex: undefined | number,
-    public selectedIndex: undefined | number,
-    public scrollToIndex: undefined | number,
-    public propertyNodes:
-      | Array<FlattenedTreeRow<UiPropertyTreeNode>>
-      | undefined,
-    public propertiesUserOptions: UserOptions,
-    public isDarkMode = false,
+      public headers: LogHeader[],
+      public entries: LogEntry[],
+      public currentIndex: undefined|number,
+      public selectedIndex: undefined|number,
+      public scrollToIndex: undefined|number,
+      public propertyNodes:|Array<FlattenedTreeRow<UiPropertyTreeNode>>|
+      undefined,
+      public propertiesUserOptions: UserOptions,
+      public isDarkMode = false,
   ) {}
 
   static createEmpty(): MockData {

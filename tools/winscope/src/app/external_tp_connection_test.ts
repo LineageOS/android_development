@@ -32,16 +32,18 @@ describe('ExternalTpConnection', () => {
       'numRows',
     ]);
     spyOn(TraceProcessorFactory, 'initHttpRpcEngine');
-    spyOn(TraceProcessorFactory, 'getSingleInstance').and.returnValue(
-      mockTraceProcessor,
-    );
+    spyOn(TraceProcessorFactory, 'getSingleInstance')
+        .and.returnValue(
+            mockTraceProcessor,
+        );
     spyOn(TraceProcessorFactory, 'reset');
   });
 
   it('initializes with DISCONNECTED state', () => {
-    expect(service.connectionState()).toBe(
-      ExternalTraceConnectionState.DISCONNECTED,
-    );
+    expect(service.connectionState())
+        .toBe(
+            ExternalTraceConnectionState.DISCONNECTED,
+        );
     expect(service.serverUrl()).toBeUndefined();
     expect(service.isLocalhost()).toBeFalse();
     expect(service.connectionError()).toBeUndefined();
@@ -52,30 +54,33 @@ describe('ExternalTpConnection', () => {
 
     const connectPromise = service.connect('http://localhost:9001');
 
-    expect(service.connectionState()).toBe(
-      ExternalTraceConnectionState.CONNECTING,
-    );
+    expect(service.connectionState())
+        .toBe(
+            ExternalTraceConnectionState.CONNECTING,
+        );
     expect(service.serverUrl()).toBe('http://localhost:9001');
     expect(service.isLocalhost()).toBeTrue();
 
     await connectPromise;
 
-    expect(service.connectionState()).toBe(
-      ExternalTraceConnectionState.CONNECTED,
-    );
+    expect(service.connectionState())
+        .toBe(
+            ExternalTraceConnectionState.CONNECTED,
+        );
     expect(service.connectionError()).toBeUndefined();
   });
 
   it('handles connection error', async () => {
     mockTraceProcessor.query.and.returnValue(
-      Promise.reject(new Error('Connection lost')),
+        Promise.reject(new Error('Connection lost')),
     );
 
     const connectPromise = service.connect('http://localhost:9001');
 
-    expect(service.connectionState()).toBe(
-      ExternalTraceConnectionState.CONNECTING,
-    );
+    expect(service.connectionState())
+        .toBe(
+            ExternalTraceConnectionState.CONNECTING,
+        );
 
     await expectAsync(connectPromise).toBeRejectedWithError('Connection lost');
 
@@ -88,9 +93,10 @@ describe('ExternalTpConnection', () => {
     service.disconnect();
 
     expect(TraceProcessorFactory.reset).toHaveBeenCalled();
-    expect(service.connectionState()).toBe(
-      ExternalTraceConnectionState.DISCONNECTED,
-    );
+    expect(service.connectionState())
+        .toBe(
+            ExternalTraceConnectionState.DISCONNECTED,
+        );
     expect(service.serverUrl()).toBeUndefined();
     expect(service.isLocalhost()).toBeFalse();
     expect(service.connectionError()).toBeUndefined();

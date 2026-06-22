@@ -23,19 +23,19 @@ export class AppUrlParser {
     this.searchParams = new URLSearchParams(search);
   }
 
-  getTraceUrl(): string | undefined {
+  getTraceUrl(): string|undefined {
     return this.searchParams.get('trace_url') ?? undefined;
   }
 
-  getTraceProcessorUrl(): string | undefined {
+  getTraceProcessorUrl(): string|undefined {
     return this.searchParams.get('trace_processor_url') ?? undefined;
   }
 
-  getReportedParentOrigin(): string | undefined {
+  getReportedParentOrigin(): string|undefined {
     return this.searchParams.get('parentOrigin') ?? undefined;
   }
 
-  getProxyRequest(): RequestData | undefined {
+  getProxyRequest(): RequestData|undefined {
     const request = this.searchParams.get('request');
     if (request == null) {
       return undefined;

@@ -53,7 +53,7 @@ export class PlaybackControlsComponent {
       this.playbackStateChange.emit(newState);
       if (newState !== PlaybackState.PAUSED) {
         Analytics.Playback.logStartRequest(
-          newState === PlaybackState.FORWARDS ? 'forwards' : 'backwards',
+            newState === PlaybackState.FORWARDS ? 'forwards' : 'backwards',
         );
       }
     }

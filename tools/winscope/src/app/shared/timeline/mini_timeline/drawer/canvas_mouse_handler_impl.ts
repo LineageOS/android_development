@@ -29,19 +29,19 @@ import {MiniTimelineDrawer} from './mini_timeline_drawer';
 export class CanvasMouseHandlerImpl implements CanvasMouseHandler {
   // Ordered top most element to bottom most
   private draggableObjects: DraggableCanvasObject[] = [];
-  private draggingObject: DraggableCanvasObject | undefined = undefined;
+  private draggingObject: DraggableCanvasObject|undefined = undefined;
 
   private onDrag = new Map<DraggableCanvasObject, DragListener>();
   private onDrop = new Map<DraggableCanvasObject, DropListener>();
 
   constructor(
-    private drawer: MiniTimelineDrawer,
-    private defaultCursor = 'auto',
-    private onUnhandledMouseDown: (
-      point: Point,
-      button: number,
-      trace: Trace<unknown> | undefined,
-    ) => void = () => {},
+      private drawer: MiniTimelineDrawer,
+      private defaultCursor = 'auto',
+      private onUnhandledMouseDown: (
+          point: Point,
+          button: number,
+          trace: Trace<unknown>|undefined,
+          ) => void = () => {},
   ) {
     this.drawer.canvas.addEventListener('mousemove', (event) => {
       this.handleMouseMove(event);
@@ -58,9 +58,9 @@ export class CanvasMouseHandlerImpl implements CanvasMouseHandler {
   }
 
   registerDraggableObject(
-    draggableObject: DraggableCanvasObject,
-    onDrag: DragListener,
-    onDrop: DropListener,
+      draggableObject: DraggableCanvasObject,
+      onDrag: DragListener,
+      onDrop: DropListener,
   ) {
     this.onDrag.set(draggableObject, onDrag);
     this.onDrop.set(draggableObject, onDrop);
@@ -157,7 +157,7 @@ export class CanvasMouseHandlerImpl implements CanvasMouseHandler {
     }
   }
 
-  private objectAt(mousePoint: Point): DraggableCanvasObject | undefined {
+  private objectAt(mousePoint: Point): DraggableCanvasObject|undefined {
     for (const object of this.draggableObjects) {
       const ctx = assertDefined(this.drawer.canvas.getContext('2d'));
       object.definePath(ctx);

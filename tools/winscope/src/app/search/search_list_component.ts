@@ -42,8 +42,8 @@ import {ListedSearch} from '@ui/search/ui_data';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class SearchListComponent {
-  readonly searches = input.required<ListedSearch[]>();
-  readonly listItemOptions = input.required<ListItemOption[]>();
+  readonly searches = input.required<readonly ListedSearch[]>();
+  readonly listItemOptions = input.required<readonly ListItemOption[]>();
   readonly placeholderText = input('');
   readonly control = input(new FormControl(''));
 

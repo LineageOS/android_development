@@ -18,12 +18,13 @@ import JSZip from 'jszip';
 import {equal} from './typed_array';
 
 /**
- * Type definition for a callback function that is called when a file is unzipped.
+ * Type definition for a callback function that is called when a file is
+ * unzipped.
  *
  * @param file The unzipped file.
  * @param parentArchive The parent archive file, if any.
  */
-export type OnFile = (file: File, parentArchive: File | undefined) => void;
+export type OnFile = (file: File, parentArchive: File|undefined) => void;
 
 /**
  * Type of the onProgressUpdate callback function.
@@ -50,7 +51,7 @@ export const ILLEGAL_FILENAME_CHARACTERS_REGEX = /[^A-Za-z0-9-#._]/g;
  * @param filename The filename to extract the extension from.
  * @return The file extension, or undefined if there is no extension.
  */
-export function getFileExtension(filename: string): string | undefined {
+export function getFileExtension(filename: string): string|undefined {
   const lastDot = filename.lastIndexOf('.');
   if (lastDot === -1) {
     return undefined;
@@ -64,7 +65,7 @@ export function getFileExtension(filename: string): string | undefined {
  * @param filename The filename to extract the directory from.
  * @return The file directory, or undefined if there is no directory.
  */
-export function getFileDirectory(filename: string): string | undefined {
+export function getFileDirectory(filename: string): string|undefined {
   const lastIndex = filename.lastIndexOf('/');
   if (lastIndex === -1) {
     return undefined;
@@ -112,9 +113,9 @@ export function removeExtensionFromFilename(name: string): string {
  * @return A Promise that resolves to the ZIP archive Blob.
  */
 export async function createZipArchive(
-  files: File[],
-  progressCallback?: OnProgressUpdateType,
-): Promise<Blob> {
+    files: File[],
+    progressCallback?: OnProgressUpdateType,
+    ): Promise<Blob> {
   const zip = new JSZip();
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
@@ -135,9 +136,9 @@ export async function createZipArchive(
  * @return A Promise that resolves to an array of the unzipped files.
  */
 export async function unzipFile(
-  file: Blob,
-  onProgressUpdate: OnProgressUpdateType = () => {},
-): Promise<File[]> {
+    file: Blob,
+    onProgressUpdate: OnProgressUpdateType = () => {},
+    ): Promise<File[]> {
   const unzippedFiles: File[] = [];
   const zip = new JSZip();
   const content = await zip.loadAsync(file);
@@ -174,10 +175,9 @@ export async function decompressGZipFile(file: File): Promise<File> {
   const decompressionStream = new window.DecompressionStream('gzip');
   const decompressedStream = file.stream().pipeThrough(decompressionStream);
   const fileBlob = await new Response(decompressedStream).blob();
-  const filename =
-    getFileExtension(file.name) === 'gz'
-      ? removeExtensionFromFilename(file.name)
-      : file.name;
+  const filename = getFileExtension(file.name) === 'gz' ?
+      removeExtensionFromFilename(file.name) :
+      file.name;
   return new File([fileBlob], filename);
 }
 
@@ -212,9 +212,9 @@ export async function isGZipFile(file: File): Promise<boolean> {
  *     number, and false otherwise.
  */
 async function isMatchForMagicNumber(
-  file: File,
-  magicNumber: number[],
-): Promise<boolean> {
+    file: File,
+    magicNumber: number[],
+    ): Promise<boolean> {
   const bufferStart = new Uint8Array((await file.arrayBuffer()).slice(0, 2));
   return equal(bufferStart, magicNumber);
 }

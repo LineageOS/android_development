@@ -53,11 +53,11 @@ describe('TraceViewComponent', () => {
 
   const traceSf = makeEmptyTrace<HierarchyTreeNode>(TraceType.SURFACE_FLINGER);
   const traceWm = new TraceBuilder<object>()
-    .setType(TraceType.WINDOW_MANAGER)
-    .setEntries([{}])
-    .setTimestamps([makeZeroTimestamp()])
-    .setDescriptors(['file_1', 'file_1'])
-    .build();
+                      .setType(TraceType.WINDOW_MANAGER)
+                      .setEntries([{}])
+                      .setTimestamps([makeZeroTimestamp()])
+                      .setDescriptors(['file_1', 'file_1'])
+                      .build();
   const traceSr = makeEmptyTrace<HierarchyTreeNode>(TraceType.SCREEN_RECORDING);
   const traceCuj = makeEmptyTrace<HierarchyTreeNode>(TraceType.CUJS);
 
@@ -68,24 +68,26 @@ describe('TraceViewComponent', () => {
   let traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        NoopAnimationsModule,
-        CommonModule,
-        MatCardModule,
-        MatDividerModule,
-        MatTabsModule,
-        MatTooltipModule,
-        OverlayModule,
-        MatButtonModule,
-        MatIconModule,
-        MatFormFieldModule,
-        MatInputModule,
-        ReactiveFormsModule,
-        TraceViewComponent,
-      ],
-      schemas: [],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            NoopAnimationsModule,
+            CommonModule,
+            MatCardModule,
+            MatDividerModule,
+            MatTabsModule,
+            MatTooltipModule,
+            OverlayModule,
+            MatButtonModule,
+            MatIconModule,
+            MatFormFieldModule,
+            MatInputModule,
+            ReactiveFormsModule,
+            TraceViewComponent,
+          ],
+          schemas: [],
+        })
+        .compileComponents();
     resetDom();
     store = new InMemoryStorage();
 
@@ -104,8 +106,8 @@ describe('TraceViewComponent', () => {
     dom.setComponentInput('viewers', viewers);
     dom.setComponentInput('store', store);
     dom.setComponentInput(
-      'traceTypesWithParsingErrors',
-      traceTypesWithParsingErrors,
+        'traceTypesWithParsingErrors',
+        traceTypesWithParsingErrors,
     );
     await dom.whenStable();
   });
@@ -163,7 +165,7 @@ describe('TraceViewComponent', () => {
     await checkTabSwitches(switchTab0, switchTab1, secondaryClick);
   });
 
-  it("emits 'view switched' events", async () => {
+  it('emits \'view switched\' events', async () => {
     const tabs = getTabs();
 
     const emitAppEvent = jasmine.createSpy();
@@ -179,7 +181,7 @@ describe('TraceViewComponent', () => {
     expect(emitAppEvent).toHaveBeenCalledWith(jasmine.any(TabbedViewSwitched));
   });
 
-  it("handles 'view switch' requests", async () => {
+  it('handles \'view switch\' requests', async () => {
     const switchTab0 = async () => {
       await component.onWinscopeEvent(new TabbedViewSwitchRequest(traceSf));
       await dom.whenStable();
@@ -191,7 +193,7 @@ describe('TraceViewComponent', () => {
     await checkTabSwitches(switchTab0, switchTab1);
   });
 
-  it("handles 'global tab switch' requests", async () => {
+  it('handles \'global tab switch\' requests', async () => {
     await setInputsForGlobalTab();
 
     const viewers = component.viewers();
@@ -208,18 +210,21 @@ describe('TraceViewComponent', () => {
     expect(hideTabGlobal).not.toHaveBeenCalled();
   });
 
-  it('passes metadata from tab view switch request to tab view switched event', async () => {
-    const emitAppEvent = jasmine.createSpy();
-    component.setEmitEvent(emitAppEvent);
-    await component.onWinscopeEvent(
-      new TabbedViewSwitchRequest(traceWm, 'metadata'),
-    );
-    await dom.whenStable();
-    expect(emitAppEvent).toHaveBeenCalledOnceWith(
-      jasmine.any(TabbedViewSwitched),
-    );
-    expect(emitAppEvent.calls.mostRecent().args[0].metadata).toBe('metadata');
-  });
+  it('passes metadata from tab view switch request to tab view switched event',
+     async () => {
+       const emitAppEvent = jasmine.createSpy();
+       component.setEmitEvent(emitAppEvent);
+       await component.onWinscopeEvent(
+           new TabbedViewSwitchRequest(traceWm, 'metadata'),
+       );
+       await dom.whenStable();
+       expect(emitAppEvent)
+           .toHaveBeenCalledOnceWith(
+               jasmine.any(TabbedViewSwitched),
+           );
+       expect(emitAppEvent.calls.mostRecent().args[0].metadata)
+           .toBe('metadata');
+     });
 
   it('disables filter presets button for viewers without presets', async () => {
     const filterPresets = dom.get('.filter-presets');
@@ -243,18 +248,19 @@ describe('TraceViewComponent', () => {
     saveButton.checkDisabled(true);
 
     const input = await overlay.findAndDispatchInput(
-      '.save-field',
-      'Test Preset',
+        '.save-field',
+        'Test Preset',
     );
     saveButton.checkDisabled(false);
     await saveButton.click();
 
-    expect(emitAppEvent).toHaveBeenCalledWith(
-      new FilterPresetSaveRequest(
-        'Test Preset.Surface Flinger',
-        TraceType.SURFACE_FLINGER,
-      ),
-    );
+    expect(emitAppEvent)
+        .toHaveBeenCalledWith(
+            new FilterPresetSaveRequest(
+                'Test Preset.Surface Flinger',
+                TraceType.SURFACE_FLINGER,
+                ),
+        );
     existingPresets.checkText('Test Preset');
     input.checkValue('');
     saveButton.checkDisabled(true);
@@ -274,12 +280,13 @@ describe('TraceViewComponent', () => {
     await inputEl.dispatchInput('Test Preset');
     await inputEl.keydownEnter();
 
-    expect(emitAppEvent).toHaveBeenCalledWith(
-      new FilterPresetSaveRequest(
-        'Test Preset.Surface Flinger',
-        TraceType.SURFACE_FLINGER,
-      ),
-    );
+    expect(emitAppEvent)
+        .toHaveBeenCalledWith(
+            new FilterPresetSaveRequest(
+                'Test Preset.Surface Flinger',
+                TraceType.SURFACE_FLINGER,
+                ),
+        );
   });
 
   it('saves preset between sessions', async () => {
@@ -292,14 +299,14 @@ describe('TraceViewComponent', () => {
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('viewers', viewers);
-    dom.setComponentInput('store', store); // Same store
+    dom.setComponentInput('store', store);  // Same store
     await dom.whenStable();
 
     // Switch to same view logic if needed, but defaults to first tab (SF)
     component.isFilterPresetsPanelOpen.set(true);
     await dom.whenStable();
     const existingPresets = dom.getInDocument(
-      '.overlay-panel .existing-presets-section',
+        '.overlay-panel .existing-presets-section',
     );
     existingPresets.checkText('Test Preset');
   });
@@ -312,9 +319,8 @@ describe('TraceViewComponent', () => {
     saveButton.checkDisabled(true);
 
     await dom.findAndClickInDocument('.delete-button');
-    dom
-      .getInDocument('.existing-presets-section')
-      .checkText('No existing presets found');
+    dom.getInDocument('.existing-presets-section')
+        .checkText('No existing presets found');
     saveButton.checkDisabled(false);
   });
 
@@ -335,12 +341,13 @@ describe('TraceViewComponent', () => {
     await savePresetByButton('Test Preset');
 
     await dom.findAndClickInDocument('.overlay-panel .existing-preset button');
-    expect(emitAppEvent).toHaveBeenCalledWith(
-      new FilterPresetApplyRequest(
-        'Test Preset.Surface Flinger',
-        TraceType.SURFACE_FLINGER,
-      ),
-    );
+    expect(emitAppEvent)
+        .toHaveBeenCalledWith(
+            new FilterPresetApplyRequest(
+                'Test Preset.Surface Flinger',
+                TraceType.SURFACE_FLINGER,
+                ),
+        );
   });
 
   it('does not show global tab first', async () => {
@@ -359,30 +366,32 @@ describe('TraceViewComponent', () => {
     expect(wmTabContent.findMatTooltipPanel()).toBeUndefined();
   });
 
-  it('shows warning sign and tooltip if trace processor errors occurred', async () => {
-    const tabs = getTabs();
-    const wmTab = tabs[1];
-    const wmTabWarningIcon = wmTab.get('.warning-icon');
-    await checkTooltips(
-      [wmTabWarningIcon],
-      ['Trace processor errors occurred - decoding hash collision'],
-    );
-  });
+  it('shows warning sign and tooltip if trace processor errors occurred',
+     async () => {
+       const tabs = getTabs();
+       const wmTab = tabs[1];
+       const wmTabWarningIcon = wmTab.get('.warning-icon');
+       await checkTooltips(
+           [wmTabWarningIcon],
+           ['Trace processor errors occurred - decoding hash collision'],
+       );
+     });
 
   it('opens context menu on right click and sets active trace', async () => {
     await getTabs()[1].openContextMenu();
     const emitAppEvent = jasmine.createSpy();
     component.setEmitEvent(emitAppEvent);
     await dom.findAndClickInDocument('.context-menu-item');
-    expect(emitAppEvent).toHaveBeenCalledOnceWith(
-      new ActiveTraceChanged(traceWm),
-    );
+    expect(emitAppEvent)
+        .toHaveBeenCalledOnceWith(
+            new ActiveTraceChanged(traceWm),
+        );
   });
 
   async function checkTabSwitches(
-    switchTab0: () => Promise<void>,
-    switchTab1: () => Promise<void>,
-    secondaryClickTab1?: () => Promise<void>,
+      switchTab0: () => Promise<void>,
+      switchTab1: () => Promise<void>,
+      secondaryClickTab1?: () => Promise<void>,
   ) {
     // Initially tab 0
     expect(getVisibleTabContents()).toEqual(['Content0']);
@@ -434,9 +443,8 @@ describe('TraceViewComponent', () => {
   }
 
   function getVisibleTabContents(): string[] {
-    return dom
-      .findAll('.trace-view-content viewer-stub')
-      .map((stub) => assertDefined(stub.getText()));
+    return dom.findAll('.trace-view-content viewer-stub')
+        .map((stub) => assertDefined(stub.getText()));
   }
 
   function getTabs(): Array<DOMTestHelper<TraceViewComponent>> {

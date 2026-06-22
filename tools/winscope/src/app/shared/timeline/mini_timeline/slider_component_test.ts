@@ -51,29 +51,31 @@ describe('SliderComponent', () => {
   const time200 = converter.makeTimestampFromRealNs(BigInt(200));
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        NoopAnimationsModule,
-        FormsModule,
-        MatButtonModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatIconModule,
-        MatSelectModule,
-        MatTooltipModule,
-        ReactiveFormsModule,
-        DragDropModule,
-        SliderComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            NoopAnimationsModule,
+            FormsModule,
+            MatButtonModule,
+            MatFormFieldModule,
+            MatInputModule,
+            MatIconModule,
+            MatSelectModule,
+            MatTooltipModule,
+            ReactiveFormsModule,
+            DragDropModule,
+            SliderComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(SliderComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('fullRange', new TimeRange(time100, time200));
     dom.setComponentInput('zoomRange', new TimeRange(time125, time175));
     dom.setComponentInput(
-      'currentPosition',
-      TracePosition.fromTimestamp(time150),
+        'currentPosition',
+        TracePosition.fromTimestamp(time150),
     );
     dom.setComponentInput('timestampConverter', converter);
     await dom.whenStable();
@@ -97,9 +99,10 @@ describe('SliderComponent', () => {
 
     const sliderWidth = component.sliderBox().nativeElement.offsetWidth;
     expect(component.sliderWidth).toEqual(MIN_SLIDER_WIDTH);
-    expect(component.dragPosition.x).toEqual(
-      sliderWidth / 4 - MIN_SLIDER_WIDTH / 2,
-    );
+    expect(component.dragPosition.x)
+        .toEqual(
+            sliderWidth / 4 - MIN_SLIDER_WIDTH / 2,
+        );
   });
 
   it('repositions slider on resize', async () => {
@@ -123,21 +126,23 @@ describe('SliderComponent', () => {
     const sliderBox = dom.get('#timeline-slider-box').getHTMLElement();
     const cursor = dom.get('.cursor').getHTMLElement();
     const sliderBoxRect = sliderBox.getBoundingClientRect();
-    expect(cursor.getBoundingClientRect().left).toBeCloseTo(
-      (sliderBoxRect.left + sliderBoxRect.right) / 2,
-      0,
-    );
+    expect(cursor.getBoundingClientRect().left)
+        .toBeCloseTo(
+            (sliderBoxRect.left + sliderBoxRect.right) / 2,
+            0,
+        );
   });
 
   it('moving slider around updates zoom', async () => {
     const initialZoom = component.zoomRange();
 
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
+    let lastZoomUpdate: TimeRange|undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit')
+                               .and.callFake(
+                                   (zoom) => {
+                                     lastZoomUpdate = zoom;
+                                   },
+                               );
 
     const slider = dom.get('.slider .handle');
     checkVisible(slider.getHTMLElement());
@@ -147,20 +152,22 @@ describe('SliderComponent', () => {
     const finalZoom = assertDefined(lastZoomUpdate);
     expect(finalZoom.from).not.toEqual(initialZoom.from);
     expect(finalZoom.to).not.toEqual(initialZoom.to);
-    expect(finalZoom.to.minus(finalZoom.from).getValueNs()).toEqual(
-      initialZoom.to.minus(initialZoom.from).getValueNs(),
-    );
+    expect(finalZoom.to.minus(finalZoom.from).getValueNs())
+        .toEqual(
+            initialZoom.to.minus(initialZoom.from).getValueNs(),
+        );
   });
 
   it('moving slider left pointer around updates zoom', async () => {
     const initialZoom = component.zoomRange();
 
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
+    let lastZoomUpdate: TimeRange|undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit')
+                               .and.callFake(
+                                   (zoom) => {
+                                     lastZoomUpdate = zoom;
+                                   },
+                               );
 
     const leftCropper = dom.get(leftCropperSelector);
     checkVisible(leftCropper.getHTMLElement());
@@ -176,12 +183,13 @@ describe('SliderComponent', () => {
   it('moving slider right pointer around updates zoom', async () => {
     const initialZoom = component.zoomRange();
 
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
+    let lastZoomUpdate: TimeRange|undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit')
+                               .and.callFake(
+                                   (zoom) => {
+                                     lastZoomUpdate = zoom;
+                                   },
+                               );
 
     const rightCropper = dom.get(rightCropperSelector);
     checkVisible(rightCropper.getHTMLElement());
@@ -199,12 +207,13 @@ describe('SliderComponent', () => {
     await dom.whenStable();
     const initialZoom = component.zoomRange();
 
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
+    let lastZoomUpdate: TimeRange|undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit')
+                               .and.callFake(
+                                   (zoom) => {
+                                     lastZoomUpdate = zoom;
+                                   },
+                               );
 
     const leftCropper = dom.get(leftCropperSelector);
     checkVisible(leftCropper.getHTMLElement());
@@ -222,12 +231,13 @@ describe('SliderComponent', () => {
     await dom.whenStable();
     const initialZoom = component.zoomRange();
 
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
+    let lastZoomUpdate: TimeRange|undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit')
+                               .and.callFake(
+                                   (zoom) => {
+                                     lastZoomUpdate = zoom;
+                                   },
+                               );
 
     const rightCropper = dom.get(rightCropperSelector);
     checkVisible(rightCropper.getHTMLElement());
@@ -245,12 +255,13 @@ describe('SliderComponent', () => {
     await dom.whenStable();
     const initialZoom = component.zoomRange();
 
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
+    let lastZoomUpdate: TimeRange|undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit')
+                               .and.callFake(
+                                   (zoom) => {
+                                     lastZoomUpdate = zoom;
+                                   },
+                               );
 
     const leftCropper = dom.get(leftCropperSelector);
     checkVisible(leftCropper.getHTMLElement());
@@ -268,12 +279,13 @@ describe('SliderComponent', () => {
     await dom.whenStable();
     const initialZoom = component.zoomRange();
 
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
+    let lastZoomUpdate: TimeRange|undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit')
+                               .and.callFake(
+                                   (zoom) => {
+                                     lastZoomUpdate = zoom;
+                                   },
+                               );
 
     const rightCropper = dom.get(rightCropperSelector);
     checkVisible(rightCropper.getHTMLElement());
@@ -291,12 +303,13 @@ describe('SliderComponent', () => {
     await dom.whenStable();
     const initialZoom = component.zoomRange();
 
-    let lastZoomUpdate: TimeRange | undefined;
-    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit').and.callFake(
-      (zoom) => {
-        lastZoomUpdate = zoom;
-      },
-    );
+    let lastZoomUpdate: TimeRange|undefined;
+    const zoomChangedSpy = spyOn(component.onZoomChanged, 'emit')
+                               .and.callFake(
+                                   (zoom) => {
+                                     lastZoomUpdate = zoom;
+                                   },
+                               );
 
     const slider = dom.get('.slider .handle');
     checkVisible(slider.getHTMLElement());

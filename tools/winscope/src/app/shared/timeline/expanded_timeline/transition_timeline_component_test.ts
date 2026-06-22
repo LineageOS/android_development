@@ -32,9 +32,9 @@ import {waitToBeCalled} from '@common/testing/spy_utils';
 import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
 import {TimeRange, Timestamp} from '@common/time/time';
 import {SetFormatters} from '@parsers/operations/set_formatters';
+import {TransitionStatus} from '@trace/transitions/status';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceType} from '@trace_api/trace_type';
-import {TransitionStatus} from '@trace/transitions/status';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 
@@ -65,21 +65,23 @@ describe('TransitionTimelineComponent', () => {
   const range0to160 = new TimeRange(time0, time160);
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        NoopAnimationsModule,
-        FormsModule,
-        MatButtonModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatIconModule,
-        MatSelectModule,
-        MatTooltipModule,
-        ReactiveFormsModule,
-        DragDropModule,
-        TransitionTimelineComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [
+            NoopAnimationsModule,
+            FormsModule,
+            MatButtonModule,
+            MatFormFieldModule,
+            MatInputModule,
+            MatIconModule,
+            MatSelectModule,
+            MatTooltipModule,
+            ReactiveFormsModule,
+            DragDropModule,
+            TransitionTimelineComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(TransitionTimelineComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -107,36 +109,41 @@ describe('TransitionTimelineComponent', () => {
     const color = component.color();
 
     expect(drawRectSpy).toHaveBeenCalledTimes(2);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(0, padding, Math.floor(width / 5), oneRowHeight),
-      color,
-      1,
-      false,
-      false,
-    );
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(
-        Math.floor(width / 2),
-        padding,
-        Math.floor(width / 2),
-        oneRowHeight,
-      ),
-      color,
-      1,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(0, padding, Math.floor(width / 5), oneRowHeight),
+            color,
+            1,
+            false,
+            false,
+        );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor(width / 2),
+                padding,
+                Math.floor(width / 2),
+                oneRowHeight,
+                ),
+            color,
+            1,
+            false,
+            false,
+        );
   });
 
   it('can draw transitions zoomed in', async () => {
     const drawRectSpy = spyOn(component.canvasDrawer, 'drawRect');
 
     const transitions = [
-      makeTransition(time10, time20), // drawn
-      makeTransition(time60, time160), // drawn at half size
-      makeTransition(time120, time160), // not drawn - starts after selection range
-      makeTransition(time0, time5), // not drawn - finishes before selection range
-      makeTransition(time5, undefined), // not drawn - starts before selection range with unknown finish time
+      makeTransition(time10, time20),   // drawn
+      makeTransition(time60, time160),  // drawn at half size
+      makeTransition(
+          time120, time160),  // not drawn - starts after selection range
+      makeTransition(
+          time0, time5),  // not drawn - finishes before selection range
+      makeTransition(time5, undefined),  // not drawn - starts before selection
+                                         // range with unknown finish time
     ];
     await setTraceAndSelectionRange(transitions, [
       time10,
@@ -148,31 +155,33 @@ describe('TransitionTimelineComponent', () => {
 
     const padding = 5;
     const oneRowTotalHeight =
-      (component.canvasDrawer.getScaledCanvasHeight() - 2 * padding) / 3;
+        (component.canvasDrawer.getScaledCanvasHeight() - 2 * padding) / 3;
     const oneRowHeight = oneRowTotalHeight - padding;
     const width = component.canvasDrawer.getScaledCanvasWidth();
     const color = component.color();
 
     expect(drawRectSpy).toHaveBeenCalledTimes(2);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(0, padding, Math.floor(width / 10), oneRowHeight),
-      color,
-      1,
-      false,
-      false,
-    );
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(
-        Math.floor(width / 2),
-        padding,
-        Math.floor(width / 2),
-        oneRowHeight,
-      ),
-      color,
-      1,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(0, padding, Math.floor(width / 10), oneRowHeight),
+            color,
+            1,
+            false,
+            false,
+        );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor(width / 2),
+                padding,
+                Math.floor(width / 2),
+                oneRowHeight,
+                ),
+            color,
+            1,
+            false,
+            false,
+        );
   });
 
   it('can draw selected entry', async () => {
@@ -186,13 +195,14 @@ describe('TransitionTimelineComponent', () => {
     await Promise.all(waitPromises);
 
     const expectedRect = getExpectedBorderedRect();
-    expect(drawRectSpy).toHaveBeenCalledOnceWith(
-      expectedRect,
-      component.color(),
-      1,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledOnceWith(
+            expectedRect,
+            component.color(),
+            1,
+            false,
+            false,
+        );
     expect(drawRectBorderSpy).toHaveBeenCalledTimes(1);
     expect(drawRectBorderSpy).toHaveBeenCalledWith(expectedRect);
   });
@@ -203,18 +213,20 @@ describe('TransitionTimelineComponent', () => {
     const expectedRect = getExpectedBorderedRect();
     const color = component.color();
 
-    expect(drawRectSpy).toHaveBeenCalledOnceWith(
-      expectedRect,
-      color,
-      1,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledOnceWith(
+            expectedRect,
+            color,
+            1,
+            false,
+            false,
+        );
 
     const drawRectBorderSpy = spyOn(
-      component.canvasDrawer,
-      'drawRectBorder',
-    ).and.callThrough();
+                                  component.canvasDrawer,
+                                  'drawRectBorder',
+                                  )
+                                  .and.callThrough();
 
     await dispatchMousemoveEvent();
     expect(drawRectBorderSpy).toHaveBeenCalledOnceWith(expectedRect);
@@ -223,13 +235,14 @@ describe('TransitionTimelineComponent', () => {
     drawRectBorderSpy.calls.reset();
 
     await dispatchMousemoveEvent();
-    expect(drawRectSpy).toHaveBeenCalledOnceWith(
-      expectedRect,
-      color,
-      1,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledOnceWith(
+            expectedRect,
+            color,
+            1,
+            false,
+            false,
+        );
     expect(drawRectBorderSpy).toHaveBeenCalledOnceWith(expectedRect);
   });
 
@@ -245,13 +258,14 @@ describe('TransitionTimelineComponent', () => {
     await dispatchMousemoveEvent();
     component.getCanvas().dispatchEvent(mouseoutEvent);
 
-    expect(drawRectSpy).toHaveBeenCalledOnceWith(
-      getExpectedBorderedRect(),
-      component.color(),
-      1,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledOnceWith(
+            getExpectedBorderedRect(),
+            component.color(),
+            1,
+            false,
+            false,
+        );
   });
 
   it('can draw overlapping transitions (default)', async () => {
@@ -265,31 +279,33 @@ describe('TransitionTimelineComponent', () => {
     const padding = 5;
     const rows = 2;
     const oneRowTotalHeight =
-      (component.canvasDrawer.getScaledCanvasHeight() - 2 * padding) / rows;
+        (component.canvasDrawer.getScaledCanvasHeight() - 2 * padding) / rows;
     const oneRowHeight = oneRowTotalHeight - padding;
     const width = component.canvasDrawer.getScaledCanvasWidth();
     const color = component.color();
 
     expect(drawRectSpy).toHaveBeenCalledTimes(2);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(0, padding, Math.floor((width * 3) / 4), oneRowHeight),
-      color,
-      1,
-      false,
-      false,
-    );
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(
-        Math.floor(width / 2),
-        padding + oneRowTotalHeight,
-        Math.floor(width / 2),
-        oneRowHeight,
-      ),
-      color,
-      1,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(0, padding, Math.floor((width * 3) / 4), oneRowHeight),
+            color,
+            1,
+            false,
+            false,
+        );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor(width / 2),
+                padding + oneRowTotalHeight,
+                Math.floor(width / 2),
+                oneRowHeight,
+                ),
+            color,
+            1,
+            false,
+            false,
+        );
   });
 
   it('can draw overlapping transitions (contained)', async () => {
@@ -303,31 +319,33 @@ describe('TransitionTimelineComponent', () => {
     const padding = 5;
     const rows = 2;
     const oneRowTotalHeight =
-      (component.canvasDrawer.getScaledCanvasHeight() - 2 * padding) / rows;
+        (component.canvasDrawer.getScaledCanvasHeight() - 2 * padding) / rows;
     const oneRowHeight = oneRowTotalHeight - padding;
     const width = component.canvasDrawer.getScaledCanvasWidth();
     const color = component.color();
 
     expect(drawRectSpy).toHaveBeenCalledTimes(2);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(0, padding, Math.floor((width * 3) / 4), oneRowHeight),
-      color,
-      1,
-      false,
-      false,
-    );
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(
-        Math.floor(width / 4),
-        padding + oneRowTotalHeight,
-        Math.floor(width / 4),
-        oneRowHeight,
-      ),
-      color,
-      1,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(0, padding, Math.floor((width * 3) / 4), oneRowHeight),
+            color,
+            1,
+            false,
+            false,
+        );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor(width / 4),
+                padding + oneRowTotalHeight,
+                Math.floor(width / 4),
+                oneRowHeight,
+                ),
+            color,
+            1,
+            false,
+            false,
+        );
   });
 
   it('can draw aborted transitions', async () => {
@@ -343,18 +361,19 @@ describe('TransitionTimelineComponent', () => {
     const width = component.canvasDrawer.getScaledCanvasWidth();
 
     expect(drawRectSpy).toHaveBeenCalledTimes(1);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(
-        Math.floor((width * 1) / 4),
-        padding,
-        Math.floor(width / 2),
-        oneRowHeight,
-      ),
-      PENDING_TO_PLAY_COLOR,
-      0.25,
-      false,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor((width * 1) / 4),
+                padding,
+                Math.floor(width / 2),
+                oneRowHeight,
+                ),
+            PENDING_TO_PLAY_COLOR,
+            0.25,
+            false,
+            false,
+        );
   });
 
   it('can draw transition with unknown start time', async () => {
@@ -367,18 +386,20 @@ describe('TransitionTimelineComponent', () => {
     const oneRowHeight = oneRowTotalHeight - padding;
 
     expect(drawRectSpy).toHaveBeenCalledTimes(1);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(
-        Math.floor((component.canvasDrawer.getScaledCanvasWidth() * 74) / 100),
-        padding,
-        oneRowHeight,
-        oneRowHeight,
-      ),
-      PENDING_TO_PLAY_COLOR,
-      0.25,
-      true,
-      false,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor(
+                    (component.canvasDrawer.getScaledCanvasWidth() * 74) / 100),
+                padding,
+                oneRowHeight,
+                oneRowHeight,
+                ),
+            PENDING_TO_PLAY_COLOR,
+            0.25,
+            true,
+            false,
+        );
   });
 
   it('can draw transition with unknown end time', async () => {
@@ -391,18 +412,20 @@ describe('TransitionTimelineComponent', () => {
     const oneRowHeight = oneRowTotalHeight - padding;
 
     expect(drawRectSpy).toHaveBeenCalledTimes(1);
-    expect(drawRectSpy).toHaveBeenCalledWith(
-      new Rect(
-        Math.floor((component.canvasDrawer.getScaledCanvasWidth() * 1) / 4),
-        padding,
-        oneRowHeight,
-        oneRowHeight,
-      ),
-      component.color(),
-      1,
-      false,
-      true,
-    );
+    expect(drawRectSpy)
+        .toHaveBeenCalledWith(
+            new Rect(
+                Math.floor(
+                    (component.canvasDrawer.getScaledCanvasWidth() * 1) / 4),
+                padding,
+                oneRowHeight,
+                oneRowHeight,
+                ),
+            component.color(),
+            1,
+            false,
+            true,
+        );
   });
 
   it('handles missing trace entries', async () => {
@@ -410,10 +433,10 @@ describe('TransitionTimelineComponent', () => {
     const transition1 = makeTransition(time60, time110);
 
     const trace = new TraceBuilder<HierarchyTreeNode>()
-      .setType(TraceType.TRANSITION)
-      .setEntries([transition0, transition1])
-      .setTimestamps([time10, time20])
-      .build();
+                      .setType(TraceType.TRANSITION)
+                      .setEntries([transition0, transition1])
+                      .setTimestamps([time10, time20])
+                      .build();
 
     dom.setComponentInput('trace', trace);
     dom.setComponentInput('transitionEntries', [transition0, undefined]);
@@ -455,10 +478,10 @@ describe('TransitionTimelineComponent', () => {
   async function setDefaultTraceAndSelectionRange(setSelectedEntry = false) {
     const transitions = [makeTransition(time35, time85)];
     const trace = new TraceBuilder<HierarchyTreeNode>()
-      .setType(TraceType.TRANSITION)
-      .setEntries(transitions)
-      .setTimestamps([time35])
-      .build();
+                      .setType(TraceType.TRANSITION)
+                      .setEntries(transitions)
+                      .setTimestamps([time35])
+                      .build();
 
     dom.setComponentInput('trace', trace);
     dom.setComponentInput('transitionEntries', transitions);
@@ -470,38 +493,38 @@ describe('TransitionTimelineComponent', () => {
   }
 
   function makeTransition(
-    dispatchTimeNs: Timestamp | undefined,
-    finishTimeNs: Timestamp | undefined,
-    shellAbortTimeNs?: Timestamp,
-    createTimeNs?: Timestamp,
-    sendTimeNs?: Timestamp | undefined,
-  ): HierarchyTreeNode {
+      dispatchTimeNs: Timestamp|undefined,
+      finishTimeNs: Timestamp|undefined,
+      shellAbortTimeNs?: Timestamp,
+      createTimeNs?: Timestamp,
+      sendTimeNs?: Timestamp|undefined,
+      ): HierarchyTreeNode {
     return new HierarchyTreeBuilder()
-      .setRootNodeFormatter(new SetFormatters())
-      .setId('TransitionsTraceEntry')
-      .setName('transition')
-      .setProperties({
-        dispatchTimeNs,
-        shellAbortTimeNs,
-        finishTimeNs,
-        createTimeNs,
-        sendTimeNs,
-        status:
-          shellAbortTimeNs !== undefined ? TransitionStatus.ABORTED : undefined,
-      })
-      .build();
+        .setRootNodeFormatter(new SetFormatters())
+        .setId('TransitionsTraceEntry')
+        .setName('transition')
+        .setProperties({
+          dispatchTimeNs,
+          shellAbortTimeNs,
+          finishTimeNs,
+          createTimeNs,
+          sendTimeNs,
+          status: shellAbortTimeNs !== undefined ? TransitionStatus.ABORTED :
+                                                   undefined,
+        })
+        .build();
   }
 
   async function setTraceAndSelectionRange(
-    transitions: HierarchyTreeNode[],
-    timestamps: Timestamp[],
-    range = range10to110,
+      transitions: HierarchyTreeNode[],
+      timestamps: Timestamp[],
+      range = range10to110,
   ) {
     const trace = new TraceBuilder<HierarchyTreeNode>()
-      .setType(TraceType.TRANSITION)
-      .setEntries(transitions)
-      .setTimestamps(timestamps)
-      .build();
+                      .setType(TraceType.TRANSITION)
+                      .setEntries(transitions)
+                      .setTimestamps(timestamps)
+                      .build();
     dom.setComponentInput('trace', trace);
     dom.setComponentInput('transitionEntries', transitions);
     dom.setComponentInput('selectionRange', range);
@@ -515,18 +538,19 @@ describe('TransitionTimelineComponent', () => {
     const oneRowHeight = oneRowTotalHeight - padding;
     const width = component.canvasDrawer.getScaledCanvasWidth();
     return new Rect(
-      Math.floor((width * 1) / 4),
-      padding,
-      Math.floor(width / 2),
-      oneRowHeight,
+        Math.floor((width * 1) / 4),
+        padding,
+        Math.floor(width / 2),
+        oneRowHeight,
     );
   }
 
   async function dispatchMousemoveEvent() {
     const mousemoveEvent = new MouseEvent('mousemove');
-    spyOnProperty(mousemoveEvent, 'offsetX').and.returnValue(
-      Math.floor(component.canvasDrawer.getScaledCanvasWidth() / 2),
-    );
+    spyOnProperty(mousemoveEvent, 'offsetX')
+        .and.returnValue(
+            Math.floor(component.canvasDrawer.getScaledCanvasWidth() / 2),
+        );
     spyOnProperty(mousemoveEvent, 'offsetY').and.returnValue(25 / 2);
     component.getCanvas().dispatchEvent(mousemoveEvent);
   }

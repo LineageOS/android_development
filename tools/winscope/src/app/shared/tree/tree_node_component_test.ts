@@ -38,28 +38,34 @@ describe('TreeNodeComponent', () => {
   let mockCopyText: jasmine.Spy;
 
   const tree = new MockUiTreeBuilder()
-    .setId('test')
-    .setName('tree')
-    .setChildren([
-      {id: 'key1', name: 'value1'},
-      {id: 'key2', name: 'value2', children: [{id: 'key3', name: 'value3'}]},
-    ])
-    .build();
+                   .setId('test')
+                   .setName('tree')
+                   .setChildren([
+                     {id: 'key1', name: 'value1'},
+                     {
+                       id: 'key2',
+                       name: 'value2',
+                       children: [{id: 'key3', name: 'value3'}]
+                     },
+                   ])
+                   .build();
   tree.setHasShowState(false);
   tree.setCanBePinned(false);
 
   beforeEach(async () => {
     mockCopyText = jasmine.createSpy();
-    await TestBed.configureTestingModule({
-      providers: [{provide: Clipboard, useValue: {copy: mockCopyText}}],
-      imports: [
-        MatIconModule,
-        MatTooltipModule,
-        ClipboardModule,
-        TreeNodeComponent,
-        TestTemplateComponent,
-      ],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          providers: [{provide: Clipboard, useValue: {copy: mockCopyText}}],
+          imports: [
+            MatIconModule,
+            MatTooltipModule,
+            ClipboardModule,
+            TreeNodeComponent,
+            TestTemplateComponent,
+          ],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(TreeNodeComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -111,29 +117,38 @@ describe('TreeNodeComponent', () => {
     expandButton.checkClassName('modified', false);
 
     dom.setComponentInput(
-      'node',
-      new MockUiTreeBuilder()
-        .setId('LayerTraceEntry')
-        .setName('Added Diff')
-        .setChildren([
-          {id: '1', name: 'Child 1', children: [{id: '2', name: 'Child 2'}]},
-        ])
-        .build(),
+        'node',
+        new MockUiTreeBuilder()
+            .setId('LayerTraceEntry')
+            .setName('Added Diff')
+            .setChildren([
+              {
+                id: '1',
+                name: 'Child 1',
+                children: [{id: '2', name: 'Child 2'}]
+              },
+            ])
+            .build(),
     );
-    assertDefined(component.node().getChildByName('Child 1')).setDiff(
-      DiffType.ADDED,
-    );
+    assertDefined(component.node().getChildByName('Child 1'))
+        .setDiff(
+            DiffType.ADDED,
+        );
     await dom.whenStable();
     expandButton.checkClassName('added');
     expandButton.checkClassName('modified', false);
 
     const modifiedNode = new MockUiTreeBuilder()
-      .setId('LayerTraceEntry')
-      .setName('Added Diff')
-      .setChildren([
-        {id: '1', name: 'Child 1', children: [{id: '2', name: 'Child 2'}]},
-      ])
-      .build();
+                             .setId('LayerTraceEntry')
+                             .setName('Added Diff')
+                             .setChildren([
+                               {
+                                 id: '1',
+                                 name: 'Child 1',
+                                 children: [{id: '2', name: 'Child 2'}]
+                               },
+                             ])
+                             .build();
     dom.setComponentInput('node', modifiedNode);
     const child1 = assertDefined(component.node().getChildByName('Child 1'));
     child1.setDiff(DiffType.ADDED);
@@ -165,34 +180,42 @@ describe('TreeNodeComponent', () => {
 
   it('does not show copy button for tree', async () => {
     dom.setComponentInput(
-      'node',
-      new MockUiTreeBuilder().setId('LayerTraceEntry').setName('Root').build(),
+        'node',
+        new MockUiTreeBuilder()
+            .setId('LayerTraceEntry')
+            .setName('Root')
+            .build(),
     );
     await dom.whenStable();
     expect(dom.find('.icon-wrapper-copy')).toBeUndefined();
   });
 
-  it('does not show copy button for tree node that is not leaf or root', async () => {
-    const root = new MockUiTreeBuilder()
-      .setId('test')
-      .setName('tree')
-      .setChildren([
-        {id: '1', name: 'child1', children: [{id: '2', name: 'child2'}]},
-      ])
-      .build();
-    const node1 = assertDefined(root.getChildByName('child1'));
-    assertDefined(node1).setCopyText('copiable');
-    dom.setComponentInput('node', node1);
-    await dom.whenStable();
-    expect(dom.find('.icon-wrapper-copy')).toBeUndefined();
-  });
+  it('does not show copy button for tree node that is not leaf or root',
+     async () => {
+       const root = new MockUiTreeBuilder()
+                        .setId('test')
+                        .setName('tree')
+                        .setChildren([
+                          {
+                            id: '1',
+                            name: 'child1',
+                            children: [{id: '2', name: 'child2'}]
+                          },
+                        ])
+                        .build();
+       const node1 = assertDefined(root.getChildByName('child1'));
+       assertDefined(node1).setCopyText('copiable');
+       dom.setComponentInput('node', node1);
+       await dom.whenStable();
+       expect(dom.find('.icon-wrapper-copy')).toBeUndefined();
+     });
 
   it('copies root node', async () => {
     const root = new MockUiTreeBuilder()
-      .setId('test')
-      .setName('tree')
-      .setChildren([])
-      .build();
+                     .setId('test')
+                     .setName('tree')
+                     .setChildren([])
+                     .build();
     root.setCopyText('copiable');
     dom.setComponentInput('node', root);
     dom.setComponentInput('showCopyButtons', true);
@@ -203,10 +226,10 @@ describe('TreeNodeComponent', () => {
 
   it('copies leaf node', async () => {
     const root = new MockUiTreeBuilder()
-      .setId('test')
-      .setName('tree')
-      .setChildren([{id: '1', name: 'child1'}])
-      .build();
+                     .setId('test')
+                     .setName('tree')
+                     .setChildren([{id: '1', name: 'child1'}])
+                     .build();
     const child1 = assertDefined(root.getChildByName('child1'));
     child1.setCopyText('copiable');
     dom.setComponentInput('node', child1);

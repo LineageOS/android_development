@@ -49,93 +49,93 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   ];
 
   protected override hierarchyPresenter = new HierarchyPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'WmHierarchyOptions',
-      {
-        'showDiff': {
-          name: 'Show diff',
-          enabled: false,
-          isUnavailable: false,
-        },
-        'showOnlyVisible': {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
-        'simplifyNames': {
-          name: 'Simplify names',
-          enabled: true,
-        },
-        'flat': {
-          name: 'Flat',
-          enabled: false,
-        },
-      },
-      this.store,
-    ),
-    new TextFilter(),
-    Presenter.DENYLIST_PROPERTY_NAMES,
-    true,
-    false,
-    this.getEntryFormattedTimestamp,
+      createPersistentStoreProxy<UserOptions>(
+          'WmHierarchyOptions',
+          {
+            'showDiff': {
+              name: 'Show diff',
+              enabled: false,
+              isUnavailable: false,
+            },
+            'showOnlyVisible': {
+              name: 'Show only',
+              chip: VISIBLE_CHIP,
+              enabled: false,
+            },
+            'simplifyNames': {
+              name: 'Simplify names',
+              enabled: true,
+            },
+            'flat': {
+              name: 'Flat',
+              enabled: false,
+            },
+          },
+          this.store,
+          ),
+      new TextFilter(),
+      Presenter.DENYLIST_PROPERTY_NAMES,
+      true,
+      false,
+      this.getEntryFormattedTimestamp,
   );
   protected override rectsPresenter = new RectsPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'WmRectsOptions',
-      {
-        'ignoreRectShowState': {
-          name: 'Ignore',
-          icon: 'visibility',
-          enabled: false,
-        },
-        'showOnlyVisible': {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
-      },
-      this.store,
-    ),
-    (tree: HierarchyTreeNode) => makeUiRects(tree),
-    this.getDisplays,
-    this.convertRectIdtoContainerName,
+      createPersistentStoreProxy<UserOptions>(
+          'WmRectsOptions',
+          {
+            'ignoreRectShowState': {
+              name: 'Ignore',
+              icon: 'visibility',
+              enabled: false,
+            },
+            'showOnlyVisible': {
+              name: 'Show only',
+              chip: VISIBLE_CHIP,
+              enabled: false,
+            },
+          },
+          this.store,
+          ),
+      (tree: HierarchyTreeNode) => makeUiRects(tree),
+      this.getDisplays,
+      this.convertRectIdtoContainerName,
   );
   protected override propertiesPresenter = new PropertiesPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'WmPropertyOptions',
-      {
-        'showDiff': {
-          name: 'Show diff',
-          enabled: false,
-          isUnavailable: false,
-        },
-        'showDefaults': {
-          name: 'Show defaults',
-          enabled: false,
-          tooltip: `If checked, shows the value of all properties.
+      createPersistentStoreProxy<UserOptions>(
+          'WmPropertyOptions',
+          {
+            'showDiff': {
+              name: 'Show diff',
+              enabled: false,
+              isUnavailable: false,
+            },
+            'showDefaults': {
+              name: 'Show defaults',
+              enabled: false,
+              tooltip: `If checked, shows the value of all properties.
 Otherwise, hides all properties whose value is
 the default for its data type.`,
-        },
-      },
-      this.store,
-    ),
-    new TextFilter(),
-    Presenter.DENYLIST_PROPERTY_NAMES,
-    [new PropagateHashCodes()],
+            },
+          },
+          this.store,
+          ),
+      new TextFilter(),
+      Presenter.DENYLIST_PROPERTY_NAMES,
+      [new PropagateHashCodes()],
   );
   protected override multiTraceType = undefined;
   protected override playbackPresenter = new PlaybackPresenter(
-    (event) => {
-      return this.emitWinscopeEvent(event);
-    },
-    assertDefined(this.traces.getTrace(TraceType.WINDOW_MANAGER)),
+      (event) => {
+        return this.emitWinscopeEvent(event);
+      },
+      assertDefined(this.traces.getTrace(TraceType.WINDOW_MANAGER)),
   );
 
   constructor(
-    trace: Trace<HierarchyTreeNode>,
-    traces: Traces,
-    store: Readonly<Store>,
-    notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
+      trace: Trace<HierarchyTreeNode>,
+      traces: Traces,
+      store: Readonly<Store>,
+      notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
   ) {
     const uiData = new UiData();
     uiData.rectSpec = {
@@ -151,8 +151,8 @@ the default for its data type.`,
       return;
     }
     const token = (node.getValue<number>() ?? 0).toString(16);
-    const target = this.uiData.hierarchyNodes?.find((node) =>
-      node.node.id.includes(token),
+    const target = this.uiData.hierarchyNodes?.find(
+        (node) => node.node.id.includes(token),
     );
     if (target) {
       await this.onHighlightedNodeChange(target.node as UiHierarchyTreeNode);
@@ -170,14 +170,13 @@ the default for its data type.`,
   }
 
   protected override getOverrideDisplayName(
-    selected: SelectedTree,
-  ): string | undefined {
+      selected: SelectedTree,
+      ): string|undefined {
     if (!selected.tree.isRoot()) {
       return undefined;
     }
-    return this.hierarchyPresenter
-      .getCurrentHierarchyTreeNames(selected.trace)
-      ?.at(0);
+    return this.hierarchyPresenter.getCurrentHierarchyTreeNames(selected.trace)
+        ?.at(0);
   }
 
   protected override keepCalculated(_: HierarchyTreeNode): boolean {

@@ -36,8 +36,9 @@ describe('typed_array_test', () => {
 
     expect(equal(new Uint8Array([]), new Uint8Array([]))).toBeTrue();
     expect(
-      equal(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3])),
-    ).toBeTrue();
+        equal(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3])),
+        )
+        .toBeTrue();
   });
 
   it('equal with predicate', () => {
@@ -55,24 +56,28 @@ describe('typed_array_test', () => {
     expect(equal([1, 2, 3], new Uint8Array([1, 2, 3]), predicate)).toBeFalse();
 
     expect(
-      equal(new Uint8Array([]), new Uint8Array([1]), predicate),
-    ).toBeFalse();
+        equal(new Uint8Array([]), new Uint8Array([1]), predicate),
+        )
+        .toBeFalse();
     expect(
-      equal(new Uint8Array([1]), new Uint8Array([]), predicate),
-    ).toBeFalse();
+        equal(new Uint8Array([1]), new Uint8Array([]), predicate),
+        )
+        .toBeFalse();
 
     expect(equal(new Uint8Array([]), new Uint8Array([]), predicate)).toBeTrue();
     expect(
-      equal(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3]), predicate),
-    ).toBeFalse();
+        equal(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3]), predicate),
+        )
+        .toBeFalse();
 
     const predicateWithNonNumberType = (
-      a: number | undefined,
-      b: number | undefined,
-    ) => a !== b;
+        a: number|undefined,
+        b: number|undefined,
+        ) => a !== b;
     expect(
-      equal([undefined], [undefined], predicateWithNonNumberType),
-    ).toBeFalse();
+        equal([undefined], [undefined], predicateWithNonNumberType),
+        )
+        .toBeFalse();
   });
 
   it('searchSubarray', () => {
@@ -132,9 +137,10 @@ describe('typed_array_test', () => {
     expect(binarySearchFirstGreaterOrEqual([5, 5, 5, 5], 5)).toBe(0);
     expect(binarySearchFirstGreaterOrEqual([4, 5, 5, 6], 5)).toBe(1);
     expect(binarySearchFirstGreaterOrEqual([4, 4, 5, 5, 5, 6], 5)).toBe(2);
-    expect(binarySearchFirstGreaterOrEqual([4, 4, 4, 5, 5, 5, 5, 6], 5)).toBe(
-      3,
-    );
+    expect(binarySearchFirstGreaterOrEqual([4, 4, 4, 5, 5, 5, 5, 6], 5))
+        .toBe(
+            3,
+        );
   });
 
   it('binarySearchFirstGreater', () => {

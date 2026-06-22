@@ -32,13 +32,13 @@ import {ConnectionState} from '@trace_collection/connection_state';
   styleUrls: ['./proxy_setup.scss'],
 })
 export class WdpSetupComponent {
-  state = input.required<ConnectionState>();
-  retryConnection = output<void>();
+  readonly state = input.required<ConnectionState>();
+  readonly retryConnection = output<void>();
   ConnectionState = ConnectionState;
 
   onInstallExternalButtonClick() {
     const sanitizedUrl = trySanitizeUrl(
-      'https://tools.google.com/dlpage/android_web_device_proxy',
+        'https://tools.google.com/dlpage/android_web_device_proxy',
     );
     if (sanitizedUrl) {
       windowOpen(window, sanitizedUrl, '_blank');

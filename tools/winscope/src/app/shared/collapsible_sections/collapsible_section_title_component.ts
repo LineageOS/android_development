@@ -27,9 +27,9 @@ import {MatTooltipModule} from '@angular/material/tooltip';
   styleUrls: ['collapsible_section_title_component.scss'],
 })
 export class CollapsibleSectionTitleComponent {
-  title = input.required<string>();
+  readonly title = input.required<string>();
 
-  collapseButtonClicked = output();
+  readonly collapseButtonClicked = output();
 
   onCollapseButtonClick() {
     this.collapseButtonClicked.emit();

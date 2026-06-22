@@ -52,11 +52,11 @@ import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_co
 export class SelectWithFilterComponent extends AbstractSelectComponent {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
-  readonly options = input<string[]>([]);
+  readonly options = input<readonly string[]>([]);
   readonly outerFilterWidth = input<string>('100px');
   readonly innerFilterWidth = input<string>('100');
   readonly flex = input<string>('none');
-  readonly value = model<string[]>();
+  readonly value = model<readonly string[]>();
 
   readonly selectChange = output<MatSelectChange>();
 
@@ -65,7 +65,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
   readonly select = viewChild.required(MatSelect);
   readonly allOptionsViewport = viewChild<CdkVirtualScrollViewport>(
-    'allOptionsScrollViewport',
+      'allOptionsScrollViewport',
   );
 
   readonly disabled = computed(() => {
@@ -79,8 +79,8 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   });
 
   readonly hiddenOptions = computed<string[]>(() => {
-    return this.options().filter((value) =>
-      this.hideOption(value, this.filterString()),
+    return this.options().filter(
+        (value) => this.hideOption(value, this.filterString()),
     );
   });
 
@@ -94,12 +94,10 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
       maxOptionLength = Math.max(opt.length, maxOptionLength);
     });
     return (
-      maxOptionLength * SelectWithFilterComponent.CHAR_WIDTH +
-      SelectWithFilterComponent.CHECKBOX_WIDTH +
-      SelectWithFilterComponent.OPTION_PADDING_WIDTH +
-      SelectWithFilterComponent.SCROLLBAR_WIDTH +
-      'px'
-    );
+        maxOptionLength * SelectWithFilterComponent.CHAR_WIDTH +
+        SelectWithFilterComponent.CHECKBOX_WIDTH +
+        SelectWithFilterComponent.OPTION_PADDING_WIDTH +
+        SelectWithFilterComponent.SCROLLBAR_WIDTH + 'px');
   });
 
   readonly outerFormFieldStyle = computed(() => {
@@ -122,7 +120,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
   nonHiddenOptionToIndex: number[] = [];
 
-  private lastClickedIndex: number | undefined;
+  private lastClickedIndex: number|undefined;
 
   private static readonly CHECKBOX_WIDTH = 34;
   private static readonly OPTION_PADDING_WIDTH = 32;
@@ -140,7 +138,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
     });
 
     effect(() => {
-      this.updateNonHiddenOptionToIndex(this.options());
+      this.updateNonHiddenOptionToIndex([...this.options()]);
     });
 
     effect(() => {
@@ -176,7 +174,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
       select,
       option,
       lastClickedIndex: this.lastClickedIndex,
-      options: this.options(),
+      options: [...this.options()],
       filterString: this.filterString(),
     });
     if (selectValueChanged) {
@@ -187,7 +185,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
   selectedOptions(): string[] {
     const select = this.select();
-    return this.options().filter((o) => (select.value || []).includes(o));
+    return [...this.options()].filter((o) => (select.value || []).includes(o));
   }
 
   selectedScrollHeight() {
@@ -202,7 +200,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   }
 
   onFilterStringChange() {
-    this.updateNonHiddenOptionToIndex(this.options());
+    this.updateNonHiddenOptionToIndex([...this.options()]);
   }
 
   onAllButtonClick() {
@@ -222,7 +220,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
   protected override onToggleAll() {
     const select = this.select();
-    this.handleToggleAll(select, this.options(), this.filterString());
+    this.handleToggleAll(select, [...this.options()], this.filterString());
     this.onSelectChange(new MatSelectChange(select, select.value));
   }
 }

@@ -30,20 +30,20 @@ import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
   styleUrls: ['tree_node_component.scss'],
 })
 export class TreeNodeComponent<T extends UiTreeNode> {
-  node = input.required<T>();
+  readonly node = input.required<T>();
 
-  isLeaf = input<boolean>(false);
-  flattened = input<boolean>(false);
-  isExpanded = input<boolean>(false);
-  isPinned = input(false);
-  isInPinnedSection = input(false);
-  isSelected = input(false);
-  depth = input<number>(0);
-  showStateIcon = input<string>();
-  childHighlightDepth = input<number>();
-  parentHighlightDepth = input<number>();
-  dataView = input<TemplateRef<unknown>>();
-  showCopyButtons = input<boolean>(false);
+  readonly isLeaf = input<boolean>(false);
+  readonly flattened = input<boolean>(false);
+  readonly isExpanded = input<boolean>(false);
+  readonly isPinned = input(false);
+  readonly isInPinnedSection = input(false);
+  readonly isSelected = input(false);
+  readonly depth = input<number>(0);
+  readonly showStateIcon = input<string>();
+  readonly childHighlightDepth = input<number>();
+  readonly parentHighlightDepth = input<number>();
+  readonly dataView = input<TemplateRef<unknown>>();
+  readonly showCopyButtons = input<boolean>(false);
 
   readonly toggleTreeChange = output<void>();
   readonly rectShowStateChange = output<void>();
@@ -82,10 +82,8 @@ export class TreeNodeComponent<T extends UiTreeNode> {
   readonly showCopyButton = computed<boolean>(() => {
     const node = this.node();
     return (
-      this.showCopyButtons() &&
-      node.getCopyText() !== undefined &&
-      (node.isRoot() || !this.showChevron())
-    );
+        this.showCopyButtons() && node.getCopyText() !== undefined &&
+        (node.isRoot() || !this.showChevron()));
   });
 
   readonly indentMarkers = computed<number[]>(() => {

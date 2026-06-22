@@ -107,12 +107,12 @@ export class ViewerMediaBasedComponent {
     });
   }
 
-  currentTraceEntries = input<MediaBasedTraceEntry[]>([]);
-  titles = input<string[]>([]);
-  forceMinimize = input<boolean>(false);
-  enableDoubleClick = input<boolean>(false);
-  isFetchingEntries = input<boolean>(false);
-  isInPlaybackMode = input<boolean>(false);
+  readonly currentTraceEntries = input<readonly MediaBasedTraceEntry[]>([]);
+  readonly titles = input<readonly string[]>([]);
+  readonly forceMinimize = input<boolean>(false);
+  readonly enableDoubleClick = input<boolean>(false);
+  readonly isFetchingEntries = input<boolean>(false);
+  readonly isInPlaybackMode = input<boolean>(false);
 
   readonly hasOneOrLessTitles = computed(() => {
     return this.titles().length <= 1;

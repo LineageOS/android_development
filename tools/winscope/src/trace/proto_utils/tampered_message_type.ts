@@ -20,36 +20,37 @@ import {DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescript
 
 export class TamperedProtoField {
   constructor(
-    public name: string,
-    public id: number,
-    public type: string,
-    public repeated: boolean,
-    public parent: TamperedMessageType,
-    public defaultValue: any = undefined,
-    public intDefType: string | undefined = undefined,
+      public name: string,
+      public id: number,
+      public type: string,
+      public repeated: boolean,
+      public parent: TamperedMessageType,
+      public defaultValue: any = undefined,
+      public intDefType: string|undefined = undefined,
   ) {}
 
-  resolve(): TamperedMessageType | undefined {
+  resolve(): TamperedMessageType|undefined {
     // In strict protobufjs, generic resolve might look up the type.
-    // Here we can rely on parent to look it up if needed, but we don't eager resolve.
+    // Here we can rely on parent to look it up if needed, but we don't eager
+    // resolve.
     return this.parent.lookupType(this.type);
   }
 }
 
 export class TamperedMessageType {
   fields: {[key: string]: TamperedProtoField} = {};
-  oneofs: {[key: string]: string[]} = {}; // oneof name -> field names
+  oneofs: {[key: string]: string[]} = {};  // oneof name -> field names
 
   constructor(
-    public name: string,
-    public fullName: string,
+      public name: string,
+      public fullName: string,
   ) {}
 
-  lookupType(name: string): TamperedMessageType | undefined {
+  lookupType(name: string): TamperedMessageType|undefined {
     return Registry.getInstance().getType(name);
   }
 
-  lookupEnum(name: string): ProtobufEnum | undefined {
+  lookupEnum(name: string): ProtobufEnum|undefined {
     return Registry.getInstance().getEnum(name);
   }
 }
@@ -59,13 +60,13 @@ export class ProtobufEnum {
   valuesById: {[key: number]: string} = {};
 
   constructor(
-    public name: string,
-    public fullName: string,
+      public name: string,
+      public fullName: string,
   ) {}
 }
 
 export class Registry {
-  private static instance: Registry | undefined;
+  private static instance: Registry|undefined;
   types = new Map<string, TamperedMessageType>();
   enums = new Map<string, ProtobufEnum>();
 
@@ -131,12 +132,14 @@ export class Registry {
     for (const field of msg.getFieldList()) {
       let fieldName = assertDefined(field.getName());
       if (fieldName.includes('_')) {
-        fieldName = fieldName.replace(/_([a-z])/g, (g: string) =>
-          g[1].toUpperCase(),
+        fieldName = fieldName.replace(
+            /_([a-z])/g,
+            (g: string) => g[1].toUpperCase(),
         );
       }
       const fieldId = assertDefined(field.getNumber());
-      let fieldType = 'string'; // Default to string if unknown/primitive mapping needed?
+      let fieldType =
+          'string';  // Default to string if unknown/primitive mapping needed?
 
       // Mapping FieldDescriptorProto.Type to protobufjs string types
       switch (field.getType()) {
@@ -169,7 +172,7 @@ export class Registry {
           break;
         case FieldDescriptorProto.Type.TYPE_GROUP:
           fieldType = 'group';
-          break; // deprecated
+          break;  // deprecated
         case FieldDescriptorProto.Type.TYPE_ENUM:
         case FieldDescriptorProto.Type.TYPE_MESSAGE:
           fieldType = assertDefined(field.getTypeName());
@@ -197,9 +200,9 @@ export class Registry {
       }
 
       const repeated =
-        field.getLabel() === FieldDescriptorProto.Label.LABEL_REPEATED;
+          field.getLabel() === FieldDescriptorProto.Label.LABEL_REPEATED;
 
-      let intDefType: string | undefined;
+      let intDefType: string|undefined;
       if (this.typedef && field.hasOptions()) {
         const fieldOptions = assertDefined(field.getOptions());
         try {
@@ -215,40 +218,39 @@ export class Registry {
       let defaultValue: any;
       if (field.hasDefaultValue()) {
         const raw = assertDefined(field.getDefaultValue());
-        if (fieldType === 'bool') defaultValue = raw === 'true';
-        else if (
-          [
-            'int32',
-            'uint32',
-            'sint32',
-            'fixed32',
-            'sfixed32',
-            'double',
-            'float',
-          ].includes(fieldType)
-        ) {
+        if (fieldType === 'bool')
+          defaultValue = raw === 'true';
+        else if ([
+                   'int32',
+                   'uint32',
+                   'sint32',
+                   'fixed32',
+                   'sfixed32',
+                   'double',
+                   'float',
+                 ].includes(fieldType)) {
           defaultValue = Number(raw);
         } else if (
-          ['int64', 'uint64', 'sint64', 'fixed64', 'sfixed64'].includes(
-            fieldType,
-          )
-        ) {
+            ['int64', 'uint64', 'sint64', 'fixed64', 'sfixed64'].includes(
+                fieldType,
+                )) {
           try {
             defaultValue = BigInt(raw);
           } catch {
             defaultValue = Number(raw);
           }
-        } else defaultValue = raw;
+        } else
+          defaultValue = raw;
       }
 
       const pbField = new TamperedProtoField(
-        fieldName,
-        fieldId,
-        fieldType,
-        repeated,
-        type,
-        defaultValue,
-        intDefType,
+          fieldName,
+          fieldId,
+          fieldType,
+          repeated,
+          type,
+          defaultValue,
+          intDefType,
       );
       type.fields[fieldName] = pbField;
     }
@@ -282,8 +284,8 @@ export class Registry {
   }
 
   private parseExtensions(
-    extensions: readonly FieldDescriptorProto[],
-    parentName: string,
+      extensions: readonly FieldDescriptorProto[],
+      parentName: string,
   ) {
     for (const ext of extensions) {
       const extendee = assertDefined(ext.getExtendee());
@@ -351,27 +353,27 @@ export class Registry {
         }
 
         const repeated =
-          ext.getLabel() === FieldDescriptorProto.Label.LABEL_REPEATED;
+            ext.getLabel() === FieldDescriptorProto.Label.LABEL_REPEATED;
         const pbField = new TamperedProtoField(
-          name,
-          fieldId,
-          fieldType,
-          repeated,
-          extendedType,
-          undefined,
-          undefined,
+            name,
+            fieldId,
+            fieldType,
+            repeated,
+            extendedType,
+            undefined,
+            undefined,
         );
 
         let camelName = name;
         if (camelName.includes('_')) {
-          camelName = camelName.replace(/_([a-z])/g, (g: string) =>
-            g[1].toUpperCase(),
+          camelName = camelName.replace(
+              /_([a-z])/g,
+              (g: string) => g[1].toUpperCase(),
           );
         }
 
-        const fullCamelName = parentName
-          ? `.${parentName}.${camelName}`
-          : `.${camelName}`;
+        const fullCamelName =
+            parentName ? `.${parentName}.${camelName}` : `.${camelName}`;
         extendedType.fields[fullCamelName] = pbField;
 
         // Also register simple camelName if valid?
@@ -380,7 +382,7 @@ export class Registry {
     }
   }
 
-  getType(name: string): TamperedMessageType | undefined {
+  getType(name: string): TamperedMessageType|undefined {
     // If name starts with '.', it's absolute.
     if (name.startsWith('.')) return this.types.get(name);
     if (this.types.has(name)) return this.types.get(name);
@@ -398,7 +400,7 @@ export class Registry {
     return assertDefined(tracePacket.fields['winscopeExtensions']?.resolve());
   }
 
-  getEnum(name: string): ProtobufEnum | undefined {
+  getEnum(name: string): ProtobufEnum|undefined {
     if (name.startsWith('.')) return this.enums.get(name);
     if (this.enums.has(name)) return this.enums.get(name);
     if (this.enums.has('.' + name)) return this.enums.get('.' + name);

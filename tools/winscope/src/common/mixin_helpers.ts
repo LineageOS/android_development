@@ -26,15 +26,15 @@
  * @param b The second object.
  * @return The merged object.
  */
-export function mixin<T extends object, U extends object>(a: T, b: U): T & U {
+export function mixin<T extends object, U extends object>(a: T, b: U): T&U {
   const ret = {};
   Object.assign(ret, a);
   Object.assign(ret, b);
 
   const assignMethods = (dst: object, src: object) => {
     for (const methodName of Object.getOwnPropertyNames(
-      Object.getPrototypeOf(src),
-    )) {
+             Object.getPrototypeOf(src),
+             )) {
       const method = (src as Record<string, unknown>)[methodName];
       (dst as Record<string, unknown>)[methodName] = method;
     }

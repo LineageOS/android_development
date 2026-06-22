@@ -28,7 +28,7 @@ export abstract class AbstractHierarchyViewer<
   protected readonly hasRects: boolean = true;
 
   protected override addOutputListeners(
-    component: HierarchyViewerComponent<UiDataType>,
+      component: HierarchyViewerComponent<UiDataType>,
   ) {
     component.onHierarchyPinnedChange.subscribe((detail) => {
       this.presenter.onPinnedItemChange(detail);
@@ -68,7 +68,7 @@ export abstract class AbstractHierarchyViewer<
   }
 
   protected addViewerSpecificListeners(
-    _: HierarchyViewerComponent<UiDataType>,
+      _: HierarchyViewerComponent<UiDataType>,
   ) {
     // Do nothing
   }

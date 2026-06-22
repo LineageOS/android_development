@@ -19,42 +19,51 @@ import {isInsideWinscopeProxyFrame} from './iframe_helper';
 describe('IframeHelper', () => {
   const allowedParent = 'https://abc.proxy.googlers.com';
 
-  it('isInsideWinscopeProxyFrame returns false if reportedParentOrigin is undefined', () => {
-    expect(isInsideWinscopeProxyFrame(undefined)).toBe(false);
-  });
+  it('isInsideWinscopeProxyFrame returns false if reportedParentOrigin is undefined',
+     () => {
+       expect(isInsideWinscopeProxyFrame(undefined)).toBe(false);
+     });
 
-  it('isInsideWinscopeProxyFrame returns false if parent origin is not supported/allowed', () => {
-    expect(isInsideWinscopeProxyFrame('https://unsupported.com')).toBe(false);
-  });
+  it('isInsideWinscopeProxyFrame returns false if parent origin is not supported/allowed',
+     () => {
+       expect(isInsideWinscopeProxyFrame('https://unsupported.com'))
+           .toBe(false);
+     });
 
-  it('isInsideWinscopeProxyFrame returns false if not embedded in iframe', () => {
-    const mockWindow = {} as Window;
-    expect(
-      isInsideWinscopeProxyFrame(allowedParent, mockWindow, mockWindow),
-    ).toBe(false);
-  });
+  it('isInsideWinscopeProxyFrame returns false if not embedded in iframe',
+     () => {
+       const mockWindow = {} as Window;
+       expect(
+           isInsideWinscopeProxyFrame(allowedParent, mockWindow, mockWindow),
+           )
+           .toBe(false);
+     });
 
-  it('isInsideWinscopeProxyFrame returns true if embedded in allowed iframe', () => {
-    const mockSelf = {} as Window;
-    const mockTop = {} as Window;
-    expect(isInsideWinscopeProxyFrame(allowedParent, mockSelf, mockTop)).toBe(
-      true,
-    );
-  });
+  it('isInsideWinscopeProxyFrame returns true if embedded in allowed iframe',
+     () => {
+       const mockSelf = {} as Window;
+       const mockTop = {} as Window;
+       expect(isInsideWinscopeProxyFrame(allowedParent, mockSelf, mockTop))
+           .toBe(
+               true,
+           );
+     });
 
-  it('isInsideWinscopeProxyFrame returns true if cross-origin check throws exception', () => {
-    const mockSelf = {} as Window;
-    const throwingGetWindowTop = () => {
-      throw new Error('Cross-origin access denied');
-    };
+  it('isInsideWinscopeProxyFrame returns true if cross-origin check throws exception',
+     () => {
+       const mockSelf = {} as Window;
+       const throwingGetWindowTop = () => {
+         throw new Error('Cross-origin access denied');
+       };
 
-    expect(
-      isInsideWinscopeProxyFrame(
-        allowedParent,
-        mockSelf,
-        undefined,
-        throwingGetWindowTop,
-      ),
-    ).toBe(true);
-  });
+       expect(
+           isInsideWinscopeProxyFrame(
+               allowedParent,
+               mockSelf,
+               undefined,
+               throwingGetWindowTop,
+               ),
+           )
+           .toBe(true);
+     });
 });

@@ -33,9 +33,11 @@ describe('UserOptionsComponent', () => {
   let dom: DOMTestHelper<UserOptionsComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [UserOptionsComponent, MatButtonModule, MatIconModule],
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          imports: [UserOptionsComponent, MatButtonModule, MatIconModule],
+        })
+        .compileComponents();
     const fixture = TestBed.createComponent(UserOptionsComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -88,12 +90,12 @@ describe('UserOptionsComponent', () => {
     const option = dom.get('.user-option');
     option.checkDisabled(false);
     component.userOptions.update((opts) => ({
-      ...opts,
-      option1: {
-        ...opts['option1'],
-        isUnavailable: true,
-      },
-    }));
+                                   ...opts,
+                                   option1: {
+                                     ...opts['option1'],
+                                     isUnavailable: true,
+                                   },
+                                 }));
     await dom.whenStable();
     option.checkDisabled(true);
   });

@@ -91,8 +91,8 @@ export abstract class AbstractLogViewerComponentTest<
 
           const logFilterSpy = spyOn(component.onLogFilterChange, 'emit');
           const filterDetail = new LogFilterChangeDetail(
-            new LogHeader(this.testSpec),
-            [],
+              new LogHeader(this.testSpec),
+              [],
           );
           logComponent.logFilterChange.emit(filterDetail);
           if (this.hasFilters) {
@@ -121,24 +121,22 @@ export abstract class AbstractLogViewerComponentTest<
         });
 
         it('render headers as filters', () => {
-          const selector = `.headers .filter.${
-            this.testSpec.cssClass.split(' ')[0]
-          }`;
+          const selector =
+              `.headers .filter.${this.testSpec.cssClass.split(' ')[0]}`;
           expect(dom.find(selector) !== undefined).toEqual(this.hasFilters);
         });
 
         it('renders entries with field values', () => {
           const entry = dom.get(
-            `.scroll .entry .${this.testSpec.cssClass.split(' ')[0]}`,
+              `.scroll .entry .${this.testSpec.cssClass.split(' ')[0]}`,
           );
           entry.checkText('VALUE');
           this.checkTimestampInTable(dom);
         });
 
         it('has time controls', () => {
-          const timeControlsElements =
-              dom.findAll('.time-controls').length +
-                dom.findAll('.time-controls-trigger').length;
+          const timeControlsElements = dom.findAll('.time-controls').length +
+              dom.findAll('.time-controls-trigger').length;
           expect(timeControlsElements).toBe(this.hasTimeControls ? 1 : 0);
         });
 
@@ -172,7 +170,7 @@ export abstract class AbstractLogViewerComponentTest<
 
           it('binds properties events to output signals', () => {
             const propertiesComponent = assertDefined(
-              dom.findByDirective(PropertiesComponent),
+                dom.findByDirective(PropertiesComponent),
             );
             const filterSpy = spyOn(component.onPropertiesFilterChange, 'emit');
             const filter = new TextFilter('');
@@ -180,8 +178,8 @@ export abstract class AbstractLogViewerComponentTest<
             expect(filterSpy).toHaveBeenCalledOnceWith(filter);
 
             const optionsSpy = spyOn(
-              component.onPropertiesUserOptionsChange,
-              'emit',
+                component.onPropertiesUserOptionsChange,
+                'emit',
             );
             const options = {opt: {name: 'opt', enabled: true}};
             propertiesComponent.optionsChange.emit(options);
@@ -194,8 +192,8 @@ export abstract class AbstractLogViewerComponentTest<
 
           it('handles properties section collapse/expand', async () => {
             await dom.checkSectionCollapseAndExpand(
-              '.properties-view',
-              assertDefined(this.propertiesSectionTitle),
+                '.properties-view',
+                assertDefined(this.propertiesSectionTitle),
             );
           });
 
@@ -203,9 +201,8 @@ export abstract class AbstractLogViewerComponentTest<
             const data = assertDefined(component.inputData());
             (data as UiDataLog).propertyNodes = undefined;
             await dom.markForCheckAndWaitStable();
-            dom
-              .get('.properties-view .placeholder-text')
-              .checkTextExact(assertDefined(this.propertiesPlaceholder));
+            dom.get('.properties-view .placeholder-text')
+                .checkTextExact(assertDefined(this.propertiesPlaceholder));
           });
         }
       });
@@ -216,17 +213,18 @@ export abstract class AbstractLogViewerComponentTest<
           let component: T;
 
           beforeEach(async () => {
-            const res = this.setUpTestEnvironmentForScroll
-              ? await this.setUpTestEnvironmentForScroll()
-              : await this.setUpTestEnvironment();
+            const res = this.setUpTestEnvironmentForScroll ?
+                await this.setUpTestEnvironmentForScroll() :
+                await this.setUpTestEnvironment();
             dom = res[0];
             component = res[2];
           });
 
           it('renders initial state', () => {
-            expect(dom.findAll('.entry').length).toEqual(
-              assertDefined(this.initialEntries),
-            );
+            expect(dom.findAll('.entry').length)
+                .toEqual(
+                    assertDefined(this.initialEntries),
+                );
           });
 
           it('should scroll to index in large jumps', async () => {
@@ -234,7 +232,7 @@ export abstract class AbstractLogViewerComponentTest<
             await dom.whenRenderingDone();
 
             const viewport = assertDefined(
-              component.logComponent()?.virtualScrollViewport(),
+                component.logComponent()?.virtualScrollViewport(),
             );
             viewport.checkViewportSize();
             await dom.whenStable();
@@ -271,10 +269,10 @@ export abstract class AbstractLogViewerComponentTest<
   }
 
   protected async initializeTestEnvironment<U extends T>(
-    initialUiData: UiDataLog,
-    typeofViewer: Type<U>,
-    addedImports: object[] = [],
-  ): Promise<[DOMTestHelper<U>, VirtualScrollViewportComponent, U]> {
+      initialUiData: UiDataLog,
+      typeofViewer: Type<U>,
+      addedImports: object[] = [],
+      ): Promise<[DOMTestHelper<U>, VirtualScrollViewportComponent, U]> {
     const imports: object[] = [
       typeofViewer,
       VirtualRow,
@@ -306,20 +304,21 @@ export abstract class AbstractLogViewerComponentTest<
     }
     if (this.testProperties) {
       imports.push(
-        ...[
-          CollapsedSectionsComponent,
-          CollapsibleSectionTitleComponent,
-          PropertiesComponent,
-        ],
+          ...[CollapsedSectionsComponent,
+              CollapsibleSectionTitleComponent,
+              PropertiesComponent,
+      ],
       );
     }
-    await TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(withInterceptorsFromDi()),
-        {provide: ComponentFixtureAutoDetect, useValue: true},
-      ],
-      imports,
-    }).compileComponents();
+    await TestBed
+        .configureTestingModule({
+          providers: [
+            provideHttpClient(withInterceptorsFromDi()),
+            {provide: ComponentFixtureAutoDetect, useValue: true},
+          ],
+          imports,
+        })
+        .compileComponents();
 
     const fixture = TestBed.createComponent<U>(typeofViewer);
     const component = fixture.componentInstance;
@@ -338,7 +337,7 @@ export abstract class AbstractLogViewerComponentTest<
     logElement.style.maxWidth = '1440px';
     await dom.whenStable();
     const viewport = assertDefined(
-      component.logComponent()?.virtualScrollViewport(),
+        component.logComponent()?.virtualScrollViewport(),
     );
     viewport.checkViewportSize();
     await dom.whenStable();
@@ -353,12 +352,10 @@ export abstract class AbstractLogViewerComponentTest<
   protected readonly propertiesPlaceholder?: string;
   protected readonly initialEntries?: number;
 
-  protected abstract setUpTestEnvironment(): Promise<
-    [DOMTestHelper<T>, VirtualScrollViewportComponent, T]
-  >;
+  protected abstract setUpTestEnvironment():
+      Promise<[DOMTestHelper<T>, VirtualScrollViewportComponent, T]>;
   protected abstract checkTimestampInTable(dom: DOMTestHelper<T>): void;
-  protected setUpTestEnvironmentForScroll?(): Promise<
-    [DOMTestHelper<T>, VirtualScrollViewportComponent, T]
-  >;
+  protected setUpTestEnvironmentForScroll?
+      (): Promise<[DOMTestHelper<T>, VirtualScrollViewportComponent, T]>;
   protected executeSpecializedTests?(): void;
 }

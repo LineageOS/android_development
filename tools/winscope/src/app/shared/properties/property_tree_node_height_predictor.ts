@@ -19,11 +19,12 @@ import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {DiffType} from '@ui/shared/tree/diff_type';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 
-export class PropertyNodeHeightPredictor extends TreeNodeHeightPredictor<UiPropertyTreeNode> {
+export class PropertyNodeHeightPredictor extends
+    TreeNodeHeightPredictor<UiPropertyTreeNode> {
   protected override getRowWidth(
-    nodeRow: FlattenedTreeRow<UiPropertyTreeNode>,
-    fullWidth: number,
-  ): number {
+      nodeRow: FlattenedTreeRow<UiPropertyTreeNode>,
+      fullWidth: number,
+      ): number {
     // leaf/chevron icon + copy icon + depth indicator
     const iconWidths = (2 + nodeRow.depth) * this.nodeIconWidth;
     const keyWidth = this.getKeyWidth(nodeRow.node);

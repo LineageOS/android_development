@@ -43,11 +43,11 @@ import {TransitionTimelineComponent} from './transition_timeline_component';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ExpandedTimelineComponent {
-  timelineData = input.required<TimelineData>();
+  readonly timelineData = input.required<TimelineData>();
   readonly onTracePositionUpdate = output<TracePosition>();
   readonly onScrollEvent = output<WheelEvent>();
   readonly onTraceClicked = output<Trace<unknown>>();
-  readonly onMouseXRatioUpdate = output<number | undefined>();
+  readonly onMouseXRatioUpdate = output<number|undefined>();
 
   singleTimelines = viewChildren(DefaultTimelineRowComponent);
   transitionTimelines = viewChildren(TransitionTimelineComponent);
@@ -74,9 +74,10 @@ export class ExpandedTimelineComponent {
   }
 
   private resizeCanvases() {
-    // Reset any size before computing new size to avoid it interfering with size computations.
-    // Needs to be done together because otherwise the sizes of each timeline will interfere with
-    // each other, since if one timeline is still too big the container will stretch to that size.
+    // Reset any size before computing new size to avoid it interfering with
+    // size computations. Needs to be done together because otherwise the sizes
+    // of each timeline will interfere with each other, since if one timeline is
+    // still too big the container will stretch to that size.
     const timelines = [
       ...this.transitionTimelines(),
       ...this.singleTimelines(),

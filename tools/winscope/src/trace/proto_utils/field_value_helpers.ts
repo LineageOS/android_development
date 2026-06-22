@@ -24,13 +24,11 @@ import {TamperedProtoField} from './tampered_message_type';
  * @return default value for this property field.
  */
 export function getDefaultValue(
-  field: TamperedProtoField,
-): LeafValue | undefined {
+    field: TamperedProtoField,
+    ): LeafValue|undefined {
   let defaultValue = field.repeated ? [] : field.defaultValue;
-  if (
-    !field.repeated &&
-    (defaultValue === null || defaultValue === undefined)
-  ) {
+  if (!field.repeated &&
+      (defaultValue === null || defaultValue === undefined)) {
     switch (field.type) {
       case 'double':
       case 'float':
@@ -79,15 +77,11 @@ export function stripEnumPrefix(enumType: any, value: string): string {
   }
 
   // Only strip if prefix ends with _ and is not the whole value
-  if (
-    prefix.length > 0 &&
-    prefix.endsWith('_') &&
-    value.startsWith(prefix) &&
-    value !== prefix
-  ) {
+  if (prefix.length > 0 && prefix.endsWith('_') && value.startsWith(prefix) &&
+      value !== prefix) {
     return value.substring(prefix.length);
   }
   return value;
 }
 
-export type LeafValue = string | bigint | number | boolean | unknown[];
+export type LeafValue = string|bigint|number|boolean|unknown[];

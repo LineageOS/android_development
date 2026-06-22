@@ -33,11 +33,11 @@ export enum ExternalTraceConnectionState {
 })
 export class ExternalTpConnection {
   readonly connectionState = signal<ExternalTraceConnectionState>(
-    ExternalTraceConnectionState.DISCONNECTED,
+      ExternalTraceConnectionState.DISCONNECTED,
   );
-  readonly serverUrl = signal<string | undefined>(undefined);
+  readonly serverUrl = signal<string|undefined>(undefined);
   readonly isLocalhost = signal<boolean>(false);
-  readonly connectionError = signal<string | undefined>(undefined);
+  readonly connectionError = signal<string|undefined>(undefined);
 
   private retryTimeoutId: ReturnType<typeof setTimeout>|undefined;
 
@@ -72,16 +72,15 @@ export class ExternalTpConnection {
                 expectedUrl: url,
               },
           );
-          if (
-            this.connectionState() === ExternalTraceConnectionState.CONNECTED &&
-            this.serverUrl() === url
-          ) {
+          if (this.connectionState() ===
+                  ExternalTraceConnectionState.CONNECTED &&
+              this.serverUrl() === url) {
             this.startRetryLoop(url);
           }
         });
       });
       const tp = TraceProcessorFactory.getSingleInstance();
-      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      let timeoutId: ReturnType<typeof setTimeout>|undefined;
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {
           reject(new Error('Connection timed out after 10 seconds'));
@@ -99,10 +98,8 @@ export class ExternalTpConnection {
         this.connectionState.set(ExternalTraceConnectionState.CONNECTED);
       }
     } catch (err) {
-      if (
-        this.connectionState() === ExternalTraceConnectionState.CONNECTING &&
-        this.serverUrl() === url
-      ) {
+      if (this.connectionState() === ExternalTraceConnectionState.CONNECTING &&
+          this.serverUrl() === url) {
         const errorMsg = getErrorMessage(err);
         this.handleError(errorMsg);
         throw new Error(errorMsg);
@@ -165,19 +162,15 @@ export class ExternalTpConnection {
   isLocalhostUrl(urlStr: string): boolean {
     try {
       // Handle cases without protocol like localhost:9001
-      const hasProtocol =
-        urlStr.startsWith('http://') ||
-        urlStr.startsWith('https://') ||
-        urlStr.startsWith('ws://') ||
-        urlStr.startsWith('wss://');
+      const hasProtocol = urlStr.startsWith('http://') ||
+          urlStr.startsWith('https://') || urlStr.startsWith('ws://') ||
+          urlStr.startsWith('wss://');
       const formattedUrl = hasProtocol ? urlStr : `http://${urlStr}`;
       const url = new URL(formattedUrl);
       const hostname = url.hostname;
       return (
-        hostname === 'localhost' ||
-        hostname === '127.0.0.1' ||
-        hostname === '[::1]'
-      );
+          hostname === 'localhost' || hostname === '127.0.0.1' ||
+          hostname === '[::1]');
     } catch {
       return false;
     }

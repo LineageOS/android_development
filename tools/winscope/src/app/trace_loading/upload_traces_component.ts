@@ -103,21 +103,21 @@ export class UploadTracesComponent implements WinscopeEventListener,
       'Unless "Discard legacy traces" is selected, this trace will be converted ' +
       'to a Perfetto trace when you click "View traces".';
 
-  loadedFileReaders = input.required<FileReader[]>();
-  storage = input.required<Store>();
+  readonly loadedFileReaders = input.required<readonly FileReader[]>();
+  readonly storage = input.required<Store>();
   readonly infoBanner = input<InfoBanner|undefined>();
-  dropBoxText = input<string>('Drag your Winscope file(s) or click to upload');
-  fileFilter = input<(files: File[]) => File[]>();
-  disabled = input<boolean>(false);
-  disabledTooltip = input<string>('');
-  isRemovingTracesDisabled = input<boolean>(false);
+  readonly dropBoxText = input<string>('Drag your Winscope file(s) or click to upload');
+  readonly fileFilter = input<(files: File[]) => File[]>();
+  readonly disabled = input<boolean>(false);
+  readonly disabledTooltip = input<string>('');
+  readonly isRemovingTracesDisabled = input<boolean>(false);
 
-  filesUploaded = output<File[]>();
-  viewTracesButtonClick = output<boolean>();
-  downloadTracesClick = output<void>();
-  removeTrace = output<FileReader>();
-  removeAllTraces = output<void>();
-  infoBannerButtonClick = output<InfoBannerAction>();
+  readonly filesUploaded = output<readonly File[]>();
+  readonly viewTracesButtonClick = output<boolean>();
+  readonly downloadTracesClick = output<void>();
+  readonly removeTrace = output<FileReader>();
+  readonly removeAllTraces = output<void>();
+  readonly infoBannerButtonClick = output<InfoBannerAction>();
 
   readonly hasLoadedFiles = computed<boolean>(() => {
     return (this.loadedFileReaders().length ?? 0) > 0;

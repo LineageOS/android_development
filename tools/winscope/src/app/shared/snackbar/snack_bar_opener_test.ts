@@ -78,7 +78,7 @@ describe('SnackBarOpener', () => {
     snackBarOpener.onNotifications(notifications);
 
     const expectedMessages = Array.from({length: 5}, () => filesMessage);
-    expectedMessages.push("... (cropped 1 'no valid files' message)");
+    expectedMessages.push('... (cropped 1 \'no valid files\' message)');
     expect(openSpy).toHaveBeenCalledWith(SnackBarComponent, {
       data: expectedMessages,
       duration: 30000,
@@ -90,27 +90,29 @@ describe('SnackBarOpener', () => {
     snackBarOpener.onNotifications(notifications);
 
     const expectedMessages = Array.from({length: 5}, () => filesMessage);
-    expectedMessages.push("... (cropped 2 'no valid files' messages)");
+    expectedMessages.push('... (cropped 2 \'no valid files\' messages)');
     expect(openSpy).toHaveBeenCalledWith(SnackBarComponent, {
       data: expectedMessages,
       duration: 30000,
     });
   });
 
-  it('does not apply crop if total notifications above threshold but not in same group', () => {
-    const notifications = Array.from({length: 5}, () => filesNotif).concat([
-      timelineNotif,
-    ]);
-    snackBarOpener.onNotifications(notifications);
+  it('does not apply crop if total notifications above threshold but not in same group',
+     () => {
+       const notifications = Array.from({length: 5}, () => filesNotif).concat([
+         timelineNotif,
+       ]);
+       snackBarOpener.onNotifications(notifications);
 
-    const expectedMessages = Array.from({length: 5}, () => filesMessage).concat(
-      [timelineMessage],
-    );
-    expect(openSpy).toHaveBeenCalledWith(SnackBarComponent, {
-      data: expectedMessages,
-      duration: 30000,
-    });
-  });
+       const expectedMessages = Array.from({length: 5}, () => filesMessage)
+                                    .concat(
+                                        [timelineMessage],
+                                    );
+       expect(openSpy).toHaveBeenCalledWith(SnackBarComponent, {
+         data: expectedMessages,
+         duration: 30000,
+       });
+     });
 
   it('only applies crop to notifications in same group', () => {
     const notifications = Array.from({length: 5}, () => filesNotif).concat([
@@ -119,9 +121,11 @@ describe('SnackBarOpener', () => {
     ]);
     snackBarOpener.onNotifications(notifications);
 
-    const expectedMessages = Array.from({length: 5}, () => filesMessage).concat(
-      ["... (cropped 1 'no valid files' message)", timelineMessage],
-    );
+    const expectedMessages =
+        Array.from({length: 5}, () => filesMessage)
+            .concat(
+                ['... (cropped 1 \'no valid files\' message)', timelineMessage],
+            );
     expect(openSpy).toHaveBeenCalledWith(SnackBarComponent, {
       data: expectedMessages,
       duration: 35000,
@@ -135,7 +139,7 @@ describe('SnackBarOpener', () => {
       duration: 5000,
     });
     const ref: MatSnackBarRef<SnackBarComponent> =
-      openSpy.calls.mostRecent().returnValue;
+        openSpy.calls.mostRecent().returnValue;
 
     openSpy.calls.reset();
     snackBarOpener.onNotifications([filesNotif]);
