@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 
+import {AbtExtensionMessageType, OpenBuganizerResponse, OpenRequest, WebCommandMessage} from '@compat/abt_messages';
 import {getLogger, Logger} from '@compat/logging';
 import {RemoteToolDownloadStart, RemoteToolInitialized, RemoteToolWaitingForFiles} from '@cross_tool/remote_tool_events';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-
-import {MessageType as AbtExtensionMessageType, OpenBuganizerResponse, OpenRequest, WebCommandMessage} from './messages';
 
 export class AbtExtensionBootstrapper {
   static readonly ABT_EXTENSION_ID = 'mbbaofdfoekifkfpgehgffcpagbbjkmj';

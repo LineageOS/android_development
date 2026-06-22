@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
+import {AbtExtensionMessageType} from '@compat/abt_messages';
 import {RemoteToolDownloadStart, RemoteToolInitialized, RemoteToolWaitingForFiles} from '@cross_tool/remote_tool_events';
 
 import {AbtExtensionBootstrapper} from './abt_extension_bootstrapper';
-import {MessageType as AbtExtensionMessageType} from './messages';
 
 describe('AbtExtensionBootstrapper', () => {
   let bootstrapper: AbtExtensionBootstrapper;

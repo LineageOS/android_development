@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
+import {AbtExtensionMessageType, OpenBuganizerResponse, OpenRequest, WebCommandMessage,} from '@compat/abt_messages';
 import {getLogger, Logger} from '@compat/logging';
 import {RemoteToolDownloadStart, RemoteToolInitialized, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {AppInitialized} from '@ui/shared/events/app_events';
-
-import {MessageType, OpenBuganizerResponse, OpenRequest, WebCommandMessage,} from './messages';
 
 /**
  * Protocol for communication between Winscope and the ABT Chrome extension.
@@ -58,7 +57,7 @@ export class AbtChromeExtensionProtocol implements WinscopeEventEmitter,
     await this.emitEvent(new RemoteToolWaitingForFiles());
 
     const openRequestMessage: OpenRequest = {
-      action: MessageType.OPEN_REQUEST,
+      action: AbtExtensionMessageType.OPEN_REQUEST,
     };
 
     if (chrome.runtime?.sendMessage) {
@@ -128,6 +127,6 @@ export class AbtChromeExtensionProtocol implements WinscopeEventEmitter,
   private isOpenFromBuganizerResponseMessage(
       message: WebCommandMessage|undefined,
       ): message is OpenBuganizerResponse {
-    return message?.action === MessageType.OPEN_BUGANIZER_RESPONSE;
+    return message?.action === AbtExtensionMessageType.OPEN_BUGANIZER_RESPONSE;
   }
 }
