@@ -41,7 +41,7 @@ export enum TimestampType {
 /**
  * An interface for a message.
  */
-export interface Message {
+export declare interface Message {
   type: MessageType;
 }
 

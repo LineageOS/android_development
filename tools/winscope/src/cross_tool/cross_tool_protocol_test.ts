@@ -18,6 +18,7 @@ import {assertDefined} from '@common/assert';
 import {waitToBeCalled} from '@common/testing/spy_utils';
 import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
+import {Timer} from '@common/time/timer';
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
@@ -204,6 +205,7 @@ Check the test run artifacts for trace files
 
     it('parses request data from URL params', async () => {
       spyOn(URLSearchParams.prototype, 'get')
+          .and.callThrough()
           .withArgs('request')
           .and.returnValue(btoa(JSON.stringify({openedWithArtifacts: true})));
       window.dispatchEvent(
@@ -213,6 +215,7 @@ Check the test run artifacts for trace files
             data: {type: MessageType.PING},
           }),
       );
+      await new Timer(10, 10).sleepMs();
       await waitToBeCalled(emitSpy, 2);
       expect(emitSpy).toHaveBeenCalledTimes(2);
       expect(emitSpy.calls.argsFor(0)[0]).toBeInstanceOf(RemoteToolInitialized);

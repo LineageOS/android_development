@@ -23,6 +23,7 @@ import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitte
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {AppResetRequest} from '@ui/shared/events/app_events';
+import {AppUrlParser} from '@url_parser/app_url_parser';
 import {RequestData} from '@url_parser/url_request_data';
 
 import {Message, MessageBugReport, MessageFiles, MessageTestFailureInfo, MessageTimestamp, MessageType, TimestampType,} from './messages';
@@ -133,13 +134,10 @@ export class CrossToolProtocol implements WinscopeEventEmitter,
       this.allowTimestampSync = isOriginAllowedTimestampSync(event.origin);
       await this.emitEvent(new RemoteToolInitialized());
 
-      const urlParams = new URLSearchParams(window.location.search);
-      const request = urlParams.get('request');
-      if (request) {
-        const decodedRequest = JSON.parse(atob(request)) as RequestData;
-        if (decodedRequest.openedWithArtifacts) {
-          await this.emitEvent(new RemoteToolWaitingForFiles());
-        }
+      const urlParser = new AppUrlParser(window.location.search);
+      const decodedRequest = await urlParser.getProxyRequest();
+      if (decodedRequest?.openedWithArtifacts) {
+        await this.emitEvent(new RemoteToolWaitingForFiles());
       }
     }
 
