@@ -135,7 +135,7 @@ export class CrossToolProtocol implements WinscopeEventEmitter,
       await this.emitEvent(new RemoteToolInitialized());
 
       const urlParser = new AppUrlParser(window.location.search);
-      const decodedRequest = await urlParser.getProxyRequest();
+      const decodedRequest = await urlParser.getEncodedRequestData();
       if (decodedRequest?.openedWithArtifacts) {
         await this.emitEvent(new RemoteToolWaitingForFiles());
       }

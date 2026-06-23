@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {RemoteArtifactSourceType} from '@compat/remote_artifact';
 import {TraceType} from '@trace_api/trace_type';
 import {RequestData} from '@url_parser/url_request_data';
 
@@ -25,11 +26,6 @@ describe('ShareLinkBuilder', () => {
     artifacts: [{name: 'art', invocationId: '123'}],
     openedWithArtifacts: true,
   };
-
-  it('canShareLink returns false if not in proxy frame', () => {
-    const builder = new ShareLinkBuilder(mockRequest, allowedParent, false);
-    expect(builder.canShareLink()).toBe(false);
-  });
 
   it('canShareLink returns true if in proxy frame and request has openedWithArtifacts = true',
      () => {
@@ -71,6 +67,7 @@ describe('ShareLinkBuilder', () => {
     const parsedRequest = JSON.parse(atob(requestParam)) as RequestData;
 
     expect(parsedRequest.artifacts).toEqual(mockRequest.artifacts);
+    expect(parsedRequest.openedWithArtifacts).toEqual(true);
     expect(parsedRequest.timestamp).toEqual('1000');
     expect(parsedRequest.traceType).toEqual(TraceType.SURFACE_FLINGER);
     expect(parsedRequest.searchQueries).toEqual(['query1']);
@@ -114,4 +111,61 @@ describe('ShareLinkBuilder', () => {
        );
        expect(shareUrl.startsWith(allowedParent)).toBe(false);
      });
+
+  it('canShareLink returns true if in proxy frame and issue tracker parameters are present',
+     () => {
+       const builder = new ShareLinkBuilder(
+           undefined,
+           allowedParent,
+           true,
+           '12345',
+           ['111', '222'],
+           RemoteArtifactSourceType.ISSUE_TRACKER,
+       );
+       expect(builder.canShareLink()).toBe(true);
+     });
+
+  it('buildShareLink generates share link with issue tracker artifacts', () => {
+    const builder = new ShareLinkBuilder(
+        undefined,
+        allowedParent,
+        true,
+        '12345',
+        ['111', '222'],
+        RemoteArtifactSourceType.ISSUE_TRACKER,
+    );
+    const shareUrl = builder.buildShareLink(
+        ['location'],
+        '1000',
+        TraceType.SURFACE_FLINGER,
+        [],
+        [],
+    );
+
+    expect(shareUrl.startsWith(allowedParent + '?request=')).toBe(true);
+    const requestParam = new URL(shareUrl).searchParams.get('request')!;
+    const parsedRequest = JSON.parse(atob(requestParam)) as RequestData;
+
+    expect(parsedRequest.artifacts).toEqual([
+      {
+        name: 'attachment_111',
+        source: {
+          type: RemoteArtifactSourceType.ISSUE_TRACKER,
+          issueId: '12345',
+          attachmentId: '111',
+        },
+      },
+      {
+        name: 'attachment_222',
+        source: {
+          type: RemoteArtifactSourceType.ISSUE_TRACKER,
+          issueId: '12345',
+          attachmentId: '222',
+        },
+      },
+    ]);
+    expect(parsedRequest.openedWithArtifacts).toBeUndefined();
+    expect(parsedRequest.timestamp).toEqual('1000');
+    expect(parsedRequest.traceType).toEqual(TraceType.SURFACE_FLINGER);
+  });
 });

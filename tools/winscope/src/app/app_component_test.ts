@@ -882,7 +882,7 @@ describe('AppComponent', () => {
   describe('share button', async () => {
     let canShareLinkSpy: jasmine.Spy;
     let getReportedParentOriginSpy: jasmine.Spy;
-    let getProxyRequestSpy: jasmine.Spy;
+    let getEncodedRequestDataSpy: jasmine.Spy;
 
     beforeEach(() => {
       canShareLinkSpy = spyOn(
@@ -895,8 +895,8 @@ describe('AppComponent', () => {
                                        'getReportedParentOrigin',
                                        )
                                        .and.returnValue(undefined);
-      getProxyRequestSpy =
-          spyOn(component, 'getProxyRequest').and.resolveTo(undefined);
+      getEncodedRequestDataSpy =
+          spyOn(component, 'getEncodedRequestData').and.resolveTo(undefined);
       dom.markForCheck();
     });
 
@@ -935,7 +935,7 @@ describe('AppComponent', () => {
         canShareLinkSpy.and.callThrough();
         spyOn(component, 'isInsideWinscopeProxyFrame').and.returnValue(true);
         getReportedParentOriginSpy.and.returnValue(parentOrigin);
-        getProxyRequestSpy.and.resolveTo(request);
+        getEncodedRequestDataSpy.and.resolveTo(request);
         component.updateShareState();
         await dom.markForCheckAndWaitStable();
       });
@@ -946,7 +946,7 @@ describe('AppComponent', () => {
       });
 
       it('is disabled when openedWithArtifacts false', async () => {
-        getProxyRequestSpy.and.resolveTo({
+        getEncodedRequestDataSpy.and.resolveTo({
           artifacts: [{name: 'artifact', invocationId: '123'}],
           openedWithArtifacts: false,
         });
@@ -967,7 +967,12 @@ describe('AppComponent', () => {
         const params = new URLSearchParams();
         params.set(
             'request',
-            btoa(JSON.stringify({artifacts: request.artifacts})),
+            btoa(
+                JSON.stringify({
+                  artifacts: request.artifacts,
+                  openedWithArtifacts: true,
+                }),
+                ),
         );
         const expectedLink = `${parentOrigin}?${params.toString()}`;
         expect(component.generatedShareLink()).toEqual(expectedLink);
@@ -986,13 +991,16 @@ describe('AppComponent', () => {
           artifacts: [],
           openedWithArtifacts: true,
         };
-        getProxyRequestSpy.and.resolveTo(request);
+        getEncodedRequestDataSpy.and.resolveTo(request);
 
         component.updateShareState();
         await dom.whenStable();
 
         const params = new URLSearchParams();
-        params.set('request', btoa(JSON.stringify({artifacts: []})));
+        params.set(
+            'request',
+            btoa(JSON.stringify({artifacts: [], openedWithArtifacts: true})),
+        );
         const expectedLink = `${parentOrigin}?${params.toString()}`;
         expect(component.generatedShareLink()).toEqual(expectedLink);
 
@@ -1015,15 +1023,15 @@ describe('AppComponent', () => {
   });
 
   describe('processRequestData', () => {
-    let getProxyRequestSpy: jasmine.Spy;
+    let getEncodedRequestDataSpy: jasmine.Spy;
     let onWinscopeEventSpy: jasmine.Spy;
 
     beforeEach(async () => {
       await buildTraces();
       component.dataLoaded.set(true);
       component.showDataLoadedElements.set(true);
-      getProxyRequestSpy =
-          spyOn(component, 'getProxyRequest').and.resolveTo(undefined);
+      getEncodedRequestDataSpy =
+          spyOn(component, 'getEncodedRequestData').and.resolveTo(undefined);
       onWinscopeEventSpy = spyOn(
                                component.mediator,
                                'onWinscopeEvent',
@@ -1042,7 +1050,7 @@ describe('AppComponent', () => {
         artifacts: [],
         bookmarks: ['10', '20'],
       };
-      getProxyRequestSpy.and.resolveTo(request);
+      getEncodedRequestDataSpy.and.resolveTo(request);
       await sendOnViewersLoadedEvent();
 
       const bookmarksChangedEvent =
@@ -1080,7 +1088,7 @@ describe('AppComponent', () => {
         artifacts: [],
         timestamp: '15',
       };
-      getProxyRequestSpy.and.resolveTo(request);
+      getEncodedRequestDataSpy.and.resolveTo(request);
 
       await sendOnViewersLoadedEvent();
 
@@ -1112,7 +1120,7 @@ describe('AppComponent', () => {
         artifacts: [],
         searchQueries: ['query1', 'query2'],
       };
-      getProxyRequestSpy.and.resolveTo(request);
+      getEncodedRequestDataSpy.and.resolveTo(request);
 
       await sendOnViewersLoadedEvent();
 
@@ -1147,7 +1155,7 @@ describe('AppComponent', () => {
         artifacts: [],
         traceType: TraceType.SURFACE_FLINGER,
       };
-      getProxyRequestSpy.and.resolveTo(request);
+      getEncodedRequestDataSpy.and.resolveTo(request);
 
       const mockViewer: AngularViewer = {
         getTraces: () => [trace],

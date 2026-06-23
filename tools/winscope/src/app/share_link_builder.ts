@@ -14,22 +14,25 @@
  * limitations under the License.
  */
 
+import {assertDefined} from '@common/assert';
 import {getRootUrl} from '@common/window';
+import {RemoteArtifactSourceType} from '@compat/remote_artifact';
 import {TraceType} from '@trace_api/trace_type';
 import {RequestData} from '@url_parser/url_request_data';
 
 export class ShareLinkBuilder {
   constructor(
-      private readonly proxyRequest: RequestData|undefined,
+      private readonly urlRequestData: RequestData|undefined,
       private readonly reportedParentOrigin: string|undefined,
       private readonly isInsideWinscopeProxyFrame: boolean,
+      private readonly issueId?: string,
+      private readonly attachmentIds?: string[],
+      private readonly sourceType?: string,
   ) {}
 
   canShareLink(): boolean {
-    if (!this.isInsideWinscopeProxyFrame) {
-      return false;
-    }
-    return this.proxyRequest?.openedWithArtifacts ?? false;
+    return (this.urlRequestData?.openedWithArtifacts ?? false) ||
+        this.hasIssueTrackerParams();
   }
 
   buildShareLink(
@@ -44,11 +47,28 @@ export class ShareLinkBuilder {
     }
 
     const newRequest: RequestData = {
-      artifacts: this.proxyRequest?.artifacts ?? [],
+      artifacts: this.urlRequestData?.artifacts ?? [],
     };
+    if (this.urlRequestData?.openedWithArtifacts !== undefined) {
+      newRequest.openedWithArtifacts = this.urlRequestData.openedWithArtifacts;
+    }
 
-    if (this.proxyRequest?.testMode) {
-      newRequest.testMode = this.proxyRequest.testMode;
+    if (newRequest.artifacts.length === 0 && this.hasIssueTrackerParams()) {
+      const issueId = assertDefined(this.issueId);
+      const attachmentIds = assertDefined(this.attachmentIds);
+      newRequest.artifacts =
+          attachmentIds.map((attachmentId) => ({
+                              name: `attachment_${attachmentId}`,
+                              source: {
+                                type: RemoteArtifactSourceType.ISSUE_TRACKER,
+                                issueId,
+                                attachmentId,
+                              },
+                            }));
+    }
+
+    if (this.urlRequestData?.testMode) {
+      newRequest.testMode = this.urlRequestData.testMode;
     }
 
     if (selectedOptions.includes('location')) {
@@ -81,5 +101,10 @@ export class ShareLinkBuilder {
         (this.isInsideWinscopeProxyFrame ? this.reportedParentOrigin : null) ||
         getRootUrl();
     return `${baseUrl}?${params.toString()}`;
+  }
+
+  private hasIssueTrackerParams(): boolean {
+    return this.sourceType === RemoteArtifactSourceType.ISSUE_TRACKER &&
+        !!this.issueId && !!this.attachmentIds && this.attachmentIds.length > 0;
   }
 }

@@ -48,12 +48,12 @@ describe('AppUrlParser', () => {
     const parser = new AppUrlParser(
         `?request=${encodeURIComponent(base64Request)}`,
     );
-    expect(await parser.getProxyRequest()).toEqual(requestObj);
+    expect(await parser.getEncodedRequestData()).toEqual(requestObj);
   });
 
   it('returns undefined for invalid base64 request', async () => {
     const parser = new AppUrlParser('?request=invalid-base-64');
-    expect(await parser.getProxyRequest()).toBeUndefined();
+    expect(await parser.getEncodedRequestData()).toBeUndefined();
   });
 
   it('extracts request correctly with Unicode/non-ASCII characters',
@@ -75,7 +75,7 @@ describe('AppUrlParser', () => {
        const parser = new AppUrlParser(
            `?request=${encodeURIComponent(base64Request)}`,
        );
-       expect(await parser.getProxyRequest()).toEqual(requestObj);
+       expect(await parser.getEncodedRequestData()).toEqual(requestObj);
      });
 
   it('extracts trace_processor_url correctly', () => {

@@ -201,8 +201,8 @@ export class AppComponent implements WinscopeEventListener {
   readonly generatedShareLink = signal('');
   readonly isDarkModeOn = signal(false);
   readonly downloadProgress = signal<number|undefined>(undefined);
-  readonly proxyRequest = resource({
-    loader: async () => await this.getProxyRequest(),
+  readonly initialRequestData = resource({
+    loader: async () => await this.getEncodedRequestData(),
   });
   readonly parentOrigin = signal<string|undefined>(
       this.urlParser.getReportedParentOrigin() ?? undefined,
@@ -216,9 +216,12 @@ export class AppComponent implements WinscopeEventListener {
   });
   readonly shareLinkBuilder = computed(() => {
     return new ShareLinkBuilder(
-        this.proxyRequest.value(),
+        this.initialRequestData.value(),
         this.parentOrigin(),
         this.isInsideWinscopeProxyFrame(),
+        this.urlParser.getIssueId(),
+        this.urlParser.getAttachmentIds(),
+        this.urlParser.getSourceType(),
     );
   });
   readonly canShareLink = computed(
@@ -368,8 +371,8 @@ export class AppComponent implements WinscopeEventListener {
     );
 
     effect(() => {
-      const request = this.proxyRequest.value();
-      const isLoading = this.proxyRequest.isLoading();
+      const request = this.initialRequestData.value();
+      const isLoading = this.initialRequestData.isLoading();
       if (!isLoading && request !== undefined) {
         this.updateShareLink();
       }
@@ -699,8 +702,8 @@ export class AppComponent implements WinscopeEventListener {
     return this.urlParser.getReportedParentOrigin();
   }
 
-  async getProxyRequest(): Promise<RequestData|undefined> {
-    return await this.urlParser.getProxyRequest();
+  async getEncodedRequestData(): Promise<RequestData|undefined> {
+    return await this.urlParser.getEncodedRequestData();
   }
 
   openSettings() {
@@ -740,7 +743,7 @@ export class AppComponent implements WinscopeEventListener {
   }
 
   updateShareState() {
-    this.proxyRequest.reload();
+    this.initialRequestData.reload();
     this.parentOrigin.set(this.getReportedParentOrigin() ?? undefined);
     this.updateShareOptionsVisibility();
   }
@@ -918,7 +921,7 @@ export class AppComponent implements WinscopeEventListener {
     });
     this.updateShareState();
 
-    await this.processProxyRequest();
+    await this.processInitialRequestData();
 
     this.checkUserGuide();
   }
@@ -982,8 +985,8 @@ export class AppComponent implements WinscopeEventListener {
     await this.showFileSelectionDialog(event.filenames);
   }
 
-  private async processProxyRequest() {
-    const request = await this.getProxyRequest();
+  private async processInitialRequestData() {
+    const request = await this.getEncodedRequestData();
     if (!request) {
       return;
     }

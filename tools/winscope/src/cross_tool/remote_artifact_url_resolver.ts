@@ -31,7 +31,7 @@ export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
           Logger = getLogger('RemoteArtifactUrlResolver')) {}
 
   async resolve(urlParser: AppUrlParser): Promise<RemoteTraceUrl[]|undefined> {
-    const requestData = await urlParser.getProxyRequest();
+    const requestData = await urlParser.getEncodedRequestData();
     if (!requestData || !requestData.artifacts ||
         requestData.artifacts.length === 0) {
       return undefined;

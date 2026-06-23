@@ -37,14 +37,15 @@ class UserNotifierImpl {
 
   notify() {
     if (this.notifications.length === 0) return;
-    this.notifications.forEach((notif) => {
+    const notificationsToDisplay = this.notifications;
+    this.notifications = [];
+    notificationsToDisplay.forEach((notif) => {
       Analytics.UserNotification.logUserWarning(
           notif.descriptor,
           notif.message,
       );
     });
-    this.notificationListener?.onNotifications(this.notifications);
-    this.notifications = [];
+    this.notificationListener?.onNotifications(notificationsToDisplay);
   }
 }
 

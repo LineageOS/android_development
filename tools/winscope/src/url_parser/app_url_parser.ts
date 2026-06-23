@@ -57,7 +57,7 @@ export class AppUrlParser {
     return attachments ? attachments.split(',') : undefined;
   }
 
-  async getProxyRequest(): Promise<RequestData|undefined> {
+  async getEncodedRequestData(): Promise<RequestData|undefined> {
     const request = this.searchParams.get('request');
     if (request == null) {
       return undefined;
