@@ -15,6 +15,8 @@
  */
 
 import {AbtExtensionMessageType} from '@compat/abt_messages';
+import {RemoteArtifactSourceType} from '@compat/remote_artifact';
+import {IssueTrackerArtifactFetcher} from '@compat/remote_artifact_fetcher';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 
 import {AbtExtensionUrlResolver} from './abt_extension_url_resolver';
@@ -32,9 +34,17 @@ describe('AbtExtensionUrlResolver', () => {
     expect(result).toBeUndefined();
   });
 
+  it('falls back to requestUrlFromExtension if sourceType is not ISSUE_TRACKER',
+     async () => {
+       const parser =
+           new AppUrlParser('?source=openFromExtension&sourceType=other');
+       const result = await resolver.resolve(parser);
+       expect(result).toEqual([]);
+     });
+
   it('returns empty array if chrome is undefined', async () => {
     window.chrome = undefined as unknown as typeof chrome;
-    const parser = new AppUrlParser('?source=openFromExtension');
+    const parser = new AppUrlParser(makeValidUrl());
     const result = await resolver.resolve(parser);
     expect(result).toEqual([]);
   });
@@ -67,7 +77,7 @@ describe('AbtExtensionUrlResolver', () => {
       },
     } as unknown as typeof chrome;
 
-    const parser = new AppUrlParser('?source=openFromExtension');
+    const parser = new AppUrlParser(makeValidUrl());
     const result = await resolver.resolve(parser);
 
     expect(result).toEqual([
@@ -84,7 +94,7 @@ describe('AbtExtensionUrlResolver', () => {
          },
        } as unknown as typeof chrome;
 
-       const parser = new AppUrlParser('?source=openFromExtension');
+       const parser = new AppUrlParser(makeValidUrl());
        const result = await resolver.resolve(parser);
        expect(result).toEqual([]);
      });
@@ -99,7 +109,7 @@ describe('AbtExtensionUrlResolver', () => {
          },
        } as unknown as typeof chrome;
 
-       const parser = new AppUrlParser('?source=openFromExtension');
+       const parser = new AppUrlParser(makeValidUrl());
        const result = await resolver.resolve(parser);
        expect(result).toEqual([]);
      });
@@ -114,8 +124,61 @@ describe('AbtExtensionUrlResolver', () => {
          },
        } as unknown as typeof chrome;
 
-       const parser = new AppUrlParser('?source=openFromExtension');
+       const parser = new AppUrlParser(makeValidUrl());
        const result = await resolver.resolve(parser);
        expect(result).toEqual([]);
      });
+
+  it('resolves if issue and attachments are present with source',
+     async () => {
+       spyOn(IssueTrackerArtifactFetcher.prototype, 'resolve')
+           .and.returnValue(
+               Promise.resolve('https://b.android.com/dl/111'));
+
+       const parser = new AppUrlParser(makeValidUrl('12345', ['111']));
+       const result = await resolver.resolve(parser);
+
+       expect(result).toEqual([
+         {url: 'https://b.android.com/dl/111'},
+       ]);
+     });
+
+  it('resolves if issue and attachments are present without source',
+     async () => {
+       spyOn(IssueTrackerArtifactFetcher.prototype, 'resolve')
+           .and.returnValue(
+               Promise.resolve('https://b.android.com/dl/111'));
+
+       const parser = new AppUrlParser(makeValidUrl('12345', ['111'], false));
+       const result = await resolver.resolve(parser);
+
+       expect(result).toEqual([
+         {url: 'https://b.android.com/dl/111'},
+       ]);
+     });
+
+  it('returns empty array issue tracker fetcher fails', async () => {
+    spyOn(IssueTrackerArtifactFetcher.prototype, 'resolve')
+        .and.rejectWith(new Error('Fetch failed'));
+
+    const parser = new AppUrlParser(makeValidUrl('12345', ['111']));
+    const result = await resolver.resolve(parser);
+
+    expect(result).toEqual([]);
+  });
+
+  function makeValidUrl(
+      issue?: string, attachments?: string[], includeSource = true): string {
+    let url = `?sourceType=${RemoteArtifactSourceType.ISSUE_TRACKER}`;
+    if (includeSource) {
+      url += `&source=openFromExtension`;
+    }
+    if (issue) {
+      url += `&issue=${issue}`;
+    }
+    if (attachments) {
+      url += `&attachments=${attachments.join(',')}`;
+    }
+    return url;
+  }
 });

@@ -26,8 +26,6 @@ import {RemoteTraceUrlResolver} from './remote_trace_url_resolver';
  * Resolver that parses remote artifacts from the URL.
  */
 export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
-  private readonly remoteArtifactFetcher = new RemoteArtifactFetcher();
-
   constructor(
       private readonly logger:
           Logger = getLogger('RemoteArtifactUrlResolver')) {}
@@ -39,15 +37,15 @@ export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
       return undefined;
     }
 
+    const fetcher = new RemoteArtifactFetcher();
     try {
       const urlPromises =
           requestData.artifacts.map(async (artifact: ArtifactIdentifier) => {
-            const downloadUrl =
-                await this.remoteArtifactFetcher.resolveArtifactUrl(
-                    artifact.name,
-                    artifact.source,
-                    artifact.invocationId,
-                );
+            const downloadUrl = await fetcher.resolveArtifactUrl(
+                artifact.name,
+                artifact.source,
+                artifact.invocationId,
+            );
             return {url: downloadUrl, name: artifact.name};
           });
 

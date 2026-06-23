@@ -16,6 +16,8 @@
 
 import {AbtExtensionMessageType, OpenBuganizerResponse, OpenRequest, WebCommandMessage} from '@compat/abt_messages';
 import {getLogger, Logger} from '@compat/logging';
+import {RemoteArtifactSourceType} from '@compat/remote_artifact';
+import {IssueTrackerArtifactFetcher} from '@compat/remote_artifact_fetcher';
 import {RemoteTraceUrl} from '@cross_tool/remote_trace_url';
 import {RemoteTraceUrlResolver} from '@cross_tool/remote_trace_url_resolver';
 import {AppUrlParser} from '@url_parser/app_url_parser';
@@ -31,10 +33,41 @@ export class AbtExtensionUrlResolver implements RemoteTraceUrlResolver {
       private readonly logger: Logger = getLogger('AbtExtensionUrlResolver')) {}
 
   async resolve(urlParser: AppUrlParser): Promise<RemoteTraceUrl[]|undefined> {
+    const isIssueTrackerSource =
+        urlParser.getSourceType() === RemoteArtifactSourceType.ISSUE_TRACKER;
+    const issueId = urlParser.getIssueId();
+    const attachmentIds = urlParser.getAttachmentIds();
+    if (issueId && attachmentIds && attachmentIds.length > 0 &&
+        isIssueTrackerSource) {
+      return await this.fetchRemoteArtifactUrls(issueId, attachmentIds);
+    }
+
     if (urlParser.getSource() !== 'openFromExtension') {
       return undefined;
     }
+    return await this.requestUrlFromExtension();
+  }
 
+  private async fetchRemoteArtifactUrls(
+      issueId: string,
+      attachmentIds: string[],
+      ): Promise<RemoteTraceUrl[]> {
+    this.logger.info('Resolving ABT artifacts from URL parameters');
+    const fetcher = new IssueTrackerArtifactFetcher();
+    try {
+      const urlPromises = attachmentIds.map(async (attachmentId) => {
+        const downloadUrl = await fetcher.resolve(issueId, attachmentId);
+        return {url: downloadUrl};
+      });
+      return await Promise.all(urlPromises);
+    } catch (e) {
+      this.logger.error(
+          'Failed to resolve ABT artifacts from URL parameters', e);
+      return [];
+    }
+  }
+
+  private async requestUrlFromExtension(): Promise<RemoteTraceUrl[]> {
     if (!chrome || !chrome.runtime?.sendMessage) {
       this.logger.warn(
           'chrome.runtime.sendMessage is unavailable in this context');

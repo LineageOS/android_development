@@ -89,4 +89,26 @@ describe('AppUrlParser', () => {
     const parser = new AppUrlParser('?other_param=value');
     expect(parser.getTraceProcessorUrl()).toBeUndefined();
   });
+
+  it('extracts issue and attachments correctly', () => {
+    const parser = new AppUrlParser('?issue=12345&attachments=111,222');
+    expect(parser.getIssueId()).toEqual('12345');
+    expect(parser.getAttachmentIds()).toEqual(['111', '222']);
+  });
+
+  it('returns undefined if issue or attachments are missing', () => {
+    const parser = new AppUrlParser('?other=value');
+    expect(parser.getIssueId()).toBeUndefined();
+    expect(parser.getAttachmentIds()).toBeUndefined();
+  });
+
+  it('extracts sourceType correctly', () => {
+    const parser = new AppUrlParser('?sourceType=issue_tracker');
+    expect(parser.getSourceType()).toEqual('issue_tracker');
+  });
+
+  it('returns undefined if sourceType is missing', () => {
+    const parser = new AppUrlParser('?other=value');
+    expect(parser.getSourceType()).toBeUndefined();
+  });
 });

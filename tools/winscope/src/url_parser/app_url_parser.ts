@@ -44,6 +44,19 @@ export class AppUrlParser {
     return this.searchParams.get('source') ?? undefined;
   }
 
+  getSourceType(): string|undefined {
+    return this.searchParams.get('sourceType') ?? undefined;
+  }
+
+  getIssueId(): string|undefined {
+    return this.searchParams.get('issue') ?? undefined;
+  }
+
+  getAttachmentIds(): string[]|undefined {
+    const attachments = this.searchParams.get('attachments');
+    return attachments ? attachments.split(',') : undefined;
+  }
+
   async getProxyRequest(): Promise<RequestData|undefined> {
     const request = this.searchParams.get('request');
     if (request == null) {

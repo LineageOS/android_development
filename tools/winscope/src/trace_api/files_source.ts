@@ -34,7 +34,7 @@ export enum FilesSource {
   UPLOADED = 'uploaded_traces',
 
   /**
-   * Files loaded from a remote tool (e.g. Buganizer).
+   * Files loaded from a remote tool.
    */
   REMOTE_TOOL = 'remote',
 
