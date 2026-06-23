@@ -188,7 +188,7 @@ export class AppComponent implements WinscopeEventListener {
   readonly showDataLoadedElements = signal(false);
   readonly showUserGuide = signal(false);
   readonly isBeta = signal(
-      /beta(_[a-z]+)?\/index\.html/.test(window.location.href),
+      /(staging|autopush)/.test(window.location.hostname),
   );
   readonly collapsedTimelineHeight = signal(0);
   readonly isEditingFilename = signal(false);
