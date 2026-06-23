@@ -7,33 +7,38 @@ multi-process architecture.
 
 ## Technical Background: Multi-Process Architecture
 
-On modern Android devices, WebView follows a multi-process model to improve
+On modern Android devices, WebView uses a multi-process model to improve
 security and stability. When your app uses a WebView, the memory is distributed
-across several processes:
+across different processes:
 
 1.  **Browser Process (The App Process)**: This is your application's main
     process. It contains the Java `WebView` object and the "browser" part of the
-    Chromium engine. This process manages the UI, network requests, and
-    orchestrates the other processes.
+    Chromium engine. This process manages the UI, network requests, and GPU
+    rendering (integrated directly with the Android HWUI rendering pipeline).
+    Unlike Chrome, WebView does not have a separate GPU process.
 2.  **Renderer Process**: This process is responsible for parsing HTML,
     executing JavaScript, and layout. It is isolated from the rest of the system
-    for security. Each unique site often gets its own renderer process.
-3.  **GPU Process**: This process handles hardware-accelerated drawing and
-    compositing. It is shared across all WebViews on the system.
+    for security. Currently, apps just get one renderer process for all WebViews
+    (except for a few rare special cases), unlike Chrome which often uses
+    separate renderer processes for different sites.
 
 ![WebView Architecture](images/webview-memory/architecture.png)
 
 ### Why this matters for memory
 
 When you use `dumpsys meminfo <your_package>`, you only see the memory used by
-the **Browser Process** part of the WebView. The memory used by the **Renderer**
-and **GPU** processes is accounted for separately.
+the **Browser Process** (your app process). The memory used by the **Renderer**
+process is accounted for separately.
+
+Inside the Browser Process, WebView memory is distributed as:
 
 -   **Java Heap**: Contains the `WebView` Java wrapper and related objects.
 -   **Native Heap**: Contains the Chromium browser engine's internal data
-    structures, caches, and state.
--   **Shared Memory (DMA-BUFs)**: Used to share graphical buffers between the
-    Renderer, GPU, and Browser processes.
+    structures, caches, and state. Note that due to the use of PartitionAlloc,
+    some WebView native allocations might not be counted under "Native Heap" in
+    `dumpsys meminfo` and may instead appear under "Other" or "Unknown".
+-   **Shared Memory**: Used for sharing graphical buffers and other data. This
+    may not be clearly categorized by `dumpsys meminfo`.
 
 ## Troubleshooting Tools
 
@@ -51,8 +56,12 @@ renderer process) is Chrome DevTools.
     ```
 
 2.  Connect your device via USB.
-3.  Open Chrome on your host machine and navigate to `chrome://inspect/#devices`.
+
+3.  Open Chrome on your host machine and navigate to
+    `chrome://inspect/#devices`.
+
 4.  Find your app and click **inspect**.
+
 5.  In the DevTools window, go to the **Memory** tab to take heap snapshots or
     record allocation timelines for the JavaScript heap.
 
@@ -63,20 +72,22 @@ Look for the `WebView` category in the output and the object counts.
 
 ### Profiling the Renderer
 
-Since the Renderer runs in a separate process, you can't profile its native
-heap by just profiling your app. You must identify the PID of the renderer
-process specifically.
+Since the Renderer runs in a separate process, you can't profile its native heap
+by just profiling your app. You must identify the PID of the renderer process
+specifically.
 
 To identify the correct renderer PID when multiple WebViews are active:
 
 1.  **Use `dumpsys activity`**:
+
     ```bash
     adb shell dumpsys activity processes <your_package_name>
     ```
+
     Look for the `mConnections` section. You will see a `ConnectionRecord`
-    linking your app to a `SandboxedProcessService`. The PID of that process
-    is your renderer.
-    *Example:*
+    linking your app to a `SandboxedProcessService`. The PID of that process is
+    your renderer. *Example:*
+
     ```text
     mConnections:
       - ConnectionRecord{... com.android.memorylab/org.chromium.content.app.SandboxedProcessService0:0 ...}
@@ -87,6 +98,24 @@ To identify the correct renderer PID when multiple WebViews are active:
     is using a WebView, there will likely be only one.
 
 Once you have the PID, you can profile it using `heapprofd`.
+
+## Best Practices for WebView Memory
+
+### Explicit Destruction
+
+Apps are expected to call `WebView.destroy()` to indicate when they're finished
+with an instance.
+
+While WebView tries to ensure that instances can be garbage collected and
+release all their resources automatically, this is hard to guarantee in 100% of
+cases. Even when automatic garbage collection works, it may be significantly
+delayed, causing the app to hold onto resources much longer than expected.
+
+If an app calls `WebView.destroy()` at the appropriate time (e.g., in
+`Activity.onDestroy()`), holding onto a reference to the `WebView` object itself
+will not leak any significant native resources. There is no strict need to null
+out references to the `WebView` object in Activity fields after destroying it,
+as it will be cleaned up when the Activity itself is garbage collected.
 
 ## Exercises: Hands-on with WebView Memory
 
@@ -108,36 +137,50 @@ adb install -r $OUT/system/app/MemoryLab/MemoryLab.apk
 ### Exercise 1: Observing the Multi-Process Footprint
 
 1.  Launch **MemoryLab** and take a baseline measurement of your app's memory:
+
     ```bash
     adb shell dumpsys meminfo com.android.memorylab
     ```
+
     *Sample baseline (rango):* `TOTAL PSS: 18915 KB`
 
 2.  Tap **Launch WebView (Normal)**.
+
 3.  In the WebView, tap **Allocate JS Memory (1000 DIVs)** several times.
+
 4.  Check the app's memory again:
+
     ```bash
     adb shell dumpsys meminfo com.android.memorylab
     ```
-5.  Observe that the memory in your app process doesn't increase significantly compared
-    to the baseline! This is because the DOM elements are in the **Renderer Process**.
+
+5.  Observe that the memory in your app process doesn't increase significantly
+    compared to the baseline! This is because the DOM elements are in the
+    **Renderer Process**.
 
 6.  Find the renderer process:
+
     ```bash
     adb shell ps -A | grep webview | grep sandboxed
     ```
+
     *Example output:*
+
     ```text
     u0_i9002     14227  1087    1632732 135880 do_epoll_wait       0 S com.google.android.webview:sandboxed_process0
     ```
+
 7.  Check the memory of the renderer process (using its PID):
+
     ```bash
     adb shell dumpsys meminfo 14227
     ```
-8.  Observe the high **TOTAL** PSS of the renderer process. In our sample run, it
-    jumped to **~55MB** after a few allocations. Note that JavaScript allocations
-    (handled by the V8 engine) typically contribute to the **Private Other** or
-    **Unknown** (mmap) sections of `dumpsys meminfo`, rather than the Dalvik Heap.
+
+8.  Observe the high **TOTAL** PSS of the renderer process. In our sample run,
+    it jumped to **~55MB** after a few allocations. Note that JavaScript
+    allocations (handled by the V8 engine) typically contribute to the **Private
+    Other** or **Unknown** (mmap) sections of `dumpsys meminfo`, rather than the
+    Dalvik Heap.
 
 ### Exercise 2: The Java-Side WebView Leak
 
