@@ -150,6 +150,7 @@ mat-toolbar.toolbar {
   justify-content: space-between;
   overflow: hidden;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .toolbar-icon-divider {
