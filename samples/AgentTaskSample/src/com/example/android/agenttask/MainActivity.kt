@@ -66,7 +66,18 @@ class MainActivity : ComponentActivity() {
                         },
                         onClearTask = { controller.clearAgentTask() },
                         onSendThreeAnimatedIcons = { targetApp ->
-                            controller.sendThreeAnimatedIcons(this@MainActivity, targetApp)
+                            controller.sendThreeAnimatedIcons(
+                                this@MainActivity,
+                                targetApp,
+                                shouldInterruptPreviousAnimationIndex = null,
+                            )
+                        },
+                        onSendThreeAnimatedIconsLastInterrupts = { targetApp ->
+                            controller.sendThreeAnimatedIcons(
+                                this@MainActivity,
+                                targetApp,
+                                shouldInterruptPreviousAnimationIndex = 2,
+                            )
                         },
                     )
                 }

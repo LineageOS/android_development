@@ -89,6 +89,7 @@ fun AgentTaskDashboard(
         ) -> Unit,
     onClearTask: () -> Unit,
     onSendThreeAnimatedIcons: (targetApp: LauncherApp?) -> Unit,
+    onSendThreeAnimatedIconsLastInterrupts: (targetApp: LauncherApp?) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -481,7 +482,7 @@ fun AgentTaskDashboard(
 
         // Action Buttons Row 3: Send 3 Animated Icons
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.Center,
         ) {
             Button(
@@ -489,6 +490,19 @@ fun AgentTaskDashboard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(text = "Send 3 Animated Icons In A Row")
+            }
+        }
+
+        // Action Buttons Row 4: 3 animated icons, last one interrupts
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Button(
+                onClick = { onSendThreeAnimatedIconsLastInterrupts(selectedTargetApp) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "3 animated icons, last one interrupts")
             }
         }
 
