@@ -20,10 +20,8 @@ android_app {
     name: "AgentTaskSample",
     srcs: ["src/**/*.kt"],
     resource_dirs: ["res"],
-    platform_apis: true,
+    sdk_version: "current",
     manifest: "AndroidManifest.xml",
-    certificate: "platform",
-    privileged: true,
 
     static_libs: [
         "androidx.activity_activity-compose",
