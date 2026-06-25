@@ -339,17 +339,21 @@ export abstract class AbstractHierarchyViewerPresenterTest<
       }
 
       function chipEqualityTester(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          first: any,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          second: any,
+          first: unknown,
+          second: unknown,
           ): boolean|undefined {
-        if (first instanceof Chip || second instanceof Chip) {
+        if (isChip(first) && isChip(second)) {
           return (
               first.short === second.short && first.long === second.long &&
               first.type === second.type);
         }
         return undefined;
+      }
+
+      function isChip(value: unknown): value is Chip {
+        const maybeChip = value as Chip | undefined;
+        return maybeChip?.short !== undefined &&
+            maybeChip?.long !== undefined && maybeChip?.type !== undefined;
       }
     });
 
