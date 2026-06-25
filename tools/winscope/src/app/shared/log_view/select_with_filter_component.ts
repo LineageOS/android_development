@@ -16,7 +16,7 @@
 import {CdkAccordionModule} from '@angular/cdk/accordion';
 import {ListRange} from '@angular/cdk/collections';
 import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, input, model, output, signal, viewChild,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, model, output, signal, viewChild,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOption, MatOptionModule, MatPseudoCheckboxModule,} from '@angular/material/core';
@@ -27,6 +27,7 @@ import {MatInputModule} from '@angular/material/input';
 import {MatSelect, MatSelectChange, MatSelectModule,} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_component';
+import {Timer} from '@common/time/timer';
 
 @Component({
   selector: 'select-with-filter',
@@ -64,6 +65,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   private readonly renderedRange = signal<ListRange>({start: 0, end: 0});
 
   readonly select = viewChild.required(MatSelect);
+  readonly filterInput = viewChild<ElementRef<HTMLInputElement>>('filter');
   readonly allOptionsViewport = viewChild<CdkVirtualScrollViewport>(
       'allOptionsScrollViewport',
   );
@@ -159,6 +161,9 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
     this.onFilterStringChange();
     this.allOptionsViewport()?.checkViewportSize();
     this.changeDetectorRef.detectChanges();
+    void new Timer(100, 50).sleepMs().then(() => {
+      this.filterInput()?.nativeElement.focus();
+    });
   }
 
   onSelectClosed() {

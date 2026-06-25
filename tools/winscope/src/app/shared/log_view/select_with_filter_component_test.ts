@@ -30,6 +30,7 @@ import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
+import {Timer} from '@common/time/timer';
 
 import {SelectWithFilterComponent} from './select_with_filter_component';
 
@@ -84,6 +85,14 @@ describe('SelectWithFilterComponent', () => {
     dom.setComponentInput('label', testFilter);
     await dom.whenStable();
     dom.get('mat-label').checkTextExact(testFilter);
+  });
+
+  it('automatically focuses filter box on open', async () => {
+    await dom.openMatSelect();
+    const filterInput = dom.getMatSelectPanel().get('input').getHTMLElement();
+    await new Timer(5000, 50).wait(
+        () => document.activeElement === filterInput);
+    expect(document.activeElement).toBe(filterInput);
   });
 
   it('applies filter correctly', async () => {
