@@ -456,9 +456,19 @@ describe('RectsComponent', () => {
     await resetDom([rectGroup0, rectGroup1], []);
     await checkSelectedDisplay([], []);
 
-    // selects both display 0 and display 1 from store
-    dom.setComponentInput('displays', [displayId10, displayId20]);
-    await checkSelectedDisplay([0], [0], false);
+    // selects both display 0 and display 1 from store when rects are restored
+    await resetDom([rectGroup0, rectGroup1], [displayId10, displayId20]);
+    await checkSelectedDisplay([0, 1], [0, 1], false);
+
+    // set stored selection to only display 1 (groupId 1)
+    await dom.openMatSelect();
+    await getDisplayOptions()[0].click();
+    await checkSelectedDisplay([1], [1]);
+
+    // store ignored as stored display 1 has only a display rect
+    const displayRect1 = makeRectWithGroupId(1, false, undefined, true);
+    await resetDom([displayRect1, rectGroup0], [displayId10, displayId20]);
+    await checkSelectedDisplay([0], [0]);
   });
 
   it('defaults initial selection to first active display with rects',
@@ -1122,6 +1132,7 @@ describe('RectsComponent', () => {
       groupId: number,
       isVisible = true,
       id?: string,
+      isDisplay = false,
       ): UiRect {
     return new UiRectBuilder()
         .setX(0)
@@ -1140,7 +1151,7 @@ describe('RectsComponent', () => {
             }),
             )
         .setIsVisible(isVisible)
-        .setIsDisplay(false)
+        .setIsDisplay(isDisplay)
         .setIsActiveDisplay(false)
         .setId(id ?? 'test-id ' + groupId)
         .setGroupId(groupId)

@@ -434,23 +434,27 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   private updateDisplaysFromStore(store: Store): boolean {
     const storedSelectedDisplays = store.get(this.storeKeySelectedDisplays);
-    if (storedSelectedDisplays !== undefined) {
-      const storedIds: Array<number|string> = JSON.parse(
-                                                  storedSelectedDisplays,
-                                                  ) as Array<number|string>;
-      const displays =
-          assertDefined(this.internalDisplays)
-              .filter(
-                  (display) => {
-                    return storedIds.some((id) => display.displayId === id);
-                  },
-              );
-      if (displays.length > 0) {
-        this.updateCurrentDisplays(displays, false);
-        return true;
-      }
+    if (!storedSelectedDisplays) {
+      return false;
     }
-    return false;
+    const storedIds: Array<number|string> =
+        JSON.parse(storedSelectedDisplays) as Array<number|string>;
+    const displays = assertDefined(this.internalDisplays).filter((display) => {
+      return storedIds.some((id) => display.displayId === id);
+    });
+    if (displays.length === 0) {
+      return false;
+    }
+    const hasRects = displays.some(
+        (display) => this.internalRects.some(
+            (rect) => !rect.isDisplay && rect.groupId === display.groupId,
+            ),
+    );
+    if (!hasRects) {
+      return false;
+    }
+    this.updateCurrentDisplays(displays, false);
+    return true;
   }
 
   onSeparationSliderChange(factor: number) {
