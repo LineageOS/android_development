@@ -21,6 +21,7 @@ import static android.app.PendingIntent.FLAG_UPDATE_CURRENT;
 
 import android.app.Activity;
 import android.app.ActivityOptions;
+import android.app.Flags;
 import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
 import android.app.PictureInPictureUiState;
@@ -73,6 +74,8 @@ public class PictureInPicture extends Activity {
     private static final String ACTION_REWIND = "demo.pip.rewind";
     private static final String ACTION_PLAY = "demo.pip.play";
     private static final String ACTION_PAUSE = "demo.pip.pause";
+    private static final String ACTION_SKIP = "demo.pip.skip";
+    private static final String ACTION_LEARN_MORE = "demo.pip.learn_more";
     private final BroadcastReceiver mRemoteActionReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -88,6 +91,13 @@ public class PictureInPicture extends Activity {
                     break;
                 case ACTION_PAUSE:
                     mPlayer.pause();
+                    break;
+                case ACTION_SKIP:
+                    mPlayer.seekTo(0);
+                    break;
+                case ACTION_LEARN_MORE:
+                    startActivity(new Intent(context, PictureInPicture.class)
+                            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     break;
             }
         }
@@ -140,6 +150,8 @@ public class PictureInPicture extends Activity {
     private RemoteAction mRewindAction;
     private RemoteAction mPlayAction;
     private RemoteAction mPauseAction;
+    private RemoteAction mLearnMoreAction;
+    private RemoteAction mSkipAction;
 
     private ExoPlayer mPlayer;
     private MediaSession mMediaSession;
@@ -356,6 +368,26 @@ public class PictureInPicture extends Activity {
     private void setupPipActions() {
         final IntentFilter remoteActionFilter = new IntentFilter();
 
+        // Set "Learn more" action to primary overlay action
+        remoteActionFilter.addAction(ACTION_LEARN_MORE);
+        final Intent learnMoreIntent = new Intent(ACTION_LEARN_MORE).setPackage(getPackageName());
+        mLearnMoreAction = new RemoteAction(
+                Icon.createWithResource(this, android.R.drawable.ic_menu_info_details),
+                getString(R.string.action_learn_more),
+                getString(R.string.action_learn_more),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, learnMoreIntent,
+                        FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
+
+        // Set skip action to secondary overlay action
+        remoteActionFilter.addAction(ACTION_SKIP);
+        final Intent skipIntent = new Intent(ACTION_SKIP).setPackage(getPackageName());
+        mSkipAction = new RemoteAction(
+                Icon.createWithResource(this, android.R.drawable.ic_media_next),
+                getString(R.string.action_skip),
+                getString(R.string.action_skip),
+                PendingIntent.getBroadcast(this, 0 /* requestCode */, skipIntent,
+                        FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
+
         remoteActionFilter.addAction(ACTION_FAST_FORWARD);
         final Intent ffIntent = new Intent(ACTION_FAST_FORWARD).setPackage(getPackageName());
         mFastForwardAction = new RemoteAction(
@@ -504,15 +536,21 @@ public class PictureInPicture extends Activity {
                 .setSeamlessResizeEnabled(mSeamlessResizeToggle.isChecked())
                 .setAspectRatio(new Rational(imageViewRect.width(), imageViewRect.height()));
 
-        final List<RemoteAction> actions = new ArrayList<>();
-        actions.add(mRewindAction);
-        actions.add(primaryAction);
-        actions.add(mFastForwardAction);
+        final List<RemoteAction> regularPipActions = new ArrayList<>();
+        regularPipActions.add(mRewindAction);
+        regularPipActions.add(primaryAction);
+        regularPipActions.add(mFastForwardAction);
 
-        if (android.app.Flags.enablePipUmoExperience()) {
-            builder.setActions(actions, primaryAction);
+        if (Flags.enablePipUmoExperience()) {
+            builder.setActions(regularPipActions, primaryAction);
         } else {
-            builder.setActions(actions);
+            builder.setActions(regularPipActions);
+        }
+        if (Flags.enablePipOverlayActions()) {
+            final List<RemoteAction> overlayActions = new ArrayList<>();
+            overlayActions.add(mLearnMoreAction);
+            overlayActions.add(mSkipAction);
+            builder.setOverlayActions(overlayActions, mLearnMoreAction);
         }
         setPictureInPictureParams(builder.build());
     }
