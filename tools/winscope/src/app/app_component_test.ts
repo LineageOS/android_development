@@ -945,15 +945,16 @@ describe('AppComponent', () => {
         shareButton.checkDisabled(false);
       });
 
-      it('is disabled when openedWithArtifacts false', async () => {
-        getEncodedRequestDataSpy.and.resolveTo({
-          artifacts: [{name: 'artifact', invocationId: '123'}],
-          openedWithArtifacts: false,
-        });
-        component.updateShareState();
-        await dom.markForCheckAndWaitStable();
-        dom.get('.share-btn').checkDisabled(true);
-      });
+      it('is disabled when openedWithArtifacts false and no artifacts to share',
+         async () => {
+           getEncodedRequestDataSpy.and.resolveTo({
+             artifacts: [],
+             openedWithArtifacts: false,
+           });
+           component.updateShareState();
+           await dom.markForCheckAndWaitStable();
+           dom.get('.share-btn').checkDisabled(true);
+         });
 
       it('shows "Share" tooltip', async () => {
         const shareButton = dom.get('.share-btn');

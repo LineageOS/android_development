@@ -22,5 +22,8 @@ import {RemoteTraceUrl} from './remote_trace_url';
  * Generic interface for resolving remote trace URLs or artifacts in Winscope.
  */
 export interface RemoteTraceUrlResolver {
-  resolve(urlParser: AppUrlParser): Promise<RemoteTraceUrl[]|undefined>;
+  resolve(
+      urlParser: AppUrlParser,
+      onProgress?: (message: string) => void,
+      ): Promise<RemoteTraceUrl[]|undefined>;
 }

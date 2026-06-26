@@ -44,13 +44,15 @@ describe('ShareLinkBuilder', () => {
        expect(builder.canShareLink()).toBe(false);
      });
 
-  it('buildShareLink returns empty string if no options selected', () => {
-    const builder = new ShareLinkBuilder(mockRequest, allowedParent, true);
-    expect(builder.buildShareLink([], undefined, undefined, [], []))
-        .toEqual(
-            '',
-        );
-  });
+  it('buildShareLink returns empty string if no options selected and no artifacts to share',
+     () => {
+       const builder =
+           new ShareLinkBuilder({artifacts: []}, allowedParent, true);
+       expect(builder.buildShareLink([], undefined, undefined, [], []))
+           .toEqual(
+               '',
+           );
+     });
 
   it('buildShareLink generates share link with selected options', () => {
     const builder = new ShareLinkBuilder(mockRequest, allowedParent, true);

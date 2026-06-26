@@ -30,13 +30,17 @@ export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
       private readonly logger:
           Logger = getLogger('RemoteArtifactUrlResolver')) {}
 
-  async resolve(urlParser: AppUrlParser): Promise<RemoteTraceUrl[]|undefined> {
+  async resolve(
+      urlParser: AppUrlParser,
+      onProgress?: (message: string) => void,
+      ): Promise<RemoteTraceUrl[]|undefined> {
     const requestData = await urlParser.getEncodedRequestData();
     if (!requestData || !requestData.artifacts ||
         requestData.artifacts.length === 0) {
       return undefined;
     }
 
+    onProgress?.('Waiting for external files...');
     const fetcher = new RemoteArtifactFetcher();
     try {
       const urlPromises =

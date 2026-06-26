@@ -329,7 +329,7 @@ export class Mediator {
     this.collectTracesComponent?.setProgressObservable(undefined);
     this.uploadTracesComponent?.setProgressObservable(this.progress$);
     this.progressSubject.next({
-      message: 'Downloading files...',
+      message: event.message,
     });
   }
 

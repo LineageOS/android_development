@@ -31,8 +31,7 @@ export class ShareLinkBuilder {
   ) {}
 
   canShareLink(): boolean {
-    return (this.urlRequestData?.openedWithArtifacts ?? false) ||
-        this.hasIssueTrackerParams();
+    return this.hasRequestData() || this.hasIssueTrackerParams();
   }
 
   buildShareLink(
@@ -42,7 +41,7 @@ export class ShareLinkBuilder {
       searchQueries: string[],
       bookmarks: string[],
       ): string {
-    if (selectedOptions.length === 0) {
+    if (selectedOptions.length === 0 && !this.canShareLink()) {
       return '';
     }
 
@@ -106,5 +105,10 @@ export class ShareLinkBuilder {
   private hasIssueTrackerParams(): boolean {
     return this.sourceType === RemoteArtifactSourceType.ISSUE_TRACKER &&
         !!this.issueId && !!this.attachmentIds && this.attachmentIds.length > 0;
+  }
+
+  private hasRequestData(): boolean {
+    return (this.urlRequestData?.openedWithArtifacts) ||
+        ((this.urlRequestData?.artifacts?.length ?? 0) > 0);
   }
 }

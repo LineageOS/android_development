@@ -28,17 +28,36 @@ describe('RemoteArtifactUrlResolver', () => {
   });
 
   it('returns undefined if request param is missing/null', async () => {
-    const traces = await resolver.resolve(new AppUrlParser(''));
+    const onProgress = jasmine.createSpy('onProgress');
+    const traces = await resolver.resolve(new AppUrlParser(''), onProgress);
     expect(traces).toBeUndefined();
+    expect(onProgress).not.toHaveBeenCalled();
   });
 
   it('returns undefined if request artifacts are empty', async () => {
     const requestData = {artifacts: []};
     const parser =
         new AppUrlParser(`?request=${btoa(JSON.stringify(requestData))}`);
-    const traces = await resolver.resolve(parser);
+    const onProgress = jasmine.createSpy('onProgress');
+    const traces = await resolver.resolve(parser, onProgress);
     expect(traces).toBeUndefined();
+    expect(onProgress).not.toHaveBeenCalled();
   });
+
+  it('invokes onProgress callback before resolving remote artifacts',
+     async () => {
+       spyOn(RemoteArtifactFetcher.prototype, 'resolveArtifactUrl')
+           .and.resolveTo('https://dl/art');
+       const requestData = {
+         artifacts:
+             [{name: 'art.zip', source: {type: 'ants', invocationId: '1'}}],
+       };
+       const parser =
+           new AppUrlParser(`?request=${btoa(JSON.stringify(requestData))}`);
+       const onProgress = jasmine.createSpy('onProgress');
+       await resolver.resolve(parser, onProgress);
+       expect(onProgress).toHaveBeenCalledWith('Waiting for external files...');
+     });
 
   it('successfully resolves bug and test artifacts and returns remote traces',
      async () => {
