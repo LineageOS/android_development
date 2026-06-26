@@ -16,7 +16,7 @@
 
 import {getLogger} from '@compat/logging';
 
-import {originAllowList} from './origin_allow_list';
+import {IsAllowedOptions, originAllowList} from './origin_allow_list';
 import {RemoteTraceUrl} from './remote_trace_url';
 
 /**
@@ -82,8 +82,9 @@ function isAllowedTraceUrl(url: URL): boolean {
       // fallback to url.origin
     }
   }
-  return originAllowList.isAllowed(origin, undefined, {
+  const options: IsAllowedOptions = {
     allowLocalhost: true,
     allowExtension: true,
-  });
+  };
+  return originAllowList.isAllowed(origin, undefined, options);
 }

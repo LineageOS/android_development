@@ -23,6 +23,7 @@ const ALLOW_LIST_PROD: RegExp[] = [
   new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
   new RegExp('^https://([^\\/]*\\.)*perfetto\\.dev(:\\d+)?$'),
 
+
 ];
 
 const ALLOW_LIST_DEV: RegExp[] = [
