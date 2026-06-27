@@ -294,13 +294,7 @@ class AgentTaskController(
 
         scope.launch(Dispatchers.IO) {
             try {
-                val clearUpdate =
-                    AgentTaskUpdate.Builder()
-                        .setAgentTaskState(null)
-                        .setAgentTaskEvent(null)
-                        .build()
-
-                sbm.setAgentTask(clearUpdate, mainExecutor, outcomeReceiver)
+                sbm.setAgentTask(null, mainExecutor, outcomeReceiver)
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     uiState =
