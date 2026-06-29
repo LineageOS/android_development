@@ -422,9 +422,9 @@ def _main_pull(args):
                    for changes in change_list_groups]
     else:
         pool = multiprocessing.Pool(processes=args.parallel)
-        results = pool.map(_do_pull_change_lists_for_project,
-                           zip(change_list_groups, itertools.repeat(task_opts)),
-                           args.ignore_unknown_changes)
+        results = pool.starmap(_do_pull_change_lists_for_project,
+                               zip(zip(change_list_groups, itertools.repeat(task_opts)),
+                                   itertools.repeat(args.ignore_unknown_changes)))
 
     # Print failures and tracebacks
     failures = [result for result in results if result]
