@@ -199,10 +199,14 @@ export class ActiveSearchComponent {
   }
 
   private getThemeExtensions() {
+    const baseTheme = EditorView.theme({
+      '&': {height: '100%'},
+      '.cm-scroller': {overflow: 'auto'},
+    });
     if (this.isDarkMode()) {
-      return [oneDark];
+      return [baseTheme, oneDark];
     } else {
-      return [syntaxHighlighting(defaultHighlightStyle)];
+      return [baseTheme, syntaxHighlighting(defaultHighlightStyle)];
     }
   }
 }

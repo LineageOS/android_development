@@ -23,17 +23,15 @@
 .query-field {
   height: fit-content;
   padding-bottom: 16px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .codemirror-container {
   height: 300px;
   border: 1px solid var(--border-color);
   border-radius: 4px;
-}
-
-.codemirror-container .cm-editor,
-.codemirror-container .cm-scroller {
-  height: 100%;
 }
 
 .error-message {
