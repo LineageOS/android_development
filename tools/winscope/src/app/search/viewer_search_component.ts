@@ -16,7 +16,7 @@
 
 import {CdkAccordionItem, CdkAccordionModule} from '@angular/cdk/accordion';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {afterNextRender, Component, computed, effect, ElementRef, output, signal, TemplateRef, untracked, viewChild, viewChildren,} from '@angular/core';
+import {afterNextRender, Component, computed, effect, ElementRef, output, signal, TemplateRef, untracked, viewChild, viewChildren, Signal} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -80,10 +80,10 @@ import {SEARCH_VIEWS} from './trace_search_initializer';
   },
 })
 export class ViewerSearchComponent extends ViewerComponent<UiData> {
-  saveQueryField = viewChild<TemplateRef<unknown>>('saveQueryField');
-  globalSearchTitle = viewChild<ElementRef<HTMLElement>>('globalSearchTitle');
-  matTabGroups = viewChildren(MatTabGroup);
-  activeSearchComponents = viewChildren(ActiveSearchComponent);
+  saveQueryField: Signal<TemplateRef<unknown>|undefined> = viewChild<TemplateRef<unknown>>('saveQueryField');
+  globalSearchTitle: Signal<ElementRef<HTMLElement>|undefined> = viewChild<ElementRef<HTMLElement>>('globalSearchTitle');
+  matTabGroups: Signal<readonly MatTabGroup[]> = viewChildren(MatTabGroup);
+  activeSearchComponents: Signal<readonly ActiveSearchComponent[]> = viewChildren(ActiveSearchComponent);
 
   readonly onLogFilterChange =
       output<{detail: LogFilterChangeDetail; uid: number;}>();

@@ -15,7 +15,7 @@
  */
 
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, signal, viewChild,} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, signal, viewChild, Signal} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -80,11 +80,11 @@ export class MiniTimelineComponent {
   readonly onTraceClicked = output<[Trace<unknown>, Timestamp]>();
   readonly onHoverPositionUpdate = output<HoverPositionUpdate|undefined>();
 
-  outerWrapper = viewChild.required<ElementRef<HTMLElement>>('outerWrapper');
-  miniTimelineWrapper = viewChild.required<ElementRef<HTMLElement>>(
+  outerWrapper: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>('outerWrapper');
+  miniTimelineWrapper: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>(
       'miniTimelineWrapper',
   );
-  canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  canvasRef: Signal<ElementRef<HTMLCanvasElement>> = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   readonly getTracesToShow = computed<Array<Trace<unknown>>>(() => {
     return (

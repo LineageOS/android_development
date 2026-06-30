@@ -15,7 +15,7 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {Component, computed, effect, ElementRef, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
+import {Component, computed, effect, ElementRef, inject, input, output, TemplateRef, viewChild, Signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -84,7 +84,7 @@ export class ActiveSearchComponent {
     initialValue: this.searchQueryControl.value,
   });
 
-  readonly editorContainer =
+  readonly editorContainer: Signal<ElementRef<HTMLElement>|undefined> =
       viewChild<ElementRef<HTMLElement>>('editorContainer');
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private editorView?: EditorView;

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, inject, InjectionToken, input, NgZone, output, signal, viewChild,} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Directive, effect, ElementRef, inject, InjectionToken, input, NgZone, output, signal, Signal, viewChild} from '@angular/core';
 import {fromEvent, Observable, ReplaySubject, Subject} from 'rxjs';
 import {debounceTime, map, takeUntil} from 'rxjs/operators';
 
@@ -85,12 +85,13 @@ export class VirtualScrollViewportComponent {
 
   readonly visibleRangeChanged = output<RenderedRange>();
 
-  readonly contentWrapper =
+  readonly contentWrapper: Signal<ElementRef<HTMLElement>> =
       viewChild.required<ElementRef<HTMLElement>>('contentWrapper');
 
   // Spacer used to set the scrolling container height such that the scrollbar
   // can be used over all contents
-  readonly spacer = viewChild.required<ElementRef<HTMLElement>>('spacer');
+  readonly spacer: Signal<ElementRef<HTMLElement>> =
+      viewChild.required<ElementRef<HTMLElement>>('spacer');
 
   constructor(
       readonly elementRef: ElementRef<HTMLElement>,

@@ -15,7 +15,7 @@
  */
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, NgZone, output, viewChild,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, NgZone, output, viewChild, Signal} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
@@ -60,9 +60,9 @@ export class ViewerMediaBasedComponent {
   readonly onOverlayMediaBasedTraceChange = output<number>();
   readonly onSetActiveTrace = output<number>();
 
-  readonly videoElement =
+  readonly videoElement: Signal<ElementRef<HTMLVideoElement>|undefined> =
       viewChild<ElementRef<HTMLVideoElement>>('videoElement');
-  private canvasElement = viewChild<ElementRef<HTMLCanvasElement>>(
+  private canvasElement: Signal<ElementRef<HTMLCanvasElement>|undefined> = viewChild<ElementRef<HTMLCanvasElement>>(
       'frameCanvasElementOverlay',
   );
 

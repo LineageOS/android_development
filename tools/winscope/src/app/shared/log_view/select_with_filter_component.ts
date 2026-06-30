@@ -16,7 +16,7 @@
 import {CdkAccordionModule} from '@angular/cdk/accordion';
 import {ListRange} from '@angular/cdk/collections';
 import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, model, output, signal, viewChild,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, model, output, signal, Signal, viewChild} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOption, MatOptionModule, MatPseudoCheckboxModule,} from '@angular/material/core';
@@ -64,11 +64,13 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   readonly filterString = signal<string>('');
   private readonly renderedRange = signal<ListRange>({start: 0, end: 0});
 
-  readonly select = viewChild.required(MatSelect);
-  readonly filterInput = viewChild<ElementRef<HTMLInputElement>>('filter');
-  readonly allOptionsViewport = viewChild<CdkVirtualScrollViewport>(
-      'allOptionsScrollViewport',
-  );
+  readonly select: Signal<MatSelect> = viewChild.required(MatSelect);
+  readonly filterInput: Signal<ElementRef<HTMLInputElement>|undefined> =
+      viewChild<ElementRef<HTMLInputElement>>('filter');
+  readonly allOptionsViewport: Signal<CdkVirtualScrollViewport|undefined> =
+      viewChild<CdkVirtualScrollViewport>(
+          'allOptionsScrollViewport',
+      );
 
   readonly disabled = computed(() => {
     return this.options().length <= 1;

@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, OnDestroy, OnInit, output, signal, untracked, viewChild,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, OnDestroy, OnInit, output, signal, Signal, untracked, viewChild,} from '@angular/core';
 import {MatButtonModule, MatIconButton} from '@angular/material/button';
 import {MatButtonToggleChange, MatButtonToggleModule,} from '@angular/material/button-toggle';
 import {MatDividerModule} from '@angular/material/divider';
@@ -121,8 +121,9 @@ export class RectsComponent implements OnInit, OnDestroy {
             'rects'} found.`;
   });
 
-  readonly miniRectsCanvasElementRef =
-      viewChild<ElementRef<HTMLCanvasElement>>('miniRectsCanvas');
+  readonly miniRectsCanvasElementRef:
+      Signal<ElementRef<HTMLCanvasElement>|undefined> =
+          viewChild<ElementRef<HTMLCanvasElement>>('miniRectsCanvas');
 
   private internalRects: UiRect[] = [];
   private internalMiniRects?: UiRect[];

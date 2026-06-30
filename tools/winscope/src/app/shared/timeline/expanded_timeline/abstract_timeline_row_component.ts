@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {computed, Directive, ElementRef, input, model, output, viewChild,} from '@angular/core';
+import {computed, Directive, ElementRef, input, model, ModelSignal, output, Signal, viewChild,} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {TimeRange} from '@common/time/time';
@@ -40,7 +40,8 @@ export abstract class AbstractTimelineRowComponent<T> {
   readonly color = input<string>('#AF5CF7');
   readonly isActive = input<boolean>(false);
 
-  readonly selectedEntry = model<TraceEntry<T>>();
+  readonly selectedEntry: ModelSignal<TraceEntry<T>|undefined> =
+      model<TraceEntry<T>>();
 
   readonly onScrollEvent = output<WheelEvent>();
   readonly onTraceClicked = output<Trace<unknown>>();
@@ -50,7 +51,7 @@ export abstract class AbstractTimelineRowComponent<T> {
   canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   wrapperRef = viewChild.required<ElementRef>('wrapper');
 
-  readonly backgroundColor = computed(() => {
+  readonly backgroundColor: Signal<string|undefined> = computed(() => {
     if (this.isActive()) {
       return 'var(--selected-element-color)';
     }

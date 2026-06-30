@@ -15,7 +15,7 @@
  */
 
 import {animate, AnimationTriggerMetadata, state, style, transition, trigger,} from '@angular/animations';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, contentChild, ElementRef, forwardRef, inject, Injectable, input, NgZone, ViewEncapsulation,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, contentChild, ElementRef, forwardRef, inject, Injectable, input, NgZone, ViewEncapsulation, Signal,} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Subject} from 'rxjs';
 import {debounceTime, takeUntil} from 'rxjs/operators';
@@ -134,10 +134,12 @@ export class MatDrawerContent /*extends MatDrawerContentBase*/ {
 @Injectable()
 export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
   /** Drawer that belong to this container. */
-  readonly drawer = contentChild(MatDrawer);
-  readonly drawerView = contentChild(MatDrawer, {read: ElementRef});
+  readonly drawer: Signal<MatDrawer|undefined> = contentChild(MatDrawer);
+  readonly drawerView: Signal<ElementRef|undefined> =
+      contentChild(MatDrawer, {read: ElementRef});
 
-  readonly content = contentChild(MatDrawerContent);
+  readonly content: Signal<MatDrawerContent|undefined> =
+      contentChild(MatDrawerContent);
 
   readonly contentMarginChanges = new Subject<Margins>();
 

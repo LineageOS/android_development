@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, inject, input, output, signal, TemplateRef, untracked, viewChild,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, inject, input, output, signal, Signal, TemplateRef, untracked, viewChild} from '@angular/core';
 import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
@@ -78,7 +78,7 @@ export class TreeComponent<T extends UiTreeNode> {
   readonly pinnedItemChange = output<T>();
   readonly rectShowStateChange = output<RectShowStateChangeDetail>();
 
-  readonly virtualScrollViewport =
+  readonly virtualScrollViewport: Signal<VirtualScrollViewportComponent> =
       viewChild.required<VirtualScrollViewportComponent>('treeContainer');
 
   readonly levelOffset = 24;

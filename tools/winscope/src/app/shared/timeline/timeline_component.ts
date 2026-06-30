@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, resource, signal, viewChild, ViewEncapsulation,} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, resource, signal, viewChild, ViewEncapsulation, Signal} from '@angular/core';
 import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
@@ -106,10 +106,10 @@ export class TimelineComponent implements WinscopeEventEmitter,
 
   readonly collapsedTimelineSizeChanged = output<number>();
 
-  miniTimeline = viewChild<MiniTimelineComponent>('miniTimeline');
-  private collapsedTimelineRef =
+  miniTimeline: Signal<MiniTimelineComponent|undefined> = viewChild<MiniTimelineComponent>('miniTimeline');
+  private collapsedTimelineRef: Signal<ElementRef<HTMLElement>|undefined> =
       viewChild<ElementRef<HTMLElement>>('collapsedTimeline');
-  private frameCanvasElement = viewChild<ElementRef<HTMLCanvasElement>>(
+  private frameCanvasElement: Signal<ElementRef<HTMLCanvasElement>|undefined> = viewChild<ElementRef<HTMLCanvasElement>>(
       'frameCanvasElementTimeline',
   );
 

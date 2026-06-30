@@ -16,7 +16,7 @@
 
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {OverlayModule} from '@angular/cdk/overlay';
-import {afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, input, NgZone, signal, viewChild, ViewContainerRef,} from '@angular/core';
+import {afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, input, NgZone, signal, Signal, viewChild, ViewContainerRef} from '@angular/core';
 import {FormControl, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -76,13 +76,15 @@ export class TraceViewComponent implements WinscopeEventEmitter,
   readonly traceTypesWithParsingErrors =
       input<Map<TraceType, readonly ParsingErrorType[]>>(new Map());
 
-  readonly overlayContainer = viewChild.required('overlayContainer', {
-    read: ViewContainerRef,
-  });
-  readonly traceViewContentContainer = viewChild.required(
-      'traceViewContentContainer',
-      {read: ViewContainerRef},
-  );
+  readonly overlayContainer: Signal<ViewContainerRef> =
+      viewChild.required('overlayContainer', {
+        read: ViewContainerRef,
+      });
+  readonly traceViewContentContainer: Signal<ViewContainerRef> =
+      viewChild.required(
+          'traceViewContentContainer',
+          {read: ViewContainerRef},
+      );
 
   private readonly allFilterPresets = signal<string[]>([]);
   private readonly currentActiveTab = signal<Tab|undefined>(undefined);
