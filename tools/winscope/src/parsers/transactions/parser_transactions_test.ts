@@ -26,6 +26,7 @@ import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
 describe('PerfettoParserTransactions', () => {
   let parser: Parser<HierarchyTreeNode>;
@@ -224,24 +225,37 @@ describe('PerfettoParserTransactions', () => {
     }
   });
 
-  describe('lazy property fetching', () => {
-    it('transforms fake proto built from trace processor args', async () => {
-      const entry0 = await parser.getEntry(0);
+  describe('lazy property fetching transforms fake proto from TP args', () => {
+    let entry0: HierarchyTreeNode;
+    let layerChange1: PropertyTreeNode;
 
+    beforeAll(async () => {
+      entry0 = await parser.getEntry(0);
+      layerChange1 = await entry0.getAllChildren()[1].getAllProperties();
+    });
+
+    it('has no display state', () => {
       expect(entry0.getChildByName('DisplayState')).toBeUndefined();
+    });
 
-      const layerChange1 = await entry0.getAllChildren()[1].getAllProperties();
+    it('has default alpha value', () => {
+      expect(
+          layerChange1?.getChildByName('alpha')?.getValue<number>(),
+          )
+          .toBe(0);
+    });
 
-      // Add default values
-      expect(layerChange1?.getChildByName('alpha')?.getValue<number>()).toBe(0);
-
-      // Convert value types (bigint -> number)
+    it('has expected flags value', () => {
       expect(layerChange1?.getChildByName('flags')?.getValue<number>())
-          .toBe(
-              256,
-          );
+          .toBe(256);
+    });
 
-      // Decode enum IDs
+    it('has expected flags translation', () => {
+      expect(layerChange1?.getChildByName('flags')?.formattedValue())
+          .toBe('eEnableBackpressure (0x100)');
+    });
+
+    it('decodes enum IDs', async () => {
       expect(
           layerChange1?.getChildByName('dropInputMode')?.formattedValue(),
           )
@@ -258,29 +272,24 @@ describe('PerfettoParserTransactions', () => {
     });
 
     it('decodes "what" field', async () => {
-      {
-        const entry = await parser.getEntry(0);
-        const layerChanges0 =
-            await entry.getChildByName('LayerState')?.getAllProperties();
-        expect(layerChanges0?.getChildByName('what')?.formattedValue())
-            .toEqual(
-                'eLayerChanged',
-            );
-        const layerChanges1 =
-            await entry.getAllChildren()[1].getAllProperties();
-        expect(layerChanges1?.getChildByName('what')?.formattedValue())
-            .toEqual(
-                'eFlagsChanged | eDestinationFrameChanged',
-            );
-      } {const entry = await parser.getEntry(222);
-         const displayChanges =
-             await entry.getChildByName('DisplayState')?.getAllProperties();
-         expect(
-             displayChanges?.getChildByName('what')?.formattedValue(),
-             )
-             .toEqual(
-                 'eLayerStackChanged | eDisplayProjectionChanged | eFlagsChanged',
-             );}
+      const layerChanges0 =
+          await entry0.getChildByName('LayerState')?.getAllProperties();
+      expect(layerChanges0?.getChildByName('what')?.formattedValue())
+          .toEqual(
+              'eLayerChanged',
+          );
+      expect(layerChange1?.getChildByName('what')?.formattedValue())
+          .toEqual(
+              'eFlagsChanged | eDestinationFrameChanged',
+          );
+
+      const entry222 = await parser.getEntry(222);
+      const displayChanges =
+          await entry222.getChildByName('DisplayState')?.getAllProperties();
+      const what = displayChanges?.getChildByName('what')?.formattedValue();
+      expect(what).toEqual(
+          'eLayerStackChanged | eDisplayProjectionChanged | eFlagsChanged',
+      );
     });
   });
 

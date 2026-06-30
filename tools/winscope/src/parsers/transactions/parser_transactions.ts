@@ -16,7 +16,6 @@
 
 import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString,} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoLayerState} from '@compat/protobuf';
 import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromProto} from '@parsers/helpers/property_tree_builder_from_proto';
@@ -24,6 +23,7 @@ import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_bu
 import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
+import {TranslateFlags} from '@parsers/operations/translate_flags';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {getDistinctValues, queryArgs, queryVsyncId,} from '@parsers/perfetto/query_helpers';
 import {EnumFormatter, FixedStringFormatter} from '@trace/formatters';
@@ -63,21 +63,6 @@ export class ParserTransactions extends AbstractParser<HierarchyTreeNode> {
     'transaction_type',
   ];
 
-  private static readonly LAYER_STATE_FLAGS =
-      Object
-          .keys(
-              PerfettoLayerState.Flags,
-              )
-          .reduce(
-              (acc, key) => {
-                const value =
-                    PerfettoLayerState
-                        .Flags[key as keyof typeof PerfettoLayerState.Flags];
-                acc[value] = key;
-                return acc;
-              },
-              {} as {[key: number]: string},
-          );
 
   /**
    * Creates a new instance of the parser.
@@ -424,17 +409,23 @@ LEFT JOIN ranked_process_matches AS rpm
                         ]);
 
     if (argSetId !== undefined && field !== undefined) {
-      const customFormatters = new Map<string, PropertyFormatter>([
-        ['flags', new EnumFormatter(ParserTransactions.LAYER_STATE_FLAGS)],
-      ]);
+      let customFormatters: Map<string, PropertyFormatter>|undefined;
       const flagsId = eagerProperties.getChildByName('flagsId');
       if (flagsId !== undefined) {
         const whatTranslation = flagsIdFormatter.format(flagsId);
-        customFormatters.set('what', new FixedStringFormatter(whatTranslation));
+        customFormatters = new Map<string, PropertyFormatter>([
+          ['what', new FixedStringFormatter(whatTranslation)],
+        ]);
       }
+      const layerStateFlags =
+          Registry.getInstance()
+              .getEnum('com.android.internal.LayerState.Flags')
+              ?.valuesById ??
+          {};
       const lazyOperations: Array<Operation<PropertyTreeNode>> = [
         new AddDefaults(field),
         new SetFormatters(field, customFormatters),
+        new TranslateFlags(layerStateFlags),
       ];
 
       const lazyPropertiesStrategy = async () => {

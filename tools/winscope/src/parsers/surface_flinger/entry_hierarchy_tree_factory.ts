@@ -23,16 +23,17 @@ import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningDuplicateLayerIds, makeWarningMissingLayerIds, makeWarningRecursiveLayerIds,} from '@parsers/helpers/warnings';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
+import {TranslateFlags} from '@parsers/operations/translate_flags';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
 import {queryArgs} from '@parsers/perfetto/query_helpers';
 import {ZOrderPathsComputation} from '@parsers/surface_flinger/computations/z_order_paths_computation';
 import {AddCompositionType} from '@parsers/surface_flinger/operations/add_composition_type';
 import {AddDisplayProperties} from '@parsers/surface_flinger/operations/add_display_properties';
-import {TranslateFlags} from '@parsers/surface_flinger/operations/translate_flags';
 import {UpdateCornerRadii} from '@parsers/surface_flinger/operations/update_corner_radii';
 import {UpdateTransforms} from '@parsers/surface_flinger/operations/update_transforms';
 import {EnumFormatter, LAYER_ID_FORMATTER} from '@trace/formatters';
 import {Registry, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {LayerFlag} from '@trace/surface_flinger/layer_flag';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -406,14 +407,29 @@ const HWC_COMPOSITION_TYPE_INVERTED =
         .entries(
             PerfettoHwcCompositionType,
             )
-        .reduce(
+        .reduce<{[key: number]: string}>(
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (acc, [key, value]: [string, any]) => {
               acc[value] = key;
               return acc;
             },
-            {} as {[key: number]: string},
+            {},
         );
+
+const LAYER_FLAGS = Object
+                        .entries(
+                            LayerFlag,
+                            )
+                        .reduce<{[key: number]: string}>(
+                            (acc, [key, value]) => {
+                              const num = Number(key);
+                              if (!isNaN(num) && typeof value === 'string') {
+                                acc[num] = value;
+                              }
+                              return acc;
+                            },
+                            {},
+                        );
 
 const CUSTOM_FORMATTERS = new Map([
   ['cropLayerId', LAYER_ID_FORMATTER],
@@ -444,7 +460,7 @@ class Operations {
     return new UpdateTransforms();
   }
   static get TranslateFlags() {
-    return new TranslateFlags();
+    return new TranslateFlags(LAYER_FLAGS);
   }
   static get AddDisplayProperties() {
     return new AddDisplayProperties();

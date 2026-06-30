@@ -16,9 +16,12 @@
 
 /**
  * Represents the flags associated with a SurfaceFlinger layer.
+ *
  * These flags are used to define various properties and behaviors of a layer,
  * such as visibility, opacity, security, and how it interacts with screenshots
  * and display composition.
+ *
+ * Keep sync with frameworks/native/libs/gui/include/gui/LayerState.h
  */
 export enum LayerFlag {
   HIDDEN = 0x01,
@@ -31,4 +34,6 @@ export enum LayerFlag {
   LAYER_IS_REFRESH_RATE_INDICATOR = 0x800,
   CAN_OCCLUDE_PRESENTATION = 0x1000,
   RECOVERABLE_FROM_BUFFER_STUFFING = 0x2000,
+  ROUNDED_CORNER_OPT_DISABLED = 0x4000,
+  WOULD_BE_OPAQUE_IF_NOT_FOR_CLIENT_ROUNDED_CORNERS = 0x8000,
 }

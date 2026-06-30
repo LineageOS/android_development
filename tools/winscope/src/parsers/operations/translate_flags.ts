@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,11 +15,12 @@
  */
 
 import {FixedStringFormatter, FLAG_SEPARATOR, formatAsHex,} from '@trace/formatters';
-import {LayerFlag} from '@trace/surface_flinger/layer_flag';
 import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
 export class TranslateFlags implements Operation<PropertyTreeNode> {
+  constructor(private readonly flags: {[key: number]: string}) {}
+
   apply(value: PropertyTreeNode): void {
     const flagsNode = value.getChildByName('flags');
     if (flagsNode === undefined) {
@@ -28,14 +29,18 @@ export class TranslateFlags implements Operation<PropertyTreeNode> {
     const flags = flagsNode.getValue<number>() ?? 0;
 
     const tokens: string[] = [];
-    Object.keys(LayerFlag)
-        .filter((flag) => !isNaN(Number(flag)))
-        .forEach((intFlag) => {
-          const intFlagNum = Number(intFlag);
-          if ((intFlagNum & flags) !== 0) {
-            tokens.push(LayerFlag[intFlagNum]);
-          }
-        });
+    if (flags === 0) {
+      if (this.flags[0] !== undefined) {
+        tokens.push(this.flags[0]);
+      }
+    } else {
+      Object.entries(this.flags).forEach(([key, name]) => {
+        const intFlagNum = Number(key);
+        if (intFlagNum !== 0 && (intFlagNum & flags) === intFlagNum) {
+          tokens.push(name);
+        }
+      });
+    }
 
     if (tokens.length > 0) {
       const verboseFlagsStr = `${tokens.join(FLAG_SEPARATOR)} (${
