@@ -47,7 +47,7 @@ import {RectShowStateChangeDetail, TimestampClickDetail,} from '@ui/shared/viewe
 
 import {setupTestEnvironment as globalSetupTestEnvironment} from './test_environment';
 
-export abstract class AbstractHierarchyViewerComponentTest<
+export abstract class AbstractHierarchyViewerComponentTester<
   U extends UiDataHierarchy,
   T extends HierarchyViewerComponent<U>,
 > {

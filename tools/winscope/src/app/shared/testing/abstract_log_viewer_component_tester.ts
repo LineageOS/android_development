@@ -52,7 +52,7 @@ import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {setupTestEnvironment as globalSetupTestEnvironment} from './test_environment';
 
-export abstract class AbstractLogViewerComponentTest<
+export abstract class AbstractLogViewerComponentTester<
   T extends LogViewerComponent<U>,
   U extends UiDataLog,
 > {

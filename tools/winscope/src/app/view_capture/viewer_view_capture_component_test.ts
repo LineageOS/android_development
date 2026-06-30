@@ -15,7 +15,7 @@
  */
 
 import {RectsComponent} from '@app/shared/rects/rects_component';
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
 import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -25,7 +25,7 @@ import {UiData} from '@ui/view_capture/ui_data';
 import {ViewerViewCaptureComponent} from './viewer_view_capture_component';
 
 class ViewerViewCaptureComponentTest extends
-    AbstractHierarchyViewerComponentTest<UiData, ViewerViewCaptureComponent> {
+    AbstractHierarchyViewerComponentTester<UiData, ViewerViewCaptureComponent> {
   protected override readonly testRects = true;
   protected override readonly canPropagateProperties = true;
   protected override readonly supportsPlayback = false;

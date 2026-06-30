@@ -15,7 +15,7 @@
  */
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
@@ -34,7 +34,7 @@ import {UiData} from '@ui/transactions/ui_data';
 import {ViewerTransactionsComponent} from './viewer_transactions_component';
 
 class ViewerTransactionsComponentTest extends
-    AbstractLogViewerComponentTest<ViewerTransactionsComponent, UiData> {
+    AbstractLogViewerComponentTester<ViewerTransactionsComponent, UiData> {
   protected override readonly testProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;

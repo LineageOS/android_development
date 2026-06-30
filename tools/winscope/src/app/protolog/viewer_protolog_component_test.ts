@@ -15,7 +15,7 @@
  */
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
 import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -33,7 +33,7 @@ import {ProtologHeightPredictor} from './protolog_height_predictor';
 import {ViewerProtologComponent} from './viewer_protolog_component';
 
 class ViewerProtologComponentTest extends
-    AbstractLogViewerComponentTest<ViewerProtologComponent, UiData> {
+    AbstractLogViewerComponentTester<ViewerProtologComponent, UiData> {
   protected override readonly testProperties = false;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;

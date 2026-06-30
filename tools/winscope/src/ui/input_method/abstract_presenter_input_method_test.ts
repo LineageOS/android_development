@@ -32,7 +32,7 @@ import {PresenterInputMethodManagerService} from '@ui/input_method/imms/presente
 import {PresenterInputMethodService} from '@ui/input_method/ims/presenter_input_method_service';
 import {getImeTraceEntries} from '@ui/input_method/testing/fixture_utils';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {AbstractHierarchyViewerPresenterTest} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter_test';
+import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {treeNodeEqualityTester} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
@@ -46,7 +46,7 @@ import {ImeUiData} from './ime_ui_data';
  * The abstract test class for the IME presenter.
  */
 export abstract class AbstractPresenterInputMethodTest extends
-    AbstractHierarchyViewerPresenterTest<ImeUiData> {
+    AbstractHierarchyViewerPresenterTester<ImeUiData> {
   private traces: Traces|undefined;
   private positionUpdate: TracePositionUpdate|undefined;
   private secondPositionUpdate: TracePositionUpdate|undefined;

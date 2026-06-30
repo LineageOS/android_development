@@ -38,7 +38,7 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertySource} from '@tree_node/property_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {AbstractHierarchyViewerPresenterTest} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter_test';
+import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {TraceRectType} from '@ui/shared/rects/rect_spec';
@@ -50,7 +50,7 @@ import {Presenter} from './presenter';
 import {UiData} from './ui_data';
 
 class PresenterSurfaceFlingerTest extends
-    AbstractHierarchyViewerPresenterTest<UiData> {
+    AbstractHierarchyViewerPresenterTester<UiData> {
   private traceSf: Trace<HierarchyTreeNode>|undefined;
   private positionUpdate: TracePositionUpdate|undefined;
   private secondPositionUpdate: TracePositionUpdate|undefined;

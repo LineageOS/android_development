@@ -14,20 +14,20 @@
  * limitations under the License.
  */
 
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
 import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
+import {TraceType} from '@trace_api/trace_type';
 import {makePropertyNode} from '@tree_node/testing/tree_node_test_helpers';
 import {ImeUiData} from '@ui/input_method/ime_ui_data';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
-import {TraceType} from '@trace_api/trace_type';
 
 import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_component';
 import {ViewerInputMethodComponent} from './viewer_input_method_component';
 
 class ViewerInputMethodComponentTest extends
-    AbstractHierarchyViewerComponentTest<
+    AbstractHierarchyViewerComponentTester<
         ImeUiData, ViewerInputMethodComponent> {
   protected override readonly testRects = false;
   protected override readonly canPropagateProperties = false;

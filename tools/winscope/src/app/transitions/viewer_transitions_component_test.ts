@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
@@ -31,7 +31,7 @@ import {UiData} from '@ui/transitions/ui_data';
 import {ViewerTransitionsComponent} from './viewer_transitions_component';
 
 class ViewerTransitionsComponentTest extends
-    AbstractLogViewerComponentTest<ViewerTransitionsComponent, UiData> {
+    AbstractLogViewerComponentTester<ViewerTransitionsComponent, UiData> {
   protected override readonly testProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;

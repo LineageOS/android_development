@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {RectsComponent} from '@app/shared/rects/rects_component';
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
 import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -25,7 +25,7 @@ import {SurfaceFlingerPropertyGroupsComponent} from './surface_flinger_property_
 import {ViewerSurfaceFlingerComponent} from './viewer_surface_flinger_component';
 
 class ViewerSurfaceFlingerComponentTest extends
-    AbstractHierarchyViewerComponentTest<
+    AbstractHierarchyViewerComponentTester<
         UiData, ViewerSurfaceFlingerComponent> {
   protected override readonly testRects = true;
   protected override readonly canPropagateProperties = true;

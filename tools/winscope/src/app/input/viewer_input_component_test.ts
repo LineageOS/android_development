@@ -17,7 +17,7 @@
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
 import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
 import {assertDefined} from '@common/assert';
@@ -37,7 +37,7 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {ViewerInputComponent} from './viewer_input_component';
 
 class ViewerInputComponentTest extends
-    AbstractLogViewerComponentTest<ViewerInputComponent, UiData> {
+    AbstractLogViewerComponentTester<ViewerInputComponent, UiData> {
   protected override readonly testProperties = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 10;

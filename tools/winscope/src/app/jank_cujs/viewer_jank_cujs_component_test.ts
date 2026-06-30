@@ -15,7 +15,7 @@
  */
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
@@ -30,7 +30,7 @@ import {LogEntry, LogHeader} from '@ui/shared/log/ui_data_log';
 import {ViewerJankCujsComponent} from './viewer_jank_cujs_component';
 
 class ViewerJankCujsComponentTest extends
-    AbstractLogViewerComponentTest<ViewerJankCujsComponent, UiData> {
+    AbstractLogViewerComponentTester<ViewerJankCujsComponent, UiData> {
   protected override readonly testProperties = false;
   protected override readonly testScroll = false;
   protected override readonly hasTimeControls = true;

@@ -25,6 +25,9 @@ import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {makeNodeFilter} from '@tree_node/helpers';
 import {PropertySource} from '@tree_node/property_tree_node';
+import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
+import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
+import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackPresenter} from '@ui/shared/playback/playback_presenter';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
@@ -38,14 +41,10 @@ import {
 } from '@ui/shared/user_input/user_options';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 
-import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from './abstract_hierarchy_viewer_presenter';
-import {UiDataHierarchy} from './ui_data_hierarchy';
-import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
-
 /**
  * An abstract class for hierarchy viewer presenter test.
  */
-export abstract class AbstractHierarchyViewerPresenterTest<
+export abstract class AbstractHierarchyViewerPresenterTester<
   UiData extends UiDataHierarchy,
 > {
   execute() {

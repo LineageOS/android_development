@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {UiData} from '@ui/window_manager/ui_data';
@@ -22,7 +22,8 @@ import {UiData} from '@ui/window_manager/ui_data';
 import {ViewerWindowManagerComponent} from './viewer_window_manager_component';
 
 class ViewerWindowManagerComponentTest extends
-    AbstractHierarchyViewerComponentTest<UiData, ViewerWindowManagerComponent> {
+    AbstractHierarchyViewerComponentTester<
+        UiData, ViewerWindowManagerComponent> {
   protected override readonly testRects = true;
   protected override readonly canPropagateProperties = true;
   protected override readonly supportsPlayback = true;

@@ -31,7 +31,7 @@ import {Traces} from '@trace_api/traces';
 import {makeNodeFilter} from '@tree_node/helpers';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {AbstractHierarchyViewerPresenterTest} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter_test';
+import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {makeUiPropertyNode} from '@ui/shared/properties/testing/ui_property_tree_node_test_helpers';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
@@ -43,7 +43,7 @@ import {Presenter} from './presenter';
 import {UiData} from './ui_data';
 
 class PresenterWindowManagerTest extends
-    AbstractHierarchyViewerPresenterTest<UiData> {
+    AbstractHierarchyViewerPresenterTester<UiData> {
   private trace: Trace<HierarchyTreeNode>|undefined;
   private positionUpdate: TracePositionUpdate|undefined;
   private secondPositionUpdate: TracePositionUpdate|undefined;
