@@ -25,6 +25,7 @@ import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.OutcomeReceiver
 import androidx.compose.runtime.getValue
@@ -55,6 +56,7 @@ data class OperationOutcome(
     val eventShown: Boolean? = null,
     val timestamp: String = "",
     val requestSummary: String? = null,
+    val bounds: Rect? = null,
 )
 
 data class LauncherApp(
@@ -127,16 +129,25 @@ class AgentTaskController(
     private val outcomeReceiver =
         object : OutcomeReceiver<AgentTaskOutcome, Throwable> {
             override fun onResult(result: AgentTaskOutcome) {
-                uiState =
-                    uiState.copy(
-                        lastOperationOutcome =
-                            uiState.lastOperationOutcome.copy(
-                                status = OperationStatus.SUCCESS,
-                                stateChanged = result.isStateChanged,
-                                eventShown = result.isEventShown,
-                                timestamp = getCurrentTimestamp(),
+                scope.launch(Dispatchers.IO) {
+                    val bounds =
+                        context.display?.displayId?.let { displayId ->
+                            statusBarManager?.getAgentStateScreenLocation(displayId)
+                        } ?: null
+                    withContext(Dispatchers.Main) {
+                        uiState =
+                            uiState.copy(
+                                lastOperationOutcome =
+                                    uiState.lastOperationOutcome.copy(
+                                        status = OperationStatus.SUCCESS,
+                                        stateChanged = result.isStateChanged,
+                                        eventShown = result.isEventShown,
+                                        timestamp = getCurrentTimestamp(),
+                                        bounds = bounds,
+                                    )
                             )
-                    )
+                    }
+                }
             }
 
             override fun onError(error: Throwable) {
