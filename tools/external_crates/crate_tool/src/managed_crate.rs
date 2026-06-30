@@ -22,12 +22,12 @@ use std::{
     process::Command,
 };
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use crate_config::CrateConfig;
 use glob::glob;
 use google_metadata::GoogleMetadata;
 use itertools::Itertools;
-use license_checker::{find_licenses, LicenseState};
+use license_checker::{LicenseState, find_licenses};
 use name_and_version::NamedAndVersioned;
 use rooted_path::RootedPath;
 use semver::Version;
@@ -228,14 +228,19 @@ impl ManagedCrate<New> {
             extra: Vendored { vendored_crate },
         })
     }
+
     pub fn regenerate(
         self,
         pseudo_crate: &PseudoCrate<CargoVendorClean>,
         run_cargo_embargo: bool,
         update_imports: bool,
+        verbose: bool,
     ) -> Result<ManagedCrate<CopiedAndPatched>> {
-        let regenerated =
-            self.into_vendored(pseudo_crate)?.regenerate(run_cargo_embargo, update_imports)?;
+        let regenerated = self.into_vendored(pseudo_crate)?.regenerate(
+            run_cargo_embargo,
+            update_imports,
+            verbose,
+        )?;
         Ok(regenerated)
     }
 }
@@ -330,7 +335,10 @@ impl ManagedCrate<Vendored> {
                 output_or_error
             {
                 if stdout.contains("Reversed (or previously applied) patch detected!") {
-                    println!("\nTIP: This patch may have landed upstream. Check that it has. If so, try removing {:?} and run the crate_tool again.\n", patchname);
+                    println!(
+                        "\nTIP: This patch may have landed upstream. Check that it has. If so, try removing {:?} and run the crate_tool again.\n",
+                        patchname
+                    );
                 }
             }
             output_or_error.with_context(|| {
@@ -343,10 +351,12 @@ impl ManagedCrate<Vendored> {
         }
         Ok(())
     }
+
     pub fn regenerate(
         self,
         run_cargo_embargo: bool,
         update_imports: bool,
+        verbose: bool,
     ) -> Result<ManagedCrate<CopiedAndPatched>> {
         self.copy_to_temporary_build_directory()?;
         self.copy_customizations()?;
@@ -370,7 +380,7 @@ impl ManagedCrate<Vendored> {
             Crate::from(self.temporary_build_directory())?.license(),
         )?;
         let regenerated = self.into_copied_and_patched(licenses)?;
-        regenerated.regenerate(run_cargo_embargo, update_imports)?;
+        regenerated.regenerate(run_cargo_embargo, update_imports, verbose)?;
         Ok(regenerated)
     }
 }
@@ -395,7 +405,12 @@ fn file_contents_identical(a: &Path, b: &Path) -> Result<bool> {
 }
 
 impl ManagedCrate<CopiedAndPatched> {
-    pub fn regenerate(&self, run_cargo_embargo: bool, update_imports: bool) -> Result<()> {
+    pub fn regenerate(
+        &self,
+        run_cargo_embargo: bool,
+        update_imports: bool,
+        verbose: bool,
+    ) -> Result<()> {
         // License logic must happen AFTER applying patches, because we use patches
         // to add missing license files. It must also happen BEFORE cargo_embargo,
         // because cargo_embargo needs to put license information in the Android.bp.
@@ -406,7 +421,7 @@ impl ManagedCrate<CopiedAndPatched> {
         // by a build script. Soong can't run build scripts, so we rely on cargo_embargo
         // to run `cargo build` and save the intermediates.
         if run_cargo_embargo || self.android_crate_path().abs().join("out").exists() {
-            self.run_cargo_embargo()?;
+            self.run_cargo_embargo(verbose)?;
         }
 
         self.update_metadata()?;
@@ -484,7 +499,10 @@ impl ManagedCrate<CopiedAndPatched> {
                         // TODO: Maybe just blindly delete LICENSE and replace it with a symlink.
                         // Currently, we have to use a deletions config in android_config.toml
                         // to remove it.
-                        bail!("Found a single license file {}, but we can't create a symlink to it because a file named LICENSE already exists", license_file.display());
+                        bail!(
+                            "Found a single license file {}, but we can't create a symlink to it because a file named LICENSE already exists",
+                            license_file.display()
+                        );
                     }
                     remove_file(&canonical_license_path)
                         .context("removing existing LICENSE file")?;
@@ -510,10 +528,11 @@ impl ManagedCrate<CopiedAndPatched> {
         self.extra.licenses.update_module_license_files(&self.temporary_build_directory())?;
         Ok(())
     }
+
     /// Runs cargo_embargo on the crate in the temporary build directory.
     ///
     /// Because cargo_embargo can modify Cargo.lock files, we save them, if present.
-    fn run_cargo_embargo(&self) -> Result<()> {
+    fn run_cargo_embargo(&self, verbose: bool) -> Result<()> {
         let temporary_build_path = self.temporary_build_directory();
 
         let cargo_lock = temporary_build_path.join("Cargo.lock")?;
@@ -522,7 +541,7 @@ impl ManagedCrate<CopiedAndPatched> {
             rename(&cargo_lock, &saved_cargo_lock)?;
         }
 
-        run_cargo_embargo(&temporary_build_path)?
+        run_cargo_embargo(&temporary_build_path, verbose)?
             .success_or_error()
             .context(format!("cargo_embargo execution failed for {}", self.name()))?;
 
