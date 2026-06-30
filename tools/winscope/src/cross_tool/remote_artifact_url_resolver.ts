@@ -16,6 +16,8 @@
 
 import {getLogger, Logger} from '@compat/logging';
 import {RemoteArtifactFetcher} from '@compat/remote_artifact_fetcher';
+import {UserWarning} from '@messaging/user_warning';
+import {UserNotifier} from '@services/user_notifier';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 import {ArtifactIdentifier, RequestData} from '@url_parser/url_request_data';
 
@@ -57,6 +59,15 @@ export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
       return traces;
     } catch (e) {
       this.logger.error('Failed to resolve remote artifacts', e);
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes('PERMISSION_DENIED') || msg.includes('403') ||
+          msg.includes('permission')) {
+        UserNotifier
+            .add(new UserWarning(
+                'restricted buganizer report',
+                'Permission Denied: You are trying to access a restricted Buganizer report or attachment that your corporate account does not have permission to view. Please request access to the bug in Buganizer.'))
+            .notify();
+      }
       return [];
     }
   }
