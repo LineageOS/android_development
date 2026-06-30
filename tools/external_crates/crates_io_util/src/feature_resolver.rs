@@ -18,7 +18,6 @@ use cargo_toml::DependencyDetail;
 use crates_index::{Dependency, Version};
 use itertools::Itertools;
 use log::debug;
-use semver::VersionReq;
 
 use crate::{AndroidTarget, Error, RequiredAndroidDeps};
 
@@ -59,13 +58,12 @@ impl<'a> FeatureResolver<'a> {
 
         let mut dep_details = Vec::new();
         for dep in self.version.dependencies() {
-            let req = VersionReq::parse(dep.requirement()).unwrap();
             dep_details.push(
                 if !dep.is_optional() && dep.has_default_features() && dep.package().is_none() {
-                    cargo_toml::Dependency::Simple(req)
+                    cargo_toml::Dependency::Simple(dep.requirement().into())
                 } else {
                     cargo_toml::Dependency::Detailed(Box::new(DependencyDetail {
-                        version: Some(req),
+                        version: Some(dep.requirement().to_string()),
                         package: dep.package().map(String::from),
                         registry: None,
                         registry_index: None,
@@ -135,12 +133,7 @@ impl<'a> FeatureResolver<'a> {
                         {
                             resolved.insert(*dep);
                         } else {
-                            debug!(
-                                "        skipping. is_conditional = {}, optional = {}, android_target = {}",
-                                dep_action.is_conditional,
-                                dep.is_optional(),
-                                dep.is_android_target()
-                            );
+                            debug!("        skipping. is_conditional = {}, optional = {}, android_target = {}", dep_action.is_conditional, dep.is_optional(), dep.is_android_target());
                         }
                     } else {
                         debug!("        dep is not a normal dependency");
