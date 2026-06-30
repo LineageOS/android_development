@@ -22,6 +22,19 @@ import {AppUrlParser} from '@url_parser/app_url_parser';
 import {AbtExtensionUrlResolver} from './abt_extension_url_resolver';
 
 describe('AbtExtensionUrlResolver', () => {
+  const validUrlPrefix =
+      `?sourceType=${RemoteArtifactSourceType.ISSUE_TRACKER}`;
+  const extAttachment = {
+    name: 'extension_trace.pb',
+    objectUrl: 'http://localhost/extension_trace.pb',
+    author: 'test',
+    restrictionSeverity: 1,
+    resourceName: 'res',
+    entityStatus: 0,
+    attachmentId: 'att1',
+    fileSize: 100,
+  };
+
   let resolver: AbtExtensionUrlResolver;
 
   beforeEach(() => {
@@ -44,23 +57,12 @@ describe('AbtExtensionUrlResolver', () => {
 
   it('returns empty array if chrome is undefined', async () => {
     window.chrome = undefined as unknown as typeof chrome;
-    const parser = new AppUrlParser(makeValidUrl());
+    const parser = new AppUrlParser(makeValidUrlNoIssue());
     const result = await resolver.resolve(parser);
     expect(result).toEqual([]);
   });
 
   it('sends open request and returns remote traces on response', async () => {
-    const attachment = {
-      name: 'trace.pb',
-      objectUrl: 'http://localhost/trace.pb',
-      author: 'test',
-      restrictionSeverity: 1,
-      resourceName: 'res',
-      entityStatus: 0,
-      attachmentId: 'att1',
-      fileSize: 100,
-    };
-
     window.chrome = {
       runtime: {
         sendMessage:
@@ -70,18 +72,18 @@ describe('AbtExtensionUrlResolver', () => {
                       callback({
                         action: AbtExtensionMessageType.OPEN_BUGANIZER_RESPONSE,
                         issueId: '123',
-                        attachments: [attachment],
+                        attachments: [extAttachment],
                       });
                     },
                     ),
       },
     } as unknown as typeof chrome;
 
-    const parser = new AppUrlParser(makeValidUrl());
+    const parser = new AppUrlParser(makeValidUrlNoIssue());
     const result = await resolver.resolve(parser);
 
     expect(result).toEqual([
-      {url: 'http://localhost/trace.pb', name: 'trace.pb'},
+      {url: extAttachment.objectUrl, name: extAttachment.name},
     ]);
   });
 
@@ -94,7 +96,7 @@ describe('AbtExtensionUrlResolver', () => {
          },
        } as unknown as typeof chrome;
 
-       const parser = new AppUrlParser(makeValidUrl());
+       const parser = new AppUrlParser(makeValidUrlNoIssue());
        const result = await resolver.resolve(parser);
        expect(result).toEqual([]);
      });
@@ -109,7 +111,7 @@ describe('AbtExtensionUrlResolver', () => {
          },
        } as unknown as typeof chrome;
 
-       const parser = new AppUrlParser(makeValidUrl());
+       const parser = new AppUrlParser(makeValidUrlNoIssue());
        const result = await resolver.resolve(parser);
        expect(result).toEqual([]);
      });
@@ -124,7 +126,7 @@ describe('AbtExtensionUrlResolver', () => {
          },
        } as unknown as typeof chrome;
 
-       const parser = new AppUrlParser(makeValidUrl());
+       const parser = new AppUrlParser(makeValidUrlNoIssue());
        const result = await resolver.resolve(parser);
        expect(result).toEqual([]);
      });
@@ -135,7 +137,7 @@ describe('AbtExtensionUrlResolver', () => {
            .and.returnValue(
                Promise.resolve('https://b.android.com/dl/111'));
 
-       const parser = new AppUrlParser(makeValidUrl('12345', ['111']));
+       const parser = new AppUrlParser(makeValidUrlWithIssue('12345', ['111']));
        const result = await resolver.resolve(parser);
 
        expect(result).toEqual([
@@ -149,7 +151,8 @@ describe('AbtExtensionUrlResolver', () => {
            .and.returnValue(
                Promise.resolve('https://b.android.com/dl/111'));
 
-       const parser = new AppUrlParser(makeValidUrl('12345', ['111'], false));
+       const parser =
+           new AppUrlParser(makeValidUrlWithIssueNoSource('12345', ['111']));
        const result = await resolver.resolve(parser);
 
        expect(result).toEqual([
@@ -161,24 +164,53 @@ describe('AbtExtensionUrlResolver', () => {
     spyOn(IssueTrackerArtifactFetcher.prototype, 'resolve')
         .and.rejectWith(new Error('Fetch failed'));
 
-    const parser = new AppUrlParser(makeValidUrl('12345', ['111']));
+    const parser = new AppUrlParser(makeValidUrlWithIssue('12345', ['111']));
     const result = await resolver.resolve(parser);
 
     expect(result).toEqual([]);
   });
 
-  function makeValidUrl(
-      issue?: string, attachments?: string[], includeSource = true): string {
-    let url = `?sourceType=${RemoteArtifactSourceType.ISSUE_TRACKER}`;
-    if (includeSource) {
-      url += `&source=openFromExtension`;
-    }
-    if (issue) {
-      url += `&issue=${issue}`;
-    }
-    if (attachments) {
-      url += `&attachments=${attachments.join(',')}`;
-    }
-    return url;
+  it('falls back to openFromExtension pathway if issue tracker fetcher fails',
+     async () => {
+       spyOn(IssueTrackerArtifactFetcher.prototype, 'resolve')
+           .and.rejectWith(new Error('Fetch failed'));
+
+       window.chrome = {
+         runtime: {
+           sendMessage:
+               jasmine.createSpy('sendMessage')
+                   .and.callFake((extensionId, message, callback) => {
+                     callback({
+                       action: AbtExtensionMessageType.OPEN_BUGANIZER_RESPONSE,
+                       issueId: '12345',
+                       attachments: [extAttachment],
+                     });
+                   }),
+         },
+       } as unknown as typeof chrome;
+
+       const parser = new AppUrlParser(makeValidUrlWithIssue('12345', ['111']));
+       const result = await resolver.resolve(parser);
+
+       expect(IssueTrackerArtifactFetcher.prototype.resolve).toHaveBeenCalled();
+       expect(window.chrome.runtime.sendMessage).toHaveBeenCalled();
+       expect(result).toEqual([
+         {url: extAttachment.objectUrl, name: extAttachment.name},
+       ]);
+       window.chrome = undefined as unknown as typeof chrome;
+     });
+
+  function makeValidUrlNoIssue() {
+    return `${validUrlPrefix}&source=openFromExtension`;
+  }
+
+  function makeValidUrlWithIssue(issue: string, attachments: string[]) {
+    return `${validUrlPrefix}&source=openFromExtension&issue=${
+        issue}&attachments=${attachments.join(',')}`;
+  }
+
+  function makeValidUrlWithIssueNoSource(issue: string, attachments: string[]) {
+    return `${validUrlPrefix}&issue=${issue}&attachments=${
+        attachments.join(',')}`;
   }
 });

@@ -37,9 +37,17 @@ export class AbtExtensionUrlResolver implements RemoteTraceUrlResolver {
         urlParser.getSourceType() === RemoteArtifactSourceType.ISSUE_TRACKER;
     const issueId = urlParser.getIssueId();
     const attachmentIds = urlParser.getAttachmentIds();
-    if (issueId && attachmentIds && attachmentIds.length > 0 &&
-        isIssueTrackerSource) {
-      return await this.fetchRemoteArtifactUrls(issueId, attachmentIds);
+
+    try {
+      if (issueId && attachmentIds && attachmentIds.length > 0 &&
+          isIssueTrackerSource) {
+        const urls = await this.fetchRemoteArtifactUrls(issueId, attachmentIds);
+        if (urls.length > 0) {
+          return urls;
+        }
+      }
+    } catch (e) {
+      // swallow
     }
 
     if (urlParser.getSource() !== 'openFromExtension') {
