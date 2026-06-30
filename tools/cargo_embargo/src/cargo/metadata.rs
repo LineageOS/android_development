@@ -108,6 +108,8 @@ impl DependencyMetadata {
                 if !evaluate_cfg(&target_cfg_expr, enabled_cfgs) {
                     return false;
                 }
+            } else {
+                return false;
             }
         }
         let name = self.rename.as_ref().unwrap_or(&self.name);
