@@ -41,7 +41,7 @@ class ComposeLazyColumnFactory : ComposeViewFactory {
 }
 
 @Composable
-fun ScrollableLazyColumnContent() {
+internal fun ScrollableLazyColumnContent() {
     val itemHeight = dimensionResource(id = R.dimen.scroll_item_height)
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
