@@ -427,7 +427,7 @@ class CrossDeviceAuthRepository @Inject constructor(
                     .setDevicePc(config.deviceType == DeviceType.PC)
                     .setDeviceAutomotive(config.deviceType == DeviceType.AUTOMOTIVE)
                     .setDeviceXrPeripheral(config.deviceType == DeviceType.XR)
-                    .setSignatures(getAppSignatures(appContext))
+                    .setCurrentSignatures(getAppSignatures(appContext))
                     .build()
 
                 val testDeviceId = DeviceId.Builder()
