@@ -22,12 +22,12 @@ use std::{
     process::Command,
 };
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use crate_config::CrateConfig;
 use glob::glob;
 use google_metadata::GoogleMetadata;
 use itertools::Itertools;
-use license_checker::{find_licenses, LicenseState};
+use license_checker::{LicenseState, find_licenses};
 use name_and_version::NamedAndVersioned;
 use rooted_path::RootedPath;
 use semver::Version;
@@ -129,6 +129,7 @@ impl<State: ManagedCrateState> ManagedCrate<State> {
                 if entry.file_name() == "Android.bp.patch"
                     || entry.file_name() == "Android.bp.diff"
                     || entry.file_name() == "rules.mk.diff"
+                    || entry.file_name() == "rules.mk.patch"
                 {
                     continue;
                 }
@@ -304,7 +305,7 @@ impl ManagedCrate<Vendored> {
     }
     /// Applies patches from the patches/ directory in a deterministic order.
     ///
-    /// Patches to the Android.bp file are excluded as they are applied
+    /// Patches to the Android.bp and rules.mk file are excluded as they are applied
     /// later, by cargo_embargo
     fn apply_patches(&self) -> Result<()> {
         for patch in self.patches()? {
@@ -330,7 +331,10 @@ impl ManagedCrate<Vendored> {
                 output_or_error
             {
                 if stdout.contains("Reversed (or previously applied) patch detected!") {
-                    println!("\nTIP: This patch may have landed upstream. Check that it has. If so, try removing {:?} and run the crate_tool again.\n", patchname);
+                    println!(
+                        "\nTIP: This patch may have landed upstream. Check that it has. If so, try removing {:?} and run the crate_tool again.\n",
+                        patchname
+                    );
                 }
             }
             output_or_error.with_context(|| {
@@ -484,7 +488,10 @@ impl ManagedCrate<CopiedAndPatched> {
                         // TODO: Maybe just blindly delete LICENSE and replace it with a symlink.
                         // Currently, we have to use a deletions config in android_config.toml
                         // to remove it.
-                        bail!("Found a single license file {}, but we can't create a symlink to it because a file named LICENSE already exists", license_file.display());
+                        bail!(
+                            "Found a single license file {}, but we can't create a symlink to it because a file named LICENSE already exists",
+                            license_file.display()
+                        );
                     }
                     remove_file(&canonical_license_path)
                         .context("removing existing LICENSE file")?;
