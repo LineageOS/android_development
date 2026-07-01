@@ -16,7 +16,7 @@
 import {assertDefined} from '@common/assert';
 import {utf8Encode} from '@common/string_helpers';
 import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
-import {byteStringAsUint8Array, FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoTracePacket, WinscopeExtensionsImpl} from '@compat/protobuf';
+import {byteStringAsUint8Array, FrameworksBaseInternedData, FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoTracePacket, WinscopeExtensionsImpl} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
@@ -92,7 +92,7 @@ describe('FileReaderViewCapture', () => {
     expect(vcData.getViewsList().length).toBe(17);
 
     const internedData = assertDefined(packets[0].getInternedData());
-    const packageNameList = internedData.getViewcapturePackageNameList();
+    const packageNameList = internedData.getExtension(FrameworksBaseInternedData.viewcapturePackageNameList);
 
     expect(packageNameList.length).toBe(1);
     expect(packageNameList[0].getIid()?.toString()).toEqual('1');
@@ -101,7 +101,7 @@ describe('FileReaderViewCapture', () => {
             utf8Encode('com.google.android.apps.nexuslauncher'),
         );
 
-    const windowNameList = internedData.getViewcaptureWindowNameList();
+    const windowNameList = internedData.getExtension(FrameworksBaseInternedData.viewcaptureWindowNameList);
     expect(windowNameList.length).toBe(1);
     expect(windowNameList[0].getIid()?.toString()).toEqual('1');
     expect(byteStringAsUint8Array(windowNameList[0].getStr()))
@@ -109,7 +109,7 @@ describe('FileReaderViewCapture', () => {
             utf8Encode('.Taskbar'),
         );
 
-    const classNameList = internedData.getViewcaptureClassNameList();
+    const classNameList = internedData.getExtension(FrameworksBaseInternedData.viewcaptureClassNameList);
     expect(classNameList.length).toBe(68);
     expect(classNameList[3].getIid()?.toString()).toEqual('3');
     expect(byteStringAsUint8Array(classNameList[3].getStr()))
@@ -118,7 +118,7 @@ describe('FileReaderViewCapture', () => {
                 'com.android.launcher3.views.DoubleShadowBubbleTextView'),
         );
 
-    const viewIdList = internedData.getViewcaptureViewIdList();
+    const viewIdList = internedData.getExtension(FrameworksBaseInternedData.viewcaptureViewIdList);
     expect(viewIdList.length).toBe(11);
     expect(viewIdList[1].getIid()?.toString()).toEqual('2');
     expect(byteStringAsUint8Array(viewIdList[1].getStr()))

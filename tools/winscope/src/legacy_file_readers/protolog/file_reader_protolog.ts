@@ -19,7 +19,7 @@ import {utf8Encode} from '@common/string_helpers';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
-import {FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoProtoLogMessage, PerfettoTracePacket, ProtoLogFileProtoUdc, ProtoLogMessageUdc} from '@compat/protobuf';
+import {FrameworksNativeInternedData, FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoProtoLogMessage, PerfettoTracePacket, ProtoLogFileProtoUdc, ProtoLogMessageUdc} from '@compat/protobuf';
 import {ProtologJson32, ProtologJson64} from '@compat/protolog';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
@@ -244,7 +244,7 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
     internedString.setStr(utf8Encode(str));
 
     const internedData = new PerfettoInternedData();
-    internedData.setProtologStringArgsList([internedString]);
+    internedData.setExtension(FrameworksNativeInternedData.protologStringArgsList, [internedString]);
 
     packet.setInternedData(internedData);
     return packet;

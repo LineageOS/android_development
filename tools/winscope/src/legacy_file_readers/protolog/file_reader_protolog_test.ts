@@ -18,7 +18,7 @@ import {assertDefined} from '@common/assert';
 import {utf8Encode} from '@common/string_helpers';
 import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
-import {FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoInternedString, PerfettoProtoLogViewerConfig, PerfettoTracePacket} from '@compat/protobuf';
+import {FrameworksNativeInternedData, FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoInternedString, PerfettoProtoLogViewerConfig, PerfettoTracePacket} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
@@ -274,7 +274,7 @@ abstract class ParserProtologTest {
         internedString.setIid(expectedData.iid);
         internedString.setStr(utf8Encode(expectedData.str));
 
-        expect(packet.getInternedData()?.getProtologStringArgsList()).toEqual([
+        expect(packet.getInternedData()?.getExtension(FrameworksNativeInternedData.protologStringArgsList)).toEqual([
           internedString,
         ]);
         expect(packet.getExtension(
