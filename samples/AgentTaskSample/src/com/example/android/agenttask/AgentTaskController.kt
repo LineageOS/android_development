@@ -294,13 +294,7 @@ class AgentTaskController(
 
         scope.launch(Dispatchers.IO) {
             try {
-                val clearUpdate =
-                    AgentTaskUpdate.Builder()
-                        .setAgentTaskState(null)
-                        .setAgentTaskEvent(null)
-                        .build()
-
-                sbm.setAgentTask(clearUpdate, mainExecutor, outcomeReceiver)
+                sbm.setAgentTask(null, mainExecutor, outcomeReceiver)
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     uiState =
@@ -370,6 +364,10 @@ class AgentTaskController(
                 when (eventBackgroundResId) {
                     R.drawable.ic_pill_animated_background -> "Pill Gradient"
                     R.drawable.ic_tall_striped_background -> "Tall Stripes"
+                    R.drawable.bg_animated_raster -> "Raster (Anim)"
+                    R.drawable.bg_animated_raster_gif -> "Raster GIF (Anim)"
+                    R.drawable.bg_static_raster -> "Raster (Static)"
+                    R.drawable.bg_static_raster_nine -> "Raster 9-Patch (Static)"
                     null -> "Default"
                     else -> "Unknown ($eventBackgroundResId)"
                 }
@@ -392,6 +390,10 @@ class AgentTaskController(
             R.drawable.ic_agent_task_sun_to_moon -> "Sun to Moon (AVD)"
             R.drawable.ic_agent_task_moon_to_saturn -> "Moon to Saturn (AVD)"
             R.drawable.ic_agent_task_saturn_to_star -> "Saturn to Star (AVD)"
+            R.drawable.ic_animated_raster -> "Raster (Anim)"
+            R.drawable.ic_animated_raster_gif -> "Raster GIF (Anim)"
+            R.drawable.ic_static_raster -> "Raster (Static)"
+            R.drawable.ic_static_raster_nine -> "Raster 9-Patch (Static)"
             else -> "Unknown ($iconResId)"
         }
     }

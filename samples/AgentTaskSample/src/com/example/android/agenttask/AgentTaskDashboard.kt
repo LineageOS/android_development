@@ -16,10 +16,14 @@
 
 package com.example.android.agenttask
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.widget.ImageView
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
@@ -61,10 +65,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -73,6 +81,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 
 @Composable
 fun AgentTaskDashboard(
@@ -108,6 +118,30 @@ fun AgentTaskDashboard(
             IconOption(R.drawable.ic_agent_task_sun_to_moon, "Sun ➔ Moon", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_moon_to_saturn, "Moon ➔ Saturn", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_saturn_to_star, "Saturn ➔ Star", isAnimated = true),
+            IconOption(
+                R.drawable.ic_animated_raster,
+                "Raster (Anim)",
+                isAnimated = true,
+                isRaster = true,
+            ),
+            IconOption(
+                R.drawable.ic_animated_raster_gif,
+                "Raster GIF (Anim)",
+                isAnimated = true,
+                isRaster = true,
+            ),
+            IconOption(
+                R.drawable.ic_static_raster,
+                "Raster (Static)",
+                isAnimated = false,
+                isRaster = true,
+            ),
+            IconOption(
+                R.drawable.ic_static_raster_nine,
+                "9-Patch (Static)",
+                isAnimated = false,
+                is9Patch = true,
+            ),
         )
     }
     var selectedIconOption by remember { mutableStateOf(availableIcons[0]) }
@@ -126,6 +160,34 @@ fun AgentTaskDashboard(
                 "Tall Stripes",
                 isAnimated = false,
                 selectedTextColor = Color.Black,
+            ),
+            BackgroundOption(
+                R.drawable.bg_animated_raster,
+                "Raster (Anim)",
+                isAnimated = true,
+                isRaster = true,
+                selectedTextColor = Color.Black,
+            ),
+            BackgroundOption(
+                R.drawable.bg_animated_raster_gif,
+                "Raster GIF (Anim)",
+                isAnimated = true,
+                isRaster = true,
+                selectedTextColor = Color.Black,
+            ),
+            BackgroundOption(
+                R.drawable.bg_static_raster,
+                "Raster (Static)",
+                isAnimated = false,
+                isRaster = true,
+                selectedTextColor = Color.White,
+            ),
+            BackgroundOption(
+                R.drawable.bg_static_raster_nine,
+                "9-Patch (Static)",
+                isAnimated = false,
+                is9Patch = true,
+                selectedTextColor = Color.White,
             ),
         )
     }
@@ -162,20 +224,74 @@ fun AgentTaskDashboard(
             StatusText(label = "canSetAgentTask", value = uiState.canSetTask)
         }
 
-        // Configuration Section
-        Text(
-            text = "Configure Agent Task:",
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
-        )
+        // Action Buttons Row 1: State Only | Event Only
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Button(
+                onClick = {
+                    onSetTask(
+                        true,
+                        false,
+                        selectedIconOption.resId,
+                        eventText,
+                        selectedBackgroundOption.resId,
+                        selectedTargetApp,
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Set State Only")
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Button(
+                onClick = {
+                    onSetTask(
+                        false,
+                        true,
+                        selectedIconOption.resId,
+                        eventText,
+                        selectedBackgroundOption.resId,
+                        selectedTargetApp,
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Set Event Only")
+            }
+        }
 
-        TextField(
-            value = eventText,
-            onValueChange = { eventText = it },
-            label = { Text("Event Text") },
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-        )
+        // Action Buttons Row 2: State & Event | Clear
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Button(
+                onClick = {
+                    onSetTask(
+                        true,
+                        true,
+                        selectedIconOption.resId,
+                        eventText,
+                        selectedBackgroundOption.resId,
+                        selectedTargetApp,
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Set State & Event")
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Button(
+                onClick = onClearTask,
+                modifier = Modifier.weight(1f),
+                colors =
+                    ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(text = "Clear Task")
+            }
+        }
 
         Text(
             text = "Select Icon:",
@@ -215,32 +331,12 @@ fun AgentTaskDashboard(
                                 )
                                 .padding(8.dp),
                     ) {
-                        if (option.isAnimated) {
-                            val image =
-                                AnimatedImageVector.animatedVectorResource(id = option.resId)
-                            val painter =
-                                rememberAnimatedVectorPainter(
-                                    animatedImageVector = image,
-                                    atEnd = atEnd,
-                                )
-                            Icon(
-                                painter = painter,
-                                contentDescription = option.label,
-                                modifier = Modifier.size(24.dp),
-                                tint =
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else Color.Gray,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(id = option.resId),
-                                contentDescription = option.label,
-                                modifier = Modifier.size(24.dp),
-                                tint =
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else Color.Gray,
-                            )
-                        }
+                        AssetIcon(
+                            option = option,
+                            isSelected = isSelected,
+                            atEnd = atEnd,
+                            modifier = Modifier.size(24.dp),
+                        )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = option.label,
@@ -254,6 +350,21 @@ fun AgentTaskDashboard(
         }
 
         Spacer(modifier = Modifier.size(16.dp))
+
+        // Event configuration section
+        Text(
+            text = "Set Event Text:",
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
+        )
+
+        TextField(
+            value = eventText,
+            onValueChange = { eventText = it },
+            label = { Text("Event Text") },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        )
 
         Text(
             text = "Select Event Background:",
@@ -272,33 +383,11 @@ fun AgentTaskDashboard(
                     var atEnd by remember { mutableStateOf(false) }
                     LaunchedEffect(isSelected) { atEnd = isSelected }
 
-                    val backgroundModifier =
-                        if (option.resId != null) {
-                            val clipModifier = Modifier.clip(RoundedCornerShape(8.dp))
-                            if (option.isAnimated) {
-                                val image =
-                                    AnimatedImageVector.animatedVectorResource(id = option.resId)
-                                val painter =
-                                    rememberAnimatedVectorPainter(
-                                        animatedImageVector = image,
-                                        atEnd = atEnd,
-                                    )
-                                clipModifier.paint(painter, contentScale = ContentScale.Fit)
-                            } else {
-                                clipModifier.paint(
-                                    painterResource(id = option.resId),
-                                    contentScale = ContentScale.Fit,
-                                )
-                            }
-                        } else {
-                            Modifier
-                        }
-
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier =
                             Modifier.clickable { selectedBackgroundOption = option }
-                                .then(backgroundModifier)
+                                .assetBackground(context, option, atEnd)
                                 .border(
                                     width = if (isSelected) 2.dp else 1.dp,
                                     color =
@@ -408,75 +497,6 @@ fun AgentTaskDashboard(
                         )
                     }
                 }
-            }
-        }
-
-        // Action Buttons Row 1: State Only | Event Only
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Button(
-                onClick = {
-                    onSetTask(
-                        true,
-                        false,
-                        selectedIconOption.resId,
-                        eventText,
-                        selectedBackgroundOption.resId,
-                        selectedTargetApp,
-                    )
-                },
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(text = "Set State Only")
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Button(
-                onClick = {
-                    onSetTask(
-                        false,
-                        true,
-                        selectedIconOption.resId,
-                        eventText,
-                        selectedBackgroundOption.resId,
-                        selectedTargetApp,
-                    )
-                },
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(text = "Set Event Only")
-            }
-        }
-
-        // Action Buttons Row 2: State & Event | Clear
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Button(
-                onClick = {
-                    onSetTask(
-                        true,
-                        true,
-                        selectedIconOption.resId,
-                        eventText,
-                        selectedBackgroundOption.resId,
-                        selectedTargetApp,
-                    )
-                },
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(text = "Set State & Event")
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Button(
-                onClick = onClearTask,
-                modifier = Modifier.weight(1f),
-                colors =
-                    ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(text = "Clear Task")
             }
         }
 
@@ -625,14 +645,122 @@ private fun StatusText(label: String, value: Boolean?) {
     }
 }
 
-private data class IconOption(val resId: Int, val label: String, val isAnimated: Boolean = false)
+private fun Modifier.draw9Patch(context: Context, @DrawableRes ninePatchRes: Int) =
+    this.drawWithCache {
+        val drawable = ContextCompat.getDrawable(context, ninePatchRes)
+        onDrawBehind {
+            drawable?.let { ninePatch ->
+                ninePatch.bounds = Rect(0, 0, size.width.toInt(), size.height.toInt())
+                drawIntoCanvas { canvas -> ninePatch.draw(canvas.nativeCanvas) }
+            }
+        }
+    }
+
+private interface AssetOption {
+    val resId: Int?
+    val label: String
+    val isAnimated: Boolean
+    val isRaster: Boolean
+    val is9Patch: Boolean
+}
+
+private data class IconOption(
+    override val resId: Int,
+    override val label: String,
+    override val isAnimated: Boolean = false,
+    override val isRaster: Boolean = false,
+    override val is9Patch: Boolean = false,
+) : AssetOption
 
 private data class BackgroundOption(
-    val resId: Int?,
-    val label: String,
-    val isAnimated: Boolean = false,
+    override val resId: Int?,
+    override val label: String,
+    override val isAnimated: Boolean = false,
+    override val isRaster: Boolean = false,
+    override val is9Patch: Boolean = false,
     val selectedTextColor: Color = Color.Unspecified,
-)
+) : AssetOption
+
+@Composable
+private fun AssetIcon(
+    option: IconOption,
+    isSelected: Boolean,
+    atEnd: Boolean,
+    modifier: Modifier = Modifier,
+    context: Context = LocalContext.current,
+) {
+    val tint = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray
+    when {
+        option.isAnimated && !option.isRaster -> {
+            val image = AnimatedImageVector.animatedVectorResource(id = option.resId)
+            val painter = rememberAnimatedVectorPainter(animatedImageVector = image, atEnd = atEnd)
+            Icon(
+                painter = painter,
+                contentDescription = option.label,
+                modifier = modifier,
+                tint = tint,
+            )
+        }
+        option.isAnimated && option.isRaster -> {
+            AndroidView(
+                factory = { ctx ->
+                    ImageView(ctx).apply {
+                        val drawable = ctx.getDrawable(option.resId)
+                        setImageDrawable(drawable)
+                        (drawable as? android.graphics.drawable.Animatable)?.start()
+                    }
+                },
+                modifier = modifier,
+            )
+        }
+        option.is9Patch -> {
+            Spacer(modifier.draw9Patch(context, option.resId))
+        }
+        else -> {
+            Icon(
+                painter = painterResource(id = option.resId),
+                contentDescription = option.label,
+                modifier = modifier,
+                tint = if (option.isRaster) Color.Unspecified else tint,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Modifier.assetBackground(
+    context: Context,
+    option: BackgroundOption,
+    atEnd: Boolean,
+): Modifier {
+    val resId = option.resId ?: return this
+    val clipModifier = this.clip(RoundedCornerShape(8.dp))
+    return when {
+        option.isAnimated && !option.isRaster -> {
+            val image = AnimatedImageVector.animatedVectorResource(id = resId)
+            val painter = rememberAnimatedVectorPainter(animatedImageVector = image, atEnd = atEnd)
+            clipModifier.paint(painter, contentScale = ContentScale.Fit)
+        }
+        option.isRaster && option.isAnimated -> {
+            val drawable = remember(resId) { context.getDrawable(resId) }
+            val bitmap = remember(drawable) { drawable?.toImageBitmap() }
+            if (bitmap != null) {
+                clipModifier.paint(BitmapPainter(bitmap), contentScale = ContentScale.Crop)
+            } else {
+                this
+            }
+        }
+        option.is9Patch -> {
+            clipModifier.draw9Patch(context, resId)
+        }
+        else -> {
+            clipModifier.paint(
+                painterResource(id = resId),
+                contentScale = if (option.isRaster) ContentScale.Crop else ContentScale.Fit,
+            )
+        }
+    }
+}
 
 private fun Drawable.toImageBitmap(): ImageBitmap {
     if (this is BitmapDrawable) {
