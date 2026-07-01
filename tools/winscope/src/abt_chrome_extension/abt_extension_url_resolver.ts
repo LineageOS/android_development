@@ -32,7 +32,10 @@ export class AbtExtensionUrlResolver implements RemoteTraceUrlResolver {
   constructor(
       private readonly logger: Logger = getLogger('AbtExtensionUrlResolver')) {}
 
-  async resolve(urlParser: AppUrlParser): Promise<RemoteTraceUrl[]|undefined> {
+  async resolve(
+      urlParser: AppUrlParser,
+      onProgress?: (message: string) => void,
+      ): Promise<RemoteTraceUrl[]|undefined> {
     const isIssueTrackerSource =
         urlParser.getSourceType() === RemoteArtifactSourceType.ISSUE_TRACKER;
     const issueId = urlParser.getIssueId();
@@ -41,6 +44,7 @@ export class AbtExtensionUrlResolver implements RemoteTraceUrlResolver {
     try {
       if (issueId && attachmentIds && attachmentIds.length > 0 &&
           isIssueTrackerSource) {
+        onProgress?.('Waiting for external files...');
         const urls = await this.fetchRemoteArtifactUrls(issueId, attachmentIds);
         if (urls.length > 0) {
           return urls;
@@ -53,6 +57,7 @@ export class AbtExtensionUrlResolver implements RemoteTraceUrlResolver {
     if (urlParser.getSource() !== 'openFromExtension') {
       return undefined;
     }
+    onProgress?.('Waiting for external files...');
     return await this.requestUrlFromExtension();
   }
 
