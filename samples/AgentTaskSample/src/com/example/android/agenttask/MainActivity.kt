@@ -53,7 +53,8 @@ class MainActivity : ComponentActivity() {
                             stateIconResId,
                             eventText,
                             eventBackgroundResId,
-                            targetApp ->
+                            targetApp,
+                            postNotification ->
                             controller.setAgentTask(
                                 context = this@MainActivity,
                                 stateEnabled = stateEnabled,
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
                                 eventText = eventText,
                                 eventBackgroundResId = eventBackgroundResId,
                                 targetApp = targetApp,
+                                postNotification = postNotification,
                             )
                         },
                         onClearTask = { controller.clearAgentTask() },
