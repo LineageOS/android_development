@@ -37,14 +37,11 @@ import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
-import {Downloader} from '@compat/download';
-import {Analytics} from '@logging/analytics';
-import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
+import {TraceType} from '@trace_api/trace_type';
 import {CurrentSearch, ListedSearch, SearchResult, SearchResultEntry, UiData,} from '@ui/search/ui_data';
 import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {SaveQueryClickDetail, SearchQueryClickDetail,} from '@ui/shared/viewers/viewer_event_details';
-import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNoResultsToExport,} from '@ui/trace_loading/warnings';
 
 import {ActiveSearchComponent} from './active_search_component';
 import {SearchListComponent} from './search_list_component';
@@ -262,49 +259,12 @@ describe('ViewerSearchComponent', () => {
   });
 
   it('exports search results to csv', async () => {
-    const analyticsSpy = spyOn(Analytics.TraceSearch, 'logQueryExportedToCsv');
-    const downloadSpy = jasmine.createSpy();
-    await component.exportToCsv(search, downloadSpy);
-
-    const expectedCsv = '\ufeff' + [
-      'Column 1,"Column, 2"',
-      'value 1,"value ""2"""',
-      '"value 3\nwith newline","1970-01-01, 00:00:00.000"',
-    ].join('\n');
-
-    expect(downloadSpy)
-        .toHaveBeenCalledWith(
-            expectedCsv,
-            'search_results_1.csv',
-        );
-    expect(analyticsSpy).toHaveBeenCalled();
-  });
-
-  it('notifies user on export failure', async () => {
-    const userNotifierChecker = new UserNotifierChecker();
-    const analyticsSpy = spyOn(Analytics.TraceSearch, 'logQueryExportFailed');
-    const errorMessage = 'Export error';
-    spyOn(Downloader.prototype, 'downloadCsv').and.throwError(errorMessage);
-    await component.exportToCsv(search);
-    userNotifierChecker.expectNotified([
-      makeWarningFailedToExportToCsv(errorMessage),
-    ]);
-    expect(analyticsSpy).toHaveBeenCalled();
-  });
-
-  it('notifies user on empty results export', async () => {
-    const userNotifierChecker = new UserNotifierChecker();
-    const search = new CurrentSearch(1, 'query', new SearchResult([], []));
-    await component.exportToCsv(search);
-    userNotifierChecker.expectNotified([makeWarningNoResultsToExport()]);
-  });
-
-  it('notifies user on too large results export', async () => {
-    const userNotifierChecker = new UserNotifierChecker();
-    const entries = new Array(100001).fill({});
-    const search = new CurrentSearch(1, 'query', new SearchResult([], entries));
-    await component.exportToCsv(search);
-    userNotifierChecker.expectNotified([makeWarningExportTooLarge(100000)]);
+    const data = structuredClone(assertDefined(component.inputData()));
+    data.currentSearches.push(search);
+    await updateInputData(data);
+    const exportSpy = spyOn(component, 'exportToCsv');
+    await dom.findAndClickInDocument('.export-to-csv-button');
+    expect(exportSpy).toHaveBeenCalledOnceWith(search);
   });
 
   it('adds search sections', async () => {

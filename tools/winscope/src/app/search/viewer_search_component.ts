@@ -36,13 +36,12 @@ import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
-import {Downloader} from '@compat/download';
 import {Analytics} from '@logging/analytics';
-import {UserNotifier} from '@services/user_notifier';
+import {TraceType} from '@trace_api/trace_type';
 import {CurrentSearch, ListedSearch, UiData} from '@ui/search/ui_data';
-import {ClickableProperty, LogFilterChangeDetail, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
+import {exportToCsv as exportToCsvHelper} from '@ui/shared/log/export_to_csv';
+import {LogFilterChangeDetail, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
 import {SaveQueryClickDetail, SearchQueryClickDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
-import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNoResultsToExport,} from '@ui/trace_loading/warnings';
 
 import {ActiveSearchComponent} from './active_search_component';
 import {ListItemOption, SearchListComponent} from './search_list_component';
@@ -321,82 +320,22 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
 
   async exportToCsv(
       search: CurrentSearch,
-      downloadCsv =
-          async (csvContent: string, fileName: string) => {
-            await new Downloader().downloadCsv(csvContent, fileName);
-          },
+      downloadCsv?: (csvContent: string, fileName: string) => Promise<void>,
   ) {
-    try {
-      const result = search.result;
-      if (result == null) return;
-
-      if (result.entries.length === 0) {
-        UserNotifier.add(makeWarningNoResultsToExport()).notify();
-        return;
-      }
-
-      const MAX_ROWS = 100000;
-      if (result.entries.length > MAX_ROWS) {
-        UserNotifier.add(makeWarningExportTooLarge(MAX_ROWS)).notify();
-        return;
-      }
-
-      const headers = result.headers.map((h) => this.escapeCsv(h.spec.name));
-      const rows = result.entries.map((entry) => {
-        return entry.fields.map((field) => {
-          const value = field.value;
-          if (value instanceof Timestamp) {
-            return this.escapeCsv(value.format());
-          }
-          if (Array.isArray(value)) {
-            const stringValue =
-                value
-                    .map((item) => {
-                      if (typeof item === 'object' && item !== null &&
-                          'propertyValue' in item) {
-                        return (item as ClickableProperty).propertyValue;
-                      }
-                      return String(item);
-                    })
-                    .join(', ');
-            return this.escapeCsv(stringValue);
-          }
-          return this.escapeCsv(String(value ?? ''));
-        });
-      });
-
-      const csvContent = [
-        headers.join(','),
-        ...rows.map((r) => r.join(',')),
-      ].join('\n');
-
-      await downloadCsv(
-          '\ufeff' + csvContent,
-          `search_results_${search.uid}.csv`,
-      );
-
-      Analytics.TraceSearch.logQueryExportedToCsv();
-    } catch (e) {
-      UserNotifier
-          .add(
-              makeWarningFailedToExportToCsv(
-                  e instanceof Error ? e.message : ''),
-              )
-          .notify();
-      Analytics.TraceSearch.logQueryExportFailed();
+    if (!search.result) {
+      return;
     }
+    await exportToCsvHelper(
+        search.result.headers,
+        search.result.entries,
+        `search_results_${search.uid}.csv`,
+        TraceType.SEARCH,
+        downloadCsv,
+    );
   }
 
   onSearchTabIndexChange(index: number) {
     this.searchTabIndex.set(index);
-  }
-
-  private escapeCsv(value: string): string {
-    if (value.includes(',') || value.includes('"') || value.includes('\n') ||
-        value.includes('\r')) {
-      return `"${value.replace(/"/g, '""')}"`;
-    }
-    return value;
   }
 
   private updateSearchSections() {
