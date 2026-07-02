@@ -41,7 +41,7 @@ export class ShareLinkBuilder {
       searchQueries: string[],
       bookmarks: string[],
       ): string {
-    if (selectedOptions.length === 0 && !this.canShareLink()) {
+    if (!this.canShareLink()) {
       return '';
     }
 
@@ -50,20 +50,6 @@ export class ShareLinkBuilder {
     };
     if (this.urlRequestData?.openedWithArtifacts !== undefined) {
       newRequest.openedWithArtifacts = this.urlRequestData.openedWithArtifacts;
-    }
-
-    if (newRequest.artifacts.length === 0 && this.hasIssueTrackerParams()) {
-      const issueId = assertDefined(this.issueId);
-      const attachmentIds = assertDefined(this.attachmentIds);
-      newRequest.artifacts =
-          attachmentIds.map((attachmentId) => ({
-                              name: `attachment_${attachmentId}`,
-                              source: {
-                                type: RemoteArtifactSourceType.ISSUE_TRACKER,
-                                issueId,
-                                attachmentId,
-                              },
-                            }));
     }
 
     if (this.urlRequestData?.testMode) {
@@ -84,17 +70,31 @@ export class ShareLinkBuilder {
     }
 
     const params = new URLSearchParams();
-    const jsonString = JSON.stringify(newRequest);
-    const bytes = new TextEncoder().encode(jsonString);
-    const binString = Array
-                          .from(
-                              bytes,
-                              (byte) => String.fromCharCode(byte),
-                              )
-                          .join('');
-    const base64 = btoa(binString);
+    if (this.hasIssueTrackerParams()) {
+      params.set('issue', assertDefined(this.issueId));
+      params.set('attachments', assertDefined(this.attachmentIds).join(','));
+      params.set('sourceType', assertDefined(this.sourceType));
+    }
 
-    params.set('request', base64);
+    const hasRequestData = newRequest.openedWithArtifacts === true ||
+        newRequest.artifacts.length > 0 || newRequest.timestamp !== undefined ||
+        newRequest.traceType !== undefined ||
+        (newRequest.searchQueries?.length ?? 0) > 0 ||
+        (newRequest.bookmarks?.length ?? 0) > 0;
+
+    if (hasRequestData) {
+      const jsonString = JSON.stringify(newRequest);
+      const bytes = new TextEncoder().encode(jsonString);
+      const binString = Array
+                            .from(
+                                bytes,
+                                (byte) => String.fromCharCode(byte),
+                                )
+                            .join('');
+      const base64 = btoa(binString);
+
+      params.set('request', base64);
+    }
 
     const baseUrl =
         (this.isInsideWinscopeProxyFrame ? this.reportedParentOrigin : null) ||

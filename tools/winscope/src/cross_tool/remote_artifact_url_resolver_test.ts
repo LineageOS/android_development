@@ -147,7 +147,34 @@ describe('RemoteArtifactUrlResolver', () => {
     userNotifierChecker.expectNotified([
       new UserWarning(
           'restricted buganizer report',
-          'Permission Denied: You are trying to access a restricted Buganizer report or attachment that your corporate account does not have permission to view. Please request access to the bug in Buganizer.',
+          'Permission denied: You may be trying to access a restricted Buganizer report or attachment that your corporate account does not have permission to view. Please request access to the bug in Buganizer.',
+          ),
+    ]);
+    userNotifierChecker.reset();
+  });
+
+  it('notifies user warning when 401 unauthorized error occurs', async () => {
+    spyOn(RemoteArtifactFetcher.prototype, 'resolveArtifactUrl')
+        .and.rejectWith(new Error('401 Unauthorized'));
+
+    const requestData = {
+      artifacts: [
+        {
+          name: 'bug.zip',
+          source: {type: 'ISSUE_TRACKER', issueId: '123', attachmentId: '456'},
+        },
+      ],
+    };
+
+    const parser =
+        new AppUrlParser(`?request=${btoa(JSON.stringify(requestData))}`);
+    const traces = await resolver.resolve(parser);
+
+    expect(traces).toEqual([]);
+    userNotifierChecker.expectNotified([
+      new UserWarning(
+          'restricted buganizer report',
+          'Permission denied: You may be trying to access a restricted Buganizer report or attachment that your corporate account does not have permission to view. Please request access to the bug in Buganizer.',
           ),
     ]);
     userNotifierChecker.reset();

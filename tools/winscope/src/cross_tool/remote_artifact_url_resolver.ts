@@ -59,13 +59,13 @@ export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
       return traces;
     } catch (e) {
       this.logger.error('Failed to resolve remote artifacts', e);
-      const msg = e instanceof Error ? e.message : String(e);
-      if (msg.includes('PERMISSION_DENIED') || msg.includes('403') ||
-          msg.includes('permission')) {
+      const msg = (e instanceof Error ? e.message : String(e)).toLowerCase();
+      if (msg.includes('permission') || msg.includes('403') ||
+          msg.includes('unauthorized') || msg.includes('401')) {
         UserNotifier
             .add(new UserWarning(
                 'restricted buganizer report',
-                'Permission Denied: You are trying to access a restricted Buganizer report or attachment that your corporate account does not have permission to view. Please request access to the bug in Buganizer.'))
+                'Permission denied: You may be trying to access a restricted Buganizer report or attachment that your corporate account does not have permission to view. Please request access to the bug in Buganizer.'))
             .notify();
       }
       return [];

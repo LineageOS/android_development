@@ -44,14 +44,14 @@ describe('ShareLinkBuilder', () => {
        expect(builder.canShareLink()).toBe(false);
      });
 
-  it('buildShareLink returns empty string if no options selected and no artifacts to share',
+  it('buildShareLink returns empty string if no artifacts to share',
      () => {
        const builder =
            new ShareLinkBuilder({artifacts: []}, allowedParent, true);
        expect(builder.buildShareLink([], undefined, undefined, [], []))
-           .toEqual(
-               '',
-           );
+           .toEqual('');
+       expect(builder.buildShareLink(['location'], '1000', TraceType.SURFACE_FLINGER, [], []))
+           .toEqual('');
      });
 
   it('buildShareLink generates share link with selected options', () => {
@@ -127,7 +127,7 @@ describe('ShareLinkBuilder', () => {
        expect(builder.canShareLink()).toBe(true);
      });
 
-  it('buildShareLink generates share link with issue tracker artifacts', () => {
+  it('buildShareLink generates share link preserving issue tracker parameters', () => {
     const builder = new ShareLinkBuilder(
         undefined,
         allowedParent,
@@ -144,29 +144,15 @@ describe('ShareLinkBuilder', () => {
         [],
     );
 
-    expect(shareUrl.startsWith(allowedParent + '?request=')).toBe(true);
-    const requestParam = new URL(shareUrl).searchParams.get('request')!;
+    const url = new URL(shareUrl);
+    expect(url.searchParams.get('issue')).toEqual('12345');
+    expect(url.searchParams.get('attachments')).toEqual('111,222');
+    expect(url.searchParams.get('sourceType')).toEqual(RemoteArtifactSourceType.ISSUE_TRACKER);
+
+    const requestParam = url.searchParams.get('request')!;
     const parsedRequest = JSON.parse(atob(requestParam)) as RequestData;
 
-    expect(parsedRequest.artifacts).toEqual([
-      {
-        name: 'attachment_111',
-        source: {
-          type: RemoteArtifactSourceType.ISSUE_TRACKER,
-          issueId: '12345',
-          attachmentId: '111',
-        },
-      },
-      {
-        name: 'attachment_222',
-        source: {
-          type: RemoteArtifactSourceType.ISSUE_TRACKER,
-          issueId: '12345',
-          attachmentId: '222',
-        },
-      },
-    ]);
-    expect(parsedRequest.openedWithArtifacts).toBeUndefined();
+    expect(parsedRequest.artifacts).toEqual([]);
     expect(parsedRequest.timestamp).toEqual('1000');
     expect(parsedRequest.traceType).toEqual(TraceType.SURFACE_FLINGER);
   });
