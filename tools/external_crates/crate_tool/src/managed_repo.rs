@@ -259,8 +259,15 @@ impl ManagedRepo {
         }
         Ok(())
     }
+
     /// Imports a new crate to the managed repo.
-    pub fn import(&self, crate_name: &str, version: &str, autoconfig: bool) -> Result<()> {
+    pub fn import(
+        &self,
+        crate_name: &str,
+        version: &str,
+        autoconfig: bool,
+        verbose: bool,
+    ) -> Result<()> {
         if self.contains(crate_name) {
             bail!("Crate already imported at {}", self.managed_dir_for(crate_name));
         }
@@ -305,7 +312,7 @@ impl ManagedRepo {
         println!("  Creating cargo_embargo.json and Android.bp");
         if autoconfig {
             // TODO: Copy to a temp dir, because otherwise we might run cargo and create/modify Cargo.lock.
-            cargo_embargo_autoconfig(&managed_dir)?
+            cargo_embargo_autoconfig(&managed_dir, verbose)?
                 .success_or_error()
                 .context("Failed to generate cargo_embargo.json with 'cargo_embargo autoconfig'")?;
         } else {
@@ -344,7 +351,7 @@ We apologize for the inconvenience."#,
                 krate.name()
             );
         } else {
-            self.regenerate([&crate_name].iter(), true, false)?;
+            self.regenerate([&crate_name].iter(), true, false, verbose)?;
             println!(
                 "Please edit {} and run 'regenerate' for this crate",
                 managed_dir.rel().join("cargo_embargo.json").display()
@@ -353,6 +360,7 @@ We apologize for the inconvenience."#,
 
         Ok(())
     }
+
     /// Regenerates the data for a list of crates.
     /// If `run_cargo_embargo` is false, the Android.bp is not updated, but all other metadata is.
     pub fn regenerate<T: AsRef<str>>(
@@ -360,13 +368,14 @@ We apologize for the inconvenience."#,
         crates: impl Iterator<Item = T>,
         run_cargo_embargo: bool,
         update_imports: bool,
+        verbose: bool,
     ) -> Result<()> {
         let pseudo_crate = self.pseudo_crate().vendor()?;
         for crate_name in crates {
             println!("Regenerating {}", crate_name.as_ref());
             let mc = self.managed_crate_for(crate_name.as_ref())?;
             // TODO: Don't give up if there's a failure.
-            mc.regenerate(&pseudo_crate, run_cargo_embargo, update_imports)?;
+            mc.regenerate(&pseudo_crate, run_cargo_embargo, update_imports, verbose)?;
         }
 
         pseudo_crate.regenerate_crate_list()?;
@@ -684,12 +693,14 @@ We apologize for the inconvenience."#,
 
         Ok(())
     }
+
     /// Update a crate to a newer version.
     pub fn update(
         &self,
         crate_name: impl AsRef<str>,
         version: impl AsRef<str>,
         allow_older: bool,
+        verbose: bool,
     ) -> Result<()> {
         let crate_name = crate_name.as_ref();
         let version = Version::parse(version.as_ref())?;
@@ -760,7 +771,7 @@ We apologize for the inconvenience."#,
         for nv in &crate_updates {
             pseudo_crate.cargo_add(nv)?;
         }
-        self.regenerate(crate_updates.iter().map(|nv| nv.name()), true, false)?;
+        self.regenerate(crate_updates.iter().map(|nv| nv.name()), true, false, verbose)?;
         Ok(())
     }
     /// Initialize a new managed repository by creating the necessary directories,

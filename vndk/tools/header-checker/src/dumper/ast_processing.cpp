@@ -61,9 +61,9 @@ bool HeaderASTVisitor::VisitRecordDecl(const clang::RecordDecl *decl) {
   // Skip forward declarations, dependent records. Also skip anonymous records
   // as they will be traversed through record fields.
   if (!decl->isThisDeclarationADefinition() ||
-      decl->getTypeForDecl()->isDependentType() ||
-      decl->isAnonymousStructOrUnion() ||
-      !decl->hasNameForLinkage() ||
+      ast_contextp_->getTypeDeclType(static_cast<const clang::TypeDecl *>(decl))
+          ->isDependentType() ||
+      decl->isAnonymousStructOrUnion() || !decl->hasNameForLinkage() ||
       !decl->isExternallyVisible()) {
     return true;
   }
@@ -74,7 +74,8 @@ bool HeaderASTVisitor::VisitRecordDecl(const clang::RecordDecl *decl) {
 
 bool HeaderASTVisitor::VisitEnumDecl(const clang::EnumDecl *decl) {
   if (!decl->isThisDeclarationADefinition() ||
-      decl->getTypeForDecl()->isDependentType()) {
+      ast_contextp_->getTypeDeclType(static_cast<const clang::TypeDecl *>(decl))
+          ->isDependentType()) {
     return true;
   }
   EnumDeclWrapper enum_decl_wrapper(
@@ -125,7 +126,9 @@ bool HeaderASTVisitor::ShouldSkipFunctionDecl(const clang::FunctionDecl *decl) {
     if (method_decl->isVirtual() && record_decl->isInvalidDecl()) {
       return true;
     }
-    if (record_decl->getTypeForDecl()->isDependentType()) {
+    if (ast_contextp_
+            ->getTypeDeclType(static_cast<const clang::TypeDecl *>(record_decl))
+            ->isDependentType()) {
       return true;
     }
   }

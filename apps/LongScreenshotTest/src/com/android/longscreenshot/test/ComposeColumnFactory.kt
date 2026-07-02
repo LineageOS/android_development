@@ -43,7 +43,7 @@ class ComposeColumnFactory : ComposeViewFactory {
 }
 
 @Composable
-fun ScrollableColumnContent() {
+internal fun ScrollableColumnContent() {
     val itemHeight = dimensionResource(id = R.dimen.scroll_item_height)
     val scrollState = rememberScrollState()
 

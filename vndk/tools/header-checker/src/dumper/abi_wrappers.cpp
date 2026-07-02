@@ -673,7 +673,11 @@ bool RecordDeclWrapper::SetupRecordVTable(
   }
   clang::VTableContextBase *base_vtable_contextp =
       ast_contextp_->getVTableContext();
-  const clang::Type *typep = cxx_record_decl->getTypeForDecl();
+  const clang::Type *typep =
+      ast_contextp_
+          ->getTypeDeclType(
+              static_cast<const clang::TypeDecl *>(cxx_record_decl))
+          .getTypePtr();
   if (!base_vtable_contextp || !typep) {
     return false;
   }
@@ -836,7 +840,10 @@ bool RecordDeclWrapper::SetupRecordInfo(repr::RecordTypeIR *record_declp,
   }
 
   const clang::Type *basic_type = nullptr;
-  if (!(basic_type = record_decl_->getTypeForDecl())) {
+  if (!(basic_type = ast_contextp_
+                         ->getTypeDeclType(
+                             static_cast<const clang::TypeDecl *>(record_decl_))
+                         .getTypePtr())) {
     return false;
   }
   clang::QualType qual_type = basic_type->getCanonicalTypeInternal();
@@ -886,7 +893,10 @@ bool RecordDeclWrapper::GetRecordDecl() {
 std::string RecordDeclWrapper::GetMangledRTTI(
     const clang::CXXRecordDecl *cxx_record_decl) {
   clang::QualType qual_type =
-      cxx_record_decl->getTypeForDecl()->getCanonicalTypeInternal();
+      ast_contextp_
+          ->getTypeDeclType(
+              static_cast<const clang::TypeDecl *>(cxx_record_decl))
+          .getCanonicalType();
   llvm::SmallString<256> uid;
   llvm::raw_svector_ostream out(uid);
   mangle_contextp_->mangleCXXRTTI(qual_type, out);
@@ -932,7 +942,9 @@ bool EnumDeclWrapper::SetupEnumFields(repr::EnumTypeIR *enump) {
 bool EnumDeclWrapper::SetupEnum(repr::EnumTypeIR *enum_type,
                                 const std::string &source_file) {
   clang::QualType enum_qual_type =
-      enum_decl_->getTypeForDecl()->getCanonicalTypeInternal();
+      ast_contextp_
+          ->getTypeDeclType(static_cast<const clang::TypeDecl *>(enum_decl_))
+          .getCanonicalType();
   if (!CreateExtendedType(enum_qual_type, enum_type)) {
     return false;
   }

@@ -22,11 +22,11 @@ import android.companion.virtual.sensor.VirtualSensor;
 import android.companion.virtual.sensor.VirtualSensorAdditionalInfo;
 import android.companion.virtual.sensor.VirtualSensorCallback;
 import android.companion.virtual.sensor.VirtualSensorEvent;
-import android.companion.virtualdevice.flags.Flags;
 import android.os.SystemClock;
 import android.util.SparseArray;
 
 import androidx.annotation.NonNull;
+import androidx.core.os.BuildCompat;
 
 import com.example.android.vdmdemo.common.RemoteEventProto.RemoteEvent;
 import com.example.android.vdmdemo.common.RemoteEventProto.RemoteSensorEvent;
@@ -99,7 +99,7 @@ final class RemoteSensorManager implements AutoCloseable {
                         new VirtualSensorEvent.Builder(Floats.toArray(sensorEvent.getValuesList()))
                                 .setTimestampNanos(SystemClock.elapsedRealtimeNanos())
                                 .build());
-            } else if (Flags.virtualSensorAdditionalInfo()
+            } else if (BuildCompat.isAtLeastB_1()
                     && sensorEvent.getAdditionalInfoType() == TYPE_INTERNAL_TEMPERATURE) {
                 sensor.sendAdditionalInfo(
                         new VirtualSensorAdditionalInfo.Builder(TYPE_INTERNAL_TEMPERATURE)

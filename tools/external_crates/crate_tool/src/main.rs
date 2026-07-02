@@ -17,10 +17,10 @@
 
 use std::{collections::BTreeSet, path::PathBuf};
 
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use clap::{Args, Parser, Subcommand};
 use crate_tool::{
-    default_repo_root, maybe_build_cargo_embargo, ManagedRepo, SemverCompatibilityRule,
+    ManagedRepo, SemverCompatibilityRule, default_repo_root, maybe_build_cargo_embargo,
 };
 use rooted_path::RootedPath;
 
@@ -188,12 +188,13 @@ fn main() -> Result<()> {
                 crates.to_list(&managed_repo)?.into_iter(),
                 run_cargo_embargo,
                 update_imports,
+                args.verbose,
             )
         }
         Cmd::PreuploadCheck { files } => managed_repo.preupload_check(&files),
         Cmd::AnalyzeImport { crate_name } => managed_repo.analyze_import(&crate_name),
         Cmd::Import { crate_name, version, autoconfig } => {
-            managed_repo.import(&crate_name, &version, autoconfig)
+            managed_repo.import(&crate_name, &version, autoconfig, args.verbose)
         }
         Cmd::RecontextualizePatches { crates } => {
             managed_repo.recontextualize_patches(crates.to_list(&managed_repo)?.into_iter())
@@ -209,7 +210,7 @@ fn main() -> Result<()> {
             )
         }
         Cmd::Update { crate_name, version, allow_older } => {
-            managed_repo.update(crate_name, version, allow_older)
+            managed_repo.update(crate_name, version, allow_older, args.verbose)
         }
         Cmd::Init {} => managed_repo.init(),
         Cmd::VerifyChecksum { crates } => {

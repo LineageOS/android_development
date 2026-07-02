@@ -42,7 +42,7 @@ class ComposeLazyVerticalGridFactory : ComposeViewFactory {
 }
 
 @Composable
-fun ScrollableLazyGridContent() {
+internal fun ScrollableLazyGridContent() {
     val itemHeight = dimensionResource(id = R.dimen.scroll_item_height)
 
     LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.fillMaxSize()) {
