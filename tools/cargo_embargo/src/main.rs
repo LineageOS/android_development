@@ -54,9 +54,10 @@ use nix::{
     unistd::pipe,
 };
 use std::collections::BTreeMap;
+use std::collections::HashSet;
 use std::collections::VecDeque;
 use std::env;
-use std::fs::{File, read_to_string, write};
+use std::fs::{File, create_dir_all, read_to_string, write};
 use std::io::{Read, Write};
 #[cfg(target_os = "macos")]
 use std::os::fd::AsRawFd;
@@ -294,13 +295,22 @@ fn add_to_path(extra_path: PathBuf) -> Result<()> {
 
 /// Calls make_crates for each variant in the given config.
 fn make_all_crates(args: &Args, cfg: &Config, intermediates_dir: &Path) -> Result<Vec<Vec<Crate>>> {
-    cfg.variants.iter().map(|variant| make_crates(args, variant, intermediates_dir)).collect()
+    cfg.variants
+        .iter()
+        .enumerate()
+        .map(|(variant_index, variant)| {
+            let variant_intermediates_dir = intermediates_dir.join(variant_index.to_string());
+            make_crates(args, variant, &variant_intermediates_dir)
+        })
+        .collect()
 }
 
 fn make_crates(args: &Args, cfg: &VariantConfig, intermediates_dir: &Path) -> Result<Vec<Crate>> {
     if !Path::new("Cargo.toml").try_exists().context("when checking Cargo.toml")? {
         bail!("Cargo.toml missing. Run in a directory with a Cargo.toml file.");
     }
+
+    create_dir_all(intermediates_dir)?;
 
     // Add the custom cargo to PATH.
     // NOTE: If the directory with cargo has more binaries, this could have some unpredictable side
@@ -340,12 +350,6 @@ fn make_crates(args: &Args, cfg: &VariantConfig, intermediates_dir: &Path) -> Re
 
 /// Runs cargo_embargo with the given JSON configuration file.
 fn run_embargo(args: &Args, config_filename: &Path, intermediates_dir: &Path) -> Result<()> {
-    let intermediates_glob = intermediates_dir
-        .to_str()
-        .ok_or(anyhow!("Failed to convert intermediate dir path to string"))?
-        .to_string()
-        + "/target.tmp/**/build/*/out/*";
-
     let mut cfg = Config::from_file(config_filename)?;
     let crates = make_all_crates(args, &cfg, intermediates_dir)?;
     let (base_variant_index, base_variant) =
@@ -356,7 +360,6 @@ fn run_embargo(args: &Args, config_filename: &Path, intermediates_dir: &Path) ->
     for (i, variant_crates) in crates.iter().enumerate() {
         let suf = cfg.variants[i].suffix.clone();
         if let Some(suf) = suf {
-            use std::collections::HashSet;
             let mut needs_rename = HashSet::new();
             for c in variant_crates {
                 let module_name = format!("lib{}", c.name);
@@ -448,27 +451,25 @@ fn run_embargo(args: &Args, config_filename: &Path, intermediates_dir: &Path) ->
         }
     }
 
-    // TODO: Use different directories for different variants.
     // Find out files.
     // Example: target.tmp/x86_64-unknown-linux-gnu/debug/build/metrics-d2dd799cebf1888d/out/event_details.rs
     let num_variants = cfg.variants.len();
     let mut package_out_files: BTreeMap<String, Vec<Vec<PathBuf>>> = BTreeMap::new();
-    for (variant_index, variant_cfg) in cfg.variants.iter().enumerate() {
-        if variant_cfg.package.iter().any(|(_, v)| v.copy_out) {
-            for entry in glob::glob(&intermediates_glob)? {
-                match entry {
-                    Ok(path) => {
-                        let package_name = || -> Option<_> {
-                            let dir_name = path.parent()?.parent()?.file_name()?.to_str()?;
-                            Some(dir_name.rsplit_once('-')?.0)
-                        }()
-                        .unwrap_or_else(|| panic!("failed to parse out file path: {path:?}"));
-                        package_out_files
-                            .entry(package_name.to_string())
-                            .or_insert_with(|| vec![vec![]; num_variants])[variant_index]
-                            .push(path.clone());
+    for (variant_index, variant_crates) in crates.iter().enumerate() {
+        for crate_info in variant_crates {
+            if let Some(out_dir) = &crate_info.out_dir {
+                if let Ok(dir) = out_dir.read_dir() {
+                    let out_files_for_package = &mut package_out_files
+                        .entry(crate_info.package_name.clone())
+                        .or_insert_with(|| vec![vec![]; num_variants])[variant_index];
+                    for entry in dir {
+                        let entry = entry?;
+                        let path = entry.path();
+                        if !out_files_for_package.contains(&path) {
+                            out_files_for_package.push(path);
+                        }
                     }
-                    Err(e) => eprintln!("failed to check for out files: {e}"),
+                    out_files_for_package.sort();
                 }
             }
         }
@@ -589,7 +590,7 @@ pub struct CargoOutput {
 
 /// Run various cargo commands and returns the output.
 fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<CargoOutput> {
-    let verbose_args = ["-v"];
+    let verbose_args = ["-vv"];
     let target_dir = intermediates_dir.join("target.tmp");
 
     let variant_name = cfg.suffix.as_deref().unwrap_or("base");
