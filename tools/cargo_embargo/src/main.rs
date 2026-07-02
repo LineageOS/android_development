@@ -348,9 +348,10 @@ fn run_embargo(args: &Args, config_filename: &Path, intermediates_dir: &Path) ->
 
     let mut cfg = Config::from_file(config_filename)?;
     let crates = make_all_crates(args, &cfg, intermediates_dir)?;
-    let base_variant =
-        cfg.variants.iter().find(|v| v.suffix.is_none()).cloned().unwrap_or_default();
-    let base_crates = make_crates(args, &base_variant, intermediates_dir)?;
+    let (base_variant_index, base_variant) =
+        cfg.variants.iter().enumerate().find(|(_, v)| v.suffix.is_none()).unwrap();
+    let base_variant = base_variant.clone();
+    let base_crates = &crates[base_variant_index];
 
     for (i, variant_crates) in crates.iter().enumerate() {
         let suf = cfg.variants[i].suffix.clone();
