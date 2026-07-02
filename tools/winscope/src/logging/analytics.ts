@@ -65,6 +65,8 @@ const TRACING_LOADED_EVENT = 'tracing_trace_loaded';
 const TRACING_OPEN_FROM_ABT = 'tracing_from_abt';
 const TRACING_OPEN_FROM_REMOTE_TOOL = 'tracing_from_remote_tool';
 const TRACING_START_TIME = 'tracing_start_time';
+const TRACE_EXPORTED_TO_CSV = 'trace_exported_to_csv';
+const TRACE_EXPORT_FAILED = 'trace_export_failed';
 const USER_WARNING = 'user_warning';
 const VIEWER_INITIALIZATION_TIME = 'viewer_initialization_time';
 
@@ -391,6 +393,18 @@ export const Analytics = {
 
     logRefreshDumps() {
       analyticsLogEvent(REFRESH_DUMPS);
+    },
+
+    logTraceExportedToCsv(traceType?: string) {
+      analyticsLogEvent(TRACE_EXPORTED_TO_CSV, {
+        type: traceType,
+      } as Gtag.CustomParams);
+    },
+
+    logTraceExportFailed(traceType?: string) {
+      analyticsLogEvent(TRACE_EXPORT_FAILED, {
+        type: traceType,
+      } as Gtag.CustomParams);
     },
   },
 
