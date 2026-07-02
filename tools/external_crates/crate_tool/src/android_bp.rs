@@ -16,7 +16,7 @@ use std::{
     env,
     ffi::OsString,
     path::{Path, PathBuf},
-    process::{Command, Output},
+    process::{Command, Output, Stdio},
     time::{Duration, SystemTime},
 };
 
@@ -45,12 +45,16 @@ fn add_bpfmt_to_path(repo_root: impl AsRef<Path>) -> Result<OsString> {
     Ok(new_path)
 }
 
-pub fn run_cargo_embargo(temporary_build_path: &RootedPath) -> Result<Output> {
+pub fn run_cargo_embargo(temporary_build_path: &RootedPath, verbose: bool) -> Result<Output> {
     maybe_build_cargo_embargo(&temporary_build_path.root(), false)?;
     let new_path = add_bpfmt_to_path(temporary_build_path.root())?;
 
     let mut cmd =
         Command::new(temporary_build_path.with_same_root(cargo_embargo_rel_path())?.abs());
+    if verbose {
+        cmd.stdout(Stdio::inherit());
+        cmd.stderr(Stdio::inherit());
+    }
     let output = cmd
         .args(["generate", "cargo_embargo.json"])
         .env("PATH", new_path)
@@ -63,11 +67,15 @@ pub fn run_cargo_embargo(temporary_build_path: &RootedPath) -> Result<Output> {
     Ok(output)
 }
 
-pub fn cargo_embargo_autoconfig(path: &RootedPath) -> Result<Output> {
+pub fn cargo_embargo_autoconfig(path: &RootedPath, verbose: bool) -> Result<Output> {
     maybe_build_cargo_embargo(&path.root(), false)?;
     let new_path = add_bpfmt_to_path(path.root())?;
 
     let mut cmd = Command::new(path.with_same_root(cargo_embargo_rel_path())?.abs());
+    if verbose {
+        cmd.stdout(Stdio::inherit());
+        cmd.stderr(Stdio::inherit());
+    }
     cmd.args(["autoconfig", "cargo_embargo.json"])
         .env("PATH", new_path)
         .env("ANDROID_BUILD_TOP", path.root())
