@@ -6,7 +6,6 @@
 
     <application
         android:label="@string/app_name"
-        android:appCategory="game"
         android:theme="@style/Theme.MaterialComponents.Light.NoActionBar">
 
         <activity
