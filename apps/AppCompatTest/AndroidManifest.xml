@@ -53,6 +53,23 @@
         <activity android:name=".TargetUnresizableMaxPortrait" android:taskAffinity="" android:resizeableActivity="false" android:exported="true" android:maxAspectRatio="1.5" android:screenOrientation="portrait" />
         <activity android:name=".TargetUnresizableMaxLandscape" android:taskAffinity="" android:resizeableActivity="false" android:exported="true" android:maxAspectRatio="1.5" android:screenOrientation="landscape" />
 
+
+        <activity android:name=".DesktopCaptionCompatMenuActivity" android:exported="true" />
+        <activity android:name=".DesktopCaptionEdgeToEdgeActivity" android:exported="true" />
+        <activity android:name=".DesktopCaptionNativeResizableActivity"
+                  android:exported="true"
+                  android:resizeableActivity="true"
+>
+            <meta-data android:name="android.app.lib_name" android:value="desktopcaptioncompat_jni" />
+        </activity>
+        <activity android:name=".DesktopCaptionNativeUnresizableActivity"
+                  android:exported="true"
+                  android:resizeableActivity="false"
+                  android:screenOrientation="landscape"
+>
+            <meta-data android:name="android.app.lib_name" android:value="desktopcaptioncompat_jni" />
+        </activity>
+
     </application>
 
 </manifest>

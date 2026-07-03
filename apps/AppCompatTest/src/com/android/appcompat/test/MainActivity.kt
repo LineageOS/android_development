@@ -27,7 +27,8 @@ class MainActivity : AppCompatActivity() {
     enum class Feature(val title: String) {
         SIZE_CONSTRAINTS("Size Constraints"),
         PRESENTATION_API("Presentation API"),
-        MODAL_SECURITY("Modal Security");
+        MODAL_SECURITY("Modal Security"),
+        DESKTOP_CAPTION("Desktop Caption");
 
         override fun toString(): String = title
     }
@@ -50,6 +51,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 Feature.SIZE_CONSTRAINTS -> {
                     startActivity(Intent(this, SizeConstraintMenuActivity::class.java))
+                }
+                Feature.DESKTOP_CAPTION -> {
+                    startActivity(Intent(this, DesktopCaptionCompatMenuActivity::class.java))
                 }
             }
         }
