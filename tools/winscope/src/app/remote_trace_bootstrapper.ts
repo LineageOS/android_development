@@ -54,7 +54,9 @@ export class RemoteTraceBootstrapper implements WinscopeEventEmitter,
 
   private async onAppLoadExternalTracesRequest() {
     const urlParser = new AppUrlParser(window.location.search);
+    let started = false;
     const onProgress = (message: string) => {
+      started = true;
       void this.emitEvent(new RemoteToolDownloadStart(message));
     };
     for (const resolver of this.externalTpResolvers) {
@@ -63,6 +65,9 @@ export class RemoteTraceBootstrapper implements WinscopeEventEmitter,
         await this.downloadAndEmitFiles(traces);
         return;
       }
+    }
+    if (started) {
+      await this.emitFiles([]);
     }
   }
 
@@ -73,7 +78,9 @@ export class RemoteTraceBootstrapper implements WinscopeEventEmitter,
       return;
     }
 
+    let started = false;
     const onProgress = (message: string) => {
+      started = true;
       void this.emitEvent(new RemoteToolDownloadStart(message));
     };
 
@@ -83,6 +90,9 @@ export class RemoteTraceBootstrapper implements WinscopeEventEmitter,
         await this.downloadAndEmitFiles(traces);
         return;
       }
+    }
+    if (started) {
+      await this.emitFiles([]);
     }
   }
 

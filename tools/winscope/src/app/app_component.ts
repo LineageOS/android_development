@@ -56,6 +56,7 @@ import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/pr
 import {trySanitizeUrl} from '@compat/safevalues';
 import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
+import {IssueTrackerUrlResolver} from '@cross_tool/issue_tracker_url_resolver';
 import {RemoteArtifactUrlResolver} from '@cross_tool/remote_artifact_url_resolver';
 import {RemoteToolDownloadStart} from '@cross_tool/remote_tool_events';
 import {TraceParamUrlResolver} from '@cross_tool/trace_param_url_resolver';
@@ -156,6 +157,7 @@ export class AppComponent implements WinscopeEventListener,
   remoteTraceBootstrapper = new RemoteTraceBootstrapper(
       [
         new RemoteArtifactUrlResolver(),
+        new IssueTrackerUrlResolver(() => this.showPopupBlockedDialog()),
         new AbtExtensionUrlResolver(),
         new TraceParamUrlResolver(),
       ],
@@ -397,7 +399,7 @@ export class AppComponent implements WinscopeEventListener,
     effect(() => {
       const request = this.initialRequestData.value();
       const isLoading = this.initialRequestData.isLoading();
-      if (!isLoading && request !== undefined) {
+      if (!isLoading) {
         this.updateShareLink();
       }
     });
@@ -692,6 +694,27 @@ export class AppComponent implements WinscopeEventListener,
       height: 'fit-content',
       maxWidth: '860px',
       panelClass: 'shortcuts-panel',
+    });
+  }
+
+  async showPopupBlockedDialog(): Promise<boolean> {
+    return new Promise((resolve) => {
+      const dialogRef = this.dialog.open(WarningDialogComponent, {
+        width: '400px',
+        disableClose: true,
+        panelClass: 'warning-panel',
+        data: {
+          title: 'Popup Blocked',
+          message:
+              'Login required to fetch traces from URL. Please allow popups for this site in your browser settings and try again.',
+          actions: ['Cancel'],
+          closeText: 'Retry',
+        },
+      });
+      dialogRef.beforeClosed().subscribe(
+          (result: WarningDialogResult|undefined) => {
+            resolve(result?.closeActionText === 'Retry');
+          });
     });
   }
 

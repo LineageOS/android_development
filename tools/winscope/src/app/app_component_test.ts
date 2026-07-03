@@ -41,6 +41,7 @@ import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {Mediator} from '@app/mediator';
 import {AngularViewer} from '@app/shared/angular_viewer';
 import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
+import {WarningDialogComponent, WarningDialogResult} from '@app/shared/dialog/warning_dialog_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {TimelineComponent} from '@app/shared/timeline/timeline_component';
 import {UserGuideComponent} from '@app/shared/user_guide/user_guide_component';
@@ -74,8 +75,9 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {AppUrlParser} from '@url_parser/app_url_parser';
 import {RequestData} from '@url_parser/url_request_data';
-import {Observable} from 'rxjs';
+import {Observable, of} from 'rxjs';
 
 import {AppComponent} from './app_component';
 import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
@@ -236,19 +238,16 @@ describe('AppComponent', () => {
   const reader = new TestFileReaderBuilder().setTimestamps([]).build();
   const converter = makeConverterZeroRteOffsets();
 
-  let fixture: ComponentFixture<AppComponent>;
   let component: AppComponent;
   let downloadTracesSpy: jasmine.Spy;
   let dom: DOMTestHelper<AppComponent>;
-  let matDialogSpy: jasmine.SpyObj<MatDialog>;
+  let matDialogOpenSpy: jasmine.Spy;
   let getTracesSpy: jasmine.Spy;
   let loadedReadersSpy: jasmine.Spy;
   let perfettoPacketSpy: jasmine.Spy;
   let parsingErrorsSpy: jasmine.Spy;
 
   beforeEach(async () => {
-    matDialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
-
     await TestBed
         .configureTestingModule({
           imports: [
@@ -296,9 +295,9 @@ describe('AppComponent', () => {
         .compileComponents();
 
     UserNotifier.clear();
-    spyOn(RemoteTraceBootstrapper.prototype, 'onWinscopeEvent').and.resolveTo();
-    fixture = TestBed.createComponent(AppComponent);
+    const fixture = TestBed.createComponent(AppComponent);
     component = fixture.componentInstance;
+    spyOn(component.remoteTraceBootstrapper, 'onWinscopeEvent').and.resolveTo();
     TestBed.inject(ExternalTpConnection).disconnect();
 
     // Spy on prototype to capture all instances
@@ -338,9 +337,8 @@ describe('AppComponent', () => {
     };
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
 
-    const dialog = fixture.debugElement.injector.get(MatDialog);
-    spyOn(dialog, 'open').and.callThrough();
-    matDialogSpy = dialog as jasmine.SpyObj<MatDialog>;
+    const dialog = assertDefined(dom.findByToken(MatDialog));
+    matDialogOpenSpy = spyOn(dialog, 'open').and.callThrough();
 
     await dom.whenStable();
   });
@@ -751,7 +749,34 @@ describe('AppComponent', () => {
 
   it('opens shortcuts panel via dialog', () => {
     component.openShortcutsPanel();
-    expect(matDialogSpy.open).toHaveBeenCalled();
+    expect(matDialogOpenSpy).toHaveBeenCalled();
+  });
+
+  it('opens popup blocked dialog and returns result on close', async () => {
+    const dialogRefSpy = jasmine.createSpyObj('MatDialogRef', ['beforeClosed']);
+    matDialogOpenSpy.and.returnValue(dialogRefSpy);
+    const dialogResult: WarningDialogResult = {
+      closeActionText: 'Retry',
+      selectedOptions: [],
+    };
+    dialogRefSpy.beforeClosed.and.returnValue(of(dialogResult));
+
+    const resultPromise = component.showPopupBlockedDialog();
+    expect(matDialogOpenSpy).toHaveBeenCalledWith(WarningDialogComponent, {
+      width: '400px',
+      disableClose: true,
+      panelClass: 'warning-panel',
+      data: {
+        title: 'Popup Blocked',
+        message:
+            'Login required to fetch traces from URL. Please allow popups for this site in your browser settings and try again.',
+        actions: ['Cancel'],
+        closeText: 'Retry',
+      },
+    });
+    expect(await resultPromise).toBe(true);
+
+    matDialogOpenSpy.and.callThrough();
   });
 
   it('sets snackbar opener to global user notifier', async () => {
@@ -760,6 +785,10 @@ describe('AppComponent', () => {
     UserNotifier.notify();
     await dom.whenStable();
     expect(dom.findInDocument('snack-bar')).toBeDefined();
+
+    const snackbar = dom.getSnackBar();
+    await snackbar.findAndClick('.snack-bar-actions .close-button');
+    expect(dom.findInDocument('snack-bar')).toBeUndefined();
   });
 
   it('does not open new snackbar until existing snackbar has been dismissed',
@@ -1015,6 +1044,31 @@ describe('AppComponent', () => {
         const shareInputElement = dom.getInDocument('.share-link-field input');
         shareInputElement.checkValue(expectedLink);
       });
+
+      it('generates correct share link with issue tracker params and empty request',
+         async () => {
+           getEncodedRequestDataSpy.and.resolveTo(undefined);
+           spyOn(AppUrlParser.prototype, 'getIssueId')
+               .and.returnValue('123456');
+           spyOn(AppUrlParser.prototype, 'getAttachmentIds').and.returnValue([
+             '789', '101'
+           ]);
+           spyOn(AppUrlParser.prototype, 'getSourceType')
+               .and.returnValue('buganizer');
+
+           component.updateShareState();
+           await dom.whenStable();
+
+           const expectedLink = `${
+               parentOrigin}?issue=123456&attachments=789%2C101&sourceType=buganizer`;
+           expect(component.generatedShareLink()).toEqual(expectedLink);
+
+           await dom.findAndClick('.share-btn');
+
+           const shareInputElement =
+               dom.getInDocument('.share-link-field input');
+           shareInputElement.checkValue(expectedLink);
+         });
 
       it('disables copy button when no link is generated', async () => {
         await dom.findAndClick('.share-btn');

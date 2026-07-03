@@ -90,7 +90,10 @@ describe('RemoteTraceBootstrapper', () => {
      async () => {
        window.history.replaceState({}, '', '?');
        const mockResolver = {
-         resolve: (parser: AppUrlParser) => Promise.resolve([]),
+         resolve: (parser: AppUrlParser, onProgress?: (msg: string) => void) => {
+           onProgress?.('Fetching...');
+           return Promise.resolve([]);
+         },
        };
        const bootstrapper = new RemoteTraceBootstrapper(
            [mockResolver],
