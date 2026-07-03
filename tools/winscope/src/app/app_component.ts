@@ -47,6 +47,7 @@ import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {PersistentStore} from '@common/store/persistent_store';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
+import {TimestampConverter} from '@common/time/timestamp_converter';
 import {getRootUrl} from '@common/window';
 import {Downloader} from '@compat/download';
 import {globalConfig} from '@compat/global_config';
@@ -68,6 +69,7 @@ import {FileReader} from '@trace_api/file_reader';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {ActiveTraceChanged, ShowTraceUploadWarning, TracePositionUpdate, TraceSearchRequest,} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
+import {Traces} from '@trace_api/traces';
 import {AdbFiles} from '@trace_collection/adb_files';
 import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest,} from '@ui/shared/events/app_events';
 import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled,} from '@ui/shared/events/misc_events';
@@ -81,6 +83,7 @@ import {RequestData} from '@url_parser/url_request_data';
 
 import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
 import {isInsideWinscopeProxyFrame} from './iframe_helper';
+import {ASSISTANT_SERVICE_TOKEN, AssistantInterface, SessionStateProvider} from './plugins/assistant_interface';
 import {RemoteTraceBootstrapper} from './remote_trace_bootstrapper';
 import {ShareLinkBuilder} from './share_link_builder';
 import {AngularViewer} from './shared/angular_viewer';
@@ -123,10 +126,14 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
   templateUrl: './app_component.ng.html',
   styleUrls: ['app_component.scss'],
 })
-export class AppComponent implements WinscopeEventListener {
+export class AppComponent implements WinscopeEventListener,
+                                     SessionStateProvider {
   // Injected Services
   readonly changeDetectorRef = inject(ChangeDetectorRef);
   readonly externalTpConnection = inject(ExternalTpConnection);
+  readonly assistantService: AssistantInterface|undefined =
+      inject(ASSISTANT_SERVICE_TOKEN, {optional: true}) || undefined;
+
   private readonly pageTitle = inject(Title);
   private readonly ngZone = inject(NgZone);
   private readonly dialog = inject(MatDialog);
@@ -355,9 +362,26 @@ export class AppComponent implements WinscopeEventListener {
     return '';
   });
 
+  getTimelineData(): TimelineData {
+    return this.timelineData;
+  }
+
+  getTimestampConverter(): TimestampConverter {
+    return this.loadedFileData.getTimestampConverter();
+  }
+
+  getTraces(): Traces {
+    try {
+      return this.loadedFileData.getTraces();
+    } catch (e) {
+      throw new Error('Traces not loaded yet');
+    }
+  }
+
   constructor() {
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
     this.loadedFileData = new LoadedFileData();
+    this.assistantService?.setSessionStateProvider?.(this);
     this.crossToolProtocol = new CrossToolProtocol(
         this.loadedFileData.getTimestampConverter(),
     );
@@ -368,8 +392,8 @@ export class AppComponent implements WinscopeEventListener {
         this.crossToolProtocol,
         this,
         this.persistentStore,
+        this.assistantService,
     );
-
     effect(() => {
       const request = this.initialRequestData.value();
       const isLoading = this.initialRequestData.isLoading();
@@ -962,6 +986,7 @@ export class AppComponent implements WinscopeEventListener {
         this.crossToolProtocol,
         this,
         this.persistentStore,
+        this.assistantService || undefined,
     );
 
     this.dataLoaded.set(false);

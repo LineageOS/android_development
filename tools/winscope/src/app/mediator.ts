@@ -52,7 +52,6 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader, FileLoaderResult} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
-
 import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToConnectToExternalProcessor, makeWarningFailedToInitializeTimelineData, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
 import {of, Subject} from 'rxjs';
 import {concatMap, delay} from 'rxjs/operators';
@@ -100,6 +99,7 @@ export class Mediator {
       crossToolProtocol: CrossToolProtocol,
       appComponent: WinscopeEventListener,
       storage: Store,
+      assistantService?: WinscopeEventEmitter,
       private readonly logger: Logger = getLogger('Mediator'),
   ) {
     this.timelineData = timelineData;
@@ -113,6 +113,10 @@ export class Mediator {
 
     this.remoteTraceBootstrapper = remoteTraceBootstrapper;
     this.setEmitEvent(this.remoteTraceBootstrapper);
+
+    if (assistantService) {
+      this.setEmitEvent(assistantService);
+    }
   }
 
   setLoadedFileData(value: LoadedFileData) {
