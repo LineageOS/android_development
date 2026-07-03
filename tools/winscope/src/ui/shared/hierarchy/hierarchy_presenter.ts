@@ -28,6 +28,7 @@ import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {IsModifiedCallbackType} from '@ui/shared/tree/add_diffs';
 import {Filter} from '@ui/shared/tree/filter';
 import {UiTreeFormatter} from '@ui/shared/tree/ui_tree_formatter';
+import {PersistentStoreProxy, UPDATE_STORE_STATE} from '@common/store/persistent_store_proxy';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
@@ -88,9 +89,8 @@ export class HierarchyPresenter {
   private previousTrees?: TraceAndTrees[] = [];
   private currentTrees?: TraceAndTrees[] = [];
   private selectedTree: SelectedTree|undefined;
-
   constructor(
-      private userOptions: UserOptions,
+      private userOptions: PersistentStoreProxy<UserOptions>,
       private textFilter: TextFilter,
       private denylistProperties: string[],
       private showHeadings: boolean,
@@ -309,7 +309,7 @@ export class HierarchyPresenter {
   }
 
   async applyHierarchyUserOptionsChange(userOptions: UserOptions) {
-    this.userOptions = userOptions;
+    this.userOptions[UPDATE_STORE_STATE](userOptions);
     await this.formatHierarchyTreesAndUpdatePinnedItems();
   }
 

@@ -17,6 +17,7 @@
 import {assertBigInt, assertDefined, assertStringOrUndefined,} from '@common/assert';
 import {numericStringCollator} from '@common/sort_helpers';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
 import {Analytics} from '@logging/analytics';
 import {InputColumnType} from '@trace/input/input_column_type';
@@ -102,16 +103,16 @@ export class Presenter extends
 
   protected override logPresenter = new LogPresenter<InputEntry>();
   protected override propertiesPresenter = new PropertiesPresenter(
-      {
+      createPersistentStoreProxy('showDefaults', {
         'showDefaults': makeShowDefaultsOption(true),
-      },
+      }, new InMemoryStorage()),
       new TextFilter(),
       [],
   );
   protected dispatchPropertiesPresenter = new PropertiesPresenter(
-      {
+      createPersistentStoreProxy('showDefaultsDispatch', {
         'showDefaults': makeShowDefaultsOption(true),
-      },
+      }, new InMemoryStorage()),
       new TextFilter(),
       Presenter.DENYLIST_DISPATCH_PROPERTIES,
       [new FormatDispatchEntry(this.layerIdToName)],

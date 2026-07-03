@@ -22,6 +22,8 @@ import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {DiffType} from '@ui/shared/tree/diff_type';
 import {treeNodeEqualityTester} from '@ui/shared/tree/testing/ui_tree_node_test_helpers';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {PropertiesPresenter} from './properties_presenter';
@@ -53,7 +55,11 @@ describe('PropertiesPresenter', () => {
   });
 
   beforeEach(() => {
-    presenter = new PropertiesPresenter({}, new TextFilter(), []);
+    presenter = new PropertiesPresenter(
+        createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+        new TextFilter(),
+        [],
+    );
     presenter.setPropertiesTree(pTree);
   });
 
@@ -123,7 +129,11 @@ describe('PropertiesPresenter', () => {
   });
 
   it('discards denylist properties', async () => {
-    presenter = new PropertiesPresenter({}, new TextFilter(), ['setProp']);
+    presenter = new PropertiesPresenter(
+        createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+        new TextFilter(),
+        ['setProp'],
+    );
     presenter.setPropertiesTree(pTree);
     const tree = await getFormattedTree();
     expect(tree.getChildByName('setProp')).toBeUndefined();
@@ -131,7 +141,12 @@ describe('PropertiesPresenter', () => {
 
   it('applies custom operations', async () => {
     const operation = jasmine.createSpyObj('operation', ['apply']);
-    presenter = new PropertiesPresenter({}, new TextFilter(), [], [operation]);
+    presenter = new PropertiesPresenter(
+        createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+        new TextFilter(),
+        [],
+        [operation],
+    );
     presenter.setPropertiesTree(pTree);
     await getFormattedTree();
     expect(operation.apply).toHaveBeenCalledTimes(1);

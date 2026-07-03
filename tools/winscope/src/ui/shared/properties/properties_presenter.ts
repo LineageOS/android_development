@@ -26,6 +26,7 @@ import {IsModifiedCallbackType} from '@ui/shared/tree/add_diffs';
 import {Filter} from '@ui/shared/tree/filter';
 import {UiTreeFormatter} from '@ui/shared/tree/ui_tree_formatter';
 import {TreeNodeFilter} from '@ui/shared/tree/ui_tree_node_helpers';
+import {PersistentStoreProxy, UPDATE_STORE_STATE} from '@common/store/persistent_store_proxy';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
@@ -43,7 +44,7 @@ export class PropertiesPresenter {
   private formattedTree: UiPropertyTreeNode|undefined;
 
   constructor(
-      private userOptions: UserOptions,
+      private userOptions: PersistentStoreProxy<UserOptions>,
       private textFilter: TextFilter,
       private propertiesDenylist: string[],
       private customOperations?: Array<Operation<UiPropertyTreeNode>>,
@@ -92,7 +93,7 @@ export class PropertiesPresenter {
   }
 
   applyPropertiesUserOptionsChange(userOptions: UserOptions) {
-    this.userOptions = userOptions;
+    this.userOptions[UPDATE_STORE_STATE](userOptions);
   }
 
   updateDefaultAllowList(value: string[]) {

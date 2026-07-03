@@ -28,6 +28,8 @@ import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {ColumnSpec, LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UpdateTransitionChanges} from '@ui/transitions/operations/update_transition_changes';
 import {UpdateTransitionParticipants} from '@ui/transitions/operations/update_transition_participants';
@@ -80,7 +82,7 @@ export class Presenter extends
   protected override logPresenter =
       new LogPresenter<LogEntry<HierarchyTreeNode>>(false);
   protected override propertiesPresenter = new PropertiesPresenter(
-      {},
+      createPersistentStoreProxy('transitionsOpts', {}, new InMemoryStorage()),
       new TextFilter(),
       ['layers', 'windows'],
   );

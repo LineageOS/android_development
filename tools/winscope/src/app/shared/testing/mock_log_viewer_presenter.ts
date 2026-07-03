@@ -26,6 +26,8 @@ import {LogEntry, LogField, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
@@ -33,15 +35,19 @@ export class MockPresenter extends
     AbstractLogViewerPresenter<UiDataLog, HierarchyTreeNode> {
   protected override logPresenter = new LogPresenter<LogEntry>();
   protected override propertiesPresenter = new PropertiesPresenter(
-      {
-        showDefaults: {
-          name: 'Show defaults',
-          enabled: false,
-          tooltip: `If checked, shows the value of all properties.
+      createPersistentStoreProxy(
+          'showDefaults',
+          {
+            showDefaults: {
+              name: 'Show defaults',
+              enabled: false,
+              tooltip: `If checked, shows the value of all properties.
 Otherwise, hides all properties whose value is
 the default for its data type.`,
-        },
-      },
+            },
+          },
+          new InMemoryStorage(),
+      ),
       new TextFilter(),
       [],
   );

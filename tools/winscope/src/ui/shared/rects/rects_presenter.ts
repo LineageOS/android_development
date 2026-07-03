@@ -18,6 +18,7 @@ import {Trace} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {DisplayIdentifier} from '@ui/shared/rects/display_identifier';
 import {UiRect} from '@ui/shared/rects/ui_rect';
+import {PersistentStoreProxy, UPDATE_STORE_STATE} from '@common/store/persistent_store_proxy';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {RectFilter} from './rect_filter';
@@ -39,7 +40,7 @@ export class RectsPresenter {
   private rectIdToShowState: Map<string, RectShowState>|undefined;
 
   constructor(
-      private userOptions: UserOptions,
+      private userOptions: PersistentStoreProxy<UserOptions>,
       private makeUiRectsStrategy: (
           tree: HierarchyTreeNode,
           trace: Trace<HierarchyTreeNode>,
@@ -84,7 +85,7 @@ export class RectsPresenter {
   }
 
   applyRectsUserOptionsChange(userOptions: UserOptions) {
-    this.userOptions = userOptions;
+    this.userOptions[UPDATE_STORE_STATE](userOptions);
     this.updateRectsToDrawAndRectIdToShowState();
   }
 
