@@ -2,15 +2,34 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-android_app {
-    name: "AppCompatTest",
+cc_library_shared {
+    name: "libdesktopcaptioncompat_jni",
+    srcs: [
+        "jni/main.cpp",
+    ],
+    header_libs: ["jni_headers"],
+    shared_libs: [
+        "libandroid",
+        "liblog",
+        "libEGL",
+        "libGLESv2",
+    ],
+    static_libs: [
+        "android_native_app_glue",
+    ],
+    cflags: [
+        "-Wno-unused-parameter",
+    ],
+}
+
+android_library {
+    name: "AppCompatTestBase",
     srcs: [
         "src/**/*.kt",
         "src/**/*.java",
     ],
     resource_dirs: ["res"],
-    platform_apis: true,
-    certificate: "platform",
+    manifest: "AndroidManifest.xml",
     static_libs: [
         "androidx.appcompat_appcompat",
         "androidx-constraintlayout_constraintlayout",
@@ -18,4 +37,28 @@ android_app {
         "androidx.core_core-ktx",
         "androidx.recyclerview_recyclerview",
     ],
+}
+
+android_app {
+    name: "AppCompatTest",
+    platform_apis: true,
+    certificate: "platform",
+    use_embedded_native_libs: true,
+    jni_libs: [
+        "libdesktopcaptioncompat_jni",
+    ],
+    static_libs: ["AppCompatTestBase"],
+}
+
+android_app {
+    name: "AppCompatTest34",
+    platform_apis: true,
+    certificate: "platform",
+    use_embedded_native_libs: true,
+    target_sdk_version: "34",
+    manifest: "app34/AndroidManifest.xml",
+    jni_libs: [
+        "libdesktopcaptioncompat_jni",
+    ],
+    static_libs: ["AppCompatTestBase"],
 }
