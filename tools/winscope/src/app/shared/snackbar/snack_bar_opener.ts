@@ -33,6 +33,12 @@ export class SnackBarOpener implements UserNotificationListener {
   private isOpen = false;
   private queue: Messages[] = [];
 
+  clear() {
+    this.isOpen = false;
+    this.queue = [];
+    this.snackBar.dismiss();
+  }
+
   private ngZone = inject(NgZone);
   private snackBar = inject(MatSnackBar);
 

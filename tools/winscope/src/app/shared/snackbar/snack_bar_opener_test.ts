@@ -50,6 +50,10 @@ describe('SnackBarOpener', () => {
     openSpy = createOpenComponentSpy();
   });
 
+  afterEach(() => {
+    snackBarOpener.clear();
+  });
+
   it('shows notifications in snackbar', () => {
     snackBarOpener.onNotifications([filesNotif]);
     const expectedMessages = [filesMessage];

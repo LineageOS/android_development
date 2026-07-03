@@ -35,6 +35,10 @@ class UserNotifierImpl {
     return this;
   }
 
+  clear() {
+    this.notifications = [];
+  }
+
   notify() {
     if (this.notifications.length === 0) return;
     const notificationsToDisplay = this.notifications;

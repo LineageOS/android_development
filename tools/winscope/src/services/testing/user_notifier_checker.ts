@@ -25,6 +25,7 @@ export class UserNotifierChecker {
   private userNotifierNotify: jasmine.Spy<jasmine.Func>;
 
   constructor() {
+    UserNotifier.clear();
     this.userNotifierAdd = spyOn(UserNotifier, 'add').and.callThrough();
     this.userNotifierNotify = spyOn(UserNotifier, 'notify');
   }
@@ -44,6 +45,7 @@ export class UserNotifierChecker {
   }
 
   reset() {
+    UserNotifier.clear();
     this.userNotifierAdd.calls.reset();
     this.userNotifierNotify.calls.reset();
   }

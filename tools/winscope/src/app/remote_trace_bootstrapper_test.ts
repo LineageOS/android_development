@@ -17,7 +17,7 @@
 import {RemoteToolDownloadStart, RemoteToolFilesReceived} from '@cross_tool/remote_tool_events';
 import {TraceParamUrlResolver} from '@cross_tool/trace_param_url_resolver';
 import {UserWarning} from '@messaging/user_warning';
-import {UserNotifier} from '@services/user_notifier';
+import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {AppInitialized, AppLoadExternalTracesRequest} from '@ui/shared/events/app_events';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 
@@ -25,9 +25,11 @@ import {RemoteTraceBootstrapper} from './remote_trace_bootstrapper';
 
 describe('RemoteTraceBootstrapper', () => {
   let emitEventSpy: jasmine.Spy;
+  let userNotifierChecker: UserNotifierChecker;
 
   beforeEach(() => {
     emitEventSpy = jasmine.createSpy('emitEvent').and.resolveTo();
+    userNotifierChecker = new UserNotifierChecker();
   });
 
   afterEach(() => {
@@ -105,16 +107,20 @@ describe('RemoteTraceBootstrapper', () => {
      async () => {
        window.history.replaceState(
            {}, '', '?trace_url=http://localhost/trace.pb');
-       spyOn(UserNotifier, 'add').and.callThrough();
-       const bootstrapper = new RemoteTraceBootstrapper(
-           [new TraceParamUrlResolver()],
-           [],
-           () => Promise.resolve([]),  // Returns 0 files for 1 requested trace
-       );
-       bootstrapper.setEmitEvent(emitEventSpy);
-       await bootstrapper.onWinscopeEvent(new AppInitialized());
-       expect(UserNotifier.add).toHaveBeenCalledWith(jasmine.any(UserWarning));
-       expect(emitEventSpy)
-           .toHaveBeenCalledWith(new RemoteToolFilesReceived([]));
+         const bootstrapper = new RemoteTraceBootstrapper(
+             [new TraceParamUrlResolver()],
+             [],
+             () => Promise.resolve([]),  // Returns 0 files for 1 requested trace
+         );
+         bootstrapper.setEmitEvent(emitEventSpy);
+         await bootstrapper.onWinscopeEvent(new AppInitialized());
+         userNotifierChecker.expectNotified([
+           new UserWarning(
+               'failed to load remote trace',
+               'Failed to load some remote traces.',
+           ),
+         ]);
+        expect(emitEventSpy)
+            .toHaveBeenCalledWith(new RemoteToolFilesReceived([]));
      });
 });

@@ -32,7 +32,7 @@ import {MatMenuModule} from '@angular/material/menu';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
 import {MatSelectModule} from '@angular/material/select';
 import {MatSliderModule} from '@angular/material/slider';
-import {MatSnackBarModule} from '@angular/material/snack-bar';
+import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
 import {MatTabsModule} from '@angular/material/tabs';
 import {MatToolbarModule} from '@angular/material/toolbar';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -79,7 +79,9 @@ import {Observable} from 'rxjs';
 
 import {AppComponent} from './app_component';
 import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
+import {RemoteTraceBootstrapper} from './remote_trace_bootstrapper';
 import {ShareLinkBuilder} from './share_link_builder';
+import {SnackBarOpener} from './shared/snackbar/snack_bar_opener';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 
@@ -293,6 +295,8 @@ describe('AppComponent', () => {
         })
         .compileComponents();
 
+    UserNotifier.clear();
+    spyOn(RemoteTraceBootstrapper.prototype, 'onWinscopeEvent').and.resolveTo();
     fixture = TestBed.createComponent(AppComponent);
     component = fixture.componentInstance;
     TestBed.inject(ExternalTpConnection).disconnect();
@@ -344,6 +348,7 @@ describe('AppComponent', () => {
   afterEach(async () => {
     await dom.whenStable();
     await dom.whenRenderingDone();
+    cleanUpSnackbar();
     dom.destroy();
   });
 
@@ -1786,5 +1791,19 @@ describe('AppComponent', () => {
     );
     await component.loadedFileData.buildTraces(false, undefined);
     await component.loadedFileData.buildTraces(false, undefined);
+  }
+
+  function cleanUpSnackbar() {
+    dom.findByToken(MatSnackBar)?.dismiss();
+    dom.findAllInDocument('snack-bar')
+        .forEach((bar) => bar.getHTMLElement().remove());
+    dom.findAllInDocument('.cdk-overlay-container').forEach((overlay) => {
+      overlay.getHTMLElement().innerHTML = '';
+    });
+    dom.findByToken(SnackBarOpener)?.clear();
+    UserNotifier.clear();
+    UserNotifier.setNotificationListener({
+      onNotifications: () => {},
+    });
   }
 });

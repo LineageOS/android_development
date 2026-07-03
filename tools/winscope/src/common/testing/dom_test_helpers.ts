@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Type} from '@angular/core';
+import {ProviderToken, Type} from '@angular/core';
 import {ComponentFixture} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {assertDefined} from '@common/assert';
@@ -84,9 +84,22 @@ export class DOMTestHelper<T> {
         });
   }
 
+  findByToken<T>(token: ProviderToken<T>): T|undefined {
+    return this.fixture.debugElement.injector.get(token, undefined) ??
+        undefined;
+  }
+
   findInDocument(selector: string): DOMTestHelper<T>|undefined {
     const element = document.querySelector<HTMLElement>(selector);
     return element ? new DOMTestHelper(this.fixture, element) : undefined;
+  }
+
+  findAllInDocument(selector: string): Array<DOMTestHelper<T>> {
+    const helpers: Array<DOMTestHelper<T>> = [];
+    document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+      helpers.push(new DOMTestHelper(this.fixture, el));
+    });
+    return helpers;
   }
 
   get(selector: string): DOMTestHelper<T> {
