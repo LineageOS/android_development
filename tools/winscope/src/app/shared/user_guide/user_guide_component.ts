@@ -24,7 +24,16 @@ import {Store} from '@common/store/store';
 import {USER_GUIDE_STEPS_JSON} from '@compat/user_guide';
 import {TraceType} from '@trace_api/trace_type';
 
-interface Step {
+declare interface RawStep {
+  title: string;
+  content: string;
+  targetSelector?: string;
+  position?: 'top'|'bottom'|'left'|'right'|'center';
+  traceType?: string;
+  category: string;
+}
+
+declare interface Step {
   title: string;
   content: string;
   targetSelector?: string;
@@ -75,7 +84,7 @@ export class UserGuideComponent implements OnInit {
 
     const resolvedSteps: Step[] = [];
 
-    for (const rawStep of USER_GUIDE_STEPS_JSON) {
+    for (const rawStep of USER_GUIDE_STEPS_JSON as RawStep[]) {
       const category = rawStep.category;
 
       if (category === 'surface_flinger' &&
@@ -106,7 +115,7 @@ export class UserGuideComponent implements OnInit {
         stepTraceType = this.resolveTraceType(rawStep.traceType);
       }
 
-      resolvedSteps.push({
+      const step: Step = {
         title: rawStep.title,
         content: rawStep.content,
         targetSelector: rawStep.targetSelector,
@@ -114,7 +123,8 @@ export class UserGuideComponent implements OnInit {
             'center',
         traceType: stepTraceType,
         category,
-      });
+      };
+      resolvedSteps.push(step);
     }
 
     return resolvedSteps;
