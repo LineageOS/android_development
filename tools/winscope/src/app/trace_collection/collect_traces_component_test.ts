@@ -60,7 +60,7 @@ import {Subject} from 'rxjs';
 
 import {CollectTracesComponent} from './collect_traces_component';
 import {TraceConfigComponent} from './trace_config_component';
-import {WarningDialogComponent} from './warning_dialog_component';
+import {WarningDialogComponent} from '@app/shared/dialog/warning_dialog_component';
 import {WdpSetupComponent} from './wdp_setup_component';
 import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
 

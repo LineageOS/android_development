@@ -58,6 +58,20 @@ describe('WarningDialogComponent', () => {
     await openAndReturnDialog();
   });
 
+  it('renders custom title if provided', async () => {
+    component.title = 'Custom Warning';
+    const dialog = await openAndReturnDialog();
+    const titleElement = dialog.get('.warning-dialog-title');
+    titleElement.checkText('Custom Warning');
+  });
+
+  it('renders default title "Warning" if not provided', async () => {
+    component.title = undefined;
+    const dialog = await openAndReturnDialog();
+    const titleElement = dialog.get('.warning-dialog-title');
+    titleElement.checkText('Warning');
+  });
+
   it('renders warning message, action boxes and buttons', async () => {
     const dialog = await openAndReturnDialog();
 
@@ -139,11 +153,13 @@ describe('WarningDialogComponent', () => {
     dialogRef: MatDialogRef<WarningDialogComponent>|undefined;
     dialogResult: WarningDialogResult|undefined;
     singleSelection: boolean|undefined;
+    title: string|undefined;
 
     dialog = inject(MatDialog);
 
     onClick() {
       const data: WarningDialogData = {
+        title: this.title,
         message: 'test message',
         actions: ['action1', 'action2'],
         options: ['option1', 'option2'],

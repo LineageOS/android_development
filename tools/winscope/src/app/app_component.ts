@@ -35,12 +35,12 @@ import {GlobalErrorHandler} from '@app/global_error_handler';
 import {Mediator} from '@app/mediator';
 import {ViewerSearch} from '@app/search/viewer_search';
 import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
+import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/shared/dialog/warning_dialog_component';
 import {ShortcutsComponent} from '@app/shared/shortcuts_panel/shortcuts_component';
 import {SnackBarOpener} from '@app/shared/snackbar/snack_bar_opener';
 import {TimelineComponent} from '@app/shared/timeline/timeline_component';
 import {UserGuideComponent} from '@app/shared/user_guide/user_guide_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
-import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/trace_collection/warning_dialog_component';
 import {InfoBanner, InfoBannerAction, UploadTracesComponent,} from '@app/trace_loading/upload_traces_component';
 import {DOWNLOAD_FILENAME_REGEX} from '@common/io';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
@@ -125,12 +125,12 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 })
 export class AppComponent implements WinscopeEventListener {
   // Injected Services
-  changeDetectorRef = inject(ChangeDetectorRef);
+  readonly changeDetectorRef = inject(ChangeDetectorRef);
   readonly externalTpConnection = inject(ExternalTpConnection);
-  private pageTitle = inject(Title);
-  private ngZone = inject(NgZone);
-  private dialog = inject(MatDialog);
-  private location = inject(Location);
+  private readonly pageTitle = inject(Title);
+  private readonly ngZone = inject(NgZone);
+  private readonly dialog = inject(MatDialog);
+  private readonly location = inject(Location);
 
   // View Children
   uploadTracesComponent = viewChild(UploadTracesComponent);
@@ -139,11 +139,11 @@ export class AppComponent implements WinscopeEventListener {
   timelineComponent = viewChild(TimelineComponent);
 
   // Regular Properties
-  title = 'winscope';
   readonly TRACE_UPLOAD_DISABLED_EXTERNAL_TP_MSG =
       'Trace upload is disabled while connected to an external trace processor.';
   readonly TRACE_DOWNLOAD_DISABLED_EXTERNAL_TP_MSG =
       'Downloading traces is not supported when connected to an external trace processor.';
+  title = 'winscope';
   timelineData = new TimelineData();
   initialTimelineTabTraceType: TraceType|undefined;
   remoteTraceBootstrapper = new RemoteTraceBootstrapper(

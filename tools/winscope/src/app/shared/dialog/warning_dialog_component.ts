@@ -57,6 +57,7 @@ export class WarningDialogComponent {
  * Data for the warning dialog.
  */
 export interface WarningDialogData {
+  title?: string;
   message: string|undefined;
   actions: string[]|undefined;
   options: string[]|undefined;

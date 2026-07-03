@@ -54,7 +54,7 @@ import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
 import {Observable, Subscription} from 'rxjs';
 
 import {TraceConfigComponent} from './trace_config_component';
-import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from './warning_dialog_component';
+import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/shared/dialog/warning_dialog_component';
 import {WdpSetupComponent} from './wdp_setup_component';
 import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
 
