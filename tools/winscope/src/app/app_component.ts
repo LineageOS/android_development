@@ -64,6 +64,7 @@ import {Analytics} from '@logging/analytics';
 import {ProgressListener} from '@messaging/progress_listener';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
+import {UserWarning} from '@messaging/user_warning';
 import {UserNotifier} from '@services/user_notifier';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {FileReader} from '@trace_api/file_reader';
@@ -380,8 +381,18 @@ export class AppComponent implements WinscopeEventListener,
     }
   }
 
+  readonly showFireEmoji: boolean;
+
   constructor() {
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
+    const username = document.querySelector('app-root')?.getAttribute('data-username');
+    const isSpecialUser = username === 'cosminbaies' || username === 'fstern';
+    this.showFireEmoji = isSpecialUser;
+    if (isSpecialUser) {
+      UserNotifier.add(
+        new UserWarning('flammable', 'Warning: Winscope is flammable!'),
+      ).notify();
+    }
     this.loadedFileData = new LoadedFileData();
     this.assistantService?.setSessionStateProvider?.(this);
     this.crossToolProtocol = new CrossToolProtocol(
