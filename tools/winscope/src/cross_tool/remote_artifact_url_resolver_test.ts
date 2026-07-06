@@ -16,9 +16,7 @@
 
 import {RemoteArtifactSourceType} from '@compat/remote_artifact';
 import {RemoteArtifactFetcher} from '@compat/remote_artifact_fetcher';
-import {UserWarning} from '@messaging/user_warning';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
-import {UserNotifier} from '@services/user_notifier';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 
 import {RemoteArtifactUrlResolver} from './remote_artifact_url_resolver';
@@ -124,59 +122,5 @@ describe('RemoteArtifactUrlResolver', () => {
     const traces = await resolver.resolve(parser);
 
     expect(traces).toEqual([]);
-  });
-
-  it('notifies user warning when permission denied error occurs', async () => {
-    spyOn(RemoteArtifactFetcher.prototype, 'resolveArtifactUrl')
-        .and.rejectWith(new Error('403 PERMISSION_DENIED'));
-
-    const requestData = {
-      artifacts: [
-        {
-          name: 'bug.zip',
-          source: {type: 'ISSUE_TRACKER', issueId: '123', attachmentId: '456'},
-        },
-      ],
-    };
-
-    const parser =
-        new AppUrlParser(`?request=${btoa(JSON.stringify(requestData))}`);
-    const traces = await resolver.resolve(parser);
-
-    expect(traces).toEqual([]);
-    userNotifierChecker.expectNotified([
-      new UserWarning(
-          'restricted buganizer report',
-          'Permission denied: You may be trying to access a restricted Buganizer report or attachment that your corporate account does not have permission to view. Please request access to the bug in Buganizer.',
-          ),
-    ]);
-    userNotifierChecker.reset();
-  });
-
-  it('notifies user warning when 401 unauthorized error occurs', async () => {
-    spyOn(RemoteArtifactFetcher.prototype, 'resolveArtifactUrl')
-        .and.rejectWith(new Error('401 Unauthorized'));
-
-    const requestData = {
-      artifacts: [
-        {
-          name: 'bug.zip',
-          source: {type: 'ISSUE_TRACKER', issueId: '123', attachmentId: '456'},
-        },
-      ],
-    };
-
-    const parser =
-        new AppUrlParser(`?request=${btoa(JSON.stringify(requestData))}`);
-    const traces = await resolver.resolve(parser);
-
-    expect(traces).toEqual([]);
-    userNotifierChecker.expectNotified([
-      new UserWarning(
-          'restricted buganizer report',
-          'Permission denied: You may be trying to access a restricted Buganizer report or attachment that your corporate account does not have permission to view. Please request access to the bug in Buganizer.',
-          ),
-    ]);
-    userNotifierChecker.reset();
   });
 });

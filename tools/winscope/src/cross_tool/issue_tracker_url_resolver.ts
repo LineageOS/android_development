@@ -19,6 +19,7 @@ import {RemoteArtifactSourceType} from '@compat/remote_artifact';
 import {IssueTrackerArtifactFetcher} from '@compat/remote_artifact_fetcher';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 
+import {handleRemoteArtifactFetchError} from './error_handler';
 import {RemoteTraceUrl} from './remote_trace_url';
 import {RemoteTraceUrlResolver} from './remote_trace_url_resolver';
 
@@ -54,6 +55,7 @@ export class IssueTrackerUrlResolver implements RemoteTraceUrlResolver {
     } catch (e) {
       this.logger.warn(
           'Failed to fetch from Issue Tracker: ' + (e as Error).message);
+      handleRemoteArtifactFetchError(e);
     }
 
     return undefined;
