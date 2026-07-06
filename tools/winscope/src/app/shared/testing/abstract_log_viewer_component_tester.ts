@@ -211,6 +211,12 @@ export abstract class AbstractLogViewerComponentTester<
         describe('scroll', () => {
           let dom: DOMTestHelper<T>;
           let component: T;
+          beforeAll(() => {
+            spyOn(window, 'requestAnimationFrame')
+                .and.callFake((callback: FrameRequestCallback) => {
+                  return window.setTimeout(() => callback(performance.now()), 0);
+                });
+          });
 
           beforeEach(async () => {
             const res = this.setUpTestEnvironmentForScroll ?

@@ -23,6 +23,7 @@ import {AngularViewer} from '@app/shared/angular_viewer';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
+import {Timer} from '@common/time/timer';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {TraceType} from '@trace_api/trace_type';
 
@@ -95,6 +96,7 @@ describe('UserGuideComponent', () => {
     component.currentStepIndex.set(1);  // Step with targetSelector
     await dom.whenStable();
     await dom.whenRenderingDone();
+    await new Timer(50, 50).sleepMs();  // Allow UI render to complete.
 
     const style = component.highlightStyle();
     expect(style.top).toEqual('10px');
@@ -105,24 +107,26 @@ describe('UserGuideComponent', () => {
 
   it('updates highlight style on window resize', async () => {
     const mockElement = document.createElement('div');
-    spyOn(mockElement, 'getBoundingClientRect').and.returnValue({
-      top: 10,
-      left: 20,
-      width: 100,
-      height: 50,
-    } as DOMRect);
+    const rectSpy =
+        spyOn(mockElement, 'getBoundingClientRect').and.returnValue({
+          top: 10,
+          left: 20,
+          width: 100,
+          height: 50,
+        } as DOMRect);
     spyOn(document, 'querySelector').and.returnValue(mockElement);
 
     component.currentStepIndex.set(1);  // Step with targetSelector
     await dom.whenStable();
     await dom.whenRenderingDone();
+    await new Timer(50, 50).sleepMs();  // Allow UI render to complete.
 
-    mockElement.getBoundingClientRect = () => ({
-                                                top: 15,
-                                                left: 25,
-                                                width: 110,
-                                                height: 55,
-                                              }) as DOMRect;
+    rectSpy.and.returnValue({
+      top: 15,
+      left: 25,
+      width: 110,
+      height: 55,
+    } as DOMRect);
 
     window.dispatchEvent(new Event('resize'));
     await dom.whenStable();

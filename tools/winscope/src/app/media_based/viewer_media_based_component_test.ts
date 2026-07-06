@@ -136,7 +136,7 @@ describe('ViewerMediaBasedComponent', () => {
     await dom.whenStable();
 
     await new Timer(5000, 50).wait(() => {
-      return (component.videoElement()?.nativeElement.readyState ?? 0) > 0;
+      return getContainerMaxWidth() !== initialMaxWidth;
     });
 
     const videoContainer = dom.get('.video-container');

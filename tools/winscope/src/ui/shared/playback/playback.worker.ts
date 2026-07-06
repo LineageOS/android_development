@@ -31,6 +31,10 @@ import {PlaybackPresenterMessage, PlaybackWorkerMessage,} from './playback_messa
 
 const selfAsWorker = self;
 
+selfAsWorker.addEventListener('unhandledrejection', (event) => {
+  throw event.reason;
+});
+
 selfAsWorker.addEventListener(
     'message',
     async (event: MessageEvent<PlaybackPresenterMessage>) => {

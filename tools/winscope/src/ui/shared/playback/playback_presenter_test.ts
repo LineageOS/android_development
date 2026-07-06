@@ -374,10 +374,18 @@ describe('PlaybackPresenter', () => {
       });
 
       async function getExecutionTime(speed: number): Promise<number> {
-        setUpTestEnvironment();
+        const res = await getPerfettoParser(
+            TraceType.SURFACE_FLINGER,
+            'traces/perfetto/layers_trace.perfetto-trace',
+        );
+        const testParser = res.parser;
+        spyOn(testParser, 'getLengthEntries').and.returnValue(20);
+
+        setUpTestEnvironment(testParser);
+
         await presenter.changeSpeed(speed);
         const start = Date.now();
-        return new Promise<number>((resolve) => {
+        return await new Promise<number>((resolve) => {
           const spy = spyOn(presenter, 'pause');
           spy.and.callFake(async (emitHandledEvent) => {
             spy.and.callThrough();
@@ -479,10 +487,10 @@ describe('PlaybackPresenter', () => {
       expect(event.prefetchedEntries).toBeUndefined();
     }
 
-    function setUpTestEnvironment() {
+    function setUpTestEnvironment(customParser?: Parser<HierarchyTreeNode>) {
       emitEventSpy = jasmine.createSpy('emitWinscopeEvent');
       cache = jasmine.createSpyObj('cache', ['get', 'onDestroy']);
-      trace = Trace.fromParser(parser);
+      trace = Trace.fromParser(customParser ?? parser);
       presenter = new PlaybackPresenter(emitEventSpy, trace, async () => cache);
       presenter.setTraceGeometryData(traceGeometryData);
     }

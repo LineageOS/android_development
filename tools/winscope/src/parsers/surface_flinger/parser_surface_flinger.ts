@@ -112,7 +112,7 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
     );
     const layersResult = await this.queryRangeLayersAndRects(
         entriesSnapshotRangeStart,
-        entriesRange.end,
+        entriesSnapshotRangeEnd,
         queryRawData,
     );
 
