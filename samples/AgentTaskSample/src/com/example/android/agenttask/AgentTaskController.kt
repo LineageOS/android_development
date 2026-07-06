@@ -82,6 +82,8 @@ class AgentTaskController(
     private val scope: CoroutineScope,
 ) {
 
+    private val notificationsHandler = AgentTaskNotificationsHandler(context)
+
     init {
         loadLauncherApps()
     }
@@ -182,6 +184,7 @@ class AgentTaskController(
         eventBackgroundResId: Int?,
         targetApp: LauncherApp?,
         shouldInterruptPreviousAnimation: Boolean = true,
+        postNotification: Boolean = false,
     ) {
         val sbm = statusBarManager ?: return
 
@@ -259,6 +262,18 @@ class AgentTaskController(
                         .setAgentTaskState(state)
                         .setAgentTaskEvent(event)
                         .build()
+
+                if (postNotification) {
+                    notificationsHandler.postNotification(
+                        stateEnabled = stateEnabled,
+                        eventEnabled = eventEnabled,
+                        stateIcon = stateIcon,
+                        contentDescription = contentDescription,
+                        eventIcon = eventIcon,
+                        eventText = eventText,
+                        pendingIntent = pendingIntent,
+                    )
+                }
 
                 // 5. Invoke the system service on the background thread
                 sbm.setAgentTask(update, mainExecutor, outcomeReceiver)

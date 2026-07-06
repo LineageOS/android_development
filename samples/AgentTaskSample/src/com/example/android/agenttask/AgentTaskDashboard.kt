@@ -49,6 +49,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -96,6 +97,7 @@ fun AgentTaskDashboard(
             eventText: String,
             eventBackgroundResId: Int?,
             targetApp: LauncherApp?,
+            postNotification: Boolean,
         ) -> Unit,
     onClearTask: () -> Unit,
     onSendThreeAnimatedIcons: (targetApp: LauncherApp?) -> Unit,
@@ -104,6 +106,7 @@ fun AgentTaskDashboard(
     val context = LocalContext.current
 
     // Configuration state
+    var postNotification by remember { mutableStateOf(false) }
     var eventText by remember { mutableStateOf("Running agent task...") }
     var targetAppExpanded by remember { mutableStateOf(false) }
     var selectedTargetApp by remember { mutableStateOf<LauncherApp?>(null) }
@@ -238,6 +241,7 @@ fun AgentTaskDashboard(
                         eventText,
                         selectedBackgroundOption.resId,
                         selectedTargetApp,
+                        postNotification,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -254,6 +258,7 @@ fun AgentTaskDashboard(
                         eventText,
                         selectedBackgroundOption.resId,
                         selectedTargetApp,
+                        postNotification,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -276,6 +281,7 @@ fun AgentTaskDashboard(
                         eventText,
                         selectedBackgroundOption.resId,
                         selectedTargetApp,
+                        postNotification,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -291,6 +297,19 @@ fun AgentTaskDashboard(
             ) {
                 Text(text = "Clear Task")
             }
+        }
+
+        // Post Notification Checkbox
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clickable { postNotification = !postNotification }
+                    .padding(bottom = 16.dp),
+        ) {
+            Checkbox(checked = postNotification, onCheckedChange = { postNotification = it })
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Also post notification (enable notif permission in settings)")
         }
 
         Text(
