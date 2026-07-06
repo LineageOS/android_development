@@ -1,0 +1,26 @@
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_library {
+    name: "TargetAppSampleLib",
+    srcs: ["src/**/*.kt"],
+    platform_apis: true,
+    static_libs: [
+        "androidx.appfunctions_appfunctions",
+    ],
+    plugins: [
+        "androidx.appfunctions_appfunctions-compiler-plugin",
+    ],
+    enable_ksp: true,
+}
+
+android_app {
+    name: "TargetAppSample",
+    platform_apis: true,
+    certificate: "platform",
+    static_libs: [
+        "TargetAppSampleLib",
+    ],
+}
