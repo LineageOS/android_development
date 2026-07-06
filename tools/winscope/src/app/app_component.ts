@@ -382,16 +382,28 @@ export class AppComponent implements WinscopeEventListener,
   }
 
   readonly showFireEmoji: boolean;
+  readonly showWaterEmoji: boolean;
 
   constructor() {
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
     const username = document.querySelector('app-root')?.getAttribute('data-username');
     const isSpecialUser = username === 'cosminbaies' || username === 'fstern';
     this.showFireEmoji = isSpecialUser;
+
+    const isWaterUser = username === 'rgl';
+    this.showWaterEmoji = isWaterUser;
+
     if (isSpecialUser) {
       UserNotifier.add(
         new UserWarning('flammable', 'Warning: Winscope is flammable!'),
       ).notify();
+    } else if (isWaterUser) {
+      UserNotifier
+          .add(
+              new UserWarning(
+                  'waterproof', 'Warning: Winscope is not waterproof!'),
+              )
+          .notify();
     }
     this.loadedFileData = new LoadedFileData();
     this.assistantService?.setSessionStateProvider?.(this);
