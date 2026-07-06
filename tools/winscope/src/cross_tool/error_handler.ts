@@ -26,16 +26,16 @@ export enum ErrorStatus {
 /**
  * Handles remote trace/artifact fetch errors and notifies user with warnings.
  */
-export function handleRemoteArtifactFetchError(e: unknown) {
+export function handleRemoteArtifactFetchError(
+    e: unknown,
+    issueId?: string,
+    attachmentIds?: string[],
+) {
   const isForbidden = e instanceof FetchError &&
       (e.status === ErrorStatus.FORBIDDEN ||
        e.status === ErrorStatus.UNAUTHORIZED);
   if (isForbidden) {
-    UserNotifier
-        .add(new UserWarning(
-            'restricted issue',
-            'Permission denied: You may be trying to access a restricted issue or attachment that your account does not have permission to view. Please request access to the bug.'))
-        .notify();
+    handleForbiddenError(issueId, attachmentIds);
     return;
   }
 
@@ -50,4 +50,32 @@ export function handleRemoteArtifactFetchError(e: unknown) {
         .notify();
     return;
   }
+}
+
+function handleForbiddenError(issueId?: string, attachmentIds?: string[]) {
+  const issueLink = issueId ?
+      `<a href="https://issuetracker.google.com/issues/${
+          issueId}" target="_blank">issue</a>` :
+      'issue';
+
+  let attachmentsLink = 'attachment';
+  if (issueId && attachmentIds && attachmentIds.length > 0) {
+    if (attachmentIds.length === 1) {
+      attachmentsLink = `<a href="https://issuetracker.google.com/issues/${
+          issueId}/attachments/${
+          attachmentIds[0]}" target="_blank">attachment</a>`;
+    } else {
+      attachmentsLink = `<a href="https://issuetracker.google.com/issues/${
+          issueId}" target="_blank">attachments</a>`;
+    }
+  }
+
+  UserNotifier
+      .add(new UserWarning(
+          'restricted issue',
+          `Permission denied: You may be trying to access a restricted ${
+              issueLink} or ${
+              attachmentsLink} that your account does not have permission to view. Please request access to the bug.`,
+          ))
+      .notify();
 }

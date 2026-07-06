@@ -55,7 +55,7 @@ export class IssueTrackerUrlResolver implements RemoteTraceUrlResolver {
     } catch (e) {
       this.logger.warn(
           'Failed to fetch from Issue Tracker: ' + (e as Error).message);
-      handleRemoteArtifactFetchError(e);
+      handleRemoteArtifactFetchError(e, issueId, attachmentIds);
     }
 
     return undefined;

@@ -15,6 +15,7 @@
  */
 
 import {getLogger, Logger} from '@compat/logging';
+import {IssueTrackerRemoteArtifactSource, RemoteArtifactSourceType} from '@compat/remote_artifact';
 import {RemoteArtifactFetcher} from '@compat/remote_artifact_fetcher';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 import {ArtifactIdentifier, RequestData} from '@url_parser/url_request_data';
@@ -59,7 +60,21 @@ export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
       return traces;
     } catch (e) {
       this.logger.error('Failed to resolve remote artifacts', e);
-      handleRemoteArtifactFetchError(e);
+      const issueTrackerSource = requestData.artifacts.find(
+          (art) => art.source?.type === RemoteArtifactSourceType.ISSUE_TRACKER,
+      )?.source;
+      const issueId =
+          issueTrackerSource?.type === RemoteArtifactSourceType.ISSUE_TRACKER
+          ? issueTrackerSource.issueId
+          : undefined;
+      const attachmentIds = requestData.artifacts
+          .map((art) => art.source)
+          .filter(
+              (source): source is IssueTrackerRemoteArtifactSource =>
+                  source?.type === RemoteArtifactSourceType.ISSUE_TRACKER,
+          )
+          .map((source) => source.attachmentId);
+      handleRemoteArtifactFetchError(e, issueId, attachmentIds);
       return [];
     }
   }

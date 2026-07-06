@@ -17,7 +17,6 @@
 import {FetchError} from '@compat/remote_artifact_fetcher';
 import {UserWarning} from '@messaging/user_warning';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
-
 import {ErrorStatus, handleRemoteArtifactFetchError} from './error_handler';
 
 describe('handleRemoteArtifactFetchError', () => {
@@ -50,6 +49,50 @@ describe('handleRemoteArtifactFetchError', () => {
       new UserWarning(
           'restricted issue',
           'Permission denied: You may be trying to access a restricted issue or attachment that your account does not have permission to view. Please request access to the bug.',
+      ),
+    ]);
+    userNotifierChecker.reset();
+  });
+
+  it('notifies warning with issue link when issueId is provided', () => {
+    handleRemoteArtifactFetchError(
+        new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
+        '12345',
+    );
+    userNotifierChecker.expectNotified([
+      new UserWarning(
+          'restricted issue',
+          'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or attachment that your account does not have permission to view. Please request access to the bug.',
+      ),
+    ]);
+    userNotifierChecker.reset();
+  });
+
+  it('notifies warning with issue and single attachment links when provided', () => {
+    handleRemoteArtifactFetchError(
+        new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
+        '12345',
+        ['789'],
+    );
+    userNotifierChecker.expectNotified([
+      new UserWarning(
+          'restricted issue',
+          'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or <a href="https://issuetracker.google.com/issues/12345/attachments/789" target="_blank">attachment</a> that your account does not have permission to view. Please request access to the bug.',
+      ),
+    ]);
+    userNotifierChecker.reset();
+  });
+
+  it('notifies warning with issue and multiple attachments links when provided', () => {
+    handleRemoteArtifactFetchError(
+        new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
+        '12345',
+        ['789', '101'],
+    );
+    userNotifierChecker.expectNotified([
+      new UserWarning(
+          'restricted issue',
+          'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or <a href="https://issuetracker.google.com/issues/12345" target="_blank">attachments</a> that your account does not have permission to view. Please request access to the bug.',
       ),
     ]);
     userNotifierChecker.reset();
