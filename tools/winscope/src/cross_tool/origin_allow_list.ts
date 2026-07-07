@@ -59,6 +59,7 @@ const TIMESTAMP_SYNC_ALLOW_LIST_PROD: RegExp[] = [
   new RegExp('^https://winscope.android.com/$'),
 
   new RegExp('^https://([^\\/]*\\.)*google\\.com(:\\d+)?$'),
+
 ];
 
 const TIMESTAMP_SYNC_ALLOW_LIST_DEV: RegExp[] = [
