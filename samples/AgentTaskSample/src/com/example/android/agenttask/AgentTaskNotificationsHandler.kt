@@ -51,7 +51,7 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         contentDescription: String,
         eventIcon: Icon?,
         eventText: String,
-        pendingIntent: PendingIntent,
+        pendingIntent: PendingIntent?,
     ) {
         if (!stateEnabled && !eventEnabled) return
 
@@ -65,7 +65,7 @@ class AgentTaskNotificationsHandler(private val context: Context) {
     fun postStateNotification(
         stateIcon: Icon,
         contentDescription: String,
-        pendingIntent: PendingIntent,
+        pendingIntent: PendingIntent?,
     ) {
         val notification =
             Notification.Builder(context, CHANNEL_ID)
@@ -78,7 +78,7 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         notificationManager.notify(NOTIFICATION_ID_STATE, notification)
     }
 
-    fun postEventNotification(eventIcon: Icon?, eventText: String, pendingIntent: PendingIntent) {
+    fun postEventNotification(eventIcon: Icon?, eventText: String, pendingIntent: PendingIntent?) {
         val icon = eventIcon ?: Icon.createWithResource(context, R.drawable.ic_agent_task)
         val notification =
             Notification.Builder(context, CHANNEL_ID)
