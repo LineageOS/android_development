@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {Component, ElementRef, inject} from '@angular/core';
+import {Component, ElementRef, inject, ViewEncapsulation} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MAT_SNACK_BAR_DATA, MatSnackBarRef} from '@angular/material/snack-bar';
 
@@ -28,6 +28,7 @@ import {MAT_SNACK_BAR_DATA, MatSnackBarRef} from '@angular/material/snack-bar';
   imports: [MatButtonModule, ClipboardModule],
   templateUrl: './snack_bar_component.ng.html',
   styleUrls: ['snack_bar_component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class SnackBarComponent {
   snackBarRef: MatSnackBarRef<SnackBarComponent> = inject(MatSnackBarRef);

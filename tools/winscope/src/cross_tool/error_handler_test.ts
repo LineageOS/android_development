@@ -77,7 +77,7 @@ describe('handleRemoteArtifactFetchError', () => {
     userNotifierChecker.expectNotified([
       new UserWarning(
           'restricted issue',
-          'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or <a href="https://issuetracker.google.com/issues/12345/attachments/789" target="_blank">attachment</a> that your account does not have permission to view. Please request access to the bug.',
+          'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or <a href="https://issuetracker.google.com/issues/12345#attachment789" target="_blank">attachment</a> that your account does not have permission to view. Please request access to the bug.',
       ),
     ]);
     userNotifierChecker.reset();

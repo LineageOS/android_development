@@ -62,8 +62,7 @@ function handleForbiddenError(issueId?: string, attachmentIds?: string[]) {
   if (issueId && attachmentIds && attachmentIds.length > 0) {
     if (attachmentIds.length === 1) {
       attachmentsLink = `<a href="https://issuetracker.google.com/issues/${
-          issueId}/attachments/${
-          attachmentIds[0]}" target="_blank">attachment</a>`;
+          issueId}#attachment${attachmentIds[0]}" target="_blank">attachment</a>`;
     } else {
       attachmentsLink = `<a href="https://issuetracker.google.com/issues/${
           issueId}" target="_blank">attachments</a>`;
