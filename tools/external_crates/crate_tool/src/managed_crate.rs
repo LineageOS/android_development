@@ -129,6 +129,7 @@ impl<State: ManagedCrateState> ManagedCrate<State> {
                 if entry.file_name() == "Android.bp.patch"
                     || entry.file_name() == "Android.bp.diff"
                     || entry.file_name() == "rules.mk.diff"
+                    || entry.file_name() == "rules.mk.patch"
                 {
                     continue;
                 }
@@ -309,7 +310,7 @@ impl ManagedCrate<Vendored> {
     }
     /// Applies patches from the patches/ directory in a deterministic order.
     ///
-    /// Patches to the Android.bp file are excluded as they are applied
+    /// Patches to the Android.bp and rules.mk file are excluded as they are applied
     /// later, by cargo_embargo
     fn apply_patches(&self) -> Result<()> {
         for patch in self.patches()? {
