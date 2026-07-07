@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {AbtExtensionUrlResolver} from '@abt_chrome_extension/abt_extension_url_resolver';
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule, Location} from '@angular/common';
 import {ChangeDetectorRef, Component, computed, effect, ErrorHandler, inject, NgZone, resource, signal, viewChild, ViewEncapsulation,} from '@angular/core';
@@ -159,7 +158,6 @@ export class AppComponent implements WinscopeEventListener,
       [
         new RemoteArtifactUrlResolver(),
         new IssueTrackerUrlResolver(() => this.showPopupBlockedDialog()),
-        new AbtExtensionUrlResolver(),
         new TraceParamUrlResolver(),
       ],
       [
