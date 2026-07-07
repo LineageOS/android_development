@@ -99,6 +99,8 @@ fun AgentTaskDashboard(
             targetApp: LauncherApp?,
             postNotification: Boolean,
             setPendingIntent: Boolean,
+            hideStatusBarIcon: Boolean,
+            hideVisualAlert: Boolean,
         ) -> Unit,
     onClearTask: () -> Unit,
     onSendThreeAnimatedIcons: (targetApp: LauncherApp?) -> Unit,
@@ -108,6 +110,8 @@ fun AgentTaskDashboard(
 
     // Configuration state
     var postNotification by remember { mutableStateOf(false) }
+    var hideStatusBarIcon by remember { mutableStateOf(false) }
+    var hideVisualAlert by remember { mutableStateOf(false) }
     var eventText by remember { mutableStateOf("Running agent task...") }
     var targetAppExpanded by remember { mutableStateOf(false) }
     var selectedTargetApp by remember { mutableStateOf<LauncherApp?>(null) }
@@ -245,6 +249,8 @@ fun AgentTaskDashboard(
                         selectedTargetApp,
                         postNotification,
                         setPendingIntent,
+                        hideStatusBarIcon,
+                        hideVisualAlert,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -263,6 +269,8 @@ fun AgentTaskDashboard(
                         selectedTargetApp,
                         postNotification,
                         setPendingIntent,
+                        hideStatusBarIcon,
+                        hideVisualAlert,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -287,6 +295,8 @@ fun AgentTaskDashboard(
                         selectedTargetApp,
                         postNotification,
                         setPendingIntent,
+                        hideStatusBarIcon,
+                        hideVisualAlert,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -315,6 +325,32 @@ fun AgentTaskDashboard(
             Checkbox(checked = postNotification, onCheckedChange = { postNotification = it })
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = "Also post notification (enable notif permission in settings)")
+        }
+
+        if (postNotification) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .clickable { hideStatusBarIcon = !hideStatusBarIcon }
+                        .padding(start = 16.dp, bottom = 16.dp),
+            ) {
+                Checkbox(checked = hideStatusBarIcon, onCheckedChange = { hideStatusBarIcon = it })
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = "Hide status bar icon")
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .clickable { hideVisualAlert = !hideVisualAlert }
+                        .padding(start = 16.dp, bottom = 16.dp),
+            ) {
+                Checkbox(checked = hideVisualAlert, onCheckedChange = { hideVisualAlert = it })
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = "Hide visual alert (no heads-up notification)")
+            }
         }
 
         Text(
