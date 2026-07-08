@@ -56,6 +56,7 @@ export declare interface AssistantToolCall {
 export declare interface AssistantToolResponse {
   name: string;
   response: string;
+  isError?: boolean;
 }
 
 /**
