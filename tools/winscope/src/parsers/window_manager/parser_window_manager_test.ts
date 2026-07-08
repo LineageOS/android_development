@@ -37,7 +37,7 @@ describe('PerfettoParserWindowManager', () => {
                   'traces/perfetto/windowmanager.perfetto-trace',
                   ))
                  .parser;
-  });
+  }, 30000);
 
   it('has expected trace type', () => {
     expect(parser.getTraceType()).toEqual(TraceType.WINDOW_MANAGER);

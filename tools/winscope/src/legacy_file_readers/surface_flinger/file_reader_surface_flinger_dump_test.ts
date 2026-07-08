@@ -26,12 +26,18 @@ import {FileReaderSurfaceFlinger} from './file_reader_surface_flinger';
 
 describe('FileReaderSurfaceFlingerDump', () => {
   let userNotifierChecker: UserNotifierChecker;
+  let originalTimeout: number;
 
   beforeAll(() => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
     jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     userNotifierChecker = new UserNotifierChecker();
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   describe('trace with real timestamps', () => {

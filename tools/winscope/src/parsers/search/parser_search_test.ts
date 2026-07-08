@@ -42,7 +42,7 @@ describe('ParserSearch', () => {
       parser = await createParser(
           'SELECT * FROM surfaceflinger_layers_snapshot',
       );
-    });
+    }, 30000);
 
     afterEach(() => {
       userNotifierChecker.expectNone();
@@ -90,7 +90,7 @@ describe('ParserSearch', () => {
     beforeAll(async () => {
       parser = await createParser('SELECT * FROM surfaceflinger_layer');
       userNotifierChecker.expectNone();
-    });
+    }, 30000);
 
     afterEach(() => {
       userNotifierChecker.expectNone();
@@ -117,7 +117,7 @@ describe('ParserSearch', () => {
   describe('valid query without rows', () => {
     beforeAll(async () => {
       parser = await createParser('SELECT * FROM surfaceflinger_transactions');
-    });
+    }, 30000);
 
     afterEach(() => {
       userNotifierChecker.expectNone();
@@ -150,7 +150,7 @@ describe('ParserSearch', () => {
           'SELECT * FROM surfaceflinger_layers_snapshot',
           'id',
       );
-    });
+    }, 30000);
 
     afterEach(() => {
       userNotifierChecker.expectNone();
@@ -174,7 +174,7 @@ describe('ParserSearch', () => {
           'SELECT 0 AS ts_zero, * FROM surfaceflinger_layers_snapshot',
           'ts_zero',
       );
-    });
+    }, 30000);
 
     afterEach(() => {
       userNotifierChecker.expectNone();
@@ -206,7 +206,7 @@ describe('ParserSearch', () => {
           'SELECT CASE WHEN id % 2 = 0 THEN ts ELSE NULL END AS ts_mix, * FROM surfaceflinger_layers_snapshot',
           'ts_mix',
       );
-    });
+    }, 30000);
 
     afterEach(() => {
       userNotifierChecker.expectNone();

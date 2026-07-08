@@ -33,9 +33,15 @@ export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
       let uiData: UiData;
       let presenter: AbstractLogViewerPresenter<UiData, object>;
 
+      let originalTimeout: number;
       beforeAll(async () => {
+        originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
         jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
         await this.setUpTestEnvironment();
+      }, 30000);
+
+      afterAll(() => {
+        jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
       });
 
       beforeEach(async () => {

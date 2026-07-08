@@ -209,9 +209,12 @@ the default for its data type.`,
           typeof PresenterInputMethodManagerService;
       let imeTraceType: ImeTraceType;
       let userNotifierChecker: UserNotifierChecker;
-      jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
+
+      let originalTimeout: number;
 
       beforeAll(async () => {
+        originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+        jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
         jasmine.addCustomEqualityTester(treeNodeEqualityTester);
         userNotifierChecker = new UserNotifierChecker();
         Presenter = this.PresenterInputMethod;
@@ -219,6 +222,10 @@ the default for its data type.`,
         await this.setUpTestEnvironment();
         traces = new Traces();
         entries = assertDefined(this.entries);
+      }, 60000);
+
+      afterAll(() => {
+        jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
       });
 
       afterEach(() => {

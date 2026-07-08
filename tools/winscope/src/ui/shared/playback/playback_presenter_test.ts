@@ -38,8 +38,6 @@ import {PlaybackStateChangeHandled} from './events';
 import {PlaybackPresenter} from './playback_presenter';
 import {PlaybackState} from './playback_state';
 
-jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
-
 describe('PlaybackPresenter', () => {
   describe('with small trace', () => {
     const blob = new Blob();
@@ -53,7 +51,11 @@ describe('PlaybackPresenter', () => {
     let emitEventSpy: jasmine.Spy<EmitEvent>;
     let cache: jasmine.SpyObj<VideoFrameCache>;
 
+    let originalTimeout: number;
+
     beforeAll(async () => {
+      originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
       const res = await getPerfettoParser(
           TraceType.SURFACE_FLINGER,
           'traces/perfetto/layers_trace.perfetto-trace',
@@ -77,6 +79,10 @@ describe('PlaybackPresenter', () => {
                 makeRealTimestamp(lastTs + 2n),
               ])
               .build();
+    }, 80000);
+
+    afterAll(() => {
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
     });
 
     describe('play', () => {
@@ -504,7 +510,10 @@ describe('PlaybackPresenter', () => {
     let largeTrace: Trace<HierarchyTreeNode>;
     let presenterLargeTrace: PlaybackPresenter;
 
+    let originalTimeout: number;
+
     beforeAll(async () => {
+      originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
       jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
       const res = await getPerfettoParser(
           TraceType.SURFACE_FLINGER,
@@ -514,6 +523,10 @@ describe('PlaybackPresenter', () => {
       );
       geometryDataLargeTrace = res.traceGeometryData;
       parserLargeTrace = res.parser;
+    }, 80000);
+
+    afterAll(() => {
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
     });
 
     beforeEach(() => {

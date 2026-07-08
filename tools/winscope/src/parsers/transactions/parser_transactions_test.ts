@@ -32,7 +32,6 @@ describe('PerfettoParserTransactions', () => {
   let parser: Parser<HierarchyTreeNode>;
 
   beforeAll(async () => {
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     jasmine.addCustomEqualityTester(timestampEqualityTester);
@@ -41,7 +40,7 @@ describe('PerfettoParserTransactions', () => {
                   'traces/perfetto/transactions_trace.perfetto-trace',
                   ))
                  .parser;
-  });
+  }, 30000);
 
   it('has expected trace type', () => {
     expect(parser.getTraceType()).toEqual(TraceType.TRANSACTIONS);

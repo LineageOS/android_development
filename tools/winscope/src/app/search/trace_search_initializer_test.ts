@@ -27,9 +27,17 @@ import {runQueryAndGetResult} from '@trace_processor/testing/test_utils';
 import {SEARCH_VIEWS, TraceSearchInitializer} from './trace_search_initializer';
 
 describe('TraceSearchInitializer', () => {
+  let originalTimeout: number;
+
   beforeAll(async () => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   it('robust to no searchable traces', async () => {

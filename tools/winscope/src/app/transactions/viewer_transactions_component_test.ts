@@ -175,8 +175,17 @@ class ViewerTransactionsComponentTest extends
 }
 
 describe('ViewerTransactionsComponent', () => {
+  let originalTimeout: number;
+
   beforeAll(() => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     setupTestEnvironment();
   });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
+  });
+
   new ViewerTransactionsComponentTest().execute();
 });

@@ -27,8 +27,11 @@ import {FileReaderViewCapture} from './file_reader_view_capture';
 
 describe('FileReaderViewCapture', () => {
   let reader: LegacyFileReader;
+  let originalTimeout: number;
 
   beforeAll(async () => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     setupJspbTesting();
@@ -41,7 +44,10 @@ describe('FileReaderViewCapture', () => {
                 'traces/elapsed_and_real_timestamp/com.google.android.apps.nexuslauncher_0.vc',
                 )
             .get();
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
+  }, 30000);
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   it('has expected trace type', () => {

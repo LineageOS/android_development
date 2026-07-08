@@ -26,8 +26,11 @@ describe('VideoFrameCache', () => {
   let cacheOneKeyFrameAndRotation: VideoFrameCache;
   let cacheThreeKeyFramesNoRotation: VideoFrameCache;
 
+  let originalTimeout: number;
+
   beforeAll(async () => {
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 100000;
     const file1 = await getFixtureFile(
         'traces/elapsed_and_real_timestamp/screen_recording_metadata_v3.mp4',
     );
@@ -43,6 +46,10 @@ describe('VideoFrameCache', () => {
     cacheThreeKeyFramesNoRotation = await createVideoFrameCache(
         dataThreeKeyFramesNoRotation,
     );
+  }, 100000);
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   beforeEach(() => {

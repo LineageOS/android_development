@@ -26,13 +26,19 @@ import {getImeLayers, processWindowManagerTraceEntry} from './ime_utils';
 describe('ImeUtils', () => {
   let userNotifierChecker: UserNotifierChecker;
   let entries: Map<TraceType, HierarchyTreeNode>;
-  jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
+  let originalTimeout: number;
 
   beforeAll(async () => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
     entries = (await getImeTraceEntries())[0];
+  }, 60000);
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   afterEach(() => {

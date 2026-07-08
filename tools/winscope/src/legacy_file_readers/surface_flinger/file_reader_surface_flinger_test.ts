@@ -32,13 +32,19 @@ import {FileReaderSurfaceFlinger} from './file_reader_surface_flinger';
 
 describe('FileReaderSurfaceFlinger', () => {
   let userNotifierChecker: UserNotifierChecker;
+  let originalTimeout: number;
 
   beforeAll(async () => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
     jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     setupJspbTesting();
     userNotifierChecker = new UserNotifierChecker();
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   afterEach(() => {

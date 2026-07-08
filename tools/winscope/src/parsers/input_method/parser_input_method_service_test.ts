@@ -34,7 +34,7 @@ describe('PerfettoParserInputMethodService', () => {
                   'traces/perfetto/ime.perfetto-trace',
                   ))
                  .parser;
-  });
+  }, 30000);
 
   it('has expected trace type', () => {
     expect(parser.getTraceType()).toEqual(TraceType.INPUT_METHOD_SERVICE);
