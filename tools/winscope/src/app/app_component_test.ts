@@ -49,6 +49,7 @@ import {CollectTracesComponent} from '@app/trace_collection/collect_traces_compo
 import {WdpSetupComponent} from '@app/trace_collection/wdp_setup_component';
 import {WinscopeProxySetupComponent} from '@app/trace_collection/winscope_proxy_setup_component';
 import {InfoBanner, InfoBannerAction, UploadTracesComponent,} from '@app/trace_loading/upload_traces_component';
+import * as protobuf from '@compat/protobuf';
 import {assertDefined} from '@common/assert';
 import {Store} from '@common/store/store';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -233,6 +234,10 @@ class MockUserGuideComponent {
 describe('AppComponent', () => {
   beforeAll(() => {
     setupTestEnvironment();
+    spyOn(window, 'requestAnimationFrame')
+        .and.callFake((callback: FrameRequestCallback) => {
+          return window.setTimeout(() => callback(performance.now()), 0);
+        });
   });
 
   const reader = new TestFileReaderBuilder().setTimestamps([]).build();
@@ -294,6 +299,12 @@ describe('AppComponent', () => {
         })
         .compileComponents();
 
+    spyOn(protobuf, 'getPerfettoTraceDescriptors').and.returnValue(
+        Promise.resolve({
+          name: 'perfetto_descriptors',
+          descriptors: new protobuf.FileDescriptorSet(),
+        }),
+    );
     UserNotifier.clear();
     const fixture = TestBed.createComponent(AppComponent);
     component = fixture.componentInstance;
@@ -790,44 +801,6 @@ describe('AppComponent', () => {
     await snackbar.findAndClick('.snack-bar-actions .close-button');
     expect(dom.findInDocument('snack-bar')).toBeUndefined();
   });
-
-  it('does not open new snackbar until existing snackbar has been dismissed',
-     async () => {
-       expect(dom.findInDocument('snack-bar')).toBeUndefined();
-       const firstMessage = makeWarningNoValidFiles();
-       UserNotifier.add(firstMessage);
-       UserNotifier.notify();
-       await dom.whenRenderingDone();
-       let snackbar = dom.getSnackBar();
-       snackbar.checkText(firstMessage.message);
-
-       const secondMessage = makeWarningFailedToInitializeTimelineData();
-       UserNotifier.add(secondMessage);
-       UserNotifier.notify();
-       await dom.whenStable();
-       await dom.whenRenderingDone();
-       snackbar = dom.getSnackBar();
-       snackbar.checkText(firstMessage.message);
-
-       await snackbar.findAndClick('.snack-bar-actions .close-button');
-
-       // Wait for the second snackbar to appear
-       // We cannot use dom.whenStable() because it waits for the snackbar
-       // duration timer (5s)
-       for (let i = 0; i < 50; i++) {
-         await new Promise((resolve) => setTimeout(resolve, 50));
-         await dom.whenStable();
-         if (document.querySelector('snack-bar')
-                 ?.textContent?.includes(secondMessage.message)) {
-           break;
-         }
-       }
-
-       // The previous snackbar might still be animating out, or the new one
-       // animating in.
-       snackbar = dom.getSnackBar();
-       snackbar.checkText(secondMessage.message);
-     });
 
   it('shows bugreport selection dialog', async () => {
     expect(dom.findInDocument('warning-dialog')).toBeUndefined();

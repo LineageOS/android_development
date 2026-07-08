@@ -504,7 +504,6 @@ export class AppComponent implements WinscopeEventListener,
     await this.mediator.onWinscopeEvent(new AppInitialized());
 
     const traceProcessorUrl = this.urlParser.getTraceProcessorUrl();
-
     if (traceProcessorUrl) {
       try {
         await this.externalTpConnection.connect(traceProcessorUrl);

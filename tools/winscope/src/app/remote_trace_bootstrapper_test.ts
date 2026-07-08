@@ -33,7 +33,7 @@ describe('RemoteTraceBootstrapper', () => {
   });
 
   afterEach(() => {
-    window.history.replaceState({}, '', '');
+    window.history.replaceState({}, '', window.location.pathname);
   });
 
   it('does nothing if url params are missing', async () => {
