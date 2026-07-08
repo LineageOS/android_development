@@ -23,6 +23,9 @@ import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNo
 
 import {ClickableProperty, LogEntry, LogHeader} from './ui_data_log';
 
+/**
+ * Exports the given log entries to a CSV file.
+ */
 export async function exportToCsv(
     headers: LogHeader[],
     entries: LogEntry[],

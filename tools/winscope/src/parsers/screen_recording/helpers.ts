@@ -40,6 +40,9 @@ export interface ScreenRecordingParser {
   parse(videoData: Uint8Array): Promise<ParserResult>;
 }
 
+/**
+ * Result of parsing a screen recording.
+ */
 export interface ParserResult {
   timestamps: bigint[];
   realToBootTimeOffsetNs: bigint;

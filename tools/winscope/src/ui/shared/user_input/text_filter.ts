@@ -79,6 +79,9 @@ export class TextFilter {
   }
 }
 
+/**
+ * A class that holds the values of a text filter.
+ */
 export class TextFilterValues {
   private constructor(
       public filterString: string,

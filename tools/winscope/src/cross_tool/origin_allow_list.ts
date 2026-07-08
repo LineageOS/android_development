@@ -68,6 +68,9 @@ const TIMESTAMP_SYNC_ALLOW_LIST_DEV: RegExp[] = [
                                                      // port in dev)
 ];
 
+/**
+ * Options for checking if origin is allowed for cross-tool communication.
+ */
 export interface IsAllowedOptions {
   allowLocalhost?: boolean;
   allowExtension?: boolean;

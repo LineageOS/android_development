@@ -16,8 +16,18 @@
 
 import {Store} from './store';
 
+/**
+ * Symbol for updating the store state. Required to avoid clashes with a string
+ * key for the store object.
+ */
 export const UPDATE_STORE_STATE = Symbol('updateStoreState');
 
+/**
+ * A proxy class that allows you to create objects that are backed by a
+ * persistent store. The proxy will automatically save changes made to the
+ * object to the store. It can be updated at the root level using the
+ * UPDATE_STORE_STATE function.
+ */
 export type PersistentStoreProxy<T extends object> = T & {
   [UPDATE_STORE_STATE](newState: T): void;
 };

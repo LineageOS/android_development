@@ -240,6 +240,10 @@ export function makeWarningExportTooLarge(maxRows: number) {
   );
 }
 
+/**
+ * A warning for when an external TraceProcessor is connected, such that only
+ * MP4 files can be loaded through the Winscope UI.
+ */
 export function makeWarningExternalTraceProcessorMp4Only() {
   return new UserWarning(
       'external trace processor mp4 only',
