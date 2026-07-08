@@ -1,5 +1,5 @@
 <div class="p-4 bg-gray-50 min-h-[300px]">
-  <h2 class="text-xl font-semibold mb-4 text-gray-800">Filter Options</h2>
+  <h2 class="text-xl font-medium mb-4 text-gray-800">Filter Options</h2>
 
   <div class="relative w-full max-w-sm mx-auto mb-6">
     <button type="button" class="relative flex justify-between items-center w-full min-h-[40px] px-4 py-2 text-left bg-white border border-gray-300 rounded-lg shadow-sm
@@ -48,10 +48,10 @@
   </div>
 
   <div class="mt-8 p-4 bg-blue-50 rounded-md border border-blue-200">
-    <h3 class="font-semibold text-blue-800 mb-2">Selected Items:</h3>
-    <p *ngIf="TempselectedItems.length === 0" class="text-blue-700">None selected.</p>
-    <ul *ngIf="TempselectedItems.length > 0" class="list-disc pl-5 text-blue-700">
-      <li *ngFor="let item of TempselectedItems">{{ item.name }}</li>
+    <h3 class="font-medium text-blue-800 mb-2">Selected Items:</h3>
+    <p *ngIf="tempSelectedItems.length === 0" class="text-blue-700">None selected.</p>
+    <ul *ngIf="tempSelectedItems.length > 0" class="list-disc pl-5 text-blue-700">
+      <li *ngFor="let item of tempSelectedItems">{{ item.name }}</li>
     </ul>
   </div>
 
