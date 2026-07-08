@@ -74,4 +74,5 @@ export interface GraphConfig {
   undefinedActualLegend?: string;
   colors?: Partial<GraphColors>;
   graphId?: string;
+  isIntegerDataset?: boolean;
 }

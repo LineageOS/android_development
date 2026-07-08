@@ -49,8 +49,7 @@ import { Subscription } from 'rxjs';
   `]
 })
 export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() expectedData: MotionGoldenData | undefined;
-  @Input() actualData: MotionGoldenData | undefined;
+  @Input() data: GraphDataPoint[] = [];
   @Input() featureName: string | undefined;
   @Input() isExpanded: boolean = false;
   @Input() dataSource: DataSource | null = null;
@@ -68,8 +67,6 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   private resizeObserver: ResizeObserver | null = null;
   private readonly subscriptions = new Subscription();
 
-  public data: GraphDataPoint[] = [];
-
   constructor(private readonly previewService: PreviewService) { }
 
   ngAfterViewInit(): void {
@@ -81,7 +78,7 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    const hasStructureChange = changes['actualData'] || changes['expectedData'] || changes['featureName'] || changes['dataSource'];
+    const hasStructureChange = changes['data'] || changes['featureName'] || changes['dataSource'];
     const hasExpandedChange = changes['isExpanded'];
 
     if (hasStructureChange) {
@@ -146,10 +143,8 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
       this.resizeObserver = new ResizeObserver(entries => {
         for (const entry of entries) {
           const newWidth = entry.contentRect.width;
-          const newHeight = entry.contentRect.height;
-          if (this.width !== newWidth || this.height !== newHeight) {
+          if (this.width !== newWidth) {
             this.width = newWidth;
-            this.height = newHeight;
             this.render();
           }
         }
@@ -160,7 +155,7 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private setupMarkerSubscription(): void {
     this.subscriptions.add(
-      this.previewService.rawCurrentFrameFromView$.subscribe(frame => {
+      this.previewService.currentFrameFromView$.subscribe(frame => {
         if (this.renderer) {
           this.renderer.setMarker(frame);
         }
@@ -185,13 +180,7 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   private initRenderer(): void {
-    if (!this.chartContainer || !this.featureName) return;
-
-    // Utilize our linear-time pre-calculated MotionDataProcessor
-    const { alignedData } = MotionDataProcessor.process(this.actualData, this.expectedData);
-    this.data = alignedData.get(this.featureName) ?? [];
-
-    if (this.data.length === 0) return;
+    if (!this.chartContainer || !this.featureName || !this.data || this.data.length === 0) return;
 
     const config = this.getGraphConfig();
 
@@ -215,11 +204,12 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   private getGraphConfig(): GraphConfig {
     const allValues = this.data.flatMap(d => [d.actualValue, d.expectedValue]);
 
-    // A value is "categorical" if it's a non-NaN string and is either empty/whitespace or non-numeric.
+    // A value is "categorical" if it's a boolean, or a non-NaN string that is either empty/whitespace or non-numeric.
     const isCategoricalValue = (v: unknown) =>
-        typeof v === 'string' &&
+        typeof v === 'boolean' ||
+        (typeof v === 'string' &&
         v !== 'NaN' &&
-        (v.trim() === '' || isNaN(Number(v)));
+        (v.trim() === '' || isNaN(Number(v))));
 
     const hasCategorical = allValues.some(isCategoricalValue);
     let categoricalValues: string[] = [];
@@ -272,9 +262,18 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
       }
     }
 
+    const isIntegerDataset = this.data.every(d => {
+      const act = d.actualValue;
+      const exp = d.expectedValue;
+      const isActInt = act === null || act === undefined || isNotFound(act) || typeof act === 'boolean' || (typeof act === 'number' && Number.isInteger(act));
+      const isExpInt = exp === null || exp === undefined || isNotFound(exp) || typeof exp === 'boolean' || (typeof exp === 'number' && Number.isInteger(exp));
+      return isActInt && isExpInt;
+    });
+
     return {
       minValue: min,
       maxValue: max,
+      isIntegerDataset,
       categoricalValues: categoricalValues.length > 0 ? categoricalValues : undefined,
       showMarker: true,
       hideLegend: !this.isExpanded,

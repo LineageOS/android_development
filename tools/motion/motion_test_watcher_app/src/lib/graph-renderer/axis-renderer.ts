@@ -16,7 +16,7 @@
 
 import * as d3 from 'd3';
 import { GraphDataPoint } from './models';
-import { DrawingContext } from './value-utils';
+import { DrawingContext, isNotFound } from './value-utils';
 
 /** Layout and spacing constants for axis and grid generation. */
 const APPROX_TICK_WIDTH = 70;
@@ -80,18 +80,27 @@ export function drawAxes(context: DrawingContext): void {
       .tickFormat(d => d.length > MAX_LABEL_LEN ? d.substring(0, TRUNCATED_LABEL_LEN) + '...' : d);
   } else {
     const scale = yScale as d3.ScaleLinear<number, number>;
-    const rawTicks = scale.ticks(Math.max(2, Math.floor(chartHeight / APPROX_NUM_Y_LABEL_HEIGHT)));
+    const maxTicks = Math.max(2, Math.floor(chartHeight / APPROX_NUM_Y_LABEL_HEIGHT));
+    let visibleTicks = scale.ticks(maxTicks);
 
-    const visibleTicks: number[] = [];
-    let lastY = -Infinity;
+    const isIntegerDataset = config.isIntegerDataset ?? false;
 
-    rawTicks.forEach(t => {
-      const y = scale(t);
-      if (Math.abs(y - lastY) >= MIN_TICK_SPACING) {
-        visibleTicks.push(t);
-        lastY = y;
+    // If it's an integer dataset, keep only the integer tick values to prevent fractional decimals
+    if (isIntegerDataset) {
+      visibleTicks = visibleTicks.filter(t => Number.isInteger(t));
+
+      // Fallback: If filtering leaves nothing, use rounded domain bounds
+      if (visibleTicks.length === 0) {
+        const domain0 = scale.domain()[0];
+        const domain1 = scale.domain()[1];
+        if (Number.isFinite(domain0) && Number.isFinite(domain1)) {
+          const minVal = Math.round(domain0);
+          const maxVal = Math.round(domain1);
+          visibleTicks.push(minVal);
+          if (minVal !== maxVal) visibleTicks.push(maxVal);
+        }
       }
-    });
+    }
 
     yAxis = d3.axisLeft(scale)
       .tickValues(visibleTicks)
@@ -101,11 +110,12 @@ export function drawAxes(context: DrawingContext): void {
   }
 
   if (!isCategorical) {
+    const ticksToUse = (yAxis as any).tickValues() || (yScale as d3.ScaleLinear<number, number>).ticks(5);
     g.append('g')
       .attr('class', 'grid')
       .attr('stroke-opacity', 0.1)
       .call(d3.axisLeft(yScale as d3.ScaleLinear<number, number>)
-        .ticks(5)
+        .tickValues(ticksToUse)
         .tickSize(-chartWidth)
         .tickFormat(() => '')
       )

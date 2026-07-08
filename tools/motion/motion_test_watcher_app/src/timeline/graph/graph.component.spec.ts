@@ -20,6 +20,7 @@ import { PreviewService } from '../../service/preview.service';
 import { BehaviorSubject } from 'rxjs';
 import { SimpleChange } from '@angular/core';
 import { MotionGoldenData } from '../../model/golden';
+import { GraphDataPoint, MotionDataProcessor } from '../../lib/graph-renderer';
 
 describe('GraphComponent', () => {
   let component: GraphComponent;
@@ -28,8 +29,7 @@ describe('GraphComponent', () => {
 
   beforeEach(async () => {
     mockPreviewService = {
-      currentFrameFromView$: new BehaviorSubject<number | null>(0),
-      rawCurrentFrameFromView$: new BehaviorSubject<string | number | null>(0),
+      currentFrameFromView$: new BehaviorSubject<string | number | null>(0),
       showMarker$: new BehaviorSubject<boolean>(true),
       frameCount$: new BehaviorSubject<Array<string | number> | null>(null),
       hoverFrame$: new BehaviorSubject<string | number | null>(null),
@@ -58,6 +58,24 @@ describe('GraphComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should accept and use direct [data] input if provided by parent', () => {
+    const mockData: GraphDataPoint[] = [
+      { frameId: 0, label: 0, actualValue: 40, expectedValue: 40 }
+    ];
+
+    component.data = mockData;
+    component.featureName = 'test-feature';
+
+    component.ngOnChanges({
+      data: new SimpleChange(null, mockData, true),
+      featureName: new SimpleChange(null, 'test-feature', true)
+    });
+
+    const data = component.data;
+    expect(data.length).toBe(1);
+    expect(data[0].actualValue).toBe(40);
+  });
+
   it('should render data points correctly through MotionDataProcessor', () => {
     const mockActual: MotionGoldenData = {
       frame_ids: [0, 16, 32],
@@ -73,13 +91,12 @@ describe('GraphComponent', () => {
       ]
     };
 
-    component.actualData = mockActual;
-    component.expectedData = mockExpected;
+    const processed = MotionDataProcessor.process(mockActual, mockExpected);
+    component.data = processed.alignedData.get('test-feature') ?? [];
     component.featureName = 'test-feature';
 
     component.ngOnChanges({
-      actualData: new SimpleChange(null, mockActual, true),
-      expectedData: new SimpleChange(null, mockExpected, true),
+      data: new SimpleChange(null, component.data, true),
       featureName: new SimpleChange(null, 'test-feature', true)
     });
 
@@ -97,11 +114,12 @@ describe('GraphComponent', () => {
       ]
     };
 
-    component.actualData = mockActual;
+    const processed = MotionDataProcessor.process(mockActual, mockActual);
+    component.data = processed.alignedData.get('state-feature') ?? [];
     component.featureName = 'state-feature';
 
     component.ngOnChanges({
-      actualData: new SimpleChange(null, mockActual, true),
+      data: new SimpleChange(null, component.data, true),
       featureName: new SimpleChange(null, 'state-feature', true)
     });
 
@@ -125,13 +143,12 @@ describe('GraphComponent', () => {
       ]
     };
 
-    component.actualData = mockActual;
-    component.expectedData = mockExpected;
+    const processed = MotionDataProcessor.process(mockActual, mockExpected);
+    component.data = processed.alignedData.get('test-feature') ?? [];
     component.featureName = 'test-feature';
 
     component.ngOnChanges({
-      actualData: new SimpleChange(null, mockActual, true),
-      expectedData: new SimpleChange(null, mockExpected, true),
+      data: new SimpleChange(null, component.data, true),
       featureName: new SimpleChange(null, 'test-feature', true)
     });
 
@@ -155,13 +172,12 @@ describe('GraphComponent', () => {
       ]
     };
 
-    component.actualData = mockActual;
-    component.expectedData = mockExpected;
+    const processed = MotionDataProcessor.process(mockActual, mockExpected);
+    component.data = processed.alignedData.get('test-feature') ?? [];
     component.featureName = 'test-feature';
 
     component.ngOnChanges({
-      actualData: new SimpleChange(null, mockActual, true),
-      expectedData: new SimpleChange(null, mockExpected, true),
+      data: new SimpleChange(null, component.data, true),
       featureName: new SimpleChange(null, 'test-feature', true)
     });
 
@@ -171,7 +187,7 @@ describe('GraphComponent', () => {
     expect((renderer as any).config.maxValue).toBeGreaterThanOrEqual(10.5);
   });
 
-  it('should treat boolean values as numeric 1 and 0 instead of categories', () => {
+  it('should treat boolean values as categorical states true and false', () => {
     const mockActual: MotionGoldenData = {
       frame_ids: [0],
       features: [
@@ -186,21 +202,18 @@ describe('GraphComponent', () => {
       ]
     };
 
-    component.actualData = mockActual;
-    component.expectedData = mockExpected;
+    const processed = MotionDataProcessor.process(mockActual, mockExpected);
+    component.data = processed.alignedData.get('bool-feature') ?? [];
     component.featureName = 'bool-feature';
 
     component.ngOnChanges({
-      actualData: new SimpleChange(null, mockActual, true),
-      expectedData: new SimpleChange(null, mockExpected, true),
+      data: new SimpleChange(null, component.data, true),
       featureName: new SimpleChange(null, 'bool-feature', true)
     });
 
     const renderer = (component as any).renderer;
     expect(renderer).toBeDefined();
-    expect((renderer as any).config.categoricalValues).toBeUndefined();
-    expect((renderer as any).config.minValue).toBe(0);
-    expect((renderer as any).config.maxValue).toBe(1);
+    expect((renderer as any).config.categoricalValues).toEqual(['false', 'true']);
   });
 
   it('should dynamically update renderer config on isExpanded changes without calling initRenderer again', () => {
@@ -211,12 +224,13 @@ describe('GraphComponent', () => {
       ]
     };
 
-    component.actualData = mockActual;
+    const processed = MotionDataProcessor.process(mockActual, mockActual);
+    component.data = processed.alignedData.get('test-feature') ?? [];
     component.featureName = 'test-feature';
     component.isExpanded = false;
 
     component.ngOnChanges({
-      actualData: new SimpleChange(null, mockActual, true),
+      data: new SimpleChange(null, component.data, true),
       featureName: new SimpleChange(null, 'test-feature', true)
     });
 
