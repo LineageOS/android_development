@@ -54,7 +54,8 @@ class MainActivity : ComponentActivity() {
                             eventText,
                             eventBackgroundResId,
                             targetApp,
-                            postNotification ->
+                            postNotification,
+                            setPendingIntent ->
                             controller.setAgentTask(
                                 context = this@MainActivity,
                                 stateEnabled = stateEnabled,
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
                                 eventBackgroundResId = eventBackgroundResId,
                                 targetApp = targetApp,
                                 postNotification = postNotification,
+                                setPendingIntent = setPendingIntent,
                             )
                         },
                         onClearTask = { controller.clearAgentTask() },

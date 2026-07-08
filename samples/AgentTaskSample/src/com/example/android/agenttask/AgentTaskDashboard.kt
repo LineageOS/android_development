@@ -98,6 +98,7 @@ fun AgentTaskDashboard(
             eventBackgroundResId: Int?,
             targetApp: LauncherApp?,
             postNotification: Boolean,
+            setPendingIntent: Boolean,
         ) -> Unit,
     onClearTask: () -> Unit,
     onSendThreeAnimatedIcons: (targetApp: LauncherApp?) -> Unit,
@@ -197,6 +198,7 @@ fun AgentTaskDashboard(
     var selectedBackgroundOption by remember { mutableStateOf(availableBackgrounds[0]) }
 
     var selectionTrigger by remember { mutableStateOf(0) }
+    var setPendingIntent by remember { mutableStateOf(true) }
 
     // Trigger initial status checks
     LaunchedEffect(Unit) { onRefreshStatus() }
@@ -242,6 +244,7 @@ fun AgentTaskDashboard(
                         selectedBackgroundOption.resId,
                         selectedTargetApp,
                         postNotification,
+                        setPendingIntent,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -259,6 +262,7 @@ fun AgentTaskDashboard(
                         selectedBackgroundOption.resId,
                         selectedTargetApp,
                         postNotification,
+                        setPendingIntent,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -282,6 +286,7 @@ fun AgentTaskDashboard(
                         selectedBackgroundOption.resId,
                         selectedTargetApp,
                         postNotification,
+                        setPendingIntent,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -447,6 +452,14 @@ fun AgentTaskDashboard(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
         )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        ) {
+            Checkbox(checked = setPendingIntent, onCheckedChange = { setPendingIntent = it })
+            Text(text = "Set PendingIntent")
+        }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,

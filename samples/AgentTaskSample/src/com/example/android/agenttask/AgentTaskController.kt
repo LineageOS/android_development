@@ -185,6 +185,7 @@ class AgentTaskController(
         targetApp: LauncherApp?,
         shouldInterruptPreviousAnimation: Boolean = true,
         postNotification: Boolean = false,
+        setPendingIntent: Boolean = true,
     ) {
         val sbm = statusBarManager ?: return
 
@@ -222,12 +223,14 @@ class AgentTaskController(
                         }
                     }
                 val pendingIntent =
-                    PendingIntent.getActivity(
-                        context,
-                        0,
-                        intent,
-                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                    )
+                    if (setPendingIntent) {
+                        PendingIntent.getActivity(
+                            context,
+                            0,
+                            intent,
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                        )
+                    } else null
 
                 // 2. Load the selected vector drawable icon
                 val stateIcon = Icon.createWithResource(context, stateIconResId)
@@ -236,8 +239,15 @@ class AgentTaskController(
                 val contentDescription = "Agent task is ${getIconName(stateIconResId)}"
                 val state =
                     if (stateEnabled) {
-                        AgentTaskState.Builder(stateIcon, contentDescription, pendingIntent)
-                            .setShouldInterruptPreviousAnimation(shouldInterruptPreviousAnimation)
+                        AgentTaskState.Builder(stateIcon, contentDescription)
+                            .apply {
+                                setShouldInterruptPreviousAnimation(
+                                    shouldInterruptPreviousAnimation
+                                )
+                                if (pendingIntent != null) {
+                                    setClickAction(pendingIntent)
+                                }
+                            }
                             .build()
                     } else {
                         null
@@ -249,9 +259,14 @@ class AgentTaskController(
                     eventBackgroundResId?.let { Icon.createWithResource(context, it) }
                 val event =
                     if (eventEnabled) {
-                        AgentTaskEvent.Builder(eventText, pendingIntent)
-                            .setIcon(eventIcon)
-                            .setTextBackground(eventBackground)
+                        AgentTaskEvent.Builder(eventText)
+                            .apply {
+                                setIcon(eventIcon)
+                                setTextBackground(eventBackground)
+                                if (pendingIntent != null) {
+                                    setClickAction(pendingIntent)
+                                }
+                            }
                             .build()
                     } else {
                         null
