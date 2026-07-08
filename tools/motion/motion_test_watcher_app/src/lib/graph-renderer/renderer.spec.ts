@@ -235,4 +235,23 @@ describe('D3GraphRenderer', () => {
         expect(hoverLine.attr('x1')).toBe('340');
     });
   });
+
+  describe('Dynamic Configurations', () => {
+    it('should support dynamic configuration updates via updateConfig', () => {
+      const newConfig: GraphConfig = {
+        minValue: 10,
+        maxValue: 20,
+        hideLegend: true,
+        colors: { blue: '#00ff00', green: '#ff0000' }
+      };
+
+      renderer.updateConfig(newConfig);
+
+      expect((renderer as any).config).toBe(newConfig);
+      expect((renderer as any).legendMarginBottom).toBe(0);
+      expect((renderer as any).colors.blue).toBe('#00ff00');
+      expect((renderer as any).colors.green).toBe('#ff0000');
+      expect((renderer as any).valueOfUndefinedNumber).toBe(8); // 10 - (10 / 5) = 8
+    });
+  });
 });

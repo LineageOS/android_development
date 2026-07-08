@@ -42,6 +42,12 @@ export class PreviewService {
     })
   );
 
+  /**
+   * Exposes the raw frame labels (e.g. 'before', 'after') to consumers
+   * to support perfect snap placement on non-numeric or custom columns.
+   */
+  rawCurrentFrameFromView$: Observable<string | number | null> = this.currentFrameFromView.asObservable();
+
   setCurrentFrameFromView(frame: string | number | null) {
     this.currentFrameFromView.next(frame);
   }

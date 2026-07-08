@@ -73,4 +73,5 @@ export interface GraphConfig {
   undefinedExpectedLegend?: string;
   undefinedActualLegend?: string;
   colors?: Partial<GraphColors>;
+  graphId?: string;
 }

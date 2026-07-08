@@ -16,25 +16,28 @@
 
 import * as d3 from 'd3';
 import { GraphConfig, GraphDataPoint, DEFAULT_COLORS } from './models';
-import { DrawingContext } from './value-utils';
+import { DrawingContext, isLabelEqual } from './value-utils';
 import { drawAxes, drawSectionDividers } from './axis-renderer';
 import { drawExpected, drawActual, drawPresenceTracks } from './data-renderer';
 import { drawLegend } from './legend-renderer';
 import { drawHover } from './hover-renderer';
+
+/** Default margins for the graph rendering layout. */
+const DEFAULT_MARGIN = { top: 15, right: 60, bottom: 65, left: 100 };
 
 /**
  * A generic renderer for line graphs and categorical charts using D3.js.
  * This class is decoupled from Angular and can be used in any environment.
  */
 export class D3GraphRenderer {
-  private margin = { top: 15, right: 60, bottom: 65, left: 100 };
+  private margin = { ...DEFAULT_MARGIN };
   private legendMarginBottom = 60;
   private chartWidth = 0;
   private chartHeight = 0;
   private xScale = d3.scaleLinear();
   private yScale: d3.ScaleLinear<number, number> | d3.ScalePoint<string> = d3.scaleLinear();
-  private readonly valueOfUndefinedNumber: number;
-  private readonly colors = DEFAULT_COLORS;
+  private valueOfUndefinedNumber: number;
+  private colors = DEFAULT_COLORS;
   private g?: d3.Selection<SVGGElement, unknown, null, undefined>;
   private lastMarkerX: string | number | null = null;
   private showMarker = true;
@@ -48,10 +51,20 @@ export class D3GraphRenderer {
 
   constructor(
     private readonly svg: d3.Selection<SVGSVGElement, unknown, null, undefined>,
-    private readonly config: GraphConfig
+    private config: GraphConfig
   ) {
-    this.margin = config.margin ?? this.margin;
+    this.margin = config.margin ?? { ...DEFAULT_MARGIN };
     this.legendMarginBottom = config.hideLegend ? 0 : (config.legendMarginBottom ?? this.legendMarginBottom);
+    this.colors = { ...DEFAULT_COLORS, ...config.colors };
+    this.valueOfUndefinedNumber = config.minValue - (Math.abs(config.maxValue - config.minValue) / 5);
+    this.showMarker = config.showMarker ?? true;
+  }
+
+  /** Updates the configuration and related metrics dynamically. */
+  updateConfig(config: GraphConfig): void {
+    this.config = config;
+    this.margin = config.margin ?? { ...DEFAULT_MARGIN };
+    this.legendMarginBottom = config.hideLegend ? 0 : (config.legendMarginBottom ?? 60);
     this.colors = { ...DEFAULT_COLORS, ...config.colors };
     this.valueOfUndefinedNumber = config.minValue - (Math.abs(config.maxValue - config.minValue) / 5);
     this.showMarker = config.showMarker ?? true;
@@ -82,7 +95,7 @@ export class D3GraphRenderer {
       return;
     }
 
-    const point = this.data.find(d => d.label === frame);
+    const point = this.data.find(d => isLabelEqual(d.label, frame));
     if (point) {
       const snappedXPos = this.xScale(point.frameId);
       yMarkerLine.attr('x1', snappedXPos)
@@ -171,7 +184,7 @@ export class D3GraphRenderer {
     this.g.selectAll('.currentFrameLine').remove();
     if (!this.showMarker) return;
 
-    const point = this.data.find(d => d.label === x);
+    const point = this.data.find(d => isLabelEqual(d.label, x));
     if (point) {
         const xPos = this.xScale(point.frameId);
         if (xPos >= 0 && xPos <= this.chartWidth) {
