@@ -3,7 +3,7 @@ export enum AnimationEventPhasename {
 }
 
 export enum AnimationEventTime {
-    ENTRY_TIME = 300
+    ENTRY_TIME = 100
 }
 
 export enum TestListPanelDimensionsFactor {
