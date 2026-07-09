@@ -15,6 +15,7 @@
  */
 
 import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString,} from '@common/assert';
+import {convertEnumToStringMap} from '@common/enum';
 import {PerfettoHwcCompositionType} from '@compat/protobuf';
 import {UserWarning} from '@messaging/user_warning';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
@@ -416,20 +417,7 @@ const HWC_COMPOSITION_TYPE_INVERTED =
             {},
         );
 
-const LAYER_FLAGS = Object
-                        .entries(
-                            LayerFlag,
-                            )
-                        .reduce<{[key: number]: string}>(
-                            (acc, [key, value]) => {
-                              const num = Number(key);
-                              if (!isNaN(num) && typeof value === 'string') {
-                                acc[num] = value;
-                              }
-                              return acc;
-                            },
-                            {},
-                        );
+const LAYER_FLAGS = convertEnumToStringMap(LayerFlag);
 
 const CUSTOM_FORMATTERS = new Map([
   ['cropLayerId', LAYER_ID_FORMATTER],

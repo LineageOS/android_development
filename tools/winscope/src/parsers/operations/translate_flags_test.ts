@@ -36,6 +36,37 @@ describe('TranslateFlags', () => {
     checkFlagsTranslated(0x43, 'FLAG_ONE | FLAG_TWO | FLAG_SIXTY_FOUR (0x43)');
   });
 
+  it('applies custom translation function', () => {
+    const flags: {[key: number]: string} = {
+      0: 'FLAG_NONE',
+      1: 'FLAG_ONE',
+      2: 'FLAG_TWO',
+    };
+    const operation = new TranslateFlags(flags, (name) => name.toLowerCase());
+
+    const propertyRoot = new PropertyTreeNode(
+        'test node',
+        'node',
+        PropertySource.PROTO,
+        undefined,
+    );
+    const flagsNode = makeFlagsNode(propertyRoot.id, 0x3);
+    propertyRoot.addOrReplaceChild(flagsNode);
+
+    const expectedRoot = new PropertyTreeNode(
+        'test node',
+        'node',
+        PropertySource.PROTO,
+        undefined,
+    );
+    const expectedFlags = makeFlagsNode(expectedRoot.id, 0x3);
+    expectedFlags.setFormatter(new FixedStringFormatter('flag_one | flag_two (0x3)'));
+    expectedRoot.addOrReplaceChild(expectedFlags);
+
+    operation.apply(propertyRoot);
+    expect(propertyRoot).toEqual(expectedRoot);
+  });
+
   it('handles no flags node', () => {
     const {operation, propertyRoot, expectedRoot} = setUpTest();
     operation.apply(propertyRoot);

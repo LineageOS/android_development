@@ -19,7 +19,10 @@ import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
 export class TranslateFlags implements Operation<PropertyTreeNode> {
-  constructor(private readonly flags: {[key: number]: string}) {}
+  constructor(
+      private readonly flags: {[key: number]: string},
+      private readonly translate: (value: string) => string = (value) => value,
+  ) {}
 
   apply(value: PropertyTreeNode): void {
     const flagsNode = value.getChildByName('flags');
@@ -31,13 +34,13 @@ export class TranslateFlags implements Operation<PropertyTreeNode> {
     const tokens: string[] = [];
     if (flags === 0) {
       if (this.flags[0] !== undefined) {
-        tokens.push(this.flags[0]);
+        tokens.push(this.translate(this.flags[0]));
       }
     } else {
       Object.entries(this.flags).forEach(([key, name]) => {
         const intFlagNum = Number(key);
         if (intFlagNum !== 0 && (intFlagNum & flags) === intFlagNum) {
-          tokens.push(name);
+          tokens.push(this.translate(name));
         }
       });
     }

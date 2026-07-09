@@ -237,6 +237,14 @@ describe('PerfettoParserTransactions', () => {
       expect(entry0.getChildByName('DisplayState')).toBeUndefined();
     });
 
+    it('translates LayerCreationArgs flags', async () => {
+      const addedLayer = assertDefined(entry0.getChildByName('LayerCreationArgs'));
+      const props = await addedLayer.getAllProperties();
+      expect(props.getChildByName('flags')?.getValue<number>()).toBe(1024);
+      expect(props.getChildByName('flags')?.formattedValue())
+          .toBe('eOpaque (0x400)');
+    });
+
     it('has default alpha value', () => {
       expect(
           layerChange1?.getChildByName('alpha')?.getValue<number>(),

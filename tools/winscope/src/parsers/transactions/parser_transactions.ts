@@ -15,6 +15,7 @@
  */
 
 import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString,} from '@common/assert';
+import {convertEnumToStringMap} from '@common/enum';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
@@ -28,6 +29,8 @@ import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {getDistinctValues, queryArgs, queryVsyncId,} from '@parsers/perfetto/query_helpers';
 import {EnumFormatter, FixedStringFormatter} from '@trace/formatters';
 import {Registry, TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {LayerFlag} from '@trace/surface_flinger/layer_flag';
+import {SurfaceComposerClientFlag} from '@trace/transactions/surface_composer_client_flag';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {TransactionType} from '@trace/transactions/transaction_type';
 import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
@@ -41,6 +44,16 @@ import {Operation} from '@tree_node/operation';
 import {PropertiesProvider} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 import {PropertyFormatter, PropertyTreeNode,} from '@tree_node/property_tree_node';
+
+function translateFlag(flag: string): string {
+  const parts = flag.split('_').map((part) => {
+    return part[0].toUpperCase() + part.substring(1).toLowerCase();
+  });
+  return 'e' + parts.join('');
+};
+
+const LAYER_STATE_FLAGS = convertEnumToStringMap(LayerFlag);
+const LAYER_ADDED_FLAGS = convertEnumToStringMap(SurfaceComposerClientFlag);
 
 /**
  * A parser for Transactions traces.
@@ -417,15 +430,13 @@ LEFT JOIN ranked_process_matches AS rpm
           ['what', new FixedStringFormatter(whatTranslation)],
         ]);
       }
-      const layerStateFlags =
-          Registry.getInstance()
-              .getEnum('com.android.internal.LayerState.Flags')
-              ?.valuesById ??
-          {};
+      const flags = transactionType === TransactionType.LAYER_ADDED ?
+          LAYER_ADDED_FLAGS :
+          LAYER_STATE_FLAGS;
       const lazyOperations: Array<Operation<PropertyTreeNode>> = [
         new AddDefaults(field),
         new SetFormatters(field, customFormatters),
-        new TranslateFlags(layerStateFlags),
+        new TranslateFlags(flags, translateFlag),
       ];
 
       const lazyPropertiesStrategy = async () => {
