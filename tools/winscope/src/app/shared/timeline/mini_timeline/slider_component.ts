@@ -24,6 +24,8 @@ import {TracePosition} from '@trace_api/trace_position';
 
 import {Transformer} from './drawer/transformer';
 
+const SLIDER_BOX: string = 'sliderBox';
+
 /**
  * A component for displaying a slider to control the zoom level of the
  * timeline.
@@ -46,7 +48,8 @@ export class SliderComponent {
 
   readonly onZoomChanged = output<TimeRange>();
 
-  readonly sliderBox: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>('sliderBox');
+  readonly sliderBox: Signal<ElementRef<HTMLElement>> =
+      viewChild.required<ElementRef<HTMLElement>>(SLIDER_BOX);
 
   dragging = false;
   sliderWidth = 0;

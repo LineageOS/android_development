@@ -52,8 +52,8 @@ export class ExpandedTimelineComponent {
   readonly onTraceClicked = output<Trace<unknown>>();
   readonly onMouseXRatioUpdate = output<number|undefined>();
 
-  singleTimelines = viewChildren(DefaultTimelineRowComponent);
-  transitionTimelines = viewChildren(TransitionTimelineComponent);
+  readonly singleTimelines = viewChildren(DefaultTimelineRowComponent);
+  readonly transitionTimelines = viewChildren(TransitionTimelineComponent);
 
   TRACE_INFO = TRACE_INFO;
   TraceType = TraceType;

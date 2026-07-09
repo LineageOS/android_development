@@ -38,6 +38,8 @@ import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {SelectWithFilterComponent} from './select_with_filter_component';
 
+const LOG_CONTAINER: string = 'logContainer';
+
 @Component({
   selector: 'log-view',
   standalone: true,
@@ -116,7 +118,7 @@ export class LogComponent {
   readonly arrowUpPress = output();
 
   readonly virtualScrollViewport: Signal<VirtualScrollViewportComponent> =
-      viewChild.required<VirtualScrollViewportComponent>('logContainer');
+      viewChild.required<VirtualScrollViewportComponent>(LOG_CONTAINER);
   readonly selectFilters: Signal<readonly SelectWithFilterComponent[]> = viewChildren(SelectWithFilterComponent);
 
   private readonly lastClickedIndex = signal<number|undefined>(

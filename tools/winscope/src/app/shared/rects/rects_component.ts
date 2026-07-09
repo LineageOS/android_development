@@ -45,6 +45,8 @@ import {ShadingMode} from '@ui/shared/rects/shading_mode';
 import {UiRect} from '@ui/shared/rects/ui_rect';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+const MINI_RECTS_CANVAS: string = 'miniRectsCanvas';
+
 @Component({
   selector: 'rects-view',
   standalone: true,
@@ -123,7 +125,7 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   readonly miniRectsCanvasElementRef:
       Signal<ElementRef<HTMLCanvasElement>|undefined> =
-          viewChild<ElementRef<HTMLCanvasElement>>('miniRectsCanvas');
+          viewChild<ElementRef<HTMLCanvasElement>>(MINI_RECTS_CANVAS);
 
   private internalRects: UiRect[] = [];
   private internalMiniRects?: UiRect[];

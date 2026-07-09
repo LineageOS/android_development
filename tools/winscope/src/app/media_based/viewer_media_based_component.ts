@@ -28,6 +28,9 @@ import {Timer} from '@common/time/timer';
 
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 
+const VIDEO_ELEMENT: string = 'videoElement';
+const FRAME_CANVAS_ELEMENT_OVERLAY: string = 'frameCanvasElementOverlay';
+
 /**
  * Component for the Media Based viewer.
  */
@@ -61,9 +64,9 @@ export class ViewerMediaBasedComponent {
   readonly onSetActiveTrace = output<number>();
 
   readonly videoElement: Signal<ElementRef<HTMLVideoElement>|undefined> =
-      viewChild<ElementRef<HTMLVideoElement>>('videoElement');
-  private canvasElement: Signal<ElementRef<HTMLCanvasElement>|undefined> = viewChild<ElementRef<HTMLCanvasElement>>(
-      'frameCanvasElementOverlay',
+      viewChild<ElementRef<HTMLVideoElement>>(VIDEO_ELEMENT);
+  private readonly canvasElement: Signal<ElementRef<HTMLCanvasElement>|undefined> = viewChild<ElementRef<HTMLCanvasElement>>(
+      FRAME_CANVAS_ELEMENT_OVERLAY,
   );
 
   private sanitizer = inject(DomSanitizer);

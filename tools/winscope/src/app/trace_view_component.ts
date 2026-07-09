@@ -48,6 +48,9 @@ interface Tab {
   viewer: AngularViewer;
 }
 
+const OVERLAY_CONTAINER: string = 'overlayContainer';
+const TRACE_VIEW_CONTENT_CONTAINER: string = 'traceViewContentContainer';
+
 /**
  * A component for displaying the trace view.
  */
@@ -77,12 +80,12 @@ export class TraceViewComponent implements WinscopeEventEmitter,
       input<Map<TraceType, readonly ParsingErrorType[]>>(new Map());
 
   readonly overlayContainer: Signal<ViewContainerRef> =
-      viewChild.required('overlayContainer', {
+      viewChild.required(OVERLAY_CONTAINER, {
         read: ViewContainerRef,
       });
   readonly traceViewContentContainer: Signal<ViewContainerRef> =
       viewChild.required(
-          'traceViewContentContainer',
+          TRACE_VIEW_CONTENT_CONTAINER,
           {read: ViewContainerRef},
       );
 

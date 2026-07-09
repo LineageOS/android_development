@@ -29,6 +29,8 @@ import {RectShowStateChangeDetail} from '@ui/shared/viewers/viewer_event_details
 import {TreeNodeComponent} from './tree_node_component';
 import {TreeNodeHeightPredictor} from './tree_node_height_predictor';
 
+const TREE_CONTAINER: string = 'treeContainer';
+
 @Component({
   selector: 'tree-view',
   standalone: true,
@@ -79,7 +81,7 @@ export class TreeComponent<T extends UiTreeNode> {
   readonly rectShowStateChange = output<RectShowStateChangeDetail>();
 
   readonly virtualScrollViewport: Signal<VirtualScrollViewportComponent> =
-      viewChild.required<VirtualScrollViewportComponent>('treeContainer');
+      viewChild.required<VirtualScrollViewportComponent>(TREE_CONTAINER);
 
   readonly levelOffset = 24;
 

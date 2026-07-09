@@ -24,7 +24,7 @@ import {LogComponent} from './log_component';
 export class LogViewerComponent<
   T extends UiDataLog,
 > extends ViewerComponent<T> {
-  logComponent = viewChild(LogComponent);
+  readonly logComponent = viewChild(LogComponent);
 
   readonly onLogFilterChange = output<LogFilterChangeDetail>();
   readonly onLogTextFilterChange = output<LogTextFilterChangeDetail>();

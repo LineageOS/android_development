@@ -29,6 +29,9 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_component';
 import {Timer} from '@common/time/timer';
 
+const FILTER: string = 'filter';
+const ALL_OPTIONS_SCROLL_VIEWPORT: string = 'allOptionsScrollViewport';
+
 @Component({
   selector: 'select-with-filter',
   standalone: true,
@@ -66,10 +69,10 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
   readonly select: Signal<MatSelect> = viewChild.required(MatSelect);
   readonly filterInput: Signal<ElementRef<HTMLInputElement>|undefined> =
-      viewChild<ElementRef<HTMLInputElement>>('filter');
+      viewChild<ElementRef<HTMLInputElement>>(FILTER);
   readonly allOptionsViewport: Signal<CdkVirtualScrollViewport|undefined> =
       viewChild<CdkVirtualScrollViewport>(
-          'allOptionsScrollViewport',
+          ALL_OPTIONS_SCROLL_VIEWPORT,
       );
 
   readonly disabled = computed(() => {

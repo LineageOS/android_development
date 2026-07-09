@@ -37,6 +37,10 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {Transformer} from './drawer/transformer';
 import {SliderComponent} from './slider_component';
 
+const OUTER_WRAPPER: string = 'outerWrapper';
+const MINI_TIMELINE_WRAPPER: string = 'miniTimelineWrapper';
+const CANVAS: string = 'canvas';
+
 /**
  * A component for displaying the mini timeline view.
  */
@@ -80,11 +84,14 @@ export class MiniTimelineComponent {
   readonly onTraceClicked = output<[Trace<unknown>, Timestamp]>();
   readonly onHoverPositionUpdate = output<HoverPositionUpdate|undefined>();
 
-  outerWrapper: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>('outerWrapper');
-  miniTimelineWrapper: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>(
-      'miniTimelineWrapper',
-  );
-  canvasRef: Signal<ElementRef<HTMLCanvasElement>> = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  readonly outerWrapper: Signal<ElementRef<HTMLElement>> =
+      viewChild.required<ElementRef<HTMLElement>>(OUTER_WRAPPER);
+  readonly miniTimelineWrapper: Signal<ElementRef<HTMLElement>> =
+      viewChild.required<ElementRef<HTMLElement>>(
+          MINI_TIMELINE_WRAPPER,
+      );
+  readonly canvasRef: Signal<ElementRef<HTMLCanvasElement>> =
+      viewChild.required<ElementRef<HTMLCanvasElement>>(CANVAS);
 
   readonly getTracesToShow = computed<Array<Trace<unknown>>>(() => {
     return (

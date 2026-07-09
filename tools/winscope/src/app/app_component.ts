@@ -141,10 +141,10 @@ export class AppComponent implements WinscopeEventListener,
   private readonly location = inject(Location);
 
   // View Children
-  uploadTracesComponent = viewChild(UploadTracesComponent);
-  collectTracesComponent = viewChild(CollectTracesComponent);
-  traceViewComponent = viewChild(TraceViewComponent);
-  timelineComponent = viewChild(TimelineComponent);
+  readonly uploadTracesComponent = viewChild(UploadTracesComponent);
+  readonly collectTracesComponent = viewChild(CollectTracesComponent);
+  readonly traceViewComponent = viewChild(TraceViewComponent);
+  readonly timelineComponent = viewChild(TimelineComponent);
 
   // Regular Properties
   readonly TRACE_UPLOAD_DISABLED_EXTERNAL_TP_MSG =

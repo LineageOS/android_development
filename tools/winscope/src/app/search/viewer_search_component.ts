@@ -47,6 +47,9 @@ import {ActiveSearchComponent} from './active_search_component';
 import {ListItemOption, SearchListComponent} from './search_list_component';
 import {SEARCH_VIEWS} from './trace_search_initializer';
 
+const SAVE_QUERY_FIELD: string = 'saveQueryField';
+const GLOBAL_SEARCH_TITLE: string = 'globalSearchTitle';
+
 /**
  * Component for the Search viewer.
  */
@@ -79,10 +82,12 @@ import {SEARCH_VIEWS} from './trace_search_initializer';
   },
 })
 export class ViewerSearchComponent extends ViewerComponent<UiData> {
-  saveQueryField: Signal<TemplateRef<unknown>|undefined> = viewChild<TemplateRef<unknown>>('saveQueryField');
-  globalSearchTitle: Signal<ElementRef<HTMLElement>|undefined> = viewChild<ElementRef<HTMLElement>>('globalSearchTitle');
-  matTabGroups: Signal<readonly MatTabGroup[]> = viewChildren(MatTabGroup);
-  activeSearchComponents: Signal<readonly ActiveSearchComponent[]> = viewChildren(ActiveSearchComponent);
+  readonly saveQueryField: Signal<TemplateRef<unknown>|undefined> =
+      viewChild<TemplateRef<unknown>>(SAVE_QUERY_FIELD);
+  readonly globalSearchTitle: Signal<ElementRef<HTMLElement>|undefined> =
+      viewChild<ElementRef<HTMLElement>>(GLOBAL_SEARCH_TITLE);
+  readonly matTabGroups: Signal<readonly MatTabGroup[]> = viewChildren(MatTabGroup);
+  readonly activeSearchComponents: Signal<readonly ActiveSearchComponent[]> = viewChildren(ActiveSearchComponent);
 
   readonly onLogFilterChange =
       output<{detail: LogFilterChangeDetail; uid: number;}>();

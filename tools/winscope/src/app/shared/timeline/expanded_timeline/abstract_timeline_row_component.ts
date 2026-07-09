@@ -25,6 +25,9 @@ import {TraceType} from '@trace_api/trace_type';
 
 import {CanvasDrawer} from './canvas_drawer';
 
+const CANVAS: string = 'canvas';
+const WRAPPER: string = 'wrapper';
+
 /**
  * An abstract component for a single row in the expanded timeline view.
  */
@@ -48,8 +51,8 @@ export abstract class AbstractTimelineRowComponent<T> {
   readonly onTracePositionUpdate = output<TracePosition>();
   readonly onMouseXRatioUpdate = output<number|undefined>();
 
-  canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-  wrapperRef = viewChild.required<ElementRef>('wrapper');
+  readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>(CANVAS);
+  readonly wrapperRef = viewChild.required<ElementRef>(WRAPPER);
 
   readonly backgroundColor: Signal<string|undefined> = computed(() => {
     if (this.isActive()) {

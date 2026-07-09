@@ -26,6 +26,9 @@ const HOST = new InjectionToken<VirtualScrollViewportHost>(
     'VirtualScrollViewportHost',
 );
 
+const CONTENT_WRAPPER: string = 'contentWrapper';
+const SPACER: string = 'spacer';
+
 function nextAnimationFrame(): Promise<DOMHighResTimeStamp> {
   return new Promise((resolve) => window.requestAnimationFrame(resolve));
 }
@@ -86,12 +89,12 @@ export class VirtualScrollViewportComponent {
   readonly visibleRangeChanged = output<RenderedRange>();
 
   readonly contentWrapper: Signal<ElementRef<HTMLElement>> =
-      viewChild.required<ElementRef<HTMLElement>>('contentWrapper');
+      viewChild.required<ElementRef<HTMLElement>>(CONTENT_WRAPPER);
 
   // Spacer used to set the scrolling container height such that the scrollbar
   // can be used over all contents
   readonly spacer: Signal<ElementRef<HTMLElement>> =
-      viewChild.required<ElementRef<HTMLElement>>('spacer');
+      viewChild.required<ElementRef<HTMLElement>>(SPACER);
 
   constructor(
       readonly elementRef: ElementRef<HTMLElement>,

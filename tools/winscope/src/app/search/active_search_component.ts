@@ -35,6 +35,8 @@ import {SQL_SCHEMA} from '@compat/autocomplete';
 import {Analytics} from '@logging/analytics';
 import {map} from 'rxjs/operators';
 
+const EDITOR_CONTAINER: string = 'editorContainer';
+
 /**
  * Component for the active search.
  */
@@ -85,7 +87,7 @@ export class ActiveSearchComponent {
   });
 
   readonly editorContainer: Signal<ElementRef<HTMLElement>|undefined> =
-      viewChild<ElementRef<HTMLElement>>('editorContainer');
+      viewChild<ElementRef<HTMLElement>>(EDITOR_CONTAINER);
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private editorView?: EditorView;
   private themeCompartment = new Compartment();

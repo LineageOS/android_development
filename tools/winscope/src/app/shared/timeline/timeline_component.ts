@@ -61,6 +61,10 @@ import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 
 import {PlaybackControlsComponent} from './playback_component';
 
+const MINI_TIMELINE: string = 'miniTimeline';
+const COLLAPSED_TIMELINE: string = 'collapsedTimeline';
+const FRAME_CANVAS_ELEMENT_TIMELINE: string = 'frameCanvasElementTimeline';
+
 /**
  * A component for displaying the timeline view.
  */
@@ -106,12 +110,14 @@ export class TimelineComponent implements WinscopeEventEmitter,
 
   readonly collapsedTimelineSizeChanged = output<number>();
 
-  miniTimeline: Signal<MiniTimelineComponent|undefined> = viewChild<MiniTimelineComponent>('miniTimeline');
-  private collapsedTimelineRef: Signal<ElementRef<HTMLElement>|undefined> =
-      viewChild<ElementRef<HTMLElement>>('collapsedTimeline');
-  private frameCanvasElement: Signal<ElementRef<HTMLCanvasElement>|undefined> = viewChild<ElementRef<HTMLCanvasElement>>(
-      'frameCanvasElementTimeline',
-  );
+  readonly miniTimeline: Signal<MiniTimelineComponent|undefined> =
+      viewChild<MiniTimelineComponent>(MINI_TIMELINE);
+  private readonly collapsedTimelineRef: Signal<ElementRef<HTMLElement>|undefined> =
+      viewChild<ElementRef<HTMLElement>>(COLLAPSED_TIMELINE);
+  private readonly frameCanvasElement: Signal<ElementRef<HTMLCanvasElement>|undefined> =
+      viewChild<ElementRef<HTMLCanvasElement>>(
+          FRAME_CANVAS_ELEMENT_TIMELINE,
+      );
 
   readonly selectedTraces = signal<Array<Trace<unknown>>>([]);
   readonly expandedTimelineScrollEvent = signal<WheelEvent|undefined>(
