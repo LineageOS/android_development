@@ -68,6 +68,7 @@ export declare interface AssistantResponse {
   toolCall?: AssistantToolCall;
   thought?: string;
   text?: string;
+  thoughtSignature?: string;
 }
 
 /**
@@ -85,6 +86,7 @@ export declare interface ChatMessage {
   toolResponses?: AssistantToolResponse[];
   steps?: Array<{
     thought?: string;
+    thoughtSignature?: string;
     toolCalls?: AssistantToolCall[];
     toolResponses?: AssistantToolResponse[];
   }>;
