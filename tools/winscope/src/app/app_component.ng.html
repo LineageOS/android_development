@@ -390,7 +390,7 @@ limitations under the License.
   @let download = downloadProgress();
   @let showFileWarningStyle = download === undefined && !isEditing && parsingWarning !== undefined;
   <div class="download-files-section">
-    <div class="file-descriptor vertical-align" [class.file-warning]="showFileWarningStyle">
+    <div class="vertical-align">
       @if (showCrossToolSyncButton()) {
         <button
           mat-icon-button
@@ -402,65 +402,67 @@ limitations under the License.
           <mat-icon class="material-symbols-outlined">cloud_sync</mat-icon>
         </button>
       }
-      @if (parsingWarning) {
-        <mat-icon
-          [matTooltip]="parsingWarning"
-          class="warning-icon fixed"
-          matTooltipClass="multline-tooltip"
-          >warning</mat-icon
-        >
-      }
-      @if (!isEditing) {
-        <span class="download-file-info text-no-overflow mat-body-2">
-          {{ filenameFormControl.value + '.zip' }}
-        </span>
-      } @else {
-        <mat-form-field
-          class="file-name-input-field"
-          subscriptSizing="dynamic"
-          floatLabel="always"
-          (keydown.esc)="trySubmitFilename()"
-          (keydown.enter)="trySubmitFilename()"
-          (focusout)="trySubmitFilename()"
-          matTooltip="Allowed: A-Z a-z 0-9 . _ - #"
-        >
-          <mat-label>Edit file name</mat-label>
-          <input matInput class="right-align" [formControl]="filenameFormControl" />
-          <span matTextSuffix>.zip</span>
-        </mat-form-field>
-      }
-      @if (isEditing) {
+      <div class="file-descriptor vertical-align" [class.file-warning]="showFileWarningStyle">
+        @if (parsingWarning) {
+          <mat-icon
+            [matTooltip]="parsingWarning"
+            class="warning-icon fixed"
+            matTooltipClass="multline-tooltip"
+            >warning</mat-icon
+          >
+        }
+        @if (!isEditing) {
+          <span class="download-file-info text-no-overflow mat-body-2">
+            {{ filenameFormControl.value + '.zip' }}
+          </span>
+        } @else {
+          <mat-form-field
+            class="file-name-input-field"
+            subscriptSizing="dynamic"
+            floatLabel="always"
+            (keydown.esc)="trySubmitFilename()"
+            (keydown.enter)="trySubmitFilename()"
+            (focusout)="trySubmitFilename()"
+            matTooltip="Allowed: A-Z a-z 0-9 . _ - #"
+          >
+            <mat-label>Edit file name</mat-label>
+            <input matInput class="right-align" [formControl]="filenameFormControl" />
+            <span matTextSuffix>.zip</span>
+          </mat-form-field>
+        }
+        @if (isEditing) {
+          <button
+            mat-icon-button
+            class="check-button"
+            matTooltip="Submit file name"
+            (click)="trySubmitFilename()"
+          >
+            <mat-icon>check</mat-icon>
+          </button>
+        } @else {
+          <button
+            mat-icon-button
+            class="edit-button"
+            matTooltip="Edit file name"
+            (click)="onPencilIconClick()"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+        }
         <button
           mat-icon-button
-          class="check-button"
-          matTooltip="Submit file name"
-          (click)="trySubmitFilename()"
+          [disabled]="isEditing || isExternalTraceProcessorConnected()"
+          class="save-button"
+          [matTooltip]="
+            isExternalTraceProcessorConnected()
+              ? TRACE_DOWNLOAD_DISABLED_EXTERNAL_TP_MSG
+              : 'Download all traces'
+          "
+          (click)="onDownloadTracesButtonClick()"
         >
-          <mat-icon>check</mat-icon>
+          <mat-icon class="material-symbols-outlined">download</mat-icon>
         </button>
-      } @else {
-        <button
-          mat-icon-button
-          class="edit-button"
-          matTooltip="Edit file name"
-          (click)="onPencilIconClick()"
-        >
-          <mat-icon>edit</mat-icon>
-        </button>
-      }
-      <button
-        mat-icon-button
-        [disabled]="isEditing || isExternalTraceProcessorConnected()"
-        class="save-button"
-        [matTooltip]="
-          isExternalTraceProcessorConnected()
-            ? TRACE_DOWNLOAD_DISABLED_EXTERNAL_TP_MSG
-            : 'Download all traces'
-        "
-        (click)="onDownloadTracesButtonClick()"
-      >
-        <mat-icon class="material-symbols-outlined">download</mat-icon>
-      </button>
+      </div>
     </div>
     @if (download !== undefined) {
       <mat-progress-bar mode="determinate" [value]="download"> </mat-progress-bar>

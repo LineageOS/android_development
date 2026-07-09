@@ -618,8 +618,7 @@ describe('AppComponent', () => {
 
   it('shows cross tool sync button', async () => {
     await showDataLoadedElements();
-    const fileDescriptor = dom.get('.file-descriptor');
-    expect(fileDescriptor.find('.cross-tool-sync-button')).toBeUndefined();
+    expect(dom.find('.cross-tool-sync-button')).toBeUndefined();
 
     spyOn(
         component.crossToolProtocol,
@@ -627,7 +626,7 @@ describe('AppComponent', () => {
         )
         .and.returnValue(true);
     await dom.markForCheckAndWaitStable();
-    const syncButton = fileDescriptor.get('.cross-tool-sync-button');
+    const syncButton = dom.get('.cross-tool-sync-button');
     await syncButton.checkTooltip('Cross Tool Sync OFF (Click to turn ON)');
     syncButton.checkClassName('mat-accent', true);
     syncButton.checkClassName('mat-primary', false);
