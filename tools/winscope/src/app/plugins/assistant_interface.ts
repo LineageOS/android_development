@@ -126,8 +126,19 @@ export interface SessionStateProvider {
 export interface AssistantInterface extends WinscopeEventEmitter {
   sendMessage(text: string, model: string, onUpdate: () => void): Promise<void>;
   getHistory(): ChatMessage[];
-  retry?(onUpdate: () => void): Promise<void>;
-  setSessionStateProvider?(provider: SessionStateProvider): void;
+  retry(onUpdate: () => void): Promise<void>;
+  setSessionStateProvider(provider: SessionStateProvider): void;
+  clearHistory(): void;
+  setHistory(history: ChatMessage[]): void;
+}
+
+/**
+ * Interface representing a saved conversation item.
+ */
+export declare interface ConversationHistoryItem {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
 }
 
 /**
