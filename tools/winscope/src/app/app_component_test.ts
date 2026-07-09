@@ -451,7 +451,7 @@ describe('AppComponent', () => {
     expect(downloadTracesSpy)
         .toHaveBeenCalledOnceWith(
             jasmine.any(Blob),
-            'Winscope2.zip',
+            'Winscope2_winscope.zip',
         );
 
     downloadTracesSpy.calls.reset();
@@ -463,7 +463,7 @@ describe('AppComponent', () => {
     expect(downloadTracesSpy)
         .toHaveBeenCalledOnceWith(
             jasmine.any(Blob),
-            'win_scope.zip',
+            'win_scope_winscope.zip',
         );
   });
 
@@ -568,7 +568,7 @@ describe('AppComponent', () => {
        expect(downloadTracesSpy)
            .toHaveBeenCalledOnceWith(
                jasmine.any(Blob),
-               'Winscope2.zip',
+               'Winscope2_winscope.zip',
            );
        downloadTracesSpy.calls.reset();
 
@@ -581,7 +581,7 @@ describe('AppComponent', () => {
        expect(downloadTracesSpy)
            .toHaveBeenCalledOnceWith(
                jasmine.any(Blob),
-               'win.scope.zip',
+               'win.scope_winscope.zip',
            );
      });
 

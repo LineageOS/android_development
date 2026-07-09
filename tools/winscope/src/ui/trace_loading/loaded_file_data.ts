@@ -18,7 +18,6 @@ import {assertDefined} from '@common/assert';
 import {DOWNLOAD_FILENAME_REGEX, ILLEGAL_FILENAME_CHARACTERS_REGEX, OnProgressUpdateType, removeDirFromFileName, removeExtensionFromFilename,} from '@common/io';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {TimestampConverter, UTC_TIMEZONE_INFO,} from '@common/time/timestamp_converter';
-import {UserTimestamp} from '@common/time/user_timestamp';
 import {getResolvedUTCOffset} from '@common/time/utc_offset_resolver';
 import {globalConfig} from '@compat/global_config';
 import {getLogger, Logger} from '@compat/logging';
@@ -62,7 +61,8 @@ import {makeWarningIncompleteFrameMapping} from './warnings';
  * - Building LoadedTraces
  */
 export class LoadedFileData {
-  private static readonly DEFAULT_DOWNLOAD_ARCHIVE_NAME = 'winscope';
+  static readonly DEFAULT_DOWNLOAD_ARCHIVE_NAME = 'winscope';
+  static readonly WINSCOPE_DOWNLOAD_SUFFIX = '_winscope';
 
   private readonly timestampConverter = new TimestampConverter();
   private loadedFileReaders = new LoadedFileReaders<FileReaderAndParser>();
@@ -76,6 +76,14 @@ export class LoadedFileData {
   private traces: Traces|undefined;
 
   constructor(private readonly logger: Logger = getLogger('LoadedFileData')) {}
+
+  static addWinscopeSuffix(filename: string): string {
+    if (filename === LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME ||
+        filename.endsWith(LoadedFileData.WINSCOPE_DOWNLOAD_SUFFIX)) {
+      return filename;
+    }
+    return `${filename}${LoadedFileData.WINSCOPE_DOWNLOAD_SUFFIX}`;
+  }
 
   async onDestroy() {
     this.loadedFileReaders.getNonPerfettoFileReaders().forEach((reader) => {
@@ -322,34 +330,40 @@ export class LoadedFileData {
     return await converter.convert();
   }
 
+  private getCurrTimeForFilename(): string {
+    const currTime = new Date();
+    // update timestamp value to include user's local timezone offset
+    currTime.setMinutes(currTime.getMinutes() - currTime.getTimezoneOffset());
+
+    // format as ISO string in current timezone
+    return currTime.toISOString()
+        .slice(0, -5)  // no milliseconds or 'Z'
+        .replace('T', '_')
+        .replace(ILLEGAL_FILENAME_CHARACTERS_REGEX, '_');
+  }
+
   private makeDownloadArchiveFilename(
       fileReaders: FileReader[],
       source: FilesSource,
       ): string {
     const files = fileReaders.flatMap((reader) => reader.getFiles());
     const uniqueFiles = Array.from(new Set(files.map((file) => file.file)));
-    // set download archive file name, used to download all traces
     let archiveFilename: string;
-    const currTime = this.getCurrTimeForFilename();
 
     const parentArchive = fileReaders.at(0)?.getFiles().at(0)?.parentArchive;
-    if (parentArchive?.name &&
+    if (source !== FilesSource.COLLECTED &&
+        parentArchive?.name &&
         files.every((file) => file.parentArchive === parentArchive)) {
-      archiveFilename = this.makeArchiveFilenameFromParentArchive(
-          parentArchive.name,
-          source,
-          currTime,
-      );
-    } else if (
-        this.downloadArchiveFilename ===
-            LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME &&
-        uniqueFiles.length === 1) {
-      archiveFilename = this.makeArchiveFilenameFromFile(
-          uniqueFiles[0].name,
-          currTime,
-      );
+      archiveFilename = removeExtensionFromFilename(parentArchive.name);
+    } else if (source !== FilesSource.COLLECTED && uniqueFiles.length === 1) {
+      archiveFilename = removeExtensionFromFilename(removeDirFromFileName(uniqueFiles[0].name));
     } else {
-      archiveFilename = this.addCurrTimeToFilename(source, currTime);
+      if (globalConfig.isDevMode() ||
+          (navigator.webdriver && !globalConfig.isTestMode())) {
+        archiveFilename = source;
+      } else {
+        archiveFilename = `${source}_${this.getCurrTimeForFilename()}`;
+      }
     }
 
     const archiveFilenameNoIllegalChars = archiveFilename.replace(
@@ -365,48 +379,6 @@ export class LoadedFileData {
       );
       return LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
     }
-  }
-
-  private getCurrTimeForFilename(): string {
-    const currTime = new Date();
-    // update timestamp value to include user's local timezone offset
-    currTime.setMinutes(currTime.getMinutes() - currTime.getTimezoneOffset());
-
-    // format as ISO string in current timezone
-    return currTime.toISOString()
-        .slice(0, -5)  // no seconds or 'Z'
-        .replace('T', '_')
-        .replace(ILLEGAL_FILENAME_CHARACTERS_REGEX, '_');
-  }
-
-  private makeArchiveFilenameFromParentArchive(
-      parentArchive: string,
-      source: FilesSource,
-      currTime: string,
-      ): string {
-    let archiveFilename = removeExtensionFromFilename(parentArchive);
-    if (!archiveFilename.startsWith(source)) {
-      archiveFilename = `${source}_${archiveFilename}`;
-    }
-    return this.addCurrTimeToFilename(archiveFilename, currTime);
-  }
-
-  private makeArchiveFilenameFromFile(filename: string, currTime: string) {
-    const filenameNoDir = removeDirFromFileName(filename);
-    const filenameNoDirOrExt = removeExtensionFromFilename(filenameNoDir);
-    return this.addCurrTimeToFilename(filenameNoDirOrExt, currTime);
-  }
-
-  private addCurrTimeToFilename(filename: string, currTime: string): string {
-    if (
-      globalConfig.isDevMode() ||
-      (navigator.webdriver && !globalConfig.isTestMode())
-    ) {
-      return filename;
-    }
-    return new UserTimestamp(filename).addOrReplaceFilenameFormatTimestamp(
-        currTime,
-    );
   }
 
   private updateTimestamps(

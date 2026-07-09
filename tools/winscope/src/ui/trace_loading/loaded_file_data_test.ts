@@ -145,6 +145,16 @@ describe('LoadedFileData', () => {
     userNotifierChecker.reset();
   });
 
+  it('addWinscopeSuffix appends suffix if not present', () => {
+    expect(LoadedFileData.addWinscopeSuffix('my_trace')).toEqual('my_trace_winscope');
+    expect(LoadedFileData.addWinscopeSuffix('test_2026-03-27_11_59_12')).toEqual('test_2026-03-27_11_59_12_winscope');
+  });
+
+  it('addWinscopeSuffix does not append suffix if already present', () => {
+    expect(LoadedFileData.addWinscopeSuffix('my_trace_winscope')).toEqual('my_trace_winscope');
+    expect(LoadedFileData.addWinscopeSuffix('winscope')).toEqual('winscope');
+  });
+
   it('can load valid trace files', async () => {
     expect(loadedFileData.getLoadedFileReaders().length).toBe(0);
 
@@ -198,9 +208,7 @@ describe('LoadedFileData', () => {
     await addLegacyReaders([legacySfReader]);
     expectLoadResult(1, []);
     expect(loadedFileData.getDownloadArchiveFilename())
-        .toMatch(
-            new RegExp('SurfaceFlinger_'),
-        );
+        .toEqual('SurfaceFlinger');
 
     loadedFileData = new LoadedFileData();
 
@@ -211,7 +219,19 @@ describe('LoadedFileData', () => {
     expectLoadResult(2, []);
     expect(loadedFileData.getDownloadArchiveFilename())
         .toMatch(
-            new RegExp(`${FilesSource.COLLECTED}_`),
+            new RegExp(`^${FilesSource.COLLECTED}_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$`),
+        );
+
+    loadedFileData = new LoadedFileData();
+
+    await addLegacyReaders(
+        [legacySfReader, legacyWmReader],
+        FilesSource.UPLOADED,
+    );
+    expectLoadResult(2, []);
+    expect(loadedFileData.getDownloadArchiveFilename())
+        .toMatch(
+            new RegExp(`^${FilesSource.UPLOADED}_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$`),
         );
   });
 
@@ -265,49 +285,47 @@ describe('LoadedFileData', () => {
        await loadedFileData.addFiles(res, FilesSource.TEST);
        expectLoadResult(2, []);
        expect(loadedFileData.getDownloadArchiveFilename())
-           .toMatch(
-               new RegExp(`my_perfetto_trace_${filenameTsRegex}`),
-           );
+           .toEqual('my_perfetto_trace');
      });
 
-  it('adds source to archive name for download if all files come from same archive',
+  it('keeps archive name for download if all files come from same archive',
      async () => {
        const archive = await getFixtureFile(
            'archives/deployment_full_trace_phone_perfetto.zip',
            'deployment_full_trace_phone_perfetto',
        );
        const expectedRegex = new RegExp(
-           `${FilesSource.TEST}_deployment_full_trace_phone_perfetto_`,
+           '^deployment_full_trace_phone_perfetto$',
        );
        await checkDownloadFilename(archive, expectedRegex);
      });
 
-  it('retains archive name for download without source if source already present',
+  it('retains archive name for download if source already present',
      async () => {
        const archive = await getFixtureFile(
            'archives/deployment_full_trace_phone_perfetto.zip',
            FilesSource.TEST + '_deployment_full_trace_phone_perfetto',
        );
        const expectedRegex = new RegExp(
-           `${FilesSource.TEST}_deployment_full_trace_phone_perfetto_`,
+           `^${FilesSource.TEST}_deployment_full_trace_phone_perfetto$`,
        );
        await checkDownloadFilename(archive, expectedRegex);
      });
 
-  it('replaces previous upload time of archive to current upload time',
+  it('keeps previous upload time of archive',
      async () => {
        const originalName = 'test_2026-03-27_11_59_12.zip';
        const archive =
            await getFixtureFile('archives/winscope.zip', originalName);
        await checkDownloadFilename(
-           archive, new RegExp(`test_${filenameTsRegex}`));
+           archive, new RegExp('^test_2026-03-27_11_59_12$'));
        expect(loadedFileData.getDownloadArchiveFilename())
            .not.toEqual(
                originalName,
            );
      });
 
-  it('replaces previous upload time of file to current upload time',
+  it('keeps previous upload time of file',
      async () => {
        const originalName = 'SurfaceFlinger_2026-03-27_11_59_12.pb';
        const archive = await getFixtureFile(
@@ -316,7 +334,7 @@ describe('LoadedFileData', () => {
        );
        await checkDownloadFilename(
            archive,
-           new RegExp(`SurfaceFlinger_${filenameTsRegex}`),
+           new RegExp('^SurfaceFlinger_2026-03-27_11_59_12$'),
        );
        expect(loadedFileData.getDownloadArchiveFilename())
            .not.toEqual(
@@ -767,15 +785,6 @@ describe('LoadedFileData', () => {
     }
   });
 
-  async function loadFiles(files: File[]): Promise<FileLoaderResult> {
-    return await new FileLoader(loadedFileData.getTimestampConverter())
-        .load(
-            files,
-            FilesSource.TEST,
-            undefined,
-        );
-  }
-
   async function addLegacyReaders(
       legacy: LegacyFileReader[],
       source: FilesSource = FilesSource.TEST,
@@ -814,77 +823,6 @@ describe('LoadedFileData', () => {
       metadata,
     };
     await loadedFileData.addFiles(res, source);
-  }
-
-  function getReader(type: TraceType): FileReader {
-    return assertDefined(
-        loadedFileData.getLoadedFileReaders().find(
-            (reader) => reader.getTraceType() === type),
-    );
-  }
-
-  function expectLoadResult(
-      numberOfFileReaders: number,
-      expectedWarnings: UserWarning[],
-  ) {
-    userNotifierChecker.expectAdded(expectedWarnings);
-    userNotifierChecker.reset();
-    expect(loadedFileData.getLoadedFileReaders().length)
-        .toBe(
-            numberOfFileReaders,
-        );
-  }
-
-  async function expectDownloadResult(expFiles: string[]) {
-    const zipArchive =
-        await loadedFileData.makeZipArchiveWithLoadedTraceFiles();
-    const archiveContents =
-        (await unzipFile(zipArchive)).map((file) => file.name).sort();
-    expect(archiveContents).toEqual(expFiles);
-
-    const archiveName = loadedFileData.getDownloadArchiveFilename();
-    expect(getFileExtension(archiveName)).toBeUndefined();
-  }
-
-  async function checkTraceIsNotDiscarded(
-      reader: FileReaderAndParser,
-      type: TraceType,
-  ) {
-    loadedFileData = new LoadedFileData();
-    await addNonLegacyReaders([], [reader]);
-    const success = await loadedFileData.buildTraces(false, undefined);
-    expect(success).toBeTrue();
-    checkLoadedFileReaders([type]);
-    checkTraces([type]);
-  }
-
-  async function removesTraceAndConstituents(
-      legacy: LegacyFileReader[],
-      perfetto: FileReaderAndParser[],
-      downloadResult: string[],
-      mergedTraceType: TraceType,
-  ) {
-    await addLegacyReaders(legacy);
-    await addNonLegacyReaders(perfetto, []);
-    expectLoadResult(1, []);
-    checkLoadedFileReaders([mergedTraceType]);
-    await expectDownloadResult(downloadResult);
-
-    const reader = getReader(mergedTraceType);
-    loadedFileData.removeFileReader(reader);
-    expectLoadResult(0, []);
-    await expectDownloadResult([]);
-  }
-
-  function checkLoadedFileReaders(types: TraceType[]) {
-    expect(
-        loadedFileData.getLoadedFileReaders().map((r) => r.getTraceType()),
-        )
-        .toEqual(types);
-  }
-
-  function checkTraces(types: TraceType[]) {
-    expect(loadedFileData.getTraces().mapTrace((r) => r.type)).toEqual(types);
   }
 
   async function checkConstituentsKeptForDownload(
@@ -928,6 +866,13 @@ describe('LoadedFileData', () => {
     userNotifierChecker.reset();
   }
 
+  function checkLoadedFileReaders(types: TraceType[]) {
+    expect(
+        loadedFileData.getLoadedFileReaders().map((r) => r.getTraceType()),
+        )
+        .toEqual(types);
+  }
+
   async function checkSearchTrace(expectedTs: bigint[], col?: string) {
     await addNonLegacyReaders(inputTraceReaders, []);
     await loadedFileData.buildTraces(false, undefined);
@@ -943,5 +888,78 @@ describe('LoadedFileData', () => {
         .toEqual(
             expectedTs,
         );
+  }
+
+  async function checkTraceIsNotDiscarded(
+      reader: FileReaderAndParser,
+      type: TraceType,
+  ) {
+    loadedFileData = new LoadedFileData();
+    await addNonLegacyReaders([], [reader]);
+    const success = await loadedFileData.buildTraces(false, undefined);
+    expect(success).toBeTrue();
+    checkLoadedFileReaders([type]);
+    checkTraces([type]);
+  }
+
+  function checkTraces(types: TraceType[]) {
+    expect(loadedFileData.getTraces().mapTrace((r) => r.type)).toEqual(types);
+  }
+
+  async function expectDownloadResult(expFiles: string[]) {
+    const zipArchive =
+        await loadedFileData.makeZipArchiveWithLoadedTraceFiles();
+    const archiveContents =
+        (await unzipFile(zipArchive)).map((file) => file.name).sort();
+    expect(archiveContents).toEqual(expFiles);
+
+    const archiveName = loadedFileData.getDownloadArchiveFilename();
+    expect(getFileExtension(archiveName)).toBeUndefined();
+  }
+
+  function expectLoadResult(
+      numberOfFileReaders: number,
+      expectedWarnings: UserWarning[],
+  ) {
+    userNotifierChecker.expectAdded(expectedWarnings);
+    userNotifierChecker.reset();
+    expect(loadedFileData.getLoadedFileReaders().length)
+        .toBe(
+            numberOfFileReaders,
+        );
+  }
+
+  function getReader(type: TraceType): FileReader {
+    return assertDefined(
+        loadedFileData.getLoadedFileReaders().find(
+            (reader) => reader.getTraceType() === type),
+    );
+  }
+
+  async function loadFiles(files: File[]): Promise<FileLoaderResult> {
+    return await new FileLoader(loadedFileData.getTimestampConverter())
+        .load(
+            files,
+            FilesSource.TEST,
+            undefined,
+        );
+  }
+
+  async function removesTraceAndConstituents(
+      legacy: LegacyFileReader[],
+      perfetto: FileReaderAndParser[],
+      downloadResult: string[],
+      mergedTraceType: TraceType,
+  ) {
+    await addLegacyReaders(legacy);
+    await addNonLegacyReaders(perfetto, []);
+    expectLoadResult(1, []);
+    checkLoadedFileReaders([mergedTraceType]);
+    await expectDownloadResult(downloadResult);
+
+    const reader = getReader(mergedTraceType);
+    loadedFileData.removeFileReader(reader);
+    expectLoadResult(0, []);
+    await expectDownloadResult([]);
   }
 });

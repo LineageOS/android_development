@@ -575,10 +575,11 @@ export class AppComponent implements WinscopeEventListener,
               progressListener.onProgressUpdate('Downloading', 90 * perc);
             },
         );
-    const archiveFilename = `${
-        this.showDataLoadedElements() ?
-            this.filenameFormControl.value :
-            this.loadedFileData.getDownloadArchiveFilename()}.zip`;
+    let baseFilename = (this.showDataLoadedElements() ?
+        this.filenameFormControl.value :
+        this.loadedFileData.getDownloadArchiveFilename()) ?? LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
+    baseFilename = LoadedFileData.addWinscopeSuffix(baseFilename);
+    const archiveFilename = `${baseFilename}.zip`;
     await this.downloadTraces(archiveBlob, archiveFilename);
     progressListener.onOperationFinished(true);
   }
