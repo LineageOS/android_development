@@ -131,6 +131,7 @@ export class CrossToolProtocol implements WinscopeEventEmitter,
 
     if (!this.remoteTool) {
       this.remoteTool = new RemoteTool(event.source as Window, event.origin);
+      this.remoteTool.timestampType = TimestampType.CLOCK_REALTIME;
       this.allowTimestampSync = isOriginAllowedTimestampSync(event.origin);
       await this.emitEvent(new RemoteToolInitialized());
 
@@ -275,14 +276,9 @@ export class CrossToolProtocol implements WinscopeEventEmitter,
   private setRemoteToolTimestampTypeIfNeeded(type: TimestampType|undefined) {
     const remoteTool = assertDefined(this.remoteTool);
 
-    if (remoteTool.timestampType !== undefined) {
-      return;
+    if (type !== undefined) {
+      remoteTool.timestampType = type;
     }
-
-    // Default to CLOCK_REALTIME for backward compatibility.
-    // The initial protocol's version didn't provide an explicit timestamp type
-    // and all timestamps were supposed to be CLOCK_REALTIME.
-    remoteTool.timestampType = type ?? TimestampType.CLOCK_REALTIME;
   }
 
   private getTimestampNsForRemoteTool(

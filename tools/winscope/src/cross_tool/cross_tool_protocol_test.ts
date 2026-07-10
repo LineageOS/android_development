@@ -16,15 +16,17 @@
 
 import {assertDefined} from '@common/assert';
 import {waitToBeCalled} from '@common/testing/spy_utils';
-import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
+import {makeConverterZeroRteOffsets, makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {Timer} from '@common/time/timer';
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 
+import {TracePosition} from '@trace_api/trace_position';
+import {TracePositionUpdate} from '@trace_api/trace_events';
 import {CrossToolProtocol} from './cross_tool_protocol';
-import {MessageTestFailureInfo, MessageType} from './messages';
+import {MessageTestFailureInfo, MessageType, TimestampType} from './messages';
 import {RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from './remote_tool_events';
 
 describe('CrossToolProtocol', () => {
@@ -223,6 +225,39 @@ Check the test run artifacts for trace files
           .toBeInstanceOf(
               RemoteToolWaitingForFiles,
           );
+    });
+  });
+
+  describe('outgoing timestamp sync', () => {
+    beforeEach(() => {
+      setUpTestEnvironment();
+      window.dispatchEvent(
+          new MessageEvent('message', {
+            origin: FAKE_ORIGIN,
+            source: window,
+            data: {type: MessageType.PING},
+          }),
+      );
+      expect(emitSpy).toHaveBeenCalledOnceWith(new RemoteToolInitialized());
+      emitSpy.calls.reset();
+      (window.postMessage as jasmine.Spy).calls.reset();
+    });
+
+    it('sends timestamp on trace position update even if no incoming timestamp was received', async () => {
+      protocol.setAllowTimestampSync(true);
+
+      const timestamp = timestampConverter.makeTimestampFromRealNs(1000000n);
+      const position = TracePosition.fromTimestamp(timestamp);
+      await protocol.onWinscopeEvent(new TracePositionUpdate(position));
+
+      expect(window.postMessage as jasmine.Spy).toHaveBeenCalledWith(
+          {
+            type: MessageType.TIMESTAMP,
+            timestampNs: 1000000n,
+            timestampType: TimestampType.CLOCK_REALTIME,
+          },
+          FAKE_ORIGIN,
+      );
     });
   });
 
