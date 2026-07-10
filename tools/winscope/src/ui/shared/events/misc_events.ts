@@ -77,3 +77,10 @@ export class ActiveSearchQueriesUpdate implements WinscopeEvent {
 export class BookmarksChanged implements WinscopeEvent {
   constructor(readonly bookmarks: Timestamp[]) {}
 }
+
+/**
+ * An event that is fired when the export to CSV is requested.
+ */
+export class ExportToCsvRequest implements WinscopeEvent {
+  constructor(readonly traceType: TraceType) {}
+}

@@ -51,7 +51,7 @@ import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
-import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
+import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, ExportToCsvRequest, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {ProgressUpdate} from '@ui/shared/progress_update';
@@ -888,6 +888,16 @@ describe('Mediator', () => {
 
     expect(viewerStub0.onWinscopeEvent).toHaveBeenCalledOnceWith(saveRequest);
     expect(viewerStub1.onWinscopeEvent).toHaveBeenCalledOnceWith(applyRequest);
+  });
+
+  it('notifies correct viewer of export to csv requests', async () => {
+    await loadFiles();
+    await loadTraceView();
+    resetSpyCalls();
+
+    const req = new ExportToCsvRequest(TraceType.WINDOW_MANAGER);
+    await mediator.onWinscopeEvent(req);
+    expect(viewerStub1.onWinscopeEvent).toHaveBeenCalledOnceWith(req);
   });
 
   it('initializes trace search', async () => {

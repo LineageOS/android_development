@@ -30,7 +30,7 @@ import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
+import {DarkModeToggled, ExportToCsvRequest, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
@@ -39,6 +39,7 @@ import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
+import {exportToCsv} from './export_to_csv';
 import {LogSelectFilter, LogTextFilter} from './log_filters';
 import {LogPresenter} from './log_presenter';
 import {PresetLog} from './preset_log';
@@ -116,9 +117,23 @@ export abstract class AbstractLogViewerPresenter<
         return await this.onDarkModeToggled(event as DarkModeToggled);
       case ActiveTraceChanged:
         return await this.onActiveTraceChanged(event as ActiveTraceChanged);
+      case ExportToCsvRequest:
+        return await this.onExportToCsvRequest(event as ExportToCsvRequest);
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
+  }
+
+  private async onExportToCsvRequest(event: ExportToCsvRequest) {
+    const traceName =
+        TRACE_INFO[this.trace.type].name.toLowerCase().replace(/\s+/g, '_');
+    const descriptor = this.trace.getDescriptors()[0] ?? 'log';
+    await exportToCsv(
+        this.uiData.headers,
+        this.uiData.entries,
+        `${traceName}_${descriptor}.csv`,
+        this.trace.type,
+    );
   }
 
   async onSelectFilterChange(header: LogHeader, value: string[]) {

@@ -17,9 +17,13 @@
 import {assertDefined} from '@common/assert';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
+import {Downloader} from '@compat/download';
+import {Trace} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
+import {TraceType} from '@trace_api/trace_type';
 import {setNumRowsSpyQueryResult} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
+import {ExportToCsvRequest} from '@ui/shared/events/misc_events';
 import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
 import {LogHeader, UiDataLog} from '@ui/shared/log/ui_data_log';
@@ -121,6 +125,25 @@ export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
         );
         const filter = header?.filter as LogSelectFilter | undefined;
         expect(filter?.options).toEqual(expected.options);
+      });
+
+      it('handles export to csv request', async () => {
+        await assertDefined(presenter).onAppEvent(
+            assertDefined(this.getPositionUpdate()),
+        );
+        await new Timer().wait(() => !uiData.isFetchingData);
+
+        const downloadSpy = spyOn(Downloader.prototype, 'downloadCsv')
+                                .and.returnValue(Promise.resolve());
+        // the event trace type does not matter, it is only used for event
+        // propagation to the correct presenter
+        await presenter.onAppEvent(
+            new ExportToCsvRequest(TraceType.TEST_TRACE_STRING));
+        expect(downloadSpy)
+            .toHaveBeenCalledOnceWith(
+                jasmine.any(String),
+                jasmine.stringMatching(/\.csv$/),
+            );
       });
     });
 

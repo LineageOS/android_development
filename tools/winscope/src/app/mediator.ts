@@ -41,7 +41,7 @@ import {TraceType} from '@trace_api/trace_type';
 import {RequestedTraceTypes} from '@trace_collection/adb_files';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
-import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
+import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, ExportToCsvRequest, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
 import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {ProgressUpdate} from '@ui/shared/progress_update';
@@ -552,6 +552,11 @@ export class Mediator {
     await this.appComponent.onWinscopeEvent(event);
   }
 
+  private async onExportToCsvRequest(event: ExportToCsvRequest) {
+    const viewer = this.findViewerByType(event.traceType);
+    await viewer?.onWinscopeEvent(event);
+  }
+
   async onWinscopeEvent(event: WinscopeEvent) {
     switch (event.constructor) {
       case AppInitialized:
@@ -654,6 +659,8 @@ export class Mediator {
         return await this.onActiveSearchQueriesUpdate(
             event as ActiveSearchQueriesUpdate,
         );
+      case ExportToCsvRequest:
+        return await this.onExportToCsvRequest(event as ExportToCsvRequest);
       default:
         throw new Error('Unsupported event type ' + event);
     }

@@ -92,7 +92,10 @@ class SearchResultPresenterTest extends
       callback: NotifyLogViewCallbackType<SearchResult>,
       ): Promise<SearchResultPresenter> {
     const time100 = makeRealTimestamp(100n);
-    const queryResult = this.setQuerySpiesAndGetQueryResult(time100);
+    const [queryResult] = makeSearchTraceSpies(time100, {
+      value: 123,
+      some_time_ns: 321n,
+    });
     const trace = makeEmptyTrace<QueryResult>(TraceType.SEARCH);
     return new SearchResultPresenter(
         trace,
