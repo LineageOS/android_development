@@ -95,6 +95,7 @@ fun AgentTaskDashboard(
             stateEnabled: Boolean,
             eventEnabled: Boolean,
             stateIconResId: Int,
+            shouldLoopStateAnimation: Boolean,
             eventText: String,
             eventBackgroundResId: Int?,
             eventLeadingIconResIds: List<Int>,
@@ -115,6 +116,8 @@ fun AgentTaskDashboard(
     var postNotification by remember { mutableStateOf(false) }
     var hideStatusBarIcon by remember { mutableStateOf(false) }
     var hideVisualAlert by remember { mutableStateOf(false) }
+    var shouldLoopStateAnimation by remember { mutableStateOf(false) }
+
     var eventText by remember { mutableStateOf("Running agent task...") }
     var targetAppExpanded by remember { mutableStateOf(false) }
     var selectedTargetApp by remember { mutableStateOf<LauncherApp?>(null) }
@@ -251,6 +254,7 @@ fun AgentTaskDashboard(
                         true,
                         false,
                         selectedIconOption.resId,
+                        shouldLoopStateAnimation,
                         eventText,
                         selectedBackgroundOption.resId,
                         selectedLeadingIconResIds,
@@ -273,6 +277,7 @@ fun AgentTaskDashboard(
                         false,
                         true,
                         selectedIconOption.resId,
+                        shouldLoopStateAnimation,
                         eventText,
                         selectedBackgroundOption.resId,
                         selectedLeadingIconResIds,
@@ -301,6 +306,7 @@ fun AgentTaskDashboard(
                         true,
                         true,
                         selectedIconOption.resId,
+                        shouldLoopStateAnimation,
                         eventText,
                         selectedBackgroundOption.resId,
                         selectedLeadingIconResIds,
@@ -420,6 +426,22 @@ fun AgentTaskDashboard(
                     }
                 }
             }
+        }
+
+        // shouldLoopAnimation checkbox
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth().clickable {
+                    shouldLoopStateAnimation = !shouldLoopStateAnimation
+                },
+        ) {
+            Checkbox(
+                checked = shouldLoopStateAnimation,
+                onCheckedChange = { shouldLoopStateAnimation = it },
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Loop state animation")
         }
 
         Spacer(modifier = Modifier.size(16.dp))
