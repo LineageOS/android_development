@@ -384,14 +384,19 @@ export class AppComponent implements WinscopeEventListener,
 
   constructor() {
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
-    const username = document.querySelector('app-root')?.getAttribute('data-username');
-    const isSpecialUser = username === 'cosminbaies' || username === 'fstern';
-    this.showFireEmoji = isSpecialUser;
+    const username = document.querySelector('app-root')?.getAttribute('data-username') ?? '';
+    const officialEasterEggTesters = ['pablogamito', 'priyankaspatel'];
+    const fireUsers = ['cosminbaies', 'fstern'];
+    const isFireUser = officialEasterEggTesters.includes(username) ||
+        fireUsers.includes(username);
+    this.showFireEmoji = isFireUser;
 
-    const isWaterUser = username === 'rgl';
+    const waterUsers = ['rgl'];
+    const isWaterUser = officialEasterEggTesters.includes(username) ||
+        waterUsers.includes(username);
     this.showWaterEmoji = isWaterUser;
 
-    if (isSpecialUser) {
+    if (isFireUser) {
       UserNotifier.add(
         new UserWarning('flammable', 'Warning: Winscope is flammable!'),
       ).notify();
