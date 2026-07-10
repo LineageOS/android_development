@@ -37,7 +37,7 @@ import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {ActiveTraceChanged} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
-import {FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
+import {ExportToCsvRequest, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
 import {GlobalTabSwitchRequest, TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
@@ -128,6 +128,17 @@ export class TraceViewComponent implements WinscopeEventEmitter,
       TraceType.TRANSACTIONS,
       TraceType.INPUT_EVENT_MERGED,
       TraceType.TRANSITION,
+    ].includes(currentTabTraceType));
+  });
+
+  readonly currentTabHasExportToCsv = computed(() => {
+    const currentTabTraceType = this.getCurrentTabTraceType();
+    return (currentTabTraceType !== undefined && [
+      TraceType.PROTO_LOG,
+      TraceType.TRANSACTIONS,
+      TraceType.INPUT_EVENT_MERGED,
+      TraceType.TRANSITION,
+      TraceType.CUJS,
     ].includes(currentTabTraceType));
   });
 
@@ -264,6 +275,14 @@ export class TraceViewComponent implements WinscopeEventEmitter,
       this.isFilterPresetsPanelOpen.update((v) => !v);
       this.changeDetectorRef.markForCheck();
     });
+  }
+
+  onExportToCsvClick() {
+    this.emitAppEvent(
+        new ExportToCsvRequest(
+            assertDefined(this.getCurrentTabTraceType()),
+            ),
+    );
   }
 
   async savePreset() {

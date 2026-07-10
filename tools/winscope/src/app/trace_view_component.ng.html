@@ -69,20 +69,34 @@ limitations under the License.
     </nav>
   </div>
 
-  <button
-    [disabled]="!currentTabHasFilterPresets()"
-    mat-flat-button
-    cdkOverlayOrigin
-    #filterPresetsTrigger="cdkOverlayOrigin"
-    color="primary"
-    class="filter-presets"
-    (click)="onFilterPresetsClick()"
-  >
-    <span class="filter-presets-label">
-      <mat-icon class="material-symbols-outlined">save</mat-icon>
-      <span> Filter Presets </span>
-    </span>
-  </button>
+  <div class="tab-settings-container">
+    <button
+      [disabled]="!currentTabHasFilterPresets()"
+      mat-flat-button
+      cdkOverlayOrigin
+      #filterPresetsTrigger="cdkOverlayOrigin"
+      color="primary"
+      class="tab-settings filter-presets no-touch-target-button"
+      (click)="onFilterPresetsClick()"
+    >
+      <span class="tab-settings-label">
+        <mat-icon class="material-symbols-outlined icon-small">save</mat-icon>
+        <span> Filter Presets </span>
+      </span>
+    </button>
+    <button
+      [disabled]="!currentTabHasExportToCsv()"
+      mat-flat-button
+      color="primary"
+      class="tab-settings export-to-csv no-touch-target-button"
+      (click)="onExportToCsvClick()"
+    >
+      <span class="tab-settings-label">
+        <mat-icon class="material-symbols-outlined icon-small">download</mat-icon>
+        <span> Export to CSV </span>
+      </span>
+    </button>
+  </div>
 
   <ng-template
     cdkConnectedOverlay

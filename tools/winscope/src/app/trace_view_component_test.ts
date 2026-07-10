@@ -39,7 +39,7 @@ import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {ActiveTraceChanged} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
+import {ExportToCsvRequest, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
 import {GlobalTabSwitchRequest, TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
@@ -233,6 +233,21 @@ describe('TraceViewComponent', () => {
     const tabs = getTabs();
     await tabs[2].click();
     filterPresets.checkDisabled(true);
+  });
+
+  it('handles export to csv', async () => {
+    const emitAppEvent = jasmine.createSpy();
+    component.setEmitEvent(emitAppEvent);
+    const exportButton = dom.getInDocument('.export-to-csv');
+    exportButton.checkDisabled(true);
+
+    await component.onWinscopeEvent(new TabbedViewSwitchRequest(traceCuj));
+    await dom.whenStable();
+    exportButton.checkDisabled(false);
+
+    await exportButton.click();
+    const expectedRequest = new ExportToCsvRequest(TraceType.CUJS);
+    expect(emitAppEvent).toHaveBeenCalledWith(expectedRequest);
   });
 
   it('saves preset by button', async () => {
