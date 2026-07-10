@@ -93,6 +93,46 @@ describe('remote_trace_fetcher', () => {
        expect(files[0]?.name).toEqual('custom_name.zip');
      });
 
+  it('fetches and loads trace from trace_url prioritizing filename from query parameter',
+     async () => {
+       spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+       const mockResponse = new Response(
+           new Blob([''], {type: 'application/zip'}),
+           {
+             status: 200,
+             headers: {'Content-Type': 'application/zip'},
+           },
+       );
+       spyOn(window, 'fetch').and.resolveTo(mockResponse);
+
+       const files = await fetchRemoteTraces([{
+         url: 'https://ui.perfetto.dev/trace.zip?filename=query_name.pb',
+         name: 'custom_name.zip',
+       }]);
+
+       expect(files[0]?.name).toEqual('query_name.pb');
+     });
+
+  it('fetches and loads trace from a blob URL prioritizing filename from query parameter',
+     async () => {
+       spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+       const mockResponse = new Response(
+           new Blob([''], {type: 'application/zip'}),
+           {
+             status: 200,
+             headers: {'Content-Type': 'application/zip'},
+           },
+       );
+       spyOn(window, 'fetch').and.resolveTo(mockResponse);
+
+       const files = await fetchRemoteTraces([{
+         url: 'blob:https://ui.perfetto.dev/uuid-123?filename=inner_query_name.pb',
+         name: 'custom_name.zip',
+       }]);
+
+       expect(files[0]?.name).toEqual('inner_query_name.pb');
+     });
+
   it('fetches and loads trace from a blob URL from extension origin and strips image/png type',
      async () => {
        spyOn(originAllowList, 'isAllowed').and.returnValue(true);
