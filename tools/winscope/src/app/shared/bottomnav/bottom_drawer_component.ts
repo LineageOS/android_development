@@ -132,7 +132,7 @@ export class MatDrawerContent /*extends MatDrawerContentBase*/ {
   encapsulation: ViewEncapsulation.None,
 })
 @Injectable()
-export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
+export class MatDrawerContainer {
   /** Drawer that belong to this container. */
   readonly drawer: Signal<MatDrawer|undefined> = contentChild(MatDrawer);
   readonly drawerView: Signal<ElementRef|undefined> =
