@@ -149,6 +149,15 @@ describe('Thumbnail', () => {
     expect(mediaBasedFrame.size).toEqual({width: 266, height: 150});
   });
 
+  it('returns false when drawFrame fails', async () => {
+    const canvas = document.createElement('canvas');
+    videoFrameCacheGetSpy.and.rejectWith(new Error('Failed to get frame'));
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+    const result =
+        await thumbnail.drawFrame(canvas, 42, SeekDirection.FORWARDS);
+    expect(result).toBe(false);
+  });
+
   it('calls onDestroy on videoFrameCache on destroy', async () => {
     thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
     thumbnail.onDestroy();

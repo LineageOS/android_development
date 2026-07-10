@@ -60,14 +60,18 @@ export class Thumbnail {
       ): Promise<boolean> {
     await this.initCachePromise;
     const cache = assertDefined(this.videoFrameCache);
-    const {frame, rotationAngle} = await cache.get(index, direction);
-    const shouldFlip = rotationAngle % 180 !== 0;
+    try {
+      const {frame, rotationAngle} = await cache.get(index, direction);
+      const shouldFlip = rotationAngle % 180 !== 0;
 
-    new MediaBasedFrame(frame, rotationAngle, undefined, {
-      width: shouldFlip ? this.thumbHeight : this.thumbWidth,
-      height: shouldFlip ? this.thumbWidth : this.thumbHeight,
-    }).tryDrawOnCanvas(canvas, true);
-    return true;
+      new MediaBasedFrame(frame, rotationAngle, undefined, {
+        width: shouldFlip ? this.thumbHeight : this.thumbWidth,
+        height: shouldFlip ? this.thumbWidth : this.thumbHeight,
+      }).tryDrawOnCanvas(canvas, true);
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   isFrameCached(index: number): boolean {
