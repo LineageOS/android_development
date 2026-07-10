@@ -44,15 +44,8 @@ async function fetchTrace(
       return undefined;
     }
 
-    let resolvedFilename = undefined;
-    try {
-      const urlFilename = url.searchParams.get('filename');
-      if (urlFilename) {
-        resolvedFilename = decodeURIComponent(urlFilename);
-      }
-    } catch (_) {}
-    resolvedFilename =
-        resolvedFilename || filename || url.pathname.split('/').pop() || 'winscope_trace.zip';
+    const resolvedFilename =
+        filename || url.pathname.split('/').pop() || 'winscope_trace.zip';
 
     const response = await fetch(traceUrl);
     if (!response.ok) {

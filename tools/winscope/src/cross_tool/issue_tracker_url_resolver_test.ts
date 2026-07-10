@@ -41,13 +41,13 @@ describe('IssueTrackerUrlResolver', () => {
 
   it('resolves if issue and attachments are present', async () => {
     spyOn(IssueTrackerArtifactFetcher.prototype, 'resolve')
-        .and.returnValue(Promise.resolve(downloadUrl));
+        .and.returnValue(Promise.resolve({url: downloadUrl, name: 'test_file.pb'}));
 
     const parser = new AppUrlParser(makeValidUrl('12345', ['111']));
     const result = await resolver.resolve(parser);
 
     expect(result).toEqual([
-      {url: downloadUrl},
+      {url: downloadUrl, name: 'test_file.pb'},
     ]);
   });
 
@@ -65,7 +65,7 @@ describe('IssueTrackerUrlResolver', () => {
     let resolveSpy = spyOn(IssueTrackerArtifactFetcher.prototype, 'resolve');
     resolveSpy.and.returnValues(
         Promise.reject(new Error('popup_failed_to_open')),
-        Promise.resolve(downloadUrl),
+        Promise.resolve({url: downloadUrl, name: 'test_file.pb'}),
     );
 
     mockShowPopupBlockedDialog.and.returnValue(Promise.resolve(true));
@@ -76,7 +76,7 @@ describe('IssueTrackerUrlResolver', () => {
     expect(mockShowPopupBlockedDialog).toHaveBeenCalled();
     expect(resolveSpy.calls.first().args).toEqual(['12345', '111', false]);
     expect(resolveSpy.calls.mostRecent().args).toEqual(['12345', '111', true]);
-    expect(result).toEqual([{url: downloadUrl}]);
+    expect(result).toEqual([{url: downloadUrl, name: 'test_file.pb'}]);
   });
 
   it('opens popup blocked dialog on popup_failed_to_open error and returns undefined on Cancel click', async () => {

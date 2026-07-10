@@ -69,8 +69,7 @@ export class IssueTrackerUrlResolver implements RemoteTraceUrlResolver {
     const fetcher = new IssueTrackerArtifactFetcher();
     try {
       const urlPromises = attachmentIds.map(async (attachmentId) => {
-        const downloadUrl = await fetcher.resolve(issueId, attachmentId, forceInteractive);
-        return {url: downloadUrl};
+        return await fetcher.resolve(issueId, attachmentId, forceInteractive);
       });
       return await Promise.all(urlPromises);
     } catch (e) {

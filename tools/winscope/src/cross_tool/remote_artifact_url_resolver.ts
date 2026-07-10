@@ -48,12 +48,12 @@ export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
     try {
       const urlPromises =
           requestData.artifacts.map(async (artifact: ArtifactIdentifier) => {
-            const downloadUrl = await fetcher.resolveArtifactUrl(
+            const resolved = await fetcher.resolveArtifactUrl(
                 artifact.name,
                 artifact.source,
                 artifact.invocationId,
             );
-            return {url: downloadUrl, name: artifact.name};
+            return {url: resolved.url, name: resolved.name || artifact.name};
           });
 
       const traces = await Promise.all(urlPromises);
