@@ -33,20 +33,23 @@ import {LogHeader, UiDataLog} from '@ui/shared/log/ui_data_log';
  */
 export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
   execute() {
+    let originalTimeout: number;
+    beforeAll(() => {
+      originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
+    }, 30000);
+
+    afterAll(() => {
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
+    });
+
     describe('Common tests', () => {
       let uiData: UiData;
       let presenter: AbstractLogViewerPresenter<UiData, object>;
 
-      let originalTimeout: number;
       beforeAll(async () => {
-        originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
-        jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
         await this.setUpTestEnvironment();
       }, 30000);
-
-      afterAll(() => {
-        jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
-      });
 
       beforeEach(async () => {
         jasmine.addCustomEqualityTester(filterEqualityTester);

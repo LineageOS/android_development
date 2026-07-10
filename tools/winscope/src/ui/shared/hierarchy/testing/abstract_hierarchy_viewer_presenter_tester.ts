@@ -48,25 +48,28 @@ export abstract class AbstractHierarchyViewerPresenterTester<
   UiData extends UiDataHierarchy,
 > {
   execute() {
+    let originalTimeout: number;
+    beforeAll(() => {
+      originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
+    }, 30000);
+
+    afterAll(() => {
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
+    });
+
     describe('Common tests', () => {
       let uiData: UiDataHierarchy;
       let presenter: AbstractHierarchyViewerPresenter<UiData>;
       let userNotifierChecker: UserNotifierChecker;
       let storage: InMemoryStorage;
-      let originalTimeout: number;
 
       beforeAll(async () => {
-        originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
-        jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
         jasmine.addCustomEqualityTester(treeNodeEqualityTester);
         jasmine.addCustomEqualityTester(chipEqualityTester);
         userNotifierChecker = new UserNotifierChecker();
         await this.setUpTestEnvironment();
       }, 30000);
-
-      afterAll(() => {
-        jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
-      });
 
       beforeEach(() => {
         storage = new InMemoryStorage();
