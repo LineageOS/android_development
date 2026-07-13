@@ -30,18 +30,26 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     init {
-        createNotificationChannel()
+        createNotificationChannels()
     }
 
-    private fun createNotificationChannel() {
-        val channel =
+    private fun createNotificationChannels() {
+        val stateChannel =
             NotificationChannel(
-                    CHANNEL_ID,
-                    "Agent Task Notifications",
+                    STATE_CHANNEL_ID,
+                    "Agent Task State",
                     NotificationManager.IMPORTANCE_DEFAULT,
                 )
-                .apply { description = "Notifications posted for Agent Task updates" }
-        notificationManager.createNotificationChannel(channel)
+                .apply { description = "Notifications posted for Agent Task state updates" }
+        val eventChannel =
+            NotificationChannel(
+                    EVENT_CHANNEL_ID,
+                    "Agent Task Events",
+                    NotificationManager.IMPORTANCE_MAX,
+                )
+                .apply { description = "Notifications posted for Agent Task event updates" }
+        notificationManager.createNotificationChannel(stateChannel)
+        notificationManager.createNotificationChannel(eventChannel)
     }
 
     fun postNotification(
@@ -52,11 +60,12 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         eventIcon: Icon?,
         eventText: String,
         pendingIntent: PendingIntent?,
+        agentInteractionFlags: Int,
     ) {
         if (!stateEnabled && !eventEnabled) return
 
         if (eventEnabled) {
-            postEventNotification(eventIcon, eventText, pendingIntent)
+            postEventNotification(eventIcon, eventText, pendingIntent, agentInteractionFlags)
         } else {
             postStateNotification(stateIcon, contentDescription, pendingIntent)
         }
@@ -68,7 +77,7 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         pendingIntent: PendingIntent?,
     ) {
         val notification =
-            Notification.Builder(context, CHANNEL_ID)
+            Notification.Builder(context, STATE_CHANNEL_ID)
                 .setSmallIcon(stateIcon)
                 .setContentTitle("Agent Task State: $contentDescription")
                 .setContentText(contentDescription)
@@ -78,21 +87,28 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         notificationManager.notify(NOTIFICATION_ID_STATE, notification)
     }
 
-    fun postEventNotification(eventIcon: Icon?, eventText: String, pendingIntent: PendingIntent?) {
+    fun postEventNotification(
+        eventIcon: Icon?,
+        eventText: String,
+        pendingIntent: PendingIntent?,
+        agentInteractionFlags: Int,
+    ) {
         val icon = eventIcon ?: Icon.createWithResource(context, R.drawable.ic_agent_task)
         val notification =
-            Notification.Builder(context, CHANNEL_ID)
+            Notification.Builder(context, EVENT_CHANNEL_ID)
                 .setSmallIcon(icon)
                 .setContentTitle("Agent Task Event: $eventText")
                 .setContentText(eventText)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
+                .setAgentInteractionFlags(agentInteractionFlags)
                 .build()
         notificationManager.notify(NOTIFICATION_ID_EVENT, notification)
     }
 
     companion object {
-        private const val CHANNEL_ID = "agent_task_channel"
+        private const val STATE_CHANNEL_ID = "agent_task_state_channel"
+        private const val EVENT_CHANNEL_ID = "agent_task_event_channel"
         private const val NOTIFICATION_ID_STATE = 1001
         private const val NOTIFICATION_ID_EVENT = 1002
     }

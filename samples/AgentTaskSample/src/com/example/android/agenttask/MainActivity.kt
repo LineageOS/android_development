@@ -55,7 +55,9 @@ class MainActivity : ComponentActivity() {
                             eventBackgroundResId,
                             targetApp,
                             postNotification,
-                            setPendingIntent ->
+                            setPendingIntent,
+                            hideStatusBarIcon,
+                            hideVisualAlert ->
                             controller.setAgentTask(
                                 context = this@MainActivity,
                                 stateEnabled = stateEnabled,
@@ -66,6 +68,8 @@ class MainActivity : ComponentActivity() {
                                 targetApp = targetApp,
                                 postNotification = postNotification,
                                 setPendingIntent = setPendingIntent,
+                                hideStatusBarIcon = hideStatusBarIcon,
+                                hideVisualAlert = hideVisualAlert,
                             )
                         },
                         onClearTask = { controller.clearAgentTask() },
