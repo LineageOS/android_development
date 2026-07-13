@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {originAllowList} from './origin_allow_list';
+import * as originAllowList from './origin_allow_list';
 import {fetchRemoteTraces} from './remote_trace_fetcher';
 
 describe('remote_trace_fetcher', () => {

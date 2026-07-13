@@ -44,17 +44,6 @@ const EXPECTED_DENY_LIST_KARMA_TEST: RegExp[] = [
   new RegExp('^(http|https)://localhost:9877$'),  // Karma test environment
 ];
 
-const IFRAME_PARENT_ALLOW_LIST_PROD: RegExp[] = [
-  /https:\/\/winscope.android.com/,
-  /https:\/\/winscope.android.com/,
-  /https:\/\/winscope.android.com/,
-  /https:\/\/[a-z0-9]+\.proxy\.googlers\.com/,
-];
-
-const IFRAME_PARENT_ALLOW_LIST_DEV: RegExp[] = [
-  /https:\/\/[a-z0-9]+\.proxy\.googlers\.com/,
-];
-
 const TIMESTAMP_SYNC_ALLOW_LIST_PROD: RegExp[] = [
   new RegExp('^https://winscope.android.com/$'),
 
@@ -142,23 +131,6 @@ export function isUnauthorizedOriginExpected(
 }
 
 /**
- * Checks if origin is an allowed iframe parent.
- *
- * @param originUrl The url to check.
- * @param mode What mode the app environment is in - included as a function
- *     parameter
- * for testing purposes.
- */
-export function isAllowedIframeParentOrigin(
-    originUrl: string,
-    config = globalConfig,
-    ): boolean {
-  const allowList = config.isProdMode() ? IFRAME_PARENT_ALLOW_LIST_PROD :
-                                          IFRAME_PARENT_ALLOW_LIST_DEV;
-  return allowList.some((regex) => regex.test(originUrl));
-}
-
-/**
  * Checks if origin is allowed timestamp sync.
  *
  * @param originUrl The url to check.
@@ -188,8 +160,3 @@ function getExpectedDenyList(config: GlobalConfig): RegExp[] {
   }
   return [];
 }
-
-export const originAllowList = {
-  isAllowed,
-  isAllowedIframeParentOrigin,
-};

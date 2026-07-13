@@ -32,16 +32,6 @@ describe('AppUrlParser', () => {
     expect(parser.getTraceUrl()).toBeUndefined();
   });
 
-  it('extracts parentOrigin correctly', () => {
-    const parser = new AppUrlParser(
-        '?parentOrigin=https://winscope.android.com',
-    );
-    expect(parser.getReportedParentOrigin())
-        .toEqual(
-            'https://winscope.android.com',
-        );
-  });
-
   it('extracts request correctly', async () => {
     const requestObj = {artifacts: [{name: 'art', invocationId: '123'}]};
     const base64Request = btoa(JSON.stringify(requestObj));

@@ -16,7 +16,7 @@
 
 import {GlobalConfig} from '@compat/global_config';
 
-import {isAllowed, isAllowedIframeParentOrigin} from './origin_allow_list';
+import {isAllowed} from './origin_allow_list';
 
 describe('OriginAllowList', () => {
   const prod = jasmine.createSpyObj<GlobalConfig>('GlobalConfig', [
@@ -125,64 +125,5 @@ describe('OriginAllowList', () => {
              )
              .toBeFalse();
        });
-  });
-
-  describe('isAllowedIframeParentOrigin', () => {
-    const DEV_AND_PROD_ORIGINS = [
-      'https://random.proxy.googlers.com',
-      'https://another123.proxy.googlers.com',
-    ];
-
-    const PROD_ONLY_ORIGINS = [
-      'https://winscope.android.com',
-      'https://winscope.android.com',
-      'https://winscope.android.com',
-    ];
-
-    const DENIED_ORIGINS = [
-      'https://google.com',
-      'http://localhost:8082',
-      'https://evil.com',
-    ];
-
-    it('allows prod origins in prod mode', () => {
-      for (const origin of PROD_ONLY_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, prod))
-            .withContext(origin)
-            .toBeTrue();
-      }
-      for (const origin of DEV_AND_PROD_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, prod))
-            .withContext(origin)
-            .toBeTrue();
-      }
-    });
-
-    it('allows dev origins in dev mode', () => {
-      for (const origin of DEV_AND_PROD_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, dev))
-            .withContext(origin)
-            .toBeTrue();
-      }
-    });
-
-    it('do not allows prod origins in dev mode', () => {
-      for (const origin of PROD_ONLY_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, dev))
-            .withContext(origin)
-            .toBeFalse();
-      }
-    });
-
-    it('denies random origins', () => {
-      for (const origin of DENIED_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, dev))
-            .withContext(origin)
-            .toBeFalse();
-        expect(isAllowedIframeParentOrigin(origin, dev))
-            .withContext(origin)
-            .toBeFalse();
-      }
-    });
   });
 });

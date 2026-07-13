@@ -82,10 +82,9 @@ import {AppUrlParser} from '@url_parser/app_url_parser';
 import {RequestData} from '@url_parser/url_request_data';
 
 import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
-import {isInsideWinscopeProxyFrame} from './iframe_helper';
 import {ASSISTANT_SERVICE_TOKEN, AssistantInterface, SessionStateProvider} from './plugins/assistant_interface';
-import {RemoteTraceBootstrapper} from './remote_trace_bootstrapper';
-import {ShareLinkBuilder} from './share_link_builder';
+import {RemoteTraceBootstrapper} from '@ui/remote_trace_bootstrapper';
+import {ShareLinkBuilder} from '@ui/share_link_builder';
 import {AngularViewer} from './shared/angular_viewer';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -211,9 +210,6 @@ export class AppComponent implements WinscopeEventListener,
   readonly initialRequestData = resource({
     loader: async () => await this.getEncodedRequestData(),
   });
-  readonly parentOrigin = signal<string|undefined>(
-      this.urlParser.getReportedParentOrigin() ?? undefined,
-  );
 
   // Computed Signals
   readonly showShareOptionsContainer = computed(() => {
@@ -224,8 +220,6 @@ export class AppComponent implements WinscopeEventListener,
   readonly shareLinkBuilder = computed(() => {
     return new ShareLinkBuilder(
         this.initialRequestData.value(),
-        this.parentOrigin(),
-        this.isInsideWinscopeProxyFrame(),
         this.urlParser.getIssueId(),
         this.urlParser.getAttachmentIds(),
         this.urlParser.getSourceType(),
@@ -768,42 +762,8 @@ export class AppComponent implements WinscopeEventListener,
     this.setDarkMode(!darkMode);
   }
 
-  isInsideWinscopeProxyFrame(): boolean {
-    return isInsideWinscopeProxyFrame(
-        this.urlParser.getReportedParentOrigin() ?? undefined,
-    );
-  }
-
-  getReportedParentOrigin(): string|undefined {
-    return this.urlParser.getReportedParentOrigin();
-  }
-
   async getEncodedRequestData(): Promise<RequestData|undefined> {
     return await this.urlParser.getEncodedRequestData();
-  }
-
-  openSettings() {
-    const parentOrigin = this.getReportedParentOrigin();
-    const logger = getLogger('AppComponent');
-
-    if (parentOrigin == null) {
-      logger.warn(
-          'Provided \'parentOrigin\' is null cannot send request to open settings menu',
-      );
-      return;
-    }
-
-    // Check if inside an iframe
-    if (this.isInsideWinscopeProxyFrame()) {
-      // Send message to the parent window
-      const action: IframeAction = {action: 'openSettings'};
-      const data = JSON.stringify(action);
-      window.parent.postMessage(data, parentOrigin);
-    } else {
-      logger.warn(
-          'Not inside an iframe...' + window.self.origin + window.top?.origin,
-      );
-    }
   }
 
   hasBookmarksToShare(): boolean {
@@ -820,7 +780,6 @@ export class AppComponent implements WinscopeEventListener,
 
   updateShareState() {
     this.initialRequestData.reload();
-    this.parentOrigin.set(this.getReportedParentOrigin() ?? undefined);
     this.updateShareOptionsVisibility();
   }
 
@@ -1143,8 +1102,4 @@ export class AppComponent implements WinscopeEventListener,
       this.showUserGuide.set(true);
     }
   }
-}
-
-declare interface IframeAction {
-  action: string;
 }

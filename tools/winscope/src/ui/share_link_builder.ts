@@ -23,8 +23,6 @@ import {RequestData} from '@url_parser/url_request_data';
 export class ShareLinkBuilder {
   constructor(
       private readonly urlRequestData: RequestData|undefined,
-      private readonly reportedParentOrigin: string|undefined,
-      private readonly isInsideWinscopeProxyFrame: boolean,
       private readonly issueId?: string,
       private readonly attachmentIds?: string[],
       private readonly sourceType?: string,
@@ -96,9 +94,7 @@ export class ShareLinkBuilder {
       params.set('request', base64);
     }
 
-    const baseUrl =
-        (this.isInsideWinscopeProxyFrame ? this.reportedParentOrigin : null) ||
-        getRootUrl();
+    const baseUrl = getRootUrl();
     return `${baseUrl}?${params.toString()}`;
   }
 

@@ -55,6 +55,7 @@ import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
 import {makeConverterZeroRteOffsets, makeRealTimestamp,} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
+import {getRootUrl} from '@common/window';
 import * as protobuf from '@compat/protobuf';
 import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_file_reader_and_parser_builder';
 import {TestFileReaderBuilder} from '@legacy_file_readers/testing/test_file_reader_builder';
@@ -67,6 +68,8 @@ import {TracesBuilder} from '@trace_api/testing/traces_builder';
 import {ShowTraceUploadWarning, TracePositionUpdate, TraceSearchRequest} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
+import {RemoteTraceBootstrapper} from '@ui/remote_trace_bootstrapper';
+import {ShareLinkBuilder} from '@ui/share_link_builder';
 import {AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest,} from '@ui/shared/events/app_events';
 import {BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest,} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
@@ -82,7 +85,6 @@ import {Observable, of} from 'rxjs';
 
 import {AppComponent} from './app_component';
 import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
-import {ShareLinkBuilder} from './share_link_builder';
 import {SnackBarOpener} from './shared/snackbar/snack_bar_opener';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -837,101 +839,38 @@ describe('AppComponent', () => {
     expect(dom.findInDocument('warning-dialog')).toBeUndefined();
   });
 
-  describe('settings button', () => {
-    let isInsideWinscopeProxyFrameSpy: jasmine.Spy;
-    let getReportedParentOriginSpy: jasmine.Spy;
-
-    beforeEach(() => {
-      isInsideWinscopeProxyFrameSpy = spyOn(
-                                          component,
-                                          'isInsideWinscopeProxyFrame',
-                                          )
-                                          .and.returnValue(false);
-      getReportedParentOriginSpy = spyOn(
-                                       component,
-                                       'getReportedParentOrigin',
-                                       )
-                                       .and.returnValue(undefined);
-    });
-
-    it('is not shown if not in winscope proxy iframe', async () => {
-      await dom.whenStable();
-      expect(dom.find('.iframe-settings')).toBeUndefined();
-    });
-
-    it('is shown if in winscope proxy iframe', async () => {
-      isInsideWinscopeProxyFrameSpy.and.returnValue(true);
-      await dom.markForCheckAndWaitStable();
-      expect(dom.find('.iframe-settings')).toBeDefined();
-    });
-
-    it('sends message to parent on click', async () => {
-      const parentOrigin = 'https://allowed.origin';
-      isInsideWinscopeProxyFrameSpy.and.returnValue(true);
-      getReportedParentOriginSpy.and.returnValue(parentOrigin);
-      await dom.markForCheckAndWaitStable();
-      const postMessageSpy: jasmine.Spy<
-          (
-              message: string,
-              targetOrigin: string,
-              transfer?: Transferable[],
-              ) => void> = spyOn(window.parent, 'postMessage');
-      await dom.findAndClick('.iframe-settings');
-      expect(postMessageSpy)
-          .toHaveBeenCalledOnceWith(
-              JSON.stringify({action: 'openSettings'}),
-              parentOrigin,
-          );
-    });
-  });
-
   describe('share button', () => {
     let canShareLinkSpy: jasmine.Spy;
-    let getReportedParentOriginSpy: jasmine.Spy;
     let getEncodedRequestDataSpy: jasmine.Spy;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       canShareLinkSpy = spyOn(
                             ShareLinkBuilder.prototype,
                             'canShareLink',
                             )
                             .and.returnValue(false);
-      getReportedParentOriginSpy = spyOn(
-                                       component,
-                                       'getReportedParentOrigin',
-                                       )
-                                       .and.returnValue(undefined);
       getEncodedRequestDataSpy =
           spyOn(component, 'getEncodedRequestData').and.resolveTo(undefined);
-      dom.markForCheck();
+      await dom.markForCheckAndWaitStable();
     });
 
     it('is always shown', async () => {
-      await dom.markForCheckAndWaitStable();
       expect(dom.find('.share-btn')).toBeDefined();
     });
 
-    describe('when not in winscope proxy iframe', () => {
-      beforeEach(async () => {
-        canShareLinkSpy.and.returnValue(false);
-        await dom.markForCheckAndWaitStable();
-      });
-
-      it('is disabled', () => {
-        const shareButton = dom.get('.share-btn');
-        shareButton.checkDisabled(true);
-      });
-
-      it('shows tooltip explaining why it is disabled', async () => {
-        const shareButtonWrapper = dom.get('.share-btn-wrapper');
-        await shareButtonWrapper.checkTooltip(
-            'Share functionality is not available for the provided traces',
-        );
-      });
+    it('is disabled when sharing is not possible', () => {
+      const shareButton = dom.get('.share-btn');
+      shareButton.checkDisabled(true);
     });
 
-    describe('when in winscope proxy iframe', () => {
-      const parentOrigin = 'https://winscope.android.com';
+    it('shows tooltip explaining why it is disabled', async () => {
+      const shareButtonWrapper = dom.get('.share-btn-wrapper');
+      await shareButtonWrapper.checkTooltip(
+          'Share functionality is not available for the provided traces',
+      );
+    });
+
+    describe('when sharing is possible', () => {
       const request: RequestData = {
         artifacts: [{name: 'artifact', invocationId: '123'}],
         openedWithArtifacts: true,
@@ -939,8 +878,6 @@ describe('AppComponent', () => {
 
       beforeEach(async () => {
         canShareLinkSpy.and.callThrough();
-        spyOn(component, 'isInsideWinscopeProxyFrame').and.returnValue(true);
-        getReportedParentOriginSpy.and.returnValue(parentOrigin);
         getEncodedRequestDataSpy.and.resolveTo(request);
         component.updateShareState();
         await dom.markForCheckAndWaitStable();
@@ -981,7 +918,7 @@ describe('AppComponent', () => {
                 }),
                 ),
         );
-        const expectedLink = `${parentOrigin}?${params.toString()}`;
+        const expectedLink = `${getRootUrl()}?${params.toString()}`;
         expect(component.generatedShareLink()).toEqual(expectedLink);
 
         await dom.findAndClick('.share-btn');
@@ -1008,7 +945,7 @@ describe('AppComponent', () => {
             'request',
             btoa(JSON.stringify({artifacts: [], openedWithArtifacts: true})),
         );
-        const expectedLink = `${parentOrigin}?${params.toString()}`;
+        const expectedLink = `${getRootUrl()}?${params.toString()}`;
         expect(component.generatedShareLink()).toEqual(expectedLink);
 
         await dom.findAndClick('.share-btn');
@@ -1032,7 +969,7 @@ describe('AppComponent', () => {
            await dom.whenStable();
 
            const expectedLink = `${
-               parentOrigin}?issue=123456&attachments=789%2C101&sourceType=buganizer`;
+               getRootUrl()}?issue=123456&attachments=789%2C101&sourceType=buganizer`;
            expect(component.generatedShareLink()).toEqual(expectedLink);
 
            await dom.findAndClick('.share-btn');
