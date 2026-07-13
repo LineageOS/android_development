@@ -28,7 +28,8 @@ class MainActivity : AppCompatActivity() {
         SIZE_CONSTRAINTS("Size Constraints"),
         PRESENTATION_API("Presentation API"),
         MODAL_SECURITY("Modal Security"),
-        DESKTOP_CAPTION("Desktop Caption");
+        DESKTOP_CAPTION("Desktop Caption"),
+        VIRTUAL_DISPLAY("Virtual Display");
 
         override fun toString(): String = title
     }
@@ -54,6 +55,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 Feature.DESKTOP_CAPTION -> {
                     startActivity(Intent(this, DesktopCaptionCompatMenuActivity::class.java))
+                }
+                Feature.VIRTUAL_DISPLAY -> {
+                    startActivity(Intent(this, PresentationVirtualDisplayActivity::class.java))
                 }
             }
         }
