@@ -20,6 +20,7 @@ import android.agenticon.AgentTaskEvent
 import android.agenticon.AgentTaskOutcome
 import android.agenticon.AgentTaskState
 import android.agenticon.AgentTaskUpdate
+import android.app.Notification
 import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.Context
@@ -186,6 +187,8 @@ class AgentTaskController(
         shouldInterruptPreviousAnimation: Boolean = true,
         postNotification: Boolean = false,
         setPendingIntent: Boolean = true,
+        hideStatusBarIcon: Boolean = false,
+        hideVisualAlert: Boolean = false,
     ) {
         val sbm = statusBarManager ?: return
 
@@ -197,6 +200,8 @@ class AgentTaskController(
                 eventText = eventText,
                 eventBackgroundResId = eventBackgroundResId,
                 targetApp = targetApp,
+                hideStatusBarIcon = hideStatusBarIcon,
+                hideVisualAlert = hideVisualAlert,
             )
         uiState =
             uiState.copy(
@@ -279,6 +284,14 @@ class AgentTaskController(
                         .build()
 
                 if (postNotification) {
+                    var flags = 0
+                    if (hideStatusBarIcon) {
+                        flags =
+                            flags or Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON
+                    }
+                    if (hideVisualAlert) {
+                        flags = flags or Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                    }
                     notificationsHandler.postNotification(
                         stateEnabled = stateEnabled,
                         eventEnabled = eventEnabled,
@@ -287,6 +300,7 @@ class AgentTaskController(
                         eventIcon = eventIcon,
                         eventText = eventText,
                         pendingIntent = pendingIntent,
+                        agentInteractionFlags = flags,
                     )
                 }
 
@@ -382,6 +396,8 @@ class AgentTaskController(
         eventText: String,
         eventBackgroundResId: Int?,
         targetApp: LauncherApp?,
+        hideStatusBarIcon: Boolean,
+        hideVisualAlert: Boolean,
     ): String {
         val iconName = getIconName(stateIconResId)
         val targetName = targetApp?.label ?: "Self"
@@ -403,6 +419,14 @@ class AgentTaskController(
                 }
             parts.add("Event (\"$eventText\", Target: $targetName, Bg: $eventBackgroundName)")
         }
+
+        val flagParts = mutableListOf<String>()
+        if (hideStatusBarIcon) flagParts.add("hide_icon")
+        if (hideVisualAlert) flagParts.add("hide_visual_alert")
+        if (flagParts.isNotEmpty()) {
+            parts.add("Flags: ${flagParts.joinToString("|")}")
+        }
+
         if (parts.isEmpty()) {
             return "Empty Update"
         }
