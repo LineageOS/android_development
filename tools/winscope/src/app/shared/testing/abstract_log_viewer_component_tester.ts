@@ -214,7 +214,8 @@ export abstract class AbstractLogViewerComponentTester<
           beforeAll(() => {
             spyOn(window, 'requestAnimationFrame')
                 .and.callFake((callback: FrameRequestCallback) => {
-                  return window.setTimeout(() => callback(performance.now()), 0);
+                  return window.setTimeout(
+                      () => { callback(performance.now()); }, 0);
                 });
           });
 

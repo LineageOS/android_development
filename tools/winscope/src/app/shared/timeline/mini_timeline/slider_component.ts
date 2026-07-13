@@ -15,7 +15,7 @@
  */
 
 import {CdkDragEnd, CdkDragMove, CdkDragStart, DragDropModule,} from '@angular/cdk/drag-drop';
-import {ChangeDetectorRef, Component, effect, ElementRef, inject, input, output, viewChild, Signal,} from '@angular/core';
+import {ChangeDetectorRef, Component, effect, ElementRef, inject, input, output, Signal, viewChild,} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {TimeRange, Timestamp} from '@common/time/time';

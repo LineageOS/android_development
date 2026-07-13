@@ -74,8 +74,8 @@ const SHIFT_32BITS = 32n;
 // Inspired by
 // https://github.com/protobufjs/protobuf.js/blob/56b1e64979dae757b67a21d326e16acee39f2267/src/reader.js#L123
 export function decodeInt64Varint(buf: Uint8Array, pos: number): bigint {
-  let hi: number = 0;
-  let lo: number = 0;
+  let hi = 0;
+  let lo = 0;
   let i = 0;
 
   if (buf.length - pos > 4) {

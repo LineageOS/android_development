@@ -25,8 +25,8 @@ export class TamperedProtoField {
       public type: string,
       public repeated: boolean,
       public parent: TamperedMessageType,
-      public defaultValue: any = undefined,
-      public intDefType: string|undefined = undefined,
+      public defaultValue?: any,
+      public intDefType?: string,
   ) {}
 
   resolve(): TamperedMessageType|undefined {
@@ -218,17 +218,17 @@ export class Registry {
       let defaultValue: any;
       if (field.hasDefaultValue()) {
         const raw = assertDefined(field.getDefaultValue());
-        if (fieldType === 'bool')
+        if (fieldType === 'bool') {
           defaultValue = raw === 'true';
-        else if ([
-                   'int32',
-                   'uint32',
-                   'sint32',
-                   'fixed32',
-                   'sfixed32',
-                   'double',
-                   'float',
-                 ].includes(fieldType)) {
+        } else if ([
+                     'int32',
+                     'uint32',
+                     'sint32',
+                     'fixed32',
+                     'sfixed32',
+                     'double',
+                     'float',
+                   ].includes(fieldType)) {
           defaultValue = Number(raw);
         } else if (
             ['int64', 'uint64', 'sint64', 'fixed64', 'sfixed64'].includes(
@@ -239,8 +239,9 @@ export class Registry {
           } catch {
             defaultValue = Number(raw);
           }
-        } else
+        } else {
           defaultValue = raw;
+        }
       }
 
       const pbField = new TamperedProtoField(

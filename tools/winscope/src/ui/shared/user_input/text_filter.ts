@@ -24,7 +24,7 @@ import {getLogger} from '@compat/logging';
  */
 export class TextFilter {
   constructor(
-      public filterString: string = '',
+      public filterString = '',
       public flags: FilterFlag[] = [],
   ) {}
 

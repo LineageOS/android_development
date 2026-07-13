@@ -35,10 +35,7 @@ import {RectSpec} from '@ui/shared/rects/rect_spec';
 import {treeNodeEqualityTester} from '@ui/shared/tree/testing/ui_tree_node_test_helpers';
 import {Chip} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {
-  UserOptions,
-  makeSimplifyNamesOption,
-} from '@ui/shared/user_input/user_options';
+import {makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 
 /**

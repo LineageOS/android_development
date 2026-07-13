@@ -24,7 +24,6 @@ import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {AppResetRequest} from '@ui/shared/events/app_events';
 import {AppUrlParser} from '@url_parser/app_url_parser';
-import {RequestData} from '@url_parser/url_request_data';
 
 import {Message, MessageBugReport, MessageFiles, MessageTestFailureInfo, MessageTimestamp, MessageType, TimestampType,} from './messages';
 import {isAllowed, isOriginAllowedTimestampSync, isUnauthorizedOriginExpected,} from './origin_allow_list';

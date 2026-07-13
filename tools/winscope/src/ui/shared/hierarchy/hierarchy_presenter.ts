@@ -15,6 +15,7 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {PersistentStoreProxy, UPDATE_STORE_STATE} from '@common/store/persistent_store_proxy';
 import {Analytics} from '@logging/analytics';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {TRACE_INFO} from '@trace_api/trace_info';
@@ -28,7 +29,6 @@ import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {IsModifiedCallbackType} from '@ui/shared/tree/add_diffs';
 import {Filter} from '@ui/shared/tree/filter';
 import {UiTreeFormatter} from '@ui/shared/tree/ui_tree_formatter';
-import {PersistentStoreProxy, UPDATE_STORE_STATE} from '@common/store/persistent_store_proxy';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 

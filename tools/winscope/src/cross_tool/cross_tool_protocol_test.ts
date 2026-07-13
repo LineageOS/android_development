@@ -16,15 +16,15 @@
 
 import {assertDefined} from '@common/assert';
 import {waitToBeCalled} from '@common/testing/spy_utils';
-import {makeConverterZeroRteOffsets, makeRealTimestamp} from '@common/time/testing/test_helpers';
+import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {Timer} from '@common/time/timer';
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
-
-import {TracePosition} from '@trace_api/trace_position';
 import {TracePositionUpdate} from '@trace_api/trace_events';
+import {TracePosition} from '@trace_api/trace_position';
+
 import {CrossToolProtocol} from './cross_tool_protocol';
 import {MessageTestFailureInfo, MessageType, TimestampType} from './messages';
 import {RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from './remote_tool_events';
@@ -243,22 +243,24 @@ Check the test run artifacts for trace files
       (window.postMessage as jasmine.Spy).calls.reset();
     });
 
-    it('sends timestamp on trace position update even if no incoming timestamp was received', async () => {
-      protocol.setAllowTimestampSync(true);
+    it('sends timestamp on trace position update even if no incoming timestamp was received',
+       async () => {
+         protocol.setAllowTimestampSync(true);
 
-      const timestamp = timestampConverter.makeTimestampFromRealNs(1000000n);
-      const position = TracePosition.fromTimestamp(timestamp);
-      await protocol.onWinscopeEvent(new TracePositionUpdate(position));
+         const timestamp = timestampConverter.makeTimestampFromRealNs(1000000n);
+         const position = TracePosition.fromTimestamp(timestamp);
+         await protocol.onWinscopeEvent(new TracePositionUpdate(position));
 
-      expect(window.postMessage as jasmine.Spy).toHaveBeenCalledWith(
-          {
-            type: MessageType.TIMESTAMP,
-            timestampNs: 1000000n,
-            timestampType: TimestampType.CLOCK_REALTIME,
-          },
-          FAKE_ORIGIN,
-      );
-    });
+         expect(window.postMessage as jasmine.Spy)
+             .toHaveBeenCalledWith(
+                 {
+                   type: MessageType.TIMESTAMP,
+                   timestampNs: 1000000n,
+                   timestampType: TimestampType.CLOCK_REALTIME,
+                 },
+                 FAKE_ORIGIN,
+             );
+       });
   });
 
   function setUpTestEnvironment() {

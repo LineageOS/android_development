@@ -17,7 +17,7 @@
 import {assertDefined} from '@common/assert';
 import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
 import {TimestampConverter} from '@common/time/timestamp_converter';
-import {FrameworksBaseWinscopeTracePacket, FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoShellHandlerMapping, PerfettoShellHandlerMappings} from '@compat/protobuf';
+import {FrameworksBaseWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoClockSnapshot, PerfettoShellHandlerMapping, PerfettoShellHandlerMappings} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';

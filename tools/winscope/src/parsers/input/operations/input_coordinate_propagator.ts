@@ -98,7 +98,7 @@ export class InputCoordinatePropagator implements Operation<PropertyTreeNode> {
   private addPropertyTo(
       parent: PropertyTreeNode,
       name: string,
-      value: number|undefined = undefined,
+      value?: number,
       ): PropertyTreeNode {
     const node = DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
         parent.id,

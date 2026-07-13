@@ -27,7 +27,7 @@ export class ProgressListenerStub implements ProgressListener {
     // do nothing
   }
 
-  onOperationFinished(_: boolean = true) {
+  onOperationFinished(_ = true) {
     // do nothing
   }
 }

@@ -16,8 +16,8 @@
 
 import {assertBigInt, assertDefined, assertStringOrUndefined,} from '@common/assert';
 import {numericStringCollator} from '@common/sort_helpers';
-import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Analytics} from '@logging/analytics';
 import {InputColumnType} from '@trace/input/input_column_type';
@@ -38,7 +38,6 @@ import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {RectLegendFactory, TraceRectType} from '@ui/shared/rects/rect_spec';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {makeInputRects} from '@ui/shared/rects/ui_rect_factory';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {makeShowDefaultsOption, makeShowOnlyVisibleOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
@@ -103,16 +102,20 @@ export class Presenter extends
 
   protected override logPresenter = new LogPresenter<InputEntry>();
   protected override propertiesPresenter = new PropertiesPresenter(
-      createPersistentStoreProxy('showDefaults', {
-        'showDefaults': makeShowDefaultsOption(true),
-      }, new InMemoryStorage()),
+      createPersistentStoreProxy(
+          'showDefaults', {
+            'showDefaults': makeShowDefaultsOption(true),
+          } as UserOptions,
+          new InMemoryStorage()),
       new TextFilter(),
       [],
   );
   protected dispatchPropertiesPresenter = new PropertiesPresenter(
-      createPersistentStoreProxy('showDefaultsDispatch', {
-        'showDefaults': makeShowDefaultsOption(true),
-      }, new InMemoryStorage()),
+      createPersistentStoreProxy(
+          'showDefaultsDispatch', {
+            'showDefaults': makeShowDefaultsOption(true),
+          } as UserOptions,
+          new InMemoryStorage()),
       new TextFilter(),
       Presenter.DENYLIST_DISPATCH_PROPERTIES,
       [new FormatDispatchEntry(this.layerIdToName)],

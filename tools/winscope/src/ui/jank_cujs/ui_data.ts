@@ -14,9 +14,7 @@
  * limitations under the License.
  */
 
-import {TraceEntry} from '@trace_api/trace';
-import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {LogEntry, LogField, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogHeader, UiDataLog} from '@ui/shared/log/ui_data_log';
 
 /**
  * A class that stores the UI data for the Jank CUJs module.

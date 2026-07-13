@@ -46,7 +46,7 @@ export class UiData implements UiDataLog {
   isFetchingData = false;
   checkScrollViewportCount = 0;
 
-  highlightedProperty: string = '';
+  highlightedProperty = '';
   dispatchPropertyNodes:|Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
 
   rectsToDraw: UiRect[]|undefined;

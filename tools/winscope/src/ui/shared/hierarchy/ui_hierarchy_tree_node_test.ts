@@ -90,5 +90,5 @@ describe('UiHierarchyTreeNode', () => {
     expect(uiNode.getCopyText()).toEqual('1 - node1');
     uiNode.setShowHeading(false);
     expect(uiNode.getCopyText()).toEqual('node1');
-  })
+  });
 });

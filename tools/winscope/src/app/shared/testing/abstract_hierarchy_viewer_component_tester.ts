@@ -248,9 +248,10 @@ export abstract class AbstractHierarchyViewerComponentTester<
         it('ignores Enter/Escape if not visible', async () => {
           const optionsSpy = await setUpKeyNavigation(this.getUiData(), false);
           const element = dom.getHTMLElement();
-          const spy = spyOn(element, 'getBoundingClientRect').and.returnValue(
-            new DOMRect(0, 0, 0, 0),
-          );
+          const spy = spyOn(element, 'getBoundingClientRect')
+                          .and.returnValue(
+                              new DOMRect(0, 0, 0, 0),
+                          );
 
           await dom.keydownEnter(undefined, true);
           expect(optionsSpy).not.toHaveBeenCalled();
@@ -280,8 +281,8 @@ export abstract class AbstractHierarchyViewerComponentTester<
 
         async function setUpKeyNavigation(inputData: U, enabled: boolean) {
           const optionsChangeSpy = spyOn(
-            component.onHierarchyUserOptionsChange,
-            'emit',
+              component.onHierarchyUserOptionsChange,
+              'emit',
           );
           inputData.hierarchyUserOptions = {
             'keyNavigation': makeKeyNavigationOption(enabled),

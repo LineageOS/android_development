@@ -57,13 +57,12 @@ import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
 import {IssueTrackerUrlResolver} from '@cross_tool/issue_tracker_url_resolver';
 import {RemoteArtifactUrlResolver} from '@cross_tool/remote_artifact_url_resolver';
-import {RemoteToolDownloadStart} from '@cross_tool/remote_tool_events';
 import {TraceParamUrlResolver} from '@cross_tool/trace_param_url_resolver';
 import {Analytics} from '@logging/analytics';
 import {ProgressListener} from '@messaging/progress_listener';
+import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
-import {UserWarning} from '@messaging/user_warning';
 import {UserNotifier} from '@services/user_notifier';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {FileReader} from '@trace_api/file_reader';
@@ -384,7 +383,8 @@ export class AppComponent implements WinscopeEventListener,
 
   constructor() {
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
-    const username = document.querySelector('app-root')?.getAttribute('data-username') ?? '';
+    const username =
+        document.querySelector('app-root')?.getAttribute('data-username') ?? '';
     const officialEasterEggTesters = ['pablogamito', 'priyankaspatel'];
     const fireUsers = ['cosminbaies', 'fstern'];
     const isFireUser = officialEasterEggTesters.includes(username) ||
@@ -397,9 +397,11 @@ export class AppComponent implements WinscopeEventListener,
     this.showWaterEmoji = isWaterUser;
 
     if (isFireUser) {
-      UserNotifier.add(
-        new UserWarning('flammable', 'Warning: Winscope is flammable!'),
-      ).notify();
+      UserNotifier
+          .add(
+              new UserWarning('flammable', 'Warning: Winscope is flammable!'),
+              )
+          .notify();
     } else if (isWaterUser) {
       UserNotifier
           .add(
@@ -581,8 +583,9 @@ export class AppComponent implements WinscopeEventListener,
             },
         );
     let baseFilename = (this.showDataLoadedElements() ?
-        this.filenameFormControl.value :
-        this.loadedFileData.getDownloadArchiveFilename()) ?? LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
+                            this.filenameFormControl.value :
+                            this.loadedFileData.getDownloadArchiveFilename()) ??
+        LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
     baseFilename = LoadedFileData.addWinscopeSuffix(baseFilename);
     const archiveFilename = `${baseFilename}.zip`;
     await this.downloadTraces(archiveBlob, archiveFilename);

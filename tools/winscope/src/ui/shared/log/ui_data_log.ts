@@ -75,7 +75,7 @@ export class LogEntry<T = unknown> {
   constructor(
       traceEntry: TraceEntry<T>,
       fields: LogField[],
-      getPropertiesTree: LazyPropertiesStrategyType|undefined = undefined,
+      getPropertiesTree?: LazyPropertiesStrategyType,
       columnDenylistForCopy: number[] = [],
   ) {
     this.traceEntry = traceEntry;

@@ -26,6 +26,7 @@ import {MatListModule} from '@angular/material/list';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTabsModule} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/shared/dialog/warning_dialog_component';
 import {LoadProgressComponent} from '@app/trace_loading/load_progress_component';
 import {assertDefined, assertTrue, assertUnreachable} from '@common/assert';
 import {Store} from '@common/store/store';
@@ -54,7 +55,6 @@ import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
 import {Observable, Subscription} from 'rxjs';
 
 import {TraceConfigComponent} from './trace_config_component';
-import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/shared/dialog/warning_dialog_component';
 import {WdpSetupComponent} from './wdp_setup_component';
 import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
 

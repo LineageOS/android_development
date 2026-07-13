@@ -32,6 +32,7 @@ import {MatSelectModule} from '@angular/material/select';
 import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
 import {MatTabsModule} from '@angular/material/tabs';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {WarningDialogComponent} from '@app/shared/dialog/warning_dialog_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {LoadProgressComponent} from '@app/trace_loading/load_progress_component';
 import {assertDefined} from '@common/assert';
@@ -60,7 +61,6 @@ import {Subject} from 'rxjs';
 
 import {CollectTracesComponent} from './collect_traces_component';
 import {TraceConfigComponent} from './trace_config_component';
-import {WarningDialogComponent} from '@app/shared/dialog/warning_dialog_component';
 import {WdpSetupComponent} from './wdp_setup_component';
 import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
 
@@ -755,7 +755,7 @@ describe('CollectTracesComponent', () => {
     expect(dom.find('load-progress')).toBeUndefined();
   });
 
-  describe('WinscopeProxyHostConnection', async () => {
+  describe('WinscopeProxyHostConnection', () => {
     beforeEach(async () => {
       storage.add('adbConnectionType', AdbConnectionType.WINSCOPE_PROXY);
       dom.destroy();

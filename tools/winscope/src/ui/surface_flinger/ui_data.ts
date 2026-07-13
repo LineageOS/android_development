@@ -52,6 +52,6 @@ export class UiData implements UiDataHierarchy {
   allRectSpecs: RectSpec[]|undefined;
 
   constructor(
-      public curatedProperties: SfCuratedProperties|undefined = undefined,
+      public curatedProperties?: SfCuratedProperties,
   ) {}
 }

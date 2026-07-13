@@ -52,7 +52,7 @@ describe('ExportToCsv', () => {
     await exportToCsv(headers, [], 'test.csv', traceType, downloadSpy);
     userNotifierChecker.expectNotified([makeWarningNoResultsToExport()]);
     expect(downloadSpy).not.toHaveBeenCalled();
-    expect(analyticsSpy).toHaveBeenCalledTimes(1)
+    expect(analyticsSpy).toHaveBeenCalledTimes(1);
   });
 
   it('warns when too many results to export', async () => {

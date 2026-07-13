@@ -67,7 +67,8 @@ export class HierarchyComponent {
   Analytics = Analytics;
   readonly treeStorage = new InMemoryStorage();
 
-  readonly nodeRows = input.required<ReadonlyArray<FlattenedTreeRow<UiHierarchyTreeNode>>>();
+  readonly nodeRows =
+      input.required<ReadonlyArray<FlattenedTreeRow<UiHierarchyTreeNode>>>();
   readonly tableProperties = input<TableProperties>();
   readonly dependencies = input<readonly TraceType[]>([]);
   readonly highlightedItem = input('');

@@ -106,7 +106,8 @@ export class UploadTracesComponent implements WinscopeEventListener,
   readonly loadedFileReaders = input.required<readonly FileReader[]>();
   readonly storage = input.required<Store>();
   readonly infoBanner = input<InfoBanner|undefined>();
-  readonly dropBoxText = input<string>('Drag your Winscope file(s) or click to upload');
+  readonly dropBoxText =
+      input<string>('Drag your Winscope file(s) or click to upload');
   readonly fileFilter = input<(files: File[]) => File[]>();
   readonly disabled = input<boolean>(false);
   readonly disabledTooltip = input<string>('');

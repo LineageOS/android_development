@@ -17,7 +17,7 @@ import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {Component, input, output, signal} from '@angular/core';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -49,13 +49,13 @@ import {CollectTracesComponent} from '@app/trace_collection/collect_traces_compo
 import {WdpSetupComponent} from '@app/trace_collection/wdp_setup_component';
 import {WinscopeProxySetupComponent} from '@app/trace_collection/winscope_proxy_setup_component';
 import {InfoBanner, InfoBannerAction, UploadTracesComponent,} from '@app/trace_loading/upload_traces_component';
-import * as protobuf from '@compat/protobuf';
 import {assertDefined} from '@common/assert';
 import {Store} from '@common/store/store';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
 import {makeConverterZeroRteOffsets, makeRealTimestamp,} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
+import * as protobuf from '@compat/protobuf';
 import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_file_reader_and_parser_builder';
 import {TestFileReaderBuilder} from '@legacy_file_readers/testing/test_file_reader_builder';
 import {WinscopeEvent} from '@messaging/winscope_event';
@@ -75,14 +75,13 @@ import {ViewType} from '@ui/shared/viewers/viewer';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
-import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {makeWarningNoValidFiles} from '@ui/trace_loading/warnings';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 import {RequestData} from '@url_parser/url_request_data';
 import {Observable, of} from 'rxjs';
 
 import {AppComponent} from './app_component';
 import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
-import {RemoteTraceBootstrapper} from './remote_trace_bootstrapper';
 import {ShareLinkBuilder} from './share_link_builder';
 import {SnackBarOpener} from './shared/snackbar/snack_bar_opener';
 import {TraceViewComponent} from './trace_view_component';
@@ -299,12 +298,13 @@ describe('AppComponent', () => {
         })
         .compileComponents();
 
-    spyOn(protobuf, 'getPerfettoTraceDescriptors').and.returnValue(
-        Promise.resolve({
-          name: 'perfetto_descriptors',
-          descriptors: new protobuf.FileDescriptorSet(),
-        }),
-    );
+    spyOn(protobuf, 'getPerfettoTraceDescriptors')
+        .and.returnValue(
+            Promise.resolve({
+              name: 'perfetto_descriptors',
+              descriptors: new protobuf.FileDescriptorSet(),
+            }),
+        );
     UserNotifier.clear();
     const fixture = TestBed.createComponent(AppComponent);
     component = fixture.componentInstance;
@@ -885,7 +885,7 @@ describe('AppComponent', () => {
     });
   });
 
-  describe('share button', async () => {
+  describe('share button', () => {
     let canShareLinkSpy: jasmine.Spy;
     let getReportedParentOriginSpy: jasmine.Spy;
     let getEncodedRequestDataSpy: jasmine.Spy;

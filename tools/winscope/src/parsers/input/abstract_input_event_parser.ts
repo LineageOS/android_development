@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined,} from '@common/assert';
+import {assertBigInt, assertBigIntOrUndefined, assertDefined, } from '@common/assert';
 import {MakeTimestampStrategyType} from '@common/time/time';
 import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';

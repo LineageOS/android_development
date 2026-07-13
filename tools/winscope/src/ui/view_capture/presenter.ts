@@ -37,7 +37,6 @@ import {RectLegendFactory, TraceRectType} from '@ui/shared/rects/rect_spec';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {UiRect} from '@ui/shared/rects/ui_rect';
 import {makeUiRects, makeVcUiRects} from '@ui/shared/rects/ui_rect_factory';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {makeIgnoreRectShowStateOption, makeKeyNavigationOption, makeShowDefaultsOption, makeShowDiffOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';

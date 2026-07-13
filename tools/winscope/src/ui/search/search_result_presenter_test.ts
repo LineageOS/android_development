@@ -135,26 +135,26 @@ class SearchResultPresenterTest extends
     const firstEntry = assertDefined(this.trace).getEntry(0);
     expect(result.entries).toEqual([
       new SearchResultEntry(
-        firstEntry,
-        [
-          new LogField(
-              this.expectedHeaders[0].header.spec,
-              firstEntry.getTimestamp(),
-              ),
-          new LogField(
-              this.expectedHeaders[1].header.spec,
-              makeRealTimestamp(
-                  200n),  // converts column that starts with 'ts' to Timestamp
-              ),
-          new LogField(this.expectedHeaders[2].header.spec, 'test_property'),
-          new LogField(this.expectedHeaders[3].header.spec, 123),
-          new LogField(
-              this.expectedHeaders[4].header.spec,
-              makeRealTimestamp(321n),  // converts column that ends with
-                                        // 'time_ns' to Timestamp
-              ),
-        ],
-      ),
+          firstEntry,
+          [
+            new LogField(
+                this.expectedHeaders[0].header.spec,
+                firstEntry.getTimestamp(),
+                ),
+            new LogField(
+                this.expectedHeaders[1].header.spec,
+                makeRealTimestamp(200n),  // converts column that starts with
+                                          // 'ts' to Timestamp
+                ),
+            new LogField(this.expectedHeaders[2].header.spec, 'test_property'),
+            new LogField(this.expectedHeaders[3].header.spec, 123),
+            new LogField(
+                this.expectedHeaders[4].header.spec,
+                makeRealTimestamp(321n),  // converts column that ends with
+                                          // 'time_ns' to Timestamp
+                ),
+          ],
+          ),
     ]);
   }
 

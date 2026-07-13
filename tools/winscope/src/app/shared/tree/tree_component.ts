@@ -586,5 +586,5 @@ export class TreeComponent<T extends UiTreeNode> {
     event.stopPropagation();
     event.stopImmediatePropagation();
     event.preventDefault();
-  };
+  }
 }

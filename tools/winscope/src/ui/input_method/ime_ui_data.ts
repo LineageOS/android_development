@@ -41,8 +41,7 @@ export class ImeUiData implements UiDataHierarchy {
 
   constructor(
       readonly traceType: ImeTraceType,
-      public hierarchyTableProperties: TableProperties|undefined = undefined,
-      public additionalProperties:|ImeAdditionalProperties|
-      undefined = undefined,
+      public hierarchyTableProperties?: TableProperties,
+      public additionalProperties?: ImeAdditionalProperties,
   ) {}
 }

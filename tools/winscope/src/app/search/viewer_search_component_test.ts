@@ -38,7 +38,6 @@ import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {TraceType} from '@trace_api/trace_type';
 import {CurrentSearch, ListedSearch, SearchResult, SearchResultEntry, UiData,} from '@ui/search/ui_data';
 import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {SaveQueryClickDetail, SearchQueryClickDetail,} from '@ui/shared/viewers/viewer_event_details';

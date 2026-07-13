@@ -15,7 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, resource, signal, viewChild, ViewEncapsulation, Signal} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, resource, signal, Signal, viewChild, ViewEncapsulation} from '@angular/core';
 import {AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
@@ -29,7 +29,7 @@ import {DomSanitizer, SafeUrl} from '@angular/platform-browser';
 import {ExpandedTimelineComponent} from '@app/shared/timeline/expanded_timeline/expanded_timeline_component';
 import {HoverPositionUpdate, MiniTimelineComponent,} from '@app/shared/timeline/mini_timeline/mini_timeline_component';
 import {assertDefined} from '@common/assert';
-import {isElementVisible, isInputTextField, KeyboardEventKey, KeyboardEventKeyCode,} from '@common/dom';
+import {isInputTextField, KeyboardEventKey, KeyboardEventKeyCode} from '@common/dom';
 import {Store} from '@common/store/store';
 import {parseBigIntStrippingUnit} from '@common/string_helpers';
 import {TimeRange, Timestamp} from '@common/time/time';
@@ -112,12 +112,14 @@ export class TimelineComponent implements WinscopeEventEmitter,
 
   readonly miniTimeline: Signal<MiniTimelineComponent|undefined> =
       viewChild<MiniTimelineComponent>(MINI_TIMELINE);
-  private readonly collapsedTimelineRef: Signal<ElementRef<HTMLElement>|undefined> =
-      viewChild<ElementRef<HTMLElement>>(COLLAPSED_TIMELINE);
-  private readonly frameCanvasElement: Signal<ElementRef<HTMLCanvasElement>|undefined> =
-      viewChild<ElementRef<HTMLCanvasElement>>(
-          FRAME_CANVAS_ELEMENT_TIMELINE,
-      );
+  private readonly collapsedTimelineRef:
+      Signal<ElementRef<HTMLElement>|undefined> =
+          viewChild<ElementRef<HTMLElement>>(COLLAPSED_TIMELINE);
+  private readonly frameCanvasElement:
+      Signal<ElementRef<HTMLCanvasElement>|undefined> =
+          viewChild<ElementRef<HTMLCanvasElement>>(
+              FRAME_CANVAS_ELEMENT_TIMELINE,
+          );
 
   readonly selectedTraces = signal<Array<Trace<unknown>>>([]);
   readonly expandedTimelineScrollEvent = signal<WheelEvent|undefined>(
@@ -258,7 +260,7 @@ export class TimelineComponent implements WinscopeEventEmitter,
   TRACE_INFO = TRACE_INFO;
   isInputFormFocused = false;
   storeKeyDeselectedTraces = 'miniTimeline.deselectedTraces';
-  disabledMessage: string = 'Timeline disabled due to ongoing search query';
+  disabledMessage = 'Timeline disabled due to ongoing search query';
 
   private emitEvent: EmitEvent = () => Promise.resolve();
   private seekTracePosition?: TracePosition;

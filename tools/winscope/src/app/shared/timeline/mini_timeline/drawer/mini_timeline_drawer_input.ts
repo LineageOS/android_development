@@ -215,28 +215,27 @@ export class MiniTimelineDrawerInput {
       pointWidth: number,
   ) {
     const points: number[] = [];
-    const segments: TimelineSegment<RenderedRange>[] = [];
+    const segments: Array<TimelineSegment<RenderedRange>> = [];
     const halfPointWidth = pointWidth / 2;
 
     let currSegmentStart: number|undefined;
     let currSegmentEnd: number|undefined;
 
-    const tryAddSegment =
-        () => {
-          if (currSegmentStart !== undefined && currSegmentEnd !== undefined) {
-            points.pop();
-            segments.push({
-              segment: {
-                from: currSegmentStart - halfPointWidth,
-                to: currSegmentEnd + halfPointWidth,
-              },
-              unknownStart: false,
-              unknownEnd: false,
-            });
-            currSegmentStart = undefined;
-            currSegmentEnd = undefined;
-          }
-        }
+    const tryAddSegment = () => {
+      if (currSegmentStart !== undefined && currSegmentEnd !== undefined) {
+        points.pop();
+        segments.push({
+          segment: {
+            from: currSegmentStart - halfPointWidth,
+            to: currSegmentEnd + halfPointWidth,
+          },
+          unknownStart: false,
+          unknownEnd: false,
+        });
+        currSegmentStart = undefined;
+        currSegmentEnd = undefined;
+      }
+    };
 
     for (const point of allPoints) {
       const prevPoint = currSegmentEnd ?? points.at(points.length - 1);

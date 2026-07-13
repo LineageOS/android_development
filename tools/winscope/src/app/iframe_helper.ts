@@ -24,7 +24,7 @@ export function getWindowTop(): Window|null {
 export function isInsideWinscopeProxyFrame(
     reportedParentOrigin: string|undefined,
     windowSelf: Window = window.self,                    // Visible for testing
-    windowTop: Window|null|undefined = undefined,        // Visible for testing
+    windowTop?: Window|null,                             // Visible for testing
     getWindowTopFn: () => Window | null = getWindowTop,  // Visible for testing
     ): boolean {
   if (!reportedParentOrigin ||

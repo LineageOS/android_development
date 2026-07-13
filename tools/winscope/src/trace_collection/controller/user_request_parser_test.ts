@@ -651,12 +651,12 @@ describe('UserRequestParser', () => {
           'settings put system show_touches 0 && settings put system pointer_location 0',
         ],
         `
-      screenrecord --bugreport --bit-rate 8M /data/local/tmp/screen_active.mp4 & \
-      echo "ScreenRecorder started."
+      screenrecord --bugreport --bit-rate 8M /data/local/tmp/screen_active.mp4 & ` +
+            `      echo "ScreenRecorder started."
       `,
-        'settings put system pointer_location 0 && \
-      settings put system show_touches 0 && \
-      pkill -l SIGINT screenrecord >/dev/null 2>&1',
+        'settings put system pointer_location 0 && ' +
+            '      settings put system show_touches 0 && ' +
+            '      pkill -l SIGINT screenrecord >/dev/null 2>&1',
         [
           new AdbFileIdentifier(
               `/data/local/tmp/screen_active.mp4`,
@@ -673,8 +673,8 @@ describe('UserRequestParser', () => {
             'ScreenRecordingd1',
             expectedTargetActive.setupCmds,
             `
-      screenrecord --bugreport --bit-rate 8M --display-id d1 /data/local/tmp/screen_d1.mp4 & \
-      echo "ScreenRecorder started."
+      screenrecord --bugreport --bit-rate 8M --display-id d1 /data/local/tmp/screen_d1.mp4 & ` +
+                `      echo "ScreenRecorder started."
       `,
             expectedTargetActive.stopCmd,
             [
@@ -736,8 +736,8 @@ describe('UserRequestParser', () => {
           'ScreenRecordingd2',
           [],
           `
-      screenrecord --bugreport --bit-rate 8M --display-id d2 /data/local/tmp/screen_d2.mp4 & \
-      echo "ScreenRecorder started."
+      screenrecord --bugreport --bit-rate 8M --display-id d2 /data/local/tmp/screen_d2.mp4 & ` +
+              `      echo "ScreenRecorder started."
       `,
           expectedTargetActive.stopCmd,
           [

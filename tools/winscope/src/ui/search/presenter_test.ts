@@ -430,7 +430,7 @@ describe('PresenterSearch', () => {
 
   async function setUpSearchTraceWithColumnValue(
       query: string,
-      colValue: string = '123',
+      colValue = '123',
       ): Promise<(val: boolean) => void> {
     const time100 = makeRealTimestamp(100n);
     const [spyQueryResult, spyIter] = makeSearchTraceSpies(time100, {

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {PersistentStoreProxy, UPDATE_STORE_STATE} from '@common/store/persistent_store_proxy';
 import {Analytics} from '@logging/analytics';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
@@ -26,7 +27,6 @@ import {IsModifiedCallbackType} from '@ui/shared/tree/add_diffs';
 import {Filter} from '@ui/shared/tree/filter';
 import {UiTreeFormatter} from '@ui/shared/tree/ui_tree_formatter';
 import {TreeNodeFilter} from '@ui/shared/tree/ui_tree_node_helpers';
-import {PersistentStoreProxy, UPDATE_STORE_STATE} from '@common/store/persistent_store_proxy';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 

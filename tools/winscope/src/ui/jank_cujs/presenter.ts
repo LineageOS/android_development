@@ -76,8 +76,8 @@ export class Presenter extends
   }
 
   protected override async makeUiDataEntries():
-      Promise<LogEntry<HierarchyTreeNode>[]> {
-    const cujs: LogEntry<HierarchyTreeNode>[] = [];
+      Promise<Array<LogEntry<HierarchyTreeNode>>> {
+    const cujs: Array<LogEntry<HierarchyTreeNode>> = [];
     const entryNodes = await this.trace.getAllEntryValues();
 
     for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;

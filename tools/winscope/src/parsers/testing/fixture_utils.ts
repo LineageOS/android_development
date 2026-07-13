@@ -245,7 +245,7 @@ export async function getPerfettoParser(
     traceType: TraceType,
     fixturePath: string,
     withUTCOffset = false,
-    unzippedFileName: string = '',
+    unzippedFileName = '',
     ): Promise<{
   parser: Parser<HierarchyTreeNode>; traceGeometryData: TraceGeometryData;
 }> {
@@ -273,7 +273,7 @@ export async function getPerfettoParser(
 export async function getPerfettoParsers(
     fixturePath: string,
     withUTCOffset = false,
-    unzippedFileName: string = '',
+    unzippedFileName = '',
     ): Promise<{
   parsers: Array<Parser<HierarchyTreeNode>&FileReader>;
   traceGeometryData: TraceGeometryData;

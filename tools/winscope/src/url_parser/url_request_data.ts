@@ -26,7 +26,7 @@ export declare interface ArtifactIdentifier {
 
 /** The request data to be encoded in the URL as a base64 string. */
 export declare interface RequestData {
-  artifacts: Array<ArtifactIdentifier>;
+  artifacts: ArtifactIdentifier[];
   openedWithArtifacts?: boolean;
   testMode?: boolean;
   origin?: string;  // For tracking the origin of the request.

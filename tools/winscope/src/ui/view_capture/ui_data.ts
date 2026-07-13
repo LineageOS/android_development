@@ -49,7 +49,7 @@ export class UiData implements UiDataHierarchy {
   isDarkMode = false;
 
   constructor(
-      public sfRects: UiRect[]|undefined = undefined,
-      public curatedProperties: VcCuratedProperties|undefined = undefined,
+      public sfRects?: UiRect[],
+      public curatedProperties?: VcCuratedProperties,
   ) {}
 }

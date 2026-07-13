@@ -998,7 +998,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   }
 }
 
-describe('PresenterInput', async () => {
+describe('PresenterInput', () => {
   new PresenterInputTest().execute();
 });
 

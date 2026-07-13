@@ -29,7 +29,6 @@
   align-items: center;
 }
 
-
 .guide-card {
   @extend .overlay-panel;
   color: var(--default-text-color, #000);
@@ -97,6 +96,12 @@
 }
 
 @keyframes scaleIn {
-  from { transform: scale(0.9); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }

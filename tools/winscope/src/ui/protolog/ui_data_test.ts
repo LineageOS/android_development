@@ -14,12 +14,7 @@
  * limitations under the License.
  */
 
-import {makeRealTimestamp} from '@common/time/testing/test_helpers';
-import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {TraceType} from '@trace_api/trace_type';
-import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {ColumnSpec, LogField} from '@ui/shared/log/ui_data_log';
+import {ColumnSpec} from '@ui/shared/log/ui_data_log';
 
 import {LocationField, UiData} from './ui_data';
 

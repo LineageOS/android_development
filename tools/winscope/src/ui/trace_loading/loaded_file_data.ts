@@ -351,12 +351,12 @@ export class LoadedFileData {
     let archiveFilename: string;
 
     const parentArchive = fileReaders.at(0)?.getFiles().at(0)?.parentArchive;
-    if (source !== FilesSource.COLLECTED &&
-        parentArchive?.name &&
+    if (source !== FilesSource.COLLECTED && parentArchive?.name &&
         files.every((file) => file.parentArchive === parentArchive)) {
       archiveFilename = removeExtensionFromFilename(parentArchive.name);
     } else if (source !== FilesSource.COLLECTED && uniqueFiles.length === 1) {
-      archiveFilename = removeExtensionFromFilename(removeDirFromFileName(uniqueFiles[0].name));
+      archiveFilename = removeExtensionFromFilename(
+          removeDirFromFileName(uniqueFiles[0].name));
     } else {
       if (globalConfig.isDevMode() ||
           (navigator.webdriver && !globalConfig.isTestMode())) {

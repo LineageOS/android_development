@@ -28,7 +28,7 @@
  */
 export async function waitToBeCalled(
     spy: jasmine.Spy,
-    times: number = 1,
+    times = 1,
     checks?: () => Promise<void>,
     timeout = 10000,
 ) {

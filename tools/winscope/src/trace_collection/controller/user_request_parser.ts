@@ -454,16 +454,16 @@ export class UserRequestParser {
     const val = showPointerAndTouches ? '1' : '0';
     const setupCmd = `settings put system show_touches ${
         val} && settings put system pointer_location ${val}`;
-    const stopCmd = `settings put system pointer_location 0 && \
-      settings put system show_touches 0 && \
-      pkill -l SIGINT screenrecord >/dev/null 2>&1`;
+    const stopCmd = `settings put system pointer_location 0 && ` +
+        `      settings put system show_touches 0 && ` +
+        `      pkill -l SIGINT screenrecord >/dev/null 2>&1`;
 
     return identifiers.map((id, index) => {
       const startArgs = id === 'active' ? '' : ` --display-id ${id}`;
       const startCmd = `
       screenrecord --bugreport --bit-rate 8M${
-          startArgs} /data/local/tmp/screen_${id}.mp4 & \
-      echo "ScreenRecorder started."
+                           startArgs} /data/local/tmp/screen_${id}.mp4 & ` +
+          `      echo "ScreenRecorder started."
       `;
 
       return new TraceTarget(

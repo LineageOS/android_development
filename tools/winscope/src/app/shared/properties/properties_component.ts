@@ -53,7 +53,8 @@ export class PropertiesComponent {
   Analytics = Analytics;
   CollapsibleSectionType = CollapsibleSectionType;
 
-  readonly nodeRows = input.required<ReadonlyArray<FlattenedTreeRow<UiPropertyTreeNode>>>();
+  readonly nodeRows =
+      input.required<ReadonlyArray<FlattenedTreeRow<UiPropertyTreeNode>>>();
   readonly title = input('PROPERTIES');
   readonly userOptions = input<UserOptions>({});
   readonly placeholderText = input('');

@@ -90,7 +90,7 @@ class ViewerProtologComponentTest extends
                       .setTimestamps([ts, ts])
                       .build();
 
-    const messages: LogEntry<HierarchyTreeNode>[] = [];
+    const messages: Array<LogEntry<HierarchyTreeNode>> = [];
     const shortMessage = 'test information about message';
     const longMessage = shortMessage.repeat(10) + 'keep';
     const traceEntry = trace.getEntry(0);

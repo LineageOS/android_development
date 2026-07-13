@@ -32,7 +32,7 @@ export class RemoteToolInitialized implements WinscopeEvent {}
  * Event that is emitted when the remote tool starts downloading files.
  */
 export class RemoteToolDownloadStart implements WinscopeEvent {
-  constructor(readonly message: string = 'Downloading files...') {}
+  constructor(readonly message = 'Downloading files...') {}
 }
 
 /**

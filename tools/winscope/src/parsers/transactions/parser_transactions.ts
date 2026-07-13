@@ -50,7 +50,7 @@ function translateFlag(flag: string): string {
     return part[0].toUpperCase() + part.substring(1).toLowerCase();
   });
   return 'e' + parts.join('');
-};
+}
 
 const LAYER_STATE_FLAGS = convertEnumToStringMap(LayerFlag);
 const LAYER_ADDED_FLAGS = convertEnumToStringMap(SurfaceComposerClientFlag);

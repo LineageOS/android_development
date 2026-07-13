@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
@@ -30,8 +32,6 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {UiRect} from '@ui/shared/rects/ui_rect';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
-import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
@@ -41,7 +41,9 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 export class MockPresenter extends
     AbstractHierarchyViewerPresenter<UiDataHierarchy> {
   protected override hierarchyPresenter = new HierarchyPresenter(
-      createPersistentStoreProxy('hierarchy', {opt: {name: '', enabled: false}}, new InMemoryStorage()),
+      createPersistentStoreProxy(
+          'hierarchy', {opt: {name: '', enabled: false}} as UserOptions,
+          new InMemoryStorage()),
       new TextFilter(),
       [],
       true,
@@ -49,7 +51,9 @@ export class MockPresenter extends
       this.getEntryFormattedTimestamp,
   );
   protected override propertiesPresenter = new PropertiesPresenter(
-      createPersistentStoreProxy('properties', {opt: {name: '', enabled: false}}, new InMemoryStorage()),
+      createPersistentStoreProxy(
+          'properties', {opt: {name: '', enabled: false}} as UserOptions,
+          new InMemoryStorage()),
       new TextFilter(),
       [],
   );
@@ -68,7 +72,9 @@ export class MockPresenter extends
 
   initializeRectsPresenter() {
     this.rectsPresenter = new RectsPresenter(
-        createPersistentStoreProxy('rects', {opt: {name: 'Test opt', enabled: false}}, new InMemoryStorage()),
+        createPersistentStoreProxy(
+            'rects', {opt: {name: 'Test opt', enabled: false}} as UserOptions,
+            new InMemoryStorage()),
         () => this.uiRects,
         (rectsToDraw: UiRect[]) =>
             (rectsToDraw.length > 0 ? this.displays : []),

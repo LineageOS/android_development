@@ -30,7 +30,6 @@ import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {UpdateSfSubtreeDisplayNames} from '@ui/shared/hierarchy/update_sf_subtree_display_names';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {isHighlighted} from '@ui/shared/tree/ui_tree_node_helpers';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {makeFlatOption, makeKeyNavigationOption, makeShowDefaultsOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';

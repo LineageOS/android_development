@@ -18,7 +18,7 @@ import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CdkMenuModule, CdkMenuTrigger} from '@angular/cdk/menu';
 import {ScrollingModule} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, signal, untracked, viewChild, viewChildren, Signal,} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, signal, Signal, untracked, viewChild, viewChildren,} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
@@ -119,7 +119,8 @@ export class LogComponent {
 
   readonly virtualScrollViewport: Signal<VirtualScrollViewportComponent> =
       viewChild.required<VirtualScrollViewportComponent>(LOG_CONTAINER);
-  readonly selectFilters: Signal<readonly SelectWithFilterComponent[]> = viewChildren(SelectWithFilterComponent);
+  readonly selectFilters: Signal<readonly SelectWithFilterComponent[]> =
+      viewChildren(SelectWithFilterComponent);
 
   private readonly lastClickedIndex = signal<number|undefined>(
       undefined,

@@ -238,7 +238,8 @@ describe('PerfettoParserTransactions', () => {
     });
 
     it('translates LayerCreationArgs flags', async () => {
-      const addedLayer = assertDefined(entry0.getChildByName('LayerCreationArgs'));
+      const addedLayer =
+          assertDefined(entry0.getChildByName('LayerCreationArgs'));
       const props = await addedLayer.getAllProperties();
       expect(props.getChildByName('flags')?.getValue<number>()).toBe(1024);
       expect(props.getChildByName('flags')?.formattedValue())

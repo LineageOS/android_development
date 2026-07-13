@@ -18,7 +18,6 @@ import {assertDefined} from '@common/assert';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
 import {Downloader} from '@compat/download';
-import {Trace} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {setNumRowsSpyQueryResult} from '@trace_processor/testing/test_utils';

@@ -14,7 +14,7 @@
 
 import {traceProcessorWasmUrl} from '@compat/wasm_modules';
 
-
+import {TrustedResourceUrl} from 'safevalues';
 
 
 import {EngineBase} from './engine';

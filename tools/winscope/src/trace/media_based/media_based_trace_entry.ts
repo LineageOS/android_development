@@ -23,10 +23,10 @@ import {Thumbnail} from './thumbnail';
  * HTMLCanvasElement.
  */
 export interface MediaBasedTraceEntry {
-  thumbnail: Thumbnail|undefined;
-  frameData: Blob|undefined;
+  thumbnail?: Thumbnail;
+  frameData?: Blob;
   videoTimeSeconds: number;
-  frame: MediaBasedFrame<ImageBitmap>|undefined;
+  frame?: MediaBasedFrame<ImageBitmap>;
 }
 
 /**
@@ -38,7 +38,7 @@ export class VideoEntry implements MediaBasedTraceEntry {
   constructor(
       readonly frameData: Blob,
       readonly videoTimeSeconds: number,
-      readonly thumbnail: Thumbnail|undefined = undefined,
+      readonly thumbnail?: Thumbnail,
   ) {}
 }
 

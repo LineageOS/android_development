@@ -16,6 +16,8 @@
 
 import {assertDefined} from '@common/assert';
 import {FilterFlag} from '@common/filter_flag';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -26,8 +28,6 @@ import {LogEntry, LogField, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
-import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
@@ -45,9 +45,9 @@ export class MockPresenter extends
 Otherwise, hides all properties whose value is
 the default for its data type.`,
             },
-          },
+          } as UserOptions,
           new InMemoryStorage(),
-      ),
+          ),
       new TextFilter(),
       [],
   );
@@ -90,8 +90,9 @@ the default for its data type.`,
                 ),
             new LogField(this.stringSelectColumn, 'stringValue'),
           ],
-          async () => (await this.trace.getEntry(0).getValue()).getAllProperties(),
-      ),
+          async () =>
+              (await this.trace.getEntry(0).getValue()).getAllProperties(),
+          ),
       new LogEntry(
           this.trace.getEntry(1),
           [
@@ -103,8 +104,9 @@ the default for its data type.`,
                 ),
             new LogField(this.stringSelectColumn, 'differentValue'),
           ],
-          async () => (await this.trace.getEntry(1).getValue()).getAllProperties(),
-      ),
+          async () =>
+              (await this.trace.getEntry(1).getValue()).getAllProperties(),
+          ),
       new LogEntry(
           this.trace.getEntry(2),
           [
@@ -116,8 +118,9 @@ the default for its data type.`,
                 ),
             new LogField(this.stringSelectColumn, 'stringValue'),
           ],
-          async () => (await this.trace.getEntry(2).getValue()).getAllProperties(),
-      ),
+          async () =>
+              (await this.trace.getEntry(2).getValue()).getAllProperties(),
+          ),
       new LogEntry(
           this.trace.getEntry(3),
           [
@@ -129,8 +132,9 @@ the default for its data type.`,
                 ),
             new LogField(this.stringSelectColumn, 'differentValue'),
           ],
-          async () => (await this.trace.getEntry(3).getValue()).getAllProperties(),
-      ),
+          async () =>
+              (await this.trace.getEntry(3).getValue()).getAllProperties(),
+          ),
     ];
     return entries;
   }

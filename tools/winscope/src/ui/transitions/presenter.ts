@@ -15,6 +15,8 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {TransitionStatus} from '@trace/transitions/status';
@@ -28,8 +30,6 @@ import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {ColumnSpec, LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
-import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
-import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UpdateTransitionChanges} from '@ui/transitions/operations/update_transition_changes';
 import {UpdateTransitionParticipants} from '@ui/transitions/operations/update_transition_participants';
@@ -146,7 +146,7 @@ export class Presenter extends
 
   protected override async makeUiDataEntries(
       headers: LogHeader[],
-      ): Promise<LogEntry<HierarchyTreeNode>[]> {
+      ): Promise<Array<LogEntry<HierarchyTreeNode>>> {
     // Revisit:: Ideally we should refactor the parsers to
     // keep a map of time -> rowId, instead of relying on table order
     headers.forEach((header) => {
@@ -204,8 +204,8 @@ export class Presenter extends
     });
   }
 
-  private async makeTransitions(): Promise<LogEntry<HierarchyTreeNode>[]> {
-    const transitions: LogEntry<HierarchyTreeNode>[] = [];
+  private async makeTransitions(): Promise<Array<LogEntry<HierarchyTreeNode>>> {
+    const transitions: Array<LogEntry<HierarchyTreeNode>> = [];
     const entryNodes = await this.trace.getAllEntryValues();
 
     for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;

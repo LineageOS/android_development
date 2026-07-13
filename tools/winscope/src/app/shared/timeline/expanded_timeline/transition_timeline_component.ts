@@ -42,7 +42,8 @@ import {AbstractTimelineRowComponent} from './abstract_timeline_row_component';
 })
 export class TransitionTimelineComponent extends
     AbstractTimelineRowComponent<HierarchyTreeNode> {
-  readonly transitionEntries = input.required<ReadonlyArray<HierarchyTreeNode|undefined>>();
+  readonly transitionEntries =
+      input.required<ReadonlyArray<HierarchyTreeNode|undefined>>();
   readonly fullRange = input.required<TimeRange>();
 
   readonly hoveringEntry = signal<TraceEntry<HierarchyTreeNode>|undefined>(

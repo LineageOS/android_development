@@ -146,12 +146,15 @@ describe('LoadedFileData', () => {
   });
 
   it('addWinscopeSuffix appends suffix if not present', () => {
-    expect(LoadedFileData.addWinscopeSuffix('my_trace')).toEqual('my_trace_winscope');
-    expect(LoadedFileData.addWinscopeSuffix('test_2026-03-27_11_59_12')).toEqual('test_2026-03-27_11_59_12_winscope');
+    expect(LoadedFileData.addWinscopeSuffix('my_trace'))
+        .toEqual('my_trace_winscope');
+    expect(LoadedFileData.addWinscopeSuffix('test_2026-03-27_11_59_12'))
+        .toEqual('test_2026-03-27_11_59_12_winscope');
   });
 
   it('addWinscopeSuffix does not append suffix if already present', () => {
-    expect(LoadedFileData.addWinscopeSuffix('my_trace_winscope')).toEqual('my_trace_winscope');
+    expect(LoadedFileData.addWinscopeSuffix('my_trace_winscope'))
+        .toEqual('my_trace_winscope');
     expect(LoadedFileData.addWinscopeSuffix('winscope')).toEqual('winscope');
   });
 
@@ -219,7 +222,9 @@ describe('LoadedFileData', () => {
     expectLoadResult(2, []);
     expect(loadedFileData.getDownloadArchiveFilename())
         .toMatch(
-            new RegExp(`^${FilesSource.COLLECTED}_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$`),
+            new RegExp(`^${
+                FilesSource
+                    .COLLECTED}_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$`),
         );
 
     loadedFileData = new LoadedFileData();
@@ -231,7 +236,9 @@ describe('LoadedFileData', () => {
     expectLoadResult(2, []);
     expect(loadedFileData.getDownloadArchiveFilename())
         .toMatch(
-            new RegExp(`^${FilesSource.UPLOADED}_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$`),
+            new RegExp(`^${
+                FilesSource
+                    .UPLOADED}_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$`),
         );
   });
 
@@ -312,35 +319,32 @@ describe('LoadedFileData', () => {
        await checkDownloadFilename(archive, expectedRegex);
      });
 
-  it('keeps previous upload time of archive',
-     async () => {
-       const originalName = 'test_2026-03-27_11_59_12.zip';
-       const archive =
-           await getFixtureFile('archives/winscope.zip', originalName);
-       await checkDownloadFilename(
-           archive, new RegExp('^test_2026-03-27_11_59_12$'));
-       expect(loadedFileData.getDownloadArchiveFilename())
-           .not.toEqual(
-               originalName,
-           );
-     });
+  it('keeps previous upload time of archive', async () => {
+    const originalName = 'test_2026-03-27_11_59_12.zip';
+    const archive = await getFixtureFile('archives/winscope.zip', originalName);
+    await checkDownloadFilename(
+        archive, new RegExp('^test_2026-03-27_11_59_12$'));
+    expect(loadedFileData.getDownloadArchiveFilename())
+        .not.toEqual(
+            originalName,
+        );
+  });
 
-  it('keeps previous upload time of file',
-     async () => {
-       const originalName = 'SurfaceFlinger_2026-03-27_11_59_12.pb';
-       const archive = await getFixtureFile(
-           'traces/elapsed_and_real_timestamp/SurfaceFlinger.pb',
-           originalName,
-       );
-       await checkDownloadFilename(
-           archive,
-           new RegExp('^SurfaceFlinger_2026-03-27_11_59_12$'),
-       );
-       expect(loadedFileData.getDownloadArchiveFilename())
-           .not.toEqual(
-               originalName,
-           );
-     });
+  it('keeps previous upload time of file', async () => {
+    const originalName = 'SurfaceFlinger_2026-03-27_11_59_12.pb';
+    const archive = await getFixtureFile(
+        'traces/elapsed_and_real_timestamp/SurfaceFlinger.pb',
+        originalName,
+    );
+    await checkDownloadFilename(
+        archive,
+        new RegExp('^SurfaceFlinger_2026-03-27_11_59_12$'),
+    );
+    expect(loadedFileData.getDownloadArchiveFilename())
+        .not.toEqual(
+            originalName,
+        );
+  });
 
   it('surfaces information about packet loss', async () => {
     const res = {

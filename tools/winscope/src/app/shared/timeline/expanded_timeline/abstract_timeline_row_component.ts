@@ -51,7 +51,8 @@ export abstract class AbstractTimelineRowComponent<T> {
   readonly onTracePositionUpdate = output<TracePosition>();
   readonly onMouseXRatioUpdate = output<number|undefined>();
 
-  readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>(CANVAS);
+  readonly canvasRef =
+      viewChild.required<ElementRef<HTMLCanvasElement>>(CANVAS);
   readonly wrapperRef = viewChild.required<ElementRef>(WRAPPER);
 
   readonly backgroundColor: Signal<string|undefined> = computed(() => {

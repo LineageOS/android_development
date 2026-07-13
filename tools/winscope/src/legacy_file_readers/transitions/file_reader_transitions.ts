@@ -19,7 +19,7 @@ import {getMax} from '@common/bigint_math';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {FrameworksBaseWinscopeTracePacket, FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket} from '@compat/protobuf';
+import {FrameworksBaseWinscopeTracePacket, PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket} from '@compat/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
@@ -168,8 +168,9 @@ export class FileReaderTransitions implements LegacyFileReader {
             entry.getChangesList().map(
                 (change: PerfettoShellTransition.Change) => {
                   const t = new PerfettoShellTransition.Change();
-                  if (change.hasMode())
+                  if (change.hasMode()) {
                     t.setMode(assertDefined(change.getMode()));
+                  }
                   if (change.hasLayerId()) {
                     t.setLayerId(assertDefined(change.getLayerId()));
                   }

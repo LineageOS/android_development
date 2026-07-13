@@ -36,10 +36,7 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {UiRectBuilder} from '@ui/shared/rects/ui_rect_builder';
 import {DiffType} from '@ui/shared/tree/diff_type';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {
-  makeShowDiffOption,
-  UserOptions,
-} from '@ui/shared/user_input/user_options';
+import {makeShowDiffOption, UserOptions,} from '@ui/shared/user_input/user_options';
 
 describe('AbstractHierarchyViewerPresenter', () => {
   const timestamp2 = makeElapsedTimestamp(2n);

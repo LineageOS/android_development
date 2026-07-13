@@ -16,7 +16,7 @@
 
 import {CdkAccordionItem, CdkAccordionModule} from '@angular/cdk/accordion';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {afterNextRender, Component, computed, effect, ElementRef, output, signal, TemplateRef, untracked, viewChild, viewChildren, Signal} from '@angular/core';
+import {afterNextRender, Component, computed, effect, ElementRef, output, signal, Signal, TemplateRef, untracked, viewChild, viewChildren} from '@angular/core';
 import {FormControl, FormsModule, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
@@ -33,7 +33,6 @@ import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {ViewerComponent} from '@app/shared/viewers/viewer_component';
 import {assertDefined} from '@common/assert';
-import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {Analytics} from '@logging/analytics';
@@ -86,8 +85,10 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
       viewChild<TemplateRef<unknown>>(SAVE_QUERY_FIELD);
   readonly globalSearchTitle: Signal<ElementRef<HTMLElement>|undefined> =
       viewChild<ElementRef<HTMLElement>>(GLOBAL_SEARCH_TITLE);
-  readonly matTabGroups: Signal<readonly MatTabGroup[]> = viewChildren(MatTabGroup);
-  readonly activeSearchComponents: Signal<readonly ActiveSearchComponent[]> = viewChildren(ActiveSearchComponent);
+  readonly matTabGroups: Signal<readonly MatTabGroup[]> =
+      viewChildren(MatTabGroup);
+  readonly activeSearchComponents: Signal<readonly ActiveSearchComponent[]> =
+      viewChildren(ActiveSearchComponent);
 
   readonly onLogFilterChange =
       output<{detail: LogFilterChangeDetail; uid: number;}>();
@@ -188,9 +189,9 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
     this.saveOption,
   ];
   readonly globalSearchText = `
-     Write an SQL query in the field below, and run the search. \
-     Results will be shown in a tabular view and you can optionally visualize them in the timeline. \
-  `;
+     Write an SQL query in the field below, and run the search. ` +
+      `     Results will be shown in a tabular view and you can optionally visualize them in the timeline. ` +
+      `  `;
   readonly SEARCH_VIEWS = SEARCH_VIEWS;
 
   constructor() {

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {TraceEntry} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {ColumnSpec, LogEntry, LogField, LogFieldValue, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
 
@@ -24,7 +23,7 @@ import {ColumnSpec, LogEntry, LogField, LogFieldValue, LogHeader, UiDataLog,} fr
 export class UiData implements UiDataLog {
   constructor(
       public headers: LogHeader[],
-      public entries: LogEntry<HierarchyTreeNode>[],
+      public entries: Array<LogEntry<HierarchyTreeNode>>,
       public currentIndex: undefined|number,
       public selectedIndex: undefined|number,
       public scrollToIndex: undefined|number,
