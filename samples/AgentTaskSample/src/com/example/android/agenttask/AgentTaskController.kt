@@ -25,8 +25,10 @@ import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.OutcomeReceiver
+import android.text.TextUtils
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -55,6 +57,7 @@ data class OperationOutcome(
     val eventShown: Boolean? = null,
     val timestamp: String = "",
     val requestSummary: String? = null,
+    val bounds: Rect? = null,
 )
 
 data class LauncherApp(
@@ -127,16 +130,25 @@ class AgentTaskController(
     private val outcomeReceiver =
         object : OutcomeReceiver<AgentTaskOutcome, Throwable> {
             override fun onResult(result: AgentTaskOutcome) {
-                uiState =
-                    uiState.copy(
-                        lastOperationOutcome =
-                            uiState.lastOperationOutcome.copy(
-                                status = OperationStatus.SUCCESS,
-                                stateChanged = result.isStateChanged,
-                                eventShown = result.isEventShown,
-                                timestamp = getCurrentTimestamp(),
+                scope.launch(Dispatchers.IO) {
+                    val bounds =
+                        context.display?.displayId?.let { displayId ->
+                            statusBarManager?.getAgentStateScreenLocation(displayId)
+                        } ?: null
+                    withContext(Dispatchers.Main) {
+                        uiState =
+                            uiState.copy(
+                                lastOperationOutcome =
+                                    uiState.lastOperationOutcome.copy(
+                                        status = OperationStatus.SUCCESS,
+                                        stateChanged = result.isStateChanged,
+                                        eventShown = result.isEventShown,
+                                        timestamp = getCurrentTimestamp(),
+                                        bounds = bounds,
+                                    )
                             )
-                    )
+                    }
+                }
             }
 
             override fun onError(error: Throwable) {
@@ -183,6 +195,8 @@ class AgentTaskController(
         stateIconResId: Int,
         eventText: String,
         eventBackgroundResId: Int?,
+        eventLeadingIconResIds: List<Int>,
+        eventTrailingIconResIds: List<Int>,
         targetApp: LauncherApp?,
         shouldInterruptPreviousAnimation: Boolean = true,
         postNotification: Boolean = false,
@@ -259,20 +273,54 @@ class AgentTaskController(
                     }
 
                 // 4. Assemble the task event if enabled
-                val eventIcon = targetApp?.icon
-                val eventBackground =
-                    eventBackgroundResId?.let { Icon.createWithResource(context, it) }
+                val leadingIcons = mutableListOf<Icon>()
+                val targetAppIcon = targetApp?.icon
+                if (targetAppIcon != null) {
+                    leadingIcons.add(targetAppIcon)
+                }
+                eventLeadingIconResIds.forEach {
+                    leadingIcons.add(Icon.createWithResource(context, it))
+                }
+                val trailingIcons = eventTrailingIconResIds.map {
+                    Icon.createWithResource(context, it)
+                }
+
+                val eventBackground = eventBackgroundResId?.let {
+                    Icon.createWithResource(context, it)
+                }
                 val event =
                     if (eventEnabled) {
-                        AgentTaskEvent.Builder(eventText)
-                            .apply {
-                                setIcon(eventIcon)
-                                setTextBackground(eventBackground)
-                                if (pendingIntent != null) {
-                                    setClickAction(pendingIntent)
+                        if (!TextUtils.isEmpty(eventText)) {
+                            AgentTaskEvent.Builder(eventText)
+                                .apply {
+                                    val maxLeading = AgentTaskEvent.getMaxAllowedLeadingIcons()
+                                    if (leadingIcons.isNotEmpty()) {
+                                        setLeadingIcons(leadingIcons.take(maxLeading))
+                                    }
+                                    val maxTrailing = AgentTaskEvent.getMaxAllowedTrailingIcons()
+                                    if (trailingIcons.isNotEmpty()) {
+                                        setTrailingIcons(trailingIcons.take(maxTrailing))
+                                    }
+                                    setBackground(eventBackground)
+                                    if (pendingIntent != null) {
+                                        setClickAction(pendingIntent)
+                                    }
                                 }
-                            }
-                            .build()
+                                .build()
+                        } else {
+                            val maxLeading = AgentTaskEvent.getMaxAllowedLeadingIcons()
+                            val leadingIcons = leadingIcons.take(maxLeading)
+                            val maxTrailing = AgentTaskEvent.getMaxAllowedTrailingIcons()
+                            val trailingIcons = trailingIcons.take(maxTrailing)
+                            AgentTaskEvent.Builder(leadingIcons, trailingIcons)
+                                .apply {
+                                    setBackground(eventBackground)
+                                    if (pendingIntent != null) {
+                                        setClickAction(pendingIntent)
+                                    }
+                                }
+                                .build()
+                        }
                     } else {
                         null
                     }
@@ -297,7 +345,7 @@ class AgentTaskController(
                         eventEnabled = eventEnabled,
                         stateIcon = stateIcon,
                         contentDescription = contentDescription,
-                        eventIcon = eventIcon,
+                        eventIcon = leadingIcons.firstOrNull(),
                         eventText = eventText,
                         pendingIntent = pendingIntent,
                         agentInteractionFlags = flags,
@@ -380,6 +428,8 @@ class AgentTaskController(
                     stateIconResId = icon,
                     eventText = "Transition ${index + 1}",
                     eventBackgroundResId = null,
+                    eventLeadingIconResIds = emptyList(),
+                    eventTrailingIconResIds = emptyList(),
                     targetApp = targetApp,
                     shouldInterruptPreviousAnimation = shouldInterrupt,
                 )

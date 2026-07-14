@@ -35,8 +35,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val statusBarManager = getSystemService(Context.STATUS_BAR_SERVICE) as? StatusBarManager
+        // Using the activity as context means that the lifecycle of the controller is tied to the
+        // lifecycle of the activity. The context for the controller won't be maintained when the
+        // activity is destroyed.
         controller =
-            AgentTaskController(applicationContext, statusBarManager, mainExecutor, lifecycleScope)
+            AgentTaskController(context = this, statusBarManager, mainExecutor, lifecycleScope)
 
         setContent {
             MaterialTheme {
@@ -53,6 +56,8 @@ class MainActivity : ComponentActivity() {
                             stateIconResId,
                             eventText,
                             eventBackgroundResId,
+                            eventLeadingIconResIds,
+                            eventTrailingIconResIds,
                             targetApp,
                             postNotification,
                             setPendingIntent,
@@ -65,6 +70,8 @@ class MainActivity : ComponentActivity() {
                                 stateIconResId = stateIconResId,
                                 eventText = eventText,
                                 eventBackgroundResId = eventBackgroundResId,
+                                eventLeadingIconResIds = eventLeadingIconResIds,
+                                eventTrailingIconResIds = eventTrailingIconResIds,
                                 targetApp = targetApp,
                                 postNotification = postNotification,
                                 setPendingIntent = setPendingIntent,

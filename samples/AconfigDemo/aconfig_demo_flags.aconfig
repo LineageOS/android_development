@@ -302,7 +302,7 @@ flag {
     name: "test_voyager_e2e_flag_5"
     namespace: "gantry"
     description: "A flag to test the voyager infra for a rollbacks"
-    bug: "456526598"
+    bug: "492567102"
 }
 flag {
     name: "test_voyager_internalbeta50_flag"

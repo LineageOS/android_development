@@ -35,12 +35,9 @@ fun SceneTransitionsBuilder.notificationShadeTransitions(
     to(Overlays.Notifications) {
         spec = tween(500)
         toNotificationShade(revealHaptics, shadeMotionSpec)
-        sharedElement(Clock.Elements.Clock, elevateInContent = Overlays.Notifications)
-        sharedElement(MediaPlayer.Elements.MediaPlayer, elevateInContent = Overlays.Notifications)
-        sharedElement(
-            NotificationList.Elements.Notifications,
-            elevateInContent = Overlays.Notifications,
-        )
+        sharedElement(Clock.Elements.Clock)
+        sharedElement(MediaPlayer.Elements.MediaPlayer)
+        sharedElement(NotificationList.Elements.Notifications)
     }
 
     from(Overlays.Notifications) {

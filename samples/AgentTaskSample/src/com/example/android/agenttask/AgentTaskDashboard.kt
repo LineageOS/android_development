@@ -16,6 +16,7 @@
 
 package com.example.android.agenttask
 
+import android.agenticon.AgentTaskEvent
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -96,6 +97,8 @@ fun AgentTaskDashboard(
             stateIconResId: Int,
             eventText: String,
             eventBackgroundResId: Int?,
+            eventLeadingIconResIds: List<Int>,
+            eventTrailingIconResIds: List<Int>,
             targetApp: LauncherApp?,
             postNotification: Boolean,
             setPendingIntent: Boolean,
@@ -204,6 +207,10 @@ fun AgentTaskDashboard(
     var selectionTrigger by remember { mutableStateOf(0) }
     var setPendingIntent by remember { mutableStateOf(true) }
 
+    var selectedLeadingIconResIds by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var selectedTrailingIconResIds by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var advancedIconsExpanded by remember { mutableStateOf(false) }
+
     // Trigger initial status checks
     LaunchedEffect(Unit) { onRefreshStatus() }
 
@@ -246,6 +253,8 @@ fun AgentTaskDashboard(
                         selectedIconOption.resId,
                         eventText,
                         selectedBackgroundOption.resId,
+                        selectedLeadingIconResIds,
+                        selectedTrailingIconResIds,
                         selectedTargetApp,
                         postNotification,
                         setPendingIntent,
@@ -266,6 +275,8 @@ fun AgentTaskDashboard(
                         selectedIconOption.resId,
                         eventText,
                         selectedBackgroundOption.resId,
+                        selectedLeadingIconResIds,
+                        selectedTrailingIconResIds,
                         selectedTargetApp,
                         postNotification,
                         setPendingIntent,
@@ -292,6 +303,8 @@ fun AgentTaskDashboard(
                         selectedIconOption.resId,
                         eventText,
                         selectedBackgroundOption.resId,
+                        selectedLeadingIconResIds,
+                        selectedTrailingIconResIds,
                         selectedTargetApp,
                         postNotification,
                         setPendingIntent,
@@ -483,6 +496,134 @@ fun AgentTaskDashboard(
 
         Spacer(modifier = Modifier.size(16.dp))
 
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clickable { advancedIconsExpanded = !advancedIconsExpanded }
+                    .padding(bottom = 8.dp),
+        ) {
+            Text(
+                text = "Advanced Event Icons",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                if (advancedIconsExpanded) "Hide" else "Show",
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        if (advancedIconsExpanded) {
+            val maxLeading = remember { AgentTaskEvent.getMaxAllowedLeadingIcons() }
+            val maxTrailing = remember { AgentTaskEvent.getMaxAllowedTrailingIcons() }
+
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(bottom = 16.dp, start = 8.dp, end = 8.dp)
+                        .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
+                        .padding(8.dp)
+            ) {
+                Text(
+                    "Leading Icons (${selectedLeadingIconResIds.size}/$maxLeading)",
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                ) {
+                    availableIcons.forEach { option ->
+                        val count = selectedLeadingIconResIds.count { it == option.resId }
+                        Box(
+                            modifier =
+                                Modifier.clickable {
+                                        if (count > 0) {
+                                            val newList = selectedLeadingIconResIds.toMutableList()
+                                            newList.remove(option.resId)
+                                            selectedLeadingIconResIds = newList
+                                        } else if (selectedLeadingIconResIds.size < maxLeading) {
+                                            selectedLeadingIconResIds =
+                                                selectedLeadingIconResIds + option.resId
+                                        }
+                                    }
+                                    .border(
+                                        width = if (count > 0) 2.dp else 1.dp,
+                                        color =
+                                            if (count > 0) MaterialTheme.colorScheme.primary
+                                            else Color.Gray,
+                                        shape = RoundedCornerShape(8.dp),
+                                    )
+                                    .padding(8.dp)
+                        ) {
+                            AssetIcon(
+                                option = option,
+                                isSelected = count > 0,
+                                atEnd = false,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    "Trailing Icons (${selectedTrailingIconResIds.size}/$maxTrailing)",
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    availableIcons.forEach { option ->
+                        val count = selectedTrailingIconResIds.count { it == option.resId }
+                        Box(
+                            modifier =
+                                Modifier.clickable {
+                                        if (count > 0) {
+                                            val newList = selectedTrailingIconResIds.toMutableList()
+                                            newList.remove(option.resId)
+                                            selectedTrailingIconResIds = newList
+                                        } else if (selectedTrailingIconResIds.size < maxTrailing) {
+                                            selectedTrailingIconResIds =
+                                                selectedTrailingIconResIds + option.resId
+                                        }
+                                    }
+                                    .border(
+                                        width = if (count > 0) 2.dp else 1.dp,
+                                        color =
+                                            if (count > 0) MaterialTheme.colorScheme.primary
+                                            else Color.Gray,
+                                        shape = RoundedCornerShape(8.dp),
+                                    )
+                                    .padding(8.dp)
+                        ) {
+                            AssetIcon(
+                                option = option,
+                                isSelected = count > 0,
+                                atEnd = false,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        selectedLeadingIconResIds = emptyList()
+                        selectedTrailingIconResIds = emptyList()
+                    },
+                    modifier = Modifier.align(Alignment.End).padding(top = 8.dp),
+                ) {
+                    Text("Clear Selection")
+                }
+            }
+        }
+
         Text(
             text = "Select Click Action Target:",
             fontWeight = FontWeight.SemiBold,
@@ -667,6 +808,18 @@ private fun OperationOutcomeCard(outcome: OperationOutcome) {
                 ) {
                     Text(text = "Event Shown:")
                     Text(text = if (it) "YES" else "NO", fontWeight = FontWeight.Bold)
+                }
+            }
+            outcome.bounds?.let {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(text = "Icon Bounds:")
+                    Text(
+                        text = "[${it.left}, ${it.top} - ${it.right}, ${it.bottom}]",
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
         }
