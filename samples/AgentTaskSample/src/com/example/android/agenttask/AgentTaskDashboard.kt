@@ -810,6 +810,18 @@ private fun OperationOutcomeCard(outcome: OperationOutcome) {
                     Text(text = if (it) "YES" else "NO", fontWeight = FontWeight.Bold)
                 }
             }
+            outcome.bounds?.let {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(text = "Icon Bounds:")
+                    Text(
+                        text = "[${it.left}, ${it.top} - ${it.right}, ${it.bottom}]",
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
         }
 
         if (outcome.status == OperationStatus.ERROR && outcome.errorMessage != null) {
