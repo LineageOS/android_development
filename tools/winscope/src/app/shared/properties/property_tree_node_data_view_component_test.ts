@@ -68,7 +68,7 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     dom.setComponentInput('node', node);
     await dom.whenStable();
 
-    await dom.get('.time').findAndClick('.time-button');
+    await dom.get('.time').findAndClick('link-data-view button');
 
     expect(spy).toHaveBeenCalledOnceWith(
         new TimestampClickDetail(undefined, ts),
@@ -89,7 +89,7 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     dom.setComponentInput('node', node);
     await dom.whenStable();
 
-    const button = dom.get('.inline button');
+    const button = dom.get('link-data-view button');
     button.checkTextExact('0x3039');
     await button.click();
     expect(spy).toHaveBeenCalledOnceWith(node);

@@ -17,6 +17,7 @@
 import {assertTrue} from '@common/assert';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {Trace} from '@trace_api/trace';
+import {TraceEntryMetadata} from '@trace_api/trace_events';
 
 import {Viewer, ViewType} from './viewer';
 
@@ -25,12 +26,12 @@ import {Viewer, ViewType} from './viewer';
  */
 export class TabbedViewSwitched implements WinscopeEvent {
   constructor(
-      readonly newFocusedView: Viewer,
-      readonly metadata?: unknown,
+    readonly newFocusedView: Viewer,
+    readonly metadata?: TraceEntryMetadata,
   ) {
     assertTrue(
-        newFocusedView.getViewType() === ViewType.TRACE_TAB ||
-            newFocusedView.getViewType() === ViewType.GLOBAL_SEARCH,
+      newFocusedView.getViewType() === ViewType.TRACE_TAB ||
+        newFocusedView.getViewType() === ViewType.GLOBAL_SEARCH,
     );
   }
 }
@@ -40,8 +41,8 @@ export class TabbedViewSwitched implements WinscopeEvent {
  */
 export class TabbedViewSwitchRequest implements WinscopeEvent {
   constructor(
-      readonly newActiveTrace: Trace<unknown>,
-      readonly metadata?: unknown,
+    readonly newActiveTrace: Trace<unknown>,
+    readonly metadata?: TraceEntryMetadata,
   ) {}
 }
 
@@ -49,5 +50,5 @@ export class TabbedViewSwitchRequest implements WinscopeEvent {
  * An event that is fired when the global view is switched.
  */
 export class GlobalTabSwitchRequest implements WinscopeEvent {
-  constructor(readonly metadata?: unknown) {}
+  constructor(readonly metadata?: TraceEntryMetadata) {}
 }

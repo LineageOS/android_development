@@ -14,8 +14,14 @@
  * limitations under the License.
  */
 
-@use '../styles/time_button';
+@use '../styles/inline_button';
 
-button {
+.inline-button {
+  line-height: 20px;
   white-space: normal;
+}
+
+.old-value {
+  display: flex;
+  color: var(--gray-text-color);
 }

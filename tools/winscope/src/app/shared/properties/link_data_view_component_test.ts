@@ -23,27 +23,25 @@ import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {DiffType} from '@ui/shared/tree/diff_type';
 
-import {PropagateDataViewComponent} from './propagate_data_view_component';
+import {LinkDataViewComponent} from './link_data_view_component';
 
-describe('PropagateDataViewComponent', () => {
+describe('LinkDataViewComponent', () => {
   beforeAll(() => {
     setupTestEnvironment();
   });
 
-  let component: PropagateDataViewComponent;
-  let dom: DOMTestHelper<PropagateDataViewComponent>;
+  let component: LinkDataViewComponent;
+  let dom: DOMTestHelper<LinkDataViewComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            MatButtonModule,
-            BrowserAnimationsModule,
-            PropagateDataViewComponent,
-          ],
-        })
-        .compileComponents();
-    const fixture = TestBed.createComponent(PropagateDataViewComponent);
+    await TestBed.configureTestingModule({
+      imports: [
+        MatButtonModule,
+        BrowserAnimationsModule,
+        LinkDataViewComponent,
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(LinkDataViewComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
   });
@@ -52,21 +50,21 @@ describe('PropagateDataViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('can emit propagatable node', async () => {
-    const spy = spyOn(component.propagatePropertyClick, 'emit');
+  it('can emit link click', async () => {
+    const spy = spyOn(component.linkClick, 'emit');
     const node = UiPropertyTreeNode.from(
-        new PropertyTreeBuilder()
-            .setRootId('test node')
-            .setName('property')
-            .setValue(12345)
-            .setFormatter(HEX_FORMATTER)
-            .build(),
+      new PropertyTreeBuilder()
+        .setRootId('test node')
+        .setName('property')
+        .setValue(12345)
+        .setFormatter(HEX_FORMATTER)
+        .build(),
     );
     node.setCanPropagate(true);
     dom.setComponentInput('node', node);
     await dom.whenStable();
 
-    const button = dom.get('.inline button');
+    const button = dom.get('.inline-button');
     button.checkTextExact('0x3039');
     await button.click();
     expect(spy).toHaveBeenCalledOnceWith(node);
@@ -74,12 +72,12 @@ describe('PropagateDataViewComponent', () => {
 
   it('shows old value if diff modified', async () => {
     const node = UiPropertyTreeNode.from(
-        new PropertyTreeBuilder()
-            .setRootId('test node')
-            .setName('property')
-            .setValue(12345)
-            .setFormatter(HEX_FORMATTER)
-            .build(),
+      new PropertyTreeBuilder()
+        .setRootId('test node')
+        .setName('property')
+        .setValue(12345)
+        .setFormatter(HEX_FORMATTER)
+        .build(),
     );
     node.setCanPropagate(true);
     node.setDiff(DiffType.MODIFIED);
@@ -87,7 +85,7 @@ describe('PropagateDataViewComponent', () => {
     dom.setComponentInput('node', node);
     await dom.whenStable();
 
-    const button = dom.get('.inline button');
+    const button = dom.get('.inline-button');
     button.checkTextExact('0x3039');
 
     const oldVal = dom.get('s.old-value');

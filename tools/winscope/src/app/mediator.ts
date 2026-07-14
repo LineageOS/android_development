@@ -375,23 +375,29 @@ export class Mediator {
   }
 
   private async onTabbedViewSwitched(event: TabbedViewSwitched) {
+    // update the timeline first, so viewer updates are made based on correct
+    // active trace and position
     const newActiveTrace = event.newFocusedView.getTraces()[0];
-    if (this.timelineData.trySetActiveTrace(newActiveTrace)) {
-      const activeTraceChanged = new ActiveTraceChanged(
-          newActiveTrace,
-          event.metadata,
-      );
-      await this.timelineComponent?.onWinscopeEvent(activeTraceChanged);
-      for (const viewer of this.viewers) {
-        await viewer.onWinscopeEvent(activeTraceChanged);
-      }
-    }
+    const activeTraceChanged = this.timelineData.trySetActiveTrace(newActiveTrace);
+
     await this.timelineComponent?.onWinscopeEvent(event);
     this.focusedTabView = event.newFocusedView;
+
     await this.propagateTracePosition(
         this.timelineData.getCurrentPosition(),
         false,
     );
+
+    if (activeTraceChanged) {
+      const activeTraceChangedEvent = new ActiveTraceChanged(
+          newActiveTrace,
+          event.metadata,
+      );
+      await this.timelineComponent?.onWinscopeEvent(activeTraceChangedEvent);
+      for (const viewer of this.viewers) {
+        await viewer.onWinscopeEvent(activeTraceChangedEvent);
+      }
+    }
     UserNotifier.notify();
   }
 

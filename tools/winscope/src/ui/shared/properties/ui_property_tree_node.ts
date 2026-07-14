@@ -37,15 +37,16 @@ export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
   private displayName: string = this.name;
   private oldValue = 'null';
   private propagate = false;
-  private diffValueParts: DiffValuePart[]|undefined;
+  private diffValueParts: DiffValuePart[] | undefined;
+  private tooltip: string = '';
 
   static from(node: PropertyTreeNode): UiPropertyTreeNode {
     const pNode = node as UiPropertyTreeNode;
     const displayNode = new UiPropertyTreeNode(
-        node.id,
-        node.name,
-        node.source,
-        pNode.value,
+      node.id,
+      node.name,
+      node.source,
+      pNode.value,
     );
     if (pNode.formatter) {
       displayNode.setFormatter(pNode.formatter);
@@ -95,6 +96,14 @@ export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
     this.propagate = value;
   }
 
+  getTooltip(): string {
+    return this.tooltip;
+  }
+
+  setTooltip(value: string) {
+    this.tooltip = value;
+  }
+
   hasDiffValueParts(): boolean {
     return this.diffValueParts !== undefined;
   }
@@ -115,7 +124,7 @@ export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
     return false;
   }
 
-  getCopyText(): string|undefined {
+  getCopyText(): string | undefined {
     const formattedValue = this.formattedValue();
     if (!formattedValue) {
       return this.name;

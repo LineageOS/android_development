@@ -19,15 +19,15 @@ import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {DiffType} from '@ui/shared/tree/diff_type';
 
 @Component({
-  selector: 'propagate-data-view',
+  selector: 'link-data-view',
   standalone: true,
   imports: [MatButtonModule],
-  templateUrl: './propagate_data_view_component.ng.html',
-  styleUrls: ['./propagate_data_view_component.scss'],
+  templateUrl: './link_data_view_component.ng.html',
+  styleUrls: ['./link_data_view_component.scss'],
 })
-export class PropagateDataViewComponent {
+export class LinkDataViewComponent {
   readonly node = input.required<UiPropertyTreeNode>();
-  readonly propagatePropertyClick = output<UiPropertyTreeNode>();
+  readonly linkClick = output<UiPropertyTreeNode>();
 
   readonly isModified = computed<boolean>(() => {
     return this.node().getDiff() === DiffType.MODIFIED;

@@ -26,7 +26,7 @@ import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {PropertyTreeNode, PropertyValue} from '@tree_node/property_tree_node';
 
 describe('PerfettoParserTransactions', () => {
   let parser: Parser<HierarchyTreeNode>;
@@ -184,12 +184,12 @@ describe('PerfettoParserTransactions', () => {
 
     function checkIdProperties(
         t: HierarchyTreeNode,
-        txid: bigint|undefined,
+        transactionId: bigint|undefined,
         layerId: bigint|undefined,
         displayId: bigint|undefined,
         transactionType: TransactionType,
     ) {
-      checkEagerProperty<bigint>(t, 'transactionId', txid);
+      checkEagerProperty<bigint>(t, 'transactionId', transactionId);
       checkEagerProperty<bigint>(t, 'layerId', layerId);
       checkEagerProperty<bigint>(t, 'displayId', displayId);
       checkEagerProperty<TransactionType>(
@@ -210,7 +210,7 @@ describe('PerfettoParserTransactions', () => {
       checkEagerProperty<string>(t, 'processName', name);
     }
 
-    function checkEagerProperty<T>(
+    function checkEagerProperty<T extends PropertyValue>(
         t: HierarchyTreeNode,
         name: string,
         val: T|undefined,

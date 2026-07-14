@@ -13,6 +13,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 -->
-<button class="time-button" mat-button color="primary" (click)="onTimestampClicked()">
+<button mat-button class="inline-button" color="primary" (click)="linkClick.emit(node())">
   {{ node().formattedValue() }}
 </button>
+@if (isModified()) {
+  <s class="mat-body-2 old-value">{{ node().getOldValue() }}</s>
+}

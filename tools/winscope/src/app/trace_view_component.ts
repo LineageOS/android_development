@@ -34,7 +34,8 @@ import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
-import {ActiveTraceChanged} from '@trace_api/trace_events';
+import {PropertyValue} from '@tree_node/property_tree_node';
+import {ActiveTraceChanged, TraceEntryMetadata} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {ExportToCsvRequest, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
@@ -403,13 +404,15 @@ export class TraceViewComponent implements WinscopeEventEmitter,
     });
   }
 
-  private async showTab(tab: Tab, firstToRender: boolean, metadata?: unknown) {
+  private async showTab(
+      tab: Tab, firstToRender: boolean,
+      metadata?: TraceEntryMetadata) {
     const startTimeMs = Date.now();
     const currentActiveTab = this.currentActiveTab();
     if (tab === currentActiveTab) {
       const trace = tab.viewer.getTraces().at(0);
       if (trace) {
-        await this.emitAppEvent(new ActiveTraceChanged(trace));
+        await this.emitAppEvent(new ActiveTraceChanged(trace, metadata));
       }
       return;
     }

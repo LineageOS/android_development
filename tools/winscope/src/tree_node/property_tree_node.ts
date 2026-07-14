@@ -63,7 +63,7 @@ export class PropertyTreeNode extends TreeNode {
     return node;
   }
 
-  getValue<T>(): T|undefined {
+  getValue<T extends PropertyValue>(): T|undefined {
     return this.value as T;
   }
 

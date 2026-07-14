@@ -36,7 +36,7 @@ import {checkTooltips, DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeZeroTimestamp} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
-import {ActiveTraceChanged} from '@trace_api/trace_events';
+import {ActiveTraceChanged, TraceEntryMetadata} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {ExportToCsvRequest, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
@@ -214,8 +214,9 @@ describe('TraceViewComponent', () => {
      async () => {
        const emitAppEvent = jasmine.createSpy();
        component.setEmitEvent(emitAppEvent);
+       const expectedMetadata: TraceEntryMetadata = {'key': 'metadata'};
        await component.onWinscopeEvent(
-           new TabbedViewSwitchRequest(traceWm, 'metadata'),
+           new TabbedViewSwitchRequest(traceWm, expectedMetadata),
        );
        await dom.whenStable();
        expect(emitAppEvent)
@@ -223,7 +224,7 @@ describe('TraceViewComponent', () => {
                jasmine.any(TabbedViewSwitched),
            );
        expect(emitAppEvent.calls.mostRecent().args[0].metadata)
-           .toBe('metadata');
+           .toEqual(expectedMetadata);
      });
 
   it('disables filter presets button for viewers without presets', async () => {

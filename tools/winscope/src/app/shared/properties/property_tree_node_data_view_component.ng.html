@@ -19,18 +19,13 @@ limitations under the License.
   <span class="mat-body-1 property-key"> {{ key() }} </span>
   @if (n.formattedValue()) {
     <div class="property-value" [class]="[timeClass()]">
-      @if (isTimestamp()) {
-        <timestamp-data-view
+      @if (isLink()) {
+        <link-data-view
           [node]="n"
-          (timestampClick)="onTimestampClicked($event)"
-        ></timestamp-data-view>
+          (linkClick)="onLinkClicked($event)"
+        ></link-data-view>
       } @else if (n.hasDiffValueParts()) {
         <diff-data-view [node]="n"></diff-data-view>
-      } @else if (n.canPropagate()) {
-        <propagate-data-view
-          [node]="n"
-          (propagatePropertyClick)="onPropagateButtonClicked($event)"
-        ></propagate-data-view>
       } @else {
         <default-property-data-view [node]="n"></default-property-data-view>
       }

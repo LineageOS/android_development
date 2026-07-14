@@ -731,7 +731,8 @@ describe('Mediator', () => {
          await loadTraceView();
          expect(traceViewComponent.onWinscopeEvent).not.toHaveBeenCalled();
 
-         const tabSwitch = new TabbedViewSwitchRequest(traceSf, 'metadata');
+         const tabSwitch = new TabbedViewSwitchRequest(
+             traceSf, {'key': 'metadata'});
          await viewerStub0.emitAppEventForTesting(tabSwitch);
          expect(traceViewComponent.onWinscopeEvent)
              .toHaveBeenCalledOnceWith(

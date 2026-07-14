@@ -26,10 +26,10 @@ import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
-import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
+import {ActiveTraceChanged, TracePositionUpdate, TraceEntryMetadata} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {PropertyTreeNode, PropertyValue} from '@tree_node/property_tree_node';
 import {DarkModeToggled, ExportToCsvRequest, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
@@ -369,7 +369,13 @@ export abstract class AbstractLogViewerPresenter<
     if (this.activeTrace === this.trace) {
       this.uiData.checkScrollViewportCount++;
       this.notifyViewChanged();
+      await this.processActiveTraceChangedMetadata(event.metadata);
     }
+  }
+
+  protected async processActiveTraceChangedMetadata(
+      metadata?: TraceEntryMetadata) {
+    // no-op by default
   }
 
   private async applyTracePositionUpdate(event: TracePositionUpdate) {
