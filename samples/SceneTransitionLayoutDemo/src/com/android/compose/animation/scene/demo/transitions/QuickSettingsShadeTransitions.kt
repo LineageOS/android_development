@@ -42,7 +42,7 @@ fun SceneTransitionsBuilder.quickSettingsShadeTransitions(
     to(Overlays.QuickSettings) {
         spec = tween(500)
 
-        sharedElement(MediaPlayer.Elements.MediaPlayer, elevateInContent = Overlays.QuickSettings)
+        sharedElement(MediaPlayer.Elements.MediaPlayer)
         verticalContainerReveal(QuickSettingsShade.Elements.Root, shadeMotionSpec, revealHaptics)
     }
 
@@ -55,7 +55,7 @@ fun SceneTransitionsBuilder.quickSettingsShadeTransitions(
 
         // Elevate the media player so that they are not clipped when shared with the split
         // lockscreen.
-        sharedElement(MediaPlayer.Elements.MediaPlayer, elevateInContent = Overlays.QuickSettings)
+        sharedElement(MediaPlayer.Elements.MediaPlayer)
         sharedElement(Clock.Elements.Clock, enabled = false)
 
         fractionRange(end = QuickSettingsToNotificationShadeFadeProgress) {
