@@ -23,5 +23,6 @@ android_app {
     static_libs: [
         "TargetAppSampleLib",
     ],
+    libs: ["com.android.extensions.appfunctions.stubs"],
     optional_uses_libs: ["com.android.extensions.appfunctions"],
 }
