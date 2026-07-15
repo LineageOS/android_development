@@ -17,7 +17,6 @@
 package com.android.compose.animation.scene.demo
 
 import android.os.Bundle
-import android.os.PerfettoCategories
 import android.util.Log
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
@@ -55,14 +54,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.lifecycleScope
 import com.android.compose.modifiers.thenIf
-import com.android.compose.tracing.CompositionSlicesTracing
-import com.android.compose.tracing.RecompositionCauseTracing
 import com.android.mechanics.debug.MotionValueDebuggerProvider
 
 private const val TAG = "DemoActivity"
 
 class DemoActivity : ComponentActivity() {
-    private var recompositionCauseTracing: RecompositionCauseTracing? = null
+    private var recompositionTracing: DemoRecompositionTracing? = null
 
     private companion object {
         const val INITIAL_SCENE_EXTRA = "initial_scene"
@@ -94,9 +91,7 @@ class DemoActivity : ComponentActivity() {
 
         if (enableTracing) {
             Log.d(TAG, "Enabling composition tracing")
-            PerfettoCategories.registerCategories()
-            CompositionSlicesTracing.enable()
-            recompositionCauseTracing = RecompositionCauseTracing(lifecycleScope).apply { enable() }
+            recompositionTracing = DemoRecompositionTracing(lifecycleScope).apply { enable() }
         }
 
         setContent {
@@ -141,10 +136,7 @@ class DemoActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        recompositionCauseTracing?.let {
-            it.disable()
-            CompositionSlicesTracing.disable()
-        }
+        recompositionTracing?.disable()
         super.onDestroy()
     }
 }
