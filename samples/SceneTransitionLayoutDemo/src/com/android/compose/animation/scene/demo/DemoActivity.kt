@@ -40,6 +40,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.tooling.ComposeToolingApi
+import androidx.compose.runtime.tooling.ComposeToolingFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -74,9 +76,11 @@ class DemoActivity : ComponentActivity() {
         @OptIn(ExperimentalComposeUiApi::class) ComposeView.disableWindowInsetsRulers()
     }
 
+    @OptIn(ComposeToolingApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setDecorFitsSystemWindows(false)
+        ComposeToolingFlags.isVerboseTracingEnabled = true
 
         val initialScene =
             intent.extras?.getString(INITIAL_SCENE_EXTRA)?.let { scene ->
