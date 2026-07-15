@@ -323,7 +323,7 @@ const traceDefaultConfig = new Map<UiTraceTarget, TraceConfiguration>([
     {
       name: TRACE_INFO[TraceType.PROTO_LOG].name,
       config: {
-        enabled: false,
+        enabled: true,
         checkboxConfigs: [],
         selectionConfigs: protologSelectionConfigs,
         desc: 'Leave empty to capture all log groups without stacktrace',
@@ -350,7 +350,7 @@ const traceDefaultConfig = new Map<UiTraceTarget, TraceConfiguration>([
     {
       name: TRACE_INFO[TraceType.SHELL_TRANSITION].name,
       config: {
-        enabled: false,
+        enabled: true,
         checkboxConfigs: [],
         selectionConfigs: [],
       },
