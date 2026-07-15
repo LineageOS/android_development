@@ -2,7 +2,7 @@ import { ProgressTracker } from './../util/progress';
 import { GoldensService } from './../service/goldens.service';
 import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck,
-  ElementRef, HostListener, OnDestroy, OnInit, signal, ViewChild
+  ElementRef, HostListener, OnDestroy, OnInit, signal, ViewChild, inject
 } from '@angular/core';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { TestListComponent } from '../test-list/test-list.component';
@@ -11,7 +11,7 @@ import { TimelineComponent } from '../timeline/timeline.component';
 import { GerritLinkPair, MotionGolden, PresubmitTest, PresubmitTestResponse, DataSource, MotionGoldenData } from '../model/golden';
 import { TestResult } from '../model/enums';
 import { finalize, Subscription } from 'rxjs';
-import { NgIf, NgStyle } from '@angular/common';
+import { Location, NgIf, NgStyle } from '@angular/common';
 import {
   trigger,
   state,
@@ -37,6 +37,8 @@ import { TestModes } from '../model/test_mode';
 import { DIVIDER_HEIGHT, MIN_PANEL_HEIGHT, MIN_PANEL_WIDTH } from '../model/constants';
 import { AnimationEventPhasename, AnimationEventTime } from '../model/constants';
 import { TestListPanelDimensionsFactor, VideoPanelDimensionsFactor } from '../model/constants';
+import { DemoComponent } from './demo/demo.component';
+
 @Component({
   selector: 'app-root',
   imports: [
@@ -51,7 +53,8 @@ import { TestListPanelDimensionsFactor, VideoPanelDimensionsFactor } from '../mo
     MatMenuModule,
     MatButtonModule,
     TestModeComponent,
-    MatTooltipModule
+    MatTooltipModule,
+    DemoComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
@@ -278,8 +281,10 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
   private processCodesearchUrl(url: any) {
     this.testMode = TestModes.CODESEARCH
     this.resetVariables();
+    this.selectedGolden = null;
     console.log("showing loader")
     this.showLoaderBar();
+    this.cdr.detectChanges();
     this.goldenService.fetchCodeSearchGoldens(url)
       .pipe(finalize(() => this.hideLoaderBar()))
       .subscribe({
@@ -378,6 +383,9 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
   isRefreshing: boolean = false;
   isMoreLoading: boolean = false;
 
+  private readonly locationService = inject(Location);
+  public isDemoMode = signal(this.locationService.path().includes('/demo') || window.location.pathname.endsWith('/demo'));
+
   get isVideoPresent(): boolean {
     return this.selectedGolden?.videoUrl != null;
   }
@@ -403,6 +411,8 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (this.isDemoMode()) return;
+
     this.addGerritMainChangelistDataListener();
     this.subscribeToErrorService();
     this.checkCodesearchLink()
@@ -516,11 +526,14 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
   fetchMultipleJsonsFromGerrit(linkPairs: GerritLinkPair[]) {
     this.testMode = TestModes.GERRIT
     this.goldens = []
+    this.selectedGolden = null;
     this.showLoaderBar()
+    this.cdr.detectChanges();
     this.goldenService.fetchGerritGoldens(linkPairs)
       .pipe(finalize(() => this.hideLoaderBar()))
       .subscribe((goldens) => {
-        this.goldens = goldens as MotionGolden[]
+        this.goldens = goldens as MotionGolden[];
+        this.cdr.detectChanges();
       })
     this.testModes.push(TestModes.GERRIT)
 
@@ -528,7 +541,9 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
 
   fetchGerritData(leftLink: string, rightLink: string) {
     this.testMode = TestModes.GERRIT
+    this.selectedGolden = null;
     this.showLoaderBar()
+    this.cdr.detectChanges();
     this.goldenService
       .getGerritData(leftLink, rightLink)
       .pipe(finalize(() => this.hideLoaderBar()))
@@ -537,6 +552,7 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
         if (this.goldens.length > 0) {
           this.selectedGolden = this.goldens[0];
         }
+        this.cdr.detectChanges();
       })
     this.testModes.push(TestModes.GERRIT)
   }
@@ -576,7 +592,9 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
 
   setSelectedPresubmitTest(presubmitTest: PresubmitTest): void {
     this.selectedPresubmitTest = presubmitTest;
+    this.selectedGolden = null;
     this.showLoaderBar();
+    this.cdr.detectChanges();
     this.goldenService.getPresubmitTestArtifactsForTestName(presubmitTest.testname)
       .pipe(finalize(() => this.hideLoaderBar())).subscribe({
         next: (fetchedGolden) => {

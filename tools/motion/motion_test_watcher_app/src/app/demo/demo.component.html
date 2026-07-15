@@ -1,0 +1,102 @@
+<div class="demo-container">
+  <!-- Sidebar -->
+  <div class="demo-sidebar">
+    <div class="demo-sidebar-header">
+      <mat-icon class="sidebar-logo">insights</mat-icon>
+      <h2>Motion Recordings</h2>
+    </div>
+    <div class="recording-list">
+      <div
+        *ngFor="let rec of recordings"
+        class="recording-card"
+        [class.selected]="rec.id === selectedRecording.id"
+        (click)="selectRecording(rec)"
+      >
+        <div class="recording-card-info">
+          <span class="recording-name">{{ rec.name }}</span>
+          <span class="recording-class">{{ rec.className }}</span>
+        </div>
+        <span class="status-badge" [class.passed]="rec.status === 'PASSED'" [class.failed]="rec.status === 'FAILED'">
+          {{ rec.status }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main View -->
+  <div class="demo-main">
+    <div class="main-header">
+      <div>
+        <h1>{{ selectedRecording.name }}</h1>
+        <p class="text-xs text-gray-400">{{ selectedRecording.className }}</p>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="playback-controls">
+        <button mat-icon-button (click)="togglePlayback()" class="control-btn" [matTooltip]="isPlaying ? 'Pause' : 'Play'">
+          <mat-icon>{{ isPlaying ? 'pause' : 'play_arrow' }}</mat-icon>
+        </button>
+        <button mat-icon-button (click)="resetPlayback()" class="control-btn" matTooltip="Reset">
+          <mat-icon>replay</mat-icon>
+        </button>
+        <div class="frame-indicator">
+          <span>FRAME</span>
+          <span class="frame-label">{{ getCurrentFrameLabel() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Mock Player -->
+    <div class="mock-player-container">
+      <div class="mock-video-canvas">
+        <div class="animated-element"
+          [style.transform]="'translate(' + getTranslationX() + 'px, ' + getTranslationY() + 'px) scaleY(' + getScaleY() + ')'"
+          [style.opacity]="getOpacity()"
+        >
+          <div class="element-core"></div>
+        </div>
+        <div class="state-overlay">{{ getActiveState() }}</div>
+      </div>
+    </div>
+
+    <!-- Feature Grid -->
+    <div class="demo-grid-container">
+      <h3 class="grid-title">Interactive Motion Features</h3>
+
+      <!-- Expanded Graph -->
+      <div *ngIf="expandedFeatureName" class="expanded-graph-row">
+        <div class="row-header">
+          <h4>{{ expandedFeatureName }} (Zoom)</h4>
+          <button mat-icon-button (click)="toggleExpand(expandedFeatureName)" matTooltip="Close Zoom">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <app-graph
+          [dataSource]="dataSource"
+          class="flex w-full h-[400px]"
+          [data]="selectedRecording.features[0].points"
+          [featureName]="expandedFeatureName"
+          [isExpanded]="true"
+        ></app-graph>
+      </div>
+
+      <!-- Features List -->
+      <div *ngIf="!expandedFeatureName" class="features-list">
+        <div *ngFor="let feat of selectedRecording.features" class="feature-card">
+          <div class="row-header">
+            <h4>{{ feat.name }}</h4>
+            <button mat-icon-button (click)="toggleExpand(feat.name)" matTooltip="Zoom Feature">
+              <mat-icon>zoom_in</mat-icon>
+            </button>
+          </div>
+          <app-graph
+            [dataSource]="dataSource"
+            class="h-64 w-full block border border-gray-100 rounded-2xl bg-white"
+            [data]="feat.points"
+            [featureName]="feat.name"
+          ></app-graph>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

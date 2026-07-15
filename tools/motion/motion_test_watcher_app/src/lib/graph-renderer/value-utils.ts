@@ -65,6 +65,23 @@ export function isValueEqual(a: GraphValue, b: GraphValue): boolean {
   return String(a) === String(b);
 }
 
+/**
+ * Safely compares two frame labels (which can be a mix of strings or numbers)
+ * with robust type coercion to prevent cross-type equality mismatches (e.g. 16 === '16').
+ */
+export function isLabelEqual(a: string | number | null | undefined, b: string | number | null | undefined): boolean {
+  if (a === b) return true;
+  if (a == null || b == null) return false;
+
+  const aStr = String(a).trim();
+  const bStr = String(b).trim();
+  if (aStr === '' || bStr === '') {
+    return String(a) === String(b);
+  }
+
+  return String(a) === String(b) || (Number(a) === Number(b) && !isNaN(Number(a)) && !isNaN(Number(b)));
+}
+
 export function formatValue(val: GraphValue): string {
   if (val === null) return 'null';
   if (val === undefined) return 'Undefined';
@@ -88,5 +105,6 @@ export function getY(value: GraphValue, context: DrawingContext): number {
     const stringValue = String(value);
     return (context.yScale as d3.ScalePoint<string>)(stringValue) ?? (context.chartHeight + 20);
   }
-  return (context.yScale as d3.ScaleLinear<number, number>)(value as number);
+  const numericValue = typeof value === 'boolean' ? (value ? 1 : 0) : (value as number);
+  return (context.yScale as d3.ScaleLinear<number, number>)(numericValue);
 }

@@ -124,9 +124,11 @@ export function drawHover(
       .style('display', 'none')
       .style('pointer-events', 'none');
 
+  const filterId = context.config.graphId ? `tooltip-shadow-${context.config.graphId}` : 'tooltip-shadow';
+
   const defs = svg.append('defs');
   const filter = defs.append('filter')
-      .attr('id', 'tooltip-shadow')
+      .attr('id', filterId)
       .attr('height', '130%');
   filter.append('feGaussianBlur')
       .attr('in', 'SourceAlpha')
@@ -146,7 +148,7 @@ export function drawHover(
       .attr('stroke', colors.tooltipStroke)
       .attr('stroke-width', 1)
       .attr('rx', 8)
-      .attr('filter', 'url(#tooltip-shadow)');
+      .attr('filter', `url(#${filterId})`);
 
   tooltip.append('text')
       .attr('fill', colors.tooltipText)

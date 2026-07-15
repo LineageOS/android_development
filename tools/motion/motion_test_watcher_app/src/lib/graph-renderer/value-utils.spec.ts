@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { isNotFound, isValueDefined, isValueEqual, formatValue } from './value-utils';
+import { isNotFound, isValueDefined, isValueEqual, isLabelEqual, formatValue } from './value-utils';
 
 describe('Graph Renderer Value Utils', () => {
   describe('isNotFound', () => {
@@ -79,6 +79,29 @@ describe('Graph Renderer Value Utils', () => {
       expect(formatValue(false)).toBe('FALSE');
       expect(formatValue(123)).toBe('123');
       expect(formatValue('IDLE')).toBe('IDLE');
+    });
+  });
+
+  describe('isLabelEqual', () => {
+    it('should match identical labels', () => {
+      expect(isLabelEqual(16, 16)).toBeTrue();
+      expect(isLabelEqual('before', 'before')).toBeTrue();
+    });
+
+    it('should match cross-type numbers and strings safely', () => {
+      expect(isLabelEqual(16, '16')).toBeTrue();
+      expect(isLabelEqual('16', 16)).toBeTrue();
+    });
+
+    it('should return false for completely different labels', () => {
+      expect(isLabelEqual(16, 32)).toBeFalse();
+      expect(isLabelEqual('before', 'after')).toBeFalse();
+    });
+
+    it('should handle null, undefined, and NaN gracefully', () => {
+      expect(isLabelEqual(null, undefined)).toBeFalse();
+      expect(isLabelEqual(16, undefined)).toBeFalse();
+      expect(isLabelEqual('before', null)).toBeFalse();
     });
   });
 });

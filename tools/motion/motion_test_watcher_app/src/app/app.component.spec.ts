@@ -51,7 +51,7 @@ describe('AppComponent', () => {
         { provide: ProgressTracker, useValue: { beginProgress: () => {}, endProgress: () => {}, isActive: false } },
         { provide: MatDialog, useValue: {} },
         { provide: ErrorService, useValue: { error$: of() } },
-        { provide: PreviewService, useValue: { showMarker$: of(), setShowMarker: () => {}, updateFrames: () => {} } },
+        { provide: PreviewService, useValue: { showMarker$: of(), setShowMarker: () => {}, updateFrames: () => {}, setCurrentFrameFromView: () => {} } },
         { provide: ACCESS_TOKEN, useValue: 'mock-token' },
         { provide: SERVICE_PORT, useValue: '8080' }
       ]
@@ -96,8 +96,6 @@ describe('AppComponent', () => {
     component.refreshGoldens(false);
 
     // Should NOT re-select mockGolden1 since it's no longer in the list (time changed)
-    // Actually, in the code, it searches the new list for the old ID and Time.
-    // If it's not found, it sets it to null.
     expect(component.selectedGolden).toBeNull();
   });
 

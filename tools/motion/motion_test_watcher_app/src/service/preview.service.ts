@@ -31,16 +31,10 @@ export class PreviewService {
   private currentFrameFromView = new BehaviorSubject<string | number | null>(null);
 
   /**
-   * Safely normalizes values to numbers for legacy consumers (under src/timeline/)
-   * to completely prevent runtime string-assignment or NaN calculation failures.
+   * Exposes the active frame label (e.g. number or custom string like 'before' / 'after')
+   * to sync playback markers across the media player and timelines.
    */
-  currentFrameFromView$: Observable<number | null> = this.currentFrameFromView.asObservable().pipe(
-    map(frame => {
-      if (frame === null) return null;
-      const parsed = typeof frame === 'number' ? frame : parseFloat(frame);
-      return isNaN(parsed) ? 0 : parsed;
-    })
-  );
+  currentFrameFromView$: Observable<string | number | null> = this.currentFrameFromView.asObservable();
 
   setCurrentFrameFromView(frame: string | number | null) {
     this.currentFrameFromView.next(frame);

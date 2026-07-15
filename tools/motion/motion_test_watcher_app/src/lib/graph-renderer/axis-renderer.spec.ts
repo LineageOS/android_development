@@ -83,4 +83,25 @@ describe('Axis Renderer', () => {
     expect(g.selectAll('.section-divider').size()).toBe(2);
     expect(g.selectAll('text').nodes().map(n => (n as SVGTextElement).textContent)).toContain('Boolean');
   });
+
+  it('should filter out fractional ticks for strictly whole-number and boolean datasets', () => {
+    const integerData: GraphDataPoint[] = [
+      { frameId: 0, label: 0, actualValue: true, expectedValue: false },
+      { frameId: 16, label: 16, actualValue: false, expectedValue: true }
+    ];
+
+    context.data = integerData;
+    context.yScale = d3.scaleLinear().domain([0, 1]).range([200, 0]);
+    context.config = { ...context.config, categoricalValues: undefined, isIntegerDataset: true };
+
+    drawAxes(context);
+
+    const ticks = g.selectAll('.y.axis text').nodes().map(n => ((n as SVGTextElement).childNodes[0] as Text)?.data?.trim() ?? '');
+
+    // Ticks should strictly contain whole numbers and no fractional decimals like "0.2" or "0.5"
+    expect(ticks).toContain('0');
+    expect(ticks).toContain('1');
+    expect(ticks).not.toContain('0.2');
+    expect(ticks).not.toContain('0.5');
+  });
 });

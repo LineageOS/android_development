@@ -25,7 +25,7 @@ const DEFAULT_SNACKBAR_CONFIG: MatSnackBarConfig = {
 };
 
 /**
- * Centralized service for displaying modern snackbars with progress bars.
+ * Centralized service for displaying snackbars with progress bars.
  */
 @Injectable({ providedIn: 'root' })
 export class SnackbarService {
