@@ -198,6 +198,7 @@ class AgentTaskController(
         eventLeadingIconResIds: List<Int>,
         eventTrailingIconResIds: List<Int>,
         targetApp: LauncherApp?,
+        shouldLoopStateAnimation: Boolean = false,
         shouldInterruptPreviousAnimation: Boolean = true,
         postNotification: Boolean = false,
         setPendingIntent: Boolean = true,
@@ -260,6 +261,7 @@ class AgentTaskController(
                     if (stateEnabled) {
                         AgentTaskState.Builder(stateIcon, contentDescription)
                             .apply {
+                                setShouldLoopAnimation(shouldLoopStateAnimation)
                                 setShouldInterruptPreviousAnimation(
                                     shouldInterruptPreviousAnimation
                                 )

@@ -1,16 +1,16 @@
 import { Injectable } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { MotionGolden } from '../model/golden';
 import { GoldensService } from './goldens.service';
 import { GoldenStatus } from '../model/enums';
+import { SnackbarService } from './snackbar.service';
 
 @Injectable({ providedIn: 'root' })
 export class GoldenActionService {
   constructor(
     private goldenService: GoldensService,
-    private snackBar: MatSnackBar
+    private snackbarService: SnackbarService
   ) {}
 
   updateGolden(golden: MotionGolden): Observable<boolean> {
@@ -20,36 +20,19 @@ export class GoldenActionService {
         if (result && result.status === 'PASSED_UPDATE') {
           golden.status = GoldenStatus.PassedUpdate;
           golden.error = undefined;
-          this.snackBar.open('Golden updated successfully!', 'Close', {
-            duration: 3000,
-            panelClass: 'success-snackbar',
-          });
+          this.snackbarService.showSuccess('Golden updated successfully!', 3000);
           return true;
         } else {
           golden.status = GoldenStatus.FailedUpdate;
           golden.error = result?.message || 'Update failed';
-          this.snackBar.open(
-            `Retry failed. Error: ${golden.error}`,
-            'Close',
-            {
-              duration: 5000,
-              panelClass: 'error-snackbar',
-            }
-          );
+          this.snackbarService.showError(`Retry failed. Error: ${golden.error}`, 5000);
           return false;
         }
       }),
       catchError((err) => {
         console.error(err);
         golden.status = GoldenStatus.FailedUpdate;
-        this.snackBar.open(
-          'Error updating golden. See console for details.',
-          'Close',
-          {
-            duration: 5000,
-            panelClass: 'error-snackbar',
-          }
-        );
+        this.snackbarService.showError('Error updating golden. See console for details.', 5000);
         return of(false);
       })
     );
@@ -57,12 +40,7 @@ export class GoldenActionService {
 
   updateSelectedGoldens(goldens: MotionGolden[]): Observable<boolean> {
     if (goldens.length === 0) {
-      this.snackBar.open('Please select at least one option!', 'Dismiss', {
-        duration: 3000,
-        horizontalPosition: 'center',
-        verticalPosition: 'top',
-        panelClass: ['snackbar-error-message'],
-      });
+      this.snackbarService.showError('Please select at least one option!', 3000);
       return of(false);
     }
 
@@ -95,19 +73,9 @@ export class GoldenActionService {
         if (failedCount > 0) {
           let message = `${passedCount} golden(s) updated successfully.`;
           message += ` ${failedCount} golden(s) failed to update.`;
-          this.snackBar.open(message, 'Close', {
-            duration: 8000,
-            panelClass: 'warning-snackbar',
-          });
+          this.snackbarService.showError(message, 8000);
         } else {
-          this.snackBar.open(
-            `${totalCount} golden(s) updated successfully!`,
-            'Close',
-            {
-              duration: 3000,
-              panelClass: 'success-snackbar',
-            }
-          );
+          this.snackbarService.showSuccess(`${totalCount} golden(s) updated successfully!`, 3000);
         }
         return true;
       }),
@@ -119,14 +87,7 @@ export class GoldenActionService {
                 g.status = GoldenStatus.Idle;
             }
         });
-        this.snackBar.open(
-          'Error updating golden. See console for details.',
-          'Close',
-          {
-            duration: 5000,
-            panelClass: 'error-snackbar',
-          }
-        );
+        this.snackbarService.showError('Error updating golden. See console for details.', 5000);
         return of(false);
       })
     );

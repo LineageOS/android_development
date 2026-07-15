@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-/**
- * Sorts values based on alphabetical order.
- */
-export function sortCategoricalValues(values: string[]): void {
-  values.sort((a, b) => a.localeCompare(b));
-}
+export * from './models';
+export * from './renderer';
+export * from './processor';
+export * from './sorter';
+export * from './value-utils';

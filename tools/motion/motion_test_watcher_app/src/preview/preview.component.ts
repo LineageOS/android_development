@@ -83,9 +83,14 @@ export class PreviewComponent implements OnInit, OnChanges, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((frameTime) => {
         if (this.videoFrameIndices.length > 0) {
-          const frameIndex = this._frames?.indexOf(frameTime);
+          const frameIndex = this._frames?.findIndex(f =>
+            f === frameTime || (Number(f) === Number(frameTime) && !isNaN(Number(f)))
+          );
+
           if (frameIndex !== undefined && frameIndex !== -1) {
-            this.performManualSeek(frameTime / 1000, frameIndex);
+            const numericTime = typeof frameTime === 'number' ? frameTime : parseFloat(frameTime as string);
+            const timeInSeconds = !isNaN(numericTime) ? (numericTime / 1000) : this.getFrameTime(frameIndex);
+            this.performManualSeek(timeInSeconds, frameIndex);
           }
         }
       });
