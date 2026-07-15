@@ -1,0 +1,220 @@
+/*
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import * as d3 from 'd3';
+import { GraphDataPoint } from './models';
+import { DrawingContext } from './value-utils';
+
+/** Layout and spacing constants for axis and grid generation. */
+const APPROX_TICK_WIDTH = 70;
+const X_TICK_PADDING = 12;
+const APPROX_Y_LABEL_HEIGHT = 25;
+const Y_TICK_PADDING = 10;
+const MAX_LABEL_LEN = 12;
+const TRUNCATED_LABEL_LEN = 10;
+const APPROX_NUM_Y_LABEL_HEIGHT = 30;
+const MIN_TICK_SPACING = 30;
+const LABEL_X_OFFSET = 5;
+const LABEL_Y_OFFSET = 5;
+
+export function drawAxes(context: DrawingContext): void {
+  const { g, data, xScale, yScale, chartWidth, chartHeight, config, colors } = context;
+
+  const maxPossibleTicks = Math.max(2, Math.floor(chartWidth / APPROX_TICK_WIDTH));
+  const tickStep = Math.max(1, Math.ceil(data.length / maxPossibleTicks));
+
+  const tickValues = data
+    .filter((_, i) => i % tickStep === 0)
+    .map(d => d.frameId);
+
+  // Pre-calculate a Map for O(1) tick lookups during D3 axis formatting
+  const dataMap = new Map<number, GraphDataPoint>(data.map(p => [p.frameId, p]));
+
+  const xAxis = d3.axisBottom(xScale)
+    .tickValues(tickValues)
+    .tickSize(0)
+    .tickPadding(X_TICK_PADDING)
+    .tickFormat((d) => {
+      const point = dataMap.get(d as number);
+      if (!point) return '';
+      if (point.label === 'before') return 'Before';
+      if (point.label === 'after') return 'After';
+      return typeof point.label === 'number' ? `${point.label}ms` : String(point.label);
+    });
+
+  const isCategorical = !!config.categoricalValues && config.categoricalValues.length > 0;
+
+  let yAxis: d3.Axis<string> | d3.Axis<d3.NumberValue>;
+  if (isCategorical) {
+    const allValues = config.categoricalValues!;
+    const maxTicks = Math.floor(chartHeight / APPROX_Y_LABEL_HEIGHT); // At least APPROX_Y_LABEL_HEIGHT per label for readability
+
+    let visibleValues = allValues;
+    if (allValues.length > maxTicks) {
+      const step = Math.ceil(allValues.length / maxTicks);
+      visibleValues = allValues.filter((_, i) => i % step === 0);
+
+      // Always ensure the first and last values are included if they aren't already
+      if (visibleValues[visibleValues.length - 1] !== allValues[allValues.length - 1]) {
+        visibleValues.push(allValues[allValues.length - 1]);
+      }
+    }
+
+    yAxis = d3.axisLeft(yScale as d3.ScalePoint<string>)
+      .tickValues(visibleValues)
+      .tickSize(0)
+      .tickPadding(Y_TICK_PADDING)
+      .tickFormat(d => d.length > MAX_LABEL_LEN ? d.substring(0, TRUNCATED_LABEL_LEN) + '...' : d);
+  } else {
+    const scale = yScale as d3.ScaleLinear<number, number>;
+    const rawTicks = scale.ticks(Math.max(2, Math.floor(chartHeight / APPROX_NUM_Y_LABEL_HEIGHT)));
+
+    const visibleTicks: number[] = [];
+    let lastY = -Infinity;
+
+    rawTicks.forEach(t => {
+      const y = scale(t);
+      if (Math.abs(y - lastY) >= MIN_TICK_SPACING) {
+        visibleTicks.push(t);
+        lastY = y;
+      }
+    });
+
+    yAxis = d3.axisLeft(scale)
+      .tickValues(visibleTicks)
+      .tickSize(0)
+      .tickPadding(Y_TICK_PADDING)
+      .tickFormat(d3.format('~g'));
+  }
+
+  if (!isCategorical) {
+    g.append('g')
+      .attr('class', 'grid')
+      .attr('stroke-opacity', 0.1)
+      .call(d3.axisLeft(yScale as d3.ScaleLinear<number, number>)
+        .ticks(5)
+        .tickSize(-chartWidth)
+        .tickFormat(() => '')
+      )
+      .lower();
+  }
+
+  if (!config.hideXAxis) {
+    const xAxisGroup = g.append('g')
+      .attr('class', 'x axis')
+      .attr('transform', `translate(0, ${chartHeight})`)
+      .call(xAxis as (g: d3.Selection<SVGGElement, unknown, null, undefined>) => void);
+
+    xAxisGroup.select('.domain').remove();
+    xAxisGroup.selectAll('text')
+      .attr('fill', colors.gray)
+      .style('font-size', '11px')
+      .style('font-family', 'Roboto, sans-serif')
+      .attr('font-weight', '400');
+  }
+
+  const yAxisGroup = g.append('g')
+    .attr('class', 'y axis')
+    .call(yAxis as (g: d3.Selection<SVGGElement, unknown, null, undefined>) => void);
+
+  if (isCategorical) {
+    // Add subtle horizontal lines for ALL categorical values so no visual info is lost
+    g.selectAll('.categorical-grid-line')
+      .data(config.categoricalValues!)
+      .enter()
+      .append('line')
+      .attr('class', 'categorical-grid-line')
+      .attr('x1', 0)
+      .attr('x2', chartWidth)
+      .attr('y1', d => (yScale as d3.ScalePoint<string>)(d) ?? 0)
+      .attr('y2', d => (yScale as d3.ScalePoint<string>)(d) ?? 0)
+      .attr('stroke', colors.grid)
+      .attr('stroke-width', 0.5)
+      .style('pointer-events', 'none')
+      .lower();
+  }
+
+  yAxisGroup.select('.domain').remove();
+  yAxisGroup.selectAll('text')
+    .attr('fill', colors.gray)
+    .style('font-size', '11px')
+    .style('font-family', 'Roboto, sans-serif')
+    .attr('font-weight', '400')
+    .append('title')
+    .text((d: any) => String(d));
+
+  if (!isCategorical) {
+    const [min, max] = (yScale as d3.ScaleLinear<number, number>).domain();
+    if (min <= 0 && max >= 0) {
+      const zeroPos = (yScale as d3.ScaleLinear<number, number>)(0);
+      g.append('line')
+        .attr('class', 'zero-line')
+        .attr('x1', 0)
+        .attr('x2', chartWidth)
+        .attr('y1', zeroPos)
+        .attr('y2', zeroPos)
+        .attr('stroke', colors.gray)
+        .attr('stroke-width', 1.5)
+        .attr('stroke-opacity', 0.3)
+        .style('pointer-events', 'none');
+    }
+  }
+}
+
+export function drawSectionDividers(context: DrawingContext): void {
+  const { g, yScale, chartWidth, config, colors, margin } = context;
+
+  if (!config.categoricalValues || config.categoricalValues.length < 2) return;
+
+  const values = config.categoricalValues;
+  const isBool = (s: string) => s === 'true' || s === 'false';
+  const isNum = (s: string) => !isNaN(Number(s)) && s.trim() !== '';
+  const getType = (s: string) => isNum(s) ? 'num' : (isBool(s) ? 'bool' : 'str');
+
+  for (let i = 0; i < values.length - 1; i++) {
+    const type1 = getType(values[i]);
+    const type2 = getType(values[i + 1]);
+
+    if (type1 !== type2) {
+      const y1 = (yScale as d3.ScalePoint<string>)(values[i]) ?? 0;
+      const y2 = (yScale as d3.ScalePoint<string>)(values[i + 1]) ?? 0;
+      const midY = (y1 + y2) / 2;
+
+      g.append('line')
+        .attr('class', 'section-divider')
+        .attr('x1', -margin.left)
+        .attr('x2', chartWidth + margin.right)
+        .attr('y1', midY)
+        .attr('y2', midY)
+        .attr('stroke', colors.gray)
+        .attr('stroke-width', 1)
+        .attr('stroke-dasharray', '4, 4')
+        .attr('opacity', 0.2)
+        .style('pointer-events', 'none');
+
+      const sectionLabel = type2 === 'num' ? 'Numeric' : (type2 === 'bool' ? 'Boolean' : 'Labels');
+      g.append('text')
+        .attr('x', chartWidth + LABEL_X_OFFSET)
+        .attr('y', midY - LABEL_Y_OFFSET)
+        .attr('fill', colors.gray)
+        .attr('opacity', 0.4)
+        .style('font-size', '8px')
+        .style('font-weight', '700')
+        .style('text-transform', 'uppercase')
+        .text(sectionLabel);
+    }
+  }
+}
