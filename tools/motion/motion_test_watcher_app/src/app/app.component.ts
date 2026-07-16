@@ -34,6 +34,7 @@ import { ErrorService } from '../service/error.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TestModes } from '../model/test_mode';
+import { toAppError } from '../model/error';
 import { DIVIDER_HEIGHT, MIN_PANEL_HEIGHT, MIN_PANEL_WIDTH } from '../model/constants';
 import { AnimationEventPhasename, AnimationEventTime } from '../model/constants';
 import { TestListPanelDimensionsFactor, VideoPanelDimensionsFactor } from '../model/constants';
@@ -190,9 +191,14 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
         }
       });
     } else {
-      response.subscribe((goldens) => {
-        this.goldens = goldens as MotionGolden[];
-        this.cdr.detectChanges();
+      response.subscribe({
+        next: (goldens) => {
+          this.goldens = goldens as MotionGolden[];
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.showErrorAlert(err);
+        }
       });
     }
   }
@@ -394,8 +400,13 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
     this.showTestList = !this.showTestList;
   }
 
-  showErrorAlert(err: Error) {
-    alert(`Some error occurred ${err.message}`)
+  showErrorAlert(err: unknown) {
+    const appError = toAppError(err);
+    this.snackBar.open(`Some error occurred: ${appError.message}`, 'Dismiss', {
+      duration: appError.displayDuration || 5000,
+      horizontalPosition: 'center',
+      verticalPosition: 'bottom'
+    });
   }
   showLoaderBar(): void {
     this.showLoader = true;
@@ -417,14 +428,19 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
     this.subscribeToErrorService();
     this.checkCodesearchLink()
     this.checkGerritLinks()
-    this.goldenService.getTestModes().subscribe((modes) => {
-      this.testModes = this.testModes.concat(modes)
-      if (this.testModes.length > 0 && this.testModes[0]
-        && this.testModes[0] !== TestModes.GERRIT && this.testMode !== TestModes.CODESEARCH) { //set First TestMode As Default Mode
-        // if it is not Gerrit or CS
-        this.switchMode(this.testModes[0])
+    this.goldenService.getTestModes().subscribe({
+      next: (modes) => {
+        this.testModes = [...new Set([...this.testModes, ...modes])];
+        if (this.testModes.length > 0 && this.testModes[0]
+          && this.testModes[0] !== TestModes.GERRIT && this.testMode !== TestModes.CODESEARCH) { //set First TestMode As Default Mode
+          // if it is not Gerrit or CS
+          this.switchMode(this.testModes[0])
+        }
+      },
+      error: (err) => {
+        console.error('Failed to get test modes:', err);
+        this.showErrorAlert(err);
       }
-      console.log(this.testModes)
     })
   }
 
@@ -531,30 +547,45 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
     this.cdr.detectChanges();
     this.goldenService.fetchGerritGoldens(linkPairs)
       .pipe(finalize(() => this.hideLoaderBar()))
-      .subscribe((goldens) => {
-        this.goldens = goldens as MotionGolden[];
-        this.cdr.detectChanges();
+      .subscribe({
+        next: (goldens) => {
+          this.goldens = goldens as MotionGolden[];
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.showErrorAlert(err);
+        }
       })
-    this.testModes.push(TestModes.GERRIT)
+    if (!this.testModes.includes(TestModes.GERRIT)) {
+      this.testModes.push(TestModes.GERRIT);
+    }
 
   }
 
   fetchGerritData(leftLink: string, rightLink: string) {
     this.testMode = TestModes.GERRIT
+    this.goldens = [];
     this.selectedGolden = null;
     this.showLoaderBar()
     this.cdr.detectChanges();
     this.goldenService
       .getGerritData(leftLink, rightLink)
       .pipe(finalize(() => this.hideLoaderBar()))
-      .subscribe((goldens) => {
-        this.goldens = goldens;
-        if (this.goldens.length > 0) {
-          this.selectedGolden = this.goldens[0];
+      .subscribe({
+        next: (goldens) => {
+          this.goldens = goldens;
+          if (this.goldens.length > 0) {
+            this.selectedGolden = this.goldens[0];
+          }
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.showErrorAlert(err);
         }
-        this.cdr.detectChanges();
       })
-    this.testModes.push(TestModes.GERRIT)
+    if (!this.testModes.includes(TestModes.GERRIT)) {
+      this.testModes.push(TestModes.GERRIT);
+    }
   }
 
   refreshGoldens(clear: boolean): void {
@@ -587,6 +618,9 @@ export class AppComponent implements DoCheck, OnInit, OnDestroy {
             panelClass: ['snackbar-success']
           });
         },
+        error: (err) => {
+          this.showErrorAlert(err);
+        }
       });
   }
 

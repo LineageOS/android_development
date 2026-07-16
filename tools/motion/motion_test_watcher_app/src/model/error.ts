@@ -14,8 +14,49 @@
  * limitations under the License.
  */
 
-export interface Error {
-    statusCode: number,
+export interface AppError {
+    statusCode?: number,
     message: string,
     displayDuration?: number
+}
+
+/**
+ * Normalizes any caught error value (strings, standard Errors, custom objects)
+ * into a structured AppError instance.
+ */
+export function toAppError(err: unknown): AppError {
+  let message = 'Unknown error';
+  let statusCode = 500;
+  let displayDuration: number | undefined = undefined;
+
+  if (err != null) {
+    if (typeof err === 'string') {
+      message = err;
+    } else if (err instanceof Error) {
+      message = err.message;
+    } else if (typeof err === 'object') {
+      const obj = err as Record<string, unknown>;
+      if (typeof obj['message'] === 'string') {
+        message = obj['message'];
+      } else {
+        try {
+          message = JSON.stringify(err);
+        } catch {
+          message = String(err);
+        }
+      }
+      if (typeof obj['statusCode'] === 'number') {
+        statusCode = obj['statusCode'];
+      } else if (typeof obj['status'] === 'number') {
+        statusCode = obj['status'];
+      }
+      if (typeof obj['displayDuration'] === 'number') {
+        displayDuration = obj['displayDuration'];
+      }
+    } else {
+      message = String(err);
+    }
+  }
+
+  return { message, statusCode, displayDuration };
 }

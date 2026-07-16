@@ -58,6 +58,7 @@ import androidx.media3.ui.PlayerView;
 import com.example.android.apis.R;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class PictureInPicture extends Activity {
@@ -93,7 +94,9 @@ public class PictureInPicture extends Activity {
                     mPlayer.pause();
                     break;
                 case ACTION_SKIP:
-                    mPlayer.seekTo(0);
+                    setPictureInPictureParams(new PictureInPictureParams.Builder()
+                            .setOverlayActions(Collections.emptyList(), null)
+                            .build());
                     break;
                 case ACTION_LEARN_MORE:
                     startActivity(new Intent(context, PictureInPicture.class)
