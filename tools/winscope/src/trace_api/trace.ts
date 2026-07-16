@@ -16,7 +16,7 @@
 
 import {assertDefined, assertTrue} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
-import {INVALID_TIME_NS, Timestamp} from '@common/time/time';
+import {INVALID_TIME_NS, TimeRange, Timestamp} from '@common/time/time';
 import {UserTimestamp} from '@common/time/user_timestamp';
 import {
   binarySearchFirstGreater,
@@ -244,6 +244,16 @@ export class Trace<T> {
 
   hasFrameInfo(): boolean {
     return this.frameMap !== undefined;
+  }
+
+  getTimestampRange(): TimeRange | undefined {
+    if (this.lengthEntries === 0) {
+      return undefined;
+    }
+    return new TimeRange(
+      this.getEntry(0).getTimestamp(),
+      this.getEntry(this.lengthEntries - 1).getTimestamp(),
+    );
   }
 
   getEntry(index: RelativeEntryIndex): TraceEntryLazy<T> {
