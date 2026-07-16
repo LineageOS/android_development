@@ -40,20 +40,34 @@ import {Title} from '@angular/platform-browser';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {Mediator} from '@app/mediator';
 import {AngularViewer} from '@app/shared/angular_viewer';
-import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
-import {WarningDialogComponent, WarningDialogResult} from '@app/shared/dialog/warning_dialog_component';
+import {
+  MatDrawer,
+  MatDrawerContainer,
+  MatDrawerContent,
+} from '@app/shared/bottomnav/bottom_drawer_component';
+import {
+  WarningDialogComponent,
+  WarningDialogResult,
+} from '@app/shared/dialog/warning_dialog_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {TimelineComponent} from '@app/shared/timeline/timeline_component';
 import {UserGuideComponent} from '@app/shared/user_guide/user_guide_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
 import {WdpSetupComponent} from '@app/trace_collection/wdp_setup_component';
 import {WinscopeProxySetupComponent} from '@app/trace_collection/winscope_proxy_setup_component';
-import {InfoBanner, InfoBannerAction, UploadTracesComponent,} from '@app/trace_loading/upload_traces_component';
+import {
+  InfoBanner,
+  InfoBannerAction,
+  UploadTracesComponent,
+} from '@app/trace_loading/upload_traces_component';
 import {assertDefined} from '@common/assert';
 import {Store} from '@common/store/store';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
-import {makeConverterZeroRteOffsets, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeConverterZeroRteOffsets,
+  makeRealTimestamp,
+} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {getRootUrl} from '@common/window';
 import * as protobuf from '@compat/protobuf';
@@ -65,15 +79,30 @@ import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
-import {ShowTraceUploadWarning, TracePositionUpdate, TraceSearchRequest} from '@trace_api/trace_events';
+import {
+  ShowTraceUploadWarning,
+  TracePositionUpdate,
+  TraceSearchRequest,
+} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {RemoteTraceBootstrapper} from '@ui/remote_trace_bootstrapper';
 import {ShareLinkBuilder} from '@ui/share_link_builder';
-import {AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest,} from '@ui/shared/events/app_events';
-import {BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest,} from '@ui/shared/events/misc_events';
+import {
+  AppLoadExternalTracesRequest,
+  AppRefreshDumpsRequest,
+  AppResetRequest,
+} from '@ui/shared/events/app_events';
+import {
+  BookmarksChanged,
+  BugreportFileSelected,
+  BugreportFileSelectionRequest,
+} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
-import {GlobalTabSwitchRequest, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
+import {
+  GlobalTabSwitchRequest,
+  TabbedViewSwitchRequest,
+} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
@@ -84,7 +113,10 @@ import {RequestData} from '@url_parser/url_request_data';
 import {Observable, of} from 'rxjs';
 
 import {AppComponent} from './app_component';
-import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
+import {
+  ExternalTpConnection,
+  ExternalTraceConnectionState,
+} from './external_tp_connection';
 import {SnackBarOpener} from './shared/snackbar/snack_bar_opener';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -154,13 +186,13 @@ class MockCollectTracesComponent {
 
   setEmitEvent(_: EmitEvent) {}
   async onWinscopeEvent(_: WinscopeEvent) {}
-  setProgressObservable(_: Observable<ProgressUpdate>|undefined): void {}
+  setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {}
 }
 
 @Component({
   selector: 'upload-traces',
   template:
-      '<button class="download-btn" (click)="downloadTracesClick.emit()"></button>',
+    '<button class="download-btn" (click)="downloadTracesClick.emit()"></button>',
   standalone: true,
   providers: [
     {provide: UploadTracesComponent, useExisting: MockUploadTracesComponent},
@@ -172,9 +204,10 @@ class MockUploadTracesComponent {
   readonly isLoadingFiles = signal(false);
   readonly viewersLoading = signal(false);
   readonly isProcessing = signal(false);
-  readonly infoBanner = input<InfoBanner|undefined>();
-  readonly dropBoxText =
-      input<string>('Drag your Winscope file(s) or click to upload');
+  readonly infoBanner = input<InfoBanner | undefined>();
+  readonly dropBoxText = input<string>(
+    'Drag your Winscope file(s) or click to upload',
+  );
   readonly fileFilter = input<(files: File[]) => File[]>();
   readonly disabled = input<boolean>(false);
   readonly disabledTooltip = input<string>('');
@@ -185,7 +218,7 @@ class MockUploadTracesComponent {
   readonly infoBannerButtonClick = output<InfoBannerAction>();
   setEmitEvent(_: EmitEvent) {}
   async onWinscopeEvent(_: WinscopeEvent) {}
-  setProgressObservable(_: Observable<ProgressUpdate>|undefined): void {}
+  setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {}
 }
 @Component({
   selector: 'mat-drawer',
@@ -194,7 +227,7 @@ class MockUploadTracesComponent {
   standalone: true,
 })
 class MockMatDrawer {
-  readonly mode = input<'push'|'overlay'>('overlay');
+  readonly mode = input<'push' | 'overlay'>('overlay');
   readonly baseHeight = input(0);
 }
 
@@ -206,16 +239,14 @@ class MockMatDrawer {
   ],
   standalone: true,
 })
-class MockMatDrawerContainer {
-}
+class MockMatDrawerContainer {}
 
 @Component({
   selector: 'mat-drawer-content',
   template: '<ng-content></ng-content>',
   standalone: true,
 })
-class MockMatDrawerContent {
-}
+class MockMatDrawerContent {}
 
 @Component({
   selector: 'user-guide',
@@ -229,16 +260,17 @@ class MockUserGuideComponent {
   readonly store = input.required<Store>();
   readonly viewers = input.required<readonly AngularViewer[]>();
   readonly closed = output<void>();
-  readonly stepChanged = output<TraceType|undefined>();
+  readonly stepChanged = output<TraceType | undefined>();
 }
 
 describe('AppComponent', () => {
   beforeAll(() => {
     setupTestEnvironment();
-    spyOn(window, 'requestAnimationFrame')
-        .and.callFake((callback: FrameRequestCallback) => {
-          return window.setTimeout(() => callback(performance.now()), 0);
-        });
+    spyOn(window, 'requestAnimationFrame').and.callFake(
+      (callback: FrameRequestCallback) => {
+        return window.setTimeout(() => callback(performance.now()), 0);
+      },
+    );
   });
 
   const reader = new TestFileReaderBuilder().setTimestamps([]).build();
@@ -254,59 +286,69 @@ describe('AppComponent', () => {
   let parsingErrorsSpy: jasmine.Spy;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
+    await TestBed.configureTestingModule({
+      imports: [
+        NoopAnimationsModule,
+        CommonModule,
+        FormsModule,
+        ReactiveFormsModule,
+        MatButtonModule,
+        MatCardModule,
+        MatDividerModule,
+        MatFormFieldModule,
+        MatIconModule,
+        MatInputModule,
+        MatProgressBarModule,
+        MatToolbarModule,
+        MatTooltipModule,
+        MatMenuModule,
+        MatListModule,
+        MatTabsModule,
+        MatSelectModule,
+        MatSliderModule,
+        MatCheckboxModule,
+        ClipboardModule,
+        MatSnackBarModule,
+        WinscopeProxySetupComponent,
+        WdpSetupComponent,
+        AppComponent,
+      ],
+      providers: [Title, provideHttpClient(withInterceptorsFromDi())],
+    })
+      .overrideComponent(AppComponent, {
+        remove: {
           imports: [
-            NoopAnimationsModule, CommonModule,
-            FormsModule,          ReactiveFormsModule,
-            MatButtonModule,      MatCardModule,
-            MatDividerModule,     MatFormFieldModule,
-            MatIconModule,        MatInputModule,
-            MatProgressBarModule, MatToolbarModule,
-            MatTooltipModule,     MatMenuModule,
-            MatListModule,        MatTabsModule,
-            MatSelectModule,      MatSliderModule,
-            MatCheckboxModule,    ClipboardModule,
-            MatSnackBarModule,    WinscopeProxySetupComponent,
-            WdpSetupComponent,    AppComponent,
+            MatDrawer,
+            MatDrawerContainer,
+            MatDrawerContent,
+            TraceViewComponent,
+            TimelineComponent,
+            CollectTracesComponent,
+            UploadTracesComponent,
+            UserGuideComponent,
           ],
-          providers: [Title, provideHttpClient(withInterceptorsFromDi())],
-        })
-        .overrideComponent(AppComponent, {
-          remove: {
-            imports: [
-              MatDrawer,
-              MatDrawerContainer,
-              MatDrawerContent,
-              TraceViewComponent,
-              TimelineComponent,
-              CollectTracesComponent,
-              UploadTracesComponent,
-              UserGuideComponent,
-            ],
-          },
-          add: {
-            imports: [
-              MockMatDrawer,
-              MockMatDrawerContainer,
-              MockMatDrawerContent,
-              MockTraceViewComponent,
-              MockTimelineComponent,
-              MockCollectTracesComponent,
-              MockUploadTracesComponent,
-              MockUserGuideComponent,
-            ],
-          },
-        })
-        .compileComponents();
+        },
+        add: {
+          imports: [
+            MockMatDrawer,
+            MockMatDrawerContainer,
+            MockMatDrawerContent,
+            MockTraceViewComponent,
+            MockTimelineComponent,
+            MockCollectTracesComponent,
+            MockUploadTracesComponent,
+            MockUserGuideComponent,
+          ],
+        },
+      })
+      .compileComponents();
 
-    spyOn(protobuf, 'getPerfettoTraceDescriptors')
-        .and.returnValue(
-            Promise.resolve({
-              name: 'perfetto_descriptors',
-              descriptors: new protobuf.FileDescriptorSet(),
-            }),
-        );
+    spyOn(protobuf, 'getPerfettoTraceDescriptors').and.returnValue(
+      Promise.resolve({
+        name: 'perfetto_descriptors',
+        descriptors: new protobuf.FileDescriptorSet(),
+      }),
+    );
     UserNotifier.clear();
     const fixture = TestBed.createComponent(AppComponent);
     component = fixture.componentInstance;
@@ -314,34 +356,28 @@ describe('AppComponent', () => {
     TestBed.inject(ExternalTpConnection).disconnect();
 
     // Spy on prototype to capture all instances
-    getTracesSpy = spyOn(LoadedFileData.prototype, 'getTraces')
-                       .and.returnValue(
-                           new Traces(),
-                       );
+    getTracesSpy = spyOn(LoadedFileData.prototype, 'getTraces').and.returnValue(
+      new Traces(),
+    );
     loadedReadersSpy = spyOn(
-                           LoadedFileData.prototype,
-                           'getLoadedFileReaders',
-                           )
-                           .and.returnValue([]);
+      LoadedFileData.prototype,
+      'getLoadedFileReaders',
+    ).and.returnValue([]);
     spyOn(
-        LoadedFileData.prototype,
-        'getDownloadArchiveFilename',
-        )
-        .and.returnValue('winscope');
+      LoadedFileData.prototype,
+      'getDownloadArchiveFilename',
+    ).and.returnValue('winscope');
     perfettoPacketSpy = spyOn(
-                            LoadedFileData.prototype,
-                            'getLostPerfettoPackets',
-                            )
-                            .and.returnValue(0);
+      LoadedFileData.prototype,
+      'getLostPerfettoPackets',
+    ).and.returnValue(0);
     parsingErrorsSpy = spyOn(
-                           LoadedFileData.prototype,
-                           'getTraceTypesWithParsingErrors',
-                           )
-                           .and.returnValue(new Map());
-    spyOn(TimelineData.prototype, 'getTimestampConverter')
-        .and.returnValue(
-            converter,
-        );
+      LoadedFileData.prototype,
+      'getTraceTypesWithParsingErrors',
+    ).and.returnValue(new Map());
+    spyOn(TimelineData.prototype, 'getTimestampConverter').and.returnValue(
+      converter,
+    );
     spyOn(TimelineData.prototype, 'hasTimestamps').and.returnValue(false);
 
     downloadTracesSpy = jasmine.createSpy('fromUrl');
@@ -406,10 +442,9 @@ describe('AppComponent', () => {
     spyOn(component.loadedFileData, 'onDestroy');
 
     const winscopeEventSpy = spyOn(
-                                 Mediator.prototype,
-                                 'onWinscopeEvent',
-                                 )
-                                 .and.callThrough();
+      Mediator.prototype,
+      'onWinscopeEvent',
+    ).and.callThrough();
     await dom.findAndClick('.refresh-dumps');
     expect(winscopeEventSpy).toHaveBeenCalledTimes(2);
     checkHomepage();
@@ -420,9 +455,8 @@ describe('AppComponent', () => {
   it('shows download progress bar', async () => {
     await showDataLoadedElements();
     expect(
-        dom.find('.download-files-section mat-progress-bar'),
-        )
-        .toBeUndefined();
+      dom.find('.download-files-section mat-progress-bar'),
+    ).toBeUndefined();
 
     component.onProgressUpdate('Progress update', 10);
     await dom.whenStable();
@@ -431,30 +465,26 @@ describe('AppComponent', () => {
     component.onOperationFinished(true);
     await dom.whenStable();
     expect(
-        dom.find('.download-files-section mat-progress-bar'),
-        )
-        .toBeUndefined();
+      dom.find('.download-files-section mat-progress-bar'),
+    ).toBeUndefined();
   });
 
-  it('downloads traces on download button click and shows download progress bar',
-     async () => {
-       await showDataLoadedElements();
-       await clickDownloadTracesButton();
-       expect(dom.find('.download-files-section mat-progress-bar'))
-           .toBeDefined();
-       await waitToBeCalled(downloadTracesSpy);
-     });
+  it('downloads traces on download button click and shows download progress bar', async () => {
+    await showDataLoadedElements();
+    await clickDownloadTracesButton();
+    expect(dom.find('.download-files-section mat-progress-bar')).toBeDefined();
+    await waitToBeCalled(downloadTracesSpy);
+  });
 
   it('downloads traces after valid file name change', async () => {
     await showDataLoadedElements();
     await clickEditFilenameButton();
     await updateFilenameInputAndDownloadTraces('Winscope2', true);
     await waitToBeCalled(downloadTracesSpy);
-    expect(downloadTracesSpy)
-        .toHaveBeenCalledOnceWith(
-            jasmine.any(Blob),
-            'Winscope2_winscope.zip',
-        );
+    expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
+      jasmine.any(Blob),
+      'Winscope2_winscope.zip',
+    );
 
     downloadTracesSpy.calls.reset();
 
@@ -462,11 +492,10 @@ describe('AppComponent', () => {
     await clickEditFilenameButton();
     await updateFilenameInputAndDownloadTraces('win_scope', true);
     await waitToBeCalled(downloadTracesSpy);
-    expect(downloadTracesSpy)
-        .toHaveBeenCalledOnceWith(
-            jasmine.any(Blob),
-            'win_scope_winscope.zip',
-        );
+    expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
+      jasmine.any(Blob),
+      'win_scope_winscope.zip',
+    );
   });
 
   it('changes page title based on archive name', async () => {
@@ -477,8 +506,9 @@ describe('AppComponent', () => {
 
     const traces = new Traces();
     await component.timelineData.initialize(traces, undefined, converter);
-    component.loadedFileData.getDownloadArchiveFilename =
-        jasmine.createSpy().and.returnValue('test_archive');
+    component.loadedFileData.getDownloadArchiveFilename = jasmine
+      .createSpy()
+      .and.returnValue('test_archive');
     await sendOnViewersLoadedEvent();
     expect(pageTitle.getTitle()).toBe('Winscope | test_archive');
   });
@@ -496,56 +526,51 @@ describe('AppComponent', () => {
     expect(component.mediator).not.toBe(mediator);
   });
 
-  it('handles removeTrace from upload traces component - files still remaining',
-     async () => {
-       const loadedFileData = component.loadedFileData;
-       loadedReadersSpy.and.returnValue([reader]);
-       const removeReaderSpy = spyOn(loadedFileData, 'removeFileReader');
-       const onDestroySpy = spyOn(loadedFileData, 'onDestroy');
-       const mediatorSpy = spyOn(
-                               component.mediator,
-                               'setLoadedFileData',
-                               )
-                               .and.callThrough();
+  it('handles removeTrace from upload traces component - files still remaining', async () => {
+    const loadedFileData = component.loadedFileData;
+    loadedReadersSpy.and.returnValue([reader]);
+    const removeReaderSpy = spyOn(loadedFileData, 'removeFileReader');
+    const onDestroySpy = spyOn(loadedFileData, 'onDestroy');
+    const mediatorSpy = spyOn(
+      component.mediator,
+      'setLoadedFileData',
+    ).and.callThrough();
 
-       component.uploadTracesComponent()?.removeTrace.emit(reader);
-       await dom.whenStable();
+    component.uploadTracesComponent()?.removeTrace.emit(reader);
+    await dom.whenStable();
 
-       expect(removeReaderSpy).toHaveBeenCalledOnceWith(reader);
-       expect(onDestroySpy).not.toHaveBeenCalled();
-       expect(component.loadedFileData).toBe(loadedFileData);
-       expect(mediatorSpy).not.toHaveBeenCalled();
-     });
+    expect(removeReaderSpy).toHaveBeenCalledOnceWith(reader);
+    expect(onDestroySpy).not.toHaveBeenCalled();
+    expect(component.loadedFileData).toBe(loadedFileData);
+    expect(mediatorSpy).not.toHaveBeenCalled();
+  });
 
-  it('handles removeTrace from upload traces component - all files removed',
-     async () => {
-       loadedReadersSpy.and.returnValue([]);
-       const loadedFileData = component.loadedFileData;
-       const removeReaderSpy = spyOn(loadedFileData, 'removeFileReader');
-       const onDestroySpy = spyOn(loadedFileData, 'onDestroy');
-       const mediatorSpy = spyOn(
-                               component.mediator,
-                               'setLoadedFileData',
-                               )
-                               .and.callThrough();
+  it('handles removeTrace from upload traces component - all files removed', async () => {
+    loadedReadersSpy.and.returnValue([]);
+    const loadedFileData = component.loadedFileData;
+    const removeReaderSpy = spyOn(loadedFileData, 'removeFileReader');
+    const onDestroySpy = spyOn(loadedFileData, 'onDestroy');
+    const mediatorSpy = spyOn(
+      component.mediator,
+      'setLoadedFileData',
+    ).and.callThrough();
 
-       component.uploadTracesComponent()?.removeTrace.emit(reader);
-       await dom.whenStable();
+    component.uploadTracesComponent()?.removeTrace.emit(reader);
+    await dom.whenStable();
 
-       expect(removeReaderSpy).toHaveBeenCalledOnceWith(reader);
-       expect(onDestroySpy).toHaveBeenCalledTimes(1);
-       expect(component.loadedFileData).not.toBe(loadedFileData);
-       expect(mediatorSpy).toHaveBeenCalledOnceWith(component.loadedFileData);
-     });
+    expect(removeReaderSpy).toHaveBeenCalledOnceWith(reader);
+    expect(onDestroySpy).toHaveBeenCalledTimes(1);
+    expect(component.loadedFileData).not.toBe(loadedFileData);
+    expect(mediatorSpy).toHaveBeenCalledOnceWith(component.loadedFileData);
+  });
 
   it('handles removeAllTraces from upload traces component', async () => {
     const loadedFileData = component.loadedFileData;
     const spyLoadedFileData = spyOn(loadedFileData, 'onDestroy');
     const spyMediator = spyOn(
-                            component.mediator,
-                            'setLoadedFileData',
-                            )
-                            .and.callThrough();
+      component.mediator,
+      'setLoadedFileData',
+    ).and.callThrough();
 
     component.uploadTracesComponent()?.removeAllTraces.emit();
     await dom.whenStable();
@@ -561,31 +586,28 @@ describe('AppComponent', () => {
     expect(downloadTracesSpy).not.toHaveBeenCalled();
   });
 
-  it('behaves as expected when entering valid then invalid then valid file names',
-     async () => {
-       await showDataLoadedElements();
-       await clickEditFilenameButton();
-       await updateFilenameInputAndDownloadTraces('Winscope2', true);
-       await waitToBeCalled(downloadTracesSpy);
-       expect(downloadTracesSpy)
-           .toHaveBeenCalledOnceWith(
-               jasmine.any(Blob),
-               'Winscope2_winscope.zip',
-           );
-       downloadTracesSpy.calls.reset();
+  it('behaves as expected when entering valid then invalid then valid file names', async () => {
+    await showDataLoadedElements();
+    await clickEditFilenameButton();
+    await updateFilenameInputAndDownloadTraces('Winscope2', true);
+    await waitToBeCalled(downloadTracesSpy);
+    expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
+      jasmine.any(Blob),
+      'Winscope2_winscope.zip',
+    );
+    downloadTracesSpy.calls.reset();
 
-       await clickEditFilenameButton();
-       await updateFilenameInputAndDownloadTraces('w?n$cope', false);
-       expect(downloadTracesSpy).not.toHaveBeenCalled();
+    await clickEditFilenameButton();
+    await updateFilenameInputAndDownloadTraces('w?n$cope', false);
+    expect(downloadTracesSpy).not.toHaveBeenCalled();
 
-       await updateFilenameInputAndDownloadTraces('win.scope', true);
-       await waitToBeCalled(downloadTracesSpy);
-       expect(downloadTracesSpy)
-           .toHaveBeenCalledOnceWith(
-               jasmine.any(Blob),
-               'win.scope_winscope.zip',
-           );
-     });
+    await updateFilenameInputAndDownloadTraces('win.scope', true);
+    await waitToBeCalled(downloadTracesSpy);
+    expect(downloadTracesSpy).toHaveBeenCalledOnceWith(
+      jasmine.any(Blob),
+      'win.scope_winscope.zip',
+    );
+  });
 
   it('validates filename on enter key, escape key or focus out', async () => {
     const spy = spyOn(component, 'trySubmitFilename');
@@ -608,14 +630,13 @@ describe('AppComponent', () => {
     loadedReadersSpy.and.returnValue([reader]);
     await dom.whenStable();
     const downloadButtonClickSpy = spyOn(
-        component,
-        'onDownloadTracesButtonClick',
+      component,
+      'onDownloadTracesButtonClick',
     );
     await dom.findAndClick('upload-traces .download-btn');
-    expect(downloadButtonClickSpy)
-        .toHaveBeenCalledOnceWith(
-            component.uploadTracesComponent(),
-        );
+    expect(downloadButtonClickSpy).toHaveBeenCalledOnceWith(
+      component.uploadTracesComponent(),
+    );
   });
 
   it('shows cross tool sync button', async () => {
@@ -623,10 +644,9 @@ describe('AppComponent', () => {
     expect(dom.find('.cross-tool-sync-button')).toBeUndefined();
 
     spyOn(
-        component.crossToolProtocol,
-        'isAllowedTimestampSync',
-        )
-        .and.returnValue(true);
+      component.crossToolProtocol,
+      'isAllowedTimestampSync',
+    ).and.returnValue(true);
     await dom.markForCheckAndWaitStable();
     const syncButton = dom.get('.cross-tool-sync-button');
     await syncButton.checkTooltip('Cross Tool Sync OFF (Click to turn ON)');
@@ -655,13 +675,13 @@ describe('AppComponent', () => {
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
     await warningIcon.checkTooltip(
-        '1 Perfetto packet lost during tracing - data may be incomplete',
+      '1 Perfetto packet lost during tracing - data may be incomplete',
     );
 
     perfettoPacketSpy.and.returnValue(4);
     await dom.markForCheckAndWaitStable();
     await warningIcon.checkTooltip(
-        '4 Perfetto packets lost during tracing - data may be incomplete',
+      '4 Perfetto packets lost during tracing - data may be incomplete',
     );
   });
 
@@ -672,26 +692,26 @@ describe('AppComponent', () => {
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
     parsingErrorsSpy.and.returnValue(
-        new Map([[TraceType.PROTO_LOG, [ParsingErrorType.DATA_INCOMPLETE]]]),
+      new Map([[TraceType.PROTO_LOG, [ParsingErrorType.DATA_INCOMPLETE]]]),
     );
     await dom.markForCheckAndWaitStable();
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
     await warningIcon.checkTooltip(
-        'Trace processor errors occurred - data may be incomplete',
+      'Trace processor errors occurred - data may be incomplete',
     );
 
     parsingErrorsSpy.and.returnValue(
-        new Map([
-          [
-            TraceType.INPUT_METHOD_CLIENTS,
-            [ParsingErrorType.DECODING_HASH_COLLISION],
-          ],
-        ]),
+      new Map([
+        [
+          TraceType.INPUT_METHOD_CLIENTS,
+          [ParsingErrorType.DECODING_HASH_COLLISION],
+        ],
+      ]),
     );
     await dom.markForCheckAndWaitStable();
     await warningIcon.checkTooltip(
-        'Trace processor errors occurred - decoding hash collision',
+      'Trace processor errors occurred - decoding hash collision',
     );
   });
 
@@ -702,20 +722,20 @@ describe('AppComponent', () => {
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
     parsingErrorsSpy.and.returnValue(
-        new Map([
+      new Map([
+        [
+          TraceType.INPUT_METHOD_CLIENTS,
           [
-            TraceType.INPUT_METHOD_CLIENTS,
-            [
-              ParsingErrorType.DECODING_HASH_COLLISION,
-              ParsingErrorType.DATA_INCOMPLETE,
-            ],
+            ParsingErrorType.DECODING_HASH_COLLISION,
+            ParsingErrorType.DATA_INCOMPLETE,
           ],
-        ]),
+        ],
+      ]),
     );
     await dom.markForCheckAndWaitStable();
     const warningIcon = fileDescriptor.get('.warning-icon');
     await warningIcon.checkTooltip(
-        'Trace processor errors occurred - decoding hash collision, data may be incomplete',
+      'Trace processor errors occurred - decoding hash collision, data may be incomplete',
     );
   });
 
@@ -726,9 +746,9 @@ describe('AppComponent', () => {
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
     parsingErrorsSpy.and.returnValue(
-        new Map([
-          [TraceType.PROTO_LOG, ParsingErrorType.DECODING_HASH_COLLISION],
-        ]),
+      new Map([
+        [TraceType.PROTO_LOG, ParsingErrorType.DECODING_HASH_COLLISION],
+      ]),
     );
     perfettoPacketSpy.and.returnValue(1);
     await dom.markForCheckAndWaitStable();
@@ -736,7 +756,7 @@ describe('AppComponent', () => {
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
     await warningIcon.checkTooltip(
-        '1 Perfetto packet lost during tracing and trace processor errors occurred - decoding hash collision',
+      '1 Perfetto packet lost during tracing and trace processor errors occurred - decoding hash collision',
     );
   });
 
@@ -747,7 +767,7 @@ describe('AppComponent', () => {
     expect(fileDescriptor.find('.warning-icon')).toBeUndefined();
 
     parsingErrorsSpy.and.returnValue(
-        new Map([[TraceType.PROTO_LOG, ParsingErrorType.DATA_INCOMPLETE]]),
+      new Map([[TraceType.PROTO_LOG, ParsingErrorType.DATA_INCOMPLETE]]),
     );
     perfettoPacketSpy.and.returnValue(1);
     await dom.markForCheckAndWaitStable();
@@ -755,7 +775,7 @@ describe('AppComponent', () => {
     fileDescriptor.checkClassName('file-warning', true);
     const warningIcon = fileDescriptor.get('.warning-icon');
     await warningIcon.checkTooltip(
-        '1 Perfetto packet lost during tracing and trace processor errors occurred - data may be incomplete',
+      '1 Perfetto packet lost during tracing and trace processor errors occurred - data may be incomplete',
     );
   });
 
@@ -781,7 +801,7 @@ describe('AppComponent', () => {
       data: {
         title: 'Popup Blocked',
         message:
-            'Login required to fetch traces from URL. Please allow popups for this site in your browser settings and try again.',
+          'Login required to fetch traces from URL. Please allow popups for this site in your browser settings and try again.',
         actions: ['Cancel'],
         closeText: 'Retry',
       },
@@ -807,20 +827,20 @@ describe('AppComponent', () => {
     expect(dom.findInDocument('warning-dialog')).toBeUndefined();
     let eventHandled = false;
     void component
-        .onWinscopeEvent(new BugreportFileSelectionRequest(['f1', 'f2']))
-        .then(() => {
-          eventHandled = true;
-        });
+      .onWinscopeEvent(new BugreportFileSelectionRequest(['f1', 'f2']))
+      .then(() => {
+        eventHandled = true;
+      });
     await dom.whenStable();
     const dialog = dom.getInDocument('warning-dialog');
     expect(eventHandled).toBeFalse();
 
-    dialog.get('.warning-message')
-        .checkTextExact(
-            'Multiple Perfetto traces found. Select one to process:');
+    dialog
+      .get('.warning-message')
+      .checkTextExact('Multiple Perfetto traces found. Select one to process:');
 
     const [option1, option2] = dialog.findAll(
-        '.warning-action-boxes mat-checkbox',
+      '.warning-action-boxes mat-checkbox',
     );
     option1.checkTextExact('f1');
     option2.checkTextExact('f2');
@@ -832,10 +852,9 @@ describe('AppComponent', () => {
     expect(actions.length).toBe(1);
     await actions[0].click();
     expect(eventHandled).toBeTrue();
-    expect(mediatorSpy)
-        .toHaveBeenCalledOnceWith(
-            new BugreportFileSelected('f2'),
-        );
+    expect(mediatorSpy).toHaveBeenCalledOnceWith(
+      new BugreportFileSelected('f2'),
+    );
     expect(dom.findInDocument('warning-dialog')).toBeUndefined();
   });
 
@@ -845,12 +864,13 @@ describe('AppComponent', () => {
 
     beforeEach(async () => {
       canShareLinkSpy = spyOn(
-                            ShareLinkBuilder.prototype,
-                            'canShareLink',
-                            )
-                            .and.returnValue(false);
-      getEncodedRequestDataSpy =
-          spyOn(component, 'getEncodedRequestData').and.resolveTo(undefined);
+        ShareLinkBuilder.prototype,
+        'canShareLink',
+      ).and.returnValue(false);
+      getEncodedRequestDataSpy = spyOn(
+        component,
+        'getEncodedRequestData',
+      ).and.resolveTo(undefined);
       await dom.markForCheckAndWaitStable();
     });
 
@@ -866,7 +886,7 @@ describe('AppComponent', () => {
     it('shows tooltip explaining why it is disabled', async () => {
       const shareButtonWrapper = dom.get('.share-btn-wrapper');
       await shareButtonWrapper.checkTooltip(
-          'Share functionality is not available for the provided traces',
+        'Share functionality is not available for the provided traces',
       );
     });
 
@@ -888,16 +908,15 @@ describe('AppComponent', () => {
         shareButton.checkDisabled(false);
       });
 
-      it('is disabled when openedWithArtifacts false and no artifacts to share',
-         async () => {
-           getEncodedRequestDataSpy.and.resolveTo({
-             artifacts: [],
-             openedWithArtifacts: false,
-           });
-           component.updateShareState();
-           await dom.markForCheckAndWaitStable();
-           dom.get('.share-btn').checkDisabled(true);
-         });
+      it('is disabled when openedWithArtifacts false and no artifacts to share', async () => {
+        getEncodedRequestDataSpy.and.resolveTo({
+          artifacts: [],
+          openedWithArtifacts: false,
+        });
+        component.updateShareState();
+        await dom.markForCheckAndWaitStable();
+        dom.get('.share-btn').checkDisabled(true);
+      });
 
       it('shows "Share" tooltip', async () => {
         const shareButton = dom.get('.share-btn');
@@ -910,13 +929,13 @@ describe('AppComponent', () => {
 
         const params = new URLSearchParams();
         params.set(
-            'request',
-            btoa(
-                JSON.stringify({
-                  artifacts: request.artifacts,
-                  openedWithArtifacts: true,
-                }),
-                ),
+          'request',
+          btoa(
+            JSON.stringify({
+              artifacts: request.artifacts,
+              openedWithArtifacts: true,
+            }),
+          ),
         );
         const expectedLink = `${getRootUrl()}?${params.toString()}`;
         expect(component.generatedShareLink()).toEqual(expectedLink);
@@ -942,8 +961,8 @@ describe('AppComponent', () => {
 
         const params = new URLSearchParams();
         params.set(
-            'request',
-            btoa(JSON.stringify({artifacts: [], openedWithArtifacts: true})),
+          'request',
+          btoa(JSON.stringify({artifacts: [], openedWithArtifacts: true})),
         );
         const expectedLink = `${getRootUrl()}?${params.toString()}`;
         expect(component.generatedShareLink()).toEqual(expectedLink);
@@ -954,30 +973,28 @@ describe('AppComponent', () => {
         shareInputElement.checkValue(expectedLink);
       });
 
-      it('generates correct share link with issue tracker params and empty request',
-         async () => {
-           getEncodedRequestDataSpy.and.resolveTo(undefined);
-           spyOn(AppUrlParser.prototype, 'getIssueId')
-               .and.returnValue('123456');
-           spyOn(AppUrlParser.prototype, 'getAttachmentIds').and.returnValue([
-             '789', '101'
-           ]);
-           spyOn(AppUrlParser.prototype, 'getSourceType')
-               .and.returnValue('buganizer');
+      it('generates correct share link with issue tracker params and empty request', async () => {
+        getEncodedRequestDataSpy.and.resolveTo(undefined);
+        spyOn(AppUrlParser.prototype, 'getIssueId').and.returnValue('123456');
+        spyOn(AppUrlParser.prototype, 'getAttachmentIds').and.returnValue([
+          '789',
+          '101',
+        ]);
+        spyOn(AppUrlParser.prototype, 'getSourceType').and.returnValue(
+          'buganizer',
+        );
 
-           component.updateShareState();
-           await dom.whenStable();
+        component.updateShareState();
+        await dom.whenStable();
 
-           const expectedLink = `${
-               getRootUrl()}?issue=123456&attachments=789%2C101&sourceType=buganizer`;
-           expect(component.generatedShareLink()).toEqual(expectedLink);
+        const expectedLink = `${getRootUrl()}?issue=123456&attachments=789%2C101&sourceType=buganizer`;
+        expect(component.generatedShareLink()).toEqual(expectedLink);
 
-           await dom.findAndClick('.share-btn');
+        await dom.findAndClick('.share-btn');
 
-           const shareInputElement =
-               dom.getInDocument('.share-link-field input');
-           shareInputElement.checkValue(expectedLink);
-         });
+        const shareInputElement = dom.getInDocument('.share-link-field input');
+        shareInputElement.checkValue(expectedLink);
+      });
 
       it('disables copy button when no link is generated', async () => {
         await dom.findAndClick('.share-btn');
@@ -999,20 +1016,21 @@ describe('AppComponent', () => {
       await buildTraces();
       component.dataLoaded.set(true);
       component.showDataLoadedElements.set(true);
-      getEncodedRequestDataSpy =
-          spyOn(component, 'getEncodedRequestData').and.resolveTo(undefined);
+      getEncodedRequestDataSpy = spyOn(
+        component,
+        'getEncodedRequestData',
+      ).and.resolveTo(undefined);
       onWinscopeEventSpy = spyOn(
-                               component.mediator,
-                               'onWinscopeEvent',
-                               )
-                               .and.callThrough();
+        component.mediator,
+        'onWinscopeEvent',
+      ).and.callThrough();
     });
 
     it('processes bookmarks', async () => {
       await component.timelineData.initialize(
-          new Traces(),
-          undefined,
-          converter,
+        new Traces(),
+        undefined,
+        converter,
       );
       await dom.whenStable();
       const request: RequestData = {
@@ -1022,35 +1040,31 @@ describe('AppComponent', () => {
       getEncodedRequestDataSpy.and.resolveTo(request);
       await sendOnViewersLoadedEvent();
 
-      const bookmarksChangedEvent =
-          onWinscopeEventSpy.calls.all()
-              .find((call) => call.args[0] instanceof BookmarksChanged)
-              ?.args[0] as BookmarksChanged;
+      const bookmarksChangedEvent = onWinscopeEventSpy.calls
+        .all()
+        .find((call) => call.args[0] instanceof BookmarksChanged)
+        ?.args[0] as BookmarksChanged;
       expect(bookmarksChangedEvent).toBeInstanceOf(BookmarksChanged);
       expect(bookmarksChangedEvent.bookmarks.length).toEqual(2);
-      expect(bookmarksChangedEvent.bookmarks[0].getValueNs())
-          .toEqual(
-              BigInt(10),
-          );
-      expect(bookmarksChangedEvent.bookmarks[1].getValueNs())
-          .toEqual(
-              BigInt(20),
-          );
+      expect(bookmarksChangedEvent.bookmarks[0].getValueNs()).toEqual(
+        BigInt(10),
+      );
+      expect(bookmarksChangedEvent.bookmarks[1].getValueNs()).toEqual(
+        BigInt(20),
+      );
       expect(component.timelineComponent()?.bookmarks().length).toEqual(2);
     });
 
     it('processes timestamp', async () => {
       const traces = new TracesBuilder()
-                         .setTimestamps(
-                             TraceType.SURFACE_FLINGER,
-                             [
-                               converter.makeTimestampFromNs(BigInt(10)),
-                             ])
-                         .build();
+        .setTimestamps(TraceType.SURFACE_FLINGER, [
+          converter.makeTimestampFromNs(BigInt(10)),
+        ])
+        .build();
       await component.timelineData.initialize(traces, undefined, converter);
       await dom.whenStable();
       component.timelineData.trySetActiveTrace(
-          assertDefined(traces.getTrace(TraceType.SURFACE_FLINGER)),
+        assertDefined(traces.getTrace(TraceType.SURFACE_FLINGER)),
       );
 
       const request: RequestData = {
@@ -1061,28 +1075,26 @@ describe('AppComponent', () => {
 
       await sendOnViewersLoadedEvent();
 
-      const tracePositionUpdateEvent =
-          onWinscopeEventSpy.calls.all()
-              .find((call) => call.args[0] instanceof TracePositionUpdate)
-              ?.args[0] as TracePositionUpdate;
+      const tracePositionUpdateEvent = onWinscopeEventSpy.calls
+        .all()
+        .find((call) => call.args[0] instanceof TracePositionUpdate)
+        ?.args[0] as TracePositionUpdate;
       expect(tracePositionUpdateEvent).toBeInstanceOf(TracePositionUpdate);
-      expect(tracePositionUpdateEvent.position.timestamp.getValueNs())
-          .toEqual(
-              BigInt(15),
-          );
+      expect(tracePositionUpdateEvent.position.timestamp.getValueNs()).toEqual(
+        BigInt(15),
+      );
       expect(tracePositionUpdateEvent.updateTimeline).toBeTrue();
     });
 
     it('processes search queries', async () => {
-      spyOn(component.loadedFileData, 'tryCreateSearchTrace')
-          .and.resolveTo(
-              undefined,
-          );
+      spyOn(component.loadedFileData, 'tryCreateSearchTrace').and.resolveTo(
+        undefined,
+      );
       spyOn(UserNotifier, 'add');
       await component.timelineData.initialize(
-          new Traces(),
-          undefined,
-          converter,
+        new Traces(),
+        undefined,
+        converter,
       );
       await dom.whenStable();
       const request: RequestData = {
@@ -1093,28 +1105,27 @@ describe('AppComponent', () => {
 
       await sendOnViewersLoadedEvent();
 
-      const searchRequests = onWinscopeEventSpy.calls.all().filter(
-          (call) => call.args[0] instanceof TraceSearchRequest);
+      const searchRequests = onWinscopeEventSpy.calls
+        .all()
+        .filter((call) => call.args[0] instanceof TraceSearchRequest);
       expect(searchRequests.length).toEqual(2);
       expect(searchRequests[0].args[0].query).toEqual('query1');
       expect(searchRequests[1].args[0].query).toEqual('query2');
       expect(
-          component.loadedFileData.tryCreateSearchTrace,
-          )
-          .toHaveBeenCalledTimes(2);
+        component.loadedFileData.tryCreateSearchTrace,
+      ).toHaveBeenCalledTimes(2);
       expect(
-          component.loadedFileData.tryCreateSearchTrace,
-          )
-          .toHaveBeenCalledWith('query1');
+        component.loadedFileData.tryCreateSearchTrace,
+      ).toHaveBeenCalledWith('query1');
       expect(
-          component.loadedFileData.tryCreateSearchTrace,
-          )
-          .toHaveBeenCalledWith('query2');
+        component.loadedFileData.tryCreateSearchTrace,
+      ).toHaveBeenCalledWith('query2');
     });
 
     it('processes trace type to switch view', async () => {
-      const traces =
-          new TracesBuilder().setEntries(TraceType.SURFACE_FLINGER, []).build();
+      const traces = new TracesBuilder()
+        .setEntries(TraceType.SURFACE_FLINGER, [])
+        .build();
       const trace = assertDefined(traces.getTrace(TraceType.SURFACE_FLINGER));
       getTracesSpy.and.returnValue(traces);
 
@@ -1141,10 +1152,10 @@ describe('AppComponent', () => {
 
       await sendOnViewersLoadedEvent([mockViewer]);
 
-      const switchRequest =
-          onWinscopeEventSpy.calls.all()
-              .find((call) => call.args[0] instanceof TabbedViewSwitchRequest)
-              ?.args[0] as TabbedViewSwitchRequest;
+      const switchRequest = onWinscopeEventSpy.calls
+        .all()
+        .find((call) => call.args[0] instanceof TabbedViewSwitchRequest)
+        ?.args[0] as TabbedViewSwitchRequest;
       expect(switchRequest).toBeInstanceOf(TabbedViewSwitchRequest);
     });
   });
@@ -1158,51 +1169,46 @@ describe('AppComponent', () => {
       component.persistentStore.clear(UserGuideComponent.STORE_KEY_REPEAT_USER);
     });
 
-    it('does not show user guide initially if repeat user is true in persistent store, shows on click',
-       async () => {
-         component.persistentStore.add(
-             UserGuideComponent.STORE_KEY_REPEAT_USER,
-             'true',
-         );
-         await sendOnViewersLoadedEvent();
-         await dom.whenStable();
-         expect(dom.find('user-guide')).toBeUndefined();
+    it('does not show user guide initially if repeat user is true in persistent store, shows on click', async () => {
+      component.persistentStore.add(
+        UserGuideComponent.STORE_KEY_REPEAT_USER,
+        'true',
+      );
+      await sendOnViewersLoadedEvent();
+      await dom.whenStable();
+      expect(dom.find('user-guide')).toBeUndefined();
 
-         await dom.findAndClick('.user-guide-btn');
-         expect(dom.find('user-guide')).toBeDefined();
-       });
+      await dom.findAndClick('.user-guide-btn');
+      expect(dom.find('user-guide')).toBeDefined();
+    });
 
-    it('automatically shows user guide on trace load if repeat user is not true in persistent store',
-       async () => {
-         await sendOnViewersLoadedEvent();
-         await dom.whenStable();
-         expect(dom.find('user-guide')).toBeDefined();
+    it('automatically shows user guide on trace load if repeat user is not true in persistent store', async () => {
+      await sendOnViewersLoadedEvent();
+      await dom.whenStable();
+      expect(dom.find('user-guide')).toBeDefined();
 
-         const userGuide = assertDefined(
-             dom.findByDirective(MockUserGuideComponent),
-         );
-         userGuide.closed.emit();
-         await dom.whenStable();
-         expect(dom.find('user-guide')).toBeUndefined();
+      const userGuide = assertDefined(
+        dom.findByDirective(MockUserGuideComponent),
+      );
+      userGuide.closed.emit();
+      await dom.whenStable();
+      expect(dom.find('user-guide')).toBeUndefined();
 
-         await dom.findAndClick('.user-guide-btn');
-         expect(dom.find('user-guide')).toBeDefined();
-       });
+      await dom.findAndClick('.user-guide-btn');
+      expect(dom.find('user-guide')).toBeDefined();
+    });
 
     it('handles user guide step change', async () => {
       const winscopeEventSpy = spyOn(
-                                   component.mediator,
-                                   'onWinscopeEvent',
-                                   )
-                                   .and.callThrough();
+        component.mediator,
+        'onWinscopeEvent',
+      ).and.callThrough();
 
       const traces = new TracesBuilder()
-                         .setTimestamps(
-                             TraceType.SURFACE_FLINGER,
-                             [
-                               converter.makeTimestampFromNs(BigInt(10)),
-                             ])
-                         .build();
+        .setTimestamps(TraceType.SURFACE_FLINGER, [
+          converter.makeTimestampFromNs(BigInt(10)),
+        ])
+        .build();
       getTracesSpy.and.returnValue(traces);
 
       await component.timelineData.initialize(traces, undefined, converter);
@@ -1211,35 +1217,37 @@ describe('AppComponent', () => {
 
       winscopeEventSpy.calls.reset();
       const userGuide = assertDefined(
-          dom.findByDirective(MockUserGuideComponent),
+        dom.findByDirective(MockUserGuideComponent),
       );
       userGuide.stepChanged.emit(TraceType.SURFACE_FLINGER);
       await dom.whenStable();
 
-      const switchRequestCall = winscopeEventSpy.calls.all().find(
-          (c) => c.args[0] instanceof TabbedViewSwitchRequest);
+      const switchRequestCall = winscopeEventSpy.calls
+        .all()
+        .find((c) => c.args[0] instanceof TabbedViewSwitchRequest);
       expect(switchRequestCall).toBeDefined();
       expect(
-          (switchRequestCall?.args[0] as TabbedViewSwitchRequest)
-              .newActiveTrace.type,
-          )
-          .toEqual(TraceType.SURFACE_FLINGER);
+        (switchRequestCall?.args[0] as TabbedViewSwitchRequest).newActiveTrace
+          .type,
+      ).toEqual(TraceType.SURFACE_FLINGER);
 
-      const positionUpdateCall = winscopeEventSpy.calls.all().find(
-          (c) => c.args[0] instanceof TracePositionUpdate);
+      const positionUpdateCall = winscopeEventSpy.calls
+        .all()
+        .find((c) => c.args[0] instanceof TracePositionUpdate);
       expect(positionUpdateCall).toBeDefined();
       expect(
-          (positionUpdateCall?.args[0] as TracePositionUpdate)
-              .position.timestamp.getValueNs(),
-          )
-          .toEqual(BigInt(10));
+        (
+          positionUpdateCall?.args[0] as TracePositionUpdate
+        ).position.timestamp.getValueNs(),
+      ).toEqual(BigInt(10));
 
       winscopeEventSpy.calls.reset();
       userGuide.stepChanged.emit(TraceType.SEARCH);
       await dom.whenStable();
 
-      const searchTabRequestCall = winscopeEventSpy.calls.all().find(
-          (c) => c.args[0] instanceof GlobalTabSwitchRequest);
+      const searchTabRequestCall = winscopeEventSpy.calls
+        .all()
+        .find((c) => c.args[0] instanceof GlobalTabSwitchRequest);
       expect(searchTabRequestCall).toBeDefined();
     });
   });
@@ -1260,39 +1268,39 @@ describe('AppComponent', () => {
       statusPill.checkClassName('connected');
       statusPill.checkText('Connected to external trace processor');
       expect(dom.find('.disconnect-external-processor')).toBeDefined();
-      dom.get('mat-drawer-container')
-          .checkClassName('disabled-component', false);
+      dom
+        .get('mat-drawer-container')
+        .checkClassName('disabled-component', false);
     });
 
     it('shows correct status pill for error in connection status', async () => {
       const onWinscopeEventSpy = await setupTraceViewWithExternalTp();
       await setConnectionState(ExternalTraceConnectionState.ERROR);
-      expect(onWinscopeEventSpy)
-          .not.toHaveBeenCalledWith(
-              jasmine.any(AppResetRequest),
-          );
+      expect(onWinscopeEventSpy).not.toHaveBeenCalledWith(
+        jasmine.any(AppResetRequest),
+      );
 
       const statusPill = dom.get('.external-processor-status');
       statusPill.checkClassName('error');
       statusPill.checkText('Connection lost');
       expect(dom.find('.retry-external-processor-mini')).toBeDefined();
       expect(dom.find('.disconnect-external-processor')).toBeDefined();
-      dom.get('mat-drawer-container')
-          .checkClassName('disabled-component', true);
+      dom
+        .get('mat-drawer-container')
+        .checkClassName('disabled-component', true);
     });
 
-    it('displays reconnecting status and disconnect button in toolbar',
-       async () => {
-         await setupTraceViewWithExternalTp();
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+    it('displays reconnecting status and disconnect button in toolbar', async () => {
+      await setupTraceViewWithExternalTp();
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
 
-         const statusPill = dom.get('.external-processor-status');
-         statusPill.checkClassName('reconnecting');
-         statusPill.checkText('Reconnecting to external trace processor...');
-         expect(dom.find('.spinner-container.mini')).toBeDefined();
-         expect(dom.find('.disconnect-external-processor')).toBeDefined();
-         dom.get('mat-drawer-container').checkClassName('disabled-component');
-       });
+      const statusPill = dom.get('.external-processor-status');
+      statusPill.checkClassName('reconnecting');
+      statusPill.checkText('Reconnecting to external trace processor...');
+      expect(dom.find('.spinner-container.mini')).toBeDefined();
+      expect(dom.find('.disconnect-external-processor')).toBeDefined();
+      dom.get('mat-drawer-container').checkClassName('disabled-component');
+    });
 
     it('handles retry from toolbar', async () => {
       await setupTraceViewWithExternalTp();
@@ -1305,8 +1313,9 @@ describe('AppComponent', () => {
       statusPill.checkClassName('connecting');
       statusPill.checkText('Connecting to external trace processor...');
       expect(dom.find('.spinner-container.mini')).toBeDefined();
-      dom.get('mat-drawer-container')
-          .checkClassName('disabled-component', false);
+      dom
+        .get('mat-drawer-container')
+        .checkClassName('disabled-component', false);
     });
 
     it('handles disconnect from toolbar', async () => {
@@ -1314,332 +1323,312 @@ describe('AppComponent', () => {
       await setConnectionState(ExternalTraceConnectionState.ERROR);
       await dom.findAndClick('.disconnect-external-processor');
       expect(connection.disconnect).toHaveBeenCalled();
-      expect(onWinscopeEventSpy)
-          .toHaveBeenCalledWith(
-              jasmine.any(AppResetRequest),
-          );
+      expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+        jasmine.any(AppResetRequest),
+      );
     });
 
-    it('disconnects from external trace processor when toolbar disconnect button is clicked during reconnection',
-       async () => {
-         const onWinscopeEventSpy = await setupTraceViewWithExternalTp();
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
-         await dom.findAndClick('.disconnect-external-processor');
-         expect(connection.disconnect).toHaveBeenCalled();
-         expect(onWinscopeEventSpy)
-             .toHaveBeenCalledWith(
-                 jasmine.any(AppResetRequest),
-             );
-       });
+    it('disconnects from external trace processor when toolbar disconnect button is clicked during reconnection', async () => {
+      const onWinscopeEventSpy = await setupTraceViewWithExternalTp();
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+      await dom.findAndClick('.disconnect-external-processor');
+      expect(connection.disconnect).toHaveBeenCalled();
+      expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+        jasmine.any(AppResetRequest),
+      );
+    });
 
-    it('computes isExternalTraceProcessorConnected correctly based on connection state',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('computes isExternalTraceProcessorConnected correctly based on connection state', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
-         expect(component.isExternalTraceProcessorConnected()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+      expect(component.isExternalTraceProcessorConnected()).toBeFalse();
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTING);
-         expect(component.isExternalTraceProcessorConnected()).toBeTrue();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+      expect(component.isExternalTraceProcessorConnected()).toBeTrue();
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTED);
-         expect(component.isExternalTraceProcessorConnected()).toBeTrue();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+      expect(component.isExternalTraceProcessorConnected()).toBeTrue();
 
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
-         expect(component.isExternalTraceProcessorConnected()).toBeTrue();
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+      expect(component.isExternalTraceProcessorConnected()).toBeTrue();
 
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
-         expect(component.isExternalTraceProcessorConnected()).toBeTrue();
-       });
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      expect(component.isExternalTraceProcessorConnected()).toBeTrue();
+    });
 
-    it('computes isRemovingTracesDisabled correctly based on connection state',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('computes isRemovingTracesDisabled correctly based on connection state', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
-         expect(component.isRemovingTracesDisabled()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+      expect(component.isRemovingTracesDisabled()).toBeFalse();
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTING);
-         expect(component.isRemovingTracesDisabled()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+      expect(component.isRemovingTracesDisabled()).toBeFalse();
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTED);
-         expect(component.isRemovingTracesDisabled()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+      expect(component.isRemovingTracesDisabled()).toBeFalse();
 
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
-         expect(component.isRemovingTracesDisabled()).toBeTrue();
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+      expect(component.isRemovingTracesDisabled()).toBeTrue();
 
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
-         expect(component.isRemovingTracesDisabled()).toBeTrue();
-       });
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      expect(component.isRemovingTracesDisabled()).toBeTrue();
+    });
 
-    it('computes isTraceCollectionDisabled correctly based on connection state and data loaded state',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('computes isTraceCollectionDisabled correctly based on connection state and data loaded state', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         component.dataLoaded.set(false);
-         await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
-         expect(component.isTraceCollectionDisabled()).toBeFalse();
+      component.dataLoaded.set(false);
+      await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+      expect(component.isTraceCollectionDisabled()).toBeFalse();
 
-         component.dataLoaded.set(true);
-         await dom.whenStable();
-         expect(component.isTraceCollectionDisabled()).toBeTrue();
+      component.dataLoaded.set(true);
+      await dom.whenStable();
+      expect(component.isTraceCollectionDisabled()).toBeTrue();
 
-         component.dataLoaded.set(false);
-         await setConnectionState(ExternalTraceConnectionState.CONNECTED);
-         expect(component.isTraceCollectionDisabled()).toBeTrue();
+      component.dataLoaded.set(false);
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+      expect(component.isTraceCollectionDisabled()).toBeTrue();
 
-         component.dataLoaded.set(true);
-         await dom.whenStable();
-         expect(component.isTraceCollectionDisabled()).toBeTrue();
-       });
+      component.dataLoaded.set(true);
+      await dom.whenStable();
+      expect(component.isTraceCollectionDisabled()).toBeTrue();
+    });
 
-    it('computes traceCollectionDisabledTooltip correctly based on connection state and data loaded state',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('computes traceCollectionDisabledTooltip correctly based on connection state and data loaded state', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         component.dataLoaded.set(false);
-         await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
-         expect(component.traceCollectionDisabledTooltip()).toBe('');
+      component.dataLoaded.set(false);
+      await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+      expect(component.traceCollectionDisabledTooltip()).toBe('');
 
-         component.dataLoaded.set(true);
-         await dom.whenStable();
-         expect(component.traceCollectionDisabledTooltip())
-             .toBe('Trace collection is disabled while viewing traces.');
+      component.dataLoaded.set(true);
+      await dom.whenStable();
+      expect(component.traceCollectionDisabledTooltip()).toBe(
+        'Trace collection is disabled while viewing traces.',
+      );
 
-         component.dataLoaded.set(false);
-         await setConnectionState(ExternalTraceConnectionState.CONNECTED);
-         const externalTpMsg =
-             'Trace collection is disabled while connected to an external trace processor.';
-         expect(component.traceCollectionDisabledTooltip()).toBe(externalTpMsg);
+      component.dataLoaded.set(false);
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+      const externalTpMsg =
+        'Trace collection is disabled while connected to an external trace processor.';
+      expect(component.traceCollectionDisabledTooltip()).toBe(externalTpMsg);
 
-         component.dataLoaded.set(true);
-         await dom.whenStable();
-         expect(component.traceCollectionDisabledTooltip()).toBe(externalTpMsg);
-       });
+      component.dataLoaded.set(true);
+      await dom.whenStable();
+      expect(component.traceCollectionDisabledTooltip()).toBe(externalTpMsg);
+    });
 
-    it('computes isOverlayLoading correctly based on connection state and data loaded state',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('computes isOverlayLoading correctly based on connection state and data loaded state', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         component.dataLoaded.set(false);
-         await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
-         expect(component.isOverlayLoading()).toBeFalse();
+      component.dataLoaded.set(false);
+      await setConnectionState(ExternalTraceConnectionState.DISCONNECTED);
+      expect(component.isOverlayLoading()).toBeFalse();
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTING);
-         expect(component.isOverlayLoading()).toBeTrue();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+      expect(component.isOverlayLoading()).toBeTrue();
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTED);
-         expect(component.isOverlayLoading()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+      expect(component.isOverlayLoading()).toBeFalse();
 
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
-         expect(component.isOverlayLoading()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+      expect(component.isOverlayLoading()).toBeFalse();
 
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
-         expect(component.isOverlayLoading()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      expect(component.isOverlayLoading()).toBeFalse();
 
-         component.dataLoaded.set(true);
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
-         expect(component.isOverlayLoading()).toBeTrue();
+      component.dataLoaded.set(true);
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+      expect(component.isOverlayLoading()).toBeTrue();
 
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
-         expect(component.isOverlayLoading()).toBeTrue();
-       });
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      expect(component.isOverlayLoading()).toBeTrue();
+    });
 
-    it('computes overlayLoadingMessage correctly based on connection state',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('computes overlayLoadingMessage correctly based on connection state', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTING);
-         expect(component.overlayLoadingMessage())
-             .toBe('Connecting to external trace processor...');
+      await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+      expect(component.overlayLoadingMessage()).toBe(
+        'Connecting to external trace processor...',
+      );
 
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
-         expect(component.overlayLoadingMessage())
-             .toBe('Lost connection - retrying...');
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+      expect(component.overlayLoadingMessage()).toBe(
+        'Lost connection - retrying...',
+      );
 
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
-         expect(component.overlayLoadingMessage())
-             .toBe('Lost connection to external trace processor.');
-       });
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      expect(component.overlayLoadingMessage()).toBe(
+        'Lost connection to external trace processor.',
+      );
+    });
 
-    it('computes overlayCancelButtonLabel correctly based on connection state',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('computes overlayCancelButtonLabel correctly based on connection state', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTING);
-         expect(component.overlayCancelButtonLabel()).toBe('Cancel');
+      await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+      expect(component.overlayCancelButtonLabel()).toBe('Cancel');
 
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
-         expect(component.overlayCancelButtonLabel())
-             .toBe('Return to homepage');
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+      expect(component.overlayCancelButtonLabel()).toBe('Return to homepage');
 
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
-         expect(component.overlayCancelButtonLabel())
-             .toBe('Return to homepage');
-       });
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      expect(component.overlayCancelButtonLabel()).toBe('Return to homepage');
+    });
 
-    it('cancels overlay loading, disconnects, and returns to homepage on cancel button click',
-       async () => {
-         const onWinscopeEventSpy =
-             spyOn(component.mediator, 'onWinscopeEvent');
-         spyOn(connection, 'disconnect');
+    it('cancels overlay loading, disconnects, and returns to homepage on cancel button click', async () => {
+      const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
+      spyOn(connection, 'disconnect');
 
-         await setConnectionState(ExternalTraceConnectionState.CONNECTING);
-         await dom.findAndClick('.landing-overlay .cancel-btn');
+      await setConnectionState(ExternalTraceConnectionState.CONNECTING);
+      await dom.findAndClick('.landing-overlay .cancel-btn');
 
-         expect(connection.disconnect).toHaveBeenCalled();
-         expect(onWinscopeEventSpy)
-             .toHaveBeenCalledWith(jasmine.any(AppResetRequest));
-       });
+      expect(connection.disconnect).toHaveBeenCalled();
+      expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+        jasmine.any(AppResetRequest),
+      );
+    });
 
-    it('retries connection on retry button click in error overlay',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('retries connection on retry button click in error overlay', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         spyOn(connection, 'connect').and.returnValue(Promise.resolve());
-         spyOn(connection, 'serverUrl').and.returnValue(serverUrl);
+      spyOn(connection, 'connect').and.returnValue(Promise.resolve());
+      spyOn(connection, 'serverUrl').and.returnValue(serverUrl);
 
-         component.dataLoaded.set(true);
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
+      component.dataLoaded.set(true);
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
 
-         await dom.findAndClick('.landing-overlay .retry-btn');
-         expect(connection.connect).toHaveBeenCalledWith(serverUrl);
-       });
+      await dom.findAndClick('.landing-overlay .retry-btn');
+      expect(connection.connect).toHaveBeenCalledWith(serverUrl);
+    });
 
-    it('returns success uploadInfoBanner when connected to external trace processor',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('returns success uploadInfoBanner when connected to external trace processor', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         component.dataLoaded.set(false);
-         component.showDataLoadedElements.set(false);
-         await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+      component.dataLoaded.set(false);
+      component.showDataLoadedElements.set(false);
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
 
-         expect(component.uploadInfoBanner()).toEqual({
-           text: 'Connected to external trace processor',
-           type: 'success',
-           buttons: [
-             {
-               label: 'Disconnect',
-               color: 'warn',
-               id: InfoBannerAction.DISCONNECT,
-             },
-           ],
-         });
-       });
+      expect(component.uploadInfoBanner()).toEqual({
+        text: 'Connected to external trace processor',
+        type: 'success',
+        buttons: [
+          {
+            label: 'Disconnect',
+            color: 'warn',
+            id: InfoBannerAction.DISCONNECT,
+          },
+        ],
+      });
+    });
 
-    it('returns warning uploadInfoBanner when reconnecting to external trace processor',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('returns warning uploadInfoBanner when reconnecting to external trace processor', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         component.dataLoaded.set(false);
-         component.showDataLoadedElements.set(false);
-         await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
+      component.dataLoaded.set(false);
+      component.showDataLoadedElements.set(false);
+      await setConnectionState(ExternalTraceConnectionState.RECONNECTING);
 
-         expect(component.uploadInfoBanner()).toEqual({
-           text: 'Connection lost. Reconnecting to external trace processor...',
-           type: 'warning',
-           buttons: [
-             {
-               label: 'Disconnect',
-               color: 'warn',
-               id: InfoBannerAction.DISCONNECT,
-             },
-           ],
-         });
-       });
+      expect(component.uploadInfoBanner()).toEqual({
+        text: 'Connection lost. Reconnecting to external trace processor...',
+        type: 'warning',
+        buttons: [
+          {
+            label: 'Disconnect',
+            color: 'warn',
+            id: InfoBannerAction.DISCONNECT,
+          },
+        ],
+      });
+    });
 
-    it('returns error uploadInfoBanner when external trace processor connection is lost',
-       async () => {
-         spyOn(component.mediator, 'onWinscopeEvent');
+    it('returns error uploadInfoBanner when external trace processor connection is lost', async () => {
+      spyOn(component.mediator, 'onWinscopeEvent');
 
-         component.dataLoaded.set(false);
-         component.showDataLoadedElements.set(false);
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
+      component.dataLoaded.set(false);
+      component.showDataLoadedElements.set(false);
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
 
-         expect(component.uploadInfoBanner()).toEqual({
-           text: 'External trace processor disconnected unexpectedly.',
-           type: 'error',
-           buttons: [
-             {
-               label: 'Retry',
-               color: 'primary',
-               id: InfoBannerAction.RETRY,
-             },
-             {
-               label: 'Disconnect',
-               color: 'warn',
-               id: InfoBannerAction.DISCONNECT,
-             },
-           ],
-         });
-       });
+      expect(component.uploadInfoBanner()).toEqual({
+        text: 'External trace processor disconnected unexpectedly.',
+        type: 'error',
+        buttons: [
+          {
+            label: 'Retry',
+            color: 'primary',
+            id: InfoBannerAction.RETRY,
+          },
+          {
+            label: 'Disconnect',
+            color: 'warn',
+            id: InfoBannerAction.DISCONNECT,
+          },
+        ],
+      });
+    });
 
-    it('reconnects to external trace processor on retry banner button click',
-       async () => {
-         spyOn(connection, 'connect').and.returnValue(Promise.resolve());
-         spyOn(connection, 'serverUrl').and.returnValue(serverUrl);
+    it('reconnects to external trace processor on retry banner button click', async () => {
+      spyOn(connection, 'connect').and.returnValue(Promise.resolve());
+      spyOn(connection, 'serverUrl').and.returnValue(serverUrl);
 
-         await component.onInfoBannerButtonClick(InfoBannerAction.RETRY);
-         expect(connection.connect).toHaveBeenCalledWith(serverUrl);
-       });
+      await component.onInfoBannerButtonClick(InfoBannerAction.RETRY);
+      expect(connection.connect).toHaveBeenCalledWith(serverUrl);
+    });
 
-    it('disconnects from external trace processor on disconnect banner button click',
-       async () => {
-         const onWinscopeEventSpy =
-             spyOn(component.mediator, 'onWinscopeEvent');
-         spyOn(connection, 'disconnect');
+    it('disconnects from external trace processor on disconnect banner button click', async () => {
+      const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
+      spyOn(connection, 'disconnect');
 
-         await component.onInfoBannerButtonClick(InfoBannerAction.DISCONNECT);
-         expect(connection.disconnect).toHaveBeenCalled();
-         expect(onWinscopeEventSpy)
-             .toHaveBeenCalledWith(
-                 jasmine.any(AppResetRequest),
-             );
-       });
+      await component.onInfoBannerButtonClick(InfoBannerAction.DISCONNECT);
+      expect(connection.disconnect).toHaveBeenCalled();
+      expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+        jasmine.any(AppResetRequest),
+      );
+    });
 
-    it('does not disable UI when connection lost before data loaded',
-       async () => {
-         component.dataLoaded.set(false);
-         component.showDataLoadedElements.set(false);
-         await setConnectionState(ExternalTraceConnectionState.ERROR);
-         dom.get('mat-drawer-container')
-             .checkClassName('disabled-component', false);
-       });
+    it('does not disable UI when connection lost before data loaded', async () => {
+      component.dataLoaded.set(false);
+      component.showDataLoadedElements.set(false);
+      await setConnectionState(ExternalTraceConnectionState.ERROR);
+      dom
+        .get('mat-drawer-container')
+        .checkClassName('disabled-component', false);
+    });
 
-    it('loads external traces when connected to external trace processor',
-       async () => {
-         const onWinscopeEventSpy =
-             spyOn(component.mediator, 'onWinscopeEvent');
-         spyOn(connection, 'connect').and.returnValue(Promise.resolve());
-         spyOn(connection, 'disconnect');
-
-         expect(component.dataLoaded()).toBeFalse();
-         await setConnectionState(ExternalTraceConnectionState.CONNECTED);
-         expect(onWinscopeEventSpy)
-             .toHaveBeenCalledWith(
-                 jasmine.any(AppLoadExternalTracesRequest),
-             );
-       });
-
-    it('shows warning when loading external traces fails', async () => {
-      const onWinscopeEventSpy =
-          spyOn(component.mediator, 'onWinscopeEvent')
-              .and.callFake(async (event) => {
-                if (event instanceof AppLoadExternalTracesRequest) {
-                  throw new Error('Loading failed');
-                }
-              });
+    it('loads external traces when connected to external trace processor', async () => {
+      const onWinscopeEventSpy = spyOn(component.mediator, 'onWinscopeEvent');
       spyOn(connection, 'connect').and.returnValue(Promise.resolve());
       spyOn(connection, 'disconnect');
 
       expect(component.dataLoaded()).toBeFalse();
       await setConnectionState(ExternalTraceConnectionState.CONNECTED);
-      expect(onWinscopeEventSpy)
-          .toHaveBeenCalledWith(
-              new ShowTraceUploadWarning(
-                  'Failed to connect to external trace processor: Loading failed',
-                  ),
-          );
+      expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+        jasmine.any(AppLoadExternalTracesRequest),
+      );
+    });
+
+    it('shows warning when loading external traces fails', async () => {
+      const onWinscopeEventSpy = spyOn(
+        component.mediator,
+        'onWinscopeEvent',
+      ).and.callFake(async (event) => {
+        if (event instanceof AppLoadExternalTracesRequest) {
+          throw new Error('Loading failed');
+        }
+      });
+      spyOn(connection, 'connect').and.returnValue(Promise.resolve());
+      spyOn(connection, 'disconnect');
+
+      expect(component.dataLoaded()).toBeFalse();
+      await setConnectionState(ExternalTraceConnectionState.CONNECTED);
+      expect(onWinscopeEventSpy).toHaveBeenCalledWith(
+        new ShowTraceUploadWarning(
+          'Failed to connect to external trace processor: Loading failed',
+        ),
+      );
     });
 
     async function setupTraceViewWithExternalTp() {
@@ -1653,9 +1642,7 @@ describe('AppComponent', () => {
       return onWinscopeEventSpy;
     }
 
-    async function setConnectionState(
-        state: ExternalTraceConnectionState,
-    ) {
+    async function setConnectionState(state: ExternalTraceConnectionState) {
       connection.connectionState.set(state);
       await dom.whenStable();
     }
@@ -1669,8 +1656,8 @@ describe('AppComponent', () => {
   }
 
   async function updateFilenameInputAndDownloadTraces(
-      name: string,
-      valid: boolean,
+    name: string,
+    valid: boolean,
   ) {
     await dom.findAndDispatchInput('.file-name-input-field', name);
     await dom.findAndClick('.check-button');
@@ -1735,22 +1722,22 @@ describe('AppComponent', () => {
 
   async function buildTraces() {
     await component.loadedFileData.addFiles(
-        {
-          legacy: [],
-          nonPerfetto: [
-            new TestFileReaderAndParserBuilder()
-                .setTimestamps([makeRealTimestamp(BigInt(1))])
-                .setType(TraceType.SCREEN_RECORDING)
-                .build(),
-          ],
-          perfetto: [],
-          lostPerfettoPackets: 0,
-          traceTypesWithParsingErrors: new Map(),
-          metadata: {},
-          traceGeometryData: new TraceGeometryData(),
-          warnings: [],
-        },
-        FilesSource.TEST,
+      {
+        legacy: [],
+        nonPerfetto: [
+          new TestFileReaderAndParserBuilder()
+            .setTimestamps([makeRealTimestamp(BigInt(1))])
+            .setType(TraceType.SCREEN_RECORDING)
+            .build(),
+        ],
+        perfetto: [],
+        lostPerfettoPackets: 0,
+        traceTypesWithParsingErrors: new Map(),
+        metadata: {},
+        traceGeometryData: new TraceGeometryData(),
+        warnings: [],
+      },
+      FilesSource.TEST,
     );
     await component.loadedFileData.buildTraces(false, undefined);
     await component.loadedFileData.buildTraces(false, undefined);
@@ -1758,8 +1745,9 @@ describe('AppComponent', () => {
 
   function cleanUpSnackbar() {
     dom.findByToken(MatSnackBar)?.dismiss();
-    dom.findAllInDocument('snack-bar')
-        .forEach((bar) => bar.getHTMLElement().remove());
+    dom
+      .findAllInDocument('snack-bar')
+      .forEach((bar) => bar.getHTMLElement().remove());
     dom.findAllInDocument('.cdk-overlay-container').forEach((overlay) => {
       overlay.getHTMLElement().innerHTML = '';
     });

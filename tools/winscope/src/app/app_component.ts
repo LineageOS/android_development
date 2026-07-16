@@ -16,8 +16,25 @@
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule, Location} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, effect, ErrorHandler, inject, NgZone, resource, signal, viewChild, ViewEncapsulation,} from '@angular/core';
-import {FormControl, FormsModule, ReactiveFormsModule, Validators,} from '@angular/forms';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  ErrorHandler,
+  inject,
+  NgZone,
+  resource,
+  signal,
+  viewChild,
+  ViewEncapsulation,
+} from '@angular/core';
+import {
+  FormControl,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
@@ -33,14 +50,26 @@ import {Title} from '@angular/platform-browser';
 import {GlobalErrorHandler} from '@app/global_error_handler';
 import {Mediator} from '@app/mediator';
 import {ViewerSearch} from '@app/search/viewer_search';
-import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
-import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from '@app/shared/dialog/warning_dialog_component';
+import {
+  MatDrawer,
+  MatDrawerContainer,
+  MatDrawerContent,
+} from '@app/shared/bottomnav/bottom_drawer_component';
+import {
+  WarningDialogComponent,
+  WarningDialogData,
+  WarningDialogResult,
+} from '@app/shared/dialog/warning_dialog_component';
 import {ShortcutsComponent} from '@app/shared/shortcuts_panel/shortcuts_component';
 import {SnackBarOpener} from '@app/shared/snackbar/snack_bar_opener';
 import {TimelineComponent} from '@app/shared/timeline/timeline_component';
 import {UserGuideComponent} from '@app/shared/user_guide/user_guide_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
-import {InfoBanner, InfoBannerAction, UploadTracesComponent,} from '@app/trace_loading/upload_traces_component';
+import {
+  InfoBanner,
+  InfoBannerAction,
+  UploadTracesComponent,
+} from '@app/trace_loading/upload_traces_component';
 import {DOWNLOAD_FILENAME_REGEX} from '@common/io';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {PersistentStore} from '@common/store/persistent_store';
@@ -51,7 +80,10 @@ import {getRootUrl} from '@common/window';
 import {Downloader} from '@compat/download';
 import {globalConfig} from '@compat/global_config';
 import {getLogger} from '@compat/logging';
-import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/protobuf';
+import {
+  getPerfettoTraceDescriptors,
+  PerfettoTypedefExtension,
+} from '@compat/protobuf';
 import {trySanitizeUrl} from '@compat/safevalues';
 import {windowOpen} from '@compat/safevalues/dom';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
@@ -67,13 +99,35 @@ import {UserNotifier} from '@services/user_notifier';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {FileReader} from '@trace_api/file_reader';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
-import {ActiveTraceChanged, ShowTraceUploadWarning, TracePositionUpdate, TraceSearchRequest,} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  ShowTraceUploadWarning,
+  TracePositionUpdate,
+  TraceSearchRequest,
+} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {AdbFiles} from '@trace_collection/adb_files';
-import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest,} from '@ui/shared/events/app_events';
-import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled,} from '@ui/shared/events/misc_events';
-import {GlobalTabSwitchRequest, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
+import {
+  AppFilesCollected,
+  AppFilesUploaded,
+  AppInitialized,
+  AppLoadExternalTracesRequest,
+  AppRefreshDumpsRequest,
+  AppResetRequest,
+  AppTraceViewRequest,
+} from '@ui/shared/events/app_events';
+import {
+  ActiveSearchQueriesUpdate,
+  BookmarksChanged,
+  BugreportFileSelected,
+  BugreportFileSelectionRequest,
+  DarkModeToggled,
+} from '@ui/shared/events/misc_events';
+import {
+  GlobalTabSwitchRequest,
+  TabbedViewSwitchRequest,
+} from '@ui/shared/viewers/tabbed_view_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
@@ -81,10 +135,17 @@ import {makeWarningExternalTraceProcessorMp4Only} from '@ui/trace_loading/warnin
 import {AppUrlParser} from '@url_parser/app_url_parser';
 import {RequestData} from '@url_parser/url_request_data';
 
-import {ExternalTpConnection, ExternalTraceConnectionState,} from './external_tp_connection';
-import {ASSISTANT_SERVICE_TOKEN, AssistantInterface, SessionStateProvider} from './plugins/assistant_interface';
 import {RemoteTraceBootstrapper} from '@ui/remote_trace_bootstrapper';
 import {ShareLinkBuilder} from '@ui/share_link_builder';
+import {
+  ExternalTpConnection,
+  ExternalTraceConnectionState,
+} from './external_tp_connection';
+import {
+  ASSISTANT_SERVICE_TOKEN,
+  AssistantInterface,
+  SessionStateProvider,
+} from './plugins/assistant_interface';
 import {AngularViewer} from './shared/angular_viewer';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -125,13 +186,14 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
   templateUrl: './app_component.ng.html',
   styleUrls: ['app_component.scss'],
 })
-export class AppComponent implements WinscopeEventListener,
-                                     SessionStateProvider {
+export class AppComponent
+  implements WinscopeEventListener, SessionStateProvider
+{
   // Injected Services
   readonly changeDetectorRef = inject(ChangeDetectorRef);
   readonly externalTpConnection = inject(ExternalTpConnection);
-  readonly assistantService: AssistantInterface|undefined =
-      inject(ASSISTANT_SERVICE_TOKEN, {optional: true}) || undefined;
+  readonly assistantService: AssistantInterface | undefined =
+    inject(ASSISTANT_SERVICE_TOKEN, {optional: true}) || undefined;
 
   private readonly pageTitle = inject(Title);
   private readonly ngZone = inject(NgZone);
@@ -146,21 +208,19 @@ export class AppComponent implements WinscopeEventListener,
 
   // Regular Properties
   readonly TRACE_UPLOAD_DISABLED_EXTERNAL_TP_MSG =
-      'Trace upload is disabled while connected to an external trace processor.';
+    'Trace upload is disabled while connected to an external trace processor.';
   readonly TRACE_DOWNLOAD_DISABLED_EXTERNAL_TP_MSG =
-      'Downloading traces is not supported when connected to an external trace processor.';
+    'Downloading traces is not supported when connected to an external trace processor.';
   title = 'winscope';
   timelineData = new TimelineData();
-  initialTimelineTabTraceType: TraceType|undefined;
+  initialTimelineTabTraceType: TraceType | undefined;
   remoteTraceBootstrapper = new RemoteTraceBootstrapper(
-      [
-        new RemoteArtifactUrlResolver(),
-        new IssueTrackerUrlResolver(() => this.showPopupBlockedDialog()),
-        new TraceParamUrlResolver(),
-      ],
-      [
-        new TraceParamUrlResolver(),
-      ],
+    [
+      new RemoteArtifactUrlResolver(),
+      new IssueTrackerUrlResolver(() => this.showPopupBlockedDialog()),
+      new TraceParamUrlResolver(),
+    ],
+    [new TraceParamUrlResolver()],
   );
   crossToolProtocol: CrossToolProtocol;
   persistentStore = new PersistentStore();
@@ -170,20 +230,20 @@ export class AppComponent implements WinscopeEventListener,
   currentTimestamp?: Timestamp;
   appStorage: Store;
   filenameFormControl = new FormControl(
-      'winscope',
-      Validators.compose([
-        Validators.required,
-        Validators.pattern(DOWNLOAD_FILENAME_REGEX),
-      ]),
+    'winscope',
+    Validators.compose([
+      Validators.required,
+      Validators.pattern(DOWNLOAD_FILENAME_REGEX),
+    ]),
   );
   private sendRefreshDumpsRequest = false;
 
   private readonly urlParser = new AppUrlParser(window.location.search);
 
   downloadZip: (blob: Blob, fileName: string) => Promise<void> = async (
-      blob: Blob,
-      fileName: string,
-      ) => {
+    blob: Blob,
+    fileName: string,
+  ) => {
     await new Downloader().downloadZip(blob, fileName);
   };
 
@@ -193,9 +253,7 @@ export class AppComponent implements WinscopeEventListener,
   readonly dataLoaded = signal(false);
   readonly showDataLoadedElements = signal(false);
   readonly showUserGuide = signal(false);
-  readonly isBeta = signal(
-      /(staging|autopush)/.test(window.location.hostname),
-  );
+  readonly isBeta = signal(/(staging|autopush)/.test(window.location.hostname));
   readonly collapsedTimelineHeight = signal(0);
   readonly isEditingFilename = signal(false);
   readonly canShareLocation = signal(false);
@@ -206,7 +264,7 @@ export class AppComponent implements WinscopeEventListener,
   readonly shareSearchQueries = signal(true);
   readonly generatedShareLink = signal('');
   readonly isDarkModeOn = signal(false);
-  readonly downloadProgress = signal<number|undefined>(undefined);
+  readonly downloadProgress = signal<number | undefined>(undefined);
   readonly initialRequestData = resource({
     loader: async () => await this.getEncodedRequestData(),
   });
@@ -214,23 +272,26 @@ export class AppComponent implements WinscopeEventListener,
   // Computed Signals
   readonly showShareOptionsContainer = computed(() => {
     return (
-        this.canShareLocation() || this.canShareBookmarks() ||
-        this.canShareQueries());
+      this.canShareLocation() ||
+      this.canShareBookmarks() ||
+      this.canShareQueries()
+    );
   });
   readonly shareLinkBuilder = computed(() => {
     return new ShareLinkBuilder(
-        this.initialRequestData.value(),
-        this.urlParser.getIssueId(),
-        this.urlParser.getAttachmentIds(),
-        this.urlParser.getSourceType(),
+      this.initialRequestData.value(),
+      this.urlParser.getIssueId(),
+      this.urlParser.getAttachmentIds(),
+      this.urlParser.getSourceType(),
     );
   });
-  readonly canShareLink = computed(
-      () => this.shareLinkBuilder().canShareLink(),
+  readonly canShareLink = computed(() =>
+    this.shareLinkBuilder().canShareLink(),
   );
   readonly logoUrl = computed(() => {
-    const logoPath =
-        this.isDarkModeOn() ? 'logo_dark_mode.svg' : 'logo_light_mode.svg';
+    const logoPath = this.isDarkModeOn()
+      ? 'logo_dark_mode.svg'
+      : 'logo_light_mode.svg';
     return getRootUrl() + logoPath;
   });
 
@@ -239,7 +300,7 @@ export class AppComponent implements WinscopeEventListener,
     return state !== ExternalTraceConnectionState.DISCONNECTED;
   });
 
-  readonly uploadInfoBanner = computed<InfoBanner|undefined>(() => {
+  readonly uploadInfoBanner = computed<InfoBanner | undefined>(() => {
     const state = this.externalTpConnection.connectionState();
     if (state === ExternalTraceConnectionState.CONNECTED) {
       return {
@@ -269,8 +330,9 @@ export class AppComponent implements WinscopeEventListener,
     }
     if (state === ExternalTraceConnectionState.ERROR) {
       return {
-        text: this.externalTpConnection.connectionError() ||
-            'External trace processor disconnected unexpectedly.',
+        text:
+          this.externalTpConnection.connectionError() ||
+          'External trace processor disconnected unexpectedly.',
         type: 'error',
         buttons: [
           {
@@ -294,9 +356,11 @@ export class AppComponent implements WinscopeEventListener,
     if (state === ExternalTraceConnectionState.CONNECTING) {
       return true;
     }
-    if (this.dataLoaded() &&
-        (state === ExternalTraceConnectionState.RECONNECTING ||
-         state === ExternalTraceConnectionState.ERROR)) {
+    if (
+      this.dataLoaded() &&
+      (state === ExternalTraceConnectionState.RECONNECTING ||
+        state === ExternalTraceConnectionState.ERROR)
+    ) {
       return true;
     }
     return false;
@@ -304,18 +368,20 @@ export class AppComponent implements WinscopeEventListener,
 
   readonly isFullUiDisabled = computed(() => {
     return (
-        this.dataLoaded() &&
-        (this.externalTpConnection.connectionState() ===
-             ExternalTraceConnectionState.ERROR ||
-         this.externalTpConnection.connectionState() ===
-             ExternalTraceConnectionState.RECONNECTING));
+      this.dataLoaded() &&
+      (this.externalTpConnection.connectionState() ===
+        ExternalTraceConnectionState.ERROR ||
+        this.externalTpConnection.connectionState() ===
+          ExternalTraceConnectionState.RECONNECTING)
+    );
   });
 
   readonly isRemovingTracesDisabled = computed(() => {
     const state = this.externalTpConnection.connectionState();
     return (
-        state === ExternalTraceConnectionState.ERROR ||
-        state === ExternalTraceConnectionState.RECONNECTING);
+      state === ExternalTraceConnectionState.ERROR ||
+      state === ExternalTraceConnectionState.RECONNECTING
+    );
   });
 
   readonly overlayLoadingMessage = computed(() => {
@@ -331,8 +397,10 @@ export class AppComponent implements WinscopeEventListener,
 
   readonly overlayCancelButtonLabel = computed(() => {
     const state = this.externalTpConnection.connectionState();
-    if (state === ExternalTraceConnectionState.RECONNECTING ||
-        state === ExternalTraceConnectionState.ERROR) {
+    if (
+      state === ExternalTraceConnectionState.RECONNECTING ||
+      state === ExternalTraceConnectionState.ERROR
+    ) {
       return 'Return to homepage';
     }
     return 'Cancel';
@@ -340,14 +408,16 @@ export class AppComponent implements WinscopeEventListener,
 
   readonly isTraceCollectionDisabled = computed(() => {
     return (
-        this.externalTpConnection.connectionState() !==
-            ExternalTraceConnectionState.DISCONNECTED ||
-        this.dataLoaded());
+      this.externalTpConnection.connectionState() !==
+        ExternalTraceConnectionState.DISCONNECTED || this.dataLoaded()
+    );
   });
 
   readonly traceCollectionDisabledTooltip = computed(() => {
-    if (this.externalTpConnection.connectionState() !==
-        ExternalTraceConnectionState.DISCONNECTED) {
+    if (
+      this.externalTpConnection.connectionState() !==
+      ExternalTraceConnectionState.DISCONNECTED
+    ) {
       return 'Trace collection is disabled while connected to an external trace processor.';
     }
     if (this.dataLoaded()) {
@@ -378,45 +448,42 @@ export class AppComponent implements WinscopeEventListener,
   constructor() {
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
     const username =
-        document.querySelector('app-root')?.getAttribute('data-username') ?? '';
+      document.querySelector('app-root')?.getAttribute('data-username') ?? '';
     const officialEasterEggTesters = ['pablogamito', 'priyankaspatel'];
     const fireUsers = ['cosminbaies', 'fstern'];
-    const isFireUser = officialEasterEggTesters.includes(username) ||
-        fireUsers.includes(username);
+    const isFireUser =
+      officialEasterEggTesters.includes(username) ||
+      fireUsers.includes(username);
     this.showFireEmoji = isFireUser;
 
     const waterUsers = ['rgl'];
-    const isWaterUser = officialEasterEggTesters.includes(username) ||
-        waterUsers.includes(username);
+    const isWaterUser =
+      officialEasterEggTesters.includes(username) ||
+      waterUsers.includes(username);
     this.showWaterEmoji = isWaterUser;
 
     if (isFireUser) {
-      UserNotifier
-          .add(
-              new UserWarning('flammable', 'Warning: Winscope is flammable!'),
-              )
-          .notify();
+      UserNotifier.add(
+        new UserWarning('flammable', 'Warning: Winscope is flammable!'),
+      ).notify();
     } else if (isWaterUser) {
-      UserNotifier
-          .add(
-              new UserWarning(
-                  'waterproof', 'Warning: Winscope is not waterproof!'),
-              )
-          .notify();
+      UserNotifier.add(
+        new UserWarning('waterproof', 'Warning: Winscope is not waterproof!'),
+      ).notify();
     }
     this.loadedFileData = new LoadedFileData();
     this.assistantService?.setSessionStateProvider?.(this);
     this.crossToolProtocol = new CrossToolProtocol(
-        this.loadedFileData.getTimestampConverter(),
+      this.loadedFileData.getTimestampConverter(),
     );
     this.mediator = new Mediator(
-        this.loadedFileData,
-        this.timelineData,
-        this.remoteTraceBootstrapper,
-        this.crossToolProtocol,
-        this,
-        this.persistentStore,
-        this.assistantService,
+      this.loadedFileData,
+      this.timelineData,
+      this.remoteTraceBootstrapper,
+      this.crossToolProtocol,
+      this,
+      this.persistentStore,
+      this.assistantService,
     );
     effect(() => {
       const request = this.initialRequestData.value();
@@ -430,16 +497,17 @@ export class AppComponent implements WinscopeEventListener,
 
     const storeDarkMode = this.persistentStore.get('dark-mode');
     const prefersDarkQuery = window.matchMedia?.(
-        '(prefers-color-scheme: dark)',
+      '(prefers-color-scheme: dark)',
     );
     this.setDarkMode(
-        storeDarkMode ? storeDarkMode === 'true' : prefersDarkQuery.matches,
+      storeDarkMode ? storeDarkMode === 'true' : prefersDarkQuery.matches,
     );
 
     const isProdMode = globalConfig.isProdMode();
 
-    this.appStorage =
-        isProdMode ? new PersistentStore() : new InMemoryStorage();
+    this.appStorage = isProdMode
+      ? new PersistentStore()
+      : new InMemoryStorage();
 
     window.onunhandledrejection = (evt) => {
       Analytics.Error.logGlobalException(evt.reason);
@@ -457,18 +525,21 @@ export class AppComponent implements WinscopeEventListener,
     effect(async () => {
       const state = this.externalTpConnection.connectionState();
       const traceUrl = this.urlParser.getTraceUrl();
-      if (state === ExternalTraceConnectionState.CONNECTED &&
-          !this.dataLoaded()) {
+      if (
+        state === ExternalTraceConnectionState.CONNECTED &&
+        !this.dataLoaded()
+      ) {
         try {
           await this.mediator.onWinscopeEvent(
-              new AppLoadExternalTracesRequest(),
+            new AppLoadExternalTracesRequest(),
           );
         } catch (error) {
           await this.mediator.onWinscopeEvent(
-              new ShowTraceUploadWarning(
-                  `Failed to connect to external trace processor: ${
-                      (error as Error).message}`,
-                  ),
+            new ShowTraceUploadWarning(
+              `Failed to connect to external trace processor: ${
+                (error as Error).message
+              }`,
+            ),
           );
         }
       }
@@ -490,7 +561,7 @@ export class AppComponent implements WinscopeEventListener,
       if (!hasEntry) {
         const firstEntry = activeTrace.getEntry(0);
         void this.mediator.onWinscopeEvent(
-            TracePositionUpdate.fromTraceEntry(firstEntry, true),
+          TracePositionUpdate.fromTraceEntry(firstEntry, true),
         );
       }
     });
@@ -510,10 +581,11 @@ export class AppComponent implements WinscopeEventListener,
         await this.externalTpConnection.connect(traceProcessorUrl);
       } catch (error) {
         await this.mediator.onWinscopeEvent(
-            new ShowTraceUploadWarning(
-                `Failed to connect to external trace processor: ${
-                    (error as Error).message}`,
-                ),
+          new ShowTraceUploadWarning(
+            `Failed to connect to external trace processor: ${
+              (error as Error).message
+            }`,
+          ),
         );
       }
     }
@@ -571,15 +643,16 @@ export class AppComponent implements WinscopeEventListener,
       return;
     }
     const archiveBlob =
-        await this.loadedFileData.makeZipArchiveWithLoadedTraceFiles(
-            (perc: number) => {
-              progressListener.onProgressUpdate('Downloading', 90 * perc);
-            },
-        );
-    let baseFilename = (this.showDataLoadedElements() ?
-                            this.filenameFormControl.value :
-                            this.loadedFileData.getDownloadArchiveFilename()) ??
-        LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
+      await this.loadedFileData.makeZipArchiveWithLoadedTraceFiles(
+        (perc: number) => {
+          progressListener.onProgressUpdate('Downloading', 90 * perc);
+        },
+      );
+    let baseFilename =
+      (this.showDataLoadedElements()
+        ? this.filenameFormControl.value
+        : this.loadedFileData.getDownloadArchiveFilename()) ??
+      LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
     baseFilename = LoadedFileData.addWinscopeSuffix(baseFilename);
     const archiveFilename = `${baseFilename}.zip`;
     await this.downloadTraces(archiveBlob, archiveFilename);
@@ -645,9 +718,9 @@ export class AppComponent implements WinscopeEventListener,
         await this.externalTpConnection.connect(url);
       } catch (error) {
         await this.mediator.onWinscopeEvent(
-            new ShowTraceUploadWarning(
-                `Failed to reconnect: ${(error as Error).message}`,
-                ),
+          new ShowTraceUploadWarning(
+            `Failed to reconnect: ${(error as Error).message}`,
+          ),
         );
       }
     }
@@ -655,9 +728,11 @@ export class AppComponent implements WinscopeEventListener,
 
   async cancelOverlayLoading() {
     const state = this.externalTpConnection.connectionState();
-    if (state === ExternalTraceConnectionState.CONNECTING ||
-        state === ExternalTraceConnectionState.RECONNECTING ||
-        state === ExternalTraceConnectionState.ERROR) {
+    if (
+      state === ExternalTraceConnectionState.CONNECTING ||
+      state === ExternalTraceConnectionState.RECONNECTING ||
+      state === ExternalTraceConnectionState.ERROR
+    ) {
       this.externalTpConnection.disconnect();
       await this.returnToHomepage();
     }
@@ -669,18 +744,18 @@ export class AppComponent implements WinscopeEventListener,
     searchParams.delete('trace_processor_url');
     searchParams.delete('trace_url');
     this.location.replaceState(
-        window.location.pathname,
-        searchParams.toString(),
+      window.location.pathname,
+      searchParams.toString(),
     );
   }
 
   async onViewTracesButtonClick(discardLegacyFiles: boolean) {
     await this.mediator.onWinscopeEvent(
-        new AppTraceViewRequest(discardLegacyFiles),
+      new AppTraceViewRequest(discardLegacyFiles),
     );
   }
 
-  onProgressUpdate(_: string, progressPercentage: number|undefined) {
+  onProgressUpdate(_: string, progressPercentage: number | undefined) {
     this.ngZone.run(() => {
       this.downloadProgress.set(progressPercentage);
     });
@@ -700,7 +775,7 @@ export class AppComponent implements WinscopeEventListener,
         return await this.onViewersUnloaded();
       case BugreportFileSelectionRequest:
         return await this.onBugreportFileSelectionRequest(
-            event as BugreportFileSelectionRequest,
+          event as BugreportFileSelectionRequest,
         );
       case ActiveSearchQueriesUpdate:
       case ActiveTraceChanged:
@@ -708,7 +783,7 @@ export class AppComponent implements WinscopeEventListener,
       case TracePositionUpdate:
         return this.updateShareState();
       default:
-        // no-op
+      // no-op
     }
   }
 
@@ -729,29 +804,31 @@ export class AppComponent implements WinscopeEventListener,
         data: {
           title: 'Popup Blocked',
           message:
-              'Login required to fetch traces from URL. Please allow popups for this site in your browser settings and try again.',
+            'Login required to fetch traces from URL. Please allow popups for this site in your browser settings and try again.',
           actions: ['Cancel'],
           closeText: 'Retry',
         },
       });
-      dialogRef.beforeClosed().subscribe(
-          (result: WarningDialogResult|undefined) => {
-            resolve(result?.closeActionText === 'Retry');
-          });
+      dialogRef
+        .beforeClosed()
+        .subscribe((result: WarningDialogResult | undefined) => {
+          resolve(result?.closeActionText === 'Retry');
+        });
     });
   }
 
   goToDocumentation() {
     Analytics.Help.logDocumentationOpened();
     this.goToLink(
-        'https://source.android.com/docs/core/graphics/tracing-win-transitions',
+      'https://source.android.com/docs/core/graphics/tracing-win-transitions',
     );
   }
 
   goToBuganizer() {
     Analytics.Help.logBuganizerOpened();
     this.goToLink(
-        'https://issuetracker.google.com/issues/new?component=909476');
+      'https://issuetracker.google.com/issues/new?component=909476',
+    );
   }
 
   toggleDarkMode() {
@@ -762,7 +839,7 @@ export class AppComponent implements WinscopeEventListener,
     this.setDarkMode(!darkMode);
   }
 
-  async getEncodedRequestData(): Promise<RequestData|undefined> {
+  async getEncodedRequestData(): Promise<RequestData | undefined> {
     return await this.urlParser.getEncodedRequestData();
   }
 
@@ -785,30 +862,30 @@ export class AppComponent implements WinscopeEventListener,
 
   getTraceSearchQueries(): string[] {
     return (
-        this.viewers.find((v) => v instanceof ViewerSearch)
-            ?.getTraces()
-            .flatMap((t) => t.getDescriptors()) ??
-        []);
+      this.viewers
+        .find((v) => v instanceof ViewerSearch)
+        ?.getTraces()
+        .flatMap((t) => t.getDescriptors()) ?? []
+    );
   }
 
   updateShareLink() {
-    const selectedOptions = Object
-                                .entries({
-                                  location: this.shareLocation(),
-                                  bookmarks: this.shareBookmarks(),
-                                  searchQueries: this.shareSearchQueries(),
-                                })
-                                .filter(([_key, value]) => value)
-                                .map(([key, _value]) => key);
+    const selectedOptions = Object.entries({
+      location: this.shareLocation(),
+      bookmarks: this.shareBookmarks(),
+      searchQueries: this.shareSearchQueries(),
+    })
+      .filter(([_key, value]) => value)
+      .map(([key, _value]) => key);
 
     const generated = this.shareLinkBuilder().buildShareLink(
-        selectedOptions,
-        this.mediator.getCurrentTimestamp()?.getValueNs().toString(),
-        this.mediator.getActiveTraceType(),
-        this.getTraceSearchQueries(),
-        this.timelineComponent()?.bookmarks().map(
-            (bookmark) => bookmark.getValueNs().toString()) ??
-            [],
+      selectedOptions,
+      this.mediator.getCurrentTimestamp()?.getValueNs().toString(),
+      this.mediator.getActiveTraceType(),
+      this.getTraceSearchQueries(),
+      this.timelineComponent()
+        ?.bookmarks()
+        .map((bookmark) => bookmark.getValueNs().toString()) ?? [],
     );
     this.generatedShareLink.set(generated);
   }
@@ -829,31 +906,31 @@ export class AppComponent implements WinscopeEventListener,
   getCrossToolSyncTooltip(): string {
     const currStatus = this.crossToolProtocol.getAllowTimestampSync();
 
-    return `Cross Tool Sync ${
-        this.translateStatus(
-            currStatus,
-            )} (Click to turn ${this.translateStatus(!currStatus)})`;
+    return `Cross Tool Sync ${this.translateStatus(
+      currStatus,
+    )} (Click to turn ${this.translateStatus(!currStatus)})`;
   }
 
   onCrossToolSyncButtonClick() {
     this.crossToolProtocol.setAllowTimestampSync(
-        !this.crossToolProtocol.getAllowTimestampSync(),
+      !this.crossToolProtocol.getAllowTimestampSync(),
     );
     Analytics.Settings.logCrossToolSync(
-        this.crossToolProtocol.getAllowTimestampSync(),
+      this.crossToolProtocol.getAllowTimestampSync(),
     );
   }
 
   getCrossToolSyncButtonColor(): string {
-    return this.crossToolProtocol.getAllowTimestampSync() ? 'primary' :
-                                                            'accent';
+    return this.crossToolProtocol.getAllowTimestampSync()
+      ? 'primary'
+      : 'accent';
   }
 
   getTraceTypesWithParsingErrors(): Map<TraceType, ParsingErrorType[]> {
     return this.loadedFileData.getTraceTypesWithParsingErrors();
   }
 
-  combinedWarning(): string|undefined {
+  combinedWarning(): string | undefined {
     const packetLoss = this.packetLossWarning();
     const traceProcessorError = this.traceProcessorErrorWarning();
     if (packetLoss === undefined && traceProcessorError === undefined) {
@@ -869,7 +946,7 @@ export class AppComponent implements WinscopeEventListener,
       if (combinedWarning.length > 0) {
         combinedWarning += ' and ';
         combinedWarning +=
-            traceProcessorError[0].toLowerCase() + traceProcessorError.slice(1);
+          traceProcessorError[0].toLowerCase() + traceProcessorError.slice(1);
       } else {
         combinedWarning += traceProcessorError;
       }
@@ -895,51 +972,53 @@ export class AppComponent implements WinscopeEventListener,
           disableClose: true,
           panelClass: 'warning-panel',
         });
-        dialogRef.beforeClosed().subscribe(
-            async (result: WarningDialogResult|undefined) => {
-              await this.mediator.onWinscopeEvent(
-                  new BugreportFileSelected(result?.selectedOptions[0]),
-              );
-              resolve();
-            });
+        dialogRef
+          .beforeClosed()
+          .subscribe(async (result: WarningDialogResult | undefined) => {
+            await this.mediator.onWinscopeEvent(
+              new BugreportFileSelected(result?.selectedOptions[0]),
+            );
+            resolve();
+          });
       });
     });
   }
 
-  private packetLossWarning(): string|undefined {
+  private packetLossWarning(): string | undefined {
     const lostPerfettoPackets = this.loadedFileData.getLostPerfettoPackets();
     if (lostPerfettoPackets === 0) {
       return undefined;
     }
     return `${lostPerfettoPackets} Perfetto packet${
-        lostPerfettoPackets > 1 ? 's' : ''} lost during tracing`;
+      lostPerfettoPackets > 1 ? 's' : ''
+    } lost during tracing`;
   }
 
-  private traceProcessorErrorWarning(): string|undefined {
+  private traceProcessorErrorWarning(): string | undefined {
     const traceTypesWithParsingErrors =
-        this.loadedFileData.getTraceTypesWithParsingErrors();
+      this.loadedFileData.getTraceTypesWithParsingErrors();
     if (traceTypesWithParsingErrors.size === 0) {
       return undefined;
     }
 
     const uniqueErrorTypes = new Set(
-        Array.from(traceTypesWithParsingErrors.values())
-            .flatMap(
-                (errorTypes) => errorTypes,
-                ),
+      Array.from(traceTypesWithParsingErrors.values()).flatMap(
+        (errorTypes) => errorTypes,
+      ),
     );
     if (uniqueErrorTypes.size === 0) {
       return undefined;
     }
-    return `Trace processor errors occurred - ${
-        Array.from(uniqueErrorTypes).join(', ')}`;
+    return `Trace processor errors occurred - ${Array.from(
+      uniqueErrorTypes,
+    ).join(', ')}`;
   }
 
   private async onViewersLoaded(event: ViewersLoaded) {
     this.viewers = event.viewers;
     this.initialTimelineTabTraceType = event.initialTimelineTabTraceType;
     this.filenameFormControl.setValue(
-        this.loadedFileData.getDownloadArchiveFilename(),
+      this.loadedFileData.getDownloadArchiveFilename(),
     );
     this.pageTitle.setTitle(`Winscope | ${this.filenameFormControl.value}`);
     this.isEditingFilename.set(false);
@@ -965,7 +1044,7 @@ export class AppComponent implements WinscopeEventListener,
     this.showUserGuide.set(false);
   }
 
-  async onUserGuideStepChanged(traceType: TraceType|undefined) {
+  async onUserGuideStepChanged(traceType: TraceType | undefined) {
     if (traceType !== undefined) {
       if (traceType === TraceType.SEARCH) {
         await this.mediator.onWinscopeEvent(new GlobalTabSwitchRequest());
@@ -977,8 +1056,8 @@ export class AppComponent implements WinscopeEventListener,
         if (trace.lengthEntries > 0) {
           const firstEntry = trace.getEntry(0);
           const positionUpdate = TracePositionUpdate.fromTraceEntry(
-              firstEntry,
-              true,
+            firstEntry,
+            true,
           );
           await this.mediator.onWinscopeEvent(positionUpdate);
         }
@@ -991,13 +1070,13 @@ export class AppComponent implements WinscopeEventListener,
     this.loadedFileData = this.createNewLoadedFileData();
     this.timelineData = new TimelineData();
     this.mediator = new Mediator(
-        this.loadedFileData,
-        this.timelineData,
-        this.remoteTraceBootstrapper,
-        this.crossToolProtocol,
-        this,
-        this.persistentStore,
-        this.assistantService || undefined,
+      this.loadedFileData,
+      this.timelineData,
+      this.remoteTraceBootstrapper,
+      this.crossToolProtocol,
+      this,
+      this.persistentStore,
+      this.assistantService || undefined,
     );
 
     this.dataLoaded.set(false);
@@ -1016,7 +1095,7 @@ export class AppComponent implements WinscopeEventListener,
   }
 
   private async onBugreportFileSelectionRequest(
-      event: BugreportFileSelectionRequest,
+    event: BugreportFileSelectionRequest,
   ) {
     await this.showFileSelectionDialog(event.filenames);
   }
@@ -1032,12 +1111,12 @@ export class AppComponent implements WinscopeEventListener,
       const converter = this.timelineData.getTimestampConverter();
       if (converter) {
         timelineComponent.bookmarks.set(
-            request.bookmarks.map(
-                (b) => converter.makeTimestampFromNs(BigInt(b)),
-                ),
+          request.bookmarks.map((b) =>
+            converter.makeTimestampFromNs(BigInt(b)),
+          ),
         );
         await this.mediator.onWinscopeEvent(
-            new BookmarksChanged(timelineComponent.bookmarks()),
+          new BookmarksChanged(timelineComponent.bookmarks()),
         );
       }
     }
@@ -1045,13 +1124,13 @@ export class AppComponent implements WinscopeEventListener,
     if (request.timestamp !== undefined) {
       const converter = this.timelineData.getTimestampConverter();
       const timestamp = converter?.makeTimestampFromNs(
-          BigInt(request.timestamp),
+        BigInt(request.timestamp),
       );
       if (timestamp !== undefined) {
         const position =
-            this.timelineData.makePositionFromActiveTrace(timestamp);
+          this.timelineData.makePositionFromActiveTrace(timestamp);
         await this.mediator.onWinscopeEvent(
-            new TracePositionUpdate(position, true),
+          new TracePositionUpdate(position, true),
         );
       }
     }
@@ -1091,14 +1170,16 @@ export class AppComponent implements WinscopeEventListener,
   private createNewLoadedFileData(): LoadedFileData {
     const loadedFileData = new LoadedFileData();
     this.crossToolProtocol.updateTimestampConverter(
-        loadedFileData.getTimestampConverter(),
+      loadedFileData.getTimestampConverter(),
     );
     return loadedFileData;
   }
 
   private checkUserGuide() {
-    if (this.persistentStore.get(UserGuideComponent.STORE_KEY_REPEAT_USER) !==
-        'true') {
+    if (
+      this.persistentStore.get(UserGuideComponent.STORE_KEY_REPEAT_USER) !==
+      'true'
+    ) {
       this.showUserGuide.set(true);
     }
   }
