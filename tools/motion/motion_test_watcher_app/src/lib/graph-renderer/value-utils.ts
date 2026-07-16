@@ -105,6 +105,6 @@ export function getY(value: GraphValue, context: DrawingContext): number {
     const stringValue = String(value);
     return (context.yScale as d3.ScalePoint<string>)(stringValue) ?? (context.chartHeight + 20);
   }
-  const numericValue = typeof value === 'boolean' ? (value ? 1 : 0) : (value as number);
+  const numericValue = typeof value === 'boolean' ? (value ? 1 : 0) : Number(value);
   return (context.yScale as d3.ScaleLinear<number, number>)(numericValue);
 }

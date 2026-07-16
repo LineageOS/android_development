@@ -23,6 +23,9 @@ const TRACK_HEIGHT = 6;
 const ACTUAL_TRACK_Y_OFFSET = 35;
 const EXPECTED_TRACK_Y_OFFSET = 45;
 
+/** Performance threshold below which individual dot markers are always drawn. */
+const SHOW_DOTS_THRESHOLD = 300;
+
 export function findGaps(data: GraphDataPoint[], type: 'actual' | 'expected'): Array<{ start: number, end: number, type: 'missing' | 'invalid' }> {
   const gaps: Array<{ start: number, end: number, type: 'missing' | 'invalid' }> = [];
   let currentStart: number | null = null;
@@ -135,26 +138,24 @@ export function drawExpected(context: DrawingContext): void {
     .attr('stroke-dasharray', '6, 4')
     .attr('d', expectedLine);
 
-  const showDots = data.length < 300;
+  const showDots = data.length < SHOW_DOTS_THRESHOLD;
 
-  if (showDots) {
-    g.selectAll('.dot-expected')
-      .data(data.filter(d => isValueDefined(d.expectedValue)))
-      .enter()
-      .append('circle')
-      .attr('class', 'dot-expected')
-      .attr('cx', (d) => xScale(d.frameId))
-      .attr('cy', (d) => getY(d.expectedValue, context))
-      .attr('r', 3)
-      .attr('fill', 'white')
-      .attr('stroke', colors.green)
-      .attr('stroke-width', 1.5);
-  }
+  g.selectAll('.dot-expected')
+    .data(data.filter((d, i) => isValueDefined(d.expectedValue) && (showDots || isIsolated(data, i, 'expectedValue'))))
+    .enter()
+    .append('circle')
+    .attr('class', 'dot-expected')
+    .attr('cx', (d) => xScale(d.frameId))
+    .attr('cy', (d) => getY(d.expectedValue, context))
+    .attr('r', 3)
+    .attr('fill', 'white')
+    .attr('stroke', colors.green)
+    .attr('stroke-width', 1.5);
 }
 
 export function drawActual(context: DrawingContext): void {
   const { g, data, xScale, colors } = context;
-  const showDots = data.length < 300;
+  const showDots = data.length < SHOW_DOTS_THRESHOLD;
 
   for (let i = 0; i < data.length - 1; i++) {
     const p1 = data[i];
@@ -175,15 +176,23 @@ export function drawActual(context: DrawingContext): void {
       .attr('stroke-linecap', 'round');
   }
 
-  if (showDots) {
-    g.selectAll('.dot-actual')
-      .data(data.filter(d => isValueDefined(d.actualValue)))
-      .enter()
-      .append('circle')
-      .attr('class', 'dot-actual')
-      .attr('cx', (d) => xScale(d.frameId))
-      .attr('cy', (d) => getY(d.actualValue, context))
-      .attr('r', (d) => !isValueEqual(d.actualValue, d.expectedValue) ? 4 : 3)
-      .attr('fill', (d) => !isValueEqual(d.actualValue, d.expectedValue) ? colors.red : colors.blue);
-  }
+  g.selectAll('.dot-actual')
+    .data(data.filter((d, i) => isValueDefined(d.actualValue) && (showDots || isIsolated(data, i, 'actualValue'))))
+    .enter()
+    .append('circle')
+    .attr('class', 'dot-actual')
+    .attr('cx', (d) => xScale(d.frameId))
+    .attr('cy', (d) => getY(d.actualValue, context))
+    .attr('r', (d) => !isValueEqual(d.actualValue, d.expectedValue) ? 4 : 3)
+    .attr('fill', (d) => !isValueEqual(d.actualValue, d.expectedValue) ? colors.red : colors.blue);
+}
+
+/** Determines if a data point has a defined value but is surrounded by undefined neighbors. */
+function isIsolated(data: GraphDataPoint[], index: number, field: 'actualValue' | 'expectedValue'): boolean {
+  const d = data[index];
+  const value = d[field];
+  if (!isValueDefined(value)) return false;
+  const prevUndefined = index === 0 || !isValueDefined(data[index - 1][field]);
+  const nextUndefined = index === data.length - 1 || !isValueDefined(data[index + 1][field]);
+  return prevUndefined && nextUndefined;
 }
