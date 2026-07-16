@@ -68,7 +68,7 @@ type ChipConfiguration = CheckboxConfiguration;
 
 export declare interface SelectionConfiguration extends AdvancedConfiguration {
   options: SelectionOption[];
-  value: string|string[];
+  value: string | string[];
   optional?: boolean;
   wideField?: boolean;
   filterString?: string;
@@ -80,7 +80,7 @@ export declare interface SelectionOption {
 }
 
 export declare interface ConfigMap {
-  [key: string]: string[]|string;
+  [key: string]: string[] | string;
 }
 
 const protologSelectionConfigs: SelectionConfiguration[] = [
@@ -226,9 +226,9 @@ const screenshotConfigs: SelectionConfiguration[] = [
 ];
 
 export function makeScreenRecordingSelectionConfigs(
-    options: SelectionOption[],
-    initialValue: string|string[],
-    ): SelectionConfiguration[] {
+  options: SelectionOption[],
+  initialValue: string | string[],
+): SelectionConfiguration[] {
   return [
     {
       key: 'displays',
@@ -465,45 +465,47 @@ export function makeDefaultDumpConfigMap(): TraceConfigurationMap {
  *     configs from the store
  */
 export function updateConfigsFromStore(
-    configMap: TraceConfigurationMap,
-    store: Store,
-    storeKeyPrefix: string,
+  configMap: TraceConfigurationMap,
+  store: Store,
+  storeKeyPrefix: string,
 ) {
   for (const [key, target] of Object.entries(configMap)) {
     const stored = createPersistentStoreProxy(
-        storeKeyPrefix + key,
-        target.config,
-        store,
+      storeKeyPrefix + key,
+      target.config,
+      store,
     );
     stored.checkboxConfigs = mergeConfigs(
-        target.config.checkboxConfigs,
-        stored.checkboxConfigs,
-        (liveConfig, storedConfig) => {
-          liveConfig.enabled = storedConfig.enabled;
-        },
+      target.config.checkboxConfigs,
+      stored.checkboxConfigs,
+      (liveConfig, storedConfig) => {
+        liveConfig.enabled = storedConfig.enabled;
+      },
     );
     stored.selectionConfigs = mergeConfigs(
-        target.config.selectionConfigs,
-        stored.selectionConfigs,
-        (liveConfig, storedConfig) => {
-          if (typeof liveConfig.value !== typeof storedConfig.value) {
-            // config schema has changed between single and multiple selection
-            // so stored value no longer applies
-            return;
-          }
+      target.config.selectionConfigs,
+      stored.selectionConfigs,
+      (liveConfig, storedConfig) => {
+        if (typeof liveConfig.value !== typeof storedConfig.value) {
+          // config schema has changed between single and multiple selection
+          // so stored value no longer applies
+          return;
+        }
 
-          // liveConfig contains all currently available config options - stored
-          // values are valid if their config option is still available, and
-          // only if valid should be used to update the values in liveConfig
-          const availableOptions = liveConfig.options.map((o) => o.value);
-          const validArr = Array.isArray(storedConfig.value) &&
-              storedConfig.value.every((v) => availableOptions.includes(v));
-          const validStr = typeof storedConfig.value === 'string' &&
-              availableOptions.includes(storedConfig.value);
-          if (validArr || validStr) {
-            liveConfig.value = storedConfig.value;
-          }
-        },
+        // liveConfig contains all currently available config options - stored
+        // values are valid if their config option is still available, and
+        // only if valid should be used to update the values in liveConfig
+        const availableOptions = liveConfig.options.map((o) => o.value);
+        const validArr =
+          Array.isArray(storedConfig.value) &&
+          storedConfig.value.every((v) => availableOptions.includes(v));
+        const validStr =
+          typeof storedConfig.value === 'string' &&
+          availableOptions.includes(storedConfig.value);
+        if (validArr || validStr) {
+          liveConfig.value = storedConfig.value;
+        }
+      },
     );
     target.config = stored;
   }
@@ -511,13 +513,13 @@ export function updateConfigsFromStore(
 }
 
 function mergeConfigs<T extends AdvancedConfiguration>(
-    liveConfigs: T[],
-    storedConfigs: T[],
-    updateConfig: (liveConfig: T, storedConfig: T) => void,
-    ): T[] {
+  liveConfigs: T[],
+  storedConfigs: T[],
+  updateConfig: (liveConfig: T, storedConfig: T) => void,
+): T[] {
   storedConfigs.forEach((storedConfig) => {
     const liveConfig = liveConfigs.find(
-        (live) => live.key === storedConfig.key,
+      (live) => live.key === storedConfig.key,
     );
     if (liveConfig) {
       updateConfig(liveConfig, storedConfig);

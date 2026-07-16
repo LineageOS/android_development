@@ -27,27 +27,27 @@ import {UserRequestParser} from './user_request_parser';
 
 describe('UserRequestParser', () => {
   const mockDevice = new MockAdbDeviceConnection(
-      '35562',
-      'Pixel 6',
-      AdbDeviceState.AVAILABLE,
-      jasmine.createSpyObj<ConnectionStateListener>('', ['onDevicesChange']),
+    '35562',
+    'Pixel 6',
+    AdbDeviceState.AVAILABLE,
+    jasmine.createSpyObj<ConnectionStateListener>('', ['onDevicesChange']),
   );
   const moderator = new PerfettoSessionModerator(mockDevice, false);
   const expectedSfLegacyTarget = new TraceTarget(
-      'SfLegacyTrace',
-      [
-        'su root service call SurfaceFlinger 1029 i32 16000$',
-        'su root service call SurfaceFlinger 1033 i32 0',
-      ],
-      'su root service call SurfaceFlinger 1025 i32 1\necho "SF layers trace (legacy) started."',
-      'su root service call SurfaceFlinger 1025 i32 0 >/dev/null 2>&1\necho "SF layers trace (legacy) stopped."',
-      [
-        new AdbFileIdentifier(
-            '/data/misc/wmtrace/',
-            ['layers_trace.winscope', 'layers_trace.pb'],
-            'layers_trace',
-            ),
-      ],
+    'SfLegacyTrace',
+    [
+      'su root service call SurfaceFlinger 1029 i32 16000$',
+      'su root service call SurfaceFlinger 1033 i32 0',
+    ],
+    'su root service call SurfaceFlinger 1025 i32 1\necho "SF layers trace (legacy) started."',
+    'su root service call SurfaceFlinger 1025 i32 0 >/dev/null 2>&1\necho "SF layers trace (legacy) stopped."',
+    [
+      new AdbFileIdentifier(
+        '/data/misc/wmtrace/',
+        ['layers_trace.winscope', 'layers_trace.pb'],
+        'layers_trace',
+      ),
+    ],
   );
   const expectedSfLegacySession = new TracingSession(expectedSfLegacyTarget);
   const expectedWmPerfettoConfigDs = `data_sources: {
@@ -70,10 +70,9 @@ describe('UserRequestParser', () => {
     const req: UserRequest[] = [
       {target: UiTraceTarget.SURFACE_FLINGER_TRACE, config: []},
     ];
-    spyOn(moderator, 'isDataSourceAvailable')
-        .and.returnValue(
-            Promise.resolve(true),
-        );
+    spyOn(moderator, 'isDataSourceAvailable').and.returnValue(
+      Promise.resolve(true),
+    );
     isTooManySessions.and.returnValue(Promise.resolve(true));
     expect(await parseRequests(req)).toEqual([expectedSfLegacySession]);
   });
@@ -83,10 +82,9 @@ describe('UserRequestParser', () => {
       {target: UiTraceTarget.SURFACE_FLINGER_TRACE, config: []},
       {target: UiTraceTarget.WINDOW_MANAGER_TRACE, config: []},
     ];
-    spyOn(moderator, 'isDataSourceAvailable')
-        .and.returnValue(
-            Promise.resolve(true),
-        );
+    spyOn(moderator, 'isDataSourceAvailable').and.returnValue(
+      Promise.resolve(true),
+    );
     expect(await parseRequests(req)).toEqual([
       moderator.createTracingSession([
         `data_sources: {
@@ -107,10 +105,9 @@ describe('UserRequestParser', () => {
       {target: UiTraceTarget.SURFACE_FLINGER_TRACE, config: []},
       {target: UiTraceTarget.SURFACE_FLINGER_TRACE, config: []},
     ];
-    spyOn(moderator, 'isDataSourceAvailable')
-        .and.returnValue(
-            Promise.resolve(false),
-        );
+    spyOn(moderator, 'isDataSourceAvailable').and.returnValue(
+      Promise.resolve(false),
+    );
     expect(await parseRequests(req)).toEqual([
       expectedSfLegacySession,
       expectedSfLegacySession,
@@ -123,10 +120,12 @@ describe('UserRequestParser', () => {
       {target: UiTraceTarget.SURFACE_FLINGER_TRACE, config: []},
     ];
     const dsSpy = spyOn(moderator, 'isDataSourceAvailable');
-    dsSpy.withArgs('android.surfaceflinger.layers')
-        .and.returnValue(Promise.resolve(false));
-    dsSpy.withArgs('android.windowmanager')
-        .and.returnValue(Promise.resolve(true));
+    dsSpy
+      .withArgs('android.surfaceflinger.layers')
+      .and.returnValue(Promise.resolve(false));
+    dsSpy
+      .withArgs('android.windowmanager')
+      .and.returnValue(Promise.resolve(true));
     expect(await parseRequests(req)).toEqual([
       expectedSfLegacySession,
       moderator.createTracingSession([expectedWmPerfettoConfigDs]),
@@ -145,18 +144,18 @@ describe('UserRequestParser', () => {
 
     it('without config', async () => {
       await checkPerfettoSessionCreated(
-          expectedSfConfigDs,
-          'android.surfaceflinger.layers',
-          UiTraceTarget.SURFACE_FLINGER_TRACE,
+        expectedSfConfigDs,
+        'android.surfaceflinger.layers',
+        UiTraceTarget.SURFACE_FLINGER_TRACE,
       );
     });
 
     it('with invalid config', async () => {
       await checkPerfettoSessionCreated(
-          expectedSfConfigDs,
-          'android.surfaceflinger.layers',
-          UiTraceTarget.SURFACE_FLINGER_TRACE,
-          [{key: 'invalid', value: '123'}],
+        expectedSfConfigDs,
+        'android.surfaceflinger.layers',
+        UiTraceTarget.SURFACE_FLINGER_TRACE,
+        [{key: 'invalid', value: '123'}],
       );
     });
 
@@ -173,10 +172,10 @@ describe('UserRequestParser', () => {
   }
 }`;
       await checkPerfettoSessionCreated(
-          configDs,
-          'android.surfaceflinger.layers',
-          UiTraceTarget.SURFACE_FLINGER_TRACE,
-          [{key: 'input'}, {key: 'hwc'}, {key: 'virtualdisplays'}],
+        configDs,
+        'android.surfaceflinger.layers',
+        UiTraceTarget.SURFACE_FLINGER_TRACE,
+        [{key: 'input'}, {key: 'hwc'}, {key: 'virtualdisplays'}],
       );
     });
   });
@@ -184,18 +183,18 @@ describe('UserRequestParser', () => {
   describe('makes WM trace perfetto session', () => {
     it('without config', async () => {
       await checkPerfettoSessionCreated(
-          expectedWmPerfettoConfigDs,
-          'android.windowmanager',
-          UiTraceTarget.WINDOW_MANAGER_TRACE,
+        expectedWmPerfettoConfigDs,
+        'android.windowmanager',
+        UiTraceTarget.WINDOW_MANAGER_TRACE,
       );
     });
 
     it('with invalid config', async () => {
       await checkPerfettoSessionCreated(
-          expectedWmPerfettoConfigDs,
-          'android.windowmanager',
-          UiTraceTarget.WINDOW_MANAGER_TRACE,
-          [{key: 'invalid', value: '123'}],
+        expectedWmPerfettoConfigDs,
+        'android.windowmanager',
+        UiTraceTarget.WINDOW_MANAGER_TRACE,
+        [{key: 'invalid', value: '123'}],
       );
     });
 
@@ -210,13 +209,13 @@ describe('UserRequestParser', () => {
   }
 }`;
       await checkPerfettoSessionCreated(
-          dataSource,
-          'android.windowmanager',
-          UiTraceTarget.WINDOW_MANAGER_TRACE,
-          [
-            {key: 'tracinglevel', value: 'critical'},
-            {key: 'tracingtype', value: 'transaction'},
-          ],
+        dataSource,
+        'android.windowmanager',
+        UiTraceTarget.WINDOW_MANAGER_TRACE,
+        [
+          {key: 'tracinglevel', value: 'critical'},
+          {key: 'tracingtype', value: 'transaction'},
+        ],
       );
     });
   });
@@ -228,9 +227,9 @@ describe('UserRequestParser', () => {
   }
 }`;
     await checkPerfettoSessionCreated(
-        configDs,
-        'android.viewcapture',
-        UiTraceTarget.VIEW_CAPTURE,
+      configDs,
+      'android.viewcapture',
+      UiTraceTarget.VIEW_CAPTURE,
     );
   });
 
@@ -244,9 +243,9 @@ describe('UserRequestParser', () => {
   }
 }`;
     await checkPerfettoSessionCreated(
-        configDs,
-        'android.surfaceflinger.transactions',
-        UiTraceTarget.TRANSACTIONS,
+      configDs,
+      'android.surfaceflinger.transactions',
+      UiTraceTarget.TRANSACTIONS,
     );
   });
 
@@ -262,18 +261,18 @@ describe('UserRequestParser', () => {
 
     it('without config', async () => {
       await checkPerfettoSessionCreated(
-          defaultConfigDs,
-          'android.protolog',
-          UiTraceTarget.PROTO_LOG,
+        defaultConfigDs,
+        'android.protolog',
+        UiTraceTarget.PROTO_LOG,
       );
     });
 
     it('with invalid config', async () => {
       await checkPerfettoSessionCreated(
-          defaultConfigDs,
-          'android.protolog',
-          UiTraceTarget.PROTO_LOG,
-          [{key: 'invalid', value: '123'}],
+        defaultConfigDs,
+        'android.protolog',
+        UiTraceTarget.PROTO_LOG,
+        [{key: 'invalid', value: '123'}],
       );
     });
 
@@ -297,18 +296,18 @@ describe('UserRequestParser', () => {
   }
 }`;
       await checkPerfettoSessionCreated(
-          dataSource,
-          'android.protolog',
-          UiTraceTarget.PROTO_LOG,
-          [
-            {
-              key: 'groups',
-              subRequests: [
-                {key: 'GROUP_1'},
-                {key: 'GROUP_2', value: 'stacktrace'},
-              ],
-            },
-          ],
+        dataSource,
+        'android.protolog',
+        UiTraceTarget.PROTO_LOG,
+        [
+          {
+            key: 'groups',
+            subRequests: [
+              {key: 'GROUP_1'},
+              {key: 'GROUP_2', value: 'stacktrace'},
+            ],
+          },
+        ],
       );
     });
   });
@@ -320,9 +319,9 @@ describe('UserRequestParser', () => {
   }
 }`;
     await checkPerfettoSessionCreated(
-        configDs,
-        'android.inputmethod',
-        UiTraceTarget.IME,
+      configDs,
+      'android.inputmethod',
+      UiTraceTarget.IME,
     );
   });
 
@@ -333,9 +332,9 @@ describe('UserRequestParser', () => {
   }
 }`;
     await checkPerfettoSessionCreated(
-        configDs,
-        'com.android.wm.shell.transition',
-        UiTraceTarget.TRANSITIONS,
+      configDs,
+      'com.android.wm.shell.transition',
+      UiTraceTarget.TRANSITIONS,
     );
   });
 
@@ -349,9 +348,9 @@ describe('UserRequestParser', () => {
   }
 }`;
     await checkPerfettoSessionCreated(
-        configDs,
-        'android.input.inputevent',
-        UiTraceTarget.INPUT,
+      configDs,
+      'android.input.inputevent',
+      UiTraceTarget.INPUT,
     );
   });
 
@@ -371,11 +370,11 @@ describe('UserRequestParser', () => {
   }
 }`;
     await checkPerfettoSessionCreated(
-        configDs,
-        'android.surfaceflinger.layers',
-        UiTraceTarget.SURFACE_FLINGER_DUMP,
-        [],
-        new PerfettoSessionModerator(mockDevice, true),
+      configDs,
+      'android.surfaceflinger.layers',
+      UiTraceTarget.SURFACE_FLINGER_DUMP,
+      [],
+      new PerfettoSessionModerator(mockDevice, true),
     );
   });
 
@@ -390,11 +389,11 @@ describe('UserRequestParser', () => {
   }
 }`;
     await checkPerfettoSessionCreated(
-        configDs,
-        'android.windowmanager',
-        UiTraceTarget.WINDOW_MANAGER_DUMP,
-        [],
-        new PerfettoSessionModerator(mockDevice, true),
+      configDs,
+      'android.windowmanager',
+      UiTraceTarget.WINDOW_MANAGER_DUMP,
+      [],
+      new PerfettoSessionModerator(mockDevice, true),
     );
   });
 
@@ -415,14 +414,14 @@ describe('UserRequestParser', () => {
         {key: 'tracebuffers'},
       ];
       const expectedTarget = new TraceTarget(
-          expectedSfLegacyTarget.traceName,
-          [
-            'su root service call SurfaceFlinger 1029 i32 16000$',
-            'su root service call SurfaceFlinger 1033 i32 44',
-          ],
-          expectedSfLegacyTarget.startCmd,
-          expectedSfLegacyTarget.stopCmd,
-          expectedSfLegacyTarget.fileIdentifiers,
+        expectedSfLegacyTarget.traceName,
+        [
+          'su root service call SurfaceFlinger 1029 i32 16000$',
+          'su root service call SurfaceFlinger 1033 i32 44',
+        ],
+        expectedSfLegacyTarget.startCmd,
+        expectedSfLegacyTarget.stopCmd,
+        expectedSfLegacyTarget.fileIdentifiers,
       );
       await checkSession(expectedTarget, config);
     });
@@ -430,47 +429,47 @@ describe('UserRequestParser', () => {
     it('with buffer size', async () => {
       const config = [{key: 'sfbuffersize', value: '32000'}];
       const expectedTarget = new TraceTarget(
-          expectedSfLegacyTarget.traceName,
-          [
-            'su root service call SurfaceFlinger 1029 i32 32000$',
-            'su root service call SurfaceFlinger 1033 i32 0',
-          ],
-          expectedSfLegacyTarget.startCmd,
-          expectedSfLegacyTarget.stopCmd,
-          expectedSfLegacyTarget.fileIdentifiers,
+        expectedSfLegacyTarget.traceName,
+        [
+          'su root service call SurfaceFlinger 1029 i32 32000$',
+          'su root service call SurfaceFlinger 1033 i32 0',
+        ],
+        expectedSfLegacyTarget.startCmd,
+        expectedSfLegacyTarget.stopCmd,
+        expectedSfLegacyTarget.fileIdentifiers,
       );
       await checkSession(expectedTarget, config);
     });
 
     async function checkSession(
-        target: TraceTarget,
-        config: UserRequestConfig[],
+      target: TraceTarget,
+      config: UserRequestConfig[],
     ) {
       await checkLegacySessionCreated(
-          UiTraceTarget.SURFACE_FLINGER_TRACE,
-          target,
-          config,
+        UiTraceTarget.SURFACE_FLINGER_TRACE,
+        target,
+        config,
       );
     }
   });
 
   describe('makes WM trace legacy session', () => {
     const expectedTarget = new TraceTarget(
-        'WmLegacyTrace',
-        [
-          'su root cmd window tracing frame',
-          'su root cmd window tracing level debug',
-          'su root cmd window tracing size 16000',
-        ],
-        'su root cmd window tracing start\necho "WM trace (legacy) started."',
-        'su root cmd window tracing stop\necho "WM trace (legacy) stopped."',
-        [
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              ['wm_trace.winscope', 'wm_trace.pb'],
-              'window_trace',
-              ),
-        ],
+      'WmLegacyTrace',
+      [
+        'su root cmd window tracing frame',
+        'su root cmd window tracing level debug',
+        'su root cmd window tracing size 16000',
+      ],
+      'su root cmd window tracing start\necho "WM trace (legacy) started."',
+      'su root cmd window tracing stop\necho "WM trace (legacy) stopped."',
+      [
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['wm_trace.winscope', 'wm_trace.pb'],
+          'window_trace',
+        ),
+      ],
     );
 
     it('without config', async () => {
@@ -483,209 +482,206 @@ describe('UserRequestParser', () => {
 
     it('with frequency', async () => {
       const target = new TraceTarget(
-          expectedTarget.traceName,
-          [
-            'su root cmd window tracing transaction',
-            'su root cmd window tracing level debug',
-            'su root cmd window tracing size 16000',
-          ],
-          expectedTarget.startCmd,
-          expectedTarget.stopCmd,
-          expectedTarget.fileIdentifiers,
+        expectedTarget.traceName,
+        [
+          'su root cmd window tracing transaction',
+          'su root cmd window tracing level debug',
+          'su root cmd window tracing size 16000',
+        ],
+        expectedTarget.startCmd,
+        expectedTarget.stopCmd,
+        expectedTarget.fileIdentifiers,
       );
       await checkSession(target, [{key: 'tracingtype', value: 'transaction'}]);
     });
 
     it('with log level', async () => {
       const target = new TraceTarget(
-          expectedTarget.traceName,
-          [
-            'su root cmd window tracing frame',
-            'su root cmd window tracing level critical',
-            'su root cmd window tracing size 16000',
-          ],
-          expectedTarget.startCmd,
-          expectedTarget.stopCmd,
-          expectedTarget.fileIdentifiers,
+        expectedTarget.traceName,
+        [
+          'su root cmd window tracing frame',
+          'su root cmd window tracing level critical',
+          'su root cmd window tracing size 16000',
+        ],
+        expectedTarget.startCmd,
+        expectedTarget.stopCmd,
+        expectedTarget.fileIdentifiers,
       );
       await checkSession(target, [{key: 'tracinglevel', value: 'critical'}]);
     });
 
     it('with buffer size', async () => {
       const target = new TraceTarget(
-          expectedTarget.traceName,
-          [
-            'su root cmd window tracing frame',
-            'su root cmd window tracing level debug',
-            'su root cmd window tracing size 32000',
-          ],
-          expectedTarget.startCmd,
-          expectedTarget.stopCmd,
-          expectedTarget.fileIdentifiers,
+        expectedTarget.traceName,
+        [
+          'su root cmd window tracing frame',
+          'su root cmd window tracing level debug',
+          'su root cmd window tracing size 32000',
+        ],
+        expectedTarget.startCmd,
+        expectedTarget.stopCmd,
+        expectedTarget.fileIdentifiers,
       );
       await checkSession(target, [{key: 'wmbuffersize', value: '32000'}]);
     });
 
     async function checkSession(
-        target: TraceTarget,
-        config: UserRequestConfig[],
+      target: TraceTarget,
+      config: UserRequestConfig[],
     ) {
       await checkLegacySessionCreated(
-          UiTraceTarget.WINDOW_MANAGER_TRACE,
-          target,
-          config,
+        UiTraceTarget.WINDOW_MANAGER_TRACE,
+        target,
+        config,
       );
     }
   });
 
   it('makes VC legacy session', async () => {
     const target = new TraceTarget(
-        'VcLegacy',
-        [],
-        'su root settings put global view_capture_enabled 1\necho "ViewCapture tracing (legacy) started."',
-        'su root sh -c "cmd launcherapps dump-view-hierarchies >/data/misc/wmtrace/view_capture_trace.zip"' +
-            '\nsu root settings put global view_capture_enabled 0\necho "ViewCapture tracing (legacy) stopped."',
-        [
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              ['view_capture_trace.zip'],
-              'view_capture_trace.zip',
-              ),
-        ],
+      'VcLegacy',
+      [],
+      'su root settings put global view_capture_enabled 1\necho "ViewCapture tracing (legacy) started."',
+      'su root sh -c "cmd launcherapps dump-view-hierarchies >/data/misc/wmtrace/view_capture_trace.zip"' +
+        '\nsu root settings put global view_capture_enabled 0\necho "ViewCapture tracing (legacy) stopped."',
+      [
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['view_capture_trace.zip'],
+          'view_capture_trace.zip',
+        ),
+      ],
     );
     await checkLegacySessionCreated(UiTraceTarget.VIEW_CAPTURE, target);
   });
 
   it('makes transactions legacy session', async () => {
     const target = new TraceTarget(
-        'TransactionsLegacy',
-        [],
-        'su root service call SurfaceFlinger 1041 i32 1\necho "SF transactions trace (legacy) started."',
-        'su root service call SurfaceFlinger 1041 i32 0 >/dev/null 2>&1\necho "SF transactions trace (legacy) stopped."',
-        [
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              ['transactions_trace.winscope', 'transactions_trace.pb'],
-              'transactions',
-              ),
-        ],
+      'TransactionsLegacy',
+      [],
+      'su root service call SurfaceFlinger 1041 i32 1\necho "SF transactions trace (legacy) started."',
+      'su root service call SurfaceFlinger 1041 i32 0 >/dev/null 2>&1\necho "SF transactions trace (legacy) stopped."',
+      [
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['transactions_trace.winscope', 'transactions_trace.pb'],
+          'transactions',
+        ),
+      ],
     );
     await checkLegacySessionCreated(UiTraceTarget.TRANSACTIONS, target);
   });
 
   it('makes protolog legacy session', async () => {
     const target = new TraceTarget(
-        'ProtologLegacy',
-        [],
-        'su root cmd window logging start\necho "ProtoLog (legacy) started."',
-        'su root cmd window logging stop >/dev/null 2>&1\necho "ProtoLog (legacy) stopped."',
-        [
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              ['wm_log.winscope', 'wm_log.pb'],
-              'proto_log',
-              ),
-        ],
+      'ProtologLegacy',
+      [],
+      'su root cmd window logging start\necho "ProtoLog (legacy) started."',
+      'su root cmd window logging stop >/dev/null 2>&1\necho "ProtoLog (legacy) stopped."',
+      [
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['wm_log.winscope', 'wm_log.pb'],
+          'proto_log',
+        ),
+      ],
     );
     await checkLegacySessionCreated(UiTraceTarget.PROTO_LOG, target);
   });
 
   it('makes IME legacy session', async () => {
     const target = new TraceTarget(
-        'ImeLegacy',
-        [],
-        'su root ime tracing start\necho "IME tracing (legacy) started."',
-        'su root ime tracing stop >/dev/null 2>&1\necho "IME tracing (legacy) stopped."',
-        [
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              ['ime_trace_clients.winscope', 'ime_trace_clients.pb'],
-              'ime_trace_clients',
-              ),
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              ['ime_trace_service.winscope', 'ime_trace_service.pb'],
-              'ime_trace_service',
-              ),
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              [
-                'ime_trace_managerservice.winscope',
-                'ime_trace_managerservice.pb'
-              ],
-              'ime_trace_managerservice',
-              ),
-        ],
+      'ImeLegacy',
+      [],
+      'su root ime tracing start\necho "IME tracing (legacy) started."',
+      'su root ime tracing stop >/dev/null 2>&1\necho "IME tracing (legacy) stopped."',
+      [
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['ime_trace_clients.winscope', 'ime_trace_clients.pb'],
+          'ime_trace_clients',
+        ),
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['ime_trace_service.winscope', 'ime_trace_service.pb'],
+          'ime_trace_service',
+        ),
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['ime_trace_managerservice.winscope', 'ime_trace_managerservice.pb'],
+          'ime_trace_managerservice',
+        ),
+      ],
     );
     await checkLegacySessionCreated(UiTraceTarget.IME, target);
   });
 
   it('makes transitions legacy session', async () => {
     const target = new TraceTarget(
-        'TransitionsLegacy',
-        [],
-        'su root cmd window shell tracing start && su root dumpsys activity service SystemUIService WMShell transitions tracing start' +
-            '\necho "Transition traces (legacy) started."',
-        'su root cmd window shell tracing stop && su root dumpsys activity service SystemUIService WMShell transitions tracing stop >/dev/null 2>&1' +
-            '\n echo "Transition traces (legacy) stopped."',
-        [
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              ['wm_transition_trace.winscope', 'wm_transition_trace.pb'],
-              'wm_transition_trace',
-              ),
-          new AdbFileIdentifier(
-              '/data/misc/wmtrace/',
-              ['shell_transition_trace.winscope', 'shell_transition_trace.pb'],
-              'shell_transition_trace',
-              ),
-        ],
+      'TransitionsLegacy',
+      [],
+      'su root cmd window shell tracing start && su root dumpsys activity service SystemUIService WMShell transitions tracing start' +
+        '\necho "Transition traces (legacy) started."',
+      'su root cmd window shell tracing stop && su root dumpsys activity service SystemUIService WMShell transitions tracing stop >/dev/null 2>&1' +
+        '\n echo "Transition traces (legacy) stopped."',
+      [
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['wm_transition_trace.winscope', 'wm_transition_trace.pb'],
+          'wm_transition_trace',
+        ),
+        new AdbFileIdentifier(
+          '/data/misc/wmtrace/',
+          ['shell_transition_trace.winscope', 'shell_transition_trace.pb'],
+          'shell_transition_trace',
+        ),
+      ],
     );
     await checkLegacySessionCreated(UiTraceTarget.TRANSITIONS, target);
   });
 
   describe('makes screen recording sessions', () => {
     const expectedTargetActive = new TraceTarget(
-        'ScreenRecordingactive',
-        [
-          'settings put system show_touches 0 && settings put system pointer_location 0',
-        ],
-        `
+      'ScreenRecordingactive',
+      [
+        'settings put system show_touches 0 && settings put system pointer_location 0',
+      ],
+      `
       screenrecord --bugreport --bit-rate 8M /data/local/tmp/screen_active.mp4 & ` +
-            `      echo "ScreenRecorder started."
+        `      echo "ScreenRecorder started."
       `,
-        'settings put system pointer_location 0 && ' +
-            '      settings put system show_touches 0 && ' +
-            '      pkill -l SIGINT screenrecord >/dev/null 2>&1',
-        [
-          new AdbFileIdentifier(
-              `/data/local/tmp/screen_active.mp4`,
-              [],
-              `screen_recording_active`,
-              ),
-        ],
-        true,
+      'settings put system pointer_location 0 && ' +
+        '      settings put system show_touches 0 && ' +
+        '      pkill -l SIGINT screenrecord >/dev/null 2>&1',
+      [
+        new AdbFileIdentifier(
+          `/data/local/tmp/screen_active.mp4`,
+          [],
+          `screen_recording_active`,
+        ),
+      ],
+      true,
     );
     const expectedSessionActive = new TracingSession(expectedTargetActive);
 
     const expectedSessionD1 = new TracingSession(
-        new TraceTarget(
-            'ScreenRecordingd1',
-            expectedTargetActive.setupCmds,
-            `
+      new TraceTarget(
+        'ScreenRecordingd1',
+        expectedTargetActive.setupCmds,
+        `
       screenrecord --bugreport --bit-rate 8M --display-id d1 /data/local/tmp/screen_d1.mp4 & ` +
-                `      echo "ScreenRecorder started."
+          `      echo "ScreenRecorder started."
       `,
-            expectedTargetActive.stopCmd,
-            [
-              new AdbFileIdentifier(
-                  `/data/local/tmp/screen_d1.mp4`,
-                  [],
-                  `screen_recording_d1`,
-                  ),
-            ],
-            true,
-            ),
+        expectedTargetActive.stopCmd,
+        [
+          new AdbFileIdentifier(
+            `/data/local/tmp/screen_d1.mp4`,
+            [],
+            `screen_recording_d1`,
+          ),
+        ],
+        true,
+      ),
     );
 
     it('without config', async () => {
@@ -701,14 +697,14 @@ describe('UserRequestParser', () => {
     it('with pointer and touches', async () => {
       const req = getRequest([{key: 'pointer_and_touches'}]);
       const expectedTargetWithPointerAndTouches = new TraceTarget(
-          expectedTargetActive.traceName,
-          [
-            'settings put system show_touches 1 && settings put system pointer_location 1',
-          ],
-          expectedTargetActive.startCmd,
-          expectedTargetActive.stopCmd,
-          expectedTargetActive.fileIdentifiers,
-          true,
+        expectedTargetActive.traceName,
+        [
+          'settings put system show_touches 1 && settings put system pointer_location 1',
+        ],
+        expectedTargetActive.startCmd,
+        expectedTargetActive.stopCmd,
+        expectedTargetActive.fileIdentifiers,
+        true,
       );
       expect(await parseRequests(req)).toEqual([
         new TracingSession(expectedTargetWithPointerAndTouches),
@@ -733,21 +729,21 @@ describe('UserRequestParser', () => {
     it('with multiple displays specified', async () => {
       const req = getRequest([{key: 'displays', value: ['d1', 'd2']}]);
       const expectedTargetd2 = new TraceTarget(
-          'ScreenRecordingd2',
-          [],
-          `
+        'ScreenRecordingd2',
+        [],
+        `
       screenrecord --bugreport --bit-rate 8M --display-id d2 /data/local/tmp/screen_d2.mp4 & ` +
-              `      echo "ScreenRecorder started."
+          `      echo "ScreenRecorder started."
       `,
-          expectedTargetActive.stopCmd,
-          [
-            new AdbFileIdentifier(
-                `/data/local/tmp/screen_d2.mp4`,
-                [],
-                `screen_recording_d2`,
-                ),
-          ],
-          true,
+        expectedTargetActive.stopCmd,
+        [
+          new AdbFileIdentifier(
+            `/data/local/tmp/screen_d2.mp4`,
+            [],
+            `screen_recording_d2`,
+          ),
+        ],
+        true,
       );
       expect(await parseRequests(req)).toEqual([
         expectedSessionD1,
@@ -788,20 +784,20 @@ describe('UserRequestParser', () => {
     const req = [{target: UiTraceTarget.WAYLAND, config: []}];
     expect(await parseRequests(req)).toEqual([
       new TracingSession(
-          new TraceTarget(
-              'Wayland',
-              [],
-              'su root service call Wayland 26 i32 1 >/dev/null\necho "Wayland trace started."',
-              'su root service call Wayland 26 i32 0 >/dev/null\necho "Wayland trace ended."',
-              [
-                new AdbFileIdentifier(
-                    '/data/misc/wltrace',
-                    ['wl_trace.winscope', 'wl_trace.pb'],
-                    'wl_trace',
-                    ),
-              ],
-              ),
-          ),
+        new TraceTarget(
+          'Wayland',
+          [],
+          'su root service call Wayland 26 i32 1 >/dev/null\necho "Wayland trace started."',
+          'su root service call Wayland 26 i32 0 >/dev/null\necho "Wayland trace ended."',
+          [
+            new AdbFileIdentifier(
+              '/data/misc/wltrace',
+              ['wl_trace.winscope', 'wl_trace.pb'],
+              'wl_trace',
+            ),
+          ],
+        ),
+      ),
     ]);
   });
 
@@ -818,9 +814,9 @@ describe('UserRequestParser', () => {
   }
 }`;
     await checkPerfettoSessionCreated(
-        configDs,
-        'linux.ftrace',
-        UiTraceTarget.EVENTLOG,
+      configDs,
+      'linux.ftrace',
+      UiTraceTarget.EVENTLOG,
     );
   });
 
@@ -828,20 +824,20 @@ describe('UserRequestParser', () => {
     const req = [{target: UiTraceTarget.SURFACE_FLINGER_DUMP, config: []}];
     expect(await parseRequests(req)).toEqual([
       new TracingSession(
-          new TraceTarget(
-              'SfDumpLegacy',
+        new TraceTarget(
+          'SfDumpLegacy',
+          [],
+          `su root dumpsys SurfaceFlinger --proto > /data/local/tmp/sf_dump.winscope`,
+          '',
+          [
+            new AdbFileIdentifier(
+              `/data/local/tmp/sf_dump.winscope`,
               [],
-              `su root dumpsys SurfaceFlinger --proto > /data/local/tmp/sf_dump.winscope`,
-              '',
-              [
-                new AdbFileIdentifier(
-                    `/data/local/tmp/sf_dump.winscope`,
-                    [],
-                    'layers_dump',
-                    ),
-              ],
-              ),
-          ),
+              'layers_dump',
+            ),
+          ],
+        ),
+      ),
     ]);
   });
 
@@ -849,52 +845,52 @@ describe('UserRequestParser', () => {
     const req = [{target: UiTraceTarget.WINDOW_MANAGER_DUMP, config: []}];
     expect(await parseRequests(req)).toEqual([
       new TracingSession(
-          new TraceTarget(
-              'WmDumpLegacy',
+        new TraceTarget(
+          'WmDumpLegacy',
+          [],
+          `su root dumpsys window --proto > /data/local/tmp/wm_dump.winscope`,
+          '',
+          [
+            new AdbFileIdentifier(
+              `/data/local/tmp/wm_dump.winscope`,
               [],
-              `su root dumpsys window --proto > /data/local/tmp/wm_dump.winscope`,
-              '',
-              [
-                new AdbFileIdentifier(
-                    `/data/local/tmp/wm_dump.winscope`,
-                    [],
-                    'window_dump',
-                    ),
-              ],
-              ),
-          ),
+              'window_dump',
+            ),
+          ],
+        ),
+      ),
     ]);
   });
 
   describe('makes screenshot session', () => {
     const expectedTargetActive = new TraceTarget(
-        'Screenshotactive',
-        [],
-        `screencap -p > /data/local/tmp/screenshot_active.png`,
-        '',
-        [
-          new AdbFileIdentifier(
-              `/data/local/tmp/screenshot_active.png`,
-              [],
-              `screenshot_active.png`,
-              ),
-        ],
+      'Screenshotactive',
+      [],
+      `screencap -p > /data/local/tmp/screenshot_active.png`,
+      '',
+      [
+        new AdbFileIdentifier(
+          `/data/local/tmp/screenshot_active.png`,
+          [],
+          `screenshot_active.png`,
+        ),
+      ],
     );
     const expectedSessionActive = new TracingSession(expectedTargetActive);
     const expectedSessionD1 = new TracingSession(
-        new TraceTarget(
-            'Screenshotd1',
-            expectedTargetActive.setupCmds,
-            `screencap -p -d d1 > /data/local/tmp/screenshot_d1.png`,
-            expectedTargetActive.stopCmd,
-            [
-              new AdbFileIdentifier(
-                  `/data/local/tmp/screenshot_d1.png`,
-                  [],
-                  `screenshot_d1.png`,
-                  ),
-            ],
-            ),
+      new TraceTarget(
+        'Screenshotd1',
+        expectedTargetActive.setupCmds,
+        `screencap -p -d d1 > /data/local/tmp/screenshot_d1.png`,
+        expectedTargetActive.stopCmd,
+        [
+          new AdbFileIdentifier(
+            `/data/local/tmp/screenshot_d1.png`,
+            [],
+            `screenshot_d1.png`,
+          ),
+        ],
+      ),
     );
 
     it('without config', async () => {
@@ -920,17 +916,17 @@ describe('UserRequestParser', () => {
     it('with multiple displays specified', async () => {
       const req = getRequest([{key: 'displays', value: ['d1', 'd2']}]);
       const expectedTargetd2 = new TraceTarget(
-          'Screenshotd2',
-          [],
-          `screencap -p -d d2 > /data/local/tmp/screenshot_d2.png`,
-          expectedTargetActive.stopCmd,
-          [
-            new AdbFileIdentifier(
-                `/data/local/tmp/screenshot_d2.png`,
-                [],
-                `screenshot_d2.png`,
-                ),
-          ],
+        'Screenshotd2',
+        [],
+        `screencap -p -d d2 > /data/local/tmp/screenshot_d2.png`,
+        expectedTargetActive.stopCmd,
+        [
+          new AdbFileIdentifier(
+            `/data/local/tmp/screenshot_d2.png`,
+            [],
+            `screenshot_d2.png`,
+          ),
+        ],
       );
       expect(await parseRequests(req)).toEqual([
         expectedSessionD1,
@@ -956,25 +952,25 @@ describe('UserRequestParser', () => {
   });
 
   async function parseRequests(
-      req: UserRequest[],
-      perfettoModerator = moderator,
-      ): Promise<TracingSession[]> {
+    req: UserRequest[],
+    perfettoModerator = moderator,
+  ): Promise<TracingSession[]> {
     return await new UserRequestParser()
-        .setPerfettoModerator(perfettoModerator)
-        .setRequests(req)
-        .parse();
+      .setPerfettoModerator(perfettoModerator)
+      .setRequests(req)
+      .parse();
   }
 
   async function checkPerfettoSessionCreated(
-      perfettoDs: string,
-      ds: string,
-      target: UiTraceTarget,
-      config: UserRequestConfig[] = [],
-      perfettoModerator = moderator,
+    perfettoDs: string,
+    ds: string,
+    target: UiTraceTarget,
+    config: UserRequestConfig[] = [],
+    perfettoModerator = moderator,
   ) {
     spyOn(perfettoModerator, 'isDataSourceAvailable')
-        .withArgs(ds)
-        .and.returnValue(Promise.resolve(true));
+      .withArgs(ds)
+      .and.returnValue(Promise.resolve(true));
     const req: UserRequest[] = [{target, config}];
     expect(await parseRequests(req, perfettoModerator)).toEqual([
       perfettoModerator.createTracingSession([perfettoDs]),
@@ -982,9 +978,9 @@ describe('UserRequestParser', () => {
   }
 
   async function checkLegacySessionCreated(
-      uiTarget: UiTraceTarget,
-      target: TraceTarget,
-      config: UserRequestConfig[] = [],
+    uiTarget: UiTraceTarget,
+    target: TraceTarget,
+    config: UserRequestConfig[] = [],
   ) {
     const req = [{target: uiTarget, config}];
     expect(await parseRequests(req)).toEqual([new TracingSession(target)]);

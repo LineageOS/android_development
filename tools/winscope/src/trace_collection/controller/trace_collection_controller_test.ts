@@ -33,22 +33,22 @@ import {TracingSession} from './tracing_session';
 import {WINSCOPE_BACKUP_DIR} from './winscope_backup_dir';
 
 describe('TraceCollectionController', () => {
-  const listener =
-      jasmine.createSpyObj<ConnectionStateListener&ProgressListener>(
-          'ConnectionStateListener', [
-            'onAvailableTracesChange',
-            'onDevicesChange',
-            'onError',
-            'onConnectionStateChange',
-            'onProgressUpdate',
-            'onOperationFinished',
-          ]);
+  const listener = jasmine.createSpyObj<
+    ConnectionStateListener & ProgressListener
+  >('ConnectionStateListener', [
+    'onAvailableTracesChange',
+    'onDevicesChange',
+    'onError',
+    'onConnectionStateChange',
+    'onProgressUpdate',
+    'onOperationFinished',
+  ]);
 
   const mockDevice = new MockAdbDeviceConnection(
-      '35562',
-      'Pixel 6',
-      AdbDeviceState.AVAILABLE,
-      listener,
+    '35562',
+    'Pixel 6',
+    AdbDeviceState.AVAILABLE,
+    listener,
   );
   const mockUserRequest: UserRequest = {
     target: UiTraceTarget.WINDOW_MANAGER_TRACE,
@@ -62,15 +62,14 @@ describe('TraceCollectionController', () => {
 
   beforeEach(() => {
     restartSpy = spyOn(
-                     MockAdbHostConnection.prototype,
-                     'restart',
-                     )
-                     .and.callThrough();
+      MockAdbHostConnection.prototype,
+      'restart',
+    ).and.callThrough();
     moveSpy = spyOn(TracingSession.prototype, 'moveFiles');
     runShellCmdSpy = spyOn(mockDevice, 'runShellCommand');
     controller = new TraceCollectionController(
-        AdbConnectionType.MOCK,
-        listener,
+      AdbConnectionType.MOCK,
+      listener,
     );
     resetListener();
   });
@@ -82,8 +81,8 @@ describe('TraceCollectionController', () => {
     beforeEach(() => {
       hostDestroySpy = spyOn(MockAdbHostConnection.prototype, 'onDestroy');
       securityTokenSpy = spyOn(
-          MockAdbHostConnection.prototype,
-          'setSecurityToken',
+        MockAdbHostConnection.prototype,
+        'setSecurityToken',
       );
     });
 
@@ -114,8 +113,8 @@ describe('TraceCollectionController', () => {
 
     it('cancels device requests', async () => {
       const spy = spyOn(
-          MockAdbHostConnection.prototype,
-          'cancelDeviceRequests',
+        MockAdbHostConnection.prototype,
+        'cancelDeviceRequests',
       );
       controller.cancelDeviceRequests();
       expect(spy).toHaveBeenCalledTimes(1);
@@ -157,48 +156,47 @@ describe('TraceCollectionController', () => {
     it('starts legacy traces', async () => {
       const target = new TraceTarget('WmLegacyTrace', [], '', '', [
         new AdbFileIdentifier(
-            '/data/misc/wmtrace/',
-            ['wm_trace.winscope', 'wm_trace.pb'],
-            'window_trace',
-            ),
+          '/data/misc/wmtrace/',
+          ['wm_trace.winscope', 'wm_trace.pb'],
+          'window_trace',
+        ),
       ]);
       await checkTracingSessionsStarted(
-          [mockUserRequest, mockUserRequest],
-          [target, target],
+        [mockUserRequest, mockUserRequest],
+        [target, target],
       );
     });
 
     it('starts perfetto traces', async () => {
-      runShellCmdSpy.withArgs('perfetto --query')
-          .and.returnValue('android.windowmanager');
+      runShellCmdSpy
+        .withArgs('perfetto --query')
+        .and.returnValue('android.windowmanager');
       await checkTracingSessionsStarted(
-          [mockUserRequest],
-          [
-            new TraceTarget(
-                'PerfettoTrace', [], '', '',
-                [
-                  new AdbFileIdentifier(
-                      '/data/misc/perfetto-traces/winscope-proxy-trace.perfetto-trace',
-                      [],
-                      'trace.perfetto-trace',
-                      ),
-                ]),
-          ],
+        [mockUserRequest],
+        [
+          new TraceTarget('PerfettoTrace', [], '', '', [
+            new AdbFileIdentifier(
+              '/data/misc/perfetto-traces/winscope-proxy-trace.perfetto-trace',
+              [],
+              'trace.perfetto-trace',
+            ),
+          ]),
+        ],
       );
     });
 
     async function checkTracingSessionsStarted(
-        requests: UserRequest[],
-        targets: TraceTarget[],
+      requests: UserRequest[],
+      targets: TraceTarget[],
     ) {
       startSpy.calls.reset();
       const stopCurrentSession = spyOn(
-          PerfettoSessionModerator.prototype,
-          'tryStopCurrentPerfettoSession',
+        PerfettoSessionModerator.prototype,
+        'tryStopCurrentPerfettoSession',
       );
       const clearPreviousConfigFiles = spyOn(
-          PerfettoSessionModerator.prototype,
-          'clearPreviousConfigFiles',
+        PerfettoSessionModerator.prototype,
+        'clearPreviousConfigFiles',
       );
 
       await controller.startTrace(mockDevice, requests);
@@ -270,8 +268,9 @@ describe('TraceCollectionController', () => {
     });
 
     it('dumps perfetto states', async () => {
-      runShellCmdSpy.withArgs('perfetto --query')
-          .and.returnValue('android.surfaceflinger.layers');
+      runShellCmdSpy
+        .withArgs('perfetto --query')
+        .and.returnValue('android.surfaceflinger.layers');
 
       const req = [
         {
@@ -310,12 +309,12 @@ echo 'Dumped perfetto'`,
 
     async function checkDump(req: UserRequest[], commands: string[]) {
       const stopCurrentSession = spyOn(
-          PerfettoSessionModerator.prototype,
-          'tryStopCurrentPerfettoSession',
+        PerfettoSessionModerator.prototype,
+        'tryStopCurrentPerfettoSession',
       );
       const clearPreviousConfigFiles = spyOn(
-          PerfettoSessionModerator.prototype,
-          'clearPreviousConfigFiles',
+        PerfettoSessionModerator.prototype,
+        'clearPreviousConfigFiles',
       );
 
       await controller.dumpState(mockDevice, req);
@@ -340,14 +339,12 @@ echo 'Dumped perfetto'`,
     const devicePath = 'archive/test_path';
     const fetchedPath = 'test_path';
     beforeEach(async () => {
-      spyOn(MockAdbDeviceConnection.prototype, 'findFiles')
-          .and.returnValue(
-              Promise.resolve([devicePath, devicePath]),
-          );
-      spyOn(MockAdbDeviceConnection.prototype, 'pullFile')
-          .and.returnValue(
-              Promise.resolve(data),
-          );
+      spyOn(MockAdbDeviceConnection.prototype, 'findFiles').and.returnValue(
+        Promise.resolve([devicePath, devicePath]),
+      );
+      spyOn(MockAdbDeviceConnection.prototype, 'pullFile').and.returnValue(
+        Promise.resolve(data),
+      );
     });
 
     it('fetches last tracing session data', async () => {
