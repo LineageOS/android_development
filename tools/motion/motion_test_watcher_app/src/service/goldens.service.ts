@@ -27,7 +27,7 @@ import { VideoSource } from '../model/video-source';
 import { checkNotNull } from '../util/preconditions';
 import { recordedFeatureFactory } from '../model/feature';
 import { ErrorService } from './error.service';
-import { Error as AppError } from '../model/error';
+import { AppError } from '../model/error';
 import { ApiResponse, BatchUpdateResult, UpdateResult } from '../model/api-response';
 
 export const ACCESS_TOKEN = new InjectionToken<string>('token');
