@@ -25,19 +25,30 @@ import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
+import {
+  AbstractLogViewerPresenter,
+  NotifyLogViewCallbackType,
+} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
-import {ColumnSpec, LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {
+  ColumnSpec,
+  LogEntry,
+  LogField,
+  LogHeader,
+} from '@ui/shared/log/ui_data_log';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {UserOptions} from '@ui/shared/user_input/user_options';
 import {UpdateTransitionChanges} from '@ui/transitions/operations/update_transition_changes';
 import {UpdateTransitionParticipants} from '@ui/transitions/operations/update_transition_participants';
 
 import {UiData} from './ui_data';
 
-export class Presenter extends
-    AbstractLogViewerPresenter<UiData, HierarchyTreeNode> {
+export class Presenter extends AbstractLogViewerPresenter<
+  UiData,
+  HierarchyTreeNode
+> {
   private static readonly COLUMNS = {
     id: {name: 'Id', cssClass: 'transition-id right-align'},
     type: {
@@ -64,34 +75,39 @@ export class Presenter extends
       canFilterBySingleOption: true,
     },
   };
-  private surfaceFlingerTrace: Trace<HierarchyTreeNode>|undefined;
-  private windowManagerTrace: Trace<HierarchyTreeNode>|undefined;
+  private readonly surfaceFlingerTrace: Trace<HierarchyTreeNode> | undefined;
+  private readonly windowManagerTrace: Trace<HierarchyTreeNode> | undefined;
   private layerIdToName = new Map<number, string>();
   private windowTokenToTitle = new Map<number, string>();
   private updateTransitionParticipants = new UpdateTransitionParticipants(
-      this.layerIdToName,
-      this.windowTokenToTitle,
+    this.layerIdToName,
+    this.windowTokenToTitle,
   );
   private updateTransitionChanges = new UpdateTransitionChanges(
-      this.layerIdToName,
-      this.windowTokenToTitle,
+    this.layerIdToName,
+    this.windowTokenToTitle,
   );
   private uniqueFieldValues = new Map<ColumnSpec, Set<string>>();
 
   protected override keepCalculated = false;
-  protected override logPresenter =
-      new LogPresenter<LogEntry<HierarchyTreeNode>>(false);
+  protected override logPresenter = new LogPresenter<
+    LogEntry<HierarchyTreeNode>
+  >(false);
   protected override propertiesPresenter = new PropertiesPresenter(
-      createPersistentStoreProxy('transitionsOpts', {}, new InMemoryStorage()),
-      new TextFilter(),
-      ['layers', 'windows'],
+    createPersistentStoreProxy<UserOptions>(
+      'transitionsOpts',
+      {},
+      new InMemoryStorage(),
+    ),
+    new TextFilter(),
+    ['layers', 'windows'],
   );
 
   constructor(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: NotifyLogViewCallbackType<UiData>,
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: NotifyLogViewCallbackType<UiData>,
   ) {
     super(trace, store, notifyViewCallback, UiData.createEmpty());
     this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
@@ -101,7 +117,7 @@ export class Presenter extends
   protected override async initializeTraceSpecificData() {
     if (this.surfaceFlingerTrace) {
       const layersIdAndName = await this.surfaceFlingerTrace.customQuery(
-          CustomQueryType.SF_LAYERS_ID_AND_NAME,
+        CustomQueryType.SF_LAYERS_ID_AND_NAME,
       );
       layersIdAndName.forEach((value) => {
         this.layerIdToName.set(value.id, value.name);
@@ -110,7 +126,7 @@ export class Presenter extends
 
     if (this.windowManagerTrace) {
       const windowsTokenAndTitle = await this.windowManagerTrace.customQuery(
-          CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE,
+        CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE,
       );
       windowsTokenAndTitle.forEach((value) => {
         this.windowTokenToTitle.set(value.token, value.title);
@@ -122,31 +138,31 @@ export class Presenter extends
     return [
       new LogHeader(Presenter.COLUMNS.id),
       new LogHeader(
-          Presenter.COLUMNS.type,
-          new LogSelectFilter([], false, '175'),
-          ),
+        Presenter.COLUMNS.type,
+        new LogSelectFilter([], false, '175'),
+      ),
       new LogHeader(Presenter.COLUMNS.sendTime),
       new LogHeader(Presenter.COLUMNS.dispatchTime),
       new LogHeader(Presenter.COLUMNS.duration),
       new LogHeader(
-          Presenter.COLUMNS.handler,
-          new LogSelectFilter([], false, '250'),
-          ),
+        Presenter.COLUMNS.handler,
+        new LogSelectFilter([], false, '250'),
+      ),
       new LogHeader(
-          Presenter.COLUMNS.participants,
-          new LogSelectFilter([], true, '250', '100%'),
-          ),
+        Presenter.COLUMNS.participants,
+        new LogSelectFilter([], true, '250', '100%'),
+      ),
       new LogHeader(
-          Presenter.COLUMNS.flags,
-          new LogSelectFilter([], true, '250', '100%'),
-          ),
+        Presenter.COLUMNS.flags,
+        new LogSelectFilter([], true, '250', '100%'),
+      ),
       new LogHeader(Presenter.COLUMNS.status, new LogSelectFilter([])),
     ];
   }
 
   protected override async makeUiDataEntries(
-      headers: LogHeader[],
-      ): Promise<Array<LogEntry<HierarchyTreeNode>>> {
+    headers: LogHeader[],
+  ): Promise<Array<LogEntry<HierarchyTreeNode>>> {
     // Revisit:: Ideally we should refactor the parsers to
     // keep a map of time -> rowId, instead of relying on table order
     headers.forEach((header) => {
@@ -175,9 +191,9 @@ export class Presenter extends
       if (aIsNumber && bIsNumber) {
         return Number(a) - Number(b);
       } else if (aIsNumber) {
-        return 1;  // place number after strings in the result
+        return 1; // place number after strings in the result
       } else if (bIsNumber) {
-        return -1;  // place number after strings in the result
+        return -1; // place number after strings in the result
       }
 
       // a and b are both strings
@@ -195,10 +211,9 @@ export class Presenter extends
 
   private sortTransitions(transitions: LogEntry[]) {
     const getId = (a: LogEntry) =>
-        assertDefined(
-            a.fields.find((field) => field.spec === Presenter.COLUMNS.id),
-            )
-            .value;
+      assertDefined(
+        a.fields.find((field) => field.spec === Presenter.COLUMNS.id),
+      ).value;
     transitions.sort((a: LogEntry, b: LogEntry) => {
       return getId(a) <= getId(b) ? -1 : 1;
     });
@@ -208,8 +223,11 @@ export class Presenter extends
     const transitions: Array<LogEntry<HierarchyTreeNode>> = [];
     const entryNodes = await this.trace.getAllEntryValues();
 
-    for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;
-         ++traceIndex) {
+    for (
+      let traceIndex = 0;
+      traceIndex < this.trace.lengthEntries;
+      ++traceIndex
+    ) {
       const entry = assertDefined(this.trace.getEntry(traceIndex));
       const transitionNode = entryNodes.at(traceIndex);
       if (!transitionNode) {
@@ -219,62 +237,62 @@ export class Presenter extends
       this.updateTransitionParticipants.apply(transitionNode);
 
       const transitionType =
-          this.extractAndFormatTransitionType(transitionNode);
+        this.extractAndFormatTransitionType(transitionNode);
       const handler = this.extractAndFormatHandler(transitionNode);
       const participants = this.extractAndFormatParticipants(transitionNode);
       const flags = this.extractAndFormatFlags(transitionNode);
       const [status, statusIcon, statusIconColor] =
-          this.extractAndFormatStatus(transitionNode);
+        this.extractAndFormatStatus(transitionNode);
 
-      const sendTs = transitionNode.getEagerPropertyByName('sendTimeNs')
-                         ?.getValue<Timestamp>();
-      const dispatchTs =
-          transitionNode.getEagerPropertyByName('dispatchTimeNs')
-              ?.getValue<Timestamp>();
+      const sendTs = transitionNode
+        .getEagerPropertyByName('sendTimeNs')
+        ?.getValue<Timestamp>();
+      const dispatchTs = transitionNode
+        .getEagerPropertyByName('dispatchTimeNs')
+        ?.getValue<Timestamp>();
       const transitionId = assertDefined(
-          transitionNode.getEagerPropertyByName('transitionId')
-              ?.getValue<number>(),
+        transitionNode
+          .getEagerPropertyByName('transitionId')
+          ?.getValue<number>(),
       );
-      const duration = transitionNode.getEagerPropertyByName('durationNs')
-                           ?.formattedValue() ??
-          Presenter.VALUE_NA;
+      const duration =
+        transitionNode.getEagerPropertyByName('durationNs')?.formattedValue() ??
+        Presenter.VALUE_NA;
 
       const fields: LogField[] = [
         new LogField(Presenter.COLUMNS.id, transitionId),
         new LogField(Presenter.COLUMNS.type, transitionType),
         new LogField(
-            Presenter.COLUMNS.sendTime,
-            sendTs ?? Presenter.VALUE_NA,
-            undefined,
-            undefined,
-            sendTs !== undefined,
-            ),
+          Presenter.COLUMNS.sendTime,
+          sendTs ?? Presenter.VALUE_NA,
+          undefined,
+          undefined,
+          sendTs !== undefined,
+        ),
         new LogField(
-            Presenter.COLUMNS.dispatchTime,
-            dispatchTs ?? Presenter.VALUE_NA,
-            undefined,
-            undefined,
-            sendTs === undefined && dispatchTs !== undefined,
-            ),
+          Presenter.COLUMNS.dispatchTime,
+          dispatchTs ?? Presenter.VALUE_NA,
+          undefined,
+          undefined,
+          sendTs === undefined && dispatchTs !== undefined,
+        ),
         new LogField(Presenter.COLUMNS.duration, duration),
         new LogField(Presenter.COLUMNS.handler, handler),
         new LogField(Presenter.COLUMNS.participants, participants),
         new LogField(Presenter.COLUMNS.flags, flags),
         new LogField(
-            Presenter.COLUMNS.status,
-            status,
-            statusIcon,
-            statusIconColor,
-            ),
+          Presenter.COLUMNS.status,
+          status,
+          statusIcon,
+          statusIconColor,
+        ),
       ];
       transitions.push(
-          new LogEntry(
-              entry, fields,
-              async () => {
-                const properties = await transitionNode.getAllProperties();
-                this.updateTransitionChanges.apply(properties);
-                return properties;
-              }),
+        new LogEntry(entry, fields, async () => {
+          const properties = await transitionNode.getAllProperties();
+          this.updateTransitionChanges.apply(properties);
+          return properties;
+        }),
       );
     }
 
@@ -282,78 +300,85 @@ export class Presenter extends
   }
 
   private extractAndFormatTransitionType(
-      transition: HierarchyTreeNode,
-      ): string {
+    transition: HierarchyTreeNode,
+  ): string {
     const transitionType =
-        transition.getEagerPropertyByName('transitionType')?.formattedValue() ??
-        'NONE';
-    assertDefined(this.uniqueFieldValues.get(Presenter.COLUMNS.type))
-        .add(
-            transitionType,
-        );
+      transition.getEagerPropertyByName('transitionType')?.formattedValue() ??
+      'NONE';
+    assertDefined(this.uniqueFieldValues.get(Presenter.COLUMNS.type)).add(
+      transitionType,
+    );
     return transitionType;
   }
 
   private extractAndFormatHandler(transition: HierarchyTreeNode): string {
     const handler =
-        transition.getEagerPropertyByName('handler')?.formattedValue() ??
-        Presenter.VALUE_NA;
-    assertDefined(this.uniqueFieldValues.get(Presenter.COLUMNS.handler))
-        .add(
-            handler,
-        );
+      transition.getEagerPropertyByName('handler')?.formattedValue() ??
+      Presenter.VALUE_NA;
+    assertDefined(this.uniqueFieldValues.get(Presenter.COLUMNS.handler)).add(
+      handler,
+    );
     return handler;
   }
 
   private extractAndFormatFlags(transition: HierarchyTreeNode): string {
     const flags =
-        transition.getEagerPropertyByName('flags')?.formattedValue() ??
-        Presenter.VALUE_NA;
+      transition.getEagerPropertyByName('flags')?.formattedValue() ??
+      Presenter.VALUE_NA;
 
     const uniqueFlags = assertDefined(
-        this.uniqueFieldValues.get(Presenter.COLUMNS.flags),
+      this.uniqueFieldValues.get(Presenter.COLUMNS.flags),
     );
-    flags.split('|')
-        .map((flag) => flag.trim())
-        .forEach((flag) => uniqueFlags.add(flag));
+    flags
+      .split('|')
+      .map((flag) => flag.trim())
+      .forEach((flag) => {
+        uniqueFlags.add(flag);
+      });
 
     return flags;
   }
 
   private extractAndFormatParticipants(transition: HierarchyTreeNode): string {
-    const layers =
-        transition.getEagerPropertyByName('layers')?.getAllChildren().map(
-            (layer) => {
-              return layer.formattedValue();
-            });
-    const windows =
-        transition.getEagerPropertyByName('windows')?.getAllChildren().map(
-            (window) => {
-              return window.formattedValue();
-            });
+    const layers = transition
+      .getEagerPropertyByName('layers')
+      ?.getAllChildren()
+      .map((layer) => {
+        return layer.formattedValue();
+      });
+    const windows = transition
+      .getEagerPropertyByName('windows')
+      ?.getAllChildren()
+      .map((window) => {
+        return window.formattedValue();
+      });
     if (!layers && !windows) return Presenter.VALUE_NA;
 
     const uniqueParticipants = assertDefined(
-        this.uniqueFieldValues.get(Presenter.COLUMNS.participants),
+      this.uniqueFieldValues.get(Presenter.COLUMNS.participants),
     );
     layers?.forEach((layer) => uniqueParticipants.add(layer));
     windows?.forEach((window) => uniqueParticipants.add(window));
 
     return `Layers: ${
-        (layers?.length ?? 0) > 0 ? assertDefined(layers).join(', ') :
-                                    Presenter.VALUE_NA}\nWindows: ${
-        (windows?.length ?? 0) > 0 ? assertDefined(windows).join(', ') :
-                                     Presenter.VALUE_NA}`;
+      (layers?.length ?? 0) > 0
+        ? assertDefined(layers).join(', ')
+        : Presenter.VALUE_NA
+    }\nWindows: ${
+      (windows?.length ?? 0) > 0
+        ? assertDefined(windows).join(', ')
+        : Presenter.VALUE_NA
+    }`;
   }
 
   private extractAndFormatStatus(
-      transitionNode: HierarchyTreeNode,
-      ): [string, string|undefined, string|undefined] {
+    transitionNode: HierarchyTreeNode,
+  ): [string, string | undefined, string | undefined] {
     const status =
-        transitionNode.getEagerPropertyByName('status')?.formattedValue() ??
-        Presenter.VALUE_NA;
-    let statusIcon: string|undefined;
-    let statusIconColor: string|undefined;
+      transitionNode.getEagerPropertyByName('status')?.formattedValue() ??
+      Presenter.VALUE_NA;
+    let statusIcon: string | undefined;
+    let statusIconColor: string | undefined;
     if (status === TransitionStatus.MERGED) {
       statusIcon = 'merge';
       statusIconColor = 'gray';
@@ -364,10 +389,9 @@ export class Presenter extends
       statusIcon = 'check';
       statusIconColor = 'green';
     }
-    assertDefined(this.uniqueFieldValues.get(Presenter.COLUMNS.status))
-        .add(
-            status,
-        );
+    assertDefined(this.uniqueFieldValues.get(Presenter.COLUMNS.status)).add(
+      status,
+    );
     return [status, statusIcon, statusIconColor];
   }
 }

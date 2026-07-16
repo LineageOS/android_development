@@ -22,8 +22,14 @@ import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {HierarchyPresenter, SelectedTree,} from '@ui/shared/hierarchy/hierarchy_presenter';
+import {
+  AbstractHierarchyViewerPresenter,
+  NotifyHierarchyViewCallbackType,
+} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
+import {
+  HierarchyPresenter,
+  SelectedTree,
+} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {PlaybackPresenter} from '@ui/shared/playback/playback_presenter';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
@@ -34,7 +40,16 @@ import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {UiRect} from '@ui/shared/rects/ui_rect';
 import {makeUiRects} from '@ui/shared/rects/ui_rect_factory';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {makeFlatOption, makeIgnoreRectShowStateOption, makeKeyNavigationOption, makeShowDefaultsOption, makeShowDiffOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
+import {
+  makeFlatOption,
+  makeIgnoreRectShowStateOption,
+  makeKeyNavigationOption,
+  makeShowDefaultsOption,
+  makeShowDiffOption,
+  makeShowOnlyVisibleOption,
+  makeSimplifyNamesOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
 import {PropagateHashCodes} from '@ui/window_manager/operations/propagate_hash_codes';
 
 import {UiData} from './ui_data';
@@ -48,62 +63,62 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   ];
 
   protected override hierarchyPresenter = new HierarchyPresenter(
-      createPersistentStoreProxy<UserOptions>(
-          'WmHierarchyOptions',
-          {
-            'showDiff': makeShowDiffOption(),
-            'showOnlyVisible': makeShowOnlyVisibleOption(),
-            'simplifyNames': makeSimplifyNamesOption(),
-            'flat': makeFlatOption(),
-            'keyNavigation': makeKeyNavigationOption(),
-          },
-          this.store,
-          ),
-      new TextFilter(),
-      Presenter.DENYLIST_PROPERTY_NAMES,
-      true,
-      false,
-      this.getEntryFormattedTimestamp,
+    createPersistentStoreProxy<UserOptions>(
+      'WmHierarchyOptions',
+      {
+        'showDiff': makeShowDiffOption(),
+        'showOnlyVisible': makeShowOnlyVisibleOption(),
+        'simplifyNames': makeSimplifyNamesOption(),
+        'flat': makeFlatOption(),
+        'keyNavigation': makeKeyNavigationOption(),
+      },
+      this.store,
+    ),
+    new TextFilter(),
+    Presenter.DENYLIST_PROPERTY_NAMES,
+    true,
+    false,
+    this.getEntryFormattedTimestamp,
   );
   protected override rectsPresenter = new RectsPresenter(
-      createPersistentStoreProxy<UserOptions>(
-          'WmRectsOptions',
-          {
-            'ignoreRectShowState': makeIgnoreRectShowStateOption(),
-            'showOnlyVisible': makeShowOnlyVisibleOption(),
-          },
-          this.store,
-          ),
-      (tree: HierarchyTreeNode) => makeUiRects(tree),
-      this.getDisplays,
-      this.convertRectIdtoContainerName,
+    createPersistentStoreProxy<UserOptions>(
+      'WmRectsOptions',
+      {
+        'ignoreRectShowState': makeIgnoreRectShowStateOption(),
+        'showOnlyVisible': makeShowOnlyVisibleOption(),
+      },
+      this.store,
+    ),
+    (tree: HierarchyTreeNode) => makeUiRects(tree),
+    this.getDisplays,
+    this.convertRectIdtoContainerName,
   );
   protected override propertiesPresenter = new PropertiesPresenter(
-      createPersistentStoreProxy<UserOptions>(
-          'WmPropertyOptions',
-          {
-            'showDiff': makeShowDiffOption(),
-            'showDefaults': makeShowDefaultsOption(),
-          },
-          this.store,
-          ),
-      new TextFilter(),
-      Presenter.DENYLIST_PROPERTY_NAMES,
-      [new PropagateHashCodes()],
+    createPersistentStoreProxy<UserOptions>(
+      'WmPropertyOptions',
+      {
+        'showDiff': makeShowDiffOption(),
+        'showDefaults': makeShowDefaultsOption(),
+      },
+      this.store,
+    ),
+    new TextFilter(),
+    Presenter.DENYLIST_PROPERTY_NAMES,
+    [new PropagateHashCodes()],
   );
   protected override multiTraceType = undefined;
   protected override playbackPresenter = new PlaybackPresenter(
-      (event) => {
-        return this.emitWinscopeEvent(event);
-      },
-      assertDefined(this.traces.getTrace(TraceType.WINDOW_MANAGER)),
+    (event) => {
+      return this.emitWinscopeEvent(event);
+    },
+    assertDefined(this.traces.getTrace(TraceType.WINDOW_MANAGER)),
   );
 
   constructor(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Readonly<Store>,
-      notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Readonly<Store>,
+    notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
   ) {
     const uiData = new UiData();
     uiData.rectSpec = {
@@ -119,8 +134,8 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       return;
     }
     const token = (node.getValue<number>() ?? 0).toString(16);
-    const target = this.uiData.hierarchyNodes?.find(
-        (node) => node.node.id.includes(token),
+    const target = this.uiData.hierarchyNodes?.find((node) =>
+      node.node.id.includes(token),
     );
     if (target) {
       await this.onHighlightedNodeChange(target.node as UiHierarchyTreeNode);
@@ -138,13 +153,14 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   }
 
   protected override getOverrideDisplayName(
-      selected: SelectedTree,
-      ): string|undefined {
+    selected: SelectedTree,
+  ): string | undefined {
     if (!selected.tree.isRoot()) {
       return undefined;
     }
-    return this.hierarchyPresenter.getCurrentHierarchyTreeNames(selected.trace)
-        ?.at(0);
+    return this.hierarchyPresenter
+      .getCurrentHierarchyTreeNames(selected.trace)
+      ?.at(0);
   }
 
   protected override keepCalculated(_: HierarchyTreeNode): boolean {

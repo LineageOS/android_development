@@ -28,8 +28,8 @@ import {ParsingErrorType} from './parsing_error_type';
  */
 export function makeWarningCannotParseAllTransitions() {
   return new UserWarning(
-      'cannot parse all transitions',
-      'Cannot parse all transitions. Some may be missing in Transitions viewer.',
+    'cannot parse all transitions',
+    'Cannot parse all transitions. Some may be missing in Transitions viewer.',
   );
 }
 
@@ -45,8 +45,8 @@ export function makeWarningCannotVisualizeTraceEntry(errorMessage: string) {
  */
 export function makeWarningCorruptedArchive(file: File) {
   return new UserWarning(
-      'corrupted archive',
-      `${file.name}: corrupted archive`,
+    'corrupted archive',
+    `${file.name}: corrupted archive`,
   );
 }
 
@@ -55,8 +55,8 @@ export function makeWarningCorruptedArchive(file: File) {
  */
 export function makeWarningFailedToInitializeTimelineData() {
   return new UserWarning(
-      'failed to initialize timeline data',
-      'Cannot visualize all traces: Failed to initialize timeline data.\nTry removing some traces.',
+    'failed to initialize timeline data',
+    'Cannot visualize all traces: Failed to initialize timeline data.\nTry removing some traces.',
   );
 }
 
@@ -65,8 +65,8 @@ export function makeWarningFailedToInitializeTimelineData() {
  */
 export function makeWarningIncompleteFrameMapping(errorMessage: string) {
   return new UserWarning(
-      'incomplete frame mapping',
-      `Error occurred in frame mapping: ${errorMessage}`,
+    'incomplete frame mapping',
+    `Error occurred in frame mapping: ${errorMessage}`,
   );
 }
 
@@ -75,16 +75,16 @@ export function makeWarningIncompleteFrameMapping(errorMessage: string) {
  * stats table.
  */
 export function makeWarningTraceProcessorError(
-    traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>,
+  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>,
 ) {
-  const traceTypeNames =
-      Array.from(traceTypesWithParsingErrors)
-          .map(([traceType, _]) => TRACE_INFO[traceType].name)
-          .join(', ');
+  const traceTypeNames = Array.from(traceTypesWithParsingErrors)
+    .map(([traceType, _]) => TRACE_INFO[traceType].name)
+    .join(', ');
   return new UserWarning(
-      'trace processor error',
-      `Trace processor errors were identified on the following traces: ${
-          traceTypeNames}`,
+    'trace processor error',
+    `Trace processor errors were identified on the following traces: ${
+      traceTypeNames
+    }`,
   );
 }
 
@@ -92,15 +92,15 @@ export function makeWarningTraceProcessorError(
  * A warning for a missing persistent trace.
  */
 export function makeWarningMissingPersistentTrace(
-    bugreportData: BugreportData,
-    persistentTracingProperty: string,
+  bugreportData: BugreportData,
+  persistentTracingProperty: string,
 ) {
   return new UserWarning(
-      'missing persistent trace',
-      makeMissingPersistentTraceErrorMessage(
-          bugreportData,
-          persistentTracingProperty,
-          ),
+    'missing persistent trace',
+    makeMissingPersistentTraceErrorMessage(
+      bugreportData,
+      persistentTracingProperty,
+    ),
   );
 }
 
@@ -109,32 +109,37 @@ export function makeWarningMissingPersistentTrace(
  */
 export function makeWarningNoTraceTargetsSelected() {
   return new UserWarning(
-      'No trace targets selected.',
-      'No trace targets selected.',
+    'No trace targets selected.',
+    'No trace targets selected.',
   );
 }
 
 function makeMissingPersistentTraceErrorMessage(
-    bugreportData: BugreportData,
-    persistentTracingProperty: string,
-    ): string {
+  bugreportData: BugreportData,
+  persistentTracingProperty: string,
+): string {
   const baseMessage = 'No Winscope Perfetto trace found in bug report.';
 
   if (bugreportData.buildType === BuildType.USER) {
     return `${
-        baseMessage} This is expected on 'user' builds. Persistent tracing usually requires a 'userdebug' or 'eng' build, or root access.`;
+      baseMessage
+    } This is expected on 'user' builds. Persistent tracing usually requires a 'userdebug' or 'eng' build, or root access.`;
   }
 
   if (!bugreportData.isPersistentTracingEnabled) {
     return `${baseMessage} The persistent tracing property ('${
-        persistentTracingProperty}') seems to be disabled. You can try enabling it via:\n'adb shell setprop ${
-        persistentTracingProperty} 1 && adb reboot'\nThen, reproduce the issue and capture a new bug report.`;
+      persistentTracingProperty
+    }') seems to be disabled. You can try enabling it via:\n'adb shell setprop ${
+      persistentTracingProperty
+    } 1 && adb reboot'\nThen, reproduce the issue and capture a new bug report.`;
   }
 
   // Unknown issue
   return `${
-      baseMessage} Ensure the bugreport comes from a device where persistent tracing is enabled (e.g., test devices or using 'adb shell setprop ${
-      persistentTracingProperty} 1').`;
+    baseMessage
+  } Ensure the bugreport comes from a device where persistent tracing is enabled (e.g., test devices or using 'adb shell setprop ${
+    persistentTracingProperty
+  } 1').`;
 }
 
 /**
@@ -142,8 +147,8 @@ function makeMissingPersistentTraceErrorMessage(
  */
 export function makeWarningProxyTraceTimeout() {
   return new UserWarning(
-      'proxy trace timeout',
-      'Errors occurred during tracing: trace timed out',
+    'proxy trace timeout',
+    'Errors occurred during tracing: trace timed out',
   );
 }
 
@@ -151,8 +156,8 @@ export function makeWarningProxyTraceTimeout() {
  * A warning for when no valid files are found.
  */
 export function makeWarningNoValidFiles(traces?: string[]) {
-  const message = 'No valid trace files found' +
-      (traces ? ` for ${traces.join(', ')}` : '');
+  const message =
+    'No valid trace files found' + (traces ? ` for ${traces.join(', ')}` : '');
   return new UserWarning('no valid files', message);
 }
 
@@ -161,9 +166,9 @@ export function makeWarningNoValidFiles(traces?: string[]) {
  */
 export function makeWarningTraceHasElapsedTimestamps(descriptor: string) {
   return new UserWarning(
-      'elapsed trace',
-      `${descriptor}: trace contains only elapsed timestamps` +
-          ' so many not be accurately synced with other real-time traces.',
+    'elapsed trace',
+    `${descriptor}: trace contains only elapsed timestamps` +
+      ' so many not be accurately synced with other real-time traces.',
   );
 }
 
@@ -171,13 +176,15 @@ export function makeWarningTraceHasElapsedTimestamps(descriptor: string) {
  * A warning for a trace with old data.
  */
 export function makeWarningTraceHasOldData(
-    descriptors: string[],
-    timeGap?: TimeRange,
+  descriptors: string[],
+  timeGap?: TimeRange,
 ) {
-  const elapsedTime =
-      timeGap ? new TimeDuration(timeGap.endNs - timeGap.startNs) : undefined;
-  const message = `${descriptors.join(', ')}: discarded because data is old` +
-      (timeGap ? `er than ${elapsedTime?.format()}` : '');
+  const elapsedTime = timeGap
+    ? new TimeDuration(timeGap.endNs - timeGap.startNs)
+    : undefined;
+  const message =
+    `${descriptors.join(', ')}: discarded because data is old` +
+    (timeGap ? `er than ${elapsedTime?.format()}` : '');
   return new UserWarning('old trace', message);
 }
 
@@ -185,22 +192,23 @@ export function makeWarningTraceHasOldData(
  * A warning for a trace that has been overridden.
  */
 export function makeWarningTraceOverridden(
-    descriptor: string,
-    overridingType?: TraceType,
+  descriptor: string,
+  overridingType?: TraceType,
 ) {
   return new UserWarning(
-      'trace overridden',
-      makeWarningTraceErrorMessage(descriptor, overridingType),
+    'trace overridden',
+    makeWarningTraceErrorMessage(descriptor, overridingType),
   );
 }
 
 function makeWarningTraceErrorMessage(
-    descriptor: string,
-    overridingType?: TraceType,
-    ): string {
+  descriptor: string,
+  overridingType?: TraceType,
+): string {
   if (overridingType !== undefined) {
     return `${descriptor}: overridden by another trace of type ${
-        TraceType[overridingType]}`;
+      TraceType[overridingType]
+    }`;
   }
   return `${descriptor}: overridden by another trace of same type`;
 }
@@ -210,8 +218,8 @@ function makeWarningTraceErrorMessage(
  */
 export function makeWarningUnsupportedFileFormat(descriptor: string) {
   return new UserWarning(
-      'unsupported format',
-      `${descriptor}: unsupported format`,
+    'unsupported format',
+    `${descriptor}: unsupported format`,
   );
 }
 
@@ -234,9 +242,10 @@ export function makeWarningNoResultsToExport() {
  */
 export function makeWarningExportTooLarge(maxRows: number) {
   return new UserWarning(
-      'Export too large',
-      `Result set is too large for CSV export (max ${
-          maxRows} rows). Try narrowing your query.`,
+    'Export too large',
+    `Result set is too large for CSV export (max ${
+      maxRows
+    } rows). Try narrowing your query.`,
   );
 }
 
@@ -246,8 +255,8 @@ export function makeWarningExportTooLarge(maxRows: number) {
  */
 export function makeWarningExternalTraceProcessorMp4Only() {
   return new UserWarning(
-      'external trace processor mp4 only',
-      'When connected to an external Trace Processor, you can only load screen recordings (.mp4) locally.',
+    'external trace processor mp4 only',
+    'When connected to an external Trace Processor, you can only load screen recordings (.mp4) locally.',
   );
 }
 
@@ -255,10 +264,10 @@ export function makeWarningExternalTraceProcessorMp4Only() {
  * A warning for when we fail to connect to the external Trace Processor.
  */
 export function makeWarningFailedToConnectToExternalProcessor(
-    errorMessage: string,
+  errorMessage: string,
 ) {
   return new UserWarning(
-      'failed to connect to external processor',
-      `Failed to connect to external trace processor: ${errorMessage}`,
+    'failed to connect to external processor',
+    `Failed to connect to external trace processor: ${errorMessage}`,
   );
 }

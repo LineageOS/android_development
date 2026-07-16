@@ -27,7 +27,10 @@ import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
+import {
+  AbstractHierarchyViewerPresenter,
+  NotifyHierarchyViewCallbackType,
+} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
 import {HierarchyPresenter} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {VcCuratedProperties} from '@ui/shared/properties/curated_properties';
@@ -38,7 +41,15 @@ import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {UiRect} from '@ui/shared/rects/ui_rect';
 import {makeUiRects, makeVcUiRects} from '@ui/shared/rects/ui_rect_factory';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {makeIgnoreRectShowStateOption, makeKeyNavigationOption, makeShowDefaultsOption, makeShowDiffOption, makeShowOnlyVisibleOption, makeSimplifyNamesOption, UserOptions,} from '@ui/shared/user_input/user_options';
+import {
+  makeIgnoreRectShowStateOption,
+  makeKeyNavigationOption,
+  makeShowDefaultsOption,
+  makeShowDiffOption,
+  makeShowOnlyVisibleOption,
+  makeSimplifyNamesOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {SimplifyNamesVc} from './operations/simplify_names';
@@ -52,63 +63,63 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
 
   private windowNames: string[] = [];
   protected override hierarchyPresenter = new HierarchyPresenter(
-      createPersistentStoreProxy<UserOptions>(
-          'VcHierarchyOptions',
-          {
-            'showDiff': makeShowDiffOption(),
-            'showOnlyVisible': makeShowOnlyVisibleOption(),
-            'simplifyNames': makeSimplifyNamesOption(),
-            'keyNavigation': makeKeyNavigationOption(),
-          },
-          this.store,
-          ),
-      new TextFilter(),
-      Presenter.DENYLIST_PROPERTY_NAMES,
-      false,
-      true,
-      undefined,
-      undefined,
-      new SimplifyNamesVc(),
+    createPersistentStoreProxy<UserOptions>(
+      'VcHierarchyOptions',
+      {
+        'showDiff': makeShowDiffOption(),
+        'showOnlyVisible': makeShowOnlyVisibleOption(),
+        'simplifyNames': makeSimplifyNamesOption(),
+        'keyNavigation': makeKeyNavigationOption(),
+      },
+      this.store,
+    ),
+    new TextFilter(),
+    Presenter.DENYLIST_PROPERTY_NAMES,
+    false,
+    true,
+    undefined,
+    undefined,
+    new SimplifyNamesVc(),
   );
   protected override rectsPresenter = new RectsPresenter(
-      createPersistentStoreProxy<UserOptions>(
-          'VcRectsOptions',
-          {
-            'ignoreRectShowState': makeIgnoreRectShowStateOption(),
-            'showOnlyVisible': makeShowOnlyVisibleOption(),
-          },
-          this.store,
-          ),
-      (tree: HierarchyTreeNode, trace: Trace<HierarchyTreeNode>) =>
-          makeVcUiRects(tree, this.getIdFromViewCaptureTrace(trace)),
-      undefined,
+    createPersistentStoreProxy<UserOptions>(
+      'VcRectsOptions',
+      {
+        'ignoreRectShowState': makeIgnoreRectShowStateOption(),
+        'showOnlyVisible': makeShowOnlyVisibleOption(),
+      },
+      this.store,
+    ),
+    (tree: HierarchyTreeNode, trace: Trace<HierarchyTreeNode>) =>
+      makeVcUiRects(tree, this.getIdFromViewCaptureTrace(trace)),
+    undefined,
   );
   protected override propertiesPresenter = new PropertiesPresenter(
-      createPersistentStoreProxy<UserOptions>(
-          'VcPropertyOptions',
-          {
-            'showDiff': makeShowDiffOption(),
-            'showDefaults': makeShowDefaultsOption(),
-          },
-          this.store,
-          ),
-      new TextFilter(),
-      Presenter.DENYLIST_PROPERTY_NAMES,
+    createPersistentStoreProxy<UserOptions>(
+      'VcPropertyOptions',
+      {
+        'showDiff': makeShowDiffOption(),
+        'showDefaults': makeShowDefaultsOption(),
+      },
+      this.store,
+    ),
+    new TextFilter(),
+    Presenter.DENYLIST_PROPERTY_NAMES,
   );
   protected override readonly multiTraceType = TraceType.VIEW_CAPTURE;
 
-  private readonly surfaceFlingerTrace: Trace<HierarchyTreeNode>|undefined;
+  private readonly surfaceFlingerTrace: Trace<HierarchyTreeNode> | undefined;
   private readonly viewCaptureTraces: Array<Trace<HierarchyTreeNode>>;
 
   private viewCapturePackageNames: string[] = [];
-  private sfRects: UiRect[]|undefined;
-  private sfClickedRectId: string|undefined;
-  private curatedProperties: VcCuratedProperties|undefined;
+  private sfRects: UiRect[] | undefined;
+  private sfClickedRectId: string | undefined;
+  private curatedProperties: VcCuratedProperties | undefined;
 
   constructor(
-      traces: Traces,
-      store: Readonly<Store>,
-      notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
+    traces: Traces,
+    store: Readonly<Store>,
+    notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
   ) {
     const uiData = new UiData();
     uiData.rectSpec = {
@@ -126,7 +137,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       return;
     }
     await this.emitWinscopeEvent(
-        new TabbedViewSwitchRequest(this.surfaceFlingerTrace),
+      new TabbedViewSwitchRequest(this.surfaceFlingerTrace),
     );
   }
 
@@ -169,25 +180,24 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   }
 
   protected override async processDataAfterPositionUpdate(
-      event: TracePositionUpdate,
-      ): Promise<void> {
+    event: TracePositionUpdate,
+  ): Promise<void> {
     if (this.uiData && this.surfaceFlingerTrace) {
       const surfaceFlingerEntry = (await findCorrespondingEntry(
-                                       this.surfaceFlingerTrace,
-                                       event.position,
-                                       )
-                                       ?.getValue()) as HierarchyTreeNode;
+        this.surfaceFlingerTrace,
+        event.position,
+      )?.getValue()) as HierarchyTreeNode;
       if (surfaceFlingerEntry) {
         const sfRects = makeUiRects(
-            surfaceFlingerEntry,
-            this.viewCapturePackageNames,
+          surfaceFlingerEntry,
+          this.viewCapturePackageNames,
         );
         const clickedRect = sfRects.find(
-            (rect) => rect.id === this.sfClickedRectId,
+          (rect) => rect.id === this.sfClickedRectId,
         );
         if (clickedRect) {
           this.sfRects = sfRects.filter(
-              (r) => r.groupId === clickedRect.groupId,
+            (r) => r.groupId === clickedRect.groupId,
           );
         } else {
           this.sfRects = sfRects;
@@ -210,7 +220,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
 
     const promisesPackageName = this.viewCaptureTraces.map(async (trace) => {
       const packageAndWindow = await trace.customQuery(
-          CustomQueryType.VIEW_CAPTURE_METADATA,
+        CustomQueryType.VIEW_CAPTURE_METADATA,
       );
       return packageAndWindow.packageName;
     });
@@ -236,7 +246,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
 
     const promisesWindowName = this.viewCaptureTraces.map(async (trace) => {
       const packageAndWindow = await trace.customQuery(
-          CustomQueryType.VIEW_CAPTURE_METADATA,
+        CustomQueryType.VIEW_CAPTURE_METADATA,
       );
       return shortenAndCapitalizeWindowName(packageAndWindow.windowName);
     });
@@ -271,41 +281,35 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       hashcode: assertDefined(tree.getChildByName('hashcode')).formattedValue(),
       viewId: assertDefined(tree.getChildByName('viewId')).formattedValue(),
       contentDescription:
-          tree.getChildByName('contentDescription')?.formattedValue() ?? 'null',
+        tree.getChildByName('contentDescription')?.formattedValue() ?? 'null',
       text: tree.getChildByName('text')?.formattedValue() ?? 'null',
       left: assertDefined(tree.getChildByName('left')).formattedValue(),
       top: assertDefined(tree.getChildByName('top')).formattedValue(),
       elevation: assertDefined(
-                     tree.getChildByName('elevation'),
-                     )
-                     .formattedValue(),
+        tree.getChildByName('elevation'),
+      ).formattedValue(),
       height: assertDefined(tree.getChildByName('height')).formattedValue(),
       width: assertDefined(tree.getChildByName('width')).formattedValue(),
       translationX: assertDefined(
-                        tree.getChildByName('translationX'),
-                        )
-                        .formattedValue(),
+        tree.getChildByName('translationX'),
+      ).formattedValue(),
       translationY: assertDefined(
-                        tree.getChildByName('translationY'),
-                        )
-                        .formattedValue(),
+        tree.getChildByName('translationY'),
+      ).formattedValue(),
       scrollX: assertDefined(tree.getChildByName('scrollX')).formattedValue(),
       scrollY: assertDefined(tree.getChildByName('scrollY')).formattedValue(),
       scaleX: assertDefined(tree.getChildByName('scaleX')).formattedValue(),
       scaleY: assertDefined(tree.getChildByName('scaleY')).formattedValue(),
       visibility: assertDefined(
-                      tree.getChildByName('visibility'),
-                      )
-                      .formattedValue(),
+        tree.getChildByName('visibility'),
+      ).formattedValue(),
       alpha: assertDefined(tree.getChildByName('alpha')).formattedValue(),
       willNotDraw: assertDefined(
-                       tree.getChildByName('willNotDraw'),
-                       )
-                       .formattedValue(),
+        tree.getChildByName('willNotDraw'),
+      ).formattedValue(),
       clipChildren: assertDefined(
-                        tree.getChildByName('clipChildren'),
-                        )
-                        .formattedValue(),
+        tree.getChildByName('clipChildren'),
+      ).formattedValue(),
     };
     return curated;
   }
