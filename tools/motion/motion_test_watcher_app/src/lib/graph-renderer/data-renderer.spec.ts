@@ -108,4 +108,33 @@ describe('Data Renderer', () => {
       expect(g.selectAll('.dot-actual').size()).toBe(2); // frameId 16 and 32 are defined
     });
   });
+
+  describe('isolated points rendering in large datasets', () => {
+    it('should draw dot circles for isolated actual and expected values even in large datasets', () => {
+      // Create a dataset with 350 points containing isolated values
+      const largeData: GraphDataPoint[] = Array.from({ length: 350 }, (_, i) => ({
+        frameId: i * 16,
+        label: i * 16,
+        actualValue: i === 100 ? 50 : undefined,
+        expectedValue: i === 200 ? 60 : undefined
+      }));
+
+      const largeContext: DrawingContext = {
+        ...context,
+        data: largeData,
+        xScale: d3.scaleLinear().domain([0, 350 * 16]).range([0, 400]),
+        yScale: d3.scaleLinear().domain([0, 100]).range([200, 0])
+      };
+
+      // Draw expected
+      drawExpected(largeContext);
+      // Even though dataset has 350 elements, the isolated expected value at index 200 should be drawn
+      expect(largeContext.g.selectAll('.dot-expected').size()).toBe(1);
+
+      // Draw actual
+      drawActual(largeContext);
+      // The isolated actual value at index 100 should be drawn as well
+      expect(largeContext.g.selectAll('.dot-actual').size()).toBe(1);
+    });
+  });
 });

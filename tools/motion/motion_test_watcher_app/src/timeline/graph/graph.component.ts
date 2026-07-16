@@ -245,8 +245,8 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
       .map(getNumericValue)
       .filter((v): v is number => v !== null);
 
-    const originalMin = Math.min(...numericValues);
-    const originalMax = Math.max(...numericValues);
+    const originalMin = d3.min(numericValues) ?? 0;
+    const originalMax = d3.max(numericValues) ?? 1;
 
     let min = originalMin;
     if (numericValues.length === 0 || isNaN(min)) min = 0;
