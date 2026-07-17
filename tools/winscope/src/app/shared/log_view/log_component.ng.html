@@ -254,17 +254,13 @@ limitations under the License.
                 @if (isString(item)) {
                   <span class="mat-body-1">{{ item }}</span>
                 } @else {
-                  <button
-                    mat-button
-                    class="window-button"
-                    color="primary"
+                  <span
+                    class="mat-body-2 clickable-property-link"
                     [matTooltip]="item.tooltip"
                     matTooltipPosition="above"
                     matTooltipShowDelay="100"
                     (click)="item.onClick()"
-                  >
-                    {{ item.propertyValue }}
-                  </button>
+                  >{{ item.propertyValue }}</span>
                 }
               }
             }
