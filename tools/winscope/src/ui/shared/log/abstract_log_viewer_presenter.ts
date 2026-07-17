@@ -33,7 +33,8 @@ import {
 } from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {Traces} from '@trace_api/traces';
+import {PropertyTreeNode, PropertyValue} from '@tree_node/property_tree_node';
 import {
   DarkModeToggled,
   ExportToCsvRequest,
@@ -46,6 +47,7 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
 import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {exportToCsv} from './export_to_csv';
@@ -75,6 +77,7 @@ export abstract class AbstractLogViewerPresenter<
   protected emitAppEvent: EmitEvent = () => Promise.resolve();
   protected abstract logPresenter: LogPresenter<LogEntry>;
   protected propertiesPresenter?: PropertiesPresenter;
+  protected crossTraceResolver?: CrossTraceLinkResolver;
   protected keepCalculated?: boolean;
   protected filterOptionSorters: {[key: string]: FilterOptionSorter} = {};
   private activeTrace?: Trace<unknown>;
@@ -86,6 +89,7 @@ export abstract class AbstractLogViewerPresenter<
     private readonly store: Readonly<Store>,
     private readonly notifyViewCallback: NotifyLogViewCallbackType<UiData>,
     protected readonly uiData: UiData,
+    protected readonly traces: Traces = new Traces(),
   ) {
     this.logger = getLogger('AbstractLogViewerPresenter');
     this.notifyViewChanged();
@@ -141,19 +145,6 @@ export abstract class AbstractLogViewerPresenter<
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
-  }
-
-  private async onExportToCsvRequest(event: ExportToCsvRequest) {
-    const traceName = TRACE_INFO[this.trace.type].name
-      .toLowerCase()
-      .replace(/\s+/g, '_');
-    const descriptor = this.trace.getDescriptors()[0] ?? 'log';
-    await exportToCsv(
-      this.uiData.headers,
-      this.uiData.entries,
-      `${traceName}_${descriptor}.csv`,
-      this.trace.type,
-    );
   }
 
   async onSelectFilterChange(header: LogHeader, value: string[]) {
@@ -265,6 +256,46 @@ export abstract class AbstractLogViewerPresenter<
         }
       }
     }
+  }
+
+  async onPropagatePropertyClick(node: UiPropertyTreeNode) {
+    if (!this.crossTraceResolver || !node.canPropagate()) {
+      return;
+    }
+    const value = node.getValue();
+    if (value === undefined) {
+      return;
+    }
+    const link = this.crossTraceResolver.resolveLink(node.name, value);
+    if (!link) {
+      return;
+    }
+
+    let position: TracePosition | undefined;
+    const activeIndex = this.uiData.selectedIndex ?? this.uiData.currentIndex;
+    if (activeIndex !== undefined) {
+      const activeEntry = this.uiData.entries[activeIndex];
+      if (activeEntry?.traceEntry) {
+        position = TracePosition.fromTraceEntry(activeEntry.traceEntry);
+      }
+    }
+    const events = link.emitEvents(this.traces, position);
+    for (const event of events) {
+      await this.emitAppEvent(event);
+    }
+  }
+
+  private async onExportToCsvRequest(event: ExportToCsvRequest) {
+    const traceName = TRACE_INFO[this.trace.type].name
+      .toLowerCase()
+      .replace(/\s+/g, '_');
+    const descriptor = this.trace.getDescriptors()[0] ?? 'log';
+    await exportToCsv(
+      this.uiData.headers,
+      this.uiData.entries,
+      `${traceName}_${descriptor}.csv`,
+      this.trace.type,
+    );
   }
 
   protected refreshUiData() {

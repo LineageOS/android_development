@@ -78,6 +78,9 @@ export abstract class AbstractLogViewer<
       component.onPropertiesUserOptionsChange.subscribe(async (detail) => {
         await this.presenter.onPropertiesUserOptionsChange(detail);
       });
+      component.onPropagatePropertyClick.subscribe(async (node) => {
+        await this.presenter.onPropagatePropertyClick(node);
+      });
     }
 
     this.addViewerSpecificListeners(component);

@@ -20,6 +20,7 @@ import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
+import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {
   AbstractLogViewerPresenter,
@@ -38,6 +39,7 @@ import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
 
 export class MockPresenter extends AbstractLogViewerPresenter<
   UiDataLog,
@@ -82,8 +84,13 @@ the default for its data type.`,
     trace: Trace<HierarchyTreeNode>,
     store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiDataLog>,
+    traces?: Traces,
   ) {
-    super(trace, store, notifyViewCallback, MockData.createEmpty());
+    super(trace, store, notifyViewCallback, MockData.createEmpty(), traces);
+  }
+
+  setCrossTraceResolver(resolver: CrossTraceLinkResolver) {
+    this.crossTraceResolver = resolver;
   }
 
   protected override async makeUiDataEntries(): Promise<LogEntry[]> {

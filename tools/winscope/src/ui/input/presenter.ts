@@ -116,7 +116,6 @@ export class Presenter extends AbstractLogViewerPresenter<
   };
   private static readonly DENYLIST_DISPATCH_PROPERTIES = ['eventId'];
 
-  private readonly traces: Traces;
   private readonly surfaceFlingerTrace: Trace<HierarchyTreeNode> | undefined;
 
   private readonly layerIdToName = new Map<number, string>();
@@ -176,9 +175,9 @@ export class Presenter extends AbstractLogViewerPresenter<
         notifyInputViewCallback(uiData as UiData);
       },
       uiData,
+      traces,
     );
-    this.traces = traces;
-    this.surfaceFlingerTrace = this.traces.getTrace(TraceType.SURFACE_FLINGER);
+    this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
     this.rectsPresenter = new RectsPresenter(
       createPersistentStoreProxy<UserOptions>(
         'InputWindowRectsOptions',

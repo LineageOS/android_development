@@ -35,6 +35,8 @@ import {
   LogHeader,
   LogTextFilterChangeDetail,
 } from '@ui/shared/log/ui_data_log';
+import {makeUiPropertyNode} from '@ui/shared/properties/testing/ui_property_tree_node_test_helpers';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
@@ -152,6 +154,13 @@ describe('AbstractLogViewer', () => {
     const filter = new TextFilter();
     componentRef.instance.onPropertiesFilterChange.emit(filter);
     expect(spy).toHaveBeenCalledOnceWith(filter);
+  });
+
+  it('adds component output listener for onPropagatePropertyClick', async () => {
+    const spy = spyOn(presenter, 'onPropagatePropertyClick');
+    const node = makeUiPropertyNode('prop', 'prop', 'value');
+    componentRef.instance.onPropagatePropertyClick.emit(node);
+    expect(spy).toHaveBeenCalledOnceWith(node);
   });
 
   it('adds component output listener for onPositionChangeByKeyPress', async () => {

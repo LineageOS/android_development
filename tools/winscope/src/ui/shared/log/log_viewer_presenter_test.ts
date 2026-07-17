@@ -25,6 +25,8 @@ import {
   makeZeroTimestamp,
 } from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
+import {EmitEvent} from '@messaging/winscope_event_emitter';
+import {WinscopeEvent} from '@messaging/winscope_event';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -33,6 +35,7 @@ import {Trace} from '@trace_api/trace';
 import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
+import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertySource} from '@tree_node/property_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
@@ -43,11 +46,18 @@ import {
 } from '@ui/shared/events/misc_events';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
 import {UiDataLog} from '@ui/shared/log/ui_data_log';
+import {makeUiPropertyNode} from '@ui/shared/properties/testing/ui_property_tree_node_test_helpers';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {
   makeShowDefaultsOption,
   UserOptions,
 } from '@ui/shared/user_input/user_options';
+import {
+  CrossTraceLinkResolver,
+  ResolvedCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link_resolver';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 describe('AbstractLogViewerPresenter', () => {
@@ -498,6 +508,104 @@ describe('AbstractLogViewerPresenter', () => {
     const selectFilter = getHeaderWithNumberFilter().filter as LogSelectFilter;
     expect(selectFilter.options).toEqual(['0', '1', '2', '3']);
     expect(selectFilter.getFilterValue()).toEqual([]);
+  });
+
+  describe('onPropagatePropertyClick', () => {
+    let mockResolver: jasmine.SpyObj<CrossTraceLinkResolver>;
+    let traces: Traces;
+    let emitEventSpy: jasmine.Spy<EmitEvent>;
+
+    beforeEach(() => {
+      mockResolver = jasmine.createSpyObj<CrossTraceLinkResolver>('resolver', [
+        'resolveLink',
+      ]);
+      traces = new Traces();
+      traces.addTrace(trace);
+      presenter = new MockPresenter(
+        trace,
+        storage,
+        (newData) => {
+          uiData = newData;
+        },
+        traces,
+      );
+      presenter.setCrossTraceResolver(mockResolver);
+      emitEventSpy = jasmine.createSpy();
+      presenter.setEmitEvent(emitEventSpy);
+    });
+
+    it('does nothing if node cannot propagate', async () => {
+      const node = makeUiPropertyNode('prop', 'prop', 'value');
+      node.setCanPropagate(false);
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).not.toHaveBeenCalled();
+      expect(emitEventSpy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing if resolver returns undefined', async () => {
+      mockResolver.resolveLink.and.returnValue(undefined);
+      const node = makeUiPropertyNode('prop', 'prop', 'value');
+      node.setCanPropagate(true);
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).toHaveBeenCalledWith('prop', 'value');
+      expect(emitEventSpy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing if node value is undefined', async () => {
+      const node = makeUiPropertyNode('prop', 'prop', undefined);
+      node.setCanPropagate(true);
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).not.toHaveBeenCalled();
+      expect(emitEventSpy).not.toHaveBeenCalled();
+    });
+
+    it('emits events returned by resolved link', async () => {
+      const {node, emitEventsSpy, mockEvent} = setUpTestToEmitEvents();
+      await sendPositionUpdate(positionUpdate);
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).toHaveBeenCalledWith('prop', 'value');
+      const expectedPosition = TracePosition.fromTraceEntry(trace.getEntry(0));
+      expect(emitEventsSpy).toHaveBeenCalledWith(traces, expectedPosition);
+      expect(emitEventSpy).toHaveBeenCalledWith(mockEvent);
+    });
+
+    it('propagates undefined position if activeIndex is undefined', async () => {
+      const {node, emitEventsSpy, mockEvent} = setUpTestToEmitEvents();
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).toHaveBeenCalledWith('prop', 'value');
+      expect(emitEventsSpy).toHaveBeenCalledWith(traces, undefined);
+      expect(emitEventSpy).toHaveBeenCalledWith(mockEvent);
+    });
+
+    it('propagates undefined position if activeEntry is undefined', async () => {
+      const {node, emitEventsSpy, mockEvent} = setUpTestToEmitEvents();
+      node.setCanPropagate(true);
+
+      uiData.selectedIndex = 100;
+
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).toHaveBeenCalledWith('prop', 'value');
+      expect(emitEventsSpy).toHaveBeenCalledWith(traces, undefined);
+      expect(emitEventSpy).toHaveBeenCalledWith(mockEvent);
+    });
+
+    function setUpTestToEmitEvents(): {
+      node: UiPropertyTreeNode;
+      emitEventsSpy: jasmine.Spy;
+      mockEvent: WinscopeEvent;
+    } {
+      const mockEvent = new TabbedViewSwitchRequest(trace);
+      const emitEventsSpy = jasmine
+        .createSpy('emitEvents')
+        .and.returnValue([mockEvent]);
+      const mockLink: ResolvedCrossTraceLink = {
+        emitEvents: emitEventsSpy,
+      };
+      mockResolver.resolveLink.and.returnValue(mockLink);
+      const node = makeUiPropertyNode('prop', 'prop', 'value');
+      node.setCanPropagate(true);
+      return {node, emitEventsSpy, mockEvent};
+    }
   });
 
   async function sendPositionUpdate(

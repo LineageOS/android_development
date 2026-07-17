@@ -109,7 +109,7 @@ export class Presenter extends AbstractLogViewerPresenter<
     store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiData>,
   ) {
-    super(trace, store, notifyViewCallback, UiData.createEmpty());
+    super(trace, store, notifyViewCallback, UiData.createEmpty(), traces);
     this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
     this.windowManagerTrace = traces.getTrace(TraceType.WINDOW_MANAGER);
   }
