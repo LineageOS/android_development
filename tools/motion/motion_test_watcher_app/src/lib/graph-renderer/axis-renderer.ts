@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Google LLC
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,6 +39,13 @@ export function drawAxes(context: DrawingContext): void {
   const tickValues = data
     .filter((_, i) => i % tickStep === 0)
     .map(d => d.frameId);
+
+  if (data.length > 0) {
+    const lastFrameId = data[data.length - 1].frameId;
+    if (tickValues[tickValues.length - 1] !== lastFrameId) {
+      tickValues.push(lastFrameId);
+    }
+  }
 
   // Pre-calculate a Map for O(1) tick lookups during D3 axis formatting
   const dataMap = new Map<number, GraphDataPoint>(data.map(p => [p.frameId, p]));
