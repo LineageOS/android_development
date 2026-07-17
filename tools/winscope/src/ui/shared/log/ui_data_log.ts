@@ -30,12 +30,12 @@ import {LogFilter} from './log_filters';
 export interface UiDataLog {
   headers: LogHeader[];
   entries: LogEntry[];
-  selectedIndex: undefined|number;
-  scrollToIndex: undefined|number;
-  currentIndex: undefined|number;
+  selectedIndex: undefined | number;
+  scrollToIndex: undefined | number;
+  currentIndex: undefined | number;
   isFetchingData: boolean;
   checkScrollViewportCount: number;
-  propertyNodes?: Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
+  propertyNodes?: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
   propertiesUserOptions?: UserOptions;
   propertiesFilter?: TextFilter;
   isDarkMode?: boolean;
@@ -58,8 +58,8 @@ export declare interface ColumnSpec {
  */
 export class LogHeader {
   constructor(
-      public spec: ColumnSpec,
-      public filter?: LogFilter,
+    public spec: ColumnSpec,
+    public filter?: LogFilter,
   ) {}
 }
 
@@ -69,14 +69,14 @@ export class LogHeader {
 export class LogEntry<T = unknown> {
   readonly traceEntry: TraceEntry<T>;
   readonly fields: LogField[];
-  readonly getPropertiesTree: LazyPropertiesStrategyType|undefined;
+  readonly getPropertiesTree: LazyPropertiesStrategyType | undefined;
   private readonly columnDenylistForCopy: number[];
 
   constructor(
-      traceEntry: TraceEntry<T>,
-      fields: LogField[],
-      getPropertiesTree?: LazyPropertiesStrategyType,
-      columnDenylistForCopy: number[] = [],
+    traceEntry: TraceEntry<T>,
+    fields: LogField[],
+    getPropertiesTree?: LazyPropertiesStrategyType,
+    columnDenylistForCopy: number[] = [],
   ) {
     this.traceEntry = traceEntry;
     this.fields = fields;
@@ -87,29 +87,30 @@ export class LogEntry<T = unknown> {
   formatForClipboard(timeOnly: boolean): string {
     const timestamp = this.traceEntry.getTimestamp().format(timeOnly);
 
-    const fieldValues =
-        this.fields
-            .filter(
-                (field) => field.spec.columnType === undefined ||
-                    !this.columnDenylistForCopy.includes(field.spec.columnType))
-            .map((field) => {
-              const value = field.value;
-              let stringValue: string;
-              if (Array.isArray(value)) {
-                stringValue = value
-                                  .map((item) => {
-                                    if (typeof item === 'string') {
-                                      return item;
-                                    }
-                                    return item.propertyValue;
-                                  })
-                                  .join('');
-              } else {
-                stringValue = field.format(timeOnly);
+    const fieldValues = this.fields
+      .filter(
+        (field) =>
+          field.spec.columnType === undefined ||
+          !this.columnDenylistForCopy.includes(field.spec.columnType),
+      )
+      .map((field) => {
+        const value = field.value;
+        let stringValue: string;
+        if (Array.isArray(value)) {
+          stringValue = value
+            .map((item) => {
+              if (typeof item === 'string') {
+                return item;
               }
+              return item.propertyValue;
+            })
+            .join('');
+        } else {
+          stringValue = field.format(timeOnly);
+        }
 
-              return stringValue.replace(/\n/g, '\t');
-            });
+        return stringValue.replace(/\n/g, '\t');
+      });
 
     const allColumns: string[] = [timestamp, ...fieldValues];
     return allColumns.join('\t');
@@ -121,12 +122,12 @@ export class LogEntry<T = unknown> {
  */
 export class LogField {
   constructor(
-      readonly spec: ColumnSpec,
-      readonly value: LogFieldValue,
-      readonly icon?: string,
-      readonly iconColor?: string,
-      readonly propagateEntryTimestamp?: boolean,
-      readonly tooltip?: string,
+    readonly spec: ColumnSpec,
+    readonly value: LogFieldValue,
+    readonly icon?: string,
+    readonly iconColor?: string,
+    readonly propagateEntryTimestamp?: boolean,
+    readonly tooltip?: string,
   ) {}
 
   format(timeOnly = false): string {
@@ -145,15 +146,18 @@ export class LogField {
  * A type for log field value.
  */
 export type LogFieldValue =
-    |string|number|Timestamp|Array<string|ClickableProperty>;
+  | string
+  | number
+  | Timestamp
+  | Array<string | ClickableProperty>;
 
 /**
  * An interface for clickable property.
  */
 export interface ClickableProperty {
   propertyValue: string;
-  tooltip: string|undefined;
-  onClick: () => void;
+  tooltip: string | undefined;
+  onClick: () => void | Promise<void>;
 }
 
 /**
@@ -161,8 +165,8 @@ export interface ClickableProperty {
  */
 export class LogFilterChangeDetail {
   constructor(
-      public header: LogHeader,
-      public value: string[],
+    public header: LogHeader,
+    public value: string[],
   ) {}
 }
 
@@ -171,7 +175,7 @@ export class LogFilterChangeDetail {
  */
 export class LogTextFilterChangeDetail {
   constructor(
-      public header: LogHeader,
-      public filter: TextFilter,
+    public header: LogHeader,
+    public filter: TextFilter,
   ) {}
 }
