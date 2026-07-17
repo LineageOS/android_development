@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import {assertBigIntOrUndefined, assertDefined, assertString,} from '@common/assert';
+import {
+  assertBigIntOrUndefined,
+  assertDefined,
+  assertString,
+} from '@common/assert';
 import {MakeTimestampStrategyType} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
@@ -30,7 +34,11 @@ import {TranslateIntDef} from '@parsers/operations/translate_intdef';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {queryArgs} from '@parsers/perfetto/query_helpers';
 import {TransformDuration} from '@parsers/transitions/operations/transform_duration';
-import {EnumFormatter, TIMESTAMP_NODE_FORMATTER, UPPER_CASE_FORMATTER,} from '@trace/formatters';
+import {
+  EnumFormatter,
+  TIMESTAMP_NODE_FORMATTER,
+  UPPER_CASE_FORMATTER,
+} from '@trace/formatters';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
@@ -40,7 +48,10 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Operation} from '@tree_node/operation';
 import {PropertiesProvider} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
-import {PropertyFormatter, PropertyTreeNode,} from '@tree_node/property_tree_node';
+import {
+  PropertyFormatter,
+  PropertyTreeNode,
+} from '@tree_node/property_tree_node';
 
 import {TransitionType} from './transition_type';
 
@@ -48,11 +59,9 @@ import {TransitionType} from './transition_type';
  * Parser for Transitions Perfetto traces.
  */
 export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
-  private readonly transitionField =
-      assertDefined(
-          Registry.getInstance().getType('perfetto.protos.TracePacket'),
-          )
-          .fields['shellTransition'];
+  private readonly transitionField = assertDefined(
+    Registry.getInstance().getType('perfetto.protos.TracePacket'),
+  ).fields['shellTransition'];
   private static readonly EAGER_COLUMNS = [
     'transition_id',
     'arg_set_id',
@@ -90,49 +99,49 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
     'mergeTimeNs',
   ];
   private static readonly TRANSFORM_DURATION_OPERATION =
-      new TransformDuration();
+    new TransformDuration();
   private readonly translateIntDefOperation = new TranslateIntDef(
-      this.transitionField,
+    this.transitionField,
   );
   private readonly addDefaultsOperation = new AddDefaults(
-      this.transitionField,
-      ['type', 'changes'],
+    this.transitionField,
+    ['type', 'changes'],
   );
   private static readonly TRANSITION_TYPE_FORMATTER = new EnumFormatter(
-      TransitionType,
+    TransitionType,
   );
 
-  private handlerIdToName: {[id: number]: string}|undefined = undefined;
+  private handlerIdToName: {[id: number]: string} | undefined = undefined;
 
   static async createInstance(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserTransitions(
-          traceFile,
-          traceProcessor,
-          timestampConverter,
-          traceGeometryData,
-          ),
-    ];
-  }
-
-  constructor(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      logger: Logger = getLogger('ParserTransitions'),
-  ) {
-    super(
         traceFile,
         traceProcessor,
         timestampConverter,
         traceGeometryData,
-        logger,
+      ),
+    ];
+  }
+
+  constructor(
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+    logger: Logger = getLogger('ParserTransitions'),
+  ) {
+    super(
+      traceFile,
+      traceProcessor,
+      timestampConverter,
+      traceGeometryData,
+      logger,
     );
   }
 
@@ -141,26 +150,24 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
   }
 
   override async getEntry(index: number): Promise<HierarchyTreeNode> {
-    const columns = ParserTransitions.EAGER_COLUMNS
-                        .map(
-                            (column) => `transitions.${column}`,
-                            )
-                        .join(', ');
-    const sql = `SELECT ${columns} FROM ${this.getTableName()} as transitions` +
-        ` WHERE transitions.id = ${this.entryIndexToRowIdMap[index]};`;
-    return this.makeHierarchyTrees(sql).then(
-        (trees) => assertDefined(trees[0]),
+    const columns = ParserTransitions.EAGER_COLUMNS.map(
+      (column) => `transitions.${column}`,
+    ).join(', ');
+    const sql =
+      `SELECT ${columns} FROM ${this.getTableName()} as transitions` +
+      ` WHERE transitions.id = ${this.entryIndexToRowIdMap[index]};`;
+    return this.makeHierarchyTrees(sql).then((trees) =>
+      assertDefined(trees[0]),
     );
   }
 
-  override async getAllEntries(): Promise<Array<HierarchyTreeNode|undefined>> {
-    const columns = ParserTransitions.EAGER_COLUMNS
-                        .map(
-                            (column) => `transitions.${column}`,
-                            )
-                        .join(', ');
-    const sql = `SELECT ${columns} FROM ${
-        this.getTableName()} as transitions ORDER BY transitions.ts;`;
+  override async getAllEntries(): Promise<
+    Array<HierarchyTreeNode | undefined>
+  > {
+    const columns = ParserTransitions.EAGER_COLUMNS.map(
+      (column) => `transitions.${column}`,
+    ).join(', ');
+    const sql = `SELECT ${columns} FROM ${this.getTableName()} as transitions ORDER BY transitions.ts;`;
     return this.makeHierarchyTrees(sql);
   }
 
@@ -173,8 +180,8 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
   }
 
   private async makeHierarchyTrees(
-      sql: string,
-      ): Promise<Array<HierarchyTreeNode|undefined>> {
+    sql: string,
+  ): Promise<Array<HierarchyTreeNode | undefined>> {
     if (this.handlerIdToName === undefined) {
       await this.updateHandlers();
     }
@@ -189,14 +196,14 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
   private async updateHandlers() {
     const handlers = await this.queryHandlers();
     this.handlerIdToName = {};
-    handlers.forEach(
-        (it) => (assertDefined(this.handlerIdToName)[it.id] = it.name),
-    );
+    handlers.forEach((it) => {
+      assertDefined(this.handlerIdToName)[it.id] = it.name;
+    });
   }
 
   private async queryHandlers(): Promise<TransitionHandler[]> {
     const sql =
-        'SELECT handler_id, handler_name FROM window_manager_shell_transition_handlers;';
+      'SELECT handler_id, handler_name FROM window_manager_shell_transition_handlers;';
     const result = await this.traceProcessor.query(sql);
 
     const handlers: TransitionHandler[] = [];
@@ -213,14 +220,14 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
   }
 
   private async makeHierarchyTree(
-      row: RowIterator,
-      ): Promise<HierarchyTreeNode|undefined> {
+    row: RowIterator,
+  ): Promise<HierarchyTreeNode | undefined> {
     try {
       const transition = await this.makeTransitionsPropertiesProvider(row);
       return new HierarchyTreeBuilderLog()
-          .setRoot(transition)
-          .setChildren([])
-          .build();
+        .setRoot(transition)
+        .setChildren([])
+        .build();
     } catch (e) {
       this.logger.error((e as Error).message);
       return undefined;
@@ -228,55 +235,55 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
   }
 
   private async makeTransitionsPropertiesProvider(
-      transitionRow: RowIterator,
-      ): Promise<PropertiesProvider> {
+    transitionRow: RowIterator,
+  ): Promise<PropertiesProvider> {
     const eagerProperties = await this.makeEagerPropertiesTree(transitionRow);
 
     const builder = new PropertiesProviderBuilder()
-                        .setEagerProperties(eagerProperties)
-                        .setEagerOperations(this.getEagerOperations());
+      .setEagerProperties(eagerProperties)
+      .setEagerOperations(this.getEagerOperations());
 
     const argSetId = transitionRow.get('arg_set_id') ?? undefined;
     if (argSetId !== undefined) {
       builder
-          .setLazyPropertiesStrategy(this.makeLazyPropertiesStrategy(argSetId))
-          .setLazyOperations(this.getLazyOperations());
+        .setLazyPropertiesStrategy(this.makeLazyPropertiesStrategy(argSetId))
+        .setLazyOperations(this.getLazyOperations());
     }
 
     return builder.build();
   }
 
   private async makeEagerPropertiesTree(
-      transitionRow: RowIterator,
-      ): Promise<PropertyTreeNode> {
+    transitionRow: RowIterator,
+  ): Promise<PropertyTreeNode> {
     const eagerProperties = new PropertyTreeBuilderFromQueryRow()
-                                .setData(transitionRow)
-                                .setColumns(ParserTransitions.EAGER_COLUMNS)
-                                .setRootId('TransitionTraceEntry')
-                                .setRootName('Transition')
-                                .build();
+      .setData(transitionRow)
+      .setColumns(ParserTransitions.EAGER_COLUMNS)
+      .setRootId('TransitionTraceEntry')
+      .setRootName('Transition')
+      .build();
 
     const participants = await this.makeParticipants(transitionRow);
     eagerProperties.addOrReplaceChild(
-        assertDefined(participants.getChildByName('layers')),
+      assertDefined(participants.getChildByName('layers')),
     );
     eagerProperties.addOrReplaceChild(
-        assertDefined(participants.getChildByName('windows')),
+      assertDefined(participants.getChildByName('windows')),
     );
     return eagerProperties;
   }
 
   private async makeParticipants(
-      transitionRow: RowIterator,
-      ): Promise<PropertyTreeNode> {
+    transitionRow: RowIterator,
+  ): Promise<PropertyTreeNode> {
     const transitionId = assertDefined(
-        transitionRow.get('transition_id'),
-        () => 'transition requires non-null id',
+      transitionRow.get('transition_id'),
+      () => 'transition requires non-null id',
     );
 
     const participantsSql =
-        'SELECT DISTINCT window_id, layer_id from android_window_manager_shell_transition_participants' +
-        ` WHERE transition_id = ${transitionId}`;
+      'SELECT DISTINCT window_id, layer_id from android_window_manager_shell_transition_participants' +
+      ` WHERE transition_id = ${transitionId}`;
     const participantsRes = await this.traceProcessor.query(participantsSql);
 
     const layers: ColumnType[] = [];
@@ -297,16 +304,16 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
       windows,
     };
     return new PropertyTreeBuilderFromProto()
-        .setData(participantsProperties)
-        .setRootId('TransitionTraceEntry')
-        .setRootName('Transition')
-        .build();
+      .setData(participantsProperties)
+      .setRootId('TransitionTraceEntry')
+      .setRootName('Transition')
+      .build();
   }
 
   private getEagerOperations(): Array<Operation<PropertyTreeNode>> {
     const transformToTimestampEager = new TransformToTimestamp(
-        ParserTransitions.EAGER_TIMESTAMP_PROPERTIES,
-        ParserTransitions.makeTimestampStrategy(this.timestampConverter),
+      ParserTransitions.EAGER_TIMESTAMP_PROPERTIES,
+      ParserTransitions.makeTimestampStrategy(this.timestampConverter),
     );
 
     const customFormattersEager = new Map<string, PropertyFormatter>([
@@ -326,8 +333,8 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
 
   private getLazyOperations(): Array<Operation<PropertyTreeNode>> {
     const transformToTimestamp = new TransformToTimestamp(
-        ParserTransitions.LAZY_TIMESTAMP_PROPERTIES,
-        ParserTransitions.makeTimestampStrategy(this.timestampConverter),
+      ParserTransitions.LAZY_TIMESTAMP_PROPERTIES,
+      ParserTransitions.makeTimestampStrategy(this.timestampConverter),
     );
 
     const customFormatters = new Map<string, PropertyFormatter>([
@@ -344,22 +351,22 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
     ];
   }
 
-  private makeLazyPropertiesStrategy(argSetId: ColumnType|null) {
+  private makeLazyPropertiesStrategy(argSetId: ColumnType | null) {
     return async () => {
       const argsData = await queryArgs(this.traceProcessor, Number(argSetId));
 
       return new PropertyTreeBuilderFromArgs()
-          .setData(argsData.iter({}))
-          .setRootId('TransitionTraceEntry')
-          .setRootName('Transition')
-          .setRootMessageType(assertDefined(this.transitionField.resolve()))
-          .build();
+        .setData(argsData.iter({}))
+        .setRootId('TransitionTraceEntry')
+        .setRootName('Transition')
+        .setRootMessageType(assertDefined(this.transitionField.resolve()))
+        .build();
     };
   }
 
   private static makeTimestampStrategy(
-      timestampConverter: ParserTimestampConverter,
-      ): MakeTimestampStrategyType {
+    timestampConverter: ParserTimestampConverter,
+  ): MakeTimestampStrategyType {
     return (valueNs: bigint) => {
       return timestampConverter.makeTimestampFromBootTimeNs(valueNs);
     };
