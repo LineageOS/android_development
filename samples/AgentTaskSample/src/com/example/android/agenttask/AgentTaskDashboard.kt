@@ -176,6 +176,12 @@ fun AgentTaskDashboard(
                 selectedTextColor = Color.Black,
             ),
             BackgroundOption(
+                R.drawable.bg_raster_frame2,
+                "Light Yellow",
+                isAnimated = false,
+                selectedTextColor = Color.Black,
+            ),
+            BackgroundOption(
                 R.drawable.bg_animated_raster,
                 "Raster (Anim)",
                 isAnimated = true,
