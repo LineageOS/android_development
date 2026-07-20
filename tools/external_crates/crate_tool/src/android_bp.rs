@@ -116,3 +116,25 @@ fn build_cargo_embargo(repo_root: &impl AsRef<Path>) -> Result<()> {
         .context("Failed to build_cargo_embargo")?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_add_bpfmt_to_path() {
+        let original_path = std::env::var_os("PATH");
+
+        std::env::set_var("PATH", "/dummy");
+        let path = add_bpfmt_to_path(".").unwrap();
+        assert!(path.to_string_lossy().contains("/dummy"));
+
+        std::env::remove_var("PATH");
+        let path = add_bpfmt_to_path(".").unwrap();
+        assert!(!path.to_string_lossy().contains("/dummy"));
+
+        if let Some(p) = original_path {
+            std::env::set_var("PATH", p);
+        }
+    }
+}
