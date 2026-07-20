@@ -29,33 +29,36 @@ import {LogEntry, LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {ViewerJankCujsComponent} from './viewer_jank_cujs_component';
 
-class ViewerJankCujsComponentTest extends
-    AbstractLogViewerComponentTester<ViewerJankCujsComponent, UiData> {
+class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTester<
+  ViewerJankCujsComponent,
+  UiData
+> {
   protected override readonly testProperties = false;
   protected override readonly testScroll = false;
   protected override readonly hasTimeControls = true;
   protected override readonly hasFilters = false;
 
   protected override checkTimestampInTable(
-      dom: DOMTestHelper<ViewerJankCujsComponent>,
-      ): void {
+    dom: DOMTestHelper<ViewerJankCujsComponent>,
+  ): void {
     expect(dom.find('.scroll .entry .time')).toBeUndefined();
   }
 
-  protected async setUpTestEnvironment(): Promise<[
-    DOMTestHelper<ViewerJankCujsComponent>,
-    VirtualScrollViewportComponent,
-    ViewerJankCujsComponent,
-  ]> {
-    const parser =
-        (await new NonPerfettoParserProvider()
-             .addFile('traces/elapsed_and_real_timestamp/eventlog.winscope')
-             .get()) as Parser<HierarchyTreeNode>;
+  protected async setUpTestEnvironment(): Promise<
+    [
+      DOMTestHelper<ViewerJankCujsComponent>,
+      VirtualScrollViewportComponent,
+      ViewerJankCujsComponent,
+    ]
+  > {
+    const parser = (await new NonPerfettoParserProvider()
+      .addFile('traces/elapsed_and_real_timestamp/eventlog.winscope')
+      .get()) as Parser<HierarchyTreeNode>;
 
     const trace = new TraceBuilder<HierarchyTreeNode>()
-                      .setParser(parser)
-                      .setType(TraceType.CUJS)
-                      .build();
+      .setParser(parser)
+      .setType(TraceType.CUJS)
+      .build();
 
     const entry = trace.getEntry(0);
     const cujEntries = [

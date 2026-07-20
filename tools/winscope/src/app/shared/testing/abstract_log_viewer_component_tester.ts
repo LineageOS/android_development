@@ -15,7 +15,10 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
+import {
+  CdkVirtualScrollViewport,
+  ScrollingModule,
+} from '@angular/cdk/scrolling';
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {Type} from '@angular/core';
 import {ComponentFixtureAutoDetect, TestBed} from '@angular/core/testing';
@@ -38,7 +41,10 @@ import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {SelectWithFilterComponent} from '@app/shared/log_view/select_with_filter_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {PropertyTreeNodeDataViewComponent} from '@app/shared/properties/property_tree_node_data_view_component';
-import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
+import {
+  VirtualRow,
+  VirtualScrollViewportComponent,
+} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
 import {TreeComponent} from '@app/shared/tree/tree_component';
 import {TreeNodeComponent} from '@app/shared/tree/tree_node_component';
@@ -46,7 +52,13 @@ import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
-import {ColumnSpec, LogField, LogFilterChangeDetail, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {
+  ColumnSpec,
+  LogField,
+  LogFilterChangeDetail,
+  LogHeader,
+  UiDataLog,
+} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
@@ -91,8 +103,8 @@ export abstract class AbstractLogViewerComponentTester<
 
           const logFilterSpy = spyOn(component.onLogFilterChange, 'emit');
           const filterDetail = new LogFilterChangeDetail(
-              new LogHeader(this.testSpec),
-              [],
+            new LogHeader(this.testSpec),
+            [],
           );
           logComponent.logFilterChange.emit(filterDetail);
           if (this.hasFilters) {
@@ -121,22 +133,22 @@ export abstract class AbstractLogViewerComponentTester<
         });
 
         it('render headers as filters', () => {
-          const selector =
-              `.headers .filter.${this.testSpec.cssClass.split(' ')[0]}`;
+          const selector = `.headers .filter.${this.testSpec.cssClass.split(' ')[0]}`;
           expect(dom.find(selector) !== undefined).toEqual(this.hasFilters);
         });
 
         it('renders entries with field values', () => {
           const entry = dom.get(
-              `.scroll .entry .${this.testSpec.cssClass.split(' ')[0]}`,
+            `.scroll .entry .${this.testSpec.cssClass.split(' ')[0]}`,
           );
           entry.checkText('VALUE');
           this.checkTimestampInTable(dom);
         });
 
         it('has time controls', () => {
-          const timeControlsElements = dom.findAll('.time-controls').length +
-              dom.findAll('.time-controls-trigger').length;
+          const timeControlsElements =
+            dom.findAll('.time-controls').length +
+            dom.findAll('.time-controls-trigger').length;
           expect(timeControlsElements).toBe(this.hasTimeControls ? 1 : 0);
         });
 
@@ -170,7 +182,7 @@ export abstract class AbstractLogViewerComponentTester<
 
           it('binds properties events to output signals', () => {
             const propertiesComponent = assertDefined(
-                dom.findByDirective(PropertiesComponent),
+              dom.findByDirective(PropertiesComponent),
             );
             const filterSpy = spyOn(component.onPropertiesFilterChange, 'emit');
             const filter = new TextFilter('');
@@ -178,8 +190,8 @@ export abstract class AbstractLogViewerComponentTester<
             expect(filterSpy).toHaveBeenCalledOnceWith(filter);
 
             const optionsSpy = spyOn(
-                component.onPropertiesUserOptionsChange,
-                'emit',
+              component.onPropertiesUserOptionsChange,
+              'emit',
             );
             const options = {opt: {name: 'opt', enabled: true}};
             propertiesComponent.optionsChange.emit(options);
@@ -192,8 +204,8 @@ export abstract class AbstractLogViewerComponentTester<
 
           it('handles properties section collapse/expand', async () => {
             await dom.checkSectionCollapseAndExpand(
-                '.properties-view',
-                assertDefined(this.propertiesSectionTitle),
+              '.properties-view',
+              assertDefined(this.propertiesSectionTitle),
             );
           });
 
@@ -201,8 +213,9 @@ export abstract class AbstractLogViewerComponentTester<
             const data = assertDefined(component.inputData());
             (data as UiDataLog).propertyNodes = undefined;
             await dom.markForCheckAndWaitStable();
-            dom.get('.properties-view .placeholder-text')
-                .checkTextExact(assertDefined(this.propertiesPlaceholder));
+            dom
+              .get('.properties-view .placeholder-text')
+              .checkTextExact(assertDefined(this.propertiesPlaceholder));
           });
         }
       });
@@ -212,26 +225,27 @@ export abstract class AbstractLogViewerComponentTester<
           let dom: DOMTestHelper<T>;
           let component: T;
           beforeAll(() => {
-            spyOn(window, 'requestAnimationFrame')
-                .and.callFake((callback: FrameRequestCallback) => {
-                  return window.setTimeout(
-                      () => { callback(performance.now()); }, 0);
-                });
+            spyOn(window, 'requestAnimationFrame').and.callFake(
+              (callback: FrameRequestCallback) => {
+                return window.setTimeout(() => {
+                  callback(performance.now());
+                }, 0);
+              },
+            );
           });
 
           beforeEach(async () => {
-            const res = this.setUpTestEnvironmentForScroll ?
-                await this.setUpTestEnvironmentForScroll() :
-                await this.setUpTestEnvironment();
+            const res = this.setUpTestEnvironmentForScroll
+              ? await this.setUpTestEnvironmentForScroll()
+              : await this.setUpTestEnvironment();
             dom = res[0];
             component = res[2];
           });
 
           it('renders initial state', () => {
-            expect(dom.findAll('.entry').length)
-                .toEqual(
-                    assertDefined(this.initialEntries),
-                );
+            expect(dom.findAll('.entry').length).toEqual(
+              assertDefined(this.initialEntries),
+            );
           });
 
           it('should scroll to index in large jumps', async () => {
@@ -239,7 +253,7 @@ export abstract class AbstractLogViewerComponentTester<
             await dom.whenRenderingDone();
 
             const viewport = assertDefined(
-                component.logComponent()?.virtualScrollViewport(),
+              component.logComponent()?.virtualScrollViewport(),
             );
             viewport.checkViewportSize();
             await dom.whenStable();
@@ -276,10 +290,10 @@ export abstract class AbstractLogViewerComponentTester<
   }
 
   protected async initializeTestEnvironment<U extends T>(
-      initialUiData: UiDataLog,
-      typeofViewer: Type<U>,
-      addedImports: object[] = [],
-      ): Promise<[DOMTestHelper<U>, VirtualScrollViewportComponent, U]> {
+    initialUiData: UiDataLog,
+    typeofViewer: Type<U>,
+    addedImports: object[] = [],
+  ): Promise<[DOMTestHelper<U>, VirtualScrollViewportComponent, U]> {
     const imports: object[] = [
       typeofViewer,
       VirtualRow,
@@ -311,21 +325,20 @@ export abstract class AbstractLogViewerComponentTester<
     }
     if (this.testProperties) {
       imports.push(
-          ...[CollapsedSectionsComponent,
-              CollapsibleSectionTitleComponent,
-              PropertiesComponent,
-      ],
+        ...[
+          CollapsedSectionsComponent,
+          CollapsibleSectionTitleComponent,
+          PropertiesComponent,
+        ],
       );
     }
-    await TestBed
-        .configureTestingModule({
-          providers: [
-            provideHttpClient(withInterceptorsFromDi()),
-            {provide: ComponentFixtureAutoDetect, useValue: true},
-          ],
-          imports,
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptorsFromDi()),
+        {provide: ComponentFixtureAutoDetect, useValue: true},
+      ],
+      imports,
+    }).compileComponents();
 
     const fixture = TestBed.createComponent<U>(typeofViewer);
     const component = fixture.componentInstance;
@@ -344,7 +357,7 @@ export abstract class AbstractLogViewerComponentTester<
     logElement.style.maxWidth = '1440px';
     await dom.whenStable();
     const viewport = assertDefined(
-        component.logComponent()?.virtualScrollViewport(),
+      component.logComponent()?.virtualScrollViewport(),
     );
     viewport.checkViewportSize();
     await dom.whenStable();
@@ -359,10 +372,12 @@ export abstract class AbstractLogViewerComponentTester<
   protected readonly propertiesPlaceholder?: string;
   protected readonly initialEntries?: number;
 
-  protected abstract setUpTestEnvironment():
-      Promise<[DOMTestHelper<T>, VirtualScrollViewportComponent, T]>;
+  protected abstract setUpTestEnvironment(): Promise<
+    [DOMTestHelper<T>, VirtualScrollViewportComponent, T]
+  >;
   protected abstract checkTimestampInTable(dom: DOMTestHelper<T>): void;
-  protected setUpTestEnvironmentForScroll?
-      (): Promise<[DOMTestHelper<T>, VirtualScrollViewportComponent, T]>;
+  protected setUpTestEnvironmentForScroll?(): Promise<
+    [DOMTestHelper<T>, VirtualScrollViewportComponent, T]
+  >;
   protected executeSpecializedTests?(): void;
 }
