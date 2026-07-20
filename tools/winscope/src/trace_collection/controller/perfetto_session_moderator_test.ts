@@ -21,6 +21,7 @@ import {MockAdbDeviceConnection} from '@trace_collection/mock/mock_adb_device_co
 import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
 import {makeWarningProxyTracingWarnings} from '@trace_collection/warnings';
 
+import {PerfettoConfigBuilder} from './perfetto_config_builder';
 import {
   PERFETTO_DUMP_CONFIG_FILE,
   PERFETTO_DUMP_FILE,
@@ -229,27 +230,9 @@ describe('PerfettoSessionModerator', () => {
   });
 
   describe('createTracingSession', () => {
-    const mockConfigDataSources = [
-      `data_sources {
-  config {
-    name: "ds1"
-    extra_config_1 {
-      config_param_1: false
-    }
-  }
-}`,
-      `data_sources {
-  config {
-    name: "ds2"
-    extra_config_2 {
-      config_param_2: 1
-    }
-  }
-}`,
-    ];
     it('trace', () => {
       const moderator = new PerfettoSessionModerator(mockDevice, false);
-      const session = moderator.createTracingSession(mockConfigDataSources);
+      const session = moderator.createTracingSession(makeMockConfigBuilder());
       const expectedTarget = new TraceTarget(
         'PerfettoTrace',
         [],
@@ -279,7 +262,7 @@ data_sources {
     }
   }
 }
-data_sources: {
+data_sources {
   config {
     name: "linux.ftrace"
     ftrace_config {
@@ -291,7 +274,7 @@ data_sources: {
     }
   }
 }
-buffers: {
+buffers {
   size_kb: 500000
   fill_policy: RING_BUFFER
 }
@@ -320,7 +303,7 @@ echo 'Perfetto trace stopped.'`,
 
     it('dump', () => {
       const moderator = new PerfettoSessionModerator(mockDevice, true);
-      const session = moderator.createTracingSession(mockConfigDataSources);
+      const session = moderator.createTracingSession(makeMockConfigBuilder());
       const expectedTarget = new TraceTarget(
         'PerfettoDump',
         [],
@@ -341,7 +324,7 @@ data_sources {
     }
   }
 }
-buffers: {
+buffers {
   size_kb: 500000
   fill_policy: RING_BUFFER
 }
@@ -355,53 +338,20 @@ echo 'Dumped perfetto'`,
       );
       expect(session).toEqual(new TracingSession(expectedTarget));
     });
-  });
 
-  describe('makeConfigDataSource', () => {
-    it('trace', () => {
-      const moderator = new PerfettoSessionModerator(mockDevice, false);
-      expect(moderator.makeConfigDataSource('ds1')).toEqual(
-        `data_sources: {
-  config {
-    name: "ds1"
-  }
-}`,
-      );
-    });
-
-    it('trace with config', () => {
-      const moderator = new PerfettoSessionModerator(mockDevice, false);
-      expect(moderator.makeConfigDataSource('ds1', 'extraconfig {}')).toEqual(
-        `data_sources: {
-  config {
-    name: "ds1"
-    extraconfig {}
-  }
-}`,
-      );
-    });
-
-    it('dump', () => {
-      const moderator = new PerfettoSessionModerator(mockDevice, true);
-      expect(moderator.makeConfigDataSource('ds1')).toEqual(
-        `data_sources: {
-  config {
-    name: "ds1"
-  }
-}`,
-      );
-    });
-
-    it('dump with config', () => {
-      const moderator = new PerfettoSessionModerator(mockDevice, true);
-      expect(moderator.makeConfigDataSource('ds1', 'extraconfig {}')).toEqual(
-        `data_sources: {
-  config {
-    name: "ds1"
-    extraconfig {}
-  }
-}`,
-      );
-    });
+    function makeMockConfigBuilder(): PerfettoConfigBuilder {
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('ds1').fromObject({
+        'extra_config_1': {
+          'config_param_1': false,
+        },
+      });
+      b.getOrCreateDataSource('ds2').fromObject({
+        'extra_config_2': {
+          'config_param_2': 1,
+        },
+      });
+      return b;
+    }
   });
 });

@@ -280,10 +280,10 @@ describe('TraceCollectionController', () => {
       ];
       const expectedCommands = [
         `cat << EOF > /data/misc/perfetto-configs/winscope-proxy-dump.conf
-data_sources: {
+data_sources {
   config {
     name: "android.surfaceflinger.layers"
-    surfaceflinger_layers_config: {
+    surfaceflinger_layers_config {
       mode: MODE_DUMP
       trace_flags: TRACE_FLAG_INPUT
       trace_flags: TRACE_FLAG_COMPOSITION
@@ -294,7 +294,7 @@ data_sources: {
     }
   }
 }
-buffers: {
+buffers {
   size_kb: 500000
   fill_policy: RING_BUFFER
 }

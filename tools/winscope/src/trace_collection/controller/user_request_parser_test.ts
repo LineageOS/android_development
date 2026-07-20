@@ -21,6 +21,7 @@ import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
 import {UiTraceTarget} from '@trace_collection/ui/ui_trace_target';
 import {UserRequest, UserRequestConfig} from '@trace_collection/user_request';
 
+import {PerfettoConfigBuilder} from './perfetto_config_builder';
 import {PerfettoSessionModerator} from './perfetto_session_moderator';
 import {TracingSession} from './tracing_session';
 import {UserRequestParser} from './user_request_parser';
@@ -50,10 +51,10 @@ describe('UserRequestParser', () => {
     ],
   );
   const expectedSfLegacySession = new TracingSession(expectedSfLegacyTarget);
-  const expectedWmPerfettoConfigDs = `data_sources: {
+  const expectedWmPerfettoConfigDs = `data_sources {
   config {
     name: "android.windowmanager"
-    windowmanager_config: {
+    windowmanager_config {
       log_level: LOG_LEVEL_DEBUG
       log_frequency: LOG_FREQUENCY_FRAME
     }
@@ -85,18 +86,20 @@ describe('UserRequestParser', () => {
     spyOn(moderator, 'isDataSourceAvailable').and.returnValue(
       Promise.resolve(true),
     );
+    const builder = new PerfettoConfigBuilder();
+    builder.getOrCreateDataSource('android.surfaceflinger.layers').fromObject({
+      'surfaceflinger_layers_config': {
+        'mode': 'MODE_ACTIVE',
+      },
+    });
+    builder.getOrCreateDataSource('android.windowmanager').fromObject({
+      'windowmanager_config': {
+        'log_level': 'LOG_LEVEL_DEBUG',
+        'log_frequency': 'LOG_FREQUENCY_FRAME',
+      },
+    });
     expect(await parseRequests(req)).toEqual([
-      moderator.createTracingSession([
-        `data_sources: {
-  config {
-    name: "android.surfaceflinger.layers"
-    surfaceflinger_layers_config: {
-      mode: MODE_ACTIVE
-    }
-  }
-}`,
-        expectedWmPerfettoConfigDs,
-      ]),
+      moderator.createTracingSession(builder),
     ]);
   });
 
@@ -126,33 +129,44 @@ describe('UserRequestParser', () => {
     dsSpy
       .withArgs('android.windowmanager')
       .and.returnValue(Promise.resolve(true));
+
+    const builder = new PerfettoConfigBuilder();
+    builder.getOrCreateDataSource('android.windowmanager').fromObject({
+      'windowmanager_config': {
+        'log_level': 'LOG_LEVEL_DEBUG',
+        'log_frequency': 'LOG_FREQUENCY_FRAME',
+      },
+    });
     expect(await parseRequests(req)).toEqual([
       expectedSfLegacySession,
-      moderator.createTracingSession([expectedWmPerfettoConfigDs]),
+      moderator.createTracingSession(builder),
     ]);
   });
 
   describe('makes SF trace perfetto session', () => {
-    const expectedSfConfigDs = `data_sources: {
-  config {
-    name: "android.surfaceflinger.layers"
-    surfaceflinger_layers_config: {
-      mode: MODE_ACTIVE
-    }
-  }
-}`;
-
     it('without config', async () => {
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.surfaceflinger.layers').fromObject({
+        'surfaceflinger_layers_config': {
+          'mode': 'MODE_ACTIVE',
+        },
+      });
       await checkPerfettoSessionCreated(
-        expectedSfConfigDs,
+        b,
         'android.surfaceflinger.layers',
         UiTraceTarget.SURFACE_FLINGER_TRACE,
       );
     });
 
     it('with invalid config', async () => {
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.surfaceflinger.layers').fromObject({
+        'surfaceflinger_layers_config': {
+          'mode': 'MODE_ACTIVE',
+        },
+      });
       await checkPerfettoSessionCreated(
-        expectedSfConfigDs,
+        b,
         'android.surfaceflinger.layers',
         UiTraceTarget.SURFACE_FLINGER_TRACE,
         [{key: 'invalid', value: '123'}],
@@ -160,19 +174,19 @@ describe('UserRequestParser', () => {
     });
 
     it('with flags', async () => {
-      const configDs = `data_sources: {
-  config {
-    name: "android.surfaceflinger.layers"
-    surfaceflinger_layers_config: {
-      mode: MODE_ACTIVE
-      trace_flags: TRACE_FLAG_INPUT
-      trace_flags: TRACE_FLAG_HWC
-      trace_flags: TRACE_FLAG_VIRTUAL_DISPLAYS
-    }
-  }
-}`;
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.surfaceflinger.layers').fromObject({
+        'surfaceflinger_layers_config': {
+          'mode': 'MODE_ACTIVE',
+          'trace_flags': [
+            'TRACE_FLAG_INPUT',
+            'TRACE_FLAG_HWC',
+            'TRACE_FLAG_VIRTUAL_DISPLAYS',
+          ],
+        },
+      });
       await checkPerfettoSessionCreated(
-        configDs,
+        b,
         'android.surfaceflinger.layers',
         UiTraceTarget.SURFACE_FLINGER_TRACE,
         [{key: 'input'}, {key: 'hwc'}, {key: 'virtualdisplays'}],
@@ -182,16 +196,30 @@ describe('UserRequestParser', () => {
 
   describe('makes WM trace perfetto session', () => {
     it('without config', async () => {
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.windowmanager').fromObject({
+        'windowmanager_config': {
+          'log_level': 'LOG_LEVEL_DEBUG',
+          'log_frequency': 'LOG_FREQUENCY_FRAME',
+        },
+      });
       await checkPerfettoSessionCreated(
-        expectedWmPerfettoConfigDs,
+        b,
         'android.windowmanager',
         UiTraceTarget.WINDOW_MANAGER_TRACE,
       );
     });
 
     it('with invalid config', async () => {
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.windowmanager').fromObject({
+        'windowmanager_config': {
+          'log_level': 'LOG_LEVEL_DEBUG',
+          'log_frequency': 'LOG_FREQUENCY_FRAME',
+        },
+      });
       await checkPerfettoSessionCreated(
-        expectedWmPerfettoConfigDs,
+        b,
         'android.windowmanager',
         UiTraceTarget.WINDOW_MANAGER_TRACE,
         [{key: 'invalid', value: '123'}],
@@ -199,17 +227,15 @@ describe('UserRequestParser', () => {
     });
 
     it('with log level and frequency', async () => {
-      const dataSource = `data_sources: {
-  config {
-    name: "android.windowmanager"
-    windowmanager_config: {
-      log_level: LOG_LEVEL_CRITICAL
-      log_frequency: LOG_FREQUENCY_TRANSACTION
-    }
-  }
-}`;
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.windowmanager').fromObject({
+        'windowmanager_config': {
+          'log_level': 'LOG_LEVEL_CRITICAL',
+          'log_frequency': 'LOG_FREQUENCY_TRANSACTION',
+        },
+      });
       await checkPerfettoSessionCreated(
-        dataSource,
+        b,
         'android.windowmanager',
         UiTraceTarget.WINDOW_MANAGER_TRACE,
         [
@@ -221,55 +247,53 @@ describe('UserRequestParser', () => {
   });
 
   it('makes VC perfetto session', async () => {
-    const configDs = `data_sources: {
-  config {
-    name: "android.viewcapture"
-  }
-}`;
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('android.viewcapture');
     await checkPerfettoSessionCreated(
-      configDs,
+      b,
       'android.viewcapture',
       UiTraceTarget.VIEW_CAPTURE,
     );
   });
 
   it('makes transactions perfetto session', async () => {
-    const configDs = `data_sources: {
-  config {
-    name: "android.surfaceflinger.transactions"
-    surfaceflinger_transactions_config: {
-      mode: MODE_ACTIVE
-    }
-  }
-}`;
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('android.surfaceflinger.transactions').fromObject({
+      'surfaceflinger_transactions_config': {
+        'mode': 'MODE_ACTIVE',
+      },
+    });
     await checkPerfettoSessionCreated(
-      configDs,
+      b,
       'android.surfaceflinger.transactions',
       UiTraceTarget.TRANSACTIONS,
     );
   });
 
   describe('makes protolog perfetto session', () => {
-    const defaultConfigDs = `data_sources: {
-  config {
-    name: "android.protolog"
-    protolog_config: {
-      tracing_mode: ENABLE_ALL
-    }
-  }
-}`;
-
     it('without config', async () => {
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.protolog').fromObject({
+        'protolog_config': {
+          'tracing_mode': 'ENABLE_ALL',
+        },
+      });
       await checkPerfettoSessionCreated(
-        defaultConfigDs,
+        b,
         'android.protolog',
         UiTraceTarget.PROTO_LOG,
       );
     });
 
     it('with invalid config', async () => {
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.protolog').fromObject({
+        'protolog_config': {
+          'tracing_mode': 'ENABLE_ALL',
+        },
+      });
       await checkPerfettoSessionCreated(
-        defaultConfigDs,
+        b,
         'android.protolog',
         UiTraceTarget.PROTO_LOG,
         [{key: 'invalid', value: '123'}],
@@ -277,26 +301,26 @@ describe('UserRequestParser', () => {
     });
 
     it('with groups', async () => {
-      const dataSource = `data_sources: {
-  config {
-    name: "android.protolog"
-    protolog_config: {
-      tracing_mode: DEFAULT
-      group_overrides {
-        group_name: "GROUP_1"
-        collect_stacktrace: false
-        log_from: PROTOLOG_LEVEL_VERBOSE
-      }
-      group_overrides {
-        group_name: "GROUP_2"
-        collect_stacktrace: true
-        log_from: PROTOLOG_LEVEL_VERBOSE
-      }
-    }
-  }
-}`;
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('android.protolog').fromObject({
+        'protolog_config': {
+          'tracing_mode': 'DEFAULT',
+          'group_overrides': [
+            {
+              'group_name': '"GROUP_1"',
+              'collect_stacktrace': false,
+              'log_from': 'PROTOLOG_LEVEL_VERBOSE',
+            },
+            {
+              'group_name': '"GROUP_2"',
+              'collect_stacktrace': true,
+              'log_from': 'PROTOLOG_LEVEL_VERBOSE',
+            },
+          ],
+        },
+      });
       await checkPerfettoSessionCreated(
-        dataSource,
+        b,
         'android.protolog',
         UiTraceTarget.PROTO_LOG,
         [
@@ -313,64 +337,56 @@ describe('UserRequestParser', () => {
   });
 
   it('makes IME perfetto session', async () => {
-    const configDs = `data_sources: {
-  config {
-    name: "android.inputmethod"
-  }
-}`;
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('android.inputmethod');
     await checkPerfettoSessionCreated(
-      configDs,
+      b,
       'android.inputmethod',
       UiTraceTarget.IME,
     );
   });
 
   it('makes transitions perfetto session', async () => {
-    const configDs = `data_sources: {
-  config {
-    name: "com.android.wm.shell.transition"
-  }
-}`;
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('com.android.wm.shell.transition');
     await checkPerfettoSessionCreated(
-      configDs,
+      b,
       'com.android.wm.shell.transition',
       UiTraceTarget.TRANSITIONS,
     );
   });
 
   it('makes input perfetto session', async () => {
-    const configDs = `data_sources: {
-  config {
-    name: "android.input.inputevent"
-    android_input_event_config {
-      mode: TRACE_MODE_TRACE_ALL
-    }
-  }
-}`;
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('android.input.inputevent').fromObject({
+      'android_input_event_config': {
+        'mode': 'TRACE_MODE_TRACE_ALL',
+      },
+    });
     await checkPerfettoSessionCreated(
-      configDs,
+      b,
       'android.input.inputevent',
       UiTraceTarget.INPUT,
     );
   });
 
   it('makes SF dump perfetto session', async () => {
-    const configDs = `data_sources: {
-  config {
-    name: "android.surfaceflinger.layers"
-    surfaceflinger_layers_config: {
-      mode: MODE_DUMP
-      trace_flags: TRACE_FLAG_INPUT
-      trace_flags: TRACE_FLAG_COMPOSITION
-      trace_flags: TRACE_FLAG_EXTRA
-      trace_flags: TRACE_FLAG_HWC
-      trace_flags: TRACE_FLAG_BUFFERS
-      trace_flags: TRACE_FLAG_VIRTUAL_DISPLAYS
-    }
-  }
-}`;
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('android.surfaceflinger.layers').fromObject({
+      'surfaceflinger_layers_config': {
+        'mode': 'MODE_DUMP',
+        'trace_flags': [
+          'TRACE_FLAG_INPUT',
+          'TRACE_FLAG_COMPOSITION',
+          'TRACE_FLAG_EXTRA',
+          'TRACE_FLAG_HWC',
+          'TRACE_FLAG_BUFFERS',
+          'TRACE_FLAG_VIRTUAL_DISPLAYS',
+        ],
+      },
+    });
     await checkPerfettoSessionCreated(
-      configDs,
+      b,
       'android.surfaceflinger.layers',
       UiTraceTarget.SURFACE_FLINGER_DUMP,
       [],
@@ -379,17 +395,15 @@ describe('UserRequestParser', () => {
   });
 
   it('makes WM dump perfetto session', async () => {
-    const configDs = `data_sources: {
-  config {
-    name: "android.windowmanager"
-    windowmanager_config: {
-      log_level: LOG_LEVEL_VERBOSE
-      log_frequency: LOG_FREQUENCY_SINGLE_DUMP
-    }
-  }
-}`;
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('android.windowmanager').fromObject({
+      'windowmanager_config': {
+        'log_level': 'LOG_LEVEL_VERBOSE',
+        'log_frequency': 'LOG_FREQUENCY_SINGLE_DUMP',
+      },
+    });
     await checkPerfettoSessionCreated(
-      configDs,
+      b,
       'android.windowmanager',
       UiTraceTarget.WINDOW_MANAGER_DUMP,
       [],
@@ -802,19 +816,19 @@ describe('UserRequestParser', () => {
   });
 
   it('makes CUJ perfetto session', async () => {
-    const configDs = `data_sources: {
-  config {
-    name: "linux.ftrace"
-    ftrace_config {
-      atrace_apps: "com.android.systemui"
-      atrace_apps: "com.google.android.apps.nexuslauncher"
-      atrace_apps: "com.android.launcher3"
-      atrace_apps: "system_server"
-    }
-  }
-}`;
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('linux.ftrace').fromObject({
+      'ftrace_config': {
+        'atrace_apps': [
+          '"com.android.systemui"',
+          '"com.google.android.apps.nexuslauncher"',
+          '"com.android.launcher3"',
+          '"system_server"',
+        ],
+      },
+    });
     await checkPerfettoSessionCreated(
-      configDs,
+      b,
       'linux.ftrace',
       UiTraceTarget.EVENTLOG,
     );
@@ -962,7 +976,7 @@ describe('UserRequestParser', () => {
   }
 
   async function checkPerfettoSessionCreated(
-    perfettoDs: string,
+    configBuilder: PerfettoConfigBuilder,
     ds: string,
     target: UiTraceTarget,
     config: UserRequestConfig[] = [],
@@ -973,7 +987,7 @@ describe('UserRequestParser', () => {
       .and.returnValue(Promise.resolve(true));
     const req: UserRequest[] = [{target, config}];
     expect(await parseRequests(req, perfettoModerator)).toEqual([
-      perfettoModerator.createTracingSession([perfettoDs]),
+      perfettoModerator.createTracingSession(configBuilder),
     ]);
   }
 

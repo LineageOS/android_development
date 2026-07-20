@@ -20,6 +20,7 @@ import {AdbDeviceConnection} from '@trace_collection/adb_device_connection';
 import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
 import {makeWarningProxyTracingWarnings} from '@trace_collection/warnings';
 
+import {PerfettoConfigBuilder} from './perfetto_config_builder';
 import {TracingSession} from './tracing_session';
 
 /** Filepaths for Perfetto configs and traces. */
@@ -118,32 +119,26 @@ export class PerfettoSessionModerator {
     return queryResult.includes(ds);
   }
 
-  createTracingSession(dataSourceConfigs: string[]): TracingSession {
+  createTracingSession(
+    configBuilder: PerfettoConfigBuilder = new PerfettoConfigBuilder(),
+  ): TracingSession {
     if (this.isDump) {
-      return new TracingSession(this.makePerfettoDumpTarget(dataSourceConfigs));
+      return new TracingSession(this.makePerfettoDumpTarget(configBuilder));
     } else {
       return new TracingSession(
-        this.makePerfettoTraceTarget(dataSourceConfigs),
+        this.makePerfettoTraceTarget(configBuilder),
       );
     }
   }
 
-  makeConfigDataSource(datasourceName: string, config?: string): string {
-    const spacer = '\n    ';
-    return `data_sources: {
-  config {
-    name: "${datasourceName}"${config ? spacer + config : ''}
-  }
-}`;
-  }
-
-  private makePerfettoDumpTarget(dataSourceConfigs: string[]) {
+  private makePerfettoDumpTarget(configBuilder: PerfettoConfigBuilder) {
+    const dataSourceBlocks = configBuilder.buildDataSources();
     return new TraceTarget(
       'PerfettoDump',
       [],
       `cat << EOF > ${PERFETTO_DUMP_CONFIG_FILE}
-${dataSourceConfigs.join('\n')}
-buffers: {
+${dataSourceBlocks.join('\n')}
+buffers {
   size_kb: 500000
   fill_policy: RING_BUFFER
 }
@@ -157,34 +152,32 @@ echo 'Dumped perfetto'`,
     );
   }
 
-  private makePerfettoTraceTarget(dataSourceConfigs: string[]) {
+  private makePerfettoTraceTarget(configBuilder: PerfettoConfigBuilder) {
+    configBuilder.getOrCreateDataSource('linux.process_stats').fromObject({
+      'target_buffer': 0,
+      'process_stats_config': {
+        'scan_all_processes_on_start': true,
+      },
+    });
+
+    configBuilder.getOrCreateDataSource('linux.ftrace').fromObject({
+      'ftrace_config': {
+        'ftrace_events': [
+          '"ftrace/print"',
+          '"task/task_newtask"',
+          '"task/task_rename"',
+        ],
+        'atrace_categories': ['"ss"', '"wm"'],
+      },
+    });
+
+    const dataSourceBlocks = configBuilder.buildDataSources();
     return new TraceTarget(
       'PerfettoTrace',
       [],
       `cat << EOF > ${PERFETTO_TRACE_CONFIG_FILE}
-${dataSourceConfigs.join('\n')}
-data_sources {
-  config {
-    name: "linux.process_stats"
-    target_buffer: 0
-    process_stats_config {
-      scan_all_processes_on_start: true
-    }
-  }
-}
-data_sources: {
-  config {
-    name: "linux.ftrace"
-    ftrace_config {
-      ftrace_events: "ftrace/print"
-      ftrace_events: "task/task_newtask"
-      ftrace_events: "task/task_rename"
-      atrace_categories: "ss"
-      atrace_categories: "wm"
-    }
-  }
-}
-buffers: {
+${dataSourceBlocks.join('\n')}
+buffers {
   size_kb: 500000
   fill_policy: RING_BUFFER
 }
@@ -235,7 +228,7 @@ echo 'Perfetto trace stopped.'`,
     return numberOfConcurrentSessions;
   }
 
-  private async getQueryResult() {
+  private async getQueryResult(): Promise<string> {
     if (this.queryResult === undefined) {
       this.queryResult = await this.device.runShellCommand('perfetto --query');
     }
