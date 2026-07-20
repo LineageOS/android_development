@@ -78,6 +78,7 @@
       </div>
 
       <!-- Grid View -->
+      <ng-container *ngIf="expandedGraphIdx === -1 && !loading">
         <ng-container *ngFor="let name of visibleFeatureNames">
           <app-graph [dataSource]="selectedGolden.dataSource"
             class="h-64 w-full block border border-gray-100 rounded-2xl hover:border-blue-200 hover:shadow-lg transition-all duration-300 bg-white overflow-visible group/card"
@@ -87,6 +88,7 @@
           >
           </app-graph>
         </ng-container>
+      </ng-container>
 
       <div *ngIf="!loading && featureNames.length === 0" class="flex flex-col items-center justify-center h-full text-gray-400 py-20">
         <div class="bg-gray-50 p-6 rounded-full mb-6">
