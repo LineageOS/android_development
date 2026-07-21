@@ -34,6 +34,7 @@ class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTester<
   UiData
 > {
   protected override readonly testProperties = false;
+  protected override readonly canPropagateProperties = false;
   protected override readonly testScroll = false;
   protected override readonly hasTimeControls = true;
   protected override readonly hasFilters = false;

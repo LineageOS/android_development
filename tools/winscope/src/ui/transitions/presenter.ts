@@ -19,28 +19,43 @@ import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
+import {WinscopeEvent} from '@messaging/winscope_event';
 import {TransitionStatus} from '@trace/transitions/status';
 import {CustomQueryType} from '@trace_api/custom_query';
-import {Trace} from '@trace_api/trace';
+import {Trace, TraceEntry} from '@trace_api/trace';
+import {TracePositionUpdate} from '@trace_api/trace_events';
+import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {PropertyTreeNode, PropertyValue} from '@tree_node/property_tree_node';
 import {
   AbstractLogViewerPresenter,
   NotifyLogViewCallbackType,
 } from '@ui/shared/log/abstract_log_viewer_presenter';
+import {LogClickablePropertyBuilder} from '@ui/shared/log/log_clickable_property_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {
+  ClickableProperty,
   ColumnSpec,
   LogEntry,
   LogField,
+  LogFieldValue,
   LogHeader,
 } from '@ui/shared/log/ui_data_log';
+import {AddCrossTraceLinks} from '@ui/shared/operations/add_cross_trace_links';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
-import {UpdateTransitionChanges} from '@ui/transitions/operations/update_transition_changes';
+import {
+  CrossTraceLinkDef,
+  PropertyNameCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
+
 import {UpdateTransitionParticipants} from '@ui/transitions/operations/update_transition_participants';
 
 import {UiData} from './ui_data';
@@ -75,33 +90,30 @@ export class Presenter extends AbstractLogViewerPresenter<
       canFilterBySingleOption: true,
     },
   };
+  private minTxId?: number;
+  private maxTxId?: number;
+
+  private readonly layerIdToName = new Map<number, string>();
+  private readonly windowTokenToTitle = new Map<number, string>();
+  private readonly uniqueFieldValues = new Map<ColumnSpec, Set<string>>();
   private readonly surfaceFlingerTrace: Trace<HierarchyTreeNode> | undefined;
   private readonly windowManagerTrace: Trace<HierarchyTreeNode> | undefined;
-  private layerIdToName = new Map<number, string>();
-  private windowTokenToTitle = new Map<number, string>();
-  private updateTransitionParticipants = new UpdateTransitionParticipants(
-    this.layerIdToName,
-    this.windowTokenToTitle,
+  private readonly updateTransitionParticipants =
+    new UpdateTransitionParticipants(
+      this.layerIdToName,
+      this.windowTokenToTitle,
+    );
+  private readonly logClickablePropertyBuilder: LogClickablePropertyBuilder;
+
+  protected override readonly crossTraceResolver = new CrossTraceLinkResolver(
+    this.crossTraceLinkDefs,
   );
-  private updateTransitionChanges = new UpdateTransitionChanges(
-    this.layerIdToName,
-    this.windowTokenToTitle,
-  );
-  private uniqueFieldValues = new Map<ColumnSpec, Set<string>>();
 
   protected override keepCalculated = false;
   protected override logPresenter = new LogPresenter<
     LogEntry<HierarchyTreeNode>
   >(false);
-  protected override propertiesPresenter = new PropertiesPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'transitionsOpts',
-      {},
-      new InMemoryStorage(),
-    ),
-    new TextFilter(),
-    ['layers', 'windows'],
-  );
+  protected override propertiesPresenter: PropertiesPresenter;
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
@@ -112,6 +124,32 @@ export class Presenter extends AbstractLogViewerPresenter<
     super(trace, store, notifyViewCallback, UiData.createEmpty(), traces);
     this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
     this.windowManagerTrace = traces.getTrace(TraceType.WINDOW_MANAGER);
+    this.propertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'transitionsOpts',
+        {},
+        new InMemoryStorage(),
+      ),
+      new TextFilter(),
+      ['layers', 'windows'],
+      [
+        new AddCrossTraceLinks(this.crossTraceLinkDefs, this.traces, () => {
+          const activeIndex =
+            this.uiData.selectedIndex ?? this.uiData.currentIndex;
+          if (activeIndex === undefined) {
+            return undefined;
+          }
+          return this.uiData.entries[activeIndex]?.traceEntry.getTimestamp();
+        }),
+      ],
+    );
+    this.logClickablePropertyBuilder = new LogClickablePropertyBuilder(
+      this.crossTraceLinkDefs,
+      this.traces,
+      async (event) => {
+        await this.emitAppEvent(event);
+      },
+    );
   }
 
   protected override async initializeTraceSpecificData() {
@@ -132,6 +170,29 @@ export class Presenter extends AbstractLogViewerPresenter<
         this.windowTokenToTitle.set(value.token, value.title);
       });
     }
+
+    const txTrace = this.traces.getTrace<HierarchyTreeNode>(
+      TraceType.TRANSACTIONS,
+    );
+    const txTraceLength = txTrace?.lengthEntries ?? 0;
+    if (!txTrace || txTraceLength === 0) {
+      return;
+    }
+    const getTxIds = (entry: HierarchyTreeNode) =>
+      entry
+        .getAllChildren()
+        .map((tx) =>
+          Number(tx.getEagerPropertyByName('transactionId')?.getValue()),
+        )
+        .filter((id) => !isNaN(id));
+
+    const firstEntry = await txTrace.getEntry(0).getValue();
+    const firstTxIds = getTxIds(firstEntry);
+    this.minTxId = firstTxIds.length > 0 ? Math.min(...firstTxIds) : undefined;
+
+    const lastEntry = await txTrace.getEntry(txTraceLength - 1).getValue();
+    const lastTxIds = getTxIds(lastEntry);
+    this.maxTxId = lastTxIds.length > 0 ? Math.max(...lastTxIds) : undefined;
   }
 
   protected override makeHeaders(): LogHeader[] {
@@ -239,7 +300,10 @@ export class Presenter extends AbstractLogViewerPresenter<
       const transitionType =
         this.extractAndFormatTransitionType(transitionNode);
       const handler = this.extractAndFormatHandler(transitionNode);
-      const participants = this.extractAndFormatParticipants(transitionNode);
+      const participants = this.extractAndFormatParticipants(
+        transitionNode,
+        entry,
+      );
       const flags = this.extractAndFormatFlags(transitionNode);
       const [status, statusIcon, statusIconColor] =
         this.extractAndFormatStatus(transitionNode);
@@ -289,9 +353,7 @@ export class Presenter extends AbstractLogViewerPresenter<
       ];
       transitions.push(
         new LogEntry(entry, fields, async () => {
-          const properties = await transitionNode.getAllProperties();
-          this.updateTransitionChanges.apply(properties);
-          return properties;
+          return await transitionNode.getAllProperties();
         }),
       );
     }
@@ -339,36 +401,82 @@ export class Presenter extends AbstractLogViewerPresenter<
     return flags;
   }
 
-  private extractAndFormatParticipants(transition: HierarchyTreeNode): string {
-    const layers = transition
-      .getEagerPropertyByName('layers')
-      ?.getAllChildren()
-      .map((layer) => {
-        return layer.formattedValue();
-      });
-    const windows = transition
-      .getEagerPropertyByName('windows')
-      ?.getAllChildren()
-      .map((window) => {
-        return window.formattedValue();
-      });
-    if (!layers && !windows) return Presenter.VALUE_NA;
+  private extractAndFormatParticipants(
+    transition: HierarchyTreeNode,
+    entry: TraceEntry<HierarchyTreeNode>,
+  ): LogFieldValue {
+    const layers: readonly PropertyTreeNode[] =
+      transition.getEagerPropertyByName('layers')?.getAllChildren() ?? [];
+    const windows: readonly PropertyTreeNode[] =
+      transition.getEagerPropertyByName('windows')?.getAllChildren() ?? [];
+
+    if (layers.length === 0 && windows.length === 0) {
+      return Presenter.VALUE_NA;
+    }
 
     const uniqueParticipants = assertDefined(
       this.uniqueFieldValues.get(Presenter.COLUMNS.participants),
     );
-    layers?.forEach((layer) => uniqueParticipants.add(layer));
-    windows?.forEach((window) => uniqueParticipants.add(window));
+    layers.forEach((layer) => {
+      uniqueParticipants.add(layer.formattedValue());
+    });
+    windows.forEach((window) => {
+      uniqueParticipants.add(window.formattedValue());
+    });
 
-    return `Layers: ${
-      (layers?.length ?? 0) > 0
-        ? assertDefined(layers).join(', ')
-        : Presenter.VALUE_NA
-    }\nWindows: ${
-      (windows?.length ?? 0) > 0
-        ? assertDefined(windows).join(', ')
-        : Presenter.VALUE_NA
-    }`;
+    const result: Array<string | ClickableProperty> = [];
+
+    const mapNode = (
+      node: PropertyTreeNode,
+      propName: string,
+    ): ClickableProperty | string | undefined => {
+      const val = node.getValue();
+      if (val === undefined) {
+        return undefined;
+      }
+      const clickable = this.logClickablePropertyBuilder.tryMakeClickable(
+        propName,
+        Number(val),
+        entry,
+      );
+      if (Array.isArray(clickable)) {
+        const clickableProp = clickable[0] as ClickableProperty;
+        clickableProp.propertyValue = node.formattedValue();
+        clickableProp.tooltip = undefined;
+        return clickableProp;
+      }
+      return node.formattedValue();
+    };
+
+    const pushWithSeparator = (items: Array<string | ClickableProperty>) => {
+      items.forEach((item, index) => {
+        result.push(item);
+        if (index < items.length - 1) {
+          result.push(', ');
+        }
+      });
+    };
+
+    if (layers.length > 0) {
+      result.push('Layers: ');
+      const formattedLayers = layers
+        .map((node) => mapNode(node, 'layerId'))
+        .filter((v): v is ClickableProperty | string => v !== undefined);
+      pushWithSeparator(formattedLayers);
+    }
+
+    if (windows.length > 0) {
+      if (result.length > 0) {
+        result.push('\n');
+      }
+      result.push('Windows: ');
+      const formattedWindows = windows
+        .map((node) => mapNode(node, 'windowToken'))
+        .filter((v): v is ClickableProperty | string => v !== undefined);
+      pushWithSeparator(formattedWindows);
+    }
+
+    return result;
   }
 
   private extractAndFormatStatus(
@@ -393,5 +501,52 @@ export class Presenter extends AbstractLogViewerPresenter<
       status,
     );
     return [status, statusIcon, statusIconColor];
+  }
+
+  private get crossTraceLinkDefs(): CrossTraceLinkDef[] {
+    const crossTraceLinkDef: CrossTraceLinkDef = {
+      //Revisit:: properly validate through custom query
+      match: (name, value) => {
+        if (!['finishTransactionId', 'startTransactionId'].includes(name)) {
+          return false;
+        }
+        if (this.minTxId === undefined || this.maxTxId === undefined) {
+          return false;
+        }
+        const nVal = Number(value);
+        return !isNaN(nVal) && nVal >= this.minTxId && nVal <= this.maxTxId;
+      },
+      emitEvents: (traces, name, value, position) => {
+        const trace = traces.getTrace(TraceType.TRANSACTIONS);
+        if (!trace || !value) {
+          return [];
+        }
+        const request = [];
+        if (position) {
+          request.push(new TracePositionUpdate(position, true));
+        }
+        request.push(
+          new TabbedViewSwitchRequest(trace, {'transactionId': value}),
+        );
+        return request;
+      },
+    };
+
+    return [
+      new PropertyNameCrossTraceLink(
+        ['layerId'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerId',
+        this.layerIdToName,
+      ),
+      new PropertyNameCrossTraceLink(
+        ['windowToken', 'windowId'],
+        TraceType.WINDOW_MANAGER,
+        'wmToken',
+        this.windowTokenToTitle,
+        true,
+      ),
+      crossTraceLinkDef,
+    ];
   }
 }

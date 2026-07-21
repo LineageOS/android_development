@@ -59,6 +59,7 @@ import {
   LogHeader,
   UiDataLog,
 } from '@ui/shared/log/ui_data_log';
+import {makeUiPropertyNode} from '@ui/shared/properties/testing/ui_property_tree_node_test_helpers';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
@@ -196,6 +197,19 @@ export abstract class AbstractLogViewerComponentTester<
             const options = {opt: {name: 'opt', enabled: true}};
             propertiesComponent.optionsChange.emit(options);
             expect(optionsSpy).toHaveBeenCalledOnceWith(options);
+
+            const propagatePropertyClickSpy = spyOn(
+              component.onPropagatePropertyClick,
+              'emit',
+            );
+            const node = makeUiPropertyNode('id', 'name', false);
+            propertiesComponent.propagatePropertyClick.emit(node);
+
+            if (this.canPropagateProperties) {
+              expect(propagatePropertyClickSpy).toHaveBeenCalledOnceWith(node);
+            } else {
+              expect(propagatePropertyClickSpy).not.toHaveBeenCalled();
+            }
           });
 
           it('creates collapsed sections with no buttons', () => {
@@ -365,6 +379,7 @@ export abstract class AbstractLogViewerComponentTester<
   }
 
   protected abstract readonly testProperties: boolean;
+  protected abstract readonly canPropagateProperties: boolean;
   protected abstract readonly hasTimeControls: boolean;
   protected abstract readonly testScroll: boolean;
   protected readonly hasFilters: boolean = true;

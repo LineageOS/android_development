@@ -42,6 +42,7 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTester<
   UiData
 > {
   protected override readonly testProperties = false;
+  protected override readonly canPropagateProperties = false;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 7;

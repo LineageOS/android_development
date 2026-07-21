@@ -329,6 +329,37 @@ describe('LogPresenter', () => {
         () => updateStringFilter(''),
       );
     });
+
+    it('filters array values using joined string match', () => {
+      const customEntries = [
+        new LogEntry(
+          trace.getEntry(0),
+          [
+            new LogField(STRING_COLUMN, ['part1', 'part2']),
+            new LogField(NUMBER_COLUMN, 0),
+            new LogField(TIMESTAMP_COLUMN, timestamp1),
+          ],
+          async () => await trace.getEntry(0).getValue(),
+        ),
+      ];
+      const customPresenter = new LogPresenter();
+      customPresenter.setAllEntries(customEntries);
+      customPresenter.setHeaders(headers);
+
+      stringFilter.updateFilterValue(['part1part2']);
+      customPresenter.applyTextFilterChange(
+        headers[0],
+        stringFilter.textFilter,
+      );
+      expect(customPresenter.getFilteredEntries()).toEqual(customEntries);
+
+      stringFilter.updateFilterValue(['part1,part2']);
+      customPresenter.applyTextFilterChange(
+        headers[0],
+        stringFilter.textFilter,
+      );
+      expect(customPresenter.getFilteredEntries()).toEqual([]);
+    });
   });
 
   describe('non time-ordered entries', () => {

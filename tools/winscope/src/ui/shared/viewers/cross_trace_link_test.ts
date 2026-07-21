@@ -43,6 +43,20 @@ describe('PropertyNameCrossTraceLink', () => {
     it('return false for property name not in list', () => {
       expect(link.match('otherProp', 123)).toBeFalse();
     });
+
+    it('handles requireMapMatch option', () => {
+      const map = new Map<number, string>([[123, 'Layer123']]);
+      const linkWithRequireMap = new PropertyNameCrossTraceLink(
+        ['layerId'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerId',
+        map,
+        true,
+      );
+      expect(linkWithRequireMap.match('layerId', 123)).toBeTrue();
+      expect(linkWithRequireMap.match('layerId', 999)).toBeFalse();
+      expect(linkWithRequireMap.match('layerId', undefined)).toBeFalse();
+    });
   });
 
   describe('emitEvents', () => {

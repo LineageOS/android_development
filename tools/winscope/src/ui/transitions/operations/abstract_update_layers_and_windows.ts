@@ -42,23 +42,23 @@ export abstract class AbstractUpdateLayersAndWindows<T extends TreeNode>
       return;
     }
     layerId.setFormatter(
-      new FixedStringFormatter(`${layerIdValue} (${layerName})`),
+      new FixedStringFormatter(`${layerIdValue} - ${layerName}`),
     );
   }
 
   protected updateWindowId(windowId: PropertyTreeNode) {
-    const value = windowId.getValue<bigint | number>() ?? undefined;
+    const value = windowId.getValue<bigint | number>();
     if (value === undefined) {
       return;
     }
     const windowIdValue = Number(value);
     const windowIdString = formatAsHex(windowIdValue);
     const windowTitle = this.windowTokenToTitle.get(windowIdValue);
+    const useTitle =
+      windowTitle !== undefined && windowTitle !== windowIdString;
     windowId.setFormatter(
       new FixedStringFormatter(
-        windowTitle
-          ? `${windowIdString} (${windowTitle})`
-          : `${windowIdString}`,
+        useTitle ? `${windowIdString} - ${windowTitle}` : `${windowIdString}`,
       ),
     );
   }

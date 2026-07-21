@@ -88,6 +88,7 @@ export class PropertyNameCrossTraceLink implements CrossTraceLinkDef {
     private readonly targetTraceType: TraceType,
     private readonly metadataProperty: string,
     private readonly mapToName?: Map<number, string>,
+    private readonly requireMapMatch = false,
   ) {}
 
   match(
@@ -95,7 +96,16 @@ export class PropertyNameCrossTraceLink implements CrossTraceLinkDef {
     value: PropertyValue | undefined,
     node?: UiPropertyTreeNode,
   ): boolean {
-    return this.propertyNames.includes(name);
+    if (!this.propertyNames.includes(name)) {
+      return false;
+    }
+    if (this.requireMapMatch) {
+      if (this.mapToName && value !== undefined) {
+        return this.mapToName.has(Number(value));
+      }
+      return false;
+    }
+    return true;
   }
 
   emitEvents(

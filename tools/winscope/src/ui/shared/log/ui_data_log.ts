@@ -134,6 +134,11 @@ export class LogField {
     if (this.value instanceof Timestamp) {
       return this.value.format(timeOnly);
     }
+    if (Array.isArray(this.value)) {
+      return this.value
+        .map((item) => (typeof item === 'string' ? item : item.propertyValue))
+        .join('');
+    }
     return this.value.toString();
   }
 

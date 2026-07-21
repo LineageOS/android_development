@@ -197,9 +197,8 @@ export class LogPresenter<Entry extends LogEntry> {
   private updateFilteredEntries() {
     this.filteredEntries = this.allEntries.filter((entry) => {
       for (const [spec, predicate] of this.filterPredicates) {
-        const entryValue = entry.fields
-          .find((f) => f.spec === spec)
-          ?.value?.toString();
+        const field = entry.fields.find((f) => f.spec === spec);
+        const entryValue = field?.getFilterValueMatch();
         if (entryValue === undefined) {
           continue;
         }
@@ -228,9 +227,8 @@ export class LogPresenter<Entry extends LogEntry> {
     const searchMatches: number[] = [];
     this.filteredEntries.forEach((entry, filteredIndex) => {
       for (const [spec, predicate] of this.searchPredicates) {
-        const entryValue = entry.fields
-          .find((f) => f.spec === spec)
-          ?.value?.toString();
+        const field = entry.fields.find((f) => f.spec === spec);
+        const entryValue = field?.getFilterValueMatch();
         if (entryValue === undefined) {
           continue;
         }

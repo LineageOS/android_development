@@ -62,4 +62,27 @@ describe('UiDataLog', () => {
       '00:00:10.000\tprop1prop2\tnormal value\twith newline\t00:00:10.000';
     expect(resTimeOnly).toEqual(expectedTimeOnly);
   });
+
+  describe('LogField', () => {
+    it('formats array values correctly', () => {
+      const clickableProperties = [
+        'prop1',
+        {propertyValue: 'prop2', tooltip: 't2', onClick: () => {}},
+      ];
+      const field = new LogField(testSpec, clickableProperties);
+      expect(field.format()).toEqual('prop1prop2');
+    });
+
+    it('formats timestamps correctly', () => {
+      const ts = makeRealTimestamp(10000000000n);
+      const field = new LogField(testSpec, ts);
+      expect(field.format(false)).toEqual('1970-01-01, 00:00:10.000');
+      expect(field.format(true)).toEqual('00:00:10.000');
+    });
+
+    it('formats normal values correctly', () => {
+      const field = new LogField(testSpec, 'normal value');
+      expect(field.format()).toEqual('normal value');
+    });
+  });
 });

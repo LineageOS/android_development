@@ -35,6 +35,7 @@ class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTester<
   UiData
 > {
   protected override readonly testProperties = true;
+  protected override readonly canPropagateProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 8;

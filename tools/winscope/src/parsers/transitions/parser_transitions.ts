@@ -36,6 +36,7 @@ import {queryArgs} from '@parsers/perfetto/query_helpers';
 import {TransformDuration} from '@parsers/transitions/operations/transform_duration';
 import {
   EnumFormatter,
+  HEX_FORMATTER,
   TIMESTAMP_NODE_FORMATTER,
   UPPER_CASE_FORMATTER,
 } from '@trace/formatters';
@@ -286,18 +287,20 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
       ` WHERE transition_id = ${transitionId}`;
     const participantsRes = await this.traceProcessor.query(participantsSql);
 
-    const layers: ColumnType[] = [];
-    const windows: ColumnType[] = [];
+    const layersSet = new Set<ColumnType>();
+    const windowsSet = new Set<ColumnType>();
     for (const it = participantsRes.iter({}); it.valid(); it.next()) {
       const layer = it.get('layer_id') ?? undefined;
       if (layer !== undefined) {
-        layers.push(layer);
+        layersSet.add(layer);
       }
       const window = it.get('window_id') ?? undefined;
       if (window !== undefined) {
-        windows.push(window);
+        windowsSet.add(window);
       }
     }
+    const layers = Array.from(layersSet);
+    const windows = Array.from(windowsSet);
 
     const participantsProperties: Participants = {
       layers,
@@ -341,6 +344,7 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
       ['type', ParserTransitions.TRANSITION_TYPE_FORMATTER],
       ['mode', ParserTransitions.TRANSITION_TYPE_FORMATTER],
       ['handler', new EnumFormatter(assertDefined(this.handlerIdToName))],
+      ['windowId', HEX_FORMATTER],
     ]);
 
     return [

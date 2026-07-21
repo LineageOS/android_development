@@ -246,7 +246,7 @@ describe('FileReaderTransitions', () => {
         'flags',
         'FLAG_MOVED_TO_TOP | FLAG_SHOW_WALLPAPER',
     );
-    checkPropertyValue(changes[0], 'windowId', '179781688');
+    checkPropertyValue(changes[0], 'windowId', '0xab74038');
 
     checkEagerPropertyValue(
         entry,
