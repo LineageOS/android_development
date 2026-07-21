@@ -145,6 +145,36 @@ describe('PerfettoSessionModerator', () => {
       await checkTooManySessions();
     });
 
+    it('handles real device output with 0 active sessions', async () => {
+      const realOutput = `
+Not meant for machine consumption. Use --query-raw for scripts.
+
+Service: Perfetto v48.0
+Tracing sessions: 0 (started: 0)
+
+PRODUCER PROCESSES CONNECTED:
+
+ID     PID      UID      FLAGS  NAME                                       SDK
+==     ===      ===      =====  ====                                       ===
+1      123      1000            /system/bin/surfaceflinger
+2      456      1000            /system/bin/system_server
+
+DATA SOURCES REGISTERED:
+
+NAME                                     PRODUCER                     DETAILS
+===                                      ========                     ========
+android.surfaceflinger.layers            /system/bin/surfaceflinger (1)
+android.windowmanager                    /system/bin/system_server (2)
+
+TRACING SESSIONS:
+
+ID      UID     STATE      BUF (#) KB   DUR (s)   #DS  STARTED  NAME
+===     ===     =====      ==========   =======   ===  =======  ====
+`;
+      setQueryResp(realOutput);
+      await checkNotTooManySessions();
+    });
+
     function setQueryResp(resp: string) {
       runShellCmdSpy.withArgs('perfetto --query').and.returnValue(resp);
     }
@@ -290,6 +320,83 @@ perfetto --out ${PERFETTO_TRACE_FILE} --txt --config ${
 echo 'Perfetto trace started.'`,
         `perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop
 echo 'Perfetto trace stopped.'`,
+        [
+          new AdbFileIdentifier(
+            PERFETTO_TRACE_FILE,
+            [],
+            'trace.perfetto-trace',
+          ),
+        ],
+      );
+      expect(session).toEqual(new TracingSession(expectedTarget));
+    });
+
+    it('trace with setup and teardown commands', () => {
+      const moderator = new PerfettoSessionModerator(mockDevice, false);
+      const session = moderator.createTracingSession(
+        makeMockConfigBuilder(),
+        ['setup_cmd_1', 'setup_cmd_2'],
+        ['teardown_cmd_1', 'teardown_cmd_2'],
+      );
+      const expectedTarget = new TraceTarget(
+        'PerfettoTrace',
+        ['setup_cmd_1', 'setup_cmd_2'],
+        `cat << EOF > ${PERFETTO_TRACE_CONFIG_FILE}
+data_sources {
+  config {
+    name: "ds1"
+    extra_config_1 {
+      config_param_1: false
+    }
+  }
+}
+data_sources {
+  config {
+    name: "ds2"
+    extra_config_2 {
+      config_param_2: 1
+    }
+  }
+}
+data_sources {
+  config {
+    name: "linux.process_stats"
+    target_buffer: 0
+    process_stats_config {
+      scan_all_processes_on_start: true
+    }
+  }
+}
+data_sources {
+  config {
+    name: "linux.ftrace"
+    ftrace_config {
+      ftrace_events: "ftrace/print"
+      ftrace_events: "task/task_newtask"
+      ftrace_events: "task/task_rename"
+      atrace_categories: "ss"
+      atrace_categories: "wm"
+    }
+  }
+}
+buffers {
+  size_kb: 500000
+  fill_policy: RING_BUFFER
+}
+duration_ms: 0
+file_write_period_ms: 999999999
+write_into_file: true
+unique_session_name: "${PERFETTO_UNIQUE_SESSION_NAME}"
+EOF
+rm -f ${PERFETTO_TRACE_FILE}
+perfetto --out ${PERFETTO_TRACE_FILE} --txt --config ${
+          PERFETTO_TRACE_CONFIG_FILE
+        } --detach=WINSCOPE-PROXY-TRACING-SESSION
+echo 'Perfetto trace started.'`,
+        `perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop
+echo 'Perfetto trace stopped.'
+teardown_cmd_1
+teardown_cmd_2`,
         [
           new AdbFileIdentifier(
             PERFETTO_TRACE_FILE,

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {assertDefined} from '@common/assert';
 import {getLogger, Logger} from '@compat/logging';
 import {UserNotifier} from '@services/user_notifier';
 import {AdbDeviceConnection} from '@trace_collection/adb_device_connection';
@@ -121,12 +122,14 @@ export class PerfettoSessionModerator {
 
   createTracingSession(
     configBuilder: PerfettoConfigBuilder = new PerfettoConfigBuilder(),
+    setupCmds: string[] = [],
+    teardownCmds: string[] = [],
   ): TracingSession {
     if (this.isDump) {
       return new TracingSession(this.makePerfettoDumpTarget(configBuilder));
     } else {
       return new TracingSession(
-        this.makePerfettoTraceTarget(configBuilder),
+        this.makePerfettoTraceTarget(configBuilder, setupCmds, teardownCmds),
       );
     }
   }
@@ -152,7 +155,17 @@ echo 'Dumped perfetto'`,
     );
   }
 
-  private makePerfettoTraceTarget(configBuilder: PerfettoConfigBuilder) {
+  private makePerfettoTraceTarget(
+    configBuilder: PerfettoConfigBuilder,
+    setupCmds: string[] = [],
+    teardownCmds: string[] = [],
+  ) {
+    const stopCmdStr = [
+      'perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop',
+      "echo 'Perfetto trace stopped.'",
+      ...teardownCmds,
+    ].join('\n');
+
     configBuilder.getOrCreateDataSource('linux.process_stats').fromObject({
       'target_buffer': 0,
       'process_stats_config': {
@@ -174,7 +187,7 @@ echo 'Dumped perfetto'`,
     const dataSourceBlocks = configBuilder.buildDataSources();
     return new TraceTarget(
       'PerfettoTrace',
-      [],
+      setupCmds,
       `cat << EOF > ${PERFETTO_TRACE_CONFIG_FILE}
 ${dataSourceBlocks.join('\n')}
 buffers {
@@ -191,8 +204,7 @@ perfetto --out ${PERFETTO_TRACE_FILE} --txt --config ${
         PERFETTO_TRACE_CONFIG_FILE
       } --detach=WINSCOPE-PROXY-TRACING-SESSION
 echo 'Perfetto trace started.'`,
-      `perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop
-echo 'Perfetto trace stopped.'`,
+      stopCmdStr,
       [new AdbFileIdentifier(PERFETTO_TRACE_FILE, [], 'trace.perfetto-trace')],
     );
   }
@@ -215,10 +227,9 @@ echo 'Perfetto trace stopped.'`,
         concurrentSessions = concurrentSessions.slice(0, endIndex);
       }
 
+      const trimmedSessions = concurrentSessions.trim();
       numberOfConcurrentSessions =
-        concurrentSessions.length > 0
-          ? concurrentSessions.trim().split('\n').length
-          : 0;
+        trimmedSessions.length > 0 ? trimmedSessions.split('\n').length : 0;
 
       if (concurrentSessions.includes(PERFETTO_UNIQUE_SESSION_NAME)) {
         this.prevSessionActive = true;
@@ -227,6 +238,7 @@ echo 'Perfetto trace stopped.'`,
     }
     return numberOfConcurrentSessions;
   }
+
 
   private async getQueryResult(): Promise<string> {
     if (this.queryResult === undefined) {

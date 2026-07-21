@@ -825,8 +825,31 @@ describe('UserRequestParser', () => {
           '"com.android.launcher3"',
           '"system_server"',
         ],
+        'atrace_categories': ['"am"', '"view"'],
       },
     });
+    b.getOrCreateDataSource('android.surfaceflinger.frametimeline');
+    await checkPerfettoSessionCreated(
+      b,
+      'linux.ftrace',
+      UiTraceTarget.CUJ,
+    );
+  });
+
+  it('makes EVENTLOG perfetto session', async () => {
+    const b = new PerfettoConfigBuilder();
+    b.getOrCreateDataSource('linux.ftrace').fromObject({
+      'ftrace_config': {
+        'atrace_apps': [
+          '"com.android.systemui"',
+          '"com.google.android.apps.nexuslauncher"',
+          '"com.android.launcher3"',
+          '"system_server"',
+        ],
+        'atrace_categories': ['"am"', '"view"'],
+      },
+    });
+    b.getOrCreateDataSource('android.surfaceflinger.frametimeline');
     await checkPerfettoSessionCreated(
       b,
       'linux.ftrace',
@@ -986,8 +1009,24 @@ describe('UserRequestParser', () => {
       .withArgs(ds)
       .and.returnValue(Promise.resolve(true));
     const req: UserRequest[] = [{target, config}];
+    let expectedSetupCmds: string[] = [];
+    let expectedTeardownCmds: string[] = [];
+    if (target === UiTraceTarget.CUJ || target === UiTraceTarget.EVENTLOG) {
+      expectedSetupCmds = [
+        'su root device_config put interaction_jank_monitor sampling_interval 1',
+        'su root device_config put interaction_jank_monitor enabled true',
+      ];
+      expectedTeardownCmds = [
+        'su root device_config delete interaction_jank_monitor sampling_interval',
+        'su root device_config delete interaction_jank_monitor enabled',
+      ];
+    }
     expect(await parseRequests(req, perfettoModerator)).toEqual([
-      perfettoModerator.createTracingSession(configBuilder),
+      perfettoModerator.createTracingSession(
+        configBuilder,
+        expectedSetupCmds,
+        expectedTeardownCmds,
+      ),
     ]);
   }
 

@@ -47,6 +47,7 @@ export class UserRequestParser {
     [UiTraceTarget.INPUT, 'android.input.inputevent'],
     [UiTraceTarget.SURFACE_FLINGER_DUMP, 'android.surfaceflinger.layers'],
     [UiTraceTarget.WINDOW_MANAGER_DUMP, 'android.windowmanager'],
+    [UiTraceTarget.CUJ, 'linux.ftrace'],
     [UiTraceTarget.EVENTLOG, 'linux.ftrace'],
   ]);
 
@@ -67,6 +68,8 @@ export class UserRequestParser {
     const traceTargets: TraceTarget[] = [];
     const configBuilder = new PerfettoConfigBuilder();
     const perfettoModerator = assertDefined(this.perfettoModerator);
+    const perfettoSetupCmds: string[] = [];
+    const perfettoTeardownCmds: string[] = [];
 
     for (const req of assertDefined(this.requests)) {
       const ds = this.targetPerfettoDsMap.get(req.target);
@@ -78,6 +81,9 @@ export class UserRequestParser {
 
       if (isPerfetto) {
         this.addPerfettoDataSourceConfig(req, configBuilder);
+        const {setup, teardown} = this.getPerfettoSetupTeardownCmds(req);
+        perfettoSetupCmds.push(...setup);
+        perfettoTeardownCmds.push(...teardown);
       } else {
         const targets = this.getNonPerfettoTargets(req);
         if (targets) {
@@ -90,9 +96,37 @@ export class UserRequestParser {
       return new TracingSession(target);
     });
     if (configBuilder.hasDataSources()) {
-      sessions.push(perfettoModerator.createTracingSession(configBuilder));
+      sessions.push(
+        perfettoModerator.createTracingSession(
+          configBuilder,
+          perfettoSetupCmds,
+          perfettoTeardownCmds,
+        ),
+      );
     }
     return sessions;
+  }
+
+  private getPerfettoSetupTeardownCmds(req: UserRequest): {
+    setup: string[];
+    teardown: string[];
+  } {
+    switch (req.target) {
+      case UiTraceTarget.CUJ:
+      case UiTraceTarget.EVENTLOG:
+        return {
+          setup: [
+            'su root device_config put interaction_jank_monitor sampling_interval 1',
+            'su root device_config put interaction_jank_monitor enabled true',
+          ],
+          teardown: [
+            'su root device_config delete interaction_jank_monitor sampling_interval',
+            'su root device_config delete interaction_jank_monitor enabled',
+          ],
+        };
+      default:
+        return {setup: [], teardown: []};
+    }
   }
 
   private addPerfettoDataSourceConfig(
@@ -120,6 +154,7 @@ export class UserRequestParser {
         return this.addSfDumpPerfettoConfig(builder);
       case UiTraceTarget.WINDOW_MANAGER_DUMP:
         return this.addWmDumpPerfettoConfig(builder);
+      case UiTraceTarget.CUJ:
       case UiTraceTarget.EVENTLOG:
         return this.addCujPerfettoConfig(builder);
       default:
@@ -277,11 +312,13 @@ export class UserRequestParser {
   }
 
   private addTransactionsPerfettoConfig(builder: PerfettoConfigBuilder) {
-    builder.getOrCreateDataSource('android.surfaceflinger.transactions').fromObject({
-      'surfaceflinger_transactions_config': {
-        'mode': 'MODE_ACTIVE',
-      },
-    });
+    builder
+      .getOrCreateDataSource('android.surfaceflinger.transactions')
+      .fromObject({
+        'surfaceflinger_transactions_config': {
+          'mode': 'MODE_ACTIVE',
+        },
+      });
   }
 
   private getVcLegacyTarget(): TraceTarget {
@@ -337,7 +374,9 @@ export class UserRequestParser {
     builder.getOrCreateDataSource('android.protolog').fromObject({
       'protolog_config': {
         'tracing_mode': tracingMode,
-        ...(groupOverrides.length > 0 ? {'group_overrides': groupOverrides} : {}),
+        ...(groupOverrides.length > 0
+          ? {'group_overrides': groupOverrides}
+          : {}),
       },
     });
   }
@@ -552,10 +591,12 @@ export class UserRequestParser {
           '"com.android.launcher3"',
           '"system_server"',
         ],
+        'atrace_categories': ['"am"', '"view"'],
       },
     });
-  }
 
+    builder.getOrCreateDataSource('android.surfaceflinger.frametimeline');
+  }
   private getWmDumpLegacyTarget(): TraceTarget {
     return new TraceTarget(
       'WmDumpLegacy',

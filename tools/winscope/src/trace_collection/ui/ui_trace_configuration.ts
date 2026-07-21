@@ -392,6 +392,19 @@ const traceDefaultConfig = new Map<UiTraceTarget, TraceConfiguration>([
       ],
     },
   ],
+  [
+    UiTraceTarget.CUJ,
+    {
+      name: TRACE_INFO[TraceType.CUJS].name,
+      config: {
+        enabled: false,
+        checkboxConfigs: [],
+        selectionConfigs: [],
+      },
+      available: true,
+      types: [TraceType.CUJS],
+    },
+  ],
 ]);
 
 export function makeDefaultTraceConfigMap(): TraceConfigurationMap {

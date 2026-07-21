@@ -27,6 +27,7 @@ export enum UiTraceTarget {
   IME,
   WAYLAND,
   EVENTLOG,
+  CUJ,
   TRANSITIONS,
   INPUT,
   WINDOW_MANAGER_DUMP,
