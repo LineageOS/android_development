@@ -102,6 +102,7 @@ import {
   makeWarningCannotVisualizeTraceEntry,
   makeWarningFailedToConnectToExternalProcessor,
   makeWarningFailedToInitializeTimelineData,
+  makeWarningFailedToLoadViewers,
   makeWarningNoTraceTargetsSelected,
   makeWarningNoValidFiles,
 } from '@ui/trace_loading/warnings';
@@ -319,9 +320,6 @@ export class Mediator {
     this.collectTracesComponent?.setProgressObservable(undefined);
     this.uploadTracesComponent?.setProgressObservable(this.progress$);
     try {
-      if (event.loadExternalTraces) {
-        await this.loadExternalTraces();
-      }
       await this.loadViewers(FilesSource.UPLOADED, event.discardLegacyFiles);
       UserNotifier.notify();
     } catch (e) {
@@ -330,9 +328,8 @@ export class Mediator {
         success: false,
       });
       this.uploadTracesComponent?.setProgressObservable(undefined);
-      await this.resetAppToInitialState();
       UserNotifier.add(
-        makeWarningFailedToConnectToExternalProcessor((e as Error).message),
+        makeWarningFailedToLoadViewers((e as Error).message),
       ).notify();
     }
   }

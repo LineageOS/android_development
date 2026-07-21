@@ -120,6 +120,7 @@ import {
   makeWarningFailedToConnectToExternalProcessor,
   makeWarningNoTraceTargetsSelected,
   makeWarningNoValidFiles,
+  makeWarningFailedToLoadViewers,
 } from '@ui/trace_loading/warnings';
 import {Observable, of} from 'rxjs';
 import {concatMap} from 'rxjs/operators';
@@ -368,6 +369,17 @@ describe('Mediator', () => {
 
     userNotifierChecker.expectNotified([
       makeWarningFailedToConnectToExternalProcessor('Connection refused'),
+    ]);
+  });
+
+  it('handles trace load viewers request failure', async () => {
+    spyOn(
+      LoadedFileData.prototype,
+      'buildTraces',
+    ).and.rejectWith(new Error('Build failed'));
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
+    userNotifierChecker.expectNotified([
+      makeWarningFailedToLoadViewers('Build failed'),
     ]);
   });
 
