@@ -27,6 +27,7 @@ import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {
   ScreenRecordingChange,
+  TraceEntryMetadata,
   TracePositionUpdate,
 } from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
@@ -58,6 +59,8 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
 import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOption, UserOptions} from '@ui/shared/user_input/user_options';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 
 import {
@@ -89,6 +92,7 @@ export abstract class AbstractHierarchyViewerPresenter<
   protected playbackPresenter?: PlaybackPresenter;
   protected rectsPresenter?: RectsPresenter;
   protected currentPosition?: TracePosition;
+  protected readonly crossTraceLinkResolver?: CrossTraceLinkResolver;
   protected abstract hierarchyPresenter: HierarchyPresenter;
   protected abstract propertiesPresenter: PropertiesPresenter;
   protected abstract readonly multiTraceType?: TraceType;
@@ -198,6 +202,34 @@ export abstract class AbstractHierarchyViewerPresenter<
     this.uiData.rectsToDraw = this.rectsPresenter.getRectsToDraw();
     this.uiData.rectIdToShowState = this.rectsPresenter.getRectIdToShowState();
     this.notifyViewChanged();
+  }
+
+  async onPropagatePropertyClick(node: UiPropertyTreeNode) {
+    const link = this.crossTraceLinkResolver?.resolveLink(
+      node.name,
+      node.getValue(),
+      node,
+    );
+    if (!link) {
+      return;
+    }
+    const events = link.emitEvents(this.traces);
+    for (const event of events) {
+      if (
+        event instanceof TabbedViewSwitchRequest &&
+        event.newActiveTrace === this.trace
+      ) {
+        await this.handleNavigationMetadata(event.metadata);
+      } else {
+        await this.emitWinscopeEvent(event);
+      }
+    }
+  }
+
+  protected async handleNavigationMetadata(
+    metadata: TraceEntryMetadata | undefined,
+  ) {
+    // do nothing
   }
 
   private async onTracePositionUpdate(event: TracePositionUpdate) {

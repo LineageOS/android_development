@@ -146,7 +146,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   );
   protected override multiTraceType = undefined;
 
-  private readonly crossTraceLinkResolver: CrossTraceLinkResolver;
+  protected override readonly crossTraceLinkResolver: CrossTraceLinkResolver;
   private readonly wmTrace: Trace<HierarchyTreeNode> | undefined;
   private readonly rectSpecs: RectSpec[] = [
     {
@@ -205,28 +205,6 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     );
   }
 
-  async onPropagatePropertyClick(node: UiPropertyTreeNode) {
-    const link = this.crossTraceLinkResolver.resolveLink(
-      node.name,
-      node.getValue(),
-      node,
-    );
-    if (!link) {
-      return;
-    }
-    const events = link.emitEvents(this.traces);
-    for (const event of events) {
-      if (
-        event instanceof TabbedViewSwitchRequest &&
-        event.newActiveTrace === this.trace
-      ) {
-        await this.handleNavigationMetadata(event.metadata);
-      } else {
-        await this.emitWinscopeEvent(event);
-      }
-    }
-  }
-
   async onRectDoubleClick(rectId: string) {
     if (!this.viewCapturePackageNames || !this.currPositionHasViewCapture) {
       return;
@@ -277,7 +255,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     await this.handleNavigationMetadata(event.metadata);
   }
 
-  private async handleNavigationMetadata(
+  protected override async handleNavigationMetadata(
     metadata: TraceEntryMetadata | undefined,
   ) {
     const targetId = metadata?.['sfLayerId'];

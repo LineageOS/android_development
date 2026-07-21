@@ -21,6 +21,7 @@ import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderWindowManager} from '@legacy_file_readers/window_manager/file_reader_window_manager';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {CustomQueryType} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -30,6 +31,7 @@ import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {makeNodeFilter} from '@tree_node/helpers';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
 import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
@@ -139,6 +141,8 @@ the default for its data type.`,
   override readonly treeNodeShortName =
     'com.google.(...).NexusLauncherActivity';
 
+  private sfTrace: Trace<HierarchyTreeNode> | undefined;
+
   override async setUpTestEnvironment(): Promise<void> {
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
@@ -153,6 +157,17 @@ the default for its data type.`,
       .build();
 
     const firstEntry = this.trace.getEntry(0);
+
+    this.sfTrace = new TraceBuilder<HierarchyTreeNode>()
+      .setType(TraceType.SURFACE_FLINGER)
+      .setTimestamps([firstEntry.getTimestamp()])
+      .setEntries([
+        new HierarchyTreeBuilder().setId('entry').setName('entry').build(),
+      ])
+      .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [
+        {id: 94, name: 'test-layer-name'},
+      ])
+      .build();
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(firstEntry);
     this.secondPositionUpdate = TracePositionUpdate.fromTraceEntry(
       this.trace.getEntry(1),
@@ -191,6 +206,9 @@ the default for its data type.`,
     const traces = new Traces();
     const trace = assertDefined(this.trace);
     traces.addTrace(trace);
+    if (this.sfTrace) {
+      traces.addTrace(this.sfTrace);
+    }
     return new Presenter(trace, traces, store, callback);
   }
 
@@ -285,6 +303,19 @@ the default for its data type.`,
         expect(uiData.highlightedItem).toEqual(
           'DisplayContent 1f3454e Built-in Screen',
         );
+      });
+
+      it('translates layerId in properties tree', async () => {
+        await presenter.onAppEvent(this.getPositionUpdate());
+        await presenter.onHighlightedIdChange(
+          String(this.getSelectedTreeAfterPositionUpdate().id),
+        );
+        const propertyNodes = assertDefined(uiData.propertyNodes);
+        const layerIdNode = assertDefined(
+          propertyNodes.find((r) => r.node.name === 'layerId'),
+        ).node;
+        expect(layerIdNode.formattedValue()).toBe('94 - test-layer-name');
+        expect(layerIdNode.canPropagate()).toBeTrue();
       });
     });
   }

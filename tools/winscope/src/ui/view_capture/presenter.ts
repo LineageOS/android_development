@@ -321,13 +321,10 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   }
 
   private async onActiveTraceChanged(event: ActiveTraceChanged) {
-    const metadata = event.metadata as ActiveTraceMetadata | undefined;
-    if (metadata?.sfRectId) {
-      this.sfClickedRectId = metadata.sfRectId;
+    const metadata = event.metadata;
+    const sfRectId = metadata?.['sfRectId'];
+    if (!!sfRectId && typeof sfRectId === 'string') {
+      this.sfClickedRectId = sfRectId;
     }
   }
-}
-
-interface ActiveTraceMetadata {
-  sfRectId: string;
 }

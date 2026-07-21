@@ -17,11 +17,19 @@
 import {assertDefined} from '@common/assert';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
+import {WinscopeEvent} from '@messaging/winscope_event';
+import {CustomQueryType} from '@trace_api/custom_query';
 import {Trace} from '@trace_api/trace';
+import {
+  ActiveTraceChanged,
+  TraceEntryMetadata,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {PropertyTreeNode, PropertyValue} from '@tree_node/property_tree_node';
 import {
   AbstractHierarchyViewerPresenter,
   NotifyHierarchyViewCallbackType,
@@ -29,8 +37,10 @@ import {
 import {
   HierarchyPresenter,
   SelectedTree,
+  TraceAndTrees,
 } from '@ui/shared/hierarchy/hierarchy_presenter';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
+import {AddCrossTraceLinks} from '@ui/shared/operations/add_cross_trace_links';
 import {PlaybackPresenter} from '@ui/shared/playback/playback_presenter';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
@@ -50,7 +60,13 @@ import {
   makeSimplifyNamesOption,
   UserOptions,
 } from '@ui/shared/user_input/user_options';
-import {PropagateHashCodes} from '@ui/window_manager/operations/propagate_hash_codes';
+import {
+  CrossTraceLinkDef,
+  PropertyNameCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
+import {HashCodeCrossTraceLink} from './hash_code_cross_trace_link';
 
 import {UiData} from './ui_data';
 
@@ -93,19 +109,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     this.getDisplays,
     this.convertRectIdtoContainerName,
   );
-  protected override propertiesPresenter = new PropertiesPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'WmPropertyOptions',
-      {
-        'showDiff': makeShowDiffOption(),
-        'showDefaults': makeShowDefaultsOption(),
-      },
-      this.store,
-    ),
-    new TextFilter(),
-    Presenter.DENYLIST_PROPERTY_NAMES,
-    [new PropagateHashCodes()],
-  );
+  protected override propertiesPresenter: PropertiesPresenter;
   protected override multiTraceType = undefined;
   protected override playbackPresenter = new PlaybackPresenter(
     (event) => {
@@ -113,6 +117,10 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     },
     assertDefined(this.traces.getTrace(TraceType.WINDOW_MANAGER)),
   );
+
+  protected override readonly crossTraceLinkResolver: CrossTraceLinkResolver;
+  private readonly layerIdToName = new Map<number, string>();
+  private isTraceSpecificDataInitialized = false;
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
@@ -127,19 +135,30 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       legend: RectLegendFactory.makeLegendForWindowStateRects(),
     };
     super(trace, traces, store, notifyViewCallback, uiData);
-  }
 
-  async onPropagatePropertyClick(node: UiPropertyTreeNode) {
-    if (node.name !== 'hashCode') {
-      return;
-    }
-    const token = (node.getValue<number>() ?? 0).toString(16);
-    const target = this.uiData.hierarchyNodes?.find((node) =>
-      node.node.id.includes(token),
+    this.propertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'WmPropertyOptions',
+        {
+          'showDiff': makeShowDiffOption(),
+          'showDefaults': makeShowDefaultsOption(),
+        },
+        this.store,
+      ),
+      new TextFilter(),
+      Presenter.DENYLIST_PROPERTY_NAMES,
+      [
+        new AddCrossTraceLinks(
+          this.crossTraceLinkDefs,
+          this.traces,
+          () => this.currentPosition?.timestamp,
+        ),
+      ],
     );
-    if (target) {
-      await this.onHighlightedNodeChange(target.node as UiHierarchyTreeNode);
-    }
+
+    this.crossTraceLinkResolver = new CrossTraceLinkResolver(
+      this.crossTraceLinkDefs,
+    );
   }
 
   override async onHighlightedNodeChange(item: UiHierarchyTreeNode) {
@@ -189,5 +208,83 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   private convertRectIdtoContainerName(id: string) {
     const parts = id.split(' ');
     return parts.slice(2).join(' ');
+  }
+
+  protected override async onViewerSpecificWinscopeEvent(event: WinscopeEvent) {
+    if (event instanceof ActiveTraceChanged) {
+      await this.onActiveTraceChanged(event);
+    }
+  }
+
+  private async onActiveTraceChanged(event: ActiveTraceChanged) {
+    await this.handleNavigationMetadata(event.metadata);
+  }
+
+  protected override async handleNavigationMetadata(
+    metadata: TraceEntryMetadata | undefined,
+  ) {
+    const targetToken = metadata?.['wmToken'] as string | undefined;
+    if (targetToken !== undefined) {
+      const trees = this.hierarchyPresenter.getAllCurrentHierarchyTrees();
+      if (!trees) {
+        return;
+      }
+      const hexToken = Number(targetToken).toString(16);
+      const target = this.findNodeByPredicate(
+        trees,
+        (node: HierarchyTreeNode) => node.id.includes(hexToken),
+      );
+      if (target && this.getHighlightedItem() !== target.id) {
+        await this.onHighlightedIdChange(target.id);
+      }
+    }
+  }
+
+  private findNodeByPredicate(
+    trees: TraceAndTrees[],
+    predicate: (node: HierarchyTreeNode) => boolean,
+  ): HierarchyTreeNode | undefined {
+    for (const traceAndTrees of trees) {
+      for (const tree of traceAndTrees.trees) {
+        const targetNode = tree.findDfs(predicate);
+        if (targetNode) {
+          return targetNode;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  protected override async initializeIfNeeded(event: TracePositionUpdate) {
+    if (this.isTraceSpecificDataInitialized) {
+      return;
+    }
+    const sfTrace = this.traces.getTrace(TraceType.SURFACE_FLINGER);
+    if (sfTrace) {
+      const idAndNames = await sfTrace.customQuery(
+        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+      );
+      for (const entry of idAndNames) {
+        this.layerIdToName.set(entry.id, entry.name);
+      }
+    }
+    this.isTraceSpecificDataInitialized = true;
+  }
+
+  private get crossTraceLinkDefs(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['layerId', 'parentId', 'relativeParentId', 'zOrderRelativeOf'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerId',
+        this.layerIdToName,
+      ),
+      new PropertyNameCrossTraceLink(
+        ['name', 'layerName'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerName',
+      ),
+      new HashCodeCrossTraceLink(),
+    ];
   }
 }
