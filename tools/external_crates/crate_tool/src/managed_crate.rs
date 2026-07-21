@@ -397,11 +397,9 @@ fn file_contents_identical(a: &Path, b: &Path) -> Result<bool> {
         return Ok(false);
     }
 
-    let a_contents =
-        read(a).with_context(|| format!("reading contents for {}", a.display()))?.len();
+    let a_contents = read(a).with_context(|| format!("reading contents for {}", a.display()))?;
 
-    let b_contents =
-        read(b).with_context(|| format!("reading contents for {}", b.display()))?.len();
+    let b_contents = read(b).with_context(|| format!("reading contents for {}", b.display()))?;
     Ok(a_contents == b_contents)
 }
 
@@ -603,4 +601,49 @@ fn move_dir<P: AsRef<Path>, Q: AsRef<Path>>(from: P, to: Q) -> Result<()> {
         res => res,
     }?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::{create_dir, write};
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_file_contents_identical() -> Result<()> {
+        let dir = tempdir()?;
+        let file1 = dir.path().join("file1");
+        let file2 = dir.path().join("file2");
+        let file3 = dir.path().join("file3");
+        let file4 = dir.path().join("file4");
+
+        write(&file1, "hello")?;
+        write(&file2, "hello")?;
+        write(&file3, "world")?;
+        write(&file4, "long content")?;
+
+        assert!(file_contents_identical(&file1, &file2)?);
+        assert!(!file_contents_identical(&file1, &file3)?);
+        assert!(!file_contents_identical(&file1, &file4)?);
+        Ok(())
+    }
+
+    #[test]
+    fn test_move_dir() -> Result<()> {
+        let dir = tempdir()?;
+        let src = dir.path().join("src");
+        let dst = dir.path().join("dst");
+
+        create_dir(&src)?;
+        write(src.join("file"), "hello")?;
+
+        move_dir(&src, &dst)?;
+
+        assert!(!src.exists());
+        assert!(dst.exists());
+        assert!(dst.join("file").exists());
+        assert_eq!(std::fs::read_to_string(dst.join("file"))?, "hello");
+
+        Ok(())
+    }
 }

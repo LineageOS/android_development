@@ -99,7 +99,14 @@ class ABIWrapper {
 
   bool CreateAnonymousRecord(const clang::RecordDecl *decl);
 
- protected:
+  std::string GetAnonymousRecordUniqueId(std::string_view mangled_name,
+                                         const clang::RecordDecl *record_decl);
+
+  std::string
+  GetRecordUniqueQualifiedName(std::string_view qual_name,
+                               const clang::RecordDecl *record_decl);
+
+protected:
   const clang::CompilerInstance *cip_;
   clang::MangleContext *mangle_contextp_;
   clang::ASTContext *ast_contextp_;

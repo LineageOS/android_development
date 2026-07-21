@@ -861,6 +861,19 @@ TEST_MODULES = [
                       '-availability', '35'],
         has_reference_dump=True,
     ),
+    LsdumpModule(
+        name='libanonymous_struct',
+        arch='arm64',
+        srcs=[
+            'integration/anonymous_struct/source.c',
+            'integration/anonymous_struct/source.cpp',
+        ],
+        version_script='integration/anonymous_struct/map.txt',
+        export_include_dirs=['integration/anonymous_struct/include'],
+        dumper_flags=['-output-format', 'Json'],
+        linker_flags=['-input-format', 'Json', '-output-format', 'Json'],
+        has_reference_dump=True,
+    ),
 ]
 
 TEST_MODULES = {m.name: m for m in TEST_MODULES}

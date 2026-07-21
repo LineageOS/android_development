@@ -22,7 +22,7 @@ use std::{
     str::from_utf8,
 };
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use itertools::Itertools;
 use name_and_version::NamedAndVersioned;
 use rooted_path::RootedPath;
@@ -245,5 +245,54 @@ license = "Apache-2.0"
             path: self.path,
             extra: CargoVendorClean { crates: OnceCell::new(), deps: OnceCell::new() },
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use name_and_version::NameAndVersion;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_pseudo_crate() -> Result<()> {
+        let dir = tempdir()?;
+        let path = RootedPath::new(dir.path(), "pseudo")?;
+        let pseudo = PseudoCrate::new(path.clone());
+        pseudo.init()?;
+        assert!(pseudo.init().is_err());
+
+        let _ = pseudo.get_path();
+
+        let clean = pseudo.vendor()?;
+        let nv = NameAndVersion::new("log".to_string(), Version::parse("0.4.0")?);
+        let _ = clean.cargo_add(&nv);
+
+        let dirty = PseudoCrate::new(path.clone());
+        let clean = dirty.vendor()?;
+        let _ = clean.cargo_add_unpinned(&nv);
+
+        let dirty = PseudoCrate::new(path.clone());
+        let clean = dirty.vendor()?;
+        let _ = clean.cargo_add_unversioned("base64");
+
+        let dirty = PseudoCrate::new(path.clone());
+        let clean = dirty.vendor()?;
+        let _ = clean.cargo_add_unversioned("nonexistent_crate_blah");
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_read_crate_list() -> Result<()> {
+        let dir = tempdir()?;
+        let path = RootedPath::new(dir.path(), ".")?;
+        let pseudo = PseudoCrate::new(path);
+        std::fs::write(dir.path().join("list.txt"), "foo\n\nbar\n")?;
+        let list = pseudo.read_crate_list("list.txt")?;
+        assert_eq!(list.len(), 2);
+        assert!(list.contains("foo"));
+        assert!(list.contains("bar"));
+        Ok(())
     }
 }
