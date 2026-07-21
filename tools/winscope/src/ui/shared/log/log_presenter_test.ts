@@ -32,29 +32,28 @@ describe('LogPresenter', () => {
   const timestamp2 = makeElapsedTimestamp(2n);
   const timestamp3 = makeElapsedTimestamp(3n);
   const timestamp4 = makeElapsedTimestamp(4n);
-  const trace =
-      new TraceBuilder<PropertyTreeNode>()
-          .setType(TraceType.TRANSACTIONS)
-          .setEntries([
-            new PropertyTreeBuilder()
-                .setRootId('Test Trace')
-                .setName('entry 1')
-                .build(),
-            new PropertyTreeBuilder()
-                .setRootId('Test Trace')
-                .setName('entry 2')
-                .build(),
-            new PropertyTreeBuilder()
-                .setRootId('Test Trace')
-                .setName('entry 3')
-                .build(),
-            new PropertyTreeBuilder()
-                .setRootId('Test Trace')
-                .setName('entry 4')
-                .build(),
-          ])
-          .setTimestamps([timestamp1, timestamp2, timestamp3, timestamp4])
-          .build();
+  const trace = new TraceBuilder<PropertyTreeNode>()
+    .setType(TraceType.TRANSACTIONS)
+    .setEntries([
+      new PropertyTreeBuilder()
+        .setRootId('Test Trace')
+        .setName('entry 1')
+        .build(),
+      new PropertyTreeBuilder()
+        .setRootId('Test Trace')
+        .setName('entry 2')
+        .build(),
+      new PropertyTreeBuilder()
+        .setRootId('Test Trace')
+        .setName('entry 3')
+        .build(),
+      new PropertyTreeBuilder()
+        .setRootId('Test Trace')
+        .setName('entry 4')
+        .build(),
+    ])
+    .setTimestamps([timestamp1, timestamp2, timestamp3, timestamp4])
+    .build();
 
   const STRING_COLUMN = {
     name: 'String Column',
@@ -81,7 +80,7 @@ describe('LogPresenter', () => {
       checkIndices({});
 
       stringFilter = new LogTextFilter(
-          new TextFilter('stringValue', [FilterFlag.KEEP_ONLY_MATCHES]),
+        new TextFilter('stringValue', [FilterFlag.KEEP_ONLY_MATCHES]),
       );
       numberFilter = new LogSelectFilter(['0', '1', '2', '3']);
       headers = [
@@ -205,14 +204,13 @@ describe('LogPresenter', () => {
       testArrowPress(arrowDown, 0, 0, undefined);
     });
 
-    it('applies arrow down press based on current index if search present',
-       () => {
-         stringFilter.textFilter.flags = [];
-         presenter.setHeaders(headers);
-         presenter.applyTracePositionUpdate(trace.getEntry(1));
-         checkIndices({scroll: 1, current: 1});
-         testArrowPress(() => presenter.applyArrowDownPress(), 2, 2, 1);
-       });
+    it('applies arrow down press based on current index if search present', () => {
+      stringFilter.textFilter.flags = [];
+      presenter.setHeaders(headers);
+      presenter.applyTracePositionUpdate(trace.getEntry(1));
+      checkIndices({scroll: 1, current: 1});
+      testArrowPress(() => presenter.applyArrowDownPress(), 2, 2, 1);
+    });
 
     it('applies arrow up press', () => {
       const arrowUp = () => presenter.applyArrowUpPress();
@@ -262,14 +260,13 @@ describe('LogPresenter', () => {
       testArrowPress(arrowUp, 0, 0, undefined);
     });
 
-    it('applies arrow up press based on current index if search present',
-       () => {
-         stringFilter.textFilter.flags = [];
-         presenter.setHeaders(headers);
-         presenter.applyTracePositionUpdate(trace.getEntry(3));
-         checkIndices({scroll: 3, current: 3});
-         testArrowPress(() => presenter.applyArrowUpPress(), 2, 2, 3);
-       });
+    it('applies arrow up press based on current index if search present', () => {
+      stringFilter.textFilter.flags = [];
+      presenter.setHeaders(headers);
+      presenter.applyTracePositionUpdate(trace.getEntry(3));
+      checkIndices({scroll: 3, current: 3});
+      testArrowPress(() => presenter.applyArrowUpPress(), 2, 2, 3);
+    });
 
     it('applies trace position update', () => {
       // updates current index, clears selected index, scrolls to current index
@@ -313,27 +310,25 @@ describe('LogPresenter', () => {
     it('applies select filter change', () => {
       updateNumberFilterAndCheckEntries(['0'], [testEntries[0]]);
       updateNumberFilterAndCheckEntries(
-          ['0', '3'],
-          [testEntries[0], testEntries[3], testEntries[4]],
+        ['0', '3'],
+        [testEntries[0], testEntries[3], testEntries[4]],
       );
       updateNumberFilterAndCheckEntries([], testEntries);
     });
 
-    it('retains selected index on select filter only if entry still available',
-       () => {
-         checkFilterIndexRetention(
-             () => updateNumberFilter(['0', '2']),
-             () => updateNumberFilter([]),
-         );
-       });
+    it('retains selected index on select filter only if entry still available', () => {
+      checkFilterIndexRetention(
+        () => updateNumberFilter(['0', '2']),
+        () => updateNumberFilter([]),
+      );
+    });
 
-    it('retains selected index on text filter only if entry still available',
-       () => {
-         checkFilterIndexRetention(
-             () => updateStringFilter('stringValue'),
-             () => updateStringFilter(''),
-         );
-       });
+    it('retains selected index on text filter only if entry still available', () => {
+      checkFilterIndexRetention(
+        () => updateStringFilter('stringValue'),
+        () => updateStringFilter(''),
+      );
+    });
   });
 
   describe('non time-ordered entries', () => {
@@ -354,66 +349,66 @@ describe('LogPresenter', () => {
   async function buildTestEntries(): Promise<LogEntry[]> {
     return [
       new LogEntry(
-          trace.getEntry(0),
-          [
-            new LogField(STRING_COLUMN, 'stringValue'),
-            new LogField(NUMBER_COLUMN, 0),
-            new LogField(TIMESTAMP_COLUMN, timestamp1),
-          ],
-          async () => await trace.getEntry(0).getValue(),
-          ),
+        trace.getEntry(0),
+        [
+          new LogField(STRING_COLUMN, 'stringValue'),
+          new LogField(NUMBER_COLUMN, 0),
+          new LogField(TIMESTAMP_COLUMN, timestamp1),
+        ],
+        async () => await trace.getEntry(0).getValue(),
+      ),
       new LogEntry(
-          trace.getEntry(1),
-          [
-            new LogField(STRING_COLUMN, 'differentValue'),
-            new LogField(NUMBER_COLUMN, 1),
-            new LogField(TIMESTAMP_COLUMN, timestamp2),
-          ],
-          async () => await trace.getEntry(1).getValue(),
-          ),
+        trace.getEntry(1),
+        [
+          new LogField(STRING_COLUMN, 'differentValue'),
+          new LogField(NUMBER_COLUMN, 1),
+          new LogField(TIMESTAMP_COLUMN, timestamp2),
+        ],
+        async () => await trace.getEntry(1).getValue(),
+      ),
       new LogEntry(
-          trace.getEntry(2),
-          [
-            new LogField(STRING_COLUMN, 'stringValue'),
-            new LogField(NUMBER_COLUMN, 2),
-            new LogField(TIMESTAMP_COLUMN, timestamp3),
-          ],
-          async () => await trace.getEntry(2).getValue(),
-          ),
+        trace.getEntry(2),
+        [
+          new LogField(STRING_COLUMN, 'stringValue'),
+          new LogField(NUMBER_COLUMN, 2),
+          new LogField(TIMESTAMP_COLUMN, timestamp3),
+        ],
+        async () => await trace.getEntry(2).getValue(),
+      ),
       new LogEntry(
-          trace.getEntry(3),
-          [
-            new LogField(STRING_COLUMN, 'differentValue'),
-            new LogField(NUMBER_COLUMN, 3),
-            new LogField(TIMESTAMP_COLUMN, timestamp4),
-          ],
-          async () => await trace.getEntry(3).getValue(),
-          ),
+        trace.getEntry(3),
+        [
+          new LogField(STRING_COLUMN, 'differentValue'),
+          new LogField(NUMBER_COLUMN, 3),
+          new LogField(TIMESTAMP_COLUMN, timestamp4),
+        ],
+        async () => await trace.getEntry(3).getValue(),
+      ),
       new LogEntry(
-          trace.getEntry(3),
-          [
-            new LogField(STRING_COLUMN, 'string'),
-            new LogField(NUMBER_COLUMN, 3),
-            new LogField(TIMESTAMP_COLUMN, timestamp4),
-          ],
-          async () => await trace.getEntry(3).getValue(),
-          ),
+        trace.getEntry(3),
+        [
+          new LogField(STRING_COLUMN, 'string'),
+          new LogField(NUMBER_COLUMN, 3),
+          new LogField(TIMESTAMP_COLUMN, timestamp4),
+        ],
+        async () => await trace.getEntry(3).getValue(),
+      ),
     ];
   }
 
   function testArrowPress(
-      action: () => void,
-      selected: number|undefined,
-      scroll: number|undefined,
-      current: number|undefined,
+    action: () => void,
+    selected: number | undefined,
+    scroll: number | undefined,
+    current: number | undefined,
   ) {
     action();
     checkIndices({selected, scroll, current});
   }
 
   function checkFilterIndexRetention(
-      updateFilter: () => void,
-      clearFilter: () => void,
+    updateFilter: () => void,
+    clearFilter: () => void,
   ) {
     // selected index retained after filter as entry still present
     presenter.applyLogEntryClick(2);
@@ -432,16 +427,19 @@ describe('LogPresenter', () => {
     checkIndices({});
   }
 
-  function checkIndices(
-      res: {selected?: number; scroll?: number; current?: number;}) {
+  function checkIndices(res: {
+    selected?: number;
+    scroll?: number;
+    current?: number;
+  }) {
     expect(presenter.getSelectedIndex()).toBe(res.selected);
     expect(presenter.getScrollToIndex()).toBe(res.scroll);
     expect(presenter.getCurrentIndex()).toBe(res.current);
   }
 
   function updateStringFilterAndCheckEntries(
-      value: string,
-      expectedEntries: LogEntry[],
+    value: string,
+    expectedEntries: LogEntry[],
   ) {
     updateStringFilter(value);
     expect(presenter.getFilteredEntries()).toEqual(expectedEntries);
@@ -453,8 +451,8 @@ describe('LogPresenter', () => {
   }
 
   function updateNumberFilterAndCheckEntries(
-      value: string[],
-      expectedEntries: LogEntry[],
+    value: string[],
+    expectedEntries: LogEntry[],
   ) {
     updateNumberFilter(value);
     expect(presenter.getFilteredEntries()).toEqual(expectedEntries);

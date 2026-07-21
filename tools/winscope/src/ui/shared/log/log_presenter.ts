@@ -16,7 +16,12 @@
 
 import {assertDefined} from '@common/assert';
 import {StringFilterPredicate} from '@common/string_filter_predicate';
-import {binarySearch, binarySearchFirstGreater, binarySearchFirstGreaterOrEqual, binarySearchLastLessThan,} from '@common/typed_array';
+import {
+  binarySearch,
+  binarySearchFirstGreater,
+  binarySearchFirstGreaterOrEqual,
+  binarySearchLastLessThan,
+} from '@common/typed_array';
 import {TraceEntry} from '@trace_api/trace';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
@@ -31,12 +36,12 @@ export class LogPresenter<Entry extends LogEntry> {
   private headers: LogHeader[] = [];
   private filterPredicates = new Map<ColumnSpec, StringFilterPredicate>();
   private searchPredicates = new Map<ColumnSpec, StringFilterPredicate>();
-  private currentEntry: TraceEntry<unknown>|undefined;
+  private currentEntry: TraceEntry<unknown> | undefined;
 
   // these index values are based on current filtered entries
-  private selectedIndex: number|undefined;
-  private scrollToIndex: number|undefined;
-  private currentIndex: number|undefined;
+  private selectedIndex: number | undefined;
+  private scrollToIndex: number | undefined;
+  private currentIndex: number | undefined;
   private searchMatches: number[] = [];
   private originalIndicesOfAllEntries: number[] = [];
 
@@ -73,15 +78,15 @@ export class LogPresenter<Entry extends LogEntry> {
     return this.filteredEntries;
   }
 
-  getSelectedIndex(): number|undefined {
+  getSelectedIndex(): number | undefined {
     return this.selectedIndex;
   }
 
-  getScrollToIndex(): number|undefined {
+  getScrollToIndex(): number | undefined {
     return this.scrollToIndex;
   }
 
-  getCurrentIndex(): number|undefined {
+  getCurrentIndex(): number | undefined {
     return this.currentIndex;
   }
 
@@ -95,7 +100,7 @@ export class LogPresenter<Entry extends LogEntry> {
       return;
     }
     this.selectedIndex = index;
-    this.scrollToIndex = undefined;  // no scrolling
+    this.scrollToIndex = undefined; // no scrolling
   }
 
   applyArrowDownPress() {
@@ -120,7 +125,7 @@ export class LogPresenter<Entry extends LogEntry> {
     }
   }
 
-  applyTracePositionUpdate(entry: TraceEntry<unknown>|undefined) {
+  applyTracePositionUpdate(entry: TraceEntry<unknown> | undefined) {
     this.currentEntry = entry;
     this.resetIndices();
   }
@@ -152,8 +157,8 @@ export class LogPresenter<Entry extends LogEntry> {
     filter.updateFilterValue(value);
     if (value.length > 0) {
       this.filterPredicates.set(
-          header.spec,
-          assertDefined(header.filter).getFilterPredicate(),
+        header.spec,
+        assertDefined(header.filter).getFilterPredicate(),
       );
     } else {
       this.filterPredicates.delete(header.spec);
@@ -162,14 +167,15 @@ export class LogPresenter<Entry extends LogEntry> {
   }
 
   private updateEntriesAfterFilterChange() {
-    const selectedOriginalIndex = this.selectedIndex !== undefined ?
-        this.filteredEntries.at(this.selectedIndex)?.traceEntry.getIndex() :
-        undefined;
+    const selectedOriginalIndex =
+      this.selectedIndex !== undefined
+        ? this.filteredEntries.at(this.selectedIndex)?.traceEntry.getIndex()
+        : undefined;
     this.updateFilteredEntries();
     this.currentIndex = this.getCurrentTracePositionIndex();
     this.selectedIndex = this.getFilteredIndexFromOriginalIndex(
-        selectedOriginalIndex,
-        true,
+      selectedOriginalIndex,
+      true,
     );
     this.scrollToIndex = this.selectedIndex ?? this.currentIndex;
   }
@@ -191,8 +197,9 @@ export class LogPresenter<Entry extends LogEntry> {
   private updateFilteredEntries() {
     this.filteredEntries = this.allEntries.filter((entry) => {
       for (const [spec, predicate] of this.filterPredicates) {
-        const entryValue =
-            entry.fields.find((f) => f.spec === spec)?.value?.toString();
+        const entryValue = entry.fields
+          .find((f) => f.spec === spec)
+          ?.value?.toString();
         if (entryValue === undefined) {
           continue;
         }
@@ -207,8 +214,8 @@ export class LogPresenter<Entry extends LogEntry> {
       this.selectedIndex = undefined;
       this.scrollToIndex = undefined;
     }
-    this.originalIndicesOfAllEntries = this.filteredEntries.map(
-        (entry) => entry.traceEntry.getIndex(),
+    this.originalIndicesOfAllEntries = this.filteredEntries.map((entry) =>
+      entry.traceEntry.getIndex(),
     );
     this.updateSearchMatches();
   }
@@ -221,8 +228,9 @@ export class LogPresenter<Entry extends LogEntry> {
     const searchMatches: number[] = [];
     this.filteredEntries.forEach((entry, filteredIndex) => {
       for (const [spec, predicate] of this.searchPredicates) {
-        const entryValue =
-            entry.fields.find((f) => f.spec === spec)?.value?.toString();
+        const entryValue = entry.fields
+          .find((f) => f.spec === spec)
+          ?.value?.toString();
         if (entryValue === undefined) {
           continue;
         }
@@ -235,34 +243,37 @@ export class LogPresenter<Entry extends LogEntry> {
     this.searchMatches = searchMatches;
   }
 
-  private getCurrentTracePositionIndex(): number|undefined {
+  private getCurrentTracePositionIndex(): number | undefined {
     const target = this.currentEntry?.getIndex();
     return this.getFilteredIndexFromOriginalIndex(target, false);
   }
 
   private getFilteredIndexFromOriginalIndex(
-      originalIndex: number|undefined,
-      exactMatch: boolean,
-      ): number|undefined {
+    originalIndex: number | undefined,
+    exactMatch: boolean,
+  ): number | undefined {
     if (originalIndex === undefined) {
       return undefined;
     }
     if (this.originalIndicesOfAllEntries.length === 0) {
       return undefined;
     }
-    const fallback =
-        exactMatch ? undefined : this.originalIndicesOfAllEntries.length - 1;
+    const fallback = exactMatch
+      ? undefined
+      : this.originalIndicesOfAllEntries.length - 1;
 
     if (this.timeOrderedEntries) {
-      const searchStrategy =
-          exactMatch ? binarySearch : binarySearchFirstGreaterOrEqual;
+      const searchStrategy = exactMatch
+        ? binarySearch
+        : binarySearchFirstGreaterOrEqual;
       return (
-          searchStrategy(this.originalIndicesOfAllEntries, originalIndex) ??
-          fallback);
+        searchStrategy(this.originalIndicesOfAllEntries, originalIndex) ??
+        fallback
+      );
     }
 
     const filteredIndex = this.originalIndicesOfAllEntries.findIndex(
-        (i) => i === originalIndex,
+      (i) => i === originalIndex,
     );
     return filteredIndex !== -1 ? filteredIndex : fallback;
   }
@@ -274,9 +285,9 @@ export class LogPresenter<Entry extends LogEntry> {
     if (currSelectedIndex !== undefined) {
       const currMatch = this.searchMatches.indexOf(currSelectedIndex);
       if (currMatch === limit) {
-        const wrapAround = isDown ?
-            firstMatch :
-            this.searchMatches[this.searchMatches.length - 1];
+        const wrapAround = isDown
+          ? firstMatch
+          : this.searchMatches[this.searchMatches.length - 1];
         this.setSelectedLogByIndex(wrapAround);
         return;
       }

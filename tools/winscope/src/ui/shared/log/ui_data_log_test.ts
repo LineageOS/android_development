@@ -27,10 +27,10 @@ describe('UiDataLog', () => {
   it('LogEntry formats for clipboard correctly', () => {
     const tree = new HierarchyTreeBuilder().setId('').setName('').build();
     const trace = new TraceBuilder<HierarchyTreeNode>()
-                      .setType(TraceType.PROTO_LOG)
-                      .setEntries([tree])
-                      .setTimestamps([makeRealTimestamp(10000000000n)])
-                      .build();
+      .setType(TraceType.PROTO_LOG)
+      .setEntries([tree])
+      .setTimestamps([makeRealTimestamp(10000000000n)])
+      .build();
     const traceEntry = trace.getEntry(0);
 
     const clickableProperties = [
@@ -41,28 +41,25 @@ describe('UiDataLog', () => {
     const stringField = new LogField(testSpec, 'normal value\nwith newline');
     const tsField = new LogField(testSpec, traceEntry.getTimestamp());
     const ignoreField = new LogField(
-        {name: 'Test Column', cssClass: 'test-class', columnType: 1},
-        'ignore me',
+      {name: 'Test Column', cssClass: 'test-class', columnType: 1},
+      'ignore me',
     );
 
     const entry = new LogEntry(
-        traceEntry,
-        [
-          clickablePropertyField,
-          stringField,
-          tsField,
-          ignoreField,
-        ],
-        undefined, [1]);
+      traceEntry,
+      [clickablePropertyField, stringField, tsField, ignoreField],
+      undefined,
+      [1],
+    );
 
     const res = entry.formatForClipboard(false);
     const expected =
-        '1970-01-01, 00:00:10.000\tprop1prop2\tnormal value\twith newline\t1970-01-01, 00:00:10.000';
+      '1970-01-01, 00:00:10.000\tprop1prop2\tnormal value\twith newline\t1970-01-01, 00:00:10.000';
     expect(res).toEqual(expected);
 
     const resTimeOnly = entry.formatForClipboard(true);
     const expectedTimeOnly =
-        '00:00:10.000\tprop1prop2\tnormal value\twith newline\t00:00:10.000';
+      '00:00:10.000\tprop1prop2\tnormal value\twith newline\t00:00:10.000';
     expect(resTimeOnly).toEqual(expectedTimeOnly);
   });
 });
