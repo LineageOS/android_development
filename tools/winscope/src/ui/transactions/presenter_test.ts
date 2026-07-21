@@ -333,6 +333,33 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
         expect(eventFired).toBeFalse();
       });
 
+      it('does not emit TabbedViewSwitchRequest onPropagatePropertyClick if layerId is invalid', async () => {
+        const txTrace = makeTransactionsTrace(0, timestamp100);
+        const sfTrace = new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setTimestamps([timestamp100])
+          .setEntries([jasmine.createSpyObj('HierarchyTreeNode', ['isRoot'])])
+          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [])
+          .build();
+        const presenter = makePresenterWithTraces(txTrace, sfTrace);
+
+        let eventFired = false;
+        presenter.setEmitEvent(async (event) => {
+          if (event instanceof TabbedViewSwitchRequest) {
+            eventFired = true;
+          }
+        });
+
+        await sendPositionUpdate(txTrace, presenter);
+        await presenter.onLogEntryClick(0);
+        const layerIdRow = uiData?.propertyNodes?.find(
+          (row) => row.node.name === 'layerId',
+        );
+        const node = assertDefined(layerIdRow).node;
+        await presenter.onPropagatePropertyClick(node);
+        expect(eventFired).toBeFalse();
+      });
+
       it('populates tooltip with layer name even if not clickable', async () => {
         const txTrace = makeTransactionsTrace(1, timestamp100);
         const sfTrace = new TraceBuilder<HierarchyTreeNode>()

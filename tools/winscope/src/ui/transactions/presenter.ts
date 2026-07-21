@@ -406,20 +406,14 @@ export class Presenter extends AbstractLogViewerPresenter<
   private get crossTraceLinkDefs(): CrossTraceLinkDef[] {
     return [
       new PropertyNameCrossTraceLink(
-        ['layerId', 'parentId', 'relativeParentId', 'zOrderRelativeOf'],
+        ['layerId', 'parentId', 'relativeParentId'],
         TraceType.SURFACE_FLINGER,
         'sfLayerId',
         this.layerIdToName,
-      ),
-      new PropertyNameCrossTraceLink(
-        ['name', 'layerName'],
-        TraceType.SURFACE_FLINGER,
-        'sfLayerName',
-      ),
-      new PropertyNameCrossTraceLink(
-        ['displayId'],
-        TraceType.SURFACE_FLINGER,
-        'sfDisplayId',
+        (value) => {
+          const val = Number(value);
+          return !isNaN(val) && val > 0;
+        },
       ),
     ];
   }
