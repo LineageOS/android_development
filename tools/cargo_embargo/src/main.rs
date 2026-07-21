@@ -1368,6 +1368,9 @@ fn crate_to_bp_modules(
             if let Some(sdk_version) = &cfg.sdk_version {
                 m.props.set("sdk_version", sdk_version.clone());
             }
+            if !cfg.native_coverage {
+                m.props.set("native_coverage", false);
+            }
         }
 
         if package_cfg.target_windows {
