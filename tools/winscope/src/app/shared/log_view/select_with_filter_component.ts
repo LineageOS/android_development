@@ -15,16 +15,41 @@
  */
 import {CdkAccordionModule} from '@angular/cdk/accordion';
 import {ListRange} from '@angular/cdk/collections';
-import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, model, output, signal, Signal, viewChild} from '@angular/core';
+import {
+  CdkVirtualScrollViewport,
+  ScrollingModule,
+} from '@angular/cdk/scrolling';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  Signal,
+  viewChild,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
-import {MatOption, MatOptionModule, MatPseudoCheckboxModule,} from '@angular/material/core';
+import {
+  MatOption,
+  MatOptionModule,
+  MatPseudoCheckboxModule,
+} from '@angular/material/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
-import {MatSelect, MatSelectChange, MatSelectModule,} from '@angular/material/select';
+import {
+  MatSelect,
+  MatSelectChange,
+  MatSelectModule,
+} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_component';
 import {Timer} from '@common/time/timer';
@@ -68,12 +93,10 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   private readonly renderedRange = signal<ListRange>({start: 0, end: 0});
 
   readonly select: Signal<MatSelect> = viewChild.required(MatSelect);
-  readonly filterInput: Signal<ElementRef<HTMLInputElement>|undefined> =
-      viewChild<ElementRef<HTMLInputElement>>(FILTER);
-  readonly allOptionsViewport: Signal<CdkVirtualScrollViewport|undefined> =
-      viewChild<CdkVirtualScrollViewport>(
-          ALL_OPTIONS_SCROLL_VIEWPORT,
-      );
+  readonly filterInput: Signal<ElementRef<HTMLInputElement> | undefined> =
+    viewChild<ElementRef<HTMLInputElement>>(FILTER);
+  readonly allOptionsViewport: Signal<CdkVirtualScrollViewport | undefined> =
+    viewChild<CdkVirtualScrollViewport>(ALL_OPTIONS_SCROLL_VIEWPORT);
 
   readonly disabled = computed(() => {
     return this.options().length <= 1;
@@ -86,8 +109,8 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   });
 
   readonly hiddenOptions = computed<string[]>(() => {
-    return this.options().filter(
-        (value) => this.hideOption(value, this.filterString()),
+    return this.options().filter((value) =>
+      this.hideOption(value, this.filterString()),
     );
   });
 
@@ -101,10 +124,12 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
       maxOptionLength = Math.max(opt.length, maxOptionLength);
     });
     return (
-        maxOptionLength * SelectWithFilterComponent.CHAR_WIDTH +
-        SelectWithFilterComponent.CHECKBOX_WIDTH +
-        SelectWithFilterComponent.OPTION_PADDING_WIDTH +
-        SelectWithFilterComponent.SCROLLBAR_WIDTH + 'px');
+      maxOptionLength * SelectWithFilterComponent.CHAR_WIDTH +
+      SelectWithFilterComponent.CHECKBOX_WIDTH +
+      SelectWithFilterComponent.OPTION_PADDING_WIDTH +
+      SelectWithFilterComponent.SCROLLBAR_WIDTH +
+      'px'
+    );
   });
 
   readonly outerFormFieldStyle = computed(() => {
@@ -127,7 +152,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
   nonHiddenOptionToIndex: number[] = [];
 
-  private lastClickedIndex: number|undefined;
+  private lastClickedIndex: number | undefined;
 
   private static readonly CHECKBOX_WIDTH = 34;
   private static readonly OPTION_PADDING_WIDTH = 32;
