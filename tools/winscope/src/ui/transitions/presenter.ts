@@ -530,6 +530,7 @@ export class Presenter extends AbstractLogViewerPresenter<
         );
         return request;
       },
+      displayAsTooltip: false,
     };
 
     return [
@@ -544,7 +545,7 @@ export class Presenter extends AbstractLogViewerPresenter<
         TraceType.WINDOW_MANAGER,
         'wmToken',
         this.windowTokenToTitle,
-        true,
+        (value) => this.windowTokenToTitle.has(Number(value)),
       ),
       crossTraceLinkDef,
     ];

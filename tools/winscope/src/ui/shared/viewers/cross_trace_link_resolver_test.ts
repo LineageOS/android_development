@@ -43,6 +43,7 @@ describe('CrossTraceLinkResolver', () => {
         expect(value).toEqual('matchVal');
         return 'mappedName';
       },
+      displayAsTooltip: false,
     };
 
     const resolver = new CrossTraceLinkResolver([matchingDef]);
@@ -56,6 +57,7 @@ describe('CrossTraceLinkResolver', () => {
     const nonMatchingDef: CrossTraceLinkDef = {
       match: () => false,
       emitEvents: () => [],
+      displayAsTooltip: false,
     };
 
     const resolver = new CrossTraceLinkResolver([nonMatchingDef]);
@@ -68,15 +70,34 @@ describe('CrossTraceLinkResolver', () => {
       match: () => true,
       emitEvents: () => [mockEvent],
       displayText: () => 'def1',
+      displayAsTooltip: false,
     };
     const def2: CrossTraceLinkDef = {
       match: () => true,
       emitEvents: () => [mockEvent],
       displayText: () => 'def2',
+      displayAsTooltip: false,
     };
 
     const resolver = new CrossTraceLinkResolver([def1, def2]);
     const link = resolver.resolveLink('prop', 'val');
     expect(link?.mappedName).toEqual('def1');
+  });
+
+  it('resolves link with node', () => {
+    const def1: CrossTraceLinkDef = {
+      match: (_name, _value, node) => node !== undefined,
+      emitEvents: () => [mockEvent],
+      displayText: () => 'def1',
+      displayAsTooltip: false,
+    };
+
+    const resolver = new CrossTraceLinkResolver([def1]);
+    const link1 = resolver.resolveLink('prop', 'val', undefined);
+    expect(link1).toBeUndefined();
+
+    const node = jasmine.createSpyObj('UiPropertyTreeNode', ['']);
+    const link2 = resolver.resolveLink('prop', 'val', node);
+    expect(link2).toBeDefined();
   });
 });

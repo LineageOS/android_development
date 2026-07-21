@@ -56,10 +56,14 @@ export class AddCrossTraceLinks implements Operation<UiPropertyTreeNode> {
         const outOfRange = this.isOutOfRange(link, name, value, timestamp);
         const title = link.displayText?.(name, value);
         if (title) {
-          const formattedValue = node.formattedValue() || value.toString();
-          node.setFormatter(
-            new FixedStringFormatter(`${formattedValue} - ${title}`),
-          );
+          if (link.displayAsTooltip) {
+            node.setTooltip(title);
+          } else {
+            const formattedValue = node.formattedValue() || value.toString();
+            node.setFormatter(
+              new FixedStringFormatter(`${formattedValue} - ${title}`),
+            );
+          }
         }
         if (!outOfRange) {
           node.setCanPropagate(true);

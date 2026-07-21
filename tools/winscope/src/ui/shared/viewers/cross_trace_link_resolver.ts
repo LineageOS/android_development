@@ -18,6 +18,7 @@ import {WinscopeEvent} from '@messaging/winscope_event';
 import {TracePosition} from '@trace_api/trace_position';
 import {Traces} from '@trace_api/traces';
 import {PropertyValue} from '@tree_node/property_tree_node';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {CrossTraceLinkDef} from './cross_trace_link';
 
 /**
@@ -38,9 +39,10 @@ export class CrossTraceLinkResolver {
   resolveLink(
     propertyName: string,
     propertyValue: PropertyValue | undefined,
+    node?: UiPropertyTreeNode,
   ): ResolvedCrossTraceLink | undefined {
     const matchingLink = this.linkDefs.find((link) => {
-      return link.match(propertyName, propertyValue);
+      return link.match(propertyName, propertyValue, node);
     });
     if (!matchingLink) {
       return undefined;

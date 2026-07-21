@@ -16,6 +16,7 @@
 
 import {assertDefined} from '@common/assert';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
+import {FixedStringFormatter} from '@trace/formatters';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
@@ -137,5 +138,36 @@ describe('AddCrossTraceLinks', () => {
     const layerIdUiNode = assertDefined(uiTree.getChildByName('layerId'));
     expect(layerIdUiNode.formattedValue()).toEqual('1 - Layer1');
     expect(layerIdUiNode.canPropagate()).toBeFalse();
+  });
+
+  it('adds tooltip link if configured', () => {
+    const tooltipDefs = new PropertyNameCrossTraceLink(
+      ['layerId'],
+      TraceType.SURFACE_FLINGER,
+      'sfLayerId',
+      layerIdToName,
+      undefined,
+      true,
+    );
+    const operation = new AddCrossTraceLinks(
+      [tooltipDefs],
+      new Traces(),
+      () => undefined,
+    );
+    const layerIdNode = new PropertyTreeBuilder()
+      .setIsRoot(false)
+      .setRootId('test')
+      .setName('layerId')
+      .setValue(1)
+      .build();
+    tree.addOrReplaceChild(layerIdNode);
+
+    const uiTree = UiPropertyTreeNode.from(tree);
+    operation.apply(uiTree);
+
+    const layerIdUiNode = assertDefined(uiTree.getChildByName('layerId'));
+    expect(layerIdUiNode.formattedValue()).toEqual('');
+    expect(layerIdUiNode.getTooltip()).toEqual('Layer1');
+    expect(layerIdUiNode.canPropagate()).toBeTrue();
   });
 });

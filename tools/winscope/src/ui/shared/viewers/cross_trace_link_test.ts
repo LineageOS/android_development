@@ -14,19 +14,28 @@
  * limitations under the License.
  */
 
+import {Trace} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
+import {PropertyValue} from '@tree_node/property_tree_node';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {PropertyNameCrossTraceLink} from './cross_trace_link';
 
 describe('PropertyNameCrossTraceLink', () => {
-  const mockSfTrace = jasmine.createSpyObj('Trace', ['getEntries']);
-  const mockTraces = jasmine.createSpyObj('Traces', ['getTrace']);
-  mockTraces.getTrace.and.callFake((type: TraceType) => {
-    if (type === TraceType.SURFACE_FLINGER) return mockSfTrace;
-    return undefined;
+  let mockSfTrace: jasmine.SpyObj<Trace<unknown>>;
+  let mockTraces: jasmine.SpyObj<Traces>;
+
+  beforeAll(() => {
+    mockSfTrace = jasmine.createSpyObj('Trace', ['getEntries']);
+    mockTraces = jasmine.createSpyObj('Traces', ['getTrace']);
+    mockTraces.getTrace.and.callFake(<T>(type: TraceType) => {
+      if (type === TraceType.SURFACE_FLINGER) {
+        return mockSfTrace as unknown as Trace<T>;
+      }
+      return undefined;
+    });
   });
 
   describe('match', () => {
@@ -44,18 +53,19 @@ describe('PropertyNameCrossTraceLink', () => {
       expect(link.match('otherProp', 123)).toBeFalse();
     });
 
-    it('handles requireMapMatch option', () => {
-      const map = new Map<number, string>([[123, 'Layer123']]);
-      const linkWithRequireMap = new PropertyNameCrossTraceLink(
+    it('handles valuePredicate option', () => {
+      const predicate = (value: PropertyValue) => Number(value) > 0;
+      const linkWithPredicate = new PropertyNameCrossTraceLink(
         ['layerId'],
         TraceType.SURFACE_FLINGER,
         'sfLayerId',
-        map,
-        true,
+        undefined,
+        predicate,
       );
-      expect(linkWithRequireMap.match('layerId', 123)).toBeTrue();
-      expect(linkWithRequireMap.match('layerId', 999)).toBeFalse();
-      expect(linkWithRequireMap.match('layerId', undefined)).toBeFalse();
+      expect(linkWithPredicate.match('layerId', 123)).toBeTrue();
+      expect(linkWithPredicate.match('layerId', 0)).toBeFalse();
+      expect(linkWithPredicate.match('layerId', -1)).toBeFalse();
+      expect(linkWithPredicate.match('layerId', undefined)).toBeFalse();
     });
   });
 

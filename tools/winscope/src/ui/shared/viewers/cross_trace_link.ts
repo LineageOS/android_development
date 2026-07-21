@@ -71,6 +71,12 @@ export declare interface CrossTraceLinkDef {
     name: string,
     value: PropertyValue | undefined,
   ) => string | undefined;
+
+  /**
+   * Whether to display the display text as a tooltip instead of next to the
+   * property value.
+   */
+  readonly displayAsTooltip: boolean;
 }
 
 /**
@@ -88,24 +94,20 @@ export class PropertyNameCrossTraceLink implements CrossTraceLinkDef {
     private readonly targetTraceType: TraceType,
     private readonly metadataProperty: string,
     private readonly mapToName?: Map<number, string>,
-    private readonly requireMapMatch = false,
+    private readonly valuePredicate: (value: PropertyValue) => boolean = (
+      value,
+    ) => true,
+    readonly displayAsTooltip = false,
   ) {}
 
-  match(
-    name: string,
-    value: PropertyValue | undefined,
-    node?: UiPropertyTreeNode,
-  ): boolean {
+  match(name: string, value: PropertyValue | undefined): boolean {
     if (!this.propertyNames.includes(name)) {
       return false;
     }
-    if (this.requireMapMatch) {
-      if (this.mapToName && value !== undefined) {
-        return this.mapToName.has(Number(value));
-      }
+    if (value === undefined) {
       return false;
     }
-    return true;
+    return this.valuePredicate(value);
   }
 
   emitEvents(
