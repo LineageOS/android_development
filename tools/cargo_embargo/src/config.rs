@@ -305,6 +305,9 @@ pub struct VariantConfig {
     /// SDK version.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sdk_version: Option<String>,
+    /// Value to use for every generated non-test module's `native_coverage` field.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub native_coverage: bool,
     /// Map of renames for modules. For example, if a "libfoo" would be generated and there is an
     /// entry ("libfoo", "libbar"), the generated module will be called "libbar" instead.
     ///
@@ -360,6 +363,7 @@ impl Default for VariantConfig {
             vendor_ramdisk_available: false,
             min_sdk_version: None,
             sdk_version: None,
+            native_coverage: true,
             module_name_overrides: Default::default(),
             package: Default::default(),
             cfg_blocklist: Default::default(),
