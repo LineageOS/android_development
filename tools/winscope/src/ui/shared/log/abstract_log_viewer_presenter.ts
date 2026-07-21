@@ -553,6 +553,22 @@ export abstract class AbstractLogViewerPresenter<
     return;
   }
 
+  protected findLogEntryIndexByColumnValue(
+    spec: ColumnSpec,
+    targetValue: string,
+  ): number {
+    return this.uiData.entries.findIndex((entry) => {
+      const field = entry.fields.find((f) => f.spec.name === spec.name);
+      if (!field) {
+        return false;
+      }
+      if (Array.isArray(field.value)) {
+        return false;
+      }
+      return field.value.toString() === targetValue;
+    });
+  }
+
   protected abstract makeHeaders(): LogHeader[];
   protected abstract makeUiDataEntries(
     headers: LogHeader[],

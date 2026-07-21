@@ -42,6 +42,6 @@ export class ViewerTransactions extends AbstractLogViewer<
     store: Store,
     notifyViewCallback: (uiData: UiData) => void,
   ): Presenter {
-    return new Presenter(trace, store, notifyViewCallback);
+    return new Presenter(trace, traces, store, notifyViewCallback);
   }
 }

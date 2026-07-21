@@ -16,23 +16,34 @@
 
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {makeRealTimestamp} from '@common/time/testing/test_helpers';
+import {Timestamp} from '@common/time/time';
 import {Timer} from '@common/time/timer';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderTransactions} from '@legacy_file_readers/transactions/file_reader_transactions';
+import {SetFormatters} from '@parsers/operations/set_formatters';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {
+  CustomQueryResultTypeMap,
+  CustomQueryType,
+} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
+import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {PropertySource} from '@tree_node/property_tree_node';
+import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {NotifyLogViewCallbackType} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {AbstractLogViewerPresenterTest} from '@ui/shared/log/testing/abstract_log_viewer_presenter_test';
 import {LogHeader} from '@ui/shared/log/ui_data_log';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {Presenter} from './presenter';
 import {UiData} from './ui_data';
@@ -188,6 +199,7 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
 
   override executeSpecializedTests() {
     describe('Specialized tests', () => {
+      const timestamp100 = makeRealTimestamp(100n);
       let presenter: Presenter;
       let uiData: UiData;
 
@@ -199,6 +211,9 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
         presenter = await this.createPresenter((newData: UiData) => {
           uiData = newData;
         });
+        await new Timer().wait(
+          () => uiData !== undefined && !uiData.isFetchingData,
+        );
       });
 
       it('keeps properties related to what has changed regardless of hide defaults', async () => {
@@ -236,6 +251,168 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
         expect(properties).not.toContain('parentId');
         expect(properties).not.toContain('relativeParentId');
       });
+
+      it('formats layerId with name in properties tree', async () => {
+        const txTrace = makeTransactionsTrace(3, timestamp100);
+        const sfTrace = new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setTimestamps([timestamp100])
+          .setEntries([jasmine.createSpyObj('HierarchyTreeNode', ['isRoot'])])
+          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [
+            {id: 3, name: 'MockLayer'},
+          ])
+          .build();
+        const presenter = makePresenterWithTraces(txTrace, sfTrace);
+
+        await sendPositionUpdate(txTrace, presenter);
+        await presenter.onLogEntryClick(0);
+        const properties = uiData?.propertyNodes?.map((n) => n.node.name) ?? [];
+        const layerIdRow = uiData?.propertyNodes?.find(
+          (row) => row.node.name === 'layerId',
+        );
+        const node = assertDefined(layerIdRow).node;
+        expect(node.formattedValue()).toEqual('3 - MockLayer');
+      });
+
+      it('emits TabbedViewSwitchRequest onPropagatePropertyClick', async () => {
+        const txTrace = makeTransactionsTrace(3, timestamp100);
+        const sfTrace = new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setTimestamps([timestamp100])
+          .setEntries([jasmine.createSpyObj('HierarchyTreeNode', ['isRoot'])])
+          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [])
+          .build();
+        const presenter = makePresenterWithTraces(txTrace, sfTrace);
+
+        let eventFired = false;
+        presenter.setEmitEvent(async (event) => {
+          if (event instanceof TabbedViewSwitchRequest) {
+            eventFired = true;
+          }
+        });
+
+        await sendPositionUpdate(txTrace, presenter);
+        await presenter.onLogEntryClick(0);
+        const layerIdRow = uiData?.propertyNodes?.find(
+          (row) => row.node.name === 'layerId',
+        );
+        const node = assertDefined(layerIdRow).node;
+        await presenter.onPropagatePropertyClick(node);
+        expect(eventFired).toBeTrue();
+      });
+
+      it('does not emit TabbedViewSwitchRequest onPropagatePropertyClick if no corresponding SF entry', async () => {
+        const txTrace = makeTransactionsTrace(3, timestamp100);
+        const sfTimestamp1 = timestamp100.add(1000000000n);
+        const sfTimestamp2 = timestamp100.add(2000000000n);
+        const sfTrace = new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setTimestamps([sfTimestamp1, sfTimestamp2])
+          .setEntries([
+            jasmine.createSpyObj('HierarchyTreeNode', ['isRoot']),
+            jasmine.createSpyObj('HierarchyTreeNode', ['isRoot']),
+          ])
+          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [])
+          .build();
+        const presenter = makePresenterWithTraces(txTrace, sfTrace);
+
+        let eventFired = false;
+        presenter.setEmitEvent(async (event) => {
+          if (event instanceof TabbedViewSwitchRequest) {
+            eventFired = true;
+          }
+        });
+
+        await sendPositionUpdate(txTrace, presenter);
+        await presenter.onLogEntryClick(0);
+        const layerIdRow = uiData?.propertyNodes?.find(
+          (row) => row.node.name === 'layerId',
+        );
+        const node = assertDefined(layerIdRow).node;
+        await presenter.onPropagatePropertyClick(node);
+        expect(eventFired).toBeFalse();
+      });
+
+      it('populates tooltip with layer name even if not clickable', async () => {
+        const txTrace = makeTransactionsTrace(1, timestamp100);
+        const sfTrace = new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setTimestamps([timestamp100])
+          .setEntries([jasmine.createSpyObj('HierarchyTreeNode', ['isRoot'])])
+          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [
+            {id: 1, name: 'MockLayer1'},
+          ])
+          .build();
+        const presenter = makePresenterWithTraces(txTrace, sfTrace);
+
+        await sendPositionUpdate(txTrace, presenter);
+        const entryWithLayer1 = assertDefined(uiData).entries[0];
+        const field = assertDefined(entryWithLayer1).fields.find(
+          (f) =>
+            f.spec.columnType === TransactionColumnType.LAYER_OR_DISPLAY_ID,
+        );
+        expect(field?.tooltip).toBe('MockLayer1');
+      });
+
+      function makeTransactionsTrace(layerId: number, timestamp: Timestamp) {
+        return new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.TRANSACTIONS)
+          .setTimestamps([timestamp])
+          .setParserCustomQueryResult(
+            CustomQueryType.LOG_TABLE_FILTER_VALUES,
+            [],
+          )
+          .setEntries([
+            new HierarchyTreeBuilder()
+              .setId('entry')
+              .setName('entry')
+              .setProperties({vsyncId: 1})
+              .setRootNodeFormatter(new SetFormatters())
+              .setChildren([
+                {
+                  id: 'transaction',
+                  name: 'transaction',
+                  properties: {
+                    layerId,
+                    transactionType: 'LAYER_CHANGED',
+                    what: 'eLayerChanged',
+                  },
+                },
+              ])
+              .build(),
+          ])
+          .build();
+      }
+
+      function makePresenterWithTraces(
+        txTrace: Trace<HierarchyTreeNode>,
+        otherTrace: Trace<HierarchyTreeNode>,
+      ) {
+        const traces = new Traces();
+        traces.addTrace(txTrace);
+        traces.addTrace(otherTrace);
+        return new Presenter(
+          txTrace,
+          traces,
+          new InMemoryStorage(),
+          (newData) => {
+            uiData = newData;
+          },
+        );
+      }
+
+      async function sendPositionUpdate(
+        txTrace: Trace<HierarchyTreeNode>,
+        presenter: Presenter,
+      ) {
+        const positionUpdate = TracePositionUpdate.fromTraceEntry(
+          txTrace.getEntry(0),
+        );
+        await presenter.onAppEvent(positionUpdate);
+        await new Timer().wait(
+          () => uiData !== undefined && !uiData.isFetchingData,
+        );
+      }
     });
   }
 
@@ -268,14 +445,19 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
         },
       ],
     );
-    return new Presenter(trace, new InMemoryStorage(), callback);
+    const traces = new Traces();
+    traces.addTrace(trace);
+    return new Presenter(trace, traces, new InMemoryStorage(), callback);
   }
 
   override async createPresenter(
     callback: NotifyLogViewCallbackType<UiData>,
   ): Promise<Presenter> {
+    const traces = new Traces();
+    traces.addTrace(assertDefined(this.trace));
     const presenter = new Presenter(
       assertDefined(this.trace),
+      traces,
       new InMemoryStorage(),
       callback,
     );

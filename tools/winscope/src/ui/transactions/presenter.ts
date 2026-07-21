@@ -17,26 +17,52 @@
 import {assertDefined} from '@common/assert';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
+import {WinscopeEvent} from '@messaging/winscope_event';
 import {FLAG_SEPARATOR} from '@trace/formatters';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {TransactionType} from '@trace/transactions/transaction_type';
-import {Trace} from '@trace_api/trace';
+import {CustomQueryType} from '@trace_api/custom_query';
+import {Trace, TraceEntry} from '@trace_api/trace';
+import {
+  ActiveTraceChanged,
+  TraceEntryMetadata,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
+import {TracePosition} from '@trace_api/trace_position';
+import {TraceType} from '@trace_api/trace_type';
+import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {LazyPropertiesStrategyType} from '@tree_node/properties_provider';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
+import {PropertyTreeNode, PropertyValue} from '@tree_node/property_tree_node';
+import {TreeNode} from '@tree_node/tree_node';
 import {
   AbstractLogViewerPresenter,
   NotifyLogViewCallbackType,
 } from '@ui/shared/log/abstract_log_viewer_presenter';
+import {LogClickablePropertyBuilder} from '@ui/shared/log/log_clickable_property_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
-import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {
+  ClickableProperty,
+  LogEntry,
+  LogField,
+  LogFieldValue,
+  LogHeader,
+} from '@ui/shared/log/ui_data_log';
+import {AddCrossTraceLinks} from '@ui/shared/operations/add_cross_trace_links';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {
   makeShowDefaultsOption,
   UserOptions,
 } from '@ui/shared/user_input/user_options';
+import {
+  CrossTraceLinkDef,
+  PropertyNameCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {UiData} from './ui_data';
 
@@ -100,13 +126,18 @@ export class Presenter extends AbstractLogViewerPresenter<
   protected override keepCalculated = true;
   protected override logPresenter = new LogPresenter<LogEntry>();
   protected override propertiesPresenter: PropertiesPresenter;
+  protected override crossTraceResolver: CrossTraceLinkResolver;
+
+  private readonly layerIdToName = new Map<number, string>();
+  private readonly logClickablePropertyBuilder: LogClickablePropertyBuilder;
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
     store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiData>,
   ) {
-    super(trace, store, notifyViewCallback, UiData.createEmpty());
+    super(trace, store, notifyViewCallback, UiData.createEmpty(), traces);
     this.propertiesPresenter = new PropertiesPresenter(
       createPersistentStoreProxy<UserOptions>(
         'TransactionsPropertyOptions',
@@ -117,6 +148,26 @@ export class Presenter extends AbstractLogViewerPresenter<
       ),
       new TextFilter(),
       [],
+      [
+        new AddCrossTraceLinks(this.crossTraceLinkDefs, this.traces, () => {
+          const activeIndex =
+            this.uiData.selectedIndex ?? this.uiData.currentIndex;
+          if (activeIndex === undefined) {
+            return undefined;
+          }
+          return this.uiData.entries[activeIndex]?.traceEntry.getTimestamp();
+        }),
+      ],
+    );
+    this.logClickablePropertyBuilder = new LogClickablePropertyBuilder(
+      this.crossTraceLinkDefs,
+      this.traces,
+      async (event) => {
+        await this.emitAppEvent(event);
+      },
+    );
+    this.crossTraceResolver = new CrossTraceLinkResolver(
+      this.crossTraceLinkDefs,
     );
   }
 
@@ -192,7 +243,7 @@ export class Presenter extends AbstractLogViewerPresenter<
         const transactionType = assertDefined(
           transactionNode.getEagerPropertyByName('transactionType'),
         ).formattedValue();
-        const transactionId =
+        const transactionIdValue =
           transactionNode
             .getEagerPropertyByName('transactionId')
             ?.formattedValue() ?? Presenter.VALUE_NA;
@@ -216,10 +267,11 @@ export class Presenter extends AbstractLogViewerPresenter<
         const displayId = transactionNode
           .getEagerPropertyByName('displayId')
           ?.formattedValue();
-        const layerOrDisplayId =
-          (layerId?.length ?? 0) > 0
-            ? assertDefined(layerId)
-            : (displayId ?? Presenter.VALUE_NA);
+        const layerOrDisplayId = this.getLayerOrDisplayIdFieldValue(
+          layerId,
+          displayId,
+          entry,
+        );
 
         let getPropertiesTree: LazyPropertiesStrategyType | undefined;
         switch (transactionType) {
@@ -237,6 +289,13 @@ export class Presenter extends AbstractLogViewerPresenter<
             break;
         }
 
+        const transactionId =
+          this.logClickablePropertyBuilder.tryMakeClickable(
+            'transactionId',
+            transactionIdValue,
+            entry,
+          ) ?? transactionIdValue;
+
         const fields: LogField[] = [
           new LogField(Presenter.COLUMNS.id, transactionId),
           new LogField(Presenter.COLUMNS.vsyncId, vsyncId),
@@ -244,7 +303,14 @@ export class Presenter extends AbstractLogViewerPresenter<
           new LogField(Presenter.COLUMNS.uid, uid),
           new LogField(Presenter.COLUMNS.process, process),
           new LogField(Presenter.COLUMNS.type, transactionType),
-          new LogField(Presenter.COLUMNS.layerOrDisplayId, layerOrDisplayId),
+          new LogField(
+            Presenter.COLUMNS.layerOrDisplayId,
+            layerOrDisplayId,
+            undefined,
+            undefined,
+            undefined,
+            this.getLayerOrDisplayIdTooltip(layerId, displayId),
+          ),
           new LogField(Presenter.COLUMNS.flags, flags),
         ];
         entries.push(new LogEntry(entry, fields, getPropertiesTree));
@@ -257,6 +323,105 @@ export class Presenter extends AbstractLogViewerPresenter<
     await Promise.all(
       headers.map((header) => this.updateFilterByCustomQuery(header)),
     );
+  }
+
+  protected override async initializeTraceSpecificData() {
+    const surfaceFlingerTrace = this.traces.getTrace(TraceType.SURFACE_FLINGER);
+    if (surfaceFlingerTrace) {
+      const layersIdAndName = await surfaceFlingerTrace.customQuery(
+        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+      );
+      layersIdAndName.forEach((value) => {
+        this.layerIdToName.set(value.id, value.name);
+      });
+    }
+  }
+
+  protected override async processActiveTraceChangedMetadata(
+    metadata?: TraceEntryMetadata,
+  ) {
+    const transactionId = metadata?.['transactionId'];
+    if (transactionId !== undefined) {
+      await this.trySelectEntryByTransactionId(transactionId.toString());
+    }
+  }
+
+  private async trySelectEntryByTransactionId(targetId: string): Promise<void> {
+    const index = this.findLogEntryIndexByColumnValue(
+      Presenter.COLUMNS.id,
+      targetId,
+    );
+    if (index === -1) {
+      return;
+    }
+    const activeEntry = this.uiData.entries[index];
+    if (activeEntry?.traceEntry) {
+      const position = TracePosition.fromTraceEntry(activeEntry.traceEntry);
+      await this.emitAppEvent(new TracePositionUpdate(position, true));
+    }
+    this.uiData.scrollToIndex = index;
+    await this.onLogEntryClick(index);
+    this.notifyViewChanged();
+  }
+
+  private getLayerOrDisplayIdFieldValue(
+    layerId: string | undefined,
+    displayId: string | undefined,
+    entry: TraceEntry<unknown>,
+  ): LogFieldValue {
+    if (layerId && layerId.length > 0) {
+      return (
+        this.logClickablePropertyBuilder.tryMakeClickable(
+          'layerId',
+          layerId,
+          entry,
+        ) ?? layerId
+      );
+    }
+    if (displayId) {
+      return (
+        this.logClickablePropertyBuilder.tryMakeClickable(
+          'displayId',
+          displayId,
+          entry,
+        ) ?? displayId
+      );
+    }
+    return Presenter.VALUE_NA;
+  }
+
+  private getLayerOrDisplayIdTooltip(
+    layerId: string | undefined,
+    displayId: string | undefined,
+  ): string | undefined {
+    if (layerId && layerId.length > 0) {
+      const id = Number(layerId);
+      if (!isNaN(id)) {
+        return this.layerIdToName.get(id);
+      }
+    }
+    return undefined;
+  }
+
+  private get crossTraceLinkDefs(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['layerId', 'parentId', 'relativeParentId', 'zOrderRelativeOf'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerId',
+        this.layerIdToName,
+      ),
+      new PropertyNameCrossTraceLink(
+        ['name', 'layerName'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerName',
+      ),
+      new PropertyNameCrossTraceLink(
+        ['displayId'],
+        TraceType.SURFACE_FLINGER,
+        'sfDisplayId',
+      ),
+    ];
   }
 }
 
