@@ -30,6 +30,7 @@ import {
   TracePositionUpdate,
 } from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
+import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {
@@ -87,6 +88,7 @@ export abstract class AbstractHierarchyViewerPresenter<
   protected overridePropertiesTreeName: string | undefined;
   protected playbackPresenter?: PlaybackPresenter;
   protected rectsPresenter?: RectsPresenter;
+  protected currentPosition?: TracePosition;
   protected abstract hierarchyPresenter: HierarchyPresenter;
   protected abstract propertiesPresenter: PropertiesPresenter;
   protected abstract readonly multiTraceType?: TraceType;
@@ -95,7 +97,7 @@ export abstract class AbstractHierarchyViewerPresenter<
   protected readonly logger: Logger;
 
   constructor(
-    private readonly trace: Trace<HierarchyTreeNode> | undefined,
+    protected readonly trace: Trace<HierarchyTreeNode> | undefined,
     protected readonly traces: Traces,
     protected readonly store: Readonly<Store>,
     private readonly notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
@@ -199,6 +201,7 @@ export abstract class AbstractHierarchyViewerPresenter<
   }
 
   private async onTracePositionUpdate(event: TracePositionUpdate) {
+    this.currentPosition = event.position;
     if (this.initializeIfNeeded) await this.initializeIfNeeded(event);
     await this.applyTracePositionUpdate(event);
     if (this.processDataAfterPositionUpdate) {

@@ -22,12 +22,17 @@ import {
 } from '@common/assert';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
+import {WinscopeEvent} from '@messaging/winscope_event';
 import {EMPTY_OBJ_STRING, FixedStringFormatter} from '@trace/formatters';
 import {LayerFlag} from '@trace/surface_flinger/layer_flag';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Trace} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
-import {TracePositionUpdate} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  TraceEntryMetadata,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
@@ -35,7 +40,11 @@ import {
   DataHierarchyTreeNode,
   HierarchyTreeNode,
 } from '@tree_node/hierarchy_tree_node';
-import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
+import {
+  PropertySource,
+  PropertyTreeNode,
+  PropertyValue,
+} from '@tree_node/property_tree_node';
 import {
   AbstractHierarchyViewerPresenter,
   NotifyHierarchyViewCallbackType,
@@ -45,6 +54,7 @@ import {
   SelectedTree,
 } from '@ui/shared/hierarchy/hierarchy_presenter';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
+import {AddCrossTraceLinks} from '@ui/shared/operations/add_cross_trace_links';
 import {PlaybackPresenter} from '@ui/shared/playback/playback_presenter';
 import {
   SfCuratedProperties,
@@ -52,6 +62,7 @@ import {
   SfSummaryProperty,
 } from '@ui/shared/properties/curated_properties';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {DisplayIdentifier} from '@ui/shared/rects/display_identifier';
 import {
   RectLegendFactory,
@@ -72,6 +83,11 @@ import {
   makeSimplifyNamesOption,
   UserOptions,
 } from '@ui/shared/user_input/user_options';
+import {
+  CrossTraceLinkDef,
+  PropertyNameCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {UiData} from './ui_data';
@@ -121,20 +137,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       makeDisplayIdentifiers(displays, this.wmFocusedDisplayId),
     convertRectIdToLayerorDisplayName,
   );
-  protected override propertiesPresenter = new PropertiesPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'SfPropertyOptions',
-      {
-        'showDiff': makeShowDiffOption(),
-        'showDefaults': makeShowDefaultsOption(),
-      },
-      this.store,
-    ),
-    new TextFilter(),
-    Presenter.DENYLIST_PROPERTY_NAMES,
-    undefined,
-    ['a', 'type'],
-  );
+  protected override propertiesPresenter: PropertiesPresenter;
   protected override playbackPresenter = new PlaybackPresenter(
     (event) => {
       return this.emitWinscopeEvent(event);
@@ -143,11 +146,9 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   );
   protected override multiTraceType = undefined;
 
+  private readonly crossTraceLinkResolver: CrossTraceLinkResolver;
   private readonly wmTrace: Trace<HierarchyTreeNode> | undefined;
-  private viewCapturePackageNames: string[] | undefined;
-  private curatedProperties: SfCuratedProperties | undefined;
-  private wmFocusedDisplayId: number | undefined;
-  private rectSpecs: RectSpec[] = [
+  private readonly rectSpecs: RectSpec[] = [
     {
       type: TraceRectType.LAYERS,
       icon: TRACE_INFO[TraceType.SURFACE_FLINGER].icon,
@@ -159,8 +160,14 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       legend: RectLegendFactory.makeLegendForInputWindowRects(true),
     },
   ];
+
+  private viewCapturePackageNames: string[] | undefined;
+  private curatedProperties: SfCuratedProperties | undefined;
+  private wmFocusedDisplayId: number | undefined;
   private rectSpecIndex = 0;
   private currPositionHasViewCapture = false;
+  private readonly layerIdToName = new Map<number, string>();
+  private layerIdToNodeId = new Map<bigint, string>();
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
@@ -171,6 +178,53 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     super(trace, traces, store, notifyViewCallback, new UiData());
     this.uiData.allRectSpecs = this.rectSpecs;
     this.wmTrace = traces.getTrace(TraceType.WINDOW_MANAGER);
+
+    this.propertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'SfPropertyOptions',
+        {
+          'showDiff': makeShowDiffOption(),
+          'showDefaults': makeShowDefaultsOption(),
+        },
+        this.store,
+      ),
+      new TextFilter(),
+      Presenter.DENYLIST_PROPERTY_NAMES,
+      [
+        new AddCrossTraceLinks(
+          this.crossTraceLinkDefs,
+          this.traces,
+          () => this.currentPosition?.timestamp,
+        ),
+      ],
+      ['a', 'type'],
+    );
+
+    this.crossTraceLinkResolver = new CrossTraceLinkResolver(
+      this.crossTraceLinkDefs,
+    );
+  }
+
+  async onPropagatePropertyClick(node: UiPropertyTreeNode) {
+    const link = this.crossTraceLinkResolver.resolveLink(
+      node.name,
+      node.getValue(),
+      node,
+    );
+    if (!link) {
+      return;
+    }
+    const events = link.emitEvents(this.traces);
+    for (const event of events) {
+      if (
+        event instanceof TabbedViewSwitchRequest &&
+        event.newActiveTrace === this.trace
+      ) {
+        await this.handleNavigationMetadata(event.metadata);
+      } else {
+        await this.emitWinscopeEvent(event);
+      }
+    }
   }
 
   async onRectDoubleClick(rectId: string) {
@@ -213,6 +267,68 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     this.refreshUIData();
   }
 
+  protected override async onViewerSpecificWinscopeEvent(event: WinscopeEvent) {
+    if (event instanceof ActiveTraceChanged) {
+      await this.handleActiveTraceChanged(event);
+    }
+  }
+
+  protected async handleActiveTraceChanged(event: ActiveTraceChanged) {
+    await this.handleNavigationMetadata(event.metadata);
+  }
+
+  private async handleNavigationMetadata(
+    metadata: TraceEntryMetadata | undefined,
+  ) {
+    const targetId = metadata?.['sfLayerId'];
+    const targetName = metadata?.['sfLayerName'];
+    if (targetId !== undefined) {
+      try {
+        const nodeId = this.layerIdToNodeId.get(BigInt(targetId.toString()));
+        if (nodeId && this.getHighlightedItem() !== nodeId) {
+          await this.onHighlightedIdChange(nodeId);
+          return;
+        }
+      } catch {
+        // swallow
+      }
+    }
+    if (targetId !== undefined || targetName !== undefined) {
+      await this.trySelectLayer(targetId, targetName);
+    }
+  }
+
+  private async trySelectLayer(
+    targetId: PropertyValue | undefined,
+    targetName: PropertyValue | undefined,
+  ) {
+    const trees = this.hierarchyPresenter.getAllCurrentHierarchyTrees();
+    if (!trees) {
+      return;
+    }
+    for (const traceAndTrees of trees) {
+      for (const tree of traceAndTrees.trees) {
+        let isMatch: (node: HierarchyTreeNode) => boolean;
+        if (targetName !== undefined) {
+          isMatch = (node: HierarchyTreeNode) => node.name === targetName;
+        } else {
+          const target = assertDefined(targetId).toString();
+          isMatch = (node: HierarchyTreeNode) =>
+            node.getEagerPropertyByName('layerId')?.getValue()?.toString() ===
+            target;
+        }
+        const targetNode = tree.findDfs(isMatch);
+        if (!targetNode) {
+          continue;
+        }
+        if (this.getHighlightedItem() !== targetNode.id) {
+          await this.onHighlightedIdChange(targetNode.id);
+        }
+        return;
+      }
+    }
+  }
+
   protected override getOverrideDisplayName(
     selected: SelectedTree,
   ): string | undefined {
@@ -239,6 +355,18 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       this.viewCapturePackageNames = await Promise.all(promisesPackageName);
     }
     await this.setInitialWmActiveDisplay(event);
+
+    if (this.layerIdToName.size === 0) {
+      const sfTrace = assertDefined(
+        this.traces.getTrace(TraceType.SURFACE_FLINGER),
+      );
+      const layersIdAndName = await sfTrace.customQuery(
+        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+      );
+      layersIdAndName.forEach((value) => {
+        this.layerIdToName.set(value.id, value.name);
+      });
+    }
   }
 
   protected override async processDataAfterPositionUpdate(
@@ -277,11 +405,10 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       ) {
         this.curatedProperties = undefined;
       } else {
-        const layerIdToNodeId = this.makeLayerIdToNodeIdMap();
+        this.layerIdToNodeId = this.makeLayerIdToNodeIdMap();
         this.curatedProperties = this.getCuratedProperties(
           selectedHierarchyTree.tree,
           propertiesTree,
-          layerIdToNodeId,
         );
       }
     } else {
@@ -308,7 +435,6 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   private getCuratedProperties(
     hTree: DataHierarchyTreeNode,
     pTree: PropertyTreeNode,
-    layerIdToNodeId: Map<bigint, string>,
   ): SfCuratedProperties {
     const inputWindowInfo = pTree.getChildByName('inputWindowInfo');
     const hasInputChannel =
@@ -333,17 +459,13 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     let relativeParent: string | SfLayerSummary =
       zOrderRelativeOfNode.formattedValue();
     if (relativeParent !== 'none') {
-      // update zOrderRelativeOf property formatter to zParent node id
-      zOrderRelativeOfNode.setFormatter(
-        new FixedStringFormatter(assertDefined(hTree.getZParent()).id),
-      );
       relativeParent = this.getLayerSummary(
-        zOrderRelativeOfNode.formattedValue(),
+        assertDefined(hTree.getZParent()).id,
       );
     }
 
     const curated: SfCuratedProperties = {
-      summary: this.getSummaryOfVisibility(layerIdToNodeId, pTree),
+      summary: this.getSummaryOfVisibility(pTree),
       flags: flags.formattedValue(),
       calcTransform: pTree.getChildByName('transform'),
       calcCrop: this.getRectPropertyValue(pTree, 'bounds'),
@@ -415,10 +537,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     return curated;
   }
 
-  private getSummaryOfVisibility(
-    layerIdToNodeId: Map<bigint, string>,
-    pTree: PropertyTreeNode,
-  ): SfSummaryProperty[] {
+  private getSummaryOfVisibility(pTree: PropertyTreeNode): SfSummaryProperty[] {
     const summary: SfSummaryProperty[] = [];
     const visibilityReason = pTree.getChildByName('visibilityReason');
     if (visibilityReason && visibilityReason.getAllChildren().length > 0) {
@@ -428,14 +547,17 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       summary.push({key: 'Invisible due to', simpleValue: reason});
     }
 
+    const mapIdToSummary = (layer: PropertyTreeNode) => {
+      const layerId = assertBigInt(layer.getValue());
+      const nodeId = this.layerIdToNodeId.get(layerId);
+      return this.getLayerSummary(assertString(nodeId));
+    };
+
     const occludedBy = pTree.getChildByName('occludedBy')?.getAllChildren();
     if (occludedBy && occludedBy.length > 0) {
       summary.push({
         key: 'Occluded by',
-        layerValues: occludedBy.map((layer) => {
-          const nodeId = layerIdToNodeId.get(assertBigInt(layer.getValue()));
-          return this.getLayerSummary(assertString(nodeId));
-        }),
+        layerValues: occludedBy.map(mapIdToSummary),
         desc: 'Fully occluded by these opaque layers',
       });
     }
@@ -446,10 +568,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     if (partiallyOccludedBy && partiallyOccludedBy.length > 0) {
       summary.push({
         key: 'Partially occluded by',
-        layerValues: partiallyOccludedBy.map((layer) => {
-          const nodeId = layerIdToNodeId.get(assertBigInt(layer.getValue()));
-          return this.getLayerSummary(assertString(nodeId));
-        }),
+        layerValues: partiallyOccludedBy.map(mapIdToSummary),
         desc: 'Partially occluded by these opaque layers',
       });
     }
@@ -459,7 +578,9 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       summary.push({
         key: 'Covered by',
         layerValues: coveredBy.map((layer) => {
-          const nodeId = layerIdToNodeId.get(assertBigInt(layer.getValue()));
+          const nodeId = this.layerIdToNodeId.get(
+            assertBigInt(layer.getValue()),
+          );
           return this.getLayerSummary(assertString(nodeId));
         }),
         desc: 'Partially or fully covered by these likely translucent layers',
@@ -559,6 +680,49 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       );
     }
   }
+
+  private get crossTraceLinkDefs(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['zOrderRelativeOf', 'parent'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerId',
+        this.layerIdToName,
+        IS_VALID_SF_LAYER_ID,
+        true,
+      ),
+      {
+        match: (
+          name: string,
+          value: PropertyValue | undefined,
+          node?: UiPropertyTreeNode,
+        ) => {
+          return (
+            node !== undefined &&
+            RELATIVES_REGEX.test(node.id) &&
+            value !== undefined &&
+            IS_VALID_SF_LAYER_ID(value)
+          );
+        },
+        emitEvents: (
+          traces: Traces,
+          name: string,
+          value: PropertyValue | undefined,
+        ) => {
+          const trace = traces.getTrace(TraceType.SURFACE_FLINGER);
+          if (!trace || value === undefined) {
+            return [];
+          }
+          return [new TabbedViewSwitchRequest(trace, {'sfLayerId': value})];
+        },
+        displayText: (name: string, value: PropertyValue | undefined) => {
+          if (value === undefined) return undefined;
+          return this.layerIdToName.get(Number(value));
+        },
+        displayAsTooltip: true,
+      },
+    ];
+  }
 }
 
 export function makeDisplayIdentifiers(
@@ -610,3 +774,10 @@ export function convertRectIdToLayerorDisplayName(id: string) {
     .slice(0, idSplittingEndLayerId.length - 1)
     .join('#');
 }
+
+const IS_VALID_SF_LAYER_ID = (value: PropertyValue) => {
+  const val = Number(value);
+  return !isNaN(val) && val > 0;
+};
+
+const RELATIVES_REGEX = /\.relatives\.\d+$/;

@@ -54,5 +54,8 @@ export class ViewerSurfaceFlinger extends AbstractHierarchyViewer<
     component.onRectTypeButtonClick.subscribe((detail) => {
       this.presenter.onRectTypeButtonClicked(detail);
     });
+    component.onPropagatePropertyClick.subscribe(async (node) => {
+      await this.presenter.onPropagatePropertyClick(node);
+    });
   }
 }

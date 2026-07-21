@@ -73,4 +73,11 @@ describe('ViewerSurfaceFlinger', () => {
     componentRef.instance.onRectTypeButtonClick.emit(detail);
     expect(spy).toHaveBeenCalledOnceWith(detail);
   });
+
+  it('adds component output listener for onPropagatePropertyClick', async () => {
+    const spy = spyOn(Presenter.prototype, 'onPropagatePropertyClick');
+    const detail = jasmine.createSpyObj('UiPropertyTreeNode', ['getValue']);
+    componentRef.instance.onPropagatePropertyClick.emit(detail);
+    expect(spy).toHaveBeenCalledOnceWith(detail);
+  });
 });
