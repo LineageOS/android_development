@@ -53,6 +53,7 @@ import {
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_component';
 import {Timer} from '@common/time/timer';
+import {equal} from '@common/typed_array';
 
 const FILTER: string = 'filter';
 const ALL_OPTIONS_SCROLL_VIEWPORT: string = 'allOptionsScrollViewport';
@@ -115,7 +116,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   });
 
   readonly scrollMaxHeight = computed<string>(() => {
-    return this.nonHiddenOptions().length * 48 + 24 + 'px';
+    return `${this.nonHiddenOptions().length * 48 + 24}px`;
   });
 
   readonly scrollWidth = computed<string>(() => {
@@ -123,13 +124,12 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
     this.options().forEach((opt) => {
       maxOptionLength = Math.max(opt.length, maxOptionLength);
     });
-    return (
+    const width =
       maxOptionLength * SelectWithFilterComponent.CHAR_WIDTH +
       SelectWithFilterComponent.CHECKBOX_WIDTH +
       SelectWithFilterComponent.OPTION_PADDING_WIDTH +
-      SelectWithFilterComponent.SCROLLBAR_WIDTH +
-      'px'
-    );
+      SelectWithFilterComponent.SCROLLBAR_WIDTH;
+    return `${width}px`;
   });
 
   readonly outerFormFieldStyle = computed(() => {
@@ -153,6 +153,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   nonHiddenOptionToIndex: number[] = [];
 
   private lastClickedIndex: number | undefined;
+  private lastEmittedValue: string[] | undefined;
 
   private static readonly CHECKBOX_WIDTH = 34;
   private static readonly OPTION_PADDING_WIDTH = 32;
@@ -175,7 +176,8 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
     effect(() => {
       const newValue = this.value();
-      if (newValue !== undefined) {
+      const lastValue = this.lastEmittedValue ?? [];
+      if (newValue !== undefined && !this.areArraysEqual(lastValue, newValue)) {
         this.onSelectChange(new MatSelectChange(this.select(), newValue));
       }
       this.changeDetectorRef.detectChanges();
@@ -183,7 +185,29 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   }
 
   onSelectChange(event: MatSelectChange) {
-    this.selectChange.emit(event);
+    const newValue = event.value as string[];
+    const oldValue = this.value() ?? [];
+    const renderedOptionValues = new Set(
+      this.select()?.options?.map((opt) => opt.value) ?? [],
+    );
+    const missingValues = oldValue.filter((val) => !newValue.includes(val));
+    const droppedValues = missingValues.filter(
+      (val) => !renderedOptionValues.has(val),
+    );
+
+    const correctedValue = Array.from(new Set(newValue.concat(droppedValues)));
+    if (this.select()) {
+      this.select().value = correctedValue;
+    }
+    this.value.set(correctedValue);
+
+    const hasChanged =
+      !this.lastEmittedValue ||
+      !this.areArraysEqual(this.lastEmittedValue, correctedValue);
+    if (hasChanged) {
+      this.lastEmittedValue = correctedValue;
+      this.selectChange.emit(new MatSelectChange(event.source, correctedValue));
+    }
   }
 
   onSelectOpened() {
@@ -213,6 +237,7 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
       filterString: this.filterString(),
     });
     if (selectValueChanged) {
+      this.value.set(select.value);
       this.onSelectChange(new MatSelectChange(select, select.value));
     }
     this.lastClickedIndex = i;
@@ -230,7 +255,9 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
 
   onSelectedOptionClick(option: string) {
     const select = this.select();
-    select.value = select.value.filter((val: string) => val !== option);
+    const newValue = select.value.filter((val: string) => val !== option);
+    this.value.set(newValue);
+    select.value = newValue;
     this.onSelectChange(new MatSelectChange(select, select.value));
   }
 
@@ -256,6 +283,15 @@ export class SelectWithFilterComponent extends AbstractSelectComponent {
   protected override onToggleAll() {
     const select = this.select();
     this.handleToggleAll(select, [...this.options()], this.filterString());
+    this.value.set(select.value);
     this.onSelectChange(new MatSelectChange(select, select.value));
+  }
+
+  private areArraysEqual(a: readonly string[], b: readonly string[]): boolean {
+    if (a.length !== b.length) {
+      return false;
+    }
+    const bSet = new Set(b);
+    return a.every((val) => bSet.has(val));
   }
 }

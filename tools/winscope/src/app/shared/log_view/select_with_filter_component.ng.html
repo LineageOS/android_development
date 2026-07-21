@@ -133,8 +133,8 @@ limitations under the License.
     @for (option of hiddenOptions(); track option) {
       <mat-option [value]="option" class="option hidden-option"></mat-option>
     }
-    @if (selected.length > 0) {
-      <mat-option [value]="selected[0]" class="hidden-option"></mat-option>
+    @for (opt of (selected.length > 0 ? [selected[0]] : []); track opt) {
+      <mat-option [value]="opt" class="hidden-option"></mat-option>
     }
   </mat-select>
 </mat-form-field>

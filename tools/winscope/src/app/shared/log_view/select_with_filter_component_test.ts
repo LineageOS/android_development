@@ -20,14 +20,22 @@ import {
   ScrollingModule,
 } from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
-import {ComponentFixtureAutoDetect, TestBed} from '@angular/core/testing';
+import {
+  ComponentFixture,
+  ComponentFixtureAutoDetect,
+  TestBed,
+} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {MatOptionModule, MatPseudoCheckboxModule} from '@angular/material/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
-import {MatSelectModule} from '@angular/material/select';
+import {
+  MatSelect,
+  MatSelectChange,
+  MatSelectModule,
+} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
@@ -281,7 +289,7 @@ describe('SelectWithFilterComponent', () => {
 
     await options[1].shiftAndClick();
     await checkSelectValue(['1', '10']);
-    expect(selectChangeSpy).toHaveBeenCalledTimes(2);
+    expect(selectChangeSpy).toHaveBeenCalledTimes(1);
   });
 
   it('updates select value based on component input "value"', async () => {
@@ -319,6 +327,36 @@ describe('SelectWithFilterComponent', () => {
     dom.setComponentInput('options', ['0', '1']);
     await dom.whenStable();
     checkSelectDisabled(false);
+  });
+
+  it('retains all selected options when closed and reopened with virtual scroll', async () => {
+    const options = Array.from({length: 100}, (_, i) => `option_${i}`);
+    const allValues = ['option_0', 'option_50', 'option_99'];
+    dom.setComponentInput('options', options);
+    await dom.whenStable();
+    dom.setComponentInput('value', allValues);
+    await dom.whenStable();
+    selectChangeSpy.and.callFake((event: MatSelectChange) => {
+      dom.setComponentInput('value', event.value);
+    });
+    await dom.openMatSelect();
+    expect(component.select().value).toEqual(allValues);
+
+    await dom.clickBackdrop();
+    await dom.whenRenderingDone();
+    await dom.openMatSelect();
+    expect(component.select().value).toEqual(allValues);
+
+    selectChangeSpy.calls.reset();
+    const renderedOptions = dom.getMatSelectPanel().findAll('.option');
+    await renderedOptions[0].click();
+    expect(selectChangeSpy).toHaveBeenCalledTimes(1);
+    const expValues = ['option_50', 'option_99'];
+    expect(selectChangeSpy.calls.mostRecent().args[0].value).toEqual(expValues);
+
+    await renderedOptions[0].click();
+    expect(selectChangeSpy).toHaveBeenCalledTimes(2);
+    expect(selectChangeSpy.calls.mostRecent().args[0].value).toEqual(allValues);
   });
 
   function getOptions(): Array<DOMTestHelper<SelectWithFilterComponent>> {
