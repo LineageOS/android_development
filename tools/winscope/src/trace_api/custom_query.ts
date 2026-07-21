@@ -15,8 +15,13 @@
  */
 
 import {Timestamp} from '@common/time/time';
+import {ColumnType} from './column_type';
 
-import {AbsoluteEntryIndex, FramesRange, RelativeEntryIndex,} from './index_types';
+import {
+  AbsoluteEntryIndex,
+  FramesRange,
+  RelativeEntryIndex,
+} from './index_types';
 
 /**
  * Enum representing the different types of custom queries available.
@@ -50,7 +55,7 @@ export enum CustomQueryType {
  */
 interface CustomQueryTraceEntry<U> {
   getValue(): U;
-  getFramesRange(): FramesRange|undefined;
+  getFramesRange(): FramesRange | undefined;
   getIndex(): AbsoluteEntryIndex;
   getTimestamp(): Timestamp;
 }
@@ -66,9 +71,8 @@ export const PROCESS_CUSTOM_QUERY_PARSER_RESULT = {
    * @return The processed result.
    */
   [CustomQueryType.SF_LAYERS_ID_AND_NAME](
-      parserResult:
-          CustomQueryParserResultTypeMap[CustomQueryType.SF_LAYERS_ID_AND_NAME],
-      ): CustomQueryResultTypeMap[CustomQueryType.SF_LAYERS_ID_AND_NAME] {
+    parserResult: CustomQueryParserResultTypeMap[CustomQueryType.SF_LAYERS_ID_AND_NAME],
+  ): CustomQueryResultTypeMap[CustomQueryType.SF_LAYERS_ID_AND_NAME] {
     return parserResult;
   },
 
@@ -78,9 +82,8 @@ export const PROCESS_CUSTOM_QUERY_PARSER_RESULT = {
    * @return The processed result.
    */
   [CustomQueryType.VIEW_CAPTURE_METADATA](
-      parserResult:
-          CustomQueryParserResultTypeMap[CustomQueryType.VIEW_CAPTURE_METADATA],
-      ): CustomQueryResultTypeMap[CustomQueryType.VIEW_CAPTURE_METADATA] {
+    parserResult: CustomQueryParserResultTypeMap[CustomQueryType.VIEW_CAPTURE_METADATA],
+  ): CustomQueryResultTypeMap[CustomQueryType.VIEW_CAPTURE_METADATA] {
     return parserResult;
   },
 
@@ -93,12 +96,12 @@ export const PROCESS_CUSTOM_QUERY_PARSER_RESULT = {
    * @return An array of `CustomQueryTraceEntry<bigint>`.
    */
   [CustomQueryType.VSYNCID](
-      parserResult: CustomQueryParserResultTypeMap[CustomQueryType.VSYNCID],
-      makeTraceEntry: (
-          index: RelativeEntryIndex,
-          vsyncId: bigint,
-          ) => CustomQueryTraceEntry<bigint>,
-      ): CustomQueryResultTypeMap[CustomQueryType.VSYNCID] {
+    parserResult: CustomQueryParserResultTypeMap[CustomQueryType.VSYNCID],
+    makeTraceEntry: (
+      index: RelativeEntryIndex,
+      vsyncId: bigint,
+    ) => CustomQueryTraceEntry<bigint>,
+  ): CustomQueryResultTypeMap[CustomQueryType.VSYNCID] {
     return parserResult.map((vsyncId, index) => {
       return makeTraceEntry(index, vsyncId);
     });
@@ -110,10 +113,8 @@ export const PROCESS_CUSTOM_QUERY_PARSER_RESULT = {
    * @return The processed result.
    */
   [CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE](
-      parserResult:
-          CustomQueryParserResultTypeMap[CustomQueryType
-                                             .WM_WINDOWS_TOKEN_AND_TITLE],
-      ): CustomQueryResultTypeMap[CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE] {
+    parserResult: CustomQueryParserResultTypeMap[CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE],
+  ): CustomQueryResultTypeMap[CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE] {
     return parserResult;
   },
 
@@ -123,10 +124,8 @@ export const PROCESS_CUSTOM_QUERY_PARSER_RESULT = {
    * @return The processed result.
    */
   [CustomQueryType.LOG_TABLE_FILTER_VALUES](
-      parserResult:
-          CustomQueryParserResultTypeMap[CustomQueryType
-                                             .LOG_TABLE_FILTER_VALUES],
-      ): CustomQueryResultTypeMap[CustomQueryType.LOG_TABLE_FILTER_VALUES] {
+    parserResult: CustomQueryParserResultTypeMap[CustomQueryType.LOG_TABLE_FILTER_VALUES],
+  ): CustomQueryResultTypeMap[CustomQueryType.LOG_TABLE_FILTER_VALUES] {
     return parserResult;
   },
 };
@@ -139,23 +138,23 @@ export declare interface CustomQueryParamTypeMap {
   /**
    * No parameters required for this query
    */
-  [CustomQueryType.SF_LAYERS_ID_AND_NAME]: never;
+  [CustomQueryType.SF_LAYERS_ID_AND_NAME]: ColumnType;
   /**
    * No parameters required for this query
    */
-  [CustomQueryType.VIEW_CAPTURE_METADATA]: never;
+  [CustomQueryType.VIEW_CAPTURE_METADATA]: ColumnType;
   /**
    * No parameters required for this query
    */
-  [CustomQueryType.VSYNCID]: never;
+  [CustomQueryType.VSYNCID]: ColumnType;
   /**
    * No parameters required for this query
    */
-  [CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE]: never;
+  [CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE]: ColumnType;
   /**
-   * Parameter for this query is a number
+   * Parameter for this query is a ColumnType
    */
-  [CustomQueryType.LOG_TABLE_FILTER_VALUES]: number;
+  [CustomQueryType.LOG_TABLE_FILTER_VALUES]: ColumnType;
 }
 
 /**
@@ -169,8 +168,10 @@ export declare interface CustomQueryParserResultTypeMap {
   /**
    * Result type for this query is an object with package name and window name
    */
-  [CustomQueryType.VIEW_CAPTURE_METADATA]:
-      {packageName: string; windowName: string;};
+  [CustomQueryType.VIEW_CAPTURE_METADATA]: {
+    packageName: string;
+    windowName: string;
+  };
   /**
    * Result type for this query is an array of bigints
    */
@@ -178,8 +179,10 @@ export declare interface CustomQueryParserResultTypeMap {
   /**
    * Result type for this query is an array of objects with token and title
    */
-  [CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE]:
-      Array<{token: number; title: string;}>;
+  [CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE]: Array<{
+    token: number;
+    title: string;
+  }>;
   /**
    * Result type for this query is an array of strings
    */
@@ -199,8 +202,10 @@ export declare interface CustomQueryResultTypeMap {
   /**
    * Result type for this query is an object with package name and window name
    */
-  [CustomQueryType.VIEW_CAPTURE_METADATA]:
-      {packageName: string; windowName: string;};
+  [CustomQueryType.VIEW_CAPTURE_METADATA]: {
+    packageName: string;
+    windowName: string;
+  };
   /**
    * Result type for this query is an array of custom query trace entries
    */
@@ -208,8 +213,10 @@ export declare interface CustomQueryResultTypeMap {
   /**
    * Result type for this query is an array of objects with token and title
    */
-  [CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE]:
-      Array<{token: number; title: string;}>;
+  [CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE]: Array<{
+    token: number;
+    title: string;
+  }>;
   /**
    * Result type for this query is an array of strings
    */
@@ -223,7 +230,7 @@ export declare interface CustomQueryResultTypeMap {
  */
 export class VisitableParserCustomQuery<Q extends CustomQueryType> {
   private readonly type: CustomQueryType;
-  private result: Promise<CustomQueryParserResultTypeMap[Q]>|undefined;
+  private result: Promise<CustomQueryParserResultTypeMap[Q]> | undefined;
 
   /**
    * Creates an instance of VisitableParserCustomQuery.
@@ -244,9 +251,9 @@ export class VisitableParserCustomQuery<Q extends CustomQueryType> {
    * @return This `VisitableParserCustomQuery` instance.
    */
   visit<R extends CustomQueryType>(
-      type: R,
-      visitor: () => Promise<CustomQueryParserResultTypeMap[R]>,
-      ): VisitableParserCustomQuery<Q> {
+    type: R,
+    visitor: () => Promise<CustomQueryParserResultTypeMap[R]>,
+  ): VisitableParserCustomQuery<Q> {
     if (type !== this.type) {
       return this;
     }
@@ -264,8 +271,9 @@ export class VisitableParserCustomQuery<Q extends CustomQueryType> {
   getResult(): Promise<CustomQueryParserResultTypeMap[Q]> {
     if (this.result === undefined) {
       throw new Error(
-          `No result available. Looks like custom query (type: ${
-              this.type}) is not implemented!`,
+        `No result available. Looks like custom query (type: ${
+          this.type
+        }) is not implemented!`,
       );
     }
     return this.result;

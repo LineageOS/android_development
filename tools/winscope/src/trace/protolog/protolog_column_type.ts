@@ -14,15 +14,50 @@
  * limitations under the License.
  */
 
+import {ColumnType} from '@trace_api/column_type';
+
 /**
  * Represents the different types of columns available in a ProtoLog table.
  * Each enum value corresponds to a specific field within a ProtoLog entry
  * that can be displayed as a column.
  */
-export enum ProtologColumnType {
-  TS,
-  TAG,
-  LEVEL,
-  LOCATION,
-  MESSAGE,
+export class ProtologColumnType implements ColumnType {
+  static readonly VALUE_NA = 'N/A';
+  static readonly NO_LOC = '<NO_LOC>';
+  static readonly TS: ProtologColumnType = new ProtologColumnType('ts');
+  static readonly LEVEL: ProtologColumnType = new ProtologColumnType(
+    'level',
+    ProtologColumnType.VALUE_NA,
+  );
+  static readonly TAG: ProtologColumnType = new ProtologColumnType(
+    'tag',
+    ProtologColumnType.VALUE_NA,
+  );
+  static readonly LOCATION: ProtologColumnType = new ProtologColumnType(
+    'location',
+    ProtologColumnType.NO_LOC,
+    'Location information (file and line) is unavailable. This is because ProtoLog entries are only preprocessed to include source locations when logged from Java files with a configured protologtool genrule. Kotlin files are not currently supported for this preprocessing.',
+  );
+  static readonly MESSAGE: ProtologColumnType = new ProtologColumnType(
+    'message',
+    ProtologColumnType.VALUE_NA,
+  );
+
+  static readonly COLUMNS = [
+    ProtologColumnType.TS,
+    ProtologColumnType.LEVEL,
+    ProtologColumnType.TAG,
+    ProtologColumnType.LOCATION,
+    ProtologColumnType.MESSAGE,
+  ];
+
+  constructor(
+    readonly name: string,
+    readonly emptyValue?: string,
+    readonly tooltip?: string,
+  ) {}
+
+  get fieldName(): string {
+    return this.name;
+  }
 }

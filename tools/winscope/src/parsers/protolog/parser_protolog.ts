@@ -28,6 +28,7 @@ import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
+import {ColumnType} from '@trace_api/column_type';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
@@ -58,7 +59,7 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
 
   override async getEntry(index: number): Promise<HierarchyTreeNode> {
     const sql = `SELECT
-        ${Object.values(ProtologColumnType).join(', ')}
+        ${ProtologColumnType.COLUMNS.map((c) => c.name).join(', ')}
       FROM
         ${this.getTableName()} AS tbl
       WHERE tbl.id = ${this.entryIndexToRowIdMap[index]};`;
@@ -68,7 +69,7 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
 
   override async getAllEntries(): Promise<HierarchyTreeNode[]> {
     const sql = `SELECT
-        ${Object.values(ProtologColumnType).join(', ')}
+        ${ProtologColumnType.COLUMNS.map((c) => c.name).join(', ')}
       FROM
         ${this.getTableName()} AS tbl
       ORDER BY tbl.id`;

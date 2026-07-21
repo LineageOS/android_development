@@ -14,19 +14,27 @@
  * limitations under the License.
  */
 
+import {ColumnType} from '@trace_api/column_type';
+
 /**
  * Represents the different types of columns available when displaying
  * transaction trace data. Each enum value corresponds to a specific piece of
  * information about a transaction, such as its ID, VSYNC ID, process ID, or
  * layer/display ID.
  */
-export enum TransactionColumnType {
-  TRANSACTION_ID,
-  VSYNC_ID,
-  PID,
-  UID,
-  PROCESS,
-  TRANSACTION_TYPE,
-  LAYER_OR_DISPLAY_ID,
-  FLAGS,
+export class TransactionColumnType implements ColumnType {
+  static readonly TRANSACTION_ID = new TransactionColumnType('transaction_id');
+  static readonly VSYNC_ID = new TransactionColumnType('vsync_id');
+  static readonly PID = new TransactionColumnType('pid');
+  static readonly UID = new TransactionColumnType('uid');
+  static readonly PROCESS = new TransactionColumnType('process_name');
+  static readonly TRANSACTION_TYPE = new TransactionColumnType(
+    'transaction_type',
+  );
+  static readonly LAYER_OR_DISPLAY_ID = new TransactionColumnType(
+    'layer_or_display_id',
+  );
+  static readonly FLAGS = new TransactionColumnType('flag');
+
+  constructor(readonly name: string) {}
 }

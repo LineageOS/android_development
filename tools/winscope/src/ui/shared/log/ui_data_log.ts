@@ -15,6 +15,7 @@
  */
 
 import {Timestamp} from '@common/time/time';
+import {ColumnType} from '@trace_api/column_type';
 import {TraceEntry} from '@trace_api/trace';
 import {LazyPropertiesStrategyType} from '@tree_node/properties_provider';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
@@ -48,7 +49,7 @@ export interface UiDataLog {
 export declare interface ColumnSpec {
   name: string;
   cssClass: string;
-  columnType?: number;
+  columnType?: ColumnType;
   canCopy?: boolean;
   canFilterBySingleOption?: boolean;
 }
@@ -70,13 +71,13 @@ export class LogEntry<T = unknown> {
   readonly traceEntry: TraceEntry<T>;
   readonly fields: LogField[];
   readonly getPropertiesTree: LazyPropertiesStrategyType | undefined;
-  private readonly columnDenylistForCopy: number[];
+  private readonly columnDenylistForCopy: ColumnType[];
 
   constructor(
     traceEntry: TraceEntry<T>,
     fields: LogField[],
     getPropertiesTree?: LazyPropertiesStrategyType,
-    columnDenylistForCopy: number[] = [],
+    columnDenylistForCopy: ColumnType[] = [],
   ) {
     this.traceEntry = traceEntry;
     this.fields = fields;

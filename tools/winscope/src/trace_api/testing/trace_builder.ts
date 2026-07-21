@@ -15,10 +15,18 @@
  */
 
 import {Timestamp} from '@common/time/time';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
+import {
+  CustomQueryParamTypeMap,
+  CustomQueryParserResultTypeMap,
+  CustomQueryType,
+} from '@trace_api/custom_query';
 import {FrameMap} from '@trace_api/frame_map';
 import {FrameMapBuilder} from '@trace_api/frame_map_builder';
-import {AbsoluteEntryIndex, AbsoluteFrameIndex, EntriesRange,} from '@trace_api/index_types';
+import {
+  AbsoluteEntryIndex,
+  AbsoluteFrameIndex,
+  EntriesRange,
+} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
@@ -36,9 +44,12 @@ export class TraceBuilder<T> {
   private type = TraceType.SURFACE_FLINGER;
   private parser?: Parser<T>;
   private readonly parserCustomQueryResult = new Map<
-      CustomQueryType,
-      Map<CustomQueryParamTypeMap[CustomQueryType],
-          CustomQueryParserResultTypeMap[CustomQueryType]>>();
+    CustomQueryType,
+    Map<
+      CustomQueryParamTypeMap[CustomQueryType] | undefined,
+      CustomQueryParserResultTypeMap[CustomQueryType]
+    >
+  >();
   private entries?: T[];
   private timestamps?: Timestamp[];
   private frameMap?: FrameMap;
@@ -83,15 +94,15 @@ export class TraceBuilder<T> {
   }
 
   setParserCustomQueryResult<Q extends CustomQueryType>(
-      type: Q,
-      result: CustomQueryParserResultTypeMap[Q],
-      param?: CustomQueryParamTypeMap[Q],
-      ): TraceBuilder<T> {
+    type: Q,
+    result: CustomQueryParserResultTypeMap[Q],
+    param?: CustomQueryParamTypeMap[Q],
+  ): TraceBuilder<T> {
     const existingResult = this.parserCustomQueryResult.get(type);
     if (existingResult) {
-      existingResult.set(param ?? 0, result);
+      existingResult.set(param, result);
     } else {
-      this.parserCustomQueryResult.set(type, new Map([[param ?? 0, result]]));
+      this.parserCustomQueryResult.set(type, new Map([[param, result]]));
     }
     return this;
   }
@@ -116,11 +127,11 @@ export class TraceBuilder<T> {
       end: this.parser.getLengthEntries(),
     };
     const trace = new Trace<T>(
-        this.type,
-        this.parser,
-        this.descriptors,
-        undefined,
-        entriesRange,
+      this.type,
+      this.parser,
+      this.descriptors,
+      undefined,
+      entriesRange,
     );
 
     const frameMap = this.getFrameMap();
@@ -132,8 +143,9 @@ export class TraceBuilder<T> {
   }
 
   private createParser(): Parser<T> {
-    const builder = new ParserBuilder<T>().setType(this.type).setIsCorrupted(
-        this.isCorrupted);
+    const builder = new ParserBuilder<T>()
+      .setType(this.type)
+      .setIsCorrupted(this.isCorrupted);
 
     if (this.timestamps) {
       builder.setTimestamps(this.timestamps);
@@ -152,10 +164,10 @@ export class TraceBuilder<T> {
     return builder.build();
   }
 
-  private getFrameMap(): FrameMap|undefined {
+  private getFrameMap(): FrameMap | undefined {
     if (this.frameMap && this.frameMapBuilder) {
       throw new Error(
-          `Cannot set a full frame map as well as individual entry's frames. Pick one of the two options.`,
+        `Cannot set a full frame map as well as individual entry's frames. Pick one of the two options.`,
       );
     }
     if (this.frameMap) {

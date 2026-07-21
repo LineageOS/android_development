@@ -15,6 +15,7 @@
  */
 
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
+import {ColumnType} from '@trace_api/column_type';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -40,8 +41,10 @@ describe('UiDataLog', () => {
     const clickablePropertyField = new LogField(testSpec, clickableProperties);
     const stringField = new LogField(testSpec, 'normal value\nwith newline');
     const tsField = new LogField(testSpec, traceEntry.getTimestamp());
+    const mockColumnType: ColumnType = {name: 'test_column'};
+
     const ignoreField = new LogField(
-      {name: 'Test Column', cssClass: 'test-class', columnType: 1},
+      {name: 'Test Column', cssClass: 'test-class', columnType: mockColumnType},
       'ignore me',
     );
 
@@ -49,7 +52,7 @@ describe('UiDataLog', () => {
       traceEntry,
       [clickablePropertyField, stringField, tsField, ignoreField],
       undefined,
-      [1],
+      [mockColumnType],
     );
 
     const res = entry.formatForClipboard(false);

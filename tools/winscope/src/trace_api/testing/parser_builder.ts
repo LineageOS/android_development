@@ -37,7 +37,7 @@ export class ParserBuilder<T> {
   private timestamps?: Timestamp[];
   private customQueryResult = new Map<
       CustomQueryType,
-      Map<CustomQueryParamTypeMap[CustomQueryType],
+      Map<CustomQueryParamTypeMap[CustomQueryType] | undefined,
           CustomQueryParserResultTypeMap[CustomQueryType]>>();
   private descriptors = ['file descriptor'];
   private isCorrupted = false;
@@ -65,7 +65,7 @@ export class ParserBuilder<T> {
   setCustomQueryResult(
       queryResult:
           Map<CustomQueryType,
-              Map<CustomQueryParamTypeMap[CustomQueryType],
+              Map<CustomQueryParamTypeMap[CustomQueryType] | undefined,
                   CustomQueryParserResultTypeMap[CustomQueryType]>>,
       ): this {
     this.customQueryResult = queryResult;
