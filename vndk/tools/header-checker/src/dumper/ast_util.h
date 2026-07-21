@@ -41,6 +41,15 @@ struct ASTCaches {
   std::map<const clang::Decl *, std::string> decl_to_source_file_cache_;
 
   llvm::DenseSet<clang::QualType> converted_qual_types_;
+
+  // The mangled names of anonymous record types in C are ambiguous.
+  // ABIWrapper::GetRecordUniqueQualifiedName gives unique names and caches them
+  // in this map. The keys are the canonical declarations. The values are the
+  // modified qualified names.
+  llvm::DenseMap<const clang::RecordDecl *, std::string> record_qual_names_;
+  // This map stores the number of anonymous record types declared in each
+  // DeclContext. It is accessed by ABIWrapper::GetRecordUniqueQualifiedName.
+  llvm::DenseMap<const clang::DeclContext *, int> anonymous_type_count_;
 };
 
 

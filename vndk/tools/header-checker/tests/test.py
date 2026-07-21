@@ -562,6 +562,10 @@ class HeaderCheckerTest(unittest.TestCase):
         self.prepare_and_absolute_diff_all_arches(
             "libavailability_35", "libavailability_35")
 
+    def test_anonymous_struct(self):
+        self.prepare_and_absolute_diff_all_arches(
+            "libanonymous_struct", "libanonymous_struct")
+
 
 if __name__ == '__main__':
     unittest.main()

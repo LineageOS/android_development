@@ -1,0 +1,10 @@
+libanonymous_struct {
+  global:
+    return_anonymous;
+    c_function;
+     _ZN2Ns12cpp_functionEPNS_8TemplateIiEE;
+    global_variable;  # var
+    global_array;  # var
+    template_var;  # var
+};
+
