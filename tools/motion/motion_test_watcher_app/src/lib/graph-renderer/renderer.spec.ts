@@ -118,7 +118,7 @@ describe('D3GraphRenderer', () => {
           .map(n => n.textContent)
           .join('').trim();
 
-      expect(immediateText).toBe('VERY_LONG_...');
+      expect(immediateText).toBe('VERY_LONG_S...');
       expect(svg.select('.y.axis text title').text()).toBe(longLabel);
     });
   });
@@ -218,8 +218,8 @@ describe('D3GraphRenderer', () => {
       expect(svg.select('.currentFrameLine').attr('x1')).toBe('0');
 
       renderer.setMarker('after');
-      // chartWidth = 500 - 100 - 60 = 340
-      expect(svg.select('.currentFrameLine').attr('x1')).toBe('340');
+      // chartWidth = 500 - 100 - 30 = 370
+      expect(svg.select('.currentFrameLine').attr('x1')).toBe('370');
     });
 
     it('should show vertical hover line at correct position', () => {
@@ -232,7 +232,7 @@ describe('D3GraphRenderer', () => {
 
         const hoverLine = svg.select('.marker-line.vertical');
         expect(hoverLine.style('opacity')).toBe('1');
-        expect(hoverLine.attr('x1')).toBe('340');
+        expect(hoverLine.attr('x1')).toBe('370');
     });
   });
 
@@ -241,17 +241,25 @@ describe('D3GraphRenderer', () => {
       const newConfig: GraphConfig = {
         minValue: 10,
         maxValue: 20,
-        hideLegend: true,
         colors: { blue: '#00ff00', green: '#ff0000' }
       };
 
       renderer.updateConfig(newConfig);
 
       expect((renderer as any).config).toBe(newConfig);
-      expect((renderer as any).legendMarginBottom).toBe(0);
       expect((renderer as any).colors.blue).toBe('#00ff00');
       expect((renderer as any).colors.green).toBe('#ff0000');
       expect((renderer as any).valueOfUndefinedNumber).toBe(8); // 10 - (10 / 5) = 8
+    });
+
+    it('should select expanded left margin (140) when isExpanded is set to true', () => {
+      const expandedConfig: GraphConfig = {
+        minValue: 0,
+        maxValue: 100,
+        isExpanded: true
+      };
+      renderer.updateConfig(expandedConfig);
+      expect((renderer as any).margin.left).toBe(140);
     });
   });
 });

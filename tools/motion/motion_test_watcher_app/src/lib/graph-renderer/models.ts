@@ -64,15 +64,12 @@ export interface GraphConfig {
   maxValue: number;
   categoricalValues?: string[];
   margin?: { top: number; right: number; bottom: number; left: number };
-  legendMarginBottom?: number;
   showMarker?: boolean;
-  hideLegend?: boolean;
   hideXAxis?: boolean;
   solidLineLegend?: string;
   dottedLineLegend?: string;
-  undefinedExpectedLegend?: string;
-  undefinedActualLegend?: string;
   colors?: Partial<GraphColors>;
   graphId?: string;
   isIntegerDataset?: boolean;
+  isExpanded?: boolean;
 }

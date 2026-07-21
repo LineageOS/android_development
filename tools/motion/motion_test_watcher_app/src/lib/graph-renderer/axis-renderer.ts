@@ -21,12 +21,9 @@ import { DrawingContext, isNotFound } from './value-utils';
 /** Layout and spacing constants for axis and grid generation. */
 const APPROX_TICK_WIDTH = 70;
 const X_TICK_PADDING = 12;
-const APPROX_Y_LABEL_HEIGHT = 25;
+const APPROX_Y_LABEL_HEIGHT = 38;
 const Y_TICK_PADDING = 10;
-const MAX_LABEL_LEN = 12;
-const TRUNCATED_LABEL_LEN = 10;
-const APPROX_NUM_Y_LABEL_HEIGHT = 30;
-const MIN_TICK_SPACING = 30;
+const APPROX_NUM_Y_LABEL_HEIGHT = 48;
 const LABEL_X_OFFSET = 5;
 const LABEL_Y_OFFSET = 5;
 
@@ -63,6 +60,8 @@ export function drawAxes(context: DrawingContext): void {
     });
 
   const isCategorical = !!config.categoricalValues && config.categoricalValues.length > 0;
+  const maxLabelLen = config.isExpanded ? 24 : 14;
+  const truncatedLabelLen = maxLabelLen - 3;
 
   let yAxis: d3.Axis<string> | d3.Axis<d3.NumberValue>;
   if (isCategorical) {
@@ -74,20 +73,31 @@ export function drawAxes(context: DrawingContext): void {
       const step = Math.ceil(allValues.length / maxTicks);
       visibleValues = allValues.filter((_, i) => i % step === 0);
 
+      // Always ensure boolean values ('false', 'true') present in allValues are included in visibleValues
+      for (const boolVal of ['false', 'true']) {
+        if (allValues.includes(boolVal) && !visibleValues.includes(boolVal)) {
+          visibleValues.push(boolVal);
+        }
+      }
+
       // Always ensure the first and last values are included if they aren't already
-      if (visibleValues[visibleValues.length - 1] !== allValues[allValues.length - 1]) {
+      if (!visibleValues.includes(allValues[allValues.length - 1])) {
         visibleValues.push(allValues[allValues.length - 1]);
       }
+
+      // Re-sort visibleValues according to their original sequence in allValues to ensure correct Y-axis order
+      visibleValues.sort((a, b) => allValues.indexOf(a) - allValues.indexOf(b));
     }
 
     yAxis = d3.axisLeft(yScale as d3.ScalePoint<string>)
       .tickValues(visibleValues)
       .tickSize(0)
       .tickPadding(Y_TICK_PADDING)
-      .tickFormat(d => d.length > MAX_LABEL_LEN ? d.substring(0, TRUNCATED_LABEL_LEN) + '...' : d);
+      .tickFormat(d => d.length > maxLabelLen ? d.substring(0, truncatedLabelLen) + '...' : d);
   } else {
     const scale = yScale as d3.ScaleLinear<number, number>;
-    const maxTicks = Math.max(2, Math.floor(chartHeight / APPROX_NUM_Y_LABEL_HEIGHT));
+    const calculatedTicks = Math.max(2, Math.floor(chartHeight / APPROX_NUM_Y_LABEL_HEIGHT));
+    const maxTicks = config.isExpanded ? calculatedTicks : Math.min(5, calculatedTicks);
     let visibleTicks = scale.ticks(maxTicks);
 
     const isIntegerDataset = config.isIntegerDataset ?? false;

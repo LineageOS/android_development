@@ -26,6 +26,7 @@ import {
   Output,
   EventEmitter,
   OnDestroy,
+  HostBinding,
 } from '@angular/core';
 import { DataSource, MotionGoldenData } from '../../model/golden';
 import * as d3 from 'd3';
@@ -42,9 +43,14 @@ import { Subscription } from 'rxjs';
   templateUrl: './graph.component.html',
   styles: [`
     :host {
-      display: block;
+      display: flex;
+      flex-direction: column;
       width: 100%;
       height: 100%;
+    }
+    :host(.is-expanded) {
+      min-height: 650px;
+      flex-grow: 1;
     }
   `]
 })
@@ -54,6 +60,10 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() isExpanded: boolean = false;
   @Input() dataSource: DataSource | null = null;
   @Output() expand = new EventEmitter<string>();
+
+  @HostBinding('class.is-expanded') get hostIsExpanded() {
+    return this.isExpanded;
+  }
 
   @ViewChild('chartContainer', { static: true })
   chartContainer!: ElementRef<HTMLDivElement>;
@@ -226,6 +236,11 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
           )
           .map(v => String(v))
       ));
+      const hasBoolean = categoricalValues.some(v => v === 'true' || v === 'false');
+      if (hasBoolean) {
+        if (!categoricalValues.includes('false')) categoricalValues.push('false');
+        if (!categoricalValues.includes('true')) categoricalValues.push('true');
+      }
       sortCategoricalValues(categoricalValues);
     }
 
@@ -253,10 +268,14 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     let max = originalMax;
     if (numericValues.length === 0 || isNaN(max)) max = 1;
 
-    if (min === max) max += 1;
-    if (min !== 0) {
-      min -= (max - min) / 10;
-      // Clamp the padded minimum to 0 if the original data was non-negative (e.g. durations, counts)
+    if (min === max) {
+      min = originalMin - 0.5;
+      max = originalMax + 0.5;
+    } else {
+      const range = max - min;
+      const padding = range * 0.08;
+      max += padding;
+      min -= padding;
       if (originalMin >= 0 && min < 0) {
         min = 0;
       }
@@ -274,9 +293,9 @@ export class GraphComponent implements AfterViewInit, OnChanges, OnDestroy {
       minValue: min,
       maxValue: max,
       isIntegerDataset,
+      isExpanded: this.isExpanded,
       categoricalValues: categoricalValues.length > 0 ? categoricalValues : undefined,
       showMarker: true,
-      hideLegend: !this.isExpanded,
       hideXAxis: false,
       solidLineLegend: this.dataSource === DataSource.GERRIT ? 'Right' : 'Actual',
       dottedLineLegend: this.dataSource === DataSource.GERRIT ? 'Left' : 'Expected',

@@ -53,8 +53,7 @@ import { MatCardModule } from '@angular/material/card';
                   <app-graph
                     [data]="ultimateMixProcessed.alignedData.get('multi_type_stream')!"
                     featureName="multi_type_stream"
-                    [dataSource]="dataSource"
-                    [isExpanded]="true">
+                    [dataSource]="dataSource">
                   </app-graph>
                 </div>
               </div>
@@ -138,8 +137,7 @@ import { MatCardModule } from '@angular/material/card';
                   <app-graph
                     [data]="errorSequenceProcessed.alignedData.get('error_sequence')!"
                     featureName="error_sequence"
-                    [dataSource]="dataSource"
-                    [isExpanded]="true">
+                    [dataSource]="dataSource">
                   </app-graph>
                 </div>
               </div>
@@ -152,8 +150,8 @@ import { MatCardModule } from '@angular/material/card';
           <span class="w-2 h-8 bg-black rounded mr-3"></span>
           6. Performance (1000 Points)
         </h2>
-        <mat-card class="p-4 border-l-4 border-black">
-          <app-graph [data]="highDensity" featureName="stress_1000" [dataSource]="dataSource" [isExpanded]="true"></app-graph>
+        <mat-card class="p-4 border-l-4 border-black h-[300px]">
+          <app-graph [data]="highDensity" featureName="stress_1000" [dataSource]="dataSource"></app-graph>
         </mat-card>
       </div>
 
