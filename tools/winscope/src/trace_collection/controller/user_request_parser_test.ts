@@ -836,27 +836,6 @@ describe('UserRequestParser', () => {
     );
   });
 
-  it('makes EVENTLOG perfetto session', async () => {
-    const b = new PerfettoConfigBuilder();
-    b.getOrCreateDataSource('linux.ftrace').fromObject({
-      'ftrace_config': {
-        'atrace_apps': [
-          '"com.android.systemui"',
-          '"com.google.android.apps.nexuslauncher"',
-          '"com.android.launcher3"',
-          '"system_server"',
-        ],
-        'atrace_categories': ['"am"', '"view"'],
-      },
-    });
-    b.getOrCreateDataSource('android.surfaceflinger.frametimeline');
-    await checkPerfettoSessionCreated(
-      b,
-      'linux.ftrace',
-      UiTraceTarget.EVENTLOG,
-    );
-  });
-
   it('makes SF dump legacy session', async () => {
     const req = [{target: UiTraceTarget.SURFACE_FLINGER_DUMP, config: []}];
     expect(await parseRequests(req)).toEqual([
@@ -1011,7 +990,7 @@ describe('UserRequestParser', () => {
     const req: UserRequest[] = [{target, config}];
     let expectedSetupCmds: string[] = [];
     let expectedTeardownCmds: string[] = [];
-    if (target === UiTraceTarget.CUJ || target === UiTraceTarget.EVENTLOG) {
+    if (target === UiTraceTarget.CUJ) {
       expectedSetupCmds = [
         'su root device_config put interaction_jank_monitor sampling_interval 1',
         'su root device_config put interaction_jank_monitor enabled true',

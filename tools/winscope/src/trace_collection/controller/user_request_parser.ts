@@ -48,7 +48,6 @@ export class UserRequestParser {
     [UiTraceTarget.SURFACE_FLINGER_DUMP, 'android.surfaceflinger.layers'],
     [UiTraceTarget.WINDOW_MANAGER_DUMP, 'android.windowmanager'],
     [UiTraceTarget.CUJ, 'linux.ftrace'],
-    [UiTraceTarget.EVENTLOG, 'linux.ftrace'],
   ]);
 
   private perfettoModerator: PerfettoSessionModerator | undefined;
@@ -113,7 +112,6 @@ export class UserRequestParser {
   } {
     switch (req.target) {
       case UiTraceTarget.CUJ:
-      case UiTraceTarget.EVENTLOG:
         return {
           setup: [
             'su root device_config put interaction_jank_monitor sampling_interval 1',
@@ -155,7 +153,6 @@ export class UserRequestParser {
       case UiTraceTarget.WINDOW_MANAGER_DUMP:
         return this.addWmDumpPerfettoConfig(builder);
       case UiTraceTarget.CUJ:
-      case UiTraceTarget.EVENTLOG:
         return this.addCujPerfettoConfig(builder);
       default:
         return;

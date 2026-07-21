@@ -26,7 +26,6 @@ export enum UiTraceTarget {
   PROTO_LOG,
   IME,
   WAYLAND,
-  EVENTLOG,
   CUJ,
   TRANSITIONS,
   INPUT,
