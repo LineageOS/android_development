@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/virtual_display_configuration"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <CheckBox
+        android:id="@+id/cb_public"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/virtual_display_flag_public"
+        android:checked="true" />
+
+    <CheckBox
+        android:id="@+id/cb_own_content_only"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/virtual_display_flag_own_content_only"
+        android:checked="true" />
+
+    <CheckBox
+        android:id="@+id/cb_presentation"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/virtual_display_flag_presentation"
+        android:checked="true" />
+
+    <CheckBox
+        android:id="@+id/cb_secure"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/virtual_display_flag_secure" />
+
+    <CheckBox
+        android:id="@+id/cb_auto_mirror"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/virtual_display_flag_auto_mirror" />
+
+    <Button
+        android:id="@+id/btn_create_vd"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/create_virtual_display" />
+
+    <Button
+        android:id="@+id/btn_destroy_vd"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/destroy_virtual_display"
+        android:enabled="false" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/captured_output"
+        android:layout_marginTop="16dp" />
+
+    <ImageView
+        android:id="@+id/img_captured"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#DDDDDD"
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/captured_output" />
+
+</LinearLayout>
