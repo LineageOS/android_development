@@ -45,22 +45,24 @@ describe('TranslateFlags', () => {
     const operation = new TranslateFlags(flags, (name) => name.toLowerCase());
 
     const propertyRoot = new PropertyTreeNode(
-        'test node',
-        'node',
-        PropertySource.PROTO,
-        undefined,
+      'test node',
+      'node',
+      PropertySource.PROTO,
+      undefined,
     );
     const flagsNode = makeFlagsNode(propertyRoot.id, 0x3);
     propertyRoot.addOrReplaceChild(flagsNode);
 
     const expectedRoot = new PropertyTreeNode(
-        'test node',
-        'node',
-        PropertySource.PROTO,
-        undefined,
+      'test node',
+      'node',
+      PropertySource.PROTO,
+      undefined,
     );
     const expectedFlags = makeFlagsNode(expectedRoot.id, 0x3);
-    expectedFlags.setFormatter(new FixedStringFormatter('flag_one | flag_two (0x3)'));
+    expectedFlags.setFormatter(
+      new FixedStringFormatter('flag_one | flag_two (0x3)'),
+    );
     expectedRoot.addOrReplaceChild(expectedFlags);
 
     operation.apply(propertyRoot);
@@ -99,7 +101,8 @@ describe('TranslateFlags', () => {
   }
 
   function setUpTest(): {
-    operation: TranslateFlags; propertyRoot: PropertyTreeNode;
+    operation: TranslateFlags;
+    propertyRoot: PropertyTreeNode;
     expectedRoot: PropertyTreeNode;
   } {
     const flags: {[key: number]: string} = {
@@ -111,16 +114,16 @@ describe('TranslateFlags', () => {
     };
     const operation = new TranslateFlags(flags);
     const propertyRoot = new PropertyTreeNode(
-        'test node',
-        'node',
-        PropertySource.PROTO,
-        undefined,
+      'test node',
+      'node',
+      PropertySource.PROTO,
+      undefined,
     );
     const expectedRoot = new PropertyTreeNode(
-        'test node',
-        'node',
-        PropertySource.PROTO,
-        undefined,
+      'test node',
+      'node',
+      PropertySource.PROTO,
+      undefined,
     );
     return {operation, propertyRoot, expectedRoot};
   }

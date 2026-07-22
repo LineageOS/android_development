@@ -16,7 +16,10 @@ import {assertDefined} from '@common/assert';
  */
 
 import {getDefaultValue} from '@trace/proto_utils/field_value_helpers';
-import {TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {
+  TamperedMessageType,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
 import {AddOperation} from '@tree_node/add_operation';
 import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
@@ -27,9 +30,9 @@ import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_
 export class AddDefaults extends AddOperation<PropertyTreeNode> {
   private readonly protoType: TamperedMessageType;
   constructor(
-      protoField: TamperedProtoField,
-      private readonly propertyAllowlist?: string[],
-      private readonly propertyDenylist?: string[],
+    protoField: TamperedProtoField,
+    private readonly propertyAllowlist?: string[],
+    private readonly propertyDenylist?: string[],
   ) {
     super();
     this.protoType = assertDefined(protoField.resolve());
@@ -38,8 +41,10 @@ export class AddDefaults extends AddOperation<PropertyTreeNode> {
   override makeProperties(value: PropertyTreeNode): PropertyTreeNode[] {
     const defaultPropertyNodes: PropertyTreeNode[] = [];
     for (const fieldName in this.protoType.fields) {
-      if (this.propertyAllowlist &&
-          !this.propertyAllowlist.includes(fieldName)) {
+      if (
+        this.propertyAllowlist &&
+        !this.propertyAllowlist.includes(fieldName)
+      ) {
         continue;
       }
 
@@ -47,8 +52,9 @@ export class AddDefaults extends AddOperation<PropertyTreeNode> {
         continue;
       }
 
-      if (!Object.prototype.hasOwnProperty.call(
-              this.protoType.fields, fieldName)) {
+      if (
+        !Object.prototype.hasOwnProperty.call(this.protoType.fields, fieldName)
+      ) {
         continue;
       }
 
@@ -57,17 +63,19 @@ export class AddDefaults extends AddOperation<PropertyTreeNode> {
       const field = this.protoType.fields[fieldName];
       const defaultValue = getDefaultValue(field);
 
-      if (!existingNode ||
-          (existingValue !== undefined && existingValue === defaultValue) ||
-          (existingValue === undefined &&
-           existingNode.getAllChildren().length === 0)) {
+      if (
+        !existingNode ||
+        (existingValue !== undefined && existingValue === defaultValue) ||
+        (existingValue === undefined &&
+          existingNode.getAllChildren().length === 0)
+      ) {
         if (existingNode?.source === PropertySource.DEFAULT) {
           continue;
         }
         existingNode = DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeDefaultProperty(
-            value.id,
-            fieldName,
-            defaultValue ?? undefined,
+          value.id,
+          fieldName,
+          defaultValue ?? undefined,
         );
         defaultPropertyNodes.push(existingNode);
         continue;
@@ -76,8 +84,9 @@ export class AddDefaults extends AddOperation<PropertyTreeNode> {
       if (field.resolve()) {
         const operation = new AddDefaults(field);
         if (field.repeated) {
-          existingNode.getAllChildren().forEach(
-              (child) => operation.apply(child));
+          existingNode
+            .getAllChildren()
+            .forEach((child) => operation.apply(child));
         } else {
           operation.apply(existingNode);
         }

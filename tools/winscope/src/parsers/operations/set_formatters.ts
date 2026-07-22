@@ -15,10 +15,24 @@
  */
 
 import {Timestamp} from '@common/time/time';
-import {BUFFER_FORMATTER, COLOR_FORMATTER, DEFAULT_PROPERTY_FORMATTER, MATRIX_FORMATTER, POSITION_FORMATTER, RECT_FORMATTER, REGION_FORMATTER, SIZE_FORMATTER, TIMESTAMP_NODE_FORMATTER, TRANSFORM_FORMATTER,} from '@trace/formatters';
+import {
+  BUFFER_FORMATTER,
+  COLOR_FORMATTER,
+  DEFAULT_PROPERTY_FORMATTER,
+  MATRIX_FORMATTER,
+  POSITION_FORMATTER,
+  RECT_FORMATTER,
+  REGION_FORMATTER,
+  SIZE_FORMATTER,
+  TIMESTAMP_NODE_FORMATTER,
+  TRANSFORM_FORMATTER,
+} from '@trace/formatters';
 import {TamperedProtoField} from '@trace/proto_utils/tampered_message_type';
 import {Operation} from '@tree_node/operation';
-import {PropertyFormatter, PropertyTreeNode,} from '@tree_node/property_tree_node';
+import {
+  PropertyFormatter,
+  PropertyTreeNode,
+} from '@tree_node/property_tree_node';
 
 /**
  * An operation that sets the formatters for a property tree node.
@@ -27,12 +41,12 @@ export class SetFormatters implements Operation<PropertyTreeNode> {
   private static readonly TransformRegExp = new RegExp('transform', 'i');
 
   constructor(
-      private readonly rootField?: TamperedProtoField,
-      private readonly customFormatters?: Map<string, PropertyFormatter>,
+    private readonly rootField?: TamperedProtoField,
+    private readonly customFormatters?: Map<string, PropertyFormatter>,
   ) {}
 
   apply(value: PropertyTreeNode, parentField = this.rootField): void {
-    let field: TamperedProtoField|undefined;
+    let field: TamperedProtoField | undefined;
 
     if (parentField) {
       const protoType = parentField.resolve();
@@ -53,7 +67,7 @@ export class SetFormatters implements Operation<PropertyTreeNode> {
     });
   }
 
-  private getFormatter(node: PropertyTreeNode): PropertyFormatter|undefined {
+  private getFormatter(node: PropertyTreeNode): PropertyFormatter | undefined {
     if (this.customFormatters?.get(node.name)) {
       return this.customFormatters.get(node.name);
     }
@@ -66,8 +80,10 @@ export class SetFormatters implements Operation<PropertyTreeNode> {
     if (node.isSize()) return SIZE_FORMATTER;
     if (node.isRegion()) return REGION_FORMATTER;
     if (node.isPosition()) return POSITION_FORMATTER;
-    if (SetFormatters.TransformRegExp.test(node.name) &&
-        node.getChildByName('type')) {
+    if (
+      SetFormatters.TransformRegExp.test(node.name) &&
+      node.getChildByName('type')
+    ) {
       return TRANSFORM_FORMATTER;
     }
     if (node.isMatrix()) return MATRIX_FORMATTER;

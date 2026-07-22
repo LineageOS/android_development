@@ -28,75 +28,75 @@ describe('HierarchyTreeBuilderVc', () => {
   let builder: HierarchyTreeBuilderVc;
 
   const node0Properties = new PropertyTreeBuilder()
-                              .setIsRoot(true)
-                              .setRootId('0')
-                              .setName('node0')
-                              .setChildren([
-                                {name: 'nodeId', value: 0},
-                                {name: 'parentId', value: UINT32_MAX},
-                              ])
-                              .build();
+    .setIsRoot(true)
+    .setRootId('0')
+    .setName('node0')
+    .setChildren([
+      {name: 'nodeId', value: 0},
+      {name: 'parentId', value: UINT32_MAX},
+    ])
+    .build();
   const node0Provider = new PropertiesProvider(
-      node0Properties,
-      async () => node0Properties,
-      undefined,
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
+    node0Properties,
+    async () => node0Properties,
+    undefined,
+    OperationChain.emptyChain<PropertyTreeNode>(),
+    OperationChain.emptyChain<PropertyTreeNode>(),
+    OperationChain.emptyChain<PropertyTreeNode>(),
   );
 
   const node1Properties = new PropertyTreeBuilder()
-                              .setIsRoot(false)
-                              .setRootId('1')
-                              .setName('node1')
-                              .setChildren([
-                                {name: 'nodeId', value: 1},
-                                {name: 'parentId', value: 0},
-                              ])
-                              .build();
+    .setIsRoot(false)
+    .setRootId('1')
+    .setName('node1')
+    .setChildren([
+      {name: 'nodeId', value: 1},
+      {name: 'parentId', value: 0},
+    ])
+    .build();
   const node1Provider = new PropertiesProvider(
-      node1Properties,
-      async () => node1Properties,
-      undefined,
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
+    node1Properties,
+    async () => node1Properties,
+    undefined,
+    OperationChain.emptyChain<PropertyTreeNode>(),
+    OperationChain.emptyChain<PropertyTreeNode>(),
+    OperationChain.emptyChain<PropertyTreeNode>(),
   );
 
   const node2Properties = new PropertyTreeBuilder()
-                              .setIsRoot(false)
-                              .setRootId('2')
-                              .setName('node2')
-                              .setChildren([
-                                {name: 'nodeId', value: 2},
-                                {name: 'parentId', value: 1},
-                              ])
-                              .build();
+    .setIsRoot(false)
+    .setRootId('2')
+    .setName('node2')
+    .setChildren([
+      {name: 'nodeId', value: 2},
+      {name: 'parentId', value: 1},
+    ])
+    .build();
   const node2Provider = new PropertiesProvider(
-      node2Properties,
-      async () => node2Properties,
-      undefined,
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
+    node2Properties,
+    async () => node2Properties,
+    undefined,
+    OperationChain.emptyChain<PropertyTreeNode>(),
+    OperationChain.emptyChain<PropertyTreeNode>(),
+    OperationChain.emptyChain<PropertyTreeNode>(),
   );
 
   const node3Properties = new PropertyTreeBuilder()
-                              .setIsRoot(false)
-                              .setRootId('3')
-                              .setName('node3')
-                              .setChildren([
-                                {name: 'nodeId', value: 3},
-                                {name: 'parentId', value: 0},
-                              ])
-                              .build();
+    .setIsRoot(false)
+    .setRootId('3')
+    .setName('node3')
+    .setChildren([
+      {name: 'nodeId', value: 3},
+      {name: 'parentId', value: 0},
+    ])
+    .build();
   const node3Provider = new PropertiesProvider(
-      node3Properties,
-      async () => node3Properties,
-      undefined,
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
-      OperationChain.emptyChain<PropertyTreeNode>(),
+    node3Properties,
+    async () => node3Properties,
+    undefined,
+    OperationChain.emptyChain<PropertyTreeNode>(),
+    OperationChain.emptyChain<PropertyTreeNode>(),
+    OperationChain.emptyChain<PropertyTreeNode>(),
   );
 
   beforeEach(() => {
@@ -105,12 +105,14 @@ describe('HierarchyTreeBuilderVc', () => {
   });
 
   it('builds hierarchy with one node', () => {
-    const actualHierarchy =
-        builder.setRoot(node0Provider).setChildren([]).build();
+    const actualHierarchy = builder
+      .setRoot(node0Provider)
+      .setChildren([])
+      .build();
     const expectedNode0 = new HierarchyTreeNode(
-        '0 node0',
-        'node0',
-        node0Provider,
+      '0 node0',
+      'node0',
+      node0Provider,
     );
     expect(actualHierarchy).toEqual(expectedNode0);
   });
@@ -119,18 +121,20 @@ describe('HierarchyTreeBuilderVc', () => {
     //    node0
     //     /
     // node1
-    const actualHierarchy =
-        builder.setRoot(node0Provider).setChildren([node1Provider]).build();
+    const actualHierarchy = builder
+      .setRoot(node0Provider)
+      .setChildren([node1Provider])
+      .build();
 
     const expectedNode0 = new HierarchyTreeNode(
-        '0 node0',
-        'node0',
-        node0Provider,
+      '0 node0',
+      'node0',
+      node0Provider,
     );
     const expectedNode1 = new HierarchyTreeNode(
-        '1.node1',
-        'node1',
-        node1Provider,
+      '1.node1',
+      'node1',
+      node1Provider,
     );
 
     expectedNode0.addOrReplaceChild(expectedNode1);
@@ -144,30 +148,30 @@ describe('HierarchyTreeBuilderVc', () => {
     //  node1  node3
     //   /
     // node2
-    const actualHierarchy =
-        builder.setRoot(node0Provider)
-            .setChildren([node1Provider, node2Provider, node3Provider])
-            .build();
+    const actualHierarchy = builder
+      .setRoot(node0Provider)
+      .setChildren([node1Provider, node2Provider, node3Provider])
+      .build();
 
     const expectedNode0 = new HierarchyTreeNode(
-        '0 node0',
-        'node0',
-        node0Provider,
+      '0 node0',
+      'node0',
+      node0Provider,
     );
     const expectedNode1 = new HierarchyTreeNode(
-        '1.node1',
-        'node1',
-        node1Provider,
+      '1.node1',
+      'node1',
+      node1Provider,
     );
     const expectedNode2 = new HierarchyTreeNode(
-        '2.node2',
-        'node2',
-        node2Provider,
+      '2.node2',
+      'node2',
+      node2Provider,
     );
     const expectedNode3 = new HierarchyTreeNode(
-        '3.node3',
-        'node3',
-        node3Provider,
+      '3.node3',
+      'node3',
+      node3Provider,
     );
 
     expectedNode0.addOrReplaceChild(expectedNode1);

@@ -31,16 +31,16 @@ import {PerfettoParserFactory} from './perfetto_parser_factory';
 
 export function createStandardPerfettoParserFactory(): PerfettoParserFactory {
   return new PerfettoParserFactory()
-      .addParser(ParserInputMethodClients.createInstance)
-      .addParser(ParserInputMethodManagerService.createInstance)
-      .addParser(ParserInputMethodService.createInstance)
-      .addParser(ParserProtolog.createInstance)
-      .addParser(ParserSurfaceFlinger.createInstance)
-      .addParser(ParserTransactions.createInstance)
-      .addParser(ParserTransitions.createInstance)
-      .addParser(ParserViewCapture.createInstance)
-      .addParser(ParserWindowManager.createInstance)
-      .addParser(ParserMotionEvent.createInstance)
-      .addParser(ParserKeyEvent.createInstance)
-      .addParser(ParserCujs.createInstance);
+    .addParser(ParserInputMethodClients.createInstance)
+    .addParser(ParserInputMethodManagerService.createInstance)
+    .addParser(ParserInputMethodService.createInstance)
+    .addParser(ParserProtolog.createInstance)
+    .addParser(ParserSurfaceFlinger.createInstance)
+    .addParser(ParserTransactions.createInstance)
+    .addParser(ParserTransitions.createInstance)
+    .addParser(ParserViewCapture.createInstance)
+    .addParser(ParserWindowManager.createInstance)
+    .addParser(ParserMotionEvent.createInstance)
+    .addParser(ParserKeyEvent.createInstance)
+    .addParser(ParserCujs.createInstance);
 }

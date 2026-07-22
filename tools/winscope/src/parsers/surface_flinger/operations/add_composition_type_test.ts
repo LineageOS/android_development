@@ -17,7 +17,10 @@
 import {PerfettoHwcCompositionType} from '@compat/protobuf';
 import {LayerCompositionType} from '@trace/surface_flinger/layer_composition_type';
 import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
-import {makeCalculatedPropertyNode, makePropertyNode,} from '@tree_node/testing/tree_node_test_helpers';
+import {
+  makeCalculatedPropertyNode,
+  makePropertyNode,
+} from '@tree_node/testing/tree_node_test_helpers';
 
 import {AddCompositionType} from './add_composition_type';
 
@@ -28,32 +31,32 @@ describe('AddCompositionType', () => {
 
   beforeEach(() => {
     propertyRoot = new PropertyTreeNode(
-        'test node',
-        'node',
-        PropertySource.PROTO,
-        undefined,
+      'test node',
+      'node',
+      PropertySource.PROTO,
+      undefined,
     );
     expectedRoot = new PropertyTreeNode(
-        'test node',
-        'node',
-        PropertySource.PROTO,
-        undefined,
+      'test node',
+      'node',
+      PropertySource.PROTO,
+      undefined,
     );
     operation = new AddCompositionType();
   });
 
   it('creates compositionType node with GPU value', () => {
     const hwcCompositionType = makePropertyNode(
-        propertyRoot.id,
-        'hwcCompositionType',
-        PerfettoHwcCompositionType.HWC_TYPE_CLIENT,
+      propertyRoot.id,
+      'hwcCompositionType',
+      PerfettoHwcCompositionType.HWC_TYPE_CLIENT,
     );
     propertyRoot.addOrReplaceChild(hwcCompositionType);
 
     const expectedCompositionType = makeCalculatedPropertyNode(
-        expectedRoot.id,
-        'compositionType',
-        LayerCompositionType.GPU,
+      expectedRoot.id,
+      'compositionType',
+      LayerCompositionType.GPU,
     );
     expectedRoot.addOrReplaceChild(hwcCompositionType);
     expectedRoot.addOrReplaceChild(expectedCompositionType);
@@ -64,16 +67,16 @@ describe('AddCompositionType', () => {
 
   it('creates compositionType node with GPU value for received string', () => {
     const hwcCompositionType = makePropertyNode(
-        propertyRoot.id,
-        'hwcCompositionType',
-        'HWC_TYPE_CLIENT',
+      propertyRoot.id,
+      'hwcCompositionType',
+      'HWC_TYPE_CLIENT',
     );
     propertyRoot.addOrReplaceChild(hwcCompositionType);
 
     const expectedCompositionType = makeCalculatedPropertyNode(
-        expectedRoot.id,
-        'compositionType',
-        LayerCompositionType.GPU,
+      expectedRoot.id,
+      'compositionType',
+      LayerCompositionType.GPU,
     );
     expectedRoot.addOrReplaceChild(hwcCompositionType);
     expectedRoot.addOrReplaceChild(expectedCompositionType);
@@ -82,101 +85,96 @@ describe('AddCompositionType', () => {
     expect(propertyRoot).toEqual(expectedRoot);
   });
 
-  it('creates compositionType node with HWC value for HwcCompositionType.HWC_TYPE_DEVICE',
-     () => {
-       const hwcCompositionType = makePropertyNode(
-           propertyRoot.id,
-           'hwcCompositionType',
-           PerfettoHwcCompositionType.HWC_TYPE_DEVICE,
-       );
-       propertyRoot.addOrReplaceChild(hwcCompositionType);
+  it('creates compositionType node with HWC value for HwcCompositionType.HWC_TYPE_DEVICE', () => {
+    const hwcCompositionType = makePropertyNode(
+      propertyRoot.id,
+      'hwcCompositionType',
+      PerfettoHwcCompositionType.HWC_TYPE_DEVICE,
+    );
+    propertyRoot.addOrReplaceChild(hwcCompositionType);
 
-       const expectedCompositionType = makeCalculatedPropertyNode(
-           expectedRoot.id,
-           'compositionType',
-           LayerCompositionType.HWC,
-       );
-       expectedRoot.addOrReplaceChild(hwcCompositionType);
-       expectedRoot.addOrReplaceChild(expectedCompositionType);
+    const expectedCompositionType = makeCalculatedPropertyNode(
+      expectedRoot.id,
+      'compositionType',
+      LayerCompositionType.HWC,
+    );
+    expectedRoot.addOrReplaceChild(hwcCompositionType);
+    expectedRoot.addOrReplaceChild(expectedCompositionType);
 
-       operation.apply(propertyRoot);
-       expect(propertyRoot).toEqual(expectedRoot);
-     });
+    operation.apply(propertyRoot);
+    expect(propertyRoot).toEqual(expectedRoot);
+  });
 
-  it('creates compositionType node with HWC value for string HwcCompositionType.HWC_TYPE_DEVICE',
-     () => {
-       const hwcCompositionType = makePropertyNode(
-           propertyRoot.id,
-           'hwcCompositionType',
-           'HWC_TYPE_DEVICE',
-       );
-       propertyRoot.addOrReplaceChild(hwcCompositionType);
+  it('creates compositionType node with HWC value for string HwcCompositionType.HWC_TYPE_DEVICE', () => {
+    const hwcCompositionType = makePropertyNode(
+      propertyRoot.id,
+      'hwcCompositionType',
+      'HWC_TYPE_DEVICE',
+    );
+    propertyRoot.addOrReplaceChild(hwcCompositionType);
 
-       const expectedCompositionType = makeCalculatedPropertyNode(
-           expectedRoot.id,
-           'compositionType',
-           LayerCompositionType.HWC,
-       );
-       expectedRoot.addOrReplaceChild(hwcCompositionType);
-       expectedRoot.addOrReplaceChild(expectedCompositionType);
+    const expectedCompositionType = makeCalculatedPropertyNode(
+      expectedRoot.id,
+      'compositionType',
+      LayerCompositionType.HWC,
+    );
+    expectedRoot.addOrReplaceChild(hwcCompositionType);
+    expectedRoot.addOrReplaceChild(expectedCompositionType);
 
-       operation.apply(propertyRoot);
-       expect(propertyRoot).toEqual(expectedRoot);
-     });
+    operation.apply(propertyRoot);
+    expect(propertyRoot).toEqual(expectedRoot);
+  });
 
-  it('creates compositionType node with HWC value for HwcCompositionType.HWC_TYPE_SOLID_COLOR',
-     () => {
-       const hwcCompositionType = makePropertyNode(
-           propertyRoot.id,
-           'hwcCompositionType',
-           PerfettoHwcCompositionType.HWC_TYPE_SOLID_COLOR,
-       );
-       propertyRoot.addOrReplaceChild(hwcCompositionType);
+  it('creates compositionType node with HWC value for HwcCompositionType.HWC_TYPE_SOLID_COLOR', () => {
+    const hwcCompositionType = makePropertyNode(
+      propertyRoot.id,
+      'hwcCompositionType',
+      PerfettoHwcCompositionType.HWC_TYPE_SOLID_COLOR,
+    );
+    propertyRoot.addOrReplaceChild(hwcCompositionType);
 
-       const expectedCompositionType = makeCalculatedPropertyNode(
-           expectedRoot.id,
-           'compositionType',
-           LayerCompositionType.HWC,
-       );
-       expectedRoot.addOrReplaceChild(hwcCompositionType);
-       expectedRoot.addOrReplaceChild(expectedCompositionType);
+    const expectedCompositionType = makeCalculatedPropertyNode(
+      expectedRoot.id,
+      'compositionType',
+      LayerCompositionType.HWC,
+    );
+    expectedRoot.addOrReplaceChild(hwcCompositionType);
+    expectedRoot.addOrReplaceChild(expectedCompositionType);
 
-       operation.apply(propertyRoot);
-       expect(propertyRoot).toEqual(expectedRoot);
-     });
+    operation.apply(propertyRoot);
+    expect(propertyRoot).toEqual(expectedRoot);
+  });
 
-  it('creates compositionType node with HWC value for string HwcCompositionType.HWC_TYPE_SOLID_COLOR',
-     () => {
-       const hwcCompositionType = makePropertyNode(
-           propertyRoot.id,
-           'hwcCompositionType',
-           'HWC_TYPE_SOLID_COLOR',
-       );
-       propertyRoot.addOrReplaceChild(hwcCompositionType);
+  it('creates compositionType node with HWC value for string HwcCompositionType.HWC_TYPE_SOLID_COLOR', () => {
+    const hwcCompositionType = makePropertyNode(
+      propertyRoot.id,
+      'hwcCompositionType',
+      'HWC_TYPE_SOLID_COLOR',
+    );
+    propertyRoot.addOrReplaceChild(hwcCompositionType);
 
-       const expectedCompositionType = makeCalculatedPropertyNode(
-           expectedRoot.id,
-           'compositionType',
-           LayerCompositionType.HWC,
-       );
-       expectedRoot.addOrReplaceChild(hwcCompositionType);
-       expectedRoot.addOrReplaceChild(expectedCompositionType);
+    const expectedCompositionType = makeCalculatedPropertyNode(
+      expectedRoot.id,
+      'compositionType',
+      LayerCompositionType.HWC,
+    );
+    expectedRoot.addOrReplaceChild(hwcCompositionType);
+    expectedRoot.addOrReplaceChild(expectedCompositionType);
 
-       operation.apply(propertyRoot);
-       expect(propertyRoot).toEqual(expectedRoot);
-     });
+    operation.apply(propertyRoot);
+    expect(propertyRoot).toEqual(expectedRoot);
+  });
 
-  it('does not create compositionType node if hwcCompositionType does not match checks',
-     () => {
-       const hwcCompositionType = makePropertyNode(
-           propertyRoot.id,
-           'hwcCompositionType',
-           0,
-       );
-       propertyRoot.addOrReplaceChild(hwcCompositionType);
-       expectedRoot.addOrReplaceChild(hwcCompositionType);
+  it('does not create compositionType node if hwcCompositionType does not match checks', () => {
+    const hwcCompositionType = makePropertyNode(
+      propertyRoot.id,
+      'hwcCompositionType',
+      0,
+    );
+    propertyRoot.addOrReplaceChild(hwcCompositionType);
+    expectedRoot.addOrReplaceChild(hwcCompositionType);
 
-       operation.apply(propertyRoot);
-       expect(propertyRoot).toEqual(expectedRoot);
-     });
+    operation.apply(propertyRoot);
+    expect(propertyRoot).toEqual(expectedRoot);
+  });
 });

@@ -31,13 +31,13 @@ import {EventTag} from './event_tag';
  */
 export class AddCujProperties extends AddOperation<PropertyTreeNode> {
   protected override makeProperties(
-      value: PropertyTreeNode,
-      ): PropertyTreeNode[] {
+    value: PropertyTreeNode,
+  ): PropertyTreeNode[] {
     const data = assertDefined(
-        value.getChildByName('eventData')?.getValue<string>(),
+      value.getChildByName('eventData')?.getValue<string>(),
     );
     const tag = assertDefined(
-        value.getChildByName('tag')?.getValue<EventTag>(),
+      value.getChildByName('tag')?.getValue<EventTag>(),
     );
     const dataEntries = this.getDataEntries(data, tag);
     const cujType = this.getCujTypeFromData(dataEntries);
@@ -51,20 +51,20 @@ export class AddCujProperties extends AddOperation<PropertyTreeNode> {
 
     return [
       DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(
-          value.id,
-          'cujType',
-          cujType,
-          ),
+        value.id,
+        'cujType',
+        cujType,
+      ),
       DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(
-          value.id,
-          'cujTimestamp',
-          cujTimestamp,
-          ),
+        value.id,
+        'cujTimestamp',
+        cujTimestamp,
+      ),
       DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(
-          value.id,
-          'cujTag',
-          cujTag,
-          ),
+        value.id,
+        'cujTag',
+        cujTag,
+      ),
     ];
   }
 
@@ -73,15 +73,23 @@ export class AddCujProperties extends AddOperation<PropertyTreeNode> {
     if (tag === EventTag.JANK_CUJ_BEGIN_TAG) {
       // (CUJ Type|1|5),(Unix Time Ns|2|3),(Elapsed Time Ns|2|3),(Uptime Time
       // Ns|2|3)
-      [cujType, unixNs, elapsedNs, uptimeNs, _tag] =
-          data.replace('[', '').replace(']', '').split(',');
+      [cujType, unixNs, elapsedNs, uptimeNs, _tag] = data
+        .replace('[', '')
+        .replace(']', '')
+        .split(',');
     } else {
-      [cujType, unixNs, elapsedNs, uptimeNs] =
-          data.replace('[', '').replace(']', '').split(',');
+      [cujType, unixNs, elapsedNs, uptimeNs] = data
+        .replace('[', '')
+        .replace(']', '')
+        .split(',');
     }
 
-    if (!isNumeric(cujType) || !isNumeric(unixNs) || !isNumeric(elapsedNs) ||
-        !isNumeric(uptimeNs)) {
+    if (
+      !isNumeric(cujType) ||
+      !isNumeric(unixNs) ||
+      !isNumeric(elapsedNs) ||
+      !isNumeric(uptimeNs)
+    ) {
       throw new Error(`CUJ Data ${data} didn't match expected format`);
     }
 
@@ -109,9 +117,9 @@ export class AddCujProperties extends AddOperation<PropertyTreeNode> {
   }
 
   private getCujTagFromData(
-      dataEntries: string[],
-      tag: EventTag,
-      ): string|undefined {
+    dataEntries: string[],
+    tag: EventTag,
+  ): string | undefined {
     return tag === EventTag.JANK_CUJ_BEGIN_TAG ? dataEntries[4] : undefined;
   }
 }

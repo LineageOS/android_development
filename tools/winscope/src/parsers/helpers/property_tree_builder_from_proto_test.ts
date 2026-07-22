@@ -23,8 +23,9 @@ describe('PropertyTreeBuilderFromProto', () => {
   let builder: PropertyTreeBuilderFromProto;
 
   beforeEach(() => {
-    builder =
-        new PropertyTreeBuilderFromProto().setRootId(1).setRootName('rootName');
+    builder = new PropertyTreeBuilderFromProto()
+      .setRootId(1)
+      .setRootName('rootName');
   });
 
   it('handle string and integer properties correctly', () => {
@@ -34,14 +35,14 @@ describe('PropertyTreeBuilderFromProto', () => {
     };
 
     const expectedRoot = new PropertyTreeBuilder()
-                             .setRootId('1')
-                             .setName('rootName')
-                             .setIsRoot(true)
-                             .setChildren([
-                               {name: 'id', value: 1},
-                               {name: 'name', value: 'rootName'},
-                             ])
-                             .build();
+      .setRootId('1')
+      .setName('rootName')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'id', value: 1},
+        {name: 'name', value: 'rootName'},
+      ])
+      .build();
 
     const tree = builder.setData(proto).build();
     expect(tree).toEqual(expectedRoot);
@@ -55,15 +56,15 @@ describe('PropertyTreeBuilderFromProto', () => {
     };
 
     const expectedRoot = new PropertyTreeBuilder()
-                             .setRootId('1')
-                             .setName('rootName')
-                             .setIsRoot(true)
-                             .setChildren([
-                               {name: 'id', value: 1},
-                               {name: 'name', value: 'rootName'},
-                               {name: 'isPresent', value: true},
-                             ])
-                             .build();
+      .setRootId('1')
+      .setName('rootName')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'id', value: 1},
+        {name: 'name', value: 'rootName'},
+        {name: 'isPresent', value: true},
+      ])
+      .build();
 
     const tree = builder.setData(proto).build();
     expect(tree).toEqual(expectedRoot);
@@ -77,15 +78,15 @@ describe('PropertyTreeBuilderFromProto', () => {
     };
 
     const expectedRoot = new PropertyTreeBuilder()
-                             .setRootId('1')
-                             .setName('rootName')
-                             .setIsRoot(true)
-                             .setChildren([
-                               {name: 'id', value: 1},
-                               {name: 'name', value: 'rootName'},
-                               {name: 'bigIntProp', value: BigInt(123)},
-                             ])
-                             .build();
+      .setRootId('1')
+      .setName('rootName')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'id', value: 1},
+        {name: 'name', value: 'rootName'},
+        {name: 'bigIntProp', value: BigInt(123)},
+      ])
+      .build();
 
     const tree = builder.setData(proto).build();
     expect(tree).toEqual(expectedRoot);
@@ -99,22 +100,22 @@ describe('PropertyTreeBuilderFromProto', () => {
     };
 
     const expectedRoot = new PropertyTreeBuilder()
-                             .setRootId('1')
-                             .setName('rootName')
-                             .setIsRoot(true)
-                             .setChildren([
-                               {name: 'id', value: 1},
-                               {name: 'name', value: 'rootName'},
-                               {
-                                 name: 'nestedProperty',
-                                 value: undefined,
-                                 children: [
-                                   {name: 'size', value: 3},
-                                   {name: 'isPresent', value: false},
-                                 ],
-                               },
-                             ])
-                             .build();
+      .setRootId('1')
+      .setName('rootName')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'id', value: 1},
+        {name: 'name', value: 'rootName'},
+        {
+          name: 'nestedProperty',
+          value: undefined,
+          children: [
+            {name: 'size', value: 3},
+            {name: 'isPresent', value: false},
+          ],
+        },
+      ])
+      .build();
 
     const tree = builder.setData(proto).build();
     expect(tree).toEqual(expectedRoot);
@@ -128,23 +129,23 @@ describe('PropertyTreeBuilderFromProto', () => {
     };
 
     const expectedRoot = new PropertyTreeBuilder()
-                             .setRootId('1')
-                             .setName('rootName')
-                             .setIsRoot(true)
-                             .setChildren([
-                               {name: 'id', value: 1},
-                               {name: 'name', value: 'rootName'},
-                               {
-                                 name: 'nestedProperty',
-                                 value: undefined,
-                                 children: [
-                                   {name: '0', value: 1},
-                                   {name: '1', value: 2},
-                                   {name: '2', value: 3},
-                                 ],
-                               },
-                             ])
-                             .build();
+      .setRootId('1')
+      .setName('rootName')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'id', value: 1},
+        {name: 'name', value: 'rootName'},
+        {
+          name: 'nestedProperty',
+          value: undefined,
+          children: [
+            {name: '0', value: 1},
+            {name: '1', value: 2},
+            {name: '2', value: 3},
+          ],
+        },
+      ])
+      .build();
 
     const tree = builder.setData(proto).build();
     expect(tree).toEqual(expectedRoot);
@@ -158,28 +159,28 @@ describe('PropertyTreeBuilderFromProto', () => {
     };
 
     const expectedRoot = new PropertyTreeBuilder()
-                             .setRootId('1')
-                             .setName('rootName')
-                             .setIsRoot(true)
-                             .setChildren([
-                               {name: 'id', value: 1},
-                               {name: 'name', value: 'rootName'},
-                               {
-                                 name: 'nestedProperty',
-                                 value: undefined,
-                                 children: [
-                                   {
-                                     name: '0',
-                                     value: undefined,
-                                     children: [
-                                       {name: 'w', value: 4},
-                                       {name: 'h', value: 8},
-                                     ],
-                                   },
-                                 ],
-                               },
-                             ])
-                             .build();
+      .setRootId('1')
+      .setName('rootName')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'id', value: 1},
+        {name: 'name', value: 'rootName'},
+        {
+          name: 'nestedProperty',
+          value: undefined,
+          children: [
+            {
+              name: '0',
+              value: undefined,
+              children: [
+                {name: 'w', value: 4},
+                {name: 'h', value: 8},
+              ],
+            },
+          ],
+        },
+      ])
+      .build();
 
     const tree = builder.setData(proto).build();
     expect(tree).toEqual(expectedRoot);
@@ -193,28 +194,28 @@ describe('PropertyTreeBuilderFromProto', () => {
     };
 
     const expectedRoot = new PropertyTreeBuilder()
-                             .setRootId('1')
-                             .setName('rootName')
-                             .setIsRoot(true)
-                             .setChildren([
-                               {name: 'id', value: 1},
-                               {name: 'name', value: 'rootName'},
-                               {
-                                 name: 'nestedProperty',
-                                 value: undefined,
-                                 children: [
-                                   {
-                                     name: '0',
-                                     value: undefined,
-                                     children: [
-                                       {name: '0', value: 44},
-                                       {name: '1', value: 88},
-                                     ],
-                                   },
-                                 ],
-                               },
-                             ])
-                             .build();
+      .setRootId('1')
+      .setName('rootName')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'id', value: 1},
+        {name: 'name', value: 'rootName'},
+        {
+          name: 'nestedProperty',
+          value: undefined,
+          children: [
+            {
+              name: '0',
+              value: undefined,
+              children: [
+                {name: '0', value: 44},
+                {name: '1', value: 88},
+              ],
+            },
+          ],
+        },
+      ])
+      .build();
 
     const tree = builder.setData(proto).build();
     expect(tree).toEqual(expectedRoot);
@@ -228,8 +229,10 @@ describe('PropertyTreeBuilderFromProto', () => {
       timestamp: BigInt(123),
     };
 
-    const tree =
-        builder.setData(proto).setDenyList(['children', 'timestamp']).build();
+    const tree = builder
+      .setData(proto)
+      .setDenyList(['children', 'timestamp'])
+      .build();
     expect(tree.getAllChildren().length).toBe(2);
 
     expect(tree.getChildByName('id')).toBeDefined();

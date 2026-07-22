@@ -19,8 +19,16 @@ import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
-import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
-import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
+import {
+  ColumnType,
+  QueryResult,
+  RowIterator,
+} from '@trace_processor/query_result';
+import {
+  makeSpyQueryResult,
+  makeSpyRowIterator,
+  setupMockIteratorWithRows,
+} from '@trace_processor/testing/test_utils';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
 import {TraceRectBuilder} from '@tree_node/trace_rect_builder';
@@ -53,8 +61,8 @@ describe('SurfaceFlinger RectExtractor', () => {
 
   beforeEach(() => {
     mockTraceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-        'TraceGeometryData',
-        ['getRect', 'getTransform'],
+      'TraceGeometryData',
+      ['getRect', 'getTransform'],
     );
   });
 
@@ -83,31 +91,33 @@ describe('SurfaceFlinger RectExtractor', () => {
         snapshotValidCalls++;
       });
       extractDisplayRectsSpy = spyOn(
-          RectExtractor,
-          'extractDisplayRectsForSnapshot',
+        RectExtractor,
+        'extractDisplayRectsForSnapshot',
       );
       extractLayerRectsSpy = spyOn(
-          RectExtractor,
-          'extractLayerRectsForSnapshot',
+        RectExtractor,
+        'extractLayerRectsForSnapshot',
       );
       extractDisplayRectsSpy.and.callFake(
-          (iter: RowIterator, currentId: bigint) => {
-            if (iter.valid() && iter.get('id') === currentId) {
-              iter.next();
-            }
-            return {
-              displayRects: [],
-            };
-          },
+        (iter: RowIterator, currentId: bigint) => {
+          if (iter.valid() && iter.get('id') === currentId) {
+            iter.next();
+          }
+          return {
+            displayRects: [],
+          };
+        },
       );
 
       extractLayerRectsSpy.and.returnValue({
         rects: new Map(),
       });
-      mockTraceGeometryData.getRect.withArgs(1n).and.returnValue(
-          displayRectGeom);
-      mockTraceGeometryData.getRect.withArgs(2n).and.returnValue(
-          displayRectGeom);
+      mockTraceGeometryData.getRect
+        .withArgs(1n)
+        .and.returnValue(displayRectGeom);
+      mockTraceGeometryData.getRect
+        .withArgs(2n)
+        .and.returnValue(displayRectGeom);
     });
 
     it('extracts 1 display rect for 1 snapshot id', () => {
@@ -147,125 +157,121 @@ describe('SurfaceFlinger RectExtractor', () => {
       checkExtractedMap([], layerRects, snapshotId);
     });
 
-    it('extracts 1 display rect and 1 layer rect and 1 input rect for 1 snapshot id',
-       () => {
-         const displayRect = makeMinimalDisplayRect('display1', 1n);
-         const layerRects = new Map<bigint, object>();
-         layerRects.set(1n, {
-           bounds: makeMinimalLayerRect('layer1_bounds'),
-           input: makeExpectedInputRect(),
-         });
-         checkExtractedMap([displayRect], layerRects, snapshotId);
-       });
+    it('extracts 1 display rect and 1 layer rect and 1 input rect for 1 snapshot id', () => {
+      const displayRect = makeMinimalDisplayRect('display1', 1n);
+      const layerRects = new Map<bigint, object>();
+      layerRects.set(1n, {
+        bounds: makeMinimalLayerRect('layer1_bounds'),
+        input: makeExpectedInputRect(),
+      });
+      checkExtractedMap([displayRect], layerRects, snapshotId);
+    });
 
-    it('extracts 1 display rect and 1 layer rect and 1 input rect for multiple snapshot ids',
-       () => {
-         const snapshotId1 = 100n;
-         const snapshotId2 = 200n;
+    it('extracts 1 display rect and 1 layer rect and 1 input rect for multiple snapshot ids', () => {
+      const snapshotId1 = 100n;
+      const snapshotId2 = 200n;
 
-         const displayRows = [
-           {id: snapshotId1, name: 'display1'},
-           {id: snapshotId2, name: 'display2'},
-         ];
-         let displayIndex = 0;
-         snapshotIter.valid.and.callFake(
-             () => displayIndex < displayRows.length);
-         snapshotIter.get.and.callFake(
-             (key: string) =>
-                 (displayRows[displayIndex] as Record<string, ColumnType>)
-                     ?.[key],
-         );
-         snapshotIter.next.and.callFake(() => {
-           displayIndex++;
-         });
+      const displayRows = [
+        {id: snapshotId1, name: 'display1'},
+        {id: snapshotId2, name: 'display2'},
+      ];
+      let displayIndex = 0;
+      snapshotIter.valid.and.callFake(() => displayIndex < displayRows.length);
+      snapshotIter.get.and.callFake(
+        (key: string) =>
+          (displayRows[displayIndex] as Record<string, ColumnType>)?.[key],
+      );
+      snapshotIter.next.and.callFake(() => {
+        displayIndex++;
+      });
 
-         const layerRows = [
-           {snapshot_id: snapshotId1, name: 'layer1', layer_id: 1n},
-           {snapshot_id: snapshotId2, name: 'layer2', layer_id: 2n},
-         ];
-         let layerIndex = 0;
-         rectsIter.valid.and.callFake(() => layerIndex < layerRows.length);
-         rectsIter.get.and.callFake(
-             (key: string) =>
-                 (layerRows[layerIndex] as Record<string, ColumnType>)?.[key],
-         );
-         rectsIter.next.and.callFake(() => {
-           layerIndex++;
-         });
+      const layerRows = [
+        {snapshot_id: snapshotId1, name: 'layer1', layer_id: 1n},
+        {snapshot_id: snapshotId2, name: 'layer2', layer_id: 2n},
+      ];
+      let layerIndex = 0;
+      rectsIter.valid.and.callFake(() => layerIndex < layerRows.length);
+      rectsIter.get.and.callFake(
+        (key: string) =>
+          (layerRows[layerIndex] as Record<string, ColumnType>)?.[key],
+      );
+      rectsIter.next.and.callFake(() => {
+        layerIndex++;
+      });
 
-         const displayRect1 = makeMinimalDisplayRect('display1', 1n);
-         const displayRect2 = makeMinimalDisplayRect('display2', 2n);
-         extractDisplayRectsSpy.and.callFake(
-             (iter: jasmine.SpyObj<RowIterator>, currentId: bigint) => {
-               const displayRects: TraceRect[] = [];
-               while (iter.valid() && iter.get('id') === currentId) {
-                 if (currentId === snapshotId1) displayRects.push(displayRect1);
-                 if (currentId === snapshotId2) displayRects.push(displayRect2);
-                 iter.next();
-               }
-               return {displayRects};
-             },
-         );
+      const displayRect1 = makeMinimalDisplayRect('display1', 1n);
+      const displayRect2 = makeMinimalDisplayRect('display2', 2n);
+      extractDisplayRectsSpy.and.callFake(
+        (iter: jasmine.SpyObj<RowIterator>, currentId: bigint) => {
+          const displayRects: TraceRect[] = [];
+          while (iter.valid() && iter.get('id') === currentId) {
+            if (currentId === snapshotId1) displayRects.push(displayRect1);
+            if (currentId === snapshotId2) displayRects.push(displayRect2);
+            iter.next();
+          }
+          return {displayRects};
+        },
+      );
 
-         extractLayerRectsSpy.and.callFake(
-             (iter: jasmine.SpyObj<RowIterator>, currentId: bigint) => {
-               const rects: SnapshotRects = new Map();
-               while (iter.valid() && iter.get('snapshot_id') === currentId) {
-                 const layerId = iter.get('layer_id') as bigint;
-                 if (currentId === snapshotId1) {
-                   rects.set(layerId, {
-                     primaryRects: [makeMinimalLayerRect('layer1')],
-                     secondaryRects: undefined,
-                   });
-                 }
-                 if (currentId === snapshotId2) {
-                   rects.set(layerId, {
-                     primaryRects: [makeMinimalLayerRect('layer2')],
-                     secondaryRects: undefined,
-                   });
-                 }
-                 iter.next();
-               }
-               return {rects};
-             },
-         );
+      extractLayerRectsSpy.and.callFake(
+        (iter: jasmine.SpyObj<RowIterator>, currentId: bigint) => {
+          const rects: SnapshotRects = new Map();
+          while (iter.valid() && iter.get('snapshot_id') === currentId) {
+            const layerId = iter.get('layer_id') as bigint;
+            if (currentId === snapshotId1) {
+              rects.set(layerId, {
+                primaryRects: [makeMinimalLayerRect('layer1')],
+                secondaryRects: undefined,
+              });
+            }
+            if (currentId === snapshotId2) {
+              rects.set(layerId, {
+                primaryRects: [makeMinimalLayerRect('layer2')],
+                secondaryRects: undefined,
+              });
+            }
+            iter.next();
+          }
+          return {rects};
+        },
+      );
 
-         const result = RectExtractor.extractAllVisibleAndDisplayRects(
-             snapshotResult,
-             rectsResult,
-             mockTraceGeometryData,
-         );
+      const result = RectExtractor.extractAllVisibleAndDisplayRects(
+        snapshotResult,
+        rectsResult,
+        mockTraceGeometryData,
+      );
 
-         const expectedMap: RectsForTrace = new Map();
-         const snapshotRect1: SnapshotRects = new Map();
-         snapshotRect1.set(-1n, {
-           primaryRects: [displayRect1],
-           secondaryRects: undefined,
-         });
-         snapshotRect1.set(1n, {
-           primaryRects: [makeMinimalLayerRect('layer1')],
-           secondaryRects: undefined,
-         });
-         expectedMap.set(snapshotId1, snapshotRect1);
+      const expectedMap: RectsForTrace = new Map();
+      const snapshotRect1: SnapshotRects = new Map();
+      snapshotRect1.set(-1n, {
+        primaryRects: [displayRect1],
+        secondaryRects: undefined,
+      });
+      snapshotRect1.set(1n, {
+        primaryRects: [makeMinimalLayerRect('layer1')],
+        secondaryRects: undefined,
+      });
+      expectedMap.set(snapshotId1, snapshotRect1);
 
-         const snapshotRect2: SnapshotRects = new Map();
-         snapshotRect2.set(-1n, {
-           primaryRects: [displayRect2],
-           secondaryRects: undefined,
-         });
-         snapshotRect2.set(2n, {
-           primaryRects: [makeMinimalLayerRect('layer2')],
-           secondaryRects: undefined,
-         });
-         expectedMap.set(snapshotId2, snapshotRect2);
+      const snapshotRect2: SnapshotRects = new Map();
+      snapshotRect2.set(-1n, {
+        primaryRects: [displayRect2],
+        secondaryRects: undefined,
+      });
+      snapshotRect2.set(2n, {
+        primaryRects: [makeMinimalLayerRect('layer2')],
+        secondaryRects: undefined,
+      });
+      expectedMap.set(snapshotId2, snapshotRect2);
 
-         expect(result).toEqual(expectedMap);
-       });
+      expect(result).toEqual(expectedMap);
+    });
 
     function checkExtractedMap(
-        displayRects: TraceRect[],
-        layerRectsData: Map<bigint, MockLayerRects>,
-        expectedSnapshotId: bigint,
+      displayRects: TraceRect[],
+      layerRectsData: Map<bigint, MockLayerRects>,
+      expectedSnapshotId: bigint,
     ) {
       extractDisplayRectsSpy.and.callFake((iter: RowIterator, _: bigint) => {
         iter.next();
@@ -287,9 +293,9 @@ describe('SurfaceFlinger RectExtractor', () => {
       });
 
       const result = RectExtractor.extractAllVisibleAndDisplayRects(
-          snapshotResult,
-          rectsResult,
-          mockTraceGeometryData,
+        snapshotResult,
+        rectsResult,
+        mockTraceGeometryData,
       );
 
       const expectedMap: RectsForTrace = new Map();
@@ -326,9 +332,9 @@ describe('SurfaceFlinger RectExtractor', () => {
       });
 
       const {rects} = RectExtractor.extractLayerRectsForSnapshot(
-          layersIter,
-          currSnapshotId,
-          mockTraceGeometryData,
+        layersIter,
+        currSnapshotId,
+        mockTraceGeometryData,
       );
 
       const expectedMap: SnapshotRects = new Map();
@@ -356,14 +362,14 @@ describe('SurfaceFlinger RectExtractor', () => {
       setupMockIteratorWithRows(layersIter, [layerInputRow(), layerInputRow2]);
 
       extractLayerRectsSpy.and.returnValues(
-          {primaryRects: [], secondaryRects: [mockInputRect1]},
-          {primaryRects: [], secondaryRects: [mockInputRect2]},
+        {primaryRects: [], secondaryRects: [mockInputRect1]},
+        {primaryRects: [], secondaryRects: [mockInputRect2]},
       );
 
       const {rects} = RectExtractor.extractLayerRectsForSnapshot(
-          layersIter,
-          currSnapshotId,
-          mockTraceGeometryData,
+        layersIter,
+        currSnapshotId,
+        mockTraceGeometryData,
       );
 
       const expectedMap: SnapshotRects = new Map();
@@ -389,9 +395,9 @@ describe('SurfaceFlinger RectExtractor', () => {
       });
 
       const {rects} = RectExtractor.extractLayerRectsForSnapshot(
-          layersIter,
-          currSnapshotId,
-          mockTraceGeometryData,
+        layersIter,
+        currSnapshotId,
+        mockTraceGeometryData,
       );
 
       const expectedMap: SnapshotRects = new Map();
@@ -419,14 +425,14 @@ describe('SurfaceFlinger RectExtractor', () => {
         }),
       ]);
       extractLayerRectsSpy.and.returnValues(
-          {primaryRects: [mockBoundsRect1], secondaryRects: undefined},
-          {primaryRects: [mockBoundsRect2], secondaryRects: undefined},
+        {primaryRects: [mockBoundsRect1], secondaryRects: undefined},
+        {primaryRects: [mockBoundsRect2], secondaryRects: undefined},
       );
 
       const {rects} = RectExtractor.extractLayerRectsForSnapshot(
-          layersIter,
-          currSnapshotId,
-          mockTraceGeometryData,
+        layersIter,
+        currSnapshotId,
+        mockTraceGeometryData,
       );
 
       const expectedMap: SnapshotRects = new Map();
@@ -452,9 +458,9 @@ describe('SurfaceFlinger RectExtractor', () => {
       });
 
       const {rects} = RectExtractor.extractLayerRectsForSnapshot(
-          layersIter,
-          currSnapshotId,
-          mockTraceGeometryData,
+        layersIter,
+        currSnapshotId,
+        mockTraceGeometryData,
       );
 
       const expectedMap: SnapshotRects = new Map();
@@ -480,15 +486,15 @@ describe('SurfaceFlinger RectExtractor', () => {
 
       extractLayerRectsSpy.and.returnValue(mockRects);
       const extractFillRegionRectSpy = spyOn(
-          RectExtractor,
-          'extractFillRegionRect',
+        RectExtractor,
+        'extractFillRegionRect',
       );
       extractFillRegionRectSpy.and.returnValue(new Rect(2, 2, 2, 2));
 
       const {rects} = RectExtractor.extractLayerRectsForSnapshot(
-          layersIter,
-          currSnapshotId,
-          mockTraceGeometryData,
+        layersIter,
+        currSnapshotId,
+        mockTraceGeometryData,
       );
 
       expect(extractLayerRectsSpy).toHaveBeenCalledTimes(1);
@@ -502,8 +508,8 @@ describe('SurfaceFlinger RectExtractor', () => {
     });
 
     function layerInputRow(
-        overrides: {[key: string]: ColumnType|null} = {},
-        ): {[key: string]: ColumnType|null;} {
+      overrides: {[key: string]: ColumnType | null} = {},
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         snapshot_id: currSnapshotId,
         layer_id: 1n,
@@ -518,8 +524,8 @@ describe('SurfaceFlinger RectExtractor', () => {
     }
 
     function layerBoundsRow(
-        overrides: {[key: string]: ColumnType|null} = {},
-        ): {[key: string]: ColumnType|null;} {
+      overrides: {[key: string]: ColumnType | null} = {},
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         snapshot_id: currSnapshotId,
         layer_id: 1n,
@@ -535,8 +541,8 @@ describe('SurfaceFlinger RectExtractor', () => {
     }
 
     function layerCombinedRow(
-        overrides: {[key: string]: ColumnType|null} = {},
-        ): {[key: string]: ColumnType|null;} {
+      overrides: {[key: string]: ColumnType | null} = {},
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         snapshot_id: currSnapshotId,
         layer_id: 1n,
@@ -561,16 +567,20 @@ describe('SurfaceFlinger RectExtractor', () => {
     beforeEach(() => {
       layersIter = makeSpyRowIterator();
       mockTraceGeometryData.getRect.and.returnValue(undefined);
-      mockTraceGeometryData.getRect.withArgs(boundsRectId)
-          .and.returnValue(boundsRectGeom);
-      mockTraceGeometryData.getRect.withArgs(inputRectId)
-          .and.returnValue(inputRectGeom);
-      mockTraceGeometryData.getRect.withArgs(fillRegionId)
-          .and.returnValue(fillRegionGeom);
+      mockTraceGeometryData.getRect
+        .withArgs(boundsRectId)
+        .and.returnValue(boundsRectGeom);
+      mockTraceGeometryData.getRect
+        .withArgs(inputRectId)
+        .and.returnValue(inputRectGeom);
+      mockTraceGeometryData.getRect
+        .withArgs(fillRegionId)
+        .and.returnValue(fillRegionGeom);
 
       mockTraceGeometryData.getTransform.and.returnValue(expectedMatrix);
-      mockTraceGeometryData.getTransform.withArgs(transformId)
-          .and.returnValue(expectedMatrix);
+      mockTraceGeometryData.getTransform
+        .withArgs(transformId)
+        .and.returnValue(expectedMatrix);
 
       let iterated = false;
       layersIter.valid.and.callFake(() => !iterated);
@@ -621,8 +631,9 @@ describe('SurfaceFlinger RectExtractor', () => {
     function setColumnValuesForLayerRect(noInputRect = true) {
       setCommonColumnValuesForLayer();
       layersIter.get.withArgs('rect_id').and.returnValue(BigInt(boundsRectId));
-      layersIter.get.withArgs('transform_id')
-          .and.returnValue(BigInt(transformId));
+      layersIter.get
+        .withArgs('transform_id')
+        .and.returnValue(BigInt(transformId));
       layersIter.get.withArgs('is_visible').and.returnValue(1n);
       layersIter.get.withArgs('group_id').and.returnValue(3n);
       layersIter.get.withArgs('depth').and.returnValue(5n);
@@ -655,26 +666,24 @@ describe('SurfaceFlinger RectExtractor', () => {
     }
 
     function checkLayerRectsExtracted(
-        expectedBoundsRect?: TraceRect,
-        expectedInputRect?: TraceRect,
+      expectedBoundsRect?: TraceRect,
+      expectedInputRect?: TraceRect,
     ) {
       const rects = RectExtractor.extractLayerRects(
-          layersIter,
-          rectId1,
-          rectName1,
-          mockTraceGeometryData,
+        layersIter,
+        rectId1,
+        rectName1,
+        mockTraceGeometryData,
       );
       if (!expectedBoundsRect && !expectedInputRect) {
         expect(rects).toBeUndefined();
       } else {
-        expect(rects?.primaryRects)
-            .toEqual(
-                expectedBoundsRect ? [expectedBoundsRect] : [],
-            );
-        expect(rects?.secondaryRects)
-            .toEqual(
-                expectedInputRect ? [expectedInputRect] : undefined,
-            );
+        expect(rects?.primaryRects).toEqual(
+          expectedBoundsRect ? [expectedBoundsRect] : [],
+        );
+        expect(rects?.secondaryRects).toEqual(
+          expectedInputRect ? [expectedInputRect] : undefined,
+        );
       }
     }
   });
@@ -684,23 +693,24 @@ describe('SurfaceFlinger RectExtractor', () => {
 
     beforeEach(() => {
       fillRegionIter = makeSpyRowIterator();
-      mockTraceGeometryData.getRect.withArgs(1n).and.returnValue(
-          new Rect(1, 2, 3, 4));
+      mockTraceGeometryData.getRect
+        .withArgs(1n)
+        .and.returnValue(new Rect(1, 2, 3, 4));
     });
 
     it('extracts fill region rect', () => {
       fillRegionIter.get.withArgs('fr_id').and.returnValue(1n);
       const fillRegionRect = RectExtractor.extractFillRegionRect(
-          fillRegionIter,
-          mockTraceGeometryData,
+        fillRegionIter,
+        mockTraceGeometryData,
       );
       expect(fillRegionRect).toEqual(new Rect(1, 2, 3, 4));
     });
 
     it('robust to row without fill region rect', () => {
       const fillRegionRect = RectExtractor.extractFillRegionRect(
-          fillRegionIter,
-          mockTraceGeometryData,
+        fillRegionIter,
+        mockTraceGeometryData,
       );
       expect(fillRegionRect).toBeUndefined();
     });
@@ -715,10 +725,12 @@ describe('SurfaceFlinger RectExtractor', () => {
       snapshotResult = makeSpyQueryResult(snapshotIter);
       mockTraceGeometryData.getRect.and.returnValue(new Rect(0, 0, 1000, 2000));
       mockTraceGeometryData.getTransform.and.returnValue(expectedMatrix);
-      mockTraceGeometryData.getRect.withArgs(123n).and.returnValue(
-          displayRectGeom);
-      mockTraceGeometryData.getRect.withArgs(654n).and.returnValue(
-          new Rect(1000, 0, 800, 1800));
+      mockTraceGeometryData.getRect
+        .withArgs(123n)
+        .and.returnValue(displayRectGeom);
+      mockTraceGeometryData.getRect
+        .withArgs(654n)
+        .and.returnValue(new Rect(1000, 0, 800, 1800));
     });
 
     it('skips display with null id', () => {
@@ -771,20 +783,20 @@ describe('SurfaceFlinger RectExtractor', () => {
 
       const expectedRect1 = makeExpectedDisplayRect('Display 123', false);
       const expectedRect2 = new TraceRectBuilder()
-                                .setX(0)
-                                .setY(0)
-                                .setWidth(1000)
-                                .setHeight(2000)
-                                .setId('Display - 456')
-                                .setName('Display 456')
-                                .setTransform(TransformMatrix.IDENTITY)
-                                .setGroupId(654)
-                                .setIsVisible(false)
-                                .setIsDisplay(true)
-                                .setIsActiveDisplay(true)
-                                .setDepth(2)
-                                .setIsSpy(false)
-                                .build();
+        .setX(0)
+        .setY(0)
+        .setWidth(1000)
+        .setHeight(2000)
+        .setId('Display - 456')
+        .setName('Display 456')
+        .setTransform(TransformMatrix.IDENTITY)
+        .setGroupId(654)
+        .setIsVisible(false)
+        .setIsDisplay(true)
+        .setIsActiveDisplay(true)
+        .setDepth(2)
+        .setIsSpy(false)
+        .build();
 
       checkDisplaysExtracted([expectedRect1, expectedRect2]);
     });
@@ -821,8 +833,8 @@ describe('SurfaceFlinger RectExtractor', () => {
     });
 
     function defaultDisplayRow(
-        overrides: {[key: string]: ColumnType|null} = {},
-        ): {[key: string]: ColumnType|null;} {
+      overrides: {[key: string]: ColumnType | null} = {},
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         display_id: 123n,
         display_name: 'Display 123',
@@ -839,71 +851,71 @@ describe('SurfaceFlinger RectExtractor', () => {
 
     function checkDisplaysExtracted(expected: TraceRect[]) {
       const {displayRects} = RectExtractor.extractDisplayRectsForSnapshot(
-          snapshotResult.iter({}),
-          1n,
-          mockTraceGeometryData,
+        snapshotResult.iter({}),
+        1n,
+        mockTraceGeometryData,
       );
       expect(displayRects).toEqual(expected);
     }
   });
 
   function makeExpectedDisplayRect(
-      name = 'Display 123',
-      isActive = false,
-      displayId = 123n,
-      ): TraceRect {
+    name = 'Display 123',
+    isActive = false,
+    displayId = 123n,
+  ): TraceRect {
     return new TraceRectBuilder()
-        .setX(0)
-        .setY(0)
-        .setWidth(1000)
-        .setHeight(2000)
-        .setId(`Display - ${displayId}`)
-        .setName(name)
-        .setTransform(TransformMatrix.IDENTITY)
-        .setGroupId(321)
-        .setIsVisible(false)
-        .setIsDisplay(true)
-        .setIsActiveDisplay(isActive)
-        .setDepth(1)
-        .setIsSpy(false)
-        .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1000)
+      .setHeight(2000)
+      .setId(`Display - ${displayId}`)
+      .setName(name)
+      .setTransform(TransformMatrix.IDENTITY)
+      .setGroupId(321)
+      .setIsVisible(false)
+      .setIsDisplay(true)
+      .setIsActiveDisplay(isActive)
+      .setDepth(1)
+      .setIsSpy(false)
+      .build();
   }
 
   function makeExpectedLayerRect(id = rectId1, name = rectName1): TraceRect {
     return new TraceRectBuilder()
-        .setX(1)
-        .setY(1)
-        .setWidth(200)
-        .setHeight(400)
-        .setId(id)
-        .setName(name)
-        .setCornerRadii(new CornerRadii(0.25, 0, 0.5, 0))
-        .setTransform(expectedMatrix)
-        .setGroupId(3)
-        .setIsVisible(true)
-        .setIsDisplay(false)
-        .setIsActiveDisplay(false)
-        .setDepth(5)
-        .setIsSpy(false)
-        .setOpacity(0.5)
-        .build();
+      .setX(1)
+      .setY(1)
+      .setWidth(200)
+      .setHeight(400)
+      .setId(id)
+      .setName(name)
+      .setCornerRadii(new CornerRadii(0.25, 0, 0.5, 0))
+      .setTransform(expectedMatrix)
+      .setGroupId(3)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setDepth(5)
+      .setIsSpy(false)
+      .setOpacity(0.5)
+      .build();
   }
 
   function makeExpectedInputRect(fillRegion?: Rect[]): TraceRect {
     const builder = new TraceRectBuilder()
-                        .setX(2)
-                        .setY(2)
-                        .setWidth(400)
-                        .setHeight(200)
-                        .setId(rectId1)
-                        .setName(rectName1)
-                        .setTransform(expectedMatrix)
-                        .setGroupId(4)
-                        .setIsVisible(false)
-                        .setIsDisplay(false)
-                        .setIsActiveDisplay(false)
-                        .setDepth(3)
-                        .setIsSpy(true);
+      .setX(2)
+      .setY(2)
+      .setWidth(400)
+      .setHeight(200)
+      .setId(rectId1)
+      .setName(rectName1)
+      .setTransform(expectedMatrix)
+      .setGroupId(4)
+      .setIsVisible(false)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setDepth(3)
+      .setIsSpy(true);
     if (fillRegion) {
       builder.setFillRegion(new Region(fillRegion));
     }

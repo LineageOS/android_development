@@ -30,26 +30,26 @@ import {AbstractInputEventParser} from './abstract_input_event_parser';
 
 export class ParserKeyEvent extends AbstractInputEventParser {
   private readonly keyEventField =
-      this.wrapperProto.fields['dispatcherKeyEvent'];
+    this.wrapperProto.fields['dispatcherKeyEvent'];
 
   static async createInstance(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserKeyEvent(
-          traceFile,
-          traceProcessor,
-          timestampConverter,
-          traceGeometryData,
-          ),
+        traceFile,
+        traceProcessor,
+        timestampConverter,
+        traceGeometryData,
+      ),
     ];
   }
 
   protected override readonly eventMessageType = assertDefined(
-      this.keyEventField.resolve(),
+    this.keyEventField.resolve(),
   );
   protected override readonly eventOps = [
     new SetFormatters(this.keyEventField),
@@ -58,7 +58,7 @@ export class ParserKeyEvent extends AbstractInputEventParser {
   protected override readonly hierarchyTreeRootId = 'AndroidKeyEvent';
   protected override readonly eventType = InputEventType.KEY;
   protected override readonly eventTableColumns =
-      AbstractInputEventParser.COMMON_EVENT_COLUMNS.concat(['key_code']);
+    AbstractInputEventParser.COMMON_EVENT_COLUMNS.concat(['key_code']);
 
   override getTraceType(): TraceType {
     return TraceType.INPUT_KEY_EVENT;

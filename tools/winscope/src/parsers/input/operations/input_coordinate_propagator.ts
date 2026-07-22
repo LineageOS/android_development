@@ -40,106 +40,110 @@ export class InputCoordinatePropagator implements Operation<PropertyTreeNode> {
 
     const dispatchTree = assertDefined(root.getChildByName('dispatchEvents'));
     dispatchTree.getAllChildren().forEach((dispatchEntry) => {
-      dispatchEntry.getChildByName('dispatchedPointer')
-          ?.getAllChildren()
-          ?.forEach((pointer) => {
-            const pointerId = pointer.getChildByName('pointerId')?.getValue();
-            if (pointerId === undefined) return;
+      dispatchEntry
+        .getChildByName('dispatchedPointer')
+        ?.getAllChildren()
+        ?.forEach((pointer) => {
+          const pointerId = pointer.getChildByName('pointerId')?.getValue();
+          if (pointerId === undefined) return;
 
-            const eventXY = pointersById.get(Number(pointerId));
-            if (eventXY === undefined) return;
+          const eventXY = pointersById.get(Number(pointerId));
+          if (eventXY === undefined) return;
 
-            let axisValues = pointer.getChildByName('axisValueInWindow');
-            if (axisValues === undefined) {
-              axisValues = this.addPropertyTo(pointer, 'axisValueInWindow');
-            }
+          let axisValues = pointer.getChildByName('axisValueInWindow');
+          if (axisValues === undefined) {
+            axisValues = this.addPropertyTo(pointer, 'axisValueInWindow');
+          }
 
-            const populatedAxes = new Set<number>();
-            axisValues.getAllChildren().forEach((axisValue) => {
-              const axis = Number(axisValue.getChildByName('axis')?.getValue());
-              if (axis !== DispatchedPointerAxis.X &&
-                  axis !== DispatchedPointerAxis.Y) {
-                return;
-              }
-              if (axisValue.getChildByName('value')?.getValue() === undefined) {
-                // This value is not populated, so remove it so that it will be
-                // replaced with the values propagated from the event.
-                axisValues?.removeChild(axisValue.id);
-                return;
-              }
-              populatedAxes.add(axis);
-            });
-
-            // Populate the X and Y axis values
-            if (!populatedAxes.has(DispatchedPointerAxis.X)) {
-              const xAxisValue = this.addPropertyTo(axisValues, 'x');
-              this.addPropertyTo(xAxisValue, 'axis', DispatchedPointerAxis.X);
-              this.addPropertyTo(xAxisValue, 'value', eventXY[0]);
+          const populatedAxes = new Set<number>();
+          axisValues.getAllChildren().forEach((axisValue) => {
+            const axis = Number(axisValue.getChildByName('axis')?.getValue());
+            if (
+              axis !== DispatchedPointerAxis.X &&
+              axis !== DispatchedPointerAxis.Y
+            ) {
+              return;
             }
-            if (!populatedAxes.has(DispatchedPointerAxis.Y)) {
-              const yAxisValue = this.addPropertyTo(axisValues, 'y');
-              this.addPropertyTo(yAxisValue, 'axis', DispatchedPointerAxis.Y);
-              this.addPropertyTo(yAxisValue, 'value', eventXY[1]);
+            if (axisValue.getChildByName('value')?.getValue() === undefined) {
+              // This value is not populated, so remove it so that it will be
+              // replaced with the values propagated from the event.
+              axisValues?.removeChild(axisValue.id);
+              return;
             }
-
-            // Populate Raw X and Raw Y values (x/y in display)
-            if (pointer.getChildByName('xInDisplay')?.getValue() ===
-                undefined) {
-              this.addPropertyTo(pointer, 'xInDisplay', eventXY[0]);
-            }
-            if (pointer.getChildByName('yInDisplay')?.getValue() ===
-                undefined) {
-              this.addPropertyTo(pointer, 'yInDisplay', eventXY[1]);
-            }
+            populatedAxes.add(axis);
           });
+
+          // Populate the X and Y axis values
+          if (!populatedAxes.has(DispatchedPointerAxis.X)) {
+            const xAxisValue = this.addPropertyTo(axisValues, 'x');
+            this.addPropertyTo(xAxisValue, 'axis', DispatchedPointerAxis.X);
+            this.addPropertyTo(xAxisValue, 'value', eventXY[0]);
+          }
+          if (!populatedAxes.has(DispatchedPointerAxis.Y)) {
+            const yAxisValue = this.addPropertyTo(axisValues, 'y');
+            this.addPropertyTo(yAxisValue, 'axis', DispatchedPointerAxis.Y);
+            this.addPropertyTo(yAxisValue, 'value', eventXY[1]);
+          }
+
+          // Populate Raw X and Raw Y values (x/y in display)
+          if (pointer.getChildByName('xInDisplay')?.getValue() === undefined) {
+            this.addPropertyTo(pointer, 'xInDisplay', eventXY[0]);
+          }
+          if (pointer.getChildByName('yInDisplay')?.getValue() === undefined) {
+            this.addPropertyTo(pointer, 'yInDisplay', eventXY[1]);
+          }
+        });
     });
   }
 
   private addPropertyTo(
-      parent: PropertyTreeNode,
-      name: string,
-      value?: number,
-      ): PropertyTreeNode {
+    parent: PropertyTreeNode,
+    name: string,
+    value?: number,
+  ): PropertyTreeNode {
     const node = DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
-        parent.id,
-        name,
-        value,
+      parent.id,
+      name,
+      value,
     );
     parent.addOrReplaceChild(node);
     return node;
   }
 
   private getPointerCoordsById(
-      motionEventTree: PropertyTreeNode,
-      ): Map<number, [number, number]> {
+    motionEventTree: PropertyTreeNode,
+  ): Map<number, [number, number]> {
     const pointersById = new Map<number, [number, number]>();
 
-    motionEventTree.getChildByName('pointer')?.getAllChildren().forEach(
-        (pointer) => {
-          const pointerId =
-              pointer.getChildByName('pointerId')?.getValue<number>();
-          if (pointerId === undefined) return;
+    motionEventTree
+      .getChildByName('pointer')
+      ?.getAllChildren()
+      .forEach((pointer) => {
+        const pointerId = pointer
+          .getChildByName('pointerId')
+          ?.getValue<number>();
+        if (pointerId === undefined) return;
 
-          const axisValues = pointer.getChildByName('axisValue');
-          let x: number|undefined;
-          let y: number|undefined;
-          axisValues?.getAllChildren()?.forEach((axisValue) => {
-            const axis = Number(
-                axisValue.getChildByName('axis')?.getValue<string>(),
-            );
-            if (axis === DispatchedPointerAxis.X) {
-              x = axisValue.getChildByName('value')?.getValue<number>();
-              return;
-            }
-            if (axis === DispatchedPointerAxis.Y) {
-              y = axisValue.getChildByName('value')?.getValue<number>();
-              return;
-            }
-          });
-          if (x === undefined || y === undefined) return;
-
-          pointersById.set(pointerId, [x, y]);
+        const axisValues = pointer.getChildByName('axisValue');
+        let x: number | undefined;
+        let y: number | undefined;
+        axisValues?.getAllChildren()?.forEach((axisValue) => {
+          const axis = Number(
+            axisValue.getChildByName('axis')?.getValue<string>(),
+          );
+          if (axis === DispatchedPointerAxis.X) {
+            x = axisValue.getChildByName('value')?.getValue<number>();
+            return;
+          }
+          if (axis === DispatchedPointerAxis.Y) {
+            y = axisValue.getChildByName('value')?.getValue<number>();
+            return;
+          }
         });
+        if (x === undefined || y === undefined) return;
+
+        pointersById.set(pointerId, [x, y]);
+      });
 
     return pointersById;
   }

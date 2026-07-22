@@ -33,17 +33,17 @@ describe('HierarchyTreeBuilderWm', () => {
     jasmine.addCustomEqualityTester(treeNodeEqualityTester);
     builder = new HierarchyTreeBuilderWm();
     entryPropertiesTree = new PropertyTreeBuilder()
-                              .setIsRoot(true)
-                              .setRootId('WindowManagerState')
-                              .setName('root')
-                              .build();
+      .setIsRoot(true)
+      .setRootId('WindowManagerState')
+      .setName('root')
+      .build();
     entry = new PropertiesProvider(
-        entryPropertiesTree,
-        async () => entryPropertiesTree,
-        undefined,
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
+      entryPropertiesTree,
+      async () => entryPropertiesTree,
+      undefined,
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
     );
   });
 
@@ -61,183 +61,178 @@ describe('HierarchyTreeBuilderWm', () => {
     const root = builder.setRoot(entry).setChildren([]).build();
 
     const expectedRoot = new HierarchyTreeNode(
-        'WindowManagerState root',
-        'root',
-        new PropertiesProvider(
-            entryPropertiesTree,
-            async () => entryPropertiesTree,
-            undefined,
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            ),
+      'WindowManagerState root',
+      'root',
+      new PropertiesProvider(
+        entryPropertiesTree,
+        async () => entryPropertiesTree,
+        undefined,
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
+        OperationChain.emptyChain<PropertyTreeNode>(),
+      ),
     );
 
     expect(root).toEqual(expectedRoot);
   });
 
   it('builds root with children correctly', () => {
-    const container1Props =
-        new PropertyTreeBuilder()
-            .setRootId('RootWindowContainer')
-            .setName('1234567 container1')
-            .setIsRoot(true)
-            .setChildren([
-              {name: 'token', value: 1234567},
-              {name: 'parentToken', value: undefined},
-              {name: 'containerType', value: ContainerType.RootWindowContainer},
-            ])
-            .build();
+    const container1Props = new PropertyTreeBuilder()
+      .setRootId('RootWindowContainer')
+      .setName('1234567 container1')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'token', value: 1234567},
+        {name: 'parentToken', value: undefined},
+        {name: 'containerType', value: ContainerType.RootWindowContainer},
+      ])
+      .build();
 
     const container1Provider = new PropertiesProvider(
-        container1Props,
-        async () => container1Props,
-        undefined,
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
+      container1Props,
+      async () => container1Props,
+      undefined,
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
     );
 
-    const container2Props =
-        new PropertyTreeBuilder()
-            .setRootId('DisplayContent')
-            .setName('7654321 container2')
-            .setIsRoot(true)
-            .setChildren([
-              {name: 'token', value: 7654321},
-              {name: 'parentToken', value: 1234567},
-              {name: 'containerType', value: ContainerType.DisplayContent},
-            ])
-            .build();
+    const container2Props = new PropertyTreeBuilder()
+      .setRootId('DisplayContent')
+      .setName('7654321 container2')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'token', value: 7654321},
+        {name: 'parentToken', value: 1234567},
+        {name: 'containerType', value: ContainerType.DisplayContent},
+      ])
+      .build();
 
     const container2Provider = new PropertiesProvider(
-        container2Props,
-        async () => container2Props,
+      container2Props,
+      async () => container2Props,
+      undefined,
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+    );
+
+    const root = builder
+      .setRoot(entry)
+      .setChildren([container1Provider, container2Provider])
+      .build();
+
+    const expectedRoot = new HierarchyTreeNode(
+      'WindowManagerState root',
+      'root',
+      new PropertiesProvider(
+        entryPropertiesTree,
+        async () => entryPropertiesTree,
         undefined,
         OperationChain.emptyChain<PropertyTreeNode>(),
         OperationChain.emptyChain<PropertyTreeNode>(),
         OperationChain.emptyChain<PropertyTreeNode>(),
-    );
-
-    const root = builder.setRoot(entry)
-                     .setChildren([container1Provider, container2Provider])
-                     .build();
-
-    const expectedRoot = new HierarchyTreeNode(
-        'WindowManagerState root',
-        'root',
-        new PropertiesProvider(
-            entryPropertiesTree,
-            async () => entryPropertiesTree,
-            undefined,
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            ),
+      ),
     );
     expectedRoot.addOrReplaceChild(
-        new HierarchyTreeNode(
-            'DisplayContent 7654321 container2',
-            'container2',
-            container1Provider,
-            ),
+      new HierarchyTreeNode(
+        'DisplayContent 7654321 container2',
+        'container2',
+        container1Provider,
+      ),
     );
 
     expect(root).toEqual(expectedRoot);
   });
 
   it('builds root with nested children correctly', () => {
-    const container1Props =
-        new PropertyTreeBuilder()
-            .setRootId('RootWindowContainer')
-            .setName('1234567 container1')
-            .setIsRoot(true)
-            .setChildren([
-              {name: 'token', value: 1234567},
-              {name: 'parentToken', value: undefined},
-              {name: 'containerType', value: ContainerType.RootWindowContainer},
-            ])
-            .build();
+    const container1Props = new PropertyTreeBuilder()
+      .setRootId('RootWindowContainer')
+      .setName('1234567 container1')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'token', value: 1234567},
+        {name: 'parentToken', value: undefined},
+        {name: 'containerType', value: ContainerType.RootWindowContainer},
+      ])
+      .build();
 
     const container1Provider = new PropertiesProvider(
-        container1Props,
-        async () => container1Props,
-        undefined,
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
+      container1Props,
+      async () => container1Props,
+      undefined,
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
     );
 
-    const container2Props =
-        new PropertyTreeBuilder()
-            .setRootId('DisplayContent')
-            .setName('7654321 container2')
-            .setIsRoot(true)
-            .setChildren([
-              {name: 'token', value: 7654321},
-              {name: 'parentToken', value: 1234567},
-              {name: 'containerType', value: ContainerType.DisplayContent},
-            ])
-            .build();
+    const container2Props = new PropertyTreeBuilder()
+      .setRootId('DisplayContent')
+      .setName('7654321 container2')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'token', value: 7654321},
+        {name: 'parentToken', value: 1234567},
+        {name: 'containerType', value: ContainerType.DisplayContent},
+      ])
+      .build();
 
     const container2Provider = new PropertiesProvider(
-        container2Props,
-        async () => container2Props,
-        undefined,
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
+      container2Props,
+      async () => container2Props,
+      undefined,
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
     );
 
-    const container3Props =
-        new PropertyTreeBuilder()
-            .setRootId('DisplayArea')
-            .setName('4646464 container3')
-            .setIsRoot(true)
-            .setChildren([
-              {name: 'token', value: 4646464},
-              {name: 'parentToken', value: 7654321},
-              {name: 'containerType', value: ContainerType.DisplayArea},
-            ])
-            .build();
+    const container3Props = new PropertyTreeBuilder()
+      .setRootId('DisplayArea')
+      .setName('4646464 container3')
+      .setIsRoot(true)
+      .setChildren([
+        {name: 'token', value: 4646464},
+        {name: 'parentToken', value: 7654321},
+        {name: 'containerType', value: ContainerType.DisplayArea},
+      ])
+      .build();
 
     const container3Provider = new PropertiesProvider(
-        container3Props,
-        async () => container3Props,
+      container3Props,
+      async () => container3Props,
+      undefined,
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+    );
+
+    const root = builder
+      .setRoot(entry)
+      .setChildren([container1Provider, container2Provider, container3Provider])
+      .build();
+
+    const expectedRoot = new HierarchyTreeNode(
+      'WindowManagerState root',
+      'root',
+      new PropertiesProvider(
+        entryPropertiesTree,
+        async () => entryPropertiesTree,
         undefined,
         OperationChain.emptyChain<PropertyTreeNode>(),
         OperationChain.emptyChain<PropertyTreeNode>(),
         OperationChain.emptyChain<PropertyTreeNode>(),
-    );
-
-    const root =
-        builder.setRoot(entry)
-            .setChildren(
-                [container1Provider, container2Provider, container3Provider])
-            .build();
-
-    const expectedRoot = new HierarchyTreeNode(
-        'WindowManagerState root',
-        'root',
-        new PropertiesProvider(
-            entryPropertiesTree,
-            async () => entryPropertiesTree,
-            undefined,
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            OperationChain.emptyChain<PropertyTreeNode>(),
-            ),
+      ),
     );
     const expectedRootLayer = new HierarchyTreeNode(
-        'DisplayContent 7654321 container2',
-        'container2',
-        container2Provider,
+      'DisplayContent 7654321 container2',
+      'container2',
+      container2Provider,
     );
 
     const expectedNestedLayer = new HierarchyTreeNode(
-        'DisplayArea 4646464 container3',
-        'container3',
-        container2Provider,
+      'DisplayArea 4646464 container3',
+      'container3',
+      container2Provider,
     );
     expectedRootLayer.addOrReplaceChild(expectedNestedLayer);
     expectedRoot.addOrReplaceChild(expectedRootLayer);

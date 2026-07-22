@@ -20,14 +20,26 @@ import {UINT32_MAX} from '@common/math';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
-import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
-import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
+import {
+  ColumnType,
+  QueryResult,
+  RowIterator,
+} from '@trace_processor/query_result';
+import {
+  makeSpyQueryResult,
+  makeSpyRowIterator,
+  setupMockIteratorWithRows,
+} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
 
-import {makeEntryHierarchyTrees, makeTreeNodeId, makeTreeNodeName,} from './entry_hierarchy_tree_factory';
+import {
+  makeEntryHierarchyTrees,
+  makeTreeNodeId,
+  makeTreeNodeName,
+} from './entry_hierarchy_tree_factory';
 
 describe('EntryHierarchyTreeFactory', () => {
   it('makeTreeNodeId', () => {
@@ -50,8 +62,8 @@ describe('EntryHierarchyTreeFactory', () => {
     });
 
     const traceProcessor = jasmine.createSpyObj<TraceProcessor>(
-        'traceProcessor',
-        ['query'],
+      'traceProcessor',
+      ['query'],
     );
 
     const defaultNodeId = 13n;
@@ -65,8 +77,8 @@ describe('EntryHierarchyTreeFactory', () => {
       viewsIter = makeSpyRowIterator();
       viewResult = makeSpyQueryResult(viewsIter);
       mockTraceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-          'TraceGeometryData',
-          ['getRect', 'getTransform'],
+        'TraceGeometryData',
+        ['getRect', 'getTransform'],
       );
       mockTraceGeometryData.getRect.withArgs(1n).and.returnValue(defaultRect);
     });
@@ -145,8 +157,9 @@ describe('EntryHierarchyTreeFactory', () => {
       expect(rect2.h).toEqual(otherRect.h);
     });
 
-    function getViewRow(overrides: {[key: string]: ColumnType|null} = {}):
-        {[key: string]: ColumnType|null;} {
+    function getViewRow(overrides: {[key: string]: ColumnType | null} = {}): {
+      [key: string]: ColumnType | null;
+    } {
       const defaults = {
         snapshot_id: defaultSnapshotId,
         arg_set_id: 2n,
@@ -164,14 +177,14 @@ describe('EntryHierarchyTreeFactory', () => {
     }
 
     function makeHierarchyTrees(
-        visibleRects: RectsForTrace = new Map(),
-        ): HierarchyTreeNode[] {
+      visibleRects: RectsForTrace = new Map(),
+    ): HierarchyTreeNode[] {
       return makeEntryHierarchyTrees(
-          viewResult,
-          visibleRects,
-          traceProcessor,
-          mockTraceGeometryData,
-          'TestWindow',
+        viewResult,
+        visibleRects,
+        traceProcessor,
+        mockTraceGeometryData,
+        'TestWindow',
       );
     }
   });

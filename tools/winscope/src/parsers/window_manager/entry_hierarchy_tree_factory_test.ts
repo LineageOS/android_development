@@ -19,15 +19,27 @@ import {Rect} from '@common/geometry/rect';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
-import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
-import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
+import {
+  ColumnType,
+  QueryResult,
+  RowIterator,
+} from '@trace_processor/query_result';
+import {
+  makeSpyQueryResult,
+  makeSpyRowIterator,
+  setupMockIteratorWithRows,
+} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
 
 import {ContainerType} from './container_type';
-import {makeEntryHierarchyTrees, makeTreeNodeId, makeTreeNodeName,} from './entry_hierarchy_tree_factory';
+import {
+  makeEntryHierarchyTrees,
+  makeTreeNodeId,
+  makeTreeNodeName,
+} from './entry_hierarchy_tree_factory';
 
 describe('EntryHierarchyTreeFactory', () => {
   describe('makeEntryHierarchyTrees', () => {
@@ -37,8 +49,8 @@ describe('EntryHierarchyTreeFactory', () => {
     });
 
     const traceProcessor = jasmine.createSpyObj<TraceProcessor>(
-        'traceProcessor',
-        ['query'],
+      'traceProcessor',
+      ['query'],
     );
 
     const defaultContainerTitle = 'Container1';
@@ -52,8 +64,8 @@ describe('EntryHierarchyTreeFactory', () => {
       containersIter = makeSpyRowIterator();
       containersResult = makeSpyQueryResult(containersIter);
       mockTraceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-          'TraceGeometryData',
-          ['getRect', 'getTransform'],
+        'TraceGeometryData',
+        ['getRect', 'getTransform'],
       );
     });
 
@@ -67,12 +79,12 @@ describe('EntryHierarchyTreeFactory', () => {
       expect(trees[0].id).toBe('WindowManagerState root');
 
       const displayContent = assertDefined(
-          trees[0].getChildByName('Container1'),
+        trees[0].getChildByName('Container1'),
       );
       expect(displayContent.id).toBe('DisplayContent a Container1');
 
       const windowState = assertDefined(
-          displayContent.getChildByName('Container2'),
+        displayContent.getChildByName('Container2'),
       );
       expect(windowState.id).toBe('WindowState 14 Container2');
     });
@@ -90,27 +102,25 @@ describe('EntryHierarchyTreeFactory', () => {
       const trees = makeHierarchyTrees();
       expect(trees.length).toBe(2);
       expect(
-          trees[0]
-              .getEagerPropertyByName('focusedDisplayId')
-              ?.getValue()
-              ?.toString(),
-          )
-          .toEqual('14');
+        trees[0]
+          .getEagerPropertyByName('focusedDisplayId')
+          ?.getValue()
+          ?.toString(),
+      ).toEqual('14');
       expect(
-          trees[1]
-              .getEagerPropertyByName('focusedDisplayId')
-              ?.getValue()
-              ?.toString(),
-          )
-          .toEqual('12');
+        trees[1]
+          .getEagerPropertyByName('focusedDisplayId')
+          ?.getValue()
+          ?.toString(),
+      ).toEqual('12');
 
       const displayContent = assertDefined(
-          trees[0].getChildByName('Container1'),
+        trees[0].getChildByName('Container1'),
       );
       expect(displayContent.id).toBe('DisplayContent a Container1');
 
       const displayContent2 = assertDefined(
-          trees[1].getChildByName('Container1'),
+        trees[1].getChildByName('Container1'),
       );
       expect(displayContent2.id).toBe('DisplayContent 12c Container1');
     });
@@ -155,7 +165,7 @@ describe('EntryHierarchyTreeFactory', () => {
       expect(trees.length).toBe(3);
 
       let rects = assertDefined(
-          trees[0].getChildByName('Container1')?.getRects(),
+        trees[0].getChildByName('Container1')?.getRects(),
       );
       expect(rects.length).toBe(1);
       expect(rects[0].x).toEqual(defaultRect.x);
@@ -164,9 +174,8 @@ describe('EntryHierarchyTreeFactory', () => {
       expect(rects[0].h).toEqual(defaultRect.h);
 
       expect(
-          assertDefined(trees[1].getChildByName('Container1')).getRects(),
-          )
-          .toEqual([]);
+        assertDefined(trees[1].getChildByName('Container1')).getRects(),
+      ).toEqual([]);
 
       rects = assertDefined(trees[2].getChildByName('Container1')?.getRects());
       expect(rects.length).toBe(1);
@@ -177,8 +186,8 @@ describe('EntryHierarchyTreeFactory', () => {
     });
 
     function getContainerRow(
-        overrides: {[key: string]: ColumnType|null} = {},
-        ): {[key: string]: ColumnType|null;} {
+      overrides: {[key: string]: ColumnType | null} = {},
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         snapshot_id: defaultSnapshotId,
         focused_display_id: 14n,
@@ -199,13 +208,13 @@ describe('EntryHierarchyTreeFactory', () => {
     }
 
     function makeHierarchyTrees(
-        visibleRects: RectsForTrace = new Map(),
-        ): HierarchyTreeNode[] {
+      visibleRects: RectsForTrace = new Map(),
+    ): HierarchyTreeNode[] {
       return makeEntryHierarchyTrees(
-          containersResult,
-          visibleRects,
-          traceProcessor,
-          mockTraceGeometryData,
+        containersResult,
+        visibleRects,
+        traceProcessor,
+        mockTraceGeometryData,
       );
     }
   });

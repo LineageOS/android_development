@@ -20,7 +20,11 @@ import {UserNotifier} from '@services/user_notifier';
 import {CoarseVersion} from '@trace_api/coarse_version';
 
 import {AbstractParserScreenRecording} from './abstract_parser_screen_recording';
-import {parseIntFromBuffer, ScreenRecordingParser, WINSCOPE_MAGIC_STRING,} from './helpers';
+import {
+  parseIntFromBuffer,
+  ScreenRecordingParser,
+  WINSCOPE_MAGIC_STRING,
+} from './helpers';
 import {ParserExternalMetadata} from './parser_external_metadata';
 import {ParserFilename} from './parser_filename';
 import {ParserMetadataV1Or2} from './parser_metadata_v1_or_v2';
@@ -30,14 +34,14 @@ import {ParserMetadataV3} from './parser_metadata_v3';
  * A parser for screen recordings.
  */
 export class ParserScreenRecording extends AbstractParserScreenRecording {
-  private realToBootTimeOffsetNs: bigint|undefined;
+  private realToBootTimeOffsetNs: bigint | undefined;
   private makeTimestampFromExactValue = false;
 
   protected override getMagicNumber(): number[] {
     return [];
   }
 
-  override getRealToBootTimeOffsetNs(): bigint|undefined {
+  override getRealToBootTimeOffsetNs(): bigint | undefined {
     return this.realToBootTimeOffsetNs;
   }
 
@@ -46,8 +50,8 @@ export class ParserScreenRecording extends AbstractParserScreenRecording {
   }
 
   protected override async decodeTrace(
-      videoData: Uint8Array,
-      ): Promise<readonly bigint[]> {
+    videoData: Uint8Array,
+  ): Promise<readonly bigint[]> {
     const posVersion = this.searchMagicString(videoData, WINSCOPE_MAGIC_STRING);
 
     let parser: ScreenRecordingParser;
@@ -76,17 +80,17 @@ export class ParserScreenRecording extends AbstractParserScreenRecording {
   }
 
   private getParserForEmbeddedMetadata(
-      videoData: Uint8Array,
-      posVersion: number,
-      ): ScreenRecordingParser {
+    videoData: Uint8Array,
+    posVersion: number,
+  ): ScreenRecordingParser {
     const [posTimeOffset, metadataVersion] = parseIntFromBuffer(
-        videoData,
-        posVersion,
+      videoData,
+      posVersion,
     );
 
     if (metadataVersion < 1 || metadataVersion > 3) {
       throw new TypeError(
-          `Metadata version "${metadataVersion}" not supported`,
+        `Metadata version "${metadataVersion}" not supported`,
       );
     }
 

@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 import {assertDefined} from '@common/assert';
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
@@ -34,11 +37,12 @@ describe('PerfettoParserMotionEvent', () => {
     Registry.getInstance().parseDescriptors(name, descriptors);
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    parser = (await getPerfettoParser(
-                  TraceType.INPUT_MOTION_EVENT,
-                  'traces/perfetto/input-events.perfetto-trace',
-                  ))
-                 .parser;
+    parser = (
+      await getPerfettoParser(
+        TraceType.INPUT_MOTION_EVENT,
+        'traces/perfetto/input-events.perfetto-trace',
+      )
+    ).parser;
   });
 
   it('has expected trace type', () => {
@@ -80,112 +84,96 @@ describe('PerfettoParserMotionEvent', () => {
     const entry = await parser.getEntry(0);
 
     expect(
-        entry.getEagerPropertyByName('eventId')?.getValue()?.toString(),
-        )
-        .toEqual('330184796');
-    expect(entry.getEagerPropertyByName('action')?.formattedValue())
-        .toBe(
-            'ACTION_DOWN',
-        );
-    expect(entry.getEagerPropertyByName('source')?.formattedValue())
-        .toBe(
-            'SOURCE_TOUCHSCREEN',
-        );
-    expect(entry.getEagerPropertyByName('deviceId')?.formattedValue())
-        .toBe(
-            '4',
-        );
-    expect(entry.getEagerPropertyByName('displayId')?.formattedValue())
-        .toBe(
-            '0',
-        );
+      entry.getEagerPropertyByName('eventId')?.getValue()?.toString(),
+    ).toEqual('330184796');
+    expect(entry.getEagerPropertyByName('action')?.formattedValue()).toBe(
+      'ACTION_DOWN',
+    );
+    expect(entry.getEagerPropertyByName('source')?.formattedValue()).toBe(
+      'SOURCE_TOUCHSCREEN',
+    );
+    expect(entry.getEagerPropertyByName('deviceId')?.formattedValue()).toBe(
+      '4',
+    );
+    expect(entry.getEagerPropertyByName('displayId')?.formattedValue()).toBe(
+      '0',
+    );
   });
 
-  it('transforms fake motion event proto built from trace processor args',
-     async () => {
-       const entry = await parser.getEntry(0);
+  it('transforms fake motion event proto built from trace processor args', async () => {
+    const entry = await parser.getEntry(0);
 
-       const properties = await entry.getAllProperties();
-       const motionEvent = assertDefined(properties.getChildByName('event'));
+    const properties = await entry.getAllProperties();
+    const motionEvent = assertDefined(properties.getChildByName('event'));
 
-       expect(motionEvent.getChildByName('flags')?.formattedValue())
-           .toBe(
-               'FLAG_SUPPORTS_ORIENTATION',
-           );
-       expect(motionEvent.getChildByName('action')?.formattedValue())
-           .toBe(
-               'ACTION_DOWN',
-           );
-       expect(motionEvent.getChildByName('source')?.formattedValue())
-           .toBe(
-               'SOURCE_TOUCHSCREEN',
-           );
-       expect(motionEvent.getChildByName('deviceId')?.getValue<number>())
-           .toBe(4);
-       expect(motionEvent.getChildByName('displayId')?.getValue<number>())
-           .toBe(0);
-       expect(motionEvent.getChildByName('classification')?.formattedValue())
-           .toBe(
-               'CLASSIFICATION_NONE',
-           );
-       expect(
-           motionEvent.getChildByName('cursorPositionX')?.formattedValue(),
-           )
-           .toBe('0');
-       expect(
-           motionEvent.getChildByName('cursorPositionY')?.formattedValue(),
-           )
-           .toBe('0');
-       expect(motionEvent.getChildByName('metaState')?.formattedValue())
-           .toBe(
-               '0x0',
-           );
+    expect(motionEvent.getChildByName('flags')?.formattedValue()).toBe(
+      'FLAG_SUPPORTS_ORIENTATION',
+    );
+    expect(motionEvent.getChildByName('action')?.formattedValue()).toBe(
+      'ACTION_DOWN',
+    );
+    expect(motionEvent.getChildByName('source')?.formattedValue()).toBe(
+      'SOURCE_TOUCHSCREEN',
+    );
+    expect(motionEvent.getChildByName('deviceId')?.getValue<number>()).toBe(4);
+    expect(motionEvent.getChildByName('displayId')?.getValue<number>()).toBe(0);
+    expect(motionEvent.getChildByName('classification')?.formattedValue()).toBe(
+      'CLASSIFICATION_NONE',
+    );
+    expect(
+      motionEvent.getChildByName('cursorPositionX')?.formattedValue(),
+    ).toBe('0');
+    expect(
+      motionEvent.getChildByName('cursorPositionY')?.formattedValue(),
+    ).toBe('0');
+    expect(motionEvent.getChildByName('metaState')?.formattedValue()).toBe(
+      '0x0',
+    );
 
-       const firstPointer =
-           motionEvent?.getChildByName('pointer')?.getChildByName('0');
+    const firstPointer = motionEvent
+      ?.getChildByName('pointer')
+      ?.getChildByName('0');
 
-       expect(firstPointer?.getChildByName('pointerId')?.getValue<number>())
-           .toBe(
-               0,
-           );
+    expect(firstPointer?.getChildByName('pointerId')?.getValue<number>()).toBe(
+      0,
+    );
 
-       expect(firstPointer?.getChildByName('toolType')?.formattedValue())
-           .toBe(
-               'TOOL_TYPE_FINGER',
-           );
+    expect(firstPointer?.getChildByName('toolType')?.formattedValue()).toBe(
+      'TOOL_TYPE_FINGER',
+    );
 
-       expect(
-           firstPointer?.getChildByName('axisValue')
-               ?.getChildByName('0')
-               ?.getChildByName('axis')
-               ?.formattedValue(),
-           )
-           .toBe('AXIS_X');
+    expect(
+      firstPointer
+        ?.getChildByName('axisValue')
+        ?.getChildByName('0')
+        ?.getChildByName('axis')
+        ?.formattedValue(),
+    ).toBe('AXIS_X');
 
-       expect(
-           firstPointer?.getChildByName('axisValue')
-               ?.getChildByName('0')
-               ?.getChildByName('value')
-               ?.getValue<number>(),
-           )
-           .toBe(431);
+    expect(
+      firstPointer
+        ?.getChildByName('axisValue')
+        ?.getChildByName('0')
+        ?.getChildByName('value')
+        ?.getValue<number>(),
+    ).toBe(431);
 
-       expect(
-           firstPointer?.getChildByName('axisValue')
-               ?.getChildByName('1')
-               ?.getChildByName('axis')
-               ?.formattedValue(),
-           )
-           .toBe('AXIS_Y');
+    expect(
+      firstPointer
+        ?.getChildByName('axisValue')
+        ?.getChildByName('1')
+        ?.getChildByName('axis')
+        ?.formattedValue(),
+    ).toBe('AXIS_Y');
 
-       expect(
-           firstPointer?.getChildByName('axisValue')
-               ?.getChildByName('1')
-               ?.getChildByName('value')
-               ?.getValue<number>(),
-           )
-           .toBe(624);
-     });
+    expect(
+      firstPointer
+        ?.getChildByName('axisValue')
+        ?.getChildByName('1')
+        ?.getChildByName('value')
+        ?.getValue<number>(),
+    ).toBe(624);
+  });
 
   it('transforms nanosecond fields into timestamps', async () => {
     const entry = await parser.getEntry(0);
@@ -194,13 +182,11 @@ describe('PerfettoParserMotionEvent', () => {
     const motionEvent = assertDefined(properties.getChildByName('event'));
 
     expect(
-        motionEvent.getChildByName('kernelTime')?.getValue<Timestamp>(),
-        )
-        .toEqual(makeRealTimestamp(1718386903791203081n));
+      motionEvent.getChildByName('kernelTime')?.getValue<Timestamp>(),
+    ).toEqual(makeRealTimestamp(1718386903791203081n));
     expect(
-        motionEvent.getChildByName('downTime')?.getValue<Timestamp>(),
-        )
-        .toEqual(makeRealTimestamp(1718386903791203081n));
+      motionEvent.getChildByName('downTime')?.getValue<Timestamp>(),
+    ).toEqual(makeRealTimestamp(1718386903791203081n));
   });
 
   it('renames eventTimeNanos to kernelTimeNanos', async () => {
@@ -211,9 +197,8 @@ describe('PerfettoParserMotionEvent', () => {
 
     expect(motionEvent.getChildByName('eventTimeNanos')).toBeUndefined();
     expect(
-        motionEvent.getChildByName('kernelTimeNanos')?.getValue()?.toString(),
-        )
-        .toEqual('517481507875000');
+      motionEvent.getChildByName('kernelTimeNanos')?.getValue()?.toString(),
+    ).toEqual('517481507875000');
   });
 
   it('merges motion event with all associated dispatch events', async () => {
@@ -221,40 +206,40 @@ describe('PerfettoParserMotionEvent', () => {
     const properties = await entry.getAllProperties();
 
     const windowDispatchEvents = assertDefined(
-        properties.getChildByName('dispatchEvents'),
+      properties.getChildByName('dispatchEvents'),
     );
 
     expect(windowDispatchEvents?.getAllChildren().length).toBe(5);
     expect(
-        windowDispatchEvents?.getChildByName('0')
-            ?.getChildByName('windowId')
-            ?.getValue<number>(),
-        )
-        .toBe(212);
+      windowDispatchEvents
+        ?.getChildByName('0')
+        ?.getChildByName('windowId')
+        ?.getValue<number>(),
+    ).toBe(212);
     expect(
-        windowDispatchEvents?.getChildByName('1')
-            ?.getChildByName('windowId')
-            ?.getValue<number>(),
-        )
-        .toBe(64);
+      windowDispatchEvents
+        ?.getChildByName('1')
+        ?.getChildByName('windowId')
+        ?.getValue<number>(),
+    ).toBe(64);
     expect(
-        windowDispatchEvents?.getChildByName('2')
-            ?.getChildByName('windowId')
-            ?.getValue<number>(),
-        )
-        .toBe(82);
+      windowDispatchEvents
+        ?.getChildByName('2')
+        ?.getChildByName('windowId')
+        ?.getValue<number>(),
+    ).toBe(82);
     expect(
-        windowDispatchEvents?.getChildByName('3')
-            ?.getChildByName('windowId')
-            ?.getValue<number>(),
-        )
-        .toBe(75);
+      windowDispatchEvents
+        ?.getChildByName('3')
+        ?.getChildByName('windowId')
+        ?.getValue<number>(),
+    ).toBe(75);
     expect(
-        windowDispatchEvents?.getChildByName('4')
-            ?.getChildByName('windowId')
-            ?.getValue<number>(),
-        )
-        .toBe(0);
+      windowDispatchEvents
+        ?.getChildByName('4')
+        ?.getChildByName('windowId')
+        ?.getValue<number>(),
+    ).toBe(0);
   });
 
   it('supports VSYNCID custom query', async () => {

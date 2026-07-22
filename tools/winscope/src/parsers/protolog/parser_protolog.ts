@@ -23,12 +23,17 @@ import {TransformToTimestamp} from '@parsers/operations/transform_to_timestamp';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {getDistinctValues} from '@parsers/perfetto/query_helpers';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
+import {ColumnType} from '@trace_api/column_type';
+import {
+  CustomQueryParamTypeMap,
+  CustomQueryParserResultTypeMap,
+  CustomQueryType,
+  VisitableParserCustomQuery,
+} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
-import {ColumnType} from '@trace_api/column_type';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
@@ -38,18 +43,18 @@ import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder'
  */
 export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
   static async createInstance(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserProtolog(
-          traceFile,
-          traceProcessor,
-          timestampConverter,
-          traceGeometryData,
-          ),
+        traceFile,
+        traceProcessor,
+        timestampConverter,
+        traceGeometryData,
+      ),
     ];
   }
 
@@ -78,55 +83,52 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
   }
 
   override async customQuery<Q extends CustomQueryType>(
-      type: Q,
-      entriesRange: EntriesRange,
-      param?: CustomQueryParamTypeMap[Q],
-      ): Promise<CustomQueryParserResultTypeMap[Q]> {
+    type: Q,
+    entriesRange: EntriesRange,
+    param?: CustomQueryParamTypeMap[Q],
+  ): Promise<CustomQueryParserResultTypeMap[Q]> {
     return new VisitableParserCustomQuery(type)
-        .visit(
-            CustomQueryType.LOG_TABLE_FILTER_VALUES,
-            async () => {
-              let column: string;
-              switch (param) {
-                case ProtologColumnType.TAG:
-                  column = 'tag';
-                  break;
+      .visit(CustomQueryType.LOG_TABLE_FILTER_VALUES, async () => {
+        let column: string;
+        switch (param) {
+          case ProtologColumnType.TAG:
+            column = 'tag';
+            break;
 
-                case ProtologColumnType.LEVEL:
-                  column = 'level';
-                  break;
+          case ProtologColumnType.LEVEL:
+            column = 'level';
+            break;
 
-                case ProtologColumnType.LOCATION:
-                  column = 'location';
-                  break;
+          case ProtologColumnType.LOCATION:
+            column = 'location';
+            break;
 
-                default:
-                  throw new Error('unexpected protolog column type requested');
-              }
-              const values = await getDistinctValues(
-                  this.traceProcessor,
-                  this.getTableName(),
-                  [column],
-                  param === ProtologColumnType.LOCATION ? '<NO_LOC>' :
-                                                          undefined,
-              );
+          default:
+            throw new Error('unexpected protolog column type requested');
+        }
+        const values = await getDistinctValues(
+          this.traceProcessor,
+          this.getTableName(),
+          [column],
+          param === ProtologColumnType.LOCATION ? '<NO_LOC>' : undefined,
+        );
 
-              if (param !== ProtologColumnType.LOCATION) {
-                return values;
-              }
+        if (param !== ProtologColumnType.LOCATION) {
+          return values;
+        }
 
-              return Array.from(
-                  new Set(
-                      values.map((value) => {
-                        const startOfLineNumber = value.lastIndexOf(':');
-                        return startOfLineNumber === -1 ?
-                            value :
-                            value.slice(0, startOfLineNumber);
-                      }),
-                      ),
-              );
-            })
-        .getResult();
+        return Array.from(
+          new Set(
+            values.map((value) => {
+              const startOfLineNumber = value.lastIndexOf(':');
+              return startOfLineNumber === -1
+                ? value
+                : value.slice(0, startOfLineNumber);
+            }),
+          ),
+        );
+      })
+      .getResult();
   }
 
   protected override getTableName(): string {
@@ -139,30 +141,29 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
     const trees: HierarchyTreeNode[] = [];
 
     for (const it = queryResult.iter({}); it.valid(); it.next()) {
-      const properties =
-          new PropertyTreeBuilderFromQueryRow()
-              .setData(it)
-              .setColumns(['ts', 'tag', 'level', 'location', 'message'])
-              .setRootId('ProtoLogTrace')
-              .setRootName('entry')
-              .build();
+      const properties = new PropertyTreeBuilderFromQueryRow()
+        .setData(it)
+        .setColumns(['ts', 'tag', 'level', 'location', 'message'])
+        .setRootId('ProtoLogTrace')
+        .setRootName('entry')
+        .build();
 
       const strategy: MakeTimestampStrategyType = (valueNs: bigint) => {
         return this.timestampConverter.makeTimestampFromBootTimeNs(valueNs);
       };
 
       const provider = new PropertiesProviderBuilder()
-                           .setEagerProperties(properties)
-                           .setEagerOperations([
-                             new TransformToTimestamp(['ts'], strategy),
-                             new SetFormatters(),
-                           ])
-                           .build();
+        .setEagerProperties(properties)
+        .setEagerOperations([
+          new TransformToTimestamp(['ts'], strategy),
+          new SetFormatters(),
+        ])
+        .build();
 
       const tree = new HierarchyTreeBuilderLog()
-                       .setRoot(provider)
-                       .setChildren([])
-                       .build();
+        .setRoot(provider)
+        .setChildren([])
+        .build();
 
       trees.push(tree);
     }

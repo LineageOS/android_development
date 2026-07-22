@@ -16,7 +16,10 @@
 import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {makeWarningDuplicateLayerIds} from '@parsers/helpers/warnings';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
@@ -49,11 +52,12 @@ describe('PerfettoParserSurfaceFlinger', () => {
 
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      parser = (await getPerfettoParser(
-                    TraceType.SURFACE_FLINGER,
-                    'traces/perfetto/layers_trace.perfetto-trace',
-                    ))
-                   .parser;
+      parser = (
+        await getPerfettoParser(
+          TraceType.SURFACE_FLINGER,
+          'traces/perfetto/layers_trace.perfetto-trace',
+        )
+      ).parser;
     });
 
     it('has expected trace type', () => {
@@ -94,42 +98,39 @@ describe('PerfettoParserSurfaceFlinger', () => {
     it('provides eager properties', async () => {
       const entry = await parser.getEntry(0);
       const leaf = assertDefined(
-          entry.findDfs(makeIdMatchFilter('27 Leaf:24:25#27')),
+        entry.findDfs(makeIdMatchFilter('27 Leaf:24:25#27')),
       );
       expect(leaf.getEagerPropertyByName('isVisible')?.getValue()).toBeTrue();
       expect(
-          leaf.getEagerPropertyByName('isHiddenByPolicy')?.getValue(),
-          )
-          .toBeFalse();
+        leaf.getEagerPropertyByName('isHiddenByPolicy')?.getValue(),
+      ).toBeFalse();
       expect(
-          leaf.getEagerPropertyByName('isMissingZParent')?.getValue(),
-          )
-          .toBeFalse();
+        leaf.getEagerPropertyByName('isMissingZParent')?.getValue(),
+      ).toBeFalse();
       expect(leaf.getParent()?.name).toBe('WindowedMagnification:0:31#4');
 
       const task = assertDefined(
-          entry.findDfs(makeIdMatchFilter('45 Task=1#45')),
+        entry.findDfs(makeIdMatchFilter('45 Task=1#45')),
       );
       expect(task.getEagerPropertyByName('isVisible')?.getValue()).toBeFalse();
       expect(
-          task.getEagerPropertyByName('isHiddenByPolicy')?.getValue(),
-          )
-          .toBeTrue();
+        task.getEagerPropertyByName('isHiddenByPolicy')?.getValue(),
+      ).toBeTrue();
 
       const relZParent = assertDefined(
-          entry.findDfs(makeIdMatchFilter('11 ImePlaceholder:13:14#11')),
+        entry.findDfs(makeIdMatchFilter('11 ImePlaceholder:13:14#11')),
       );
       const relZChild = assertDefined(
-          entry.findDfs(makeIdMatchFilter('12 ImeContainer#12')),
+        entry.findDfs(makeIdMatchFilter('12 ImeContainer#12')),
       );
       expect(relZParent.getRelativeChildren()).toEqual([relZChild]);
       expect(relZChild.getZParent()).toEqual(relZParent);
       expect(
-          relZChild.getEagerPropertyByName('zOrderRelativeOf')
-              ?.getValue()
-              ?.toString(),
-          )
-          .toBe('11');
+        relZChild
+          .getEagerPropertyByName('zOrderRelativeOf')
+          ?.getValue()
+          ?.toString(),
+      ).toBe('11');
     });
 
     it('provides rects', async () => {
@@ -139,7 +140,7 @@ describe('PerfettoParserSurfaceFlinger', () => {
       expect(displays?.[0].isDisplay).toBeTrue();
 
       const overlay = assertDefined(
-          entry.findDfs(makeIdMatchFilter('60 ScreenDecorOverlay#60')),
+        entry.findDfs(makeIdMatchFilter('60 ScreenDecorOverlay#60')),
       );
       const layerRect = assertDefined(overlay.getRects()[0]);
       expect(layerRect.isDisplay).toBeFalse();
@@ -151,49 +152,45 @@ describe('PerfettoParserSurfaceFlinger', () => {
       expect(inputRect.isDisplay).toBeFalse();
       expect(inputRect.w).toBe(1080);
       expect(inputRect.h).toBe(118);
-      expect(inputRect.fillRegion)
-          .toEqual(
-              new Region([new Rect(492, 0, 124, 118)]),
-          );
+      expect(inputRect.fillRegion).toEqual(
+        new Region([new Rect(492, 0, 124, 118)]),
+      );
     });
 
     it('decodes layer state flags', async () => {
       const entry = await parser.getEntry(0);
       {
         const layer = assertDefined(
-            entry.findDfs(makeIdMatchFilter('27 Leaf:24:25#27')),
+          entry.findDfs(makeIdMatchFilter('27 Leaf:24:25#27')),
         );
         expect(layer.name).toBe('Leaf:24:25#27');
 
         const props = await layer.getAllProperties();
         expect(
-            assertDefined(props.getChildByName('flags')).formattedValue(),
-            )
-            .toBe('0');
+          assertDefined(props.getChildByName('flags')).formattedValue(),
+        ).toBe('0');
       }
       {
         const layer = assertDefined(
-            entry.findDfs(makeIdMatchFilter('48 Task=4#48')),
+          entry.findDfs(makeIdMatchFilter('48 Task=4#48')),
         );
         expect(layer.name).toBe('Task=4#48');
 
         const props = await layer.getAllProperties();
         expect(
-            assertDefined(props.getChildByName('flags')).formattedValue(),
-            )
-            .toBe('HIDDEN (0x1)');
+          assertDefined(props.getChildByName('flags')).formattedValue(),
+        ).toBe('HIDDEN (0x1)');
       }
       {
         const layer = assertDefined(
-            entry.findDfs(makeIdMatchFilter('77 Wallpaper BBQ wrapper#77')),
+          entry.findDfs(makeIdMatchFilter('77 Wallpaper BBQ wrapper#77')),
         );
         expect(layer.name).toBe('Wallpaper BBQ wrapper#77');
 
         const props = await layer.getAllProperties();
         expect(
-            assertDefined(props.getChildByName('flags')).formattedValue(),
-            )
-            .toBe('ENABLE_BACKPRESSURE (0x100)');
+          assertDefined(props.getChildByName('flags')).formattedValue(),
+        ).toBe('ENABLE_BACKPRESSURE (0x100)');
       }
     });
 
@@ -207,8 +204,8 @@ describe('PerfettoParserSurfaceFlinger', () => {
 
     it('supports SF_LAYERS_ID_AND_NAME custom query', async () => {
       const idAndNames = await parser.customQuery(
-          CustomQueryType.SF_LAYERS_ID_AND_NAME,
-          {start: 0, end: 1},
+        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+        {start: 0, end: 1},
       );
       expect(idAndNames).toContain({
         id: 4,
@@ -220,41 +217,39 @@ describe('PerfettoParserSurfaceFlinger', () => {
 
   describe('invalid traces', () => {
     it('is robust to duplicated layer ids', async () => {
-      const parser =
-          (await getPerfettoParser(
-               TraceType.SURFACE_FLINGER,
-               'traces/perfetto/layers_trace_with_duplicated_ids.perfetto-trace',
-               ))
-              .parser;
+      const parser = (
+        await getPerfettoParser(
+          TraceType.SURFACE_FLINGER,
+          'traces/perfetto/layers_trace_with_duplicated_ids.perfetto-trace',
+        )
+      ).parser;
       const entry = await parser.getEntry(0);
       expect(entry.getWarnings()).toEqual([
         makeWarningDuplicateLayerIds([-2147483595]),
       ]);
 
       const layer = assertDefined(
-          entry.findDfs(
-              makeIdMatchFilter(
-                  '-2147483595 Input Consumer recents_animation_input_consumer#408(Mirror)',
-                  ),
-              ),
+        entry.findDfs(
+          makeIdMatchFilter(
+            '-2147483595 Input Consumer recents_animation_input_consumer#408(Mirror)',
+          ),
+        ),
       );
-      expect(layer.name)
-          .toEqual(
-              'Input Consumer recents_animation_input_consumer#408(Mirror)',
-          );
+      expect(layer.name).toEqual(
+        'Input Consumer recents_animation_input_consumer#408(Mirror)',
+      );
       expect(layer.getAllChildren().length).toBe(0);
 
       const dupLayer = assertDefined(
-          entry.findDfs(
-              makeIdMatchFilter(
-                  '-2147483595 Input Consumer recents_animation_input_consumer#408(Mirror) duplicate(1)',
-                  ),
-              ),
+        entry.findDfs(
+          makeIdMatchFilter(
+            '-2147483595 Input Consumer recents_animation_input_consumer#408(Mirror) duplicate(1)',
+          ),
+        ),
       );
-      expect(dupLayer.name)
-          .toEqual(
-              'Input Consumer recents_animation_input_consumer#408(Mirror) duplicate(1)',
-          );
+      expect(dupLayer.name).toEqual(
+        'Input Consumer recents_animation_input_consumer#408(Mirror) duplicate(1)',
+      );
       expect(dupLayer.getAllChildren().length).toBe(0);
     });
   });

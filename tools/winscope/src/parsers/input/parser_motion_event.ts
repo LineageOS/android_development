@@ -30,26 +30,26 @@ import {AbstractInputEventParser} from './abstract_input_event_parser';
 
 export class ParserMotionEvent extends AbstractInputEventParser {
   private readonly motionEventField =
-      this.wrapperProto.fields['dispatcherMotionEvent'];
+    this.wrapperProto.fields['dispatcherMotionEvent'];
 
   static async createInstance(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserMotionEvent(
-          traceFile,
-          traceProcessor,
-          timestampConverter,
-          traceGeometryData,
-          ),
+        traceFile,
+        traceProcessor,
+        timestampConverter,
+        traceGeometryData,
+      ),
     ];
   }
 
   protected override readonly eventMessageType = assertDefined(
-      this.motionEventField.resolve(),
+    this.motionEventField.resolve(),
   );
   protected override readonly eventOps = [
     new SetFormatters(this.motionEventField),
@@ -58,7 +58,7 @@ export class ParserMotionEvent extends AbstractInputEventParser {
   protected override readonly hierarchyTreeRootId = 'AndroidMotionEvent';
   protected override readonly eventType = InputEventType.MOTION;
   protected override readonly eventTableColumns =
-      AbstractInputEventParser.COMMON_EVENT_COLUMNS;
+    AbstractInputEventParser.COMMON_EVENT_COLUMNS;
 
   override getTraceType(): TraceType {
     return TraceType.INPUT_MOTION_EVENT;

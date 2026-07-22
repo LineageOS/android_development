@@ -25,7 +25,10 @@ import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
-import {initializeTableIfNotExists, TraceProcessor,} from '@trace_processor/trace_processor';
+import {
+  initializeTableIfNotExists,
+  TraceProcessor,
+} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 
@@ -34,18 +37,18 @@ import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder'
  */
 export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
   static async createInstance(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserCujs(
-          traceFile,
-          traceProcessor,
-          timestampConverter,
-          traceGeometryData,
-          ),
+        traceFile,
+        traceProcessor,
+        timestampConverter,
+        traceGeometryData,
+      ),
     ];
   }
 
@@ -71,9 +74,9 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
       FROM android_jank_cuj
     `;
     await initializeTableIfNotExists(
-        this.traceProcessor,
-        this.getTableName(),
-        sql,
+      this.traceProcessor,
+      this.getTableName(),
+      sql,
     );
   }
 
@@ -127,33 +130,30 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
     const trees: HierarchyTreeNode[] = [];
 
     for (const it = queryResult.iter({}); it.valid(); it.next()) {
-      const properties =
-          new PropertyTreeBuilderFromQueryRow()
-              .setData(it)
-              .setColumns(
-                  ['cuj_type', 'ts', 'end_timestamp', 'canceled', 'cuj_tag'])
-              .setConvertColumnToBoolean('canceled')
-              .setRootId('CujTrace')
-              .setRootName('cuj')
-              .build();
+      const properties = new PropertyTreeBuilderFromQueryRow()
+        .setData(it)
+        .setColumns(['cuj_type', 'ts', 'end_timestamp', 'canceled', 'cuj_tag'])
+        .setConvertColumnToBoolean('canceled')
+        .setRootId('CujTrace')
+        .setRootName('cuj')
+        .build();
 
       const strategy: MakeTimestampStrategyType = (valueNs: bigint) => {
         return this.timestampConverter.makeTimestampFromBootTimeNs(valueNs);
       };
 
-      const provider =
-          new PropertiesProviderBuilder()
-              .setEagerProperties(properties)
-              .setEagerOperations([
-                new TransformToTimestamp(['ts', 'endTimestamp'], strategy),
-                new SetFormatters(),
-              ])
-              .build();
+      const provider = new PropertiesProviderBuilder()
+        .setEagerProperties(properties)
+        .setEagerOperations([
+          new TransformToTimestamp(['ts', 'endTimestamp'], strategy),
+          new SetFormatters(),
+        ])
+        .build();
 
       const tree = new HierarchyTreeBuilderLog()
-                       .setRoot(provider)
-                       .setChildren([])
-                       .build();
+        .setRoot(provider)
+        .setChildren([])
+        .build();
 
       trees.push(tree);
     }

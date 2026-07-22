@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 import {assertDefined} from '@common/assert';
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
 import {CustomQueryType} from '@trace_api/custom_query';
@@ -27,11 +30,12 @@ describe('PerfettoParserProtolog', () => {
 
   beforeAll(async () => {
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    parser = (await getPerfettoParser(
-                  TraceType.PROTO_LOG,
-                  'traces/perfetto/protolog.perfetto-trace',
-                  ))
-                 .parser;
+    parser = (
+      await getPerfettoParser(
+        TraceType.PROTO_LOG,
+        'traces/perfetto/protolog.perfetto-trace',
+      )
+    ).parser;
   });
 
   it('has expected trace type', () => {
@@ -61,31 +65,24 @@ describe('PerfettoParserProtolog', () => {
     const message = await parser.getEntry(0);
 
     expect(
-        assertDefined(message.getEagerPropertyByName('message'))
-            .formattedValue(),
-        )
-        .toBe(
-            'Test message with different int formats: 888, 0o1570, 0x378, 888.000000, 8.880000e+02.',
-        );
+      assertDefined(message.getEagerPropertyByName('message')).formattedValue(),
+    ).toBe(
+      'Test message with different int formats: 888, 0o1570, 0x378, 888.000000, 8.880000e+02.',
+    );
     expect(
-        assertDefined(message.getEagerPropertyByName('ts')).formattedValue(),
-        )
-        .toBe('2024-04-23, 10:06:57.780');
+      assertDefined(message.getEagerPropertyByName('ts')).formattedValue(),
+    ).toBe('2024-04-23, 10:06:57.780');
     expect(
-        assertDefined(message.getEagerPropertyByName('tag')).formattedValue(),
-        )
-        .toBe('MySecondGroup');
+      assertDefined(message.getEagerPropertyByName('tag')).formattedValue(),
+    ).toBe('MySecondGroup');
     expect(
-        assertDefined(message.getEagerPropertyByName('level')).formattedValue(),
-        )
-        .toBe('WARN');
+      assertDefined(message.getEagerPropertyByName('level')).formattedValue(),
+    ).toBe('WARN');
     expect(
-        assertDefined(
-            message.getEagerPropertyByName('location'),
-            )
-            .formattedValue(),
-        )
-        .toBe('file1');
+      assertDefined(
+        message.getEagerPropertyByName('location'),
+      ).formattedValue(),
+    ).toBe('file1');
 
     const message2 = await parser.getEntry(1);
     expect(message2.getEagerPropertyByName('location')).toBeUndefined();
@@ -95,9 +92,9 @@ describe('PerfettoParserProtolog', () => {
     let prevEntryTs = 0n;
     for (let i = 0; i < parser.getLengthEntries(); i++) {
       const ts = assertDefined(
-          (await parser.getEntry(i))
-              .getEagerPropertyByName('ts')
-              ?.getValue<bigint>(),
+        (await parser.getEntry(i))
+          .getEagerPropertyByName('ts')
+          ?.getValue<bigint>(),
       );
       expect(ts >= prevEntryTs).toBeTrue();
       prevEntryTs = ts;
@@ -114,23 +111,23 @@ describe('PerfettoParserProtolog', () => {
 
   it('supports LOG_TABLE_FILTER_VALUES custom query', async () => {
     const tags = await parser.customQuery(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        {start: 0, end: 3},
-        ProtologColumnType.TAG,
+      CustomQueryType.LOG_TABLE_FILTER_VALUES,
+      {start: 0, end: 3},
+      ProtologColumnType.TAG,
     );
     expect(tags).toEqual(['MyFirstGroup', 'MySecondGroup', 'MyThirdGroup']);
 
     const levels = await parser.customQuery(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        {start: 0, end: 3},
-        ProtologColumnType.LEVEL,
+      CustomQueryType.LOG_TABLE_FILTER_VALUES,
+      {start: 0, end: 3},
+      ProtologColumnType.LEVEL,
     );
     expect(levels).toEqual(['DEBUG', 'ERROR', 'WARN']);
 
     const locations = await parser.customQuery(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        {start: 0, end: 3},
-        ProtologColumnType.LOCATION,
+      CustomQueryType.LOG_TABLE_FILTER_VALUES,
+      {start: 0, end: 3},
+      ProtologColumnType.LOCATION,
     );
     expect(locations).toEqual(['<NO_LOC>', 'file1']);
   });

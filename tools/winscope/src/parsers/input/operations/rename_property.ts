@@ -20,8 +20,8 @@ import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_
 
 export class RenameProperty implements Operation<PropertyTreeNode> {
   constructor(
-      private readonly oldName: string,
-      private readonly newName: string,
+    private readonly oldName: string,
+    private readonly newName: string,
   ) {}
 
   apply(value: PropertyTreeNode): void {
@@ -32,11 +32,11 @@ export class RenameProperty implements Operation<PropertyTreeNode> {
 
       if (oldPropertyValue !== undefined && oldPropertyValue !== null) {
         const newProperty =
-            DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(
-                value.id,
-                this.newName,
-                oldPropertyValue,
-            );
+          DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(
+            value.id,
+            this.newName,
+            oldPropertyValue,
+          );
         value.addOrReplaceChild(newProperty);
       }
       value.removeChild(oldProperty.id);

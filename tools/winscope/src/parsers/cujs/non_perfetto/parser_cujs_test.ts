@@ -14,9 +14,16 @@
  * limitations under the License.
  */
 
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
-import {CUJ_TYPE_FORMATTER, DEFAULT_PROPERTY_FORMATTER, TIMESTAMP_NODE_FORMATTER,} from '@trace/formatters';
+import {
+  CUJ_TYPE_FORMATTER,
+  DEFAULT_PROPERTY_FORMATTER,
+  TIMESTAMP_NODE_FORMATTER,
+} from '@trace/formatters';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
@@ -29,10 +36,9 @@ describe('ParserCujs', () => {
 
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      parser =
-          (await new NonPerfettoParserProvider()
-               .addFile('traces/elapsed_and_real_timestamp/eventlog.winscope')
-               .get()) as Parser<HierarchyTreeNode>;
+      parser = (await new NonPerfettoParserProvider()
+        .addFile('traces/elapsed_and_real_timestamp/eventlog.winscope')
+        .get()) as Parser<HierarchyTreeNode>;
     });
 
     it('has expected trace type', () => {
@@ -63,32 +69,32 @@ describe('ParserCujs', () => {
       const entry = await parser.getEntry(2);
 
       const expected = new PropertyTreeBuilder()
-                           .setRootId('CujTrace')
-                           .setName('cuj')
-                           .setIsRoot(true)
-                           .setChildren([
-                             {
-                               name: 'cujType',
-                               value: 66,
-                               formatter: CUJ_TYPE_FORMATTER,
-                             },
-                             {
-                               name: 'startTimestamp',
-                               value: makeRealTimestamp(1681207048025580000n),
-                               formatter: TIMESTAMP_NODE_FORMATTER,
-                             },
-                             {
-                               name: 'endTimestamp',
-                               value: makeRealTimestamp(1681207048643085000n),
-                               formatter: TIMESTAMP_NODE_FORMATTER,
-                             },
-                             {
-                               name: 'canceled',
-                               value: true,
-                               formatter: DEFAULT_PROPERTY_FORMATTER,
-                             },
-                           ])
-                           .build();
+        .setRootId('CujTrace')
+        .setName('cuj')
+        .setIsRoot(true)
+        .setChildren([
+          {
+            name: 'cujType',
+            value: 66,
+            formatter: CUJ_TYPE_FORMATTER,
+          },
+          {
+            name: 'startTimestamp',
+            value: makeRealTimestamp(1681207048025580000n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'endTimestamp',
+            value: makeRealTimestamp(1681207048643085000n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'canceled',
+            value: true,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+        ])
+        .build();
       expected.setIsRoot(true);
 
       expect(await entry.getAllProperties()).toEqual(expected);
@@ -100,12 +106,11 @@ describe('ParserCujs', () => {
 
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      parser =
-          (await new NonPerfettoParserProvider()
-               .addFile(
-                   'traces/elapsed_and_real_timestamp/eventlog_timestamps_not_monotonically_increasing.winscope',
-                   )
-               .get()) as Parser<HierarchyTreeNode>;
+      parser = (await new NonPerfettoParserProvider()
+        .addFile(
+          'traces/elapsed_and_real_timestamp/eventlog_timestamps_not_monotonically_increasing.winscope',
+        )
+        .get()) as Parser<HierarchyTreeNode>;
     });
 
     it('sorts entries to make timestamps monotonically increasing', () => {
@@ -117,32 +122,32 @@ describe('ParserCujs', () => {
       const entry = await parser.getEntry(0);
 
       const expected = new PropertyTreeBuilder()
-                           .setRootId('CujTrace')
-                           .setName('cuj')
-                           .setIsRoot(true)
-                           .setChildren([
-                             {
-                               name: 'cujType',
-                               value: 11,
-                               formatter: CUJ_TYPE_FORMATTER,
-                             },
-                             {
-                               name: 'startTimestamp',
-                               value: makeRealTimestamp(1681207048025446000n),
-                               formatter: TIMESTAMP_NODE_FORMATTER,
-                             },
-                             {
-                               name: 'endTimestamp',
-                               value: makeRealTimestamp(1681207048642792000n),
-                               formatter: TIMESTAMP_NODE_FORMATTER,
-                             },
-                             {
-                               name: 'canceled',
-                               value: true,
-                               formatter: DEFAULT_PROPERTY_FORMATTER,
-                             },
-                           ])
-                           .build();
+        .setRootId('CujTrace')
+        .setName('cuj')
+        .setIsRoot(true)
+        .setChildren([
+          {
+            name: 'cujType',
+            value: 11,
+            formatter: CUJ_TYPE_FORMATTER,
+          },
+          {
+            name: 'startTimestamp',
+            value: makeRealTimestamp(1681207048025446000n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'endTimestamp',
+            value: makeRealTimestamp(1681207048642792000n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'canceled',
+            value: true,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+        ])
+        .build();
       expected.setIsRoot(true);
 
       expect(await entry.getAllProperties()).toEqual(expected);
@@ -152,7 +157,7 @@ describe('ParserCujs', () => {
   describe('trace with no CUJ events', () => {
     it('fails due to empty trace', async () => {
       const provider = new NonPerfettoParserProvider().addFile(
-          'traces/elapsed_and_real_timestamp/eventlog_no_cujs.winscope',
+        'traces/elapsed_and_real_timestamp/eventlog_no_cujs.winscope',
       );
       await expectAsync(provider.get()).toBeRejected();
     });

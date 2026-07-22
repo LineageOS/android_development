@@ -24,9 +24,8 @@ import {AbstractPropertyTreeBuilder} from './abstract_property_tree_builder';
 /**
  * A builder for creating a property tree from a query row.
  */
-export class PropertyTreeBuilderFromQueryRow extends
-    AbstractPropertyTreeBuilder<RowIterator> {
-  private columns: string[]|undefined;
+export class PropertyTreeBuilderFromQueryRow extends AbstractPropertyTreeBuilder<RowIterator> {
+  private columns: string[] | undefined;
   private readonly booleanColumns: string[] = [];
   private readonly numberColumns: string[] = [];
 
@@ -52,14 +51,15 @@ export class PropertyTreeBuilderFromQueryRow extends
     const factory = new PropertyTreeNodeFactory();
 
     const rootNode = factory.makePropertyRoot(
-        rootNodeId,
-        rootNodeId.split(' ').slice(1).join(' '),
-        PropertySource.TP,
-        undefined,
+      rootNodeId,
+      rootNodeId.split(' ').slice(1).join(' '),
+      PropertySource.TP,
+      undefined,
     );
 
     for (const col of this.columns) {
-      let val: ColumnType|boolean|undefined = this.data?.get(col) ?? undefined;
+      let val: ColumnType | boolean | undefined =
+        this.data?.get(col) ?? undefined;
       if (val !== undefined) {
         const colCamelCase = convertSnakeToCamelCase(col);
         if (this.booleanColumns.includes(col)) {

@@ -43,26 +43,26 @@ export class ParserViewCapture {
   private static readonly STDLIB_MODULE_NAME = 'android.winscope.viewcapture';
 
   static async createInstance(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     const parser = new ParserViewCapture(
-        traceFile,
-        traceProcessor,
-        timestampConverter,
-        traceGeometryData,
+      traceFile,
+      traceProcessor,
+      timestampConverter,
+      traceGeometryData,
     );
     await parser.parse();
     return parser.getWindowParsers();
   }
 
   constructor(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
   ) {
     this.traceFile = traceFile;
     this.traceProcessor = traceProcessor;
@@ -72,24 +72,25 @@ export class ParserViewCapture {
 
   async parse() {
     await this.traceProcessor.query(
-        `INCLUDE PERFETTO MODULE ${ParserViewCapture.STDLIB_MODULE_NAME};`,
+      `INCLUDE PERFETTO MODULE ${ParserViewCapture.STDLIB_MODULE_NAME};`,
     );
 
     const windowAndPackageNames = await this.queryWindowAndPackageNames();
     assertTrue(
-        windowAndPackageNames.length > 0,
-        () => 'Perfetto trace has no ViewCapture window entries',
+      windowAndPackageNames.length > 0,
+      () => 'Perfetto trace has no ViewCapture window entries',
     );
 
     this.windowParsers = windowAndPackageNames.map(
-        (windowAndPackage) => new ParserViewCaptureWindow(
-            this.traceFile,
-            this.traceProcessor,
-            this.timestampConverter,
-            this.traceGeometryData,
-            windowAndPackage.package,
-            windowAndPackage.window,
-            ),
+      (windowAndPackage) =>
+        new ParserViewCaptureWindow(
+          this.traceFile,
+          this.traceProcessor,
+          this.timestampConverter,
+          this.traceGeometryData,
+          windowAndPackage.package,
+          windowAndPackage.window,
+        ),
     );
     const parsePromises = this.windowParsers.map((parser) => parser.parse());
     await Promise.all(parsePromises);

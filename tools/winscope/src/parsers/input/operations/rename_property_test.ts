@@ -26,14 +26,14 @@ describe('RenameProperty', () => {
 
   beforeEach(() => {
     propertyRoot = new PropertyTreeBuilder()
-                       .setIsRoot(true)
-                       .setRootId('test')
-                       .setName('node')
-                       .setChildren([
-                         {name: 'field1OldName', value: timestamp},
-                         {name: 'field2', value: timestamp},
-                       ])
-                       .build();
+      .setIsRoot(true)
+      .setRootId('test')
+      .setName('node')
+      .setChildren([
+        {name: 'field1OldName', value: timestamp},
+        {name: 'field2', value: timestamp},
+      ])
+      .build();
   });
 
   it('renames only the desired field', () => {
@@ -41,9 +41,8 @@ describe('RenameProperty', () => {
     operation.apply(propertyRoot);
     expect(propertyRoot.getChildByName('field1OldName')).toBeUndefined();
     expect(
-        assertDefined(propertyRoot.getChildByName('field1NewName')).getValue(),
-        )
-        .toEqual(timestamp);
+      assertDefined(propertyRoot.getChildByName('field1NewName')).getValue(),
+    ).toEqual(timestamp);
     expect(propertyRoot.getChildByName('field2')).toBeDefined();
   });
 });

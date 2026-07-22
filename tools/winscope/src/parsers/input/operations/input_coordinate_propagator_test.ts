@@ -95,54 +95,55 @@ describe('InputCoordinatePropagator', () => {
   it('propagates coordinates successfully', () => {
     operation.apply(root);
 
-    const axisValueInWindow = root.getChildByName('dispatchEvents')
-                                  ?.getChildByName('0')
-                                  ?.getChildByName('dispatchedPointer')
-                                  ?.getChildByName('0')
-                                  ?.getChildByName('axisValueInWindow');
+    const axisValueInWindow = root
+      .getChildByName('dispatchEvents')
+      ?.getChildByName('0')
+      ?.getChildByName('dispatchedPointer')
+      ?.getChildByName('0')
+      ?.getChildByName('axisValueInWindow');
     expect(axisValueInWindow).toBeDefined();
     expect(
-        axisValueInWindow?.getChildByName('x')
-            ?.getChildByName('axis')
-            ?.getValue(),
-        )
-        .toBe(0);
+      axisValueInWindow
+        ?.getChildByName('x')
+        ?.getChildByName('axis')
+        ?.getValue(),
+    ).toBe(0);
     expect(
-        axisValueInWindow?.getChildByName('x')
-            ?.getChildByName('value')
-            ?.getValue(),
-        )
-        .toBe(1.23);
+      axisValueInWindow
+        ?.getChildByName('x')
+        ?.getChildByName('value')
+        ?.getValue(),
+    ).toBe(1.23);
     expect(
-        axisValueInWindow?.getChildByName('y')
-            ?.getChildByName('axis')
-            ?.getValue(),
-        )
-        .toBe(1);
+      axisValueInWindow
+        ?.getChildByName('y')
+        ?.getChildByName('axis')
+        ?.getValue(),
+    ).toBe(1);
     expect(
-        axisValueInWindow?.getChildByName('y')
-            ?.getChildByName('value')
-            ?.getValue(),
-        )
-        .toBe(9.87);
+      axisValueInWindow
+        ?.getChildByName('y')
+        ?.getChildByName('value')
+        ?.getValue(),
+    ).toBe(9.87);
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('xInDisplay')
-            ?.getValue(),
-        )
-        .toBe(1.23);
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('xInDisplay')
+        ?.getValue(),
+    ).toBe(1.23);
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('yInDisplay')
-            ?.getValue(),
-        )
-        .toBe(9.87);
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('yInDisplay')
+        ?.getValue(),
+    ).toBe(9.87);
   });
 
   it('does not propagate when pointer ids do not match', () => {
@@ -175,29 +176,29 @@ describe('InputCoordinatePropagator', () => {
     operation.apply(root);
 
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('axisValueInWindow'),
-        )
-        .toBeUndefined();
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('axisValueInWindow'),
+    ).toBeUndefined();
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('xInDisplay'),
-        )
-        .toBeUndefined();
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('xInDisplay'),
+    ).toBeUndefined();
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('yInDisplay'),
-        )
-        .toBeUndefined();
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('yInDisplay'),
+    ).toBeUndefined();
   });
 
   it('only propagates when value is not present', () => {
@@ -249,56 +250,57 @@ describe('InputCoordinatePropagator', () => {
 
     operation.apply(root);
 
-    const axisValueInWindow = root.getChildByName('dispatchEvents')
-                                  ?.getChildByName('0')
-                                  ?.getChildByName('dispatchedPointer')
-                                  ?.getChildByName('0')
-                                  ?.getChildByName('axisValueInWindow');
+    const axisValueInWindow = root
+      .getChildByName('dispatchEvents')
+      ?.getChildByName('0')
+      ?.getChildByName('dispatchedPointer')
+      ?.getChildByName('0')
+      ?.getChildByName('axisValueInWindow');
     expect(axisValueInWindow).toBeDefined();
     expect(axisValueInWindow?.getChildByName('x')).toBeUndefined();
     expect(
-        axisValueInWindow?.getChildByName('0')
-            ?.getChildByName('axis')
-            ?.getValue(),
-        )
-        .toBe(0);
+      axisValueInWindow
+        ?.getChildByName('0')
+        ?.getChildByName('axis')
+        ?.getValue(),
+    ).toBe(0);
     expect(
-        axisValueInWindow?.getChildByName('0')
-            ?.getChildByName('value')
-            ?.getValue(),
-        )
-        .toBe(5);
+      axisValueInWindow
+        ?.getChildByName('0')
+        ?.getChildByName('value')
+        ?.getValue(),
+    ).toBe(5);
     expect(axisValueInWindow?.getChildByName('1')).toBeUndefined();
     expect(
-        axisValueInWindow?.getChildByName('y')
-            ?.getChildByName('axis')
-            ?.getValue(),
-        )
-        .toBe(1);
+      axisValueInWindow
+        ?.getChildByName('y')
+        ?.getChildByName('axis')
+        ?.getValue(),
+    ).toBe(1);
     expect(
-        axisValueInWindow?.getChildByName('y')
-            ?.getChildByName('value')
-            ?.getValue(),
-        )
-        .toBe(9.87);
+      axisValueInWindow
+        ?.getChildByName('y')
+        ?.getChildByName('value')
+        ?.getValue(),
+    ).toBe(9.87);
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('xInDisplay')
-            ?.getValue(),
-        )
-        .toBe(0.98);
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('xInDisplay')
+        ?.getValue(),
+    ).toBe(0.98);
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('yInDisplay')
-            ?.getValue(),
-        )
-        .toBe(9.87);
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('yInDisplay')
+        ?.getValue(),
+    ).toBe(9.87);
   });
 
   it('does not propagate when XY not present in event', () => {
@@ -345,28 +347,28 @@ describe('InputCoordinatePropagator', () => {
     operation.apply(root);
 
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('axisValueInWindow'),
-        )
-        .toBeUndefined();
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('axisValueInWindow'),
+    ).toBeUndefined();
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('xInDisplay'),
-        )
-        .toBeUndefined();
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('xInDisplay'),
+    ).toBeUndefined();
     expect(
-        root.getChildByName('dispatchEvents')
-            ?.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getChildByName('yInDisplay'),
-        )
-        .toBeUndefined();
+      root
+        .getChildByName('dispatchEvents')
+        ?.getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getChildByName('yInDisplay'),
+    ).toBeUndefined();
   });
 });

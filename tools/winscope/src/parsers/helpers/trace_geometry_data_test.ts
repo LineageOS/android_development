@@ -17,7 +17,11 @@
 import {Rect} from '@common/geometry/rect';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
-import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
+import {
+  makeSpyQueryResult,
+  makeSpyRowIterator,
+  setupMockIteratorWithRows,
+} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 
 import {buildTraceGeometryData} from './trace_geometry_data';
@@ -27,46 +31,43 @@ describe('TraceGeometryData', () => {
 
   beforeEach(() => {
     mockTraceProcessor = jasmine.createSpyObj<TraceProcessor>(
-        'MockTraceProcessor',
-        ['query'],
+      'MockTraceProcessor',
+      ['query'],
     );
   });
 
   describe('fetchAndBuild', () => {
-    it('should query the trace processor and build the internal map',
-       async () => {
-         const mockRectRows = [
-           {id: 1n, x: 0, y: 0, w: 10, h: 10},
-           {id: 2n, x: 5, y: 5, w: 20, h: 20},
-         ];
-         const mockTransformRows = [
-           {id: 1n, dsdx: 1, dtdx: 0, tx: 0, dtdy: 1, dsdy: 0, ty: 0},
-           {id: 2n, dsdx: 2, dtdx: 0.1, tx: 50, dtdy: 2, dsdy: 0.2, ty: 51},
-         ];
+    it('should query the trace processor and build the internal map', async () => {
+      const mockRectRows = [
+        {id: 1n, x: 0, y: 0, w: 10, h: 10},
+        {id: 2n, x: 5, y: 5, w: 20, h: 20},
+      ];
+      const mockTransformRows = [
+        {id: 1n, dsdx: 1, dtdx: 0, tx: 0, dtdy: 1, dsdy: 0, ty: 0},
+        {id: 2n, dsdx: 2, dtdx: 0.1, tx: 50, dtdy: 2, dsdy: 0.2, ty: 51},
+      ];
 
-         setupMockQuery(mockRectRows, mockTransformRows);
-         const traceGeometryData =
-             await buildTraceGeometryData(mockTraceProcessor);
+      setupMockQuery(mockRectRows, mockTransformRows);
+      const traceGeometryData =
+        await buildTraceGeometryData(mockTraceProcessor);
 
-         expect(mockTraceProcessor.query).toHaveBeenCalledTimes(2);
+      expect(mockTraceProcessor.query).toHaveBeenCalledTimes(2);
 
-         expect(traceGeometryData.getRect(1n)).toEqual(new Rect(0, 0, 10, 10));
-         expect(traceGeometryData.getTransform(1n))
-             .toEqual(
-                 new TransformMatrix(1, 0, 0, 1, 0, 0),
-             );
+      expect(traceGeometryData.getRect(1n)).toEqual(new Rect(0, 0, 10, 10));
+      expect(traceGeometryData.getTransform(1n)).toEqual(
+        new TransformMatrix(1, 0, 0, 1, 0, 0),
+      );
 
-         expect(traceGeometryData.getRect(2n)).toEqual(new Rect(5, 5, 20, 20));
-         expect(traceGeometryData.getTransform(2n))
-             .toEqual(
-                 new TransformMatrix(2, 0.1, 50, 2, 0.2, 51),
-             );
-       });
+      expect(traceGeometryData.getRect(2n)).toEqual(new Rect(5, 5, 20, 20));
+      expect(traceGeometryData.getTransform(2n)).toEqual(
+        new TransformMatrix(2, 0.1, 50, 2, 0.2, 51),
+      );
+    });
 
     it('should handle empty query results', async () => {
       setupMockQuery([], []);
       const traceGeometryData =
-          await buildTraceGeometryData(mockTraceProcessor);
+        await buildTraceGeometryData(mockTraceProcessor);
       expect(mockTraceProcessor.query).toHaveBeenCalledTimes(2);
       expect(traceGeometryData.getRect(1n)).toBeUndefined();
       expect(traceGeometryData.getTransform(1n)).toBeUndefined();
@@ -102,13 +103,11 @@ describe('TraceGeometryData', () => {
       traceGeometryData = await buildTraceGeometryData(mockTraceProcessor);
     });
 
-    it('getTransform should return the correct TransformMatrix for a valid ID',
-       () => {
-         expect(traceGeometryData.getTransform(100n))
-             .toEqual(
-                 new TransformMatrix(1.1, 0.1, 10, 1.2, 0.2, 11),
-             );
-       });
+    it('getTransform should return the correct TransformMatrix for a valid ID', () => {
+      expect(traceGeometryData.getTransform(100n)).toEqual(
+        new TransformMatrix(1.1, 0.1, 10, 1.2, 0.2, 11),
+      );
+    });
 
     it('getTransform should return undefined for an invalid ID', () => {
       expect(traceGeometryData.getTransform(999n)).toBeUndefined();
@@ -116,8 +115,8 @@ describe('TraceGeometryData', () => {
   });
 
   function setupMockQuery(
-      rectRows: Array<{[key: string]: bigint | number | string}>,
-      transformRows: Array<{[key: string]: bigint | number | string}>,
+    rectRows: Array<{[key: string]: bigint | number | string}>,
+    transformRows: Array<{[key: string]: bigint | number | string}>,
   ) {
     mockTraceProcessor.query.and.callFake(async (query: string) => {
       if (query.includes('android_winscope_rect')) {
@@ -130,7 +129,7 @@ describe('TraceGeometryData', () => {
   }
 
   function createMockQueryResult(
-      rows: Array<{[key: string]: bigint | number | string}>,
+    rows: Array<{[key: string]: bigint | number | string}>,
   ) {
     const rowIterator = makeSpyRowIterator();
     setupMockIteratorWithRows(rowIterator, rows);

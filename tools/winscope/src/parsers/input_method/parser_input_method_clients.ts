@@ -31,30 +31,26 @@ import {makeOperations} from './operations_factory';
 /**
  * A parser for input method clients.
  */
-export class ParserInputMethodClients extends
-    AbstractParser<HierarchyTreeNode> {
+export class ParserInputMethodClients extends AbstractParser<HierarchyTreeNode> {
   private readonly entryField = assertDefined(
-      assertDefined(
-          Registry.getInstance()
-              .getType('perfetto.protos.TracePacket')
-              ?.fields['winscopeExtensions']
-              ?.resolve(),
-          )
-          .fields
-              ['.com.android.internal.FrameworksBaseWinscopeExtensions.inputmethodClients'],
+    assertDefined(
+      Registry.getInstance()
+        .getType('perfetto.protos.TracePacket')
+        ?.fields['winscopeExtensions']?.resolve(),
+    ).fields[
+      '.com.android.internal.FrameworksBaseWinscopeExtensions.inputmethodClients'
+    ],
   );
-  private readonly clientField =
-      assertDefined(this.entryField.resolve()).fields['client'];
+  private readonly clientField = assertDefined(this.entryField.resolve())
+    .fields['client'];
   private readonly hierarchyTreeFactory = new HierarchyTreeFactory(
-      this.entryField,
-      this.clientField,
-      makeOperations(
-          this.entryField, this.clientField,
-          [
-            'viewRootImpl',
-            'inputMethodManager',
-            'editorInfo',
-          ]),
+    this.entryField,
+    this.clientField,
+    makeOperations(this.entryField, this.clientField, [
+      'viewRootImpl',
+      'inputMethodManager',
+      'editorInfo',
+    ]),
   );
 
   /**
@@ -67,18 +63,18 @@ export class ParserInputMethodClients extends
    * @return A promise that resolves to an array of parsers.
    */
   static async createInstance(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserInputMethodClients(
-          traceFile,
-          traceProcessor,
-          timestampConverter,
-          traceGeometryData,
-          ),
+        traceFile,
+        traceProcessor,
+        timestampConverter,
+        traceGeometryData,
+      ),
     ];
   }
 
@@ -88,15 +84,15 @@ export class ParserInputMethodClients extends
 
   override async getEntry(index: number): Promise<HierarchyTreeNode> {
     const argsData = await queryArgsForEntry(
-        this.traceProcessor,
-        this.getTableName(),
-        this.entryIndexToRowIdMap,
-        index,
+      this.traceProcessor,
+      this.getTableName(),
+      this.entryIndexToRowIdMap,
+      index,
     );
     return this.hierarchyTreeFactory.makeHierarchyTree(argsData);
   }
 
-  protected override getStdLibModuleName(): string|undefined {
+  protected override getStdLibModuleName(): string | undefined {
     return 'android.winscope.inputmethod';
   }
 

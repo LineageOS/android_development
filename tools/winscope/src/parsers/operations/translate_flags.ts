@@ -14,14 +14,18 @@
  * limitations under the License.
  */
 
-import {FixedStringFormatter, FLAG_SEPARATOR, formatAsHex,} from '@trace/formatters';
+import {
+  FixedStringFormatter,
+  FLAG_SEPARATOR,
+  formatAsHex,
+} from '@trace/formatters';
 import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
 export class TranslateFlags implements Operation<PropertyTreeNode> {
   constructor(
-      private readonly flags: {[key: number]: string},
-      private readonly translate: (value: string) => string = (value) => value,
+    private readonly flags: {[key: number]: string},
+    private readonly translate: (value: string) => string = (value) => value,
   ) {}
 
   apply(value: PropertyTreeNode): void {
@@ -46,10 +50,9 @@ export class TranslateFlags implements Operation<PropertyTreeNode> {
     }
 
     if (tokens.length > 0) {
-      const verboseFlagsStr = `${tokens.join(FLAG_SEPARATOR)} (${
-          formatAsHex(
-              flags,
-              )})`;
+      const verboseFlagsStr = `${tokens.join(FLAG_SEPARATOR)} (${formatAsHex(
+        flags,
+      )})`;
       flagsNode.setFormatter(new FixedStringFormatter(verboseFlagsStr));
     }
   }

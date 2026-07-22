@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertDefined,
+} from '@common/assert';
 import {TraceRectBuilderFromQueryRow} from '@parsers/helpers/trace_rect_builder_from_query_row';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {RowIterator} from '@trace_processor/query_result';
@@ -27,13 +31,13 @@ import {ContainerType} from './container_type';
  * Extracts a WM rect from a trace processor query result row.
  */
 export function extractRect(
-    row: RowIterator,
-    rectId: string,
-    rectName: string,
-    traceGeometryData: TraceGeometryData,
-    ): TraceRect|undefined {
+  row: RowIterator,
+  rectId: string,
+  rectName: string,
+  traceGeometryData: TraceGeometryData,
+): TraceRect | undefined {
   const preprocessedRectId = assertBigIntOrUndefined(
-      row.get('rect_id') ?? undefined,
+    row.get('rect_id') ?? undefined,
   );
   if (preprocessedRectId === undefined) {
     return undefined;
@@ -41,36 +45,36 @@ export function extractRect(
   const rect = assertDefined(traceGeometryData.getRect(preprocessedRectId));
   const isDisplay = row.get('container_type') === ContainerType.DisplayContent;
   return new TraceRectBuilderFromQueryRow()
-      .setRect(rect)
-      .setRow(row)
-      .setId(rectId)
-      .setName(isDisplay ? 'Display - ' + rectName : rectName)
-      .setExtractOpacity(!isDisplay)
-      .setIsDisplay(isDisplay)
-      .setIsActiveDisplay(
-          isDisplay && row.get('group_id') === row.get('focused_display_id'),
-          )
-      .build();
+    .setRect(rect)
+    .setRow(row)
+    .setId(rectId)
+    .setName(isDisplay ? 'Display - ' + rectName : rectName)
+    .setExtractOpacity(!isDisplay)
+    .setIsDisplay(isDisplay)
+    .setIsActiveDisplay(
+      isDisplay && row.get('group_id') === row.get('focused_display_id'),
+    )
+    .build();
 }
 
 /**
  * Extracts all available WM rects from a trace processor query result.
  */
 export function extractAllRects(
-    rowIterator: RowIterator,
-    traceGeometryData: TraceGeometryData,
-    makeRectId: (row: RowIterator) => string,
-    makeRectName: (row: RowIterator) => string,
-    ): RectsForTrace {
+  rowIterator: RowIterator,
+  traceGeometryData: TraceGeometryData,
+  makeRectId: (row: RowIterator) => string,
+  makeRectName: (row: RowIterator) => string,
+): RectsForTrace {
   const allRects: RectsForTrace = new Map();
 
   for (const it = rowIterator; it.valid(); it.next()) {
     const rectName = makeRectName(it);
     const rect = extractRect(
-        it,
-        makeRectId(it) + ' ' + rectName,
-        rectName,
-        traceGeometryData,
+      it,
+      makeRectId(it) + ' ' + rectName,
+      rectName,
+      traceGeometryData,
     );
     if (rect === undefined) {
       continue;

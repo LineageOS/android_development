@@ -17,7 +17,10 @@
 import {Rect} from '@common/geometry/rect';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {ColumnType} from '@trace_processor/query_result';
-import {makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
+import {
+  makeSpyRowIterator,
+  setupMockIteratorWithRows,
+} from '@trace_processor/testing/test_utils';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRectBuilder} from '@tree_node/trace_rect_builder';
 
@@ -26,26 +29,27 @@ import {extractAllRects, extractRect} from './rect_extractor';
 describe('ViewCapture RectExtractor', () => {
   it('extracts rect', () => {
     const expectedRect = new TraceRectBuilder()
-                             .setX(1)
-                             .setY(2)
-                             .setWidth(3)
-                             .setHeight(4)
-                             .setId('ViewNode test.package.name@123456789')
-                             .setName('test.package.name@123456789')
-                             .setGroupId(0)
-                             .setIsVisible(true)
-                             .setIsDisplay(false)
-                             .setDepth(4)
-                             .setOpacity(1)
-                             .setIsSpy(false)
-                             .build();
+      .setX(1)
+      .setY(2)
+      .setWidth(3)
+      .setHeight(4)
+      .setId('ViewNode test.package.name@123456789')
+      .setName('test.package.name@123456789')
+      .setGroupId(0)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setDepth(4)
+      .setOpacity(1)
+      .setIsSpy(false)
+      .build();
 
     const traceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-        'traceGeometryData',
-        ['getRect'],
+      'traceGeometryData',
+      ['getRect'],
     );
-    traceGeometryData.getRect.withArgs(2n).and.returnValue(
-        new Rect(1, 2, 3, 4));
+    traceGeometryData.getRect
+      .withArgs(2n)
+      .and.returnValue(new Rect(1, 2, 3, 4));
 
     const row = makeSpyRowIterator();
     row.get.withArgs('rect_id').and.returnValue(2n);
@@ -55,10 +59,10 @@ describe('ViewCapture RectExtractor', () => {
     row.get.withArgs('opacity').and.returnValue(1);
 
     const rect = extractRect(
-        row,
-        'ViewNode test.package.name@123456789',
-        'test.package.name@123456789',
-        traceGeometryData,
+      row,
+      'ViewNode test.package.name@123456789',
+      'test.package.name@123456789',
+      traceGeometryData,
     );
     expect(rect).toEqual(expectedRect);
   });
@@ -70,19 +74,19 @@ describe('ViewCapture RectExtractor', () => {
         {
           primaryRects: [
             new TraceRectBuilder()
-                .setX(5)
-                .setY(6)
-                .setWidth(4)
-                .setHeight(3)
-                .setId('testId testName')
-                .setName('testName')
-                .setGroupId(0)
-                .setIsVisible(true)
-                .setIsDisplay(false)
-                .setDepth(4)
-                .setOpacity(1)
-                .setIsSpy(false)
-                .build(),
+              .setX(5)
+              .setY(6)
+              .setWidth(4)
+              .setHeight(3)
+              .setId('testId testName')
+              .setName('testName')
+              .setGroupId(0)
+              .setIsVisible(true)
+              .setIsDisplay(false)
+              .setDepth(4)
+              .setOpacity(1)
+              .setIsSpy(false)
+              .build(),
           ],
           secondaryRects: undefined,
         },
@@ -93,19 +97,19 @@ describe('ViewCapture RectExtractor', () => {
         {
           primaryRects: [
             new TraceRectBuilder()
-                .setX(1)
-                .setY(2)
-                .setWidth(3)
-                .setHeight(4)
-                .setId('testId testName')
-                .setName('testName')
-                .setGroupId(0)
-                .setIsVisible(false)
-                .setIsDisplay(false)
-                .setDepth(8)
-                .setOpacity(0.5)
-                .setIsSpy(false)
-                .build(),
+              .setX(1)
+              .setY(2)
+              .setWidth(3)
+              .setHeight(4)
+              .setId('testId testName')
+              .setName('testName')
+              .setGroupId(0)
+              .setIsVisible(false)
+              .setIsDisplay(false)
+              .setDepth(8)
+              .setOpacity(0.5)
+              .setIsSpy(false)
+              .build(),
           ],
           secondaryRects: undefined,
         },
@@ -117,19 +121,19 @@ describe('ViewCapture RectExtractor', () => {
         {
           primaryRects: [
             new TraceRectBuilder()
-                .setX(1)
-                .setY(2)
-                .setWidth(3)
-                .setHeight(4)
-                .setId('testId testName')
-                .setName('testName')
-                .setGroupId(0)
-                .setIsVisible(true)
-                .setIsDisplay(false)
-                .setDepth(4)
-                .setOpacity(1)
-                .setIsSpy(false)
-                .build(),
+              .setX(1)
+              .setY(2)
+              .setWidth(3)
+              .setHeight(4)
+              .setId('testId testName')
+              .setName('testName')
+              .setGroupId(0)
+              .setIsVisible(true)
+              .setIsDisplay(false)
+              .setDepth(4)
+              .setOpacity(1)
+              .setIsSpy(false)
+              .build(),
           ],
           secondaryRects: undefined,
         },
@@ -140,19 +144,19 @@ describe('ViewCapture RectExtractor', () => {
         {
           primaryRects: [
             new TraceRectBuilder()
-                .setX(5)
-                .setY(6)
-                .setWidth(4)
-                .setHeight(3)
-                .setId('testId testName')
-                .setName('testName')
-                .setGroupId(0)
-                .setIsVisible(false)
-                .setIsDisplay(false)
-                .setDepth(8)
-                .setOpacity(0.5)
-                .setIsSpy(false)
-                .build(),
+              .setX(5)
+              .setY(6)
+              .setWidth(4)
+              .setHeight(3)
+              .setId('testId testName')
+              .setName('testName')
+              .setGroupId(0)
+              .setIsVisible(false)
+              .setIsDisplay(false)
+              .setDepth(8)
+              .setOpacity(0.5)
+              .setIsSpy(false)
+              .build(),
           ],
           secondaryRects: undefined,
         },
@@ -165,13 +169,15 @@ describe('ViewCapture RectExtractor', () => {
     ]);
 
     const traceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-        'traceGeometryData',
-        ['getRect'],
+      'traceGeometryData',
+      ['getRect'],
     );
-    traceGeometryData.getRect.withArgs(1n).and.returnValue(
-        new Rect(5, 6, 4, 3));
-    traceGeometryData.getRect.withArgs(2n).and.returnValue(
-        new Rect(1, 2, 3, 4));
+    traceGeometryData.getRect
+      .withArgs(1n)
+      .and.returnValue(new Rect(5, 6, 4, 3));
+    traceGeometryData.getRect
+      .withArgs(2n)
+      .and.returnValue(new Rect(1, 2, 3, 4));
 
     const iter = makeSpyRowIterator();
     const rows: Array<{[key: string]: ColumnType | null}> = [
@@ -215,10 +221,10 @@ describe('ViewCapture RectExtractor', () => {
     setupMockIteratorWithRows(iter, rows);
 
     const rects = extractAllRects(
-        iter,
-        traceGeometryData,
-        () => 'testId',
-        () => 'testName',
+      iter,
+      traceGeometryData,
+      () => 'testId',
+      () => 'testName',
     );
     expect(rects).toEqual(expectedRects);
   });

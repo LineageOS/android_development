@@ -22,38 +22,36 @@ import {TransformDuration} from './transform_duration';
 
 describe('TransformDuration', () => {
   const expectedRootWithDuration = new PropertyTreeBuilder()
-                                       .setIsRoot(true)
-                                       .setRootId('TransitionsTraceEntry')
-                                       .setName('transition')
-                                       .setChildren([
-                                         {
-                                           name: 'durationNs',
-                                           value: new TimeDuration(123456n),
-                                           source: PropertySource.TP,
-                                         },
-                                       ])
-                                       .build();
+    .setIsRoot(true)
+    .setRootId('TransitionsTraceEntry')
+    .setName('transition')
+    .setChildren([
+      {
+        name: 'durationNs',
+        value: new TimeDuration(123456n),
+        source: PropertySource.TP,
+      },
+    ])
+    .build();
 
   it('transforms duration from bigint', () => {
-    const propertyRoot =
-        new PropertyTreeBuilder()
-            .setIsRoot(true)
-            .setRootId('TransitionsTraceEntry')
-            .setName('transition')
-            .setChildren([{name: 'durationNs', value: 123456n}])
-            .build();
+    const propertyRoot = new PropertyTreeBuilder()
+      .setIsRoot(true)
+      .setRootId('TransitionsTraceEntry')
+      .setName('transition')
+      .setChildren([{name: 'durationNs', value: 123456n}])
+      .build();
 
     new TransformDuration().apply(propertyRoot);
     expect(propertyRoot).toEqual(expectedRootWithDuration);
   });
   it('transforms duration from long', () => {
-    const propertyRoot =
-        new PropertyTreeBuilder()
-            .setIsRoot(true)
-            .setRootId('TransitionsTraceEntry')
-            .setName('transition')
-            .setChildren([{name: 'durationNs', value: 123456n}])
-            .build();
+    const propertyRoot = new PropertyTreeBuilder()
+      .setIsRoot(true)
+      .setRootId('TransitionsTraceEntry')
+      .setName('transition')
+      .setChildren([{name: 'durationNs', value: 123456n}])
+      .build();
 
     new TransformDuration().apply(propertyRoot);
     expect(propertyRoot).toEqual(expectedRootWithDuration);
@@ -61,11 +59,11 @@ describe('TransformDuration', () => {
 
   it('robust to missing duration', () => {
     const propertyRoot = new PropertyTreeBuilder()
-                             .setIsRoot(true)
-                             .setRootId('TransitionsTraceEntry')
-                             .setName('transition')
-                             .setChildren([{name: 'duration', value: 123456n}])
-                             .build();
+      .setIsRoot(true)
+      .setRootId('TransitionsTraceEntry')
+      .setName('transition')
+      .setChildren([{name: 'duration', value: 123456n}])
+      .build();
 
     new TransformDuration().apply(propertyRoot);
     expect(propertyRoot).toEqual(propertyRoot);

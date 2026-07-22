@@ -36,12 +36,12 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
   static readonly TRACE_TYPE = TraceType.CUJS;
   private static readonly MAGIC_NUMBER_STRING = 'EventLog';
   private static readonly MAGIC_NUMBER: number[] = Array.from(
-      utf8Encode(ParserCujs.MAGIC_NUMBER_STRING),
+    utf8Encode(ParserCujs.MAGIC_NUMBER_STRING),
   );
   private static readonly ADD_CUJ_PROPERTIES = new AddCujProperties();
   private static readonly SET_FORMATTERS = new SetFormatters(
-      undefined,
-      new Map([['cujType', CUJ_TYPE_FORMATTER]]),
+    undefined,
+    new Map([['cujType', CUJ_TYPE_FORMATTER]]),
   );
 
   override getTraceType(): TraceType {
@@ -52,11 +52,11 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
     return ParserCujs.MAGIC_NUMBER;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
 
-  override getRealToBootTimeOffsetNs(): bigint|undefined {
+  override getRealToBootTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
 
@@ -78,17 +78,17 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
   }
 
   protected override async processDecodedEntry(
-      index: number,
-      ): Promise<HierarchyTreeNode> {
+    index: number,
+  ): Promise<HierarchyTreeNode> {
     const entry = this.decodedEntries[index];
     const provider = new PropertiesProviderBuilder()
-                         .setEagerProperties(this.makeCujPropertyTree(entry))
-                         .setEagerOperations([ParserCujs.SET_FORMATTERS])
-                         .build();
+      .setEagerProperties(this.makeCujPropertyTree(entry))
+      .setEagerOperations([ParserCujs.SET_FORMATTERS])
+      .build();
     return new HierarchyTreeBuilderLog()
-        .setRoot(provider)
-        .setChildren([])
-        .build();
+      .setRoot(provider)
+      .setChildren([])
+      .build();
   }
 
   private decodeByteArray(bytes: Uint8Array): string[] {
@@ -97,8 +97,10 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
 
     const firstIndexOfEventLogTrace = splitLogs.findIndex((substring) => {
       return (
-          !substring.includes(ParserCujs.MAGIC_NUMBER_STRING) &&
-          !substring.includes('beginning of events') && !isBlank(substring));
+        !substring.includes(ParserCujs.MAGIC_NUMBER_STRING) &&
+        !substring.includes('beginning of events') &&
+        !isBlank(substring)
+      );
     });
 
     const lastIndexOfEventLogTrace = splitLogs.findIndex((substring, index) => {
@@ -114,13 +116,17 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
   private parseLogs(input: string[]): Event[] {
     const events: Event[] = [];
     input.forEach((log) => {
-      const [metaData, eventData] =
-          log.split(':', 2).map((string) => string.trim());
-      const [rawTimestamp, uid, pid, tid, , tag] =
-          metaData.split(' ').filter((substring) => substring.length > 0);
-      if (tag !== EventTag.JANK_CUJ_BEGIN_TAG &&
-          tag !== EventTag.JANK_CUJ_END_TAG &&
-          tag !== EventTag.JANK_CUJ_CANCEL_TAG) {
+      const [metaData, eventData] = log
+        .split(':', 2)
+        .map((string) => string.trim());
+      const [rawTimestamp, uid, pid, tid, , tag] = metaData
+        .split(' ')
+        .filter((substring) => substring.length > 0);
+      if (
+        tag !== EventTag.JANK_CUJ_BEGIN_TAG &&
+        tag !== EventTag.JANK_CUJ_END_TAG &&
+        tag !== EventTag.JANK_CUJ_CANCEL_TAG
+      ) {
         return;
       }
       const timestampNs = BigInt(rawTimestamp.replace('.', ''));
@@ -140,44 +146,44 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
   private makeCujsFromEvents(events: Event[]): Cuj[] {
     const eventNodes = events.map((event) => {
       return new PropertyTreeBuilderFromProto()
-          .setData(event)
-          .setRootId('EventLogTrace')
-          .setRootName('event')
-          .build();
+        .setData(event)
+        .setRootId('EventLogTrace')
+        .setRootName('event')
+        .build();
     });
     eventNodes.forEach((event) => ParserCujs.ADD_CUJ_PROPERTIES.apply(event));
 
     const startEvents = this.filterEventsByTag(
-        eventNodes,
-        EventTag.JANK_CUJ_BEGIN_TAG,
+      eventNodes,
+      EventTag.JANK_CUJ_BEGIN_TAG,
     );
     const endEvents = this.filterEventsByTag(
-        eventNodes,
-        EventTag.JANK_CUJ_END_TAG,
+      eventNodes,
+      EventTag.JANK_CUJ_END_TAG,
     );
     const canceledEvents = this.filterEventsByTag(
-        eventNodes,
-        EventTag.JANK_CUJ_CANCEL_TAG,
+      eventNodes,
+      EventTag.JANK_CUJ_CANCEL_TAG,
     );
 
     const cujs: Cuj[] = [];
     for (const startEvent of startEvents) {
       const cujType = assertDefined(
-          startEvent.getChildByName('cujType')?.getValue<number>(),
+        startEvent.getChildByName('cujType')?.getValue<number>(),
       );
       const startTimestamp = assertDefined(
-          startEvent.getChildByName('cujTimestamp'),
+        startEvent.getChildByName('cujTimestamp'),
       );
 
       const matchingEndEvent = this.findMatchingEvent(
-          endEvents,
-          cujType,
-          startTimestamp,
+        endEvents,
+        cujType,
+        startTimestamp,
       );
       const matchingCancelEvent = this.findMatchingEvent(
-          canceledEvents,
-          cujType,
-          startTimestamp,
+        canceledEvents,
+        cujType,
+        startTimestamp,
       );
 
       if (!matchingEndEvent && !matchingCancelEvent) {
@@ -185,17 +191,17 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
       }
 
       const closingEvent = this.getClosingEvent(
-          matchingEndEvent,
-          matchingCancelEvent,
+        matchingEndEvent,
+        matchingCancelEvent,
       );
 
       const closingEventTimestamp = assertDefined(
-          closingEvent.getChildByName('cujTimestamp'),
+        closingEvent.getChildByName('cujTimestamp'),
       );
       const canceled =
-          assertDefined(
-              closingEvent.getChildByName('tag')?.getValue<EventTag>(),
-              ) === EventTag.JANK_CUJ_CANCEL_TAG;
+        assertDefined(
+          closingEvent.getChildByName('tag')?.getValue<EventTag>(),
+        ) === EventTag.JANK_CUJ_CANCEL_TAG;
 
       const cuj: Cuj = {
         cujType,
@@ -209,63 +215,63 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
   }
 
   private filterEventsByTag(
-      events: PropertyTreeNode[],
-      targetTag: EventTag,
-      ): PropertyTreeNode[] {
+    events: PropertyTreeNode[],
+    targetTag: EventTag,
+  ): PropertyTreeNode[] {
     return events.filter((event) => {
       const tag = assertDefined(
-          event.getChildByName('tag')?.getValue<EventTag>(),
+        event.getChildByName('tag')?.getValue<EventTag>(),
       );
       return tag === targetTag;
     });
   }
 
   private findMatchingEvent(
-      events: PropertyTreeNode[],
-      targetCujType: number,
-      startTimestamp: PropertyTreeNode,
-      ): PropertyTreeNode|undefined {
+    events: PropertyTreeNode[],
+    targetCujType: number,
+    startTimestamp: PropertyTreeNode,
+  ): PropertyTreeNode | undefined {
     return events.find((event) => {
       const cujType = assertDefined(
-                          event.getChildByName('cujType'),
-                          )
-                          .getValue<number>();
+        event.getChildByName('cujType'),
+      ).getValue<number>();
       const timestamp = assertDefined(event.getChildByName('cujTimestamp'));
       return (
-          targetCujType === cujType &&
-          this.cujTimestampIsGreaterThan(timestamp, startTimestamp));
+        targetCujType === cujType &&
+        this.cujTimestampIsGreaterThan(timestamp, startTimestamp)
+      );
     });
   }
 
   private cujTimestampIsGreaterThan(
-      a: PropertyTreeNode,
-      b: PropertyTreeNode,
-      ): boolean {
+    a: PropertyTreeNode,
+    b: PropertyTreeNode,
+  ): boolean {
     const aUnixNanos: bigint = assertDefined(
-        a.getChildByName('unixNanos')?.getValue<bigint>(),
+      a.getChildByName('unixNanos')?.getValue<bigint>(),
     );
     const bUnixNanos: bigint = assertDefined(
-        b.getChildByName('unixNanos')?.getValue<bigint>(),
+      b.getChildByName('unixNanos')?.getValue<bigint>(),
     );
     return aUnixNanos > bUnixNanos;
   }
 
   private getClosingEvent(
-      endEvent: PropertyTreeNode|undefined,
-      cancelEvent: PropertyTreeNode|undefined,
-      ): PropertyTreeNode {
+    endEvent: PropertyTreeNode | undefined,
+    cancelEvent: PropertyTreeNode | undefined,
+  ): PropertyTreeNode {
     const endTimestamp = endEvent?.getChildByName('cujTimestamp');
     const cancelTimestamp = cancelEvent?.getChildByName('cujTimestamp');
 
-    let closingEvent: PropertyTreeNode|undefined;
+    let closingEvent: PropertyTreeNode | undefined;
     if (!endTimestamp) {
       closingEvent = cancelEvent;
     } else if (!cancelTimestamp) {
       closingEvent = endEvent;
     } else {
       const canceledBeforeEnd = this.cujTimestampIsGreaterThan(
-          endTimestamp,
-          cancelTimestamp,
+        endTimestamp,
+        cancelTimestamp,
       );
       closingEvent = canceledBeforeEnd ? cancelEvent : endEvent;
     }
@@ -279,17 +285,16 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
 
   private makeCujTimestampObject(timestamp: PropertyTreeNode): Timestamp {
     return this.timestampConverter.makeTimestampFromRealNs(
-        assertDefined(
-            timestamp.getChildByName('unixNanos')?.getValue<bigint>()),
+      assertDefined(timestamp.getChildByName('unixNanos')?.getValue<bigint>()),
     );
   }
 
   private makeCujPropertyTree(cuj: Cuj): PropertyTreeNode {
     return new PropertyTreeBuilderFromProto()
-        .setData(cuj)
-        .setRootId('CujTrace')
-        .setRootName('cuj')
-        .build();
+      .setData(cuj)
+      .setRootId('CujTrace')
+      .setRootName('cuj')
+      .build();
   }
 }
 
