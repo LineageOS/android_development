@@ -104,4 +104,33 @@ describe('Axis Renderer', () => {
     expect(ticks).not.toContain('0.2');
     expect(ticks).not.toContain('0.5');
   });
+
+  it('should preserve boolean values false and true in visible ticks even when categorical values exceed maxTicks', () => {
+    const manyCatValues = Array.from({ length: 25 }, (_, i) => `state_${i}`);
+    manyCatValues.unshift('false');
+    manyCatValues.push('true');
+
+    context.config = { ...context.config, categoricalValues: manyCatValues };
+    context.chartHeight = 100; // Small height forces tick sub-sampling
+    context.yScale = d3.scalePoint().domain(manyCatValues).range([100, 0]);
+
+    drawAxes(context);
+
+    const ticks = g.selectAll('.y.axis text').nodes().map(n => ((n as SVGTextElement).childNodes[0] as Text)?.data?.trim() ?? '');
+    expect(ticks).toContain('false');
+    expect(ticks).toContain('true');
+    expect(ticks[0]).toBe('false');
+    expect(ticks[ticks.length - 1]).toBe('true');
+  });
+
+  it('should allow more than 8 numeric Y-axis ticks on tall expanded graphs', () => {
+    context.config = { ...context.config, categoricalValues: undefined, isExpanded: true, minValue: 0, maxValue: 100 };
+    context.chartHeight = 800; // Large display height
+    context.yScale = d3.scaleLinear().domain([0, 100]).range([800, 0]);
+
+    drawAxes(context);
+
+    const tickCount = g.selectAll('.y.axis text').size();
+    expect(tickCount).toBeGreaterThan(8);
+  });
 });

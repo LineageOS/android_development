@@ -1,4 +1,4 @@
-<div class="flex flex-col h-full w-full relative group/graph overflow-visible">
+<div class="flex flex-col h-full w-full relative group/graph overflow-visible" [class.min-h-[650px]]="isExpanded">
   <!-- Header -->
   <div class="flex items-center justify-between px-3 py-2 border-b border-gray-50 mb-1">
     <div class="flex items-center">
@@ -17,15 +17,16 @@
           <mat-icon class="text-lg">download</mat-icon>
         </button>
         <button
+          *ngIf="!isExpanded"
           class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-primary-color transition-colors"
           (click)="expand.emit(featureName)"
+          matTooltip="Expand Graph"
         >
-          <mat-icon class="text-lg" *ngIf="!isExpanded">fullscreen</mat-icon>
-          <mat-icon class="text-lg" *ngIf="isExpanded">fullscreen_exit</mat-icon>
+          <mat-icon class="text-lg">fullscreen</mat-icon>
         </button>
     </div>
   </div>
 
   <!-- Chart Area -->
-  <div #chartContainer [id]="graphId" class="w-full flex-grow cursor-crosshair"></div>
+  <div #chartContainer [id]="graphId" class="w-full flex-grow cursor-crosshair" [class.min-h-[600px]]="isExpanded"></div>
 </div>

@@ -16,7 +16,7 @@
 
 import * as d3 from 'd3';
 import { GraphDataPoint } from './models';
-import { DrawingContext, isValueEqual, formatValue, getY } from './value-utils';
+import { DrawingContext, isValueDefined, isValueEqual, formatValue, getY } from './value-utils';
 
 export function getDataPointAtX(x: number, data: GraphDataPoint[], xScale: d3.ScaleLinear<number, number>): GraphDataPoint | null {
   const xValue = xScale.invert(x);
@@ -122,7 +122,8 @@ export function drawHover(
   const tooltip = g.append('g')
       .attr('class', 'tooltip')
       .style('display', 'none')
-      .style('pointer-events', 'none');
+      .style('pointer-events', 'none')
+      .style('opacity', 0);
 
   const filterId = context.config.graphId ? `tooltip-shadow-${context.config.graphId}` : 'tooltip-shadow';
 
@@ -164,7 +165,6 @@ export function drawHover(
     .on('mouseover', () => {
       yMarkerLine.style('opacity', 1);
       xMarkerLine.style('opacity', 0.5);
-      tooltip.style('opacity', 1);
     })
     .on('mouseout', () => {
       yMarkerLine.style('opacity', 0);
@@ -184,16 +184,27 @@ export function drawHover(
       const point = getDataPointAtX(xPos, data, xScale);
       if (point) {
         const snappedXPos = xScale(point.frameId);
-        const snappedYPos = getY(point.actualValue, context);
         yMarkerLine.attr('x1', snappedXPos).attr('x2', snappedXPos);
-        xMarkerLine.attr('y1', snappedYPos).attr('y2', snappedYPos);
+
+        const hasValidY = isValueDefined(point.actualValue);
+        if (hasValidY) {
+          const snappedYPos = getY(point.actualValue, context);
+          if (snappedYPos >= 0 && snappedYPos <= chartHeight) {
+            xMarkerLine.attr('y1', snappedYPos).attr('y2', snappedYPos).style('opacity', 0.5);
+          } else {
+            xMarkerLine.style('opacity', 0);
+          }
+        } else {
+          xMarkerLine.style('opacity', 0);
+        }
+
         updateTooltip(point, snappedXPos, tooltip, context);
 
         if (onHover) {
           onHover(point.label);
         }
       } else {
-        tooltip.style('display', 'none');
+        tooltip.style('opacity', 0);
         if (onHover) onHover(null);
       }
     });

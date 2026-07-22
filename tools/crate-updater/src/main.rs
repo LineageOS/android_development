@@ -39,12 +39,12 @@ use std::{
     str::from_utf8,
 };
 
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use chrono::Datelike;
 use clap::Parser;
 use crate_updater::UpdatesTried;
+use rand::rng;
 use rand::seq::SliceRandom;
-use rand::thread_rng;
 use regex::Regex;
 use serde::Deserialize;
 #[derive(Parser)]
@@ -209,7 +209,7 @@ fn get_suggestions(monorepo_path: &Path) -> Result<Vec<UpdateSuggestion>> {
     // Return suggestions in random order. This reduces merge conflicts and ensures
     // all crates eventually get tried, even if something goes wrong and the program
     // terminates prematurely.
-    let mut rng = thread_rng();
+    let mut rng = rng();
     suggestions.shuffle(&mut rng);
 
     Ok(suggestions)

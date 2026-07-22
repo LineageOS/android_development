@@ -61,12 +61,14 @@ ABIWrapper::ABIWrapper(
     clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *cip,
     repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : cip_(cip),
       mangle_contextp_(mangle_contextp),
       ast_contextp_(ast_contextp),
       module_(module),
-      ast_caches_(ast_caches) {}
+      ast_caches_(ast_caches),
+      keep_anonymous_record_id_(keep_anonymous_record_id) {}
 
 std::string ABIWrapper::GetDeclSourceFile(const clang::Decl *decl,
                                           const clang::CompilerInstance *cip,
@@ -234,7 +236,8 @@ static clang::QualType GetReferencedType(const clang::QualType qual_type) {
 
 bool ABIWrapper::CreateAnonymousRecord(const clang::RecordDecl *record_decl) {
   RecordDeclWrapper record_decl_wrapper(mangle_contextp_, ast_contextp_, cip_,
-                                        record_decl, module_, ast_caches_);
+                                        record_decl, module_, ast_caches_,
+                                        keep_anonymous_record_id_);
   return record_decl_wrapper.GetRecordDecl();
 }
 
@@ -481,7 +484,7 @@ std::string ABIWrapper::GetTypeUniqueId(clang::QualType qual_type) {
   mangle_contextp_->mangleCXXRTTI(canonical_type, out);
 
   // The mangled names of anonymous structs are not unique in C.
-  if (!ast_contextp_->getLangOpts().CPlusPlus) {
+  if (!keep_anonymous_record_id_ && !ast_contextp_->getLangOpts().CPlusPlus) {
     // Dereference multi-level qualifiers, pointers, and arrays.
     clang::QualType referenced_type = canonical_type;
     while (IsReferencingType(referenced_type)) {
@@ -624,7 +627,8 @@ TypeAndCreationStatus ABIWrapper::SetTypeKind(
           llvm::dyn_cast<const clang::FunctionType>(type_ptr)) {
     FunctionTypeWrapper function_type_wrapper(mangle_contextp_, ast_contextp_,
                                               cip_, func_type_ptr, module_,
-                                              ast_caches_, source_file);
+                                              ast_caches_, source_file,
+                                              keep_anonymous_record_id_);
     if (!function_type_wrapper.GetFunctionType()) {
       llvm::errs() << "FunctionType could not be created\n";
       ::exit(1);
@@ -664,9 +668,10 @@ FunctionTypeWrapper::FunctionTypeWrapper(
     clang::MangleContext *mangle_contextp, clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *compiler_instance_p,
     const clang::FunctionType *function_type, repr::ModuleIR *module,
-    ASTCaches *ast_caches, const std::string &source_file)
+    ASTCaches *ast_caches, const std::string &source_file,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       function_type_(function_type),
       source_file_(source_file) {}
 
@@ -713,9 +718,10 @@ FunctionDeclWrapper::FunctionDeclWrapper(
     const clang::CompilerInstance *compiler_instance_p,
     const clang::FunctionDecl *decl,
     repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       function_decl_(decl) {}
 
 bool FunctionDeclWrapper::SetupThisParameter(repr::FunctionIR *functionp,
@@ -809,9 +815,10 @@ RecordDeclWrapper::RecordDeclWrapper(
     clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *compiler_instance_p,
     const clang::RecordDecl *decl, repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       record_decl_(decl) {}
 
 bool RecordDeclWrapper::SetupRecordFields(repr::RecordTypeIR *recordp,
@@ -1109,9 +1116,10 @@ EnumDeclWrapper::EnumDeclWrapper(
     clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *compiler_instance_p,
     const clang::EnumDecl *decl, repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       enum_decl_(decl) {}
 
 bool EnumDeclWrapper::SetupEnumFields(repr::EnumTypeIR *enump) {
@@ -1173,9 +1181,10 @@ GlobalVarDeclWrapper::GlobalVarDeclWrapper(
     clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *compiler_instance_p,
     const clang::VarDecl *decl, repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       global_var_decl_(decl) {}
 
 bool GlobalVarDeclWrapper::SetupGlobalVar(repr::GlobalVarIR *global_varp,
