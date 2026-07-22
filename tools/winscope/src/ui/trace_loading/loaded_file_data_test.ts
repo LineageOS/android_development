@@ -27,7 +27,6 @@ import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_
 import {TestLegacyFileReaderBuilder} from '@legacy_file_readers/testing/test_legacy_file_reader_builder';
 import {UserWarning} from '@messaging/user_warning';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
@@ -37,6 +36,7 @@ import {FilesSource} from '@trace_api/files_source';
 import {FrameMapper} from '@trace_api/frame_mapper';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 import {makeSpyQueryResult} from '@trace_processor/testing/test_utils';

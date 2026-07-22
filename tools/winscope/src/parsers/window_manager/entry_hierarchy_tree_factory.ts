@@ -17,8 +17,8 @@
 import {assertBigInt, assertDefined, assertString} from '@common/assert';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {queryArgs} from '@parsers/perfetto/query_helpers';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';

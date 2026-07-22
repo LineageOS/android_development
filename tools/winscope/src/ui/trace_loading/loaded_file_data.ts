@@ -27,7 +27,6 @@ import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_p
 import {FileReaderTransitions} from '@legacy_file_readers/transitions/file_reader_transitions';
 import {Analytics} from '@logging/analytics';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidLegacyTrace} from '@parsers/helpers/warnings';
 import {ParserInput} from '@parsers/input/parser_input';
 import {ParserSearch} from '@parsers/search/parser_search';
@@ -38,6 +37,7 @@ import {FrameMapper} from '@trace_api/frame_mapper';
 import {Parser} from '@trace_api/parser';
 import {Trace} from '@trace_api/trace';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {isTraceTypeWithViewer, TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';

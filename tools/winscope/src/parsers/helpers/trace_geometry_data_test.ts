@@ -16,10 +16,11 @@
 
 import {Rect} from '@common/geometry/rect';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 
-import {buildTraceGeometryData, TraceGeometryData} from './trace_geometry_data';
+import {buildTraceGeometryData} from './trace_geometry_data';
 
 describe('TraceGeometryData', () => {
   let mockTraceProcessor: jasmine.SpyObj<TraceProcessor>;

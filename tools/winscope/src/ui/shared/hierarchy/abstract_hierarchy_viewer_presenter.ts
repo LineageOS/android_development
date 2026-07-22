@@ -21,7 +21,6 @@ import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
@@ -30,6 +29,7 @@ import {
   TraceEntryMetadata,
   TracePositionUpdate,
 } from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';

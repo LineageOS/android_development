@@ -75,7 +75,6 @@ import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_
 import {TestFileReaderBuilder} from '@legacy_file_readers/testing/test_file_reader_builder';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
@@ -84,6 +83,7 @@ import {
   TracePositionUpdate,
   TraceSearchRequest,
 } from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {RemoteTraceBootstrapper} from '@ui/remote_trace_bootstrapper';

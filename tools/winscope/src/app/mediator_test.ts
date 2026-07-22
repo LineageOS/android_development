@@ -50,7 +50,6 @@ import {WinscopeEventEmitter} from '@messaging/winscope_event_emitter';
 import {WinscopeEventEmitterStub} from '@messaging/winscope_event_emitter_stub';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {WinscopeEventListenerStub} from '@messaging/winscope_event_listener_stub';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {
   makeWarningInvalidLegacyTrace,
   makeWarningInvalidPerfettoTrace,
@@ -74,6 +73,7 @@ import {
   TraceSearchRequest,
   UpdateSearchTraceRequest,
 } from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';

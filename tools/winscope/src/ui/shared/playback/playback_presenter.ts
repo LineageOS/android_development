@@ -20,7 +20,6 @@ import {getPerfettoDescriptorsFilePath} from '@compat/protobuf';
 
 import {UserWarning} from '@messaging/user_warning';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {UserNotifier} from '@services/user_notifier';
 import {CanvasEntry, MediaBasedTraceEntry,} from '@trace/media_based/media_based_trace_entry';
 import {SeekDirection} from '@trace/media_based/seek_direction';
@@ -31,6 +30,7 @@ import {PlaybackPrefetchedEntries} from '@trace_api/playback_prefetched_entries'
 import {CustomTraceEntryLazy, Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {TracePositionUpdate} from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TracePosition} from '@trace_api/trace_position';
 import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';

@@ -17,8 +17,8 @@
 import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
 import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';

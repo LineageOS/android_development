@@ -17,6 +17,7 @@
 import {assertBigInt} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 
 /**
@@ -81,44 +82,4 @@ export async function buildTraceGeometryData(
   }
 
   return new TraceGeometryData(rectsMap, transformMap);
-}
-
-/**
- * A class for retrieving pre-fetched rects and transforms.
- */
-export class TraceGeometryData {
-  static fromDto(dto: TraceGeometryDataDto): TraceGeometryData {
-    return new TraceGeometryData(dto.rectsMap, dto.transformMap);
-  }
-
-  constructor(
-      private readonly rectsMap: ReadonlyMap<bigint, Rect> = new Map(),
-      private readonly transformMap:
-          ReadonlyMap<bigint, TransformMatrix> = new Map(),
-  ) {}
-
-  getRect(id: bigint): Rect|undefined {
-    return this.rectsMap.get(id);
-  }
-
-  getTransform(id: bigint): TransformMatrix|undefined {
-    return this.transformMap.get(id);
-  }
-
-  toDto(): TraceGeometryDataDto {
-    return {
-      rectsMap: this.rectsMap,
-      transformMap: this.transformMap,
-    };
-  }
-}
-
-/**
- * Data Transfer Object (DTO) representation of TraceGeometryData.
- *
- * Required for sending data to/from worker threads.
- */
-export declare interface TraceGeometryDataDto {
-  rectsMap: ReadonlyMap<bigint, Rect>;
-  transformMap: ReadonlyMap<bigint, TransformMatrix>;
 }

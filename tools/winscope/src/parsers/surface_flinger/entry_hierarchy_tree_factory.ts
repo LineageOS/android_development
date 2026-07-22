@@ -20,7 +20,6 @@ import {PerfettoHwcCompositionType} from '@compat/protobuf';
 import {UserWarning} from '@messaging/user_warning';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningDuplicateLayerIds, makeWarningMissingLayerIds, makeWarningRecursiveLayerIds,} from '@parsers/helpers/warnings';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
@@ -35,6 +34,7 @@ import {UpdateTransforms} from '@parsers/surface_flinger/operations/update_trans
 import {EnumFormatter, LAYER_ID_FORMATTER} from '@trace/formatters';
 import {Registry, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
 import {LayerFlag} from '@trace/surface_flinger/layer_flag';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';

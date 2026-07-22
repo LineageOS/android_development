@@ -21,7 +21,7 @@ import {makeConverterNoRteOffsets, makeConverterWithUtcOffset,} from '@common/ti
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {ParserCujs as NonPerfettoParserCujs} from '@parsers/cujs/non_perfetto/parser_cujs';
 import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
-import {buildTraceGeometryData, TraceGeometryData,} from '@parsers/helpers/trace_geometry_data';
+import {buildTraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {ParserInput} from '@parsers/input/parser_input';
 import {ParserKeyEvent} from '@parsers/input/parser_key_event';
 import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
@@ -40,6 +40,7 @@ import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager
 import {FileReader} from '@trace_api/file_reader';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';

@@ -16,8 +16,8 @@
 
 import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString, assertStringOrUndefined,} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {TraceRectBuilderFromQueryRow} from '@parsers/helpers/trace_rect_builder_from_query_row';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';

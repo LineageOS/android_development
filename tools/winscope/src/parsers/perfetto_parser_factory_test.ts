@@ -19,7 +19,6 @@ import {makeConverterNoRteOffsets} from '@common/time/testing/test_helpers';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
 import {ParserKeyEvent} from '@parsers/input/parser_key_event';
 import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
@@ -37,6 +36,7 @@ import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
