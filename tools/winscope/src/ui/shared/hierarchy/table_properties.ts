@@ -18,5 +18,5 @@
  * An interface for table properties.
  */
 export interface TableProperties {
-  [key: string]: string|boolean|undefined;
+  [key: string]: string | boolean | undefined;
 }

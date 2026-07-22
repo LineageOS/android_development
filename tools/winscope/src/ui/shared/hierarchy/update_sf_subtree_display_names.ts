@@ -20,8 +20,9 @@ import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 /**
  * An operation to update the display names of the SF subtree.
  */
-export class UpdateSfSubtreeDisplayNames implements
-    Operation<UiHierarchyTreeNode> {
+export class UpdateSfSubtreeDisplayNames
+  implements Operation<UiHierarchyTreeNode>
+{
   apply(node: UiHierarchyTreeNode): void {
     this.updateRootName(node);
   }
