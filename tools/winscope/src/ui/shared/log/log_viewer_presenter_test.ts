@@ -25,8 +25,8 @@ import {
   makeZeroTimestamp,
 } from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
-import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {WinscopeEvent} from '@messaging/winscope_event';
+import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';

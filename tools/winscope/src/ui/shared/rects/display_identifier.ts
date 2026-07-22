@@ -18,7 +18,7 @@
  * An interface for a display identifier.
  */
 export interface DisplayIdentifier {
-  displayId: number|string;
+  displayId: number | string;
   groupId: number;
   name: string;
   isActive: boolean;

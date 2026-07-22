@@ -32,13 +32,13 @@ describe('ui_rect_factory', () => {
 
   beforeEach(() => {
     hierarchyRoot = new HierarchyTreeBuilder()
-                        .setId('TreeEntry')
-                        .setName('root')
-                        .setChildren([
-                          {id: 1, name: 'node1'},
-                          {id: 2, name: 'node2'},
-                        ])
-                        .build();
+      .setId('TreeEntry')
+      .setName('root')
+      .setChildren([
+        {id: 1, name: 'node1'},
+        {id: 2, name: 'node2'},
+      ])
+      .build();
     node1 = assertDefined(hierarchyRoot.getChildByName('node1'));
     node2 = assertDefined(hierarchyRoot.getChildByName('node2'));
   });
@@ -48,40 +48,40 @@ describe('ui_rect_factory', () => {
     buildRectAndSetToNode(node2, 1);
 
     const expectedUiRect1 = new UiRectBuilder()
-                                .setX(0)
-                                .setY(0)
-                                .setWidth(1)
-                                .setHeight(1)
-                                .setId('1 node1')
-                                .setLabel('node1')
-                                .setGroupId(0)
-                                .setTransform(Transform.EMPTY.matrix)
-                                .setIsVisible(true)
-                                .setIsDisplay(false)
-                                .setIsActiveDisplay(false)
-                                .setIsClickable(true)
-                                .setHasContent(false)
-                                .setDepth(0)
-                                .setOpacity(0.5)
-                                .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('1 node1')
+      .setLabel('node1')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(false)
+      .setDepth(0)
+      .setOpacity(0.5)
+      .build();
 
     const expectedUiRect2 = new UiRectBuilder()
-                                .setX(0)
-                                .setY(0)
-                                .setWidth(1)
-                                .setHeight(1)
-                                .setId('2 node2')
-                                .setLabel('node2')
-                                .setGroupId(0)
-                                .setTransform(Transform.EMPTY.matrix)
-                                .setIsVisible(true)
-                                .setIsDisplay(false)
-                                .setIsActiveDisplay(false)
-                                .setIsClickable(true)
-                                .setHasContent(false)
-                                .setDepth(1)
-                                .setOpacity(0.5)
-                                .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('2 node2')
+      .setLabel('node2')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(false)
+      .setDepth(1)
+      .setOpacity(0.5)
+      .build();
 
     const expectedRects: UiRect[] = [expectedUiRect1, expectedUiRect2];
 
@@ -90,52 +90,52 @@ describe('ui_rect_factory', () => {
 
   it('makes rect with content', () => {
     const root = new HierarchyTreeBuilder()
-                     .setId('TreeEntry')
-                     .setName('root')
-                     .setChildren([
-                       {id: 1, name: 'VRI-package1/node1'},
-                       {id: 2, name: 'package1/node2'},
-                     ])
-                     .build();
+      .setId('TreeEntry')
+      .setName('root')
+      .setChildren([
+        {id: 1, name: 'VRI-package1/node1'},
+        {id: 2, name: 'package1/node2'},
+      ])
+      .build();
     const [nodeVRI, node] = root.getAllChildren();
     buildRectAndSetToNode(nodeVRI, 0);
     buildRectAndSetToNode(node, 0);
 
     const expectedUiRect1 = new UiRectBuilder()
-                                .setX(0)
-                                .setY(0)
-                                .setWidth(1)
-                                .setHeight(1)
-                                .setId('1 VRI-package1/node1')
-                                .setLabel('VRI-package1/node1')
-                                .setGroupId(0)
-                                .setTransform(Transform.EMPTY.matrix)
-                                .setIsVisible(true)
-                                .setIsDisplay(false)
-                                .setIsActiveDisplay(false)
-                                .setIsClickable(true)
-                                .setHasContent(true)
-                                .setDepth(0)
-                                .setOpacity(0.5)
-                                .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('1 VRI-package1/node1')
+      .setLabel('VRI-package1/node1')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(true)
+      .setDepth(0)
+      .setOpacity(0.5)
+      .build();
 
     const expectedUiRect2 = new UiRectBuilder()
-                                .setX(0)
-                                .setY(0)
-                                .setWidth(1)
-                                .setHeight(1)
-                                .setId('2 package1/node2')
-                                .setLabel('package1/node2')
-                                .setGroupId(0)
-                                .setTransform(Transform.EMPTY.matrix)
-                                .setIsVisible(true)
-                                .setIsDisplay(false)
-                                .setIsActiveDisplay(false)
-                                .setIsClickable(true)
-                                .setHasContent(true)
-                                .setDepth(0)
-                                .setOpacity(0.5)
-                                .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('2 package1/node2')
+      .setLabel('package1/node2')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(true)
+      .setDepth(0)
+      .setOpacity(0.5)
+      .build();
 
     expect(makeUiRects(root, ['package1'])).toEqual([
       expectedUiRect1,
@@ -147,22 +147,22 @@ describe('ui_rect_factory', () => {
     buildRectAndSetToNode(node2, 1, 5, 10, true, true, false, true);
 
     const expectedUiRect2 = new UiRectBuilder()
-                                .setX(0)
-                                .setY(0)
-                                .setWidth(5)
-                                .setHeight(10)
-                                .setId('2 node2')
-                                .setLabel('node2')
-                                .setGroupId(0)
-                                .setTransform(Transform.EMPTY.matrix)
-                                .setIsVisible(true)
-                                .setIsDisplay(true)
-                                .setIsActiveDisplay(true)
-                                .setIsClickable(false)
-                                .setHasContent(false)
-                                .setDepth(1)
-                                .setOpacity(0.5)
-                                .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(5)
+      .setHeight(10)
+      .setId('2 node2')
+      .setLabel('node2')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(true)
+      .setIsActiveDisplay(true)
+      .setIsClickable(false)
+      .setHasContent(false)
+      .setDepth(1)
+      .setOpacity(0.5)
+      .build();
 
     const expectedRects: UiRect[] = [expectedUiRect2];
 
@@ -174,40 +174,40 @@ describe('ui_rect_factory', () => {
     buildRectAndSetToNode(node2, 0);
 
     const expectedUiRect1 = new UiRectBuilder()
-                                .setX(0)
-                                .setY(0)
-                                .setWidth(1)
-                                .setHeight(1)
-                                .setId('1 node1')
-                                .setLabel('node1')
-                                .setGroupId(0)
-                                .setTransform(Transform.EMPTY.matrix)
-                                .setIsVisible(true)
-                                .setIsDisplay(false)
-                                .setIsActiveDisplay(false)
-                                .setIsClickable(true)
-                                .setHasContent(false)
-                                .setDepth(1)
-                                .setOpacity(0.5)
-                                .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('1 node1')
+      .setLabel('node1')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(false)
+      .setDepth(1)
+      .setOpacity(0.5)
+      .build();
 
     const expectedUiRect2 = new UiRectBuilder()
-                                .setX(0)
-                                .setY(0)
-                                .setWidth(1)
-                                .setHeight(1)
-                                .setId('2 node2')
-                                .setLabel('node2')
-                                .setGroupId(0)
-                                .setTransform(Transform.EMPTY.matrix)
-                                .setIsVisible(true)
-                                .setIsDisplay(false)
-                                .setIsActiveDisplay(false)
-                                .setIsClickable(true)
-                                .setHasContent(false)
-                                .setDepth(0)
-                                .setOpacity(0.5)
-                                .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('2 node2')
+      .setLabel('node2')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(false)
+      .setDepth(0)
+      .setOpacity(0.5)
+      .build();
 
     const expectedRects: UiRect[] = [expectedUiRect1, expectedUiRect2];
     expect(makeUiRects(hierarchyRoot)).toEqual(expectedRects);
@@ -220,40 +220,40 @@ describe('ui_rect_factory', () => {
     buildRectAndSetToNode(node2, 0);
 
     const expectedVcUiRect1 = new UiRectBuilder()
-                                  .setX(0)
-                                  .setY(0)
-                                  .setWidth(1)
-                                  .setHeight(1)
-                                  .setId('1 node1')
-                                  .setLabel('')
-                                  .setGroupId(groupId)
-                                  .setTransform(Transform.EMPTY.matrix)
-                                  .setIsVisible(true)
-                                  .setIsDisplay(false)
-                                  .setIsActiveDisplay(false)
-                                  .setIsClickable(true)
-                                  .setHasContent(true)
-                                  .setDepth(1)
-                                  .setOpacity(0.5)
-                                  .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('1 node1')
+      .setLabel('')
+      .setGroupId(groupId)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(true)
+      .setDepth(1)
+      .setOpacity(0.5)
+      .build();
 
     const expectedVcUiRect2 = new UiRectBuilder()
-                                  .setX(0)
-                                  .setY(0)
-                                  .setWidth(1)
-                                  .setHeight(1)
-                                  .setId('2 node2')
-                                  .setLabel('')
-                                  .setGroupId(groupId)
-                                  .setTransform(Transform.EMPTY.matrix)
-                                  .setIsVisible(true)
-                                  .setIsDisplay(false)
-                                  .setIsActiveDisplay(false)
-                                  .setIsClickable(true)
-                                  .setHasContent(true)
-                                  .setDepth(0)
-                                  .setOpacity(0.5)
-                                  .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('2 node2')
+      .setLabel('')
+      .setGroupId(groupId)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(true)
+      .setDepth(0)
+      .setOpacity(0.5)
+      .build();
 
     const expectedRects: UiRect[] = [expectedVcUiRect1, expectedVcUiRect2];
     expect(makeVcUiRects(hierarchyRoot, groupId)).toEqual(expectedRects);
@@ -270,58 +270,58 @@ describe('ui_rect_factory', () => {
     buildRectAndSetToNode(node2, 2, 1, 1, false, false, false);
 
     const expectedRootRect = new UiRectBuilder()
-                                 .setX(0)
-                                 .setY(0)
-                                 .setWidth(1)
-                                 .setHeight(1)
-                                 .setId('TreeEntry root')
-                                 .setLabel('root')
-                                 .setGroupId(0)
-                                 .setTransform(Transform.EMPTY.matrix)
-                                 .setIsVisible(true)
-                                 .setIsDisplay(true)
-                                 .setIsActiveDisplay(false)
-                                 .setIsClickable(true)
-                                 .setHasContent(false)
-                                 .setDepth(0)
-                                 .setOpacity(1)
-                                 .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('TreeEntry root')
+      .setLabel('root')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(true)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(false)
+      .setDepth(0)
+      .setOpacity(1)
+      .build();
 
     const expectedInputRect1 = new UiRectBuilder()
-                                   .setX(0)
-                                   .setY(0)
-                                   .setWidth(1)
-                                   .setHeight(1)
-                                   .setId('1 node1')
-                                   .setLabel('node1')
-                                   .setGroupId(0)
-                                   .setTransform(Transform.EMPTY.matrix)
-                                   .setIsVisible(true)
-                                   .setIsDisplay(false)
-                                   .setIsActiveDisplay(false)
-                                   .setIsClickable(true)
-                                   .setHasContent(true)
-                                   .setDepth(1)
-                                   .setOpacity(0.25)
-                                   .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('1 node1')
+      .setLabel('node1')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(true)
+      .setDepth(1)
+      .setOpacity(0.25)
+      .build();
 
     const expectedInputRect2 = new UiRectBuilder()
-                                   .setX(0)
-                                   .setY(0)
-                                   .setWidth(1)
-                                   .setHeight(1)
-                                   .setId('2 node2')
-                                   .setLabel('node2')
-                                   .setGroupId(0)
-                                   .setTransform(Transform.EMPTY.matrix)
-                                   .setIsVisible(true)
-                                   .setIsDisplay(false)
-                                   .setIsActiveDisplay(false)
-                                   .setIsClickable(true)
-                                   .setHasContent(false)
-                                   .setDepth(2)
-                                   .setOpacity(0.9)
-                                   .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('2 node2')
+      .setLabel('node2')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(false)
+      .setDepth(2)
+      .setOpacity(0.9)
+      .build();
 
     const expectedRects: UiRect[] = [
       expectedRootRect,
@@ -333,13 +333,13 @@ describe('ui_rect_factory', () => {
 
   it('adds pointer and ray locations for input rects', () => {
     const root = new HierarchyTreeBuilder()
-                     .setId('TreeEntry')
-                     .setName('root')
-                     .setChildren([
-                       {id: 11, name: 'node11'},
-                       {id: 3, name: 'node3'},
-                     ])
-                     .build();
+      .setId('TreeEntry')
+      .setName('root')
+      .setChildren([
+        {id: 11, name: 'node11'},
+        {id: 3, name: 'node3'},
+      ])
+      .build();
     const node11 = assertDefined(root.getChildByName('node11'));
     const node3 = assertDefined(root.getChildByName('node3'));
     buildRectAndSetToNode(node11, 1, 1, 1, false, false, false);
@@ -444,93 +444,91 @@ describe('ui_rect_factory', () => {
       ],
     };
 
-    const dispatchProperties =
-        new PropertyTreeBuilder()
-            .setRootId('')
-            .setName('')
-            .setChildren([
-              {
-                name: 'window1',
-                children: [
-                  {
-                    name: 'windowId',
-                    value: 1
-                  },  // ignored as node1 name does not end in 1
-                  dispatchedPointer1,
-                ],
-              },
-              {
-                name: 'window11',
-                children: [{name: 'windowId', value: 11}, dispatchedPointer2],
-              },
-              {
-                name: 'window2',
-                children: [
-                  {
-                    name: 'windowId',
-                    value: 2
-                  },  // ignored as hierarchyRoot does not contain node2
-                  dispatchedPointer1,
-                ],
-              },
-              {
-                name: 'window3',
-                children: [{name: 'windowId', value: 3}, dispatchedPointer3],
-              },
-            ])
-            .build();
+    const dispatchProperties = new PropertyTreeBuilder()
+      .setRootId('')
+      .setName('')
+      .setChildren([
+        {
+          name: 'window1',
+          children: [
+            {
+              name: 'windowId',
+              value: 1,
+            }, // ignored as node1 name does not end in 1
+            dispatchedPointer1,
+          ],
+        },
+        {
+          name: 'window11',
+          children: [{name: 'windowId', value: 11}, dispatchedPointer2],
+        },
+        {
+          name: 'window2',
+          children: [
+            {
+              name: 'windowId',
+              value: 2,
+            }, // ignored as hierarchyRoot does not contain node2
+            dispatchedPointer1,
+          ],
+        },
+        {
+          name: 'window3',
+          children: [{name: 'windowId', value: 3}, dispatchedPointer3],
+        },
+      ])
+      .build();
 
     const expectedInputRect1 = new UiRectBuilder()
-                                   .setX(0)
-                                   .setY(0)
-                                   .setWidth(1)
-                                   .setHeight(1)
-                                   .setId('11 node11')
-                                   .setLabel('node11')
-                                   .setGroupId(0)
-                                   .setTransform(Transform.EMPTY.matrix)
-                                   .setIsVisible(true)
-                                   .setIsDisplay(false)
-                                   .setIsActiveDisplay(false)
-                                   .setIsClickable(true)
-                                   .setHasContent(false)
-                                   .setDepth(1)
-                                   .setOpacity(0.9)
-                                   .setPointerLocationsInRect([])
-                                   .setRayLocationsInDisplay([
-                                     {x: 5.25, y: 10.5},
-                                     {x: 20, y: 40},
-                                   ])
-                                   .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('11 node11')
+      .setLabel('node11')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(false)
+      .setDepth(1)
+      .setOpacity(0.9)
+      .setPointerLocationsInRect([])
+      .setRayLocationsInDisplay([
+        {x: 5.25, y: 10.5},
+        {x: 20, y: 40},
+      ])
+      .build();
 
     const expectedInputRect2 = new UiRectBuilder()
-                                   .setX(0)
-                                   .setY(0)
-                                   .setWidth(1)
-                                   .setHeight(1)
-                                   .setId('3 node3')
-                                   .setLabel('node3')
-                                   .setGroupId(0)
-                                   .setTransform(Transform.EMPTY.matrix)
-                                   .setIsVisible(true)
-                                   .setIsDisplay(false)
-                                   .setIsActiveDisplay(false)
-                                   .setIsClickable(true)
-                                   .setHasContent(false)
-                                   .setDepth(1)
-                                   .setOpacity(0.9)
-                                   .setPointerLocationsInRect([
-                                     {x: 123, y: 321.321},
-                                     {x: 321, y: 123.123},
-                                   ])
-                                   .setRayLocationsInDisplay([{x: 15, y: 15}])
-                                   .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setId('3 node3')
+      .setLabel('node3')
+      .setGroupId(0)
+      .setTransform(Transform.EMPTY.matrix)
+      .setIsVisible(true)
+      .setIsDisplay(false)
+      .setIsActiveDisplay(false)
+      .setIsClickable(true)
+      .setHasContent(false)
+      .setDepth(1)
+      .setOpacity(0.9)
+      .setPointerLocationsInRect([
+        {x: 123, y: 321.321},
+        {x: 321, y: 123.123},
+      ])
+      .setRayLocationsInDisplay([{x: 15, y: 15}])
+      .build();
 
     const expectedRects: UiRect[] = [expectedInputRect1, expectedInputRect2];
-    expect(makeInputRects(root, hasContent, dispatchProperties))
-        .toEqual(
-            expectedRects,
-        );
+    expect(makeInputRects(root, hasContent, dispatchProperties)).toEqual(
+      expectedRects,
+    );
   });
 
   it('discards trace rects with zero height or width', () => {
@@ -549,31 +547,31 @@ describe('ui_rect_factory', () => {
   }
 
   function buildRectAndSetToNode(
-      node: HierarchyTreeNode,
-      depth: number,
-      width = 1,
-      height = 1,
-      isPrimary = true,
-      isDisplay = false,
-      isSpy = false,
-      isActiveDisplay = false,
+    node: HierarchyTreeNode,
+    depth: number,
+    width = 1,
+    height = 1,
+    isPrimary = true,
+    isDisplay = false,
+    isSpy = false,
+    isActiveDisplay = false,
   ) {
     const rect = new TraceRectBuilder()
-                     .setX(0)
-                     .setY(0)
-                     .setWidth(width)
-                     .setHeight(height)
-                     .setId(node.id)
-                     .setName(node.name)
-                     .setTransform(Transform.EMPTY.matrix)
-                     .setDepth(depth)
-                     .setGroupId(0)
-                     .setIsVisible(true)
-                     .setIsDisplay(isDisplay)
-                     .setIsActiveDisplay(isActiveDisplay)
-                     .setOpacity(0.5)
-                     .setIsSpy(isSpy)
-                     .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(width)
+      .setHeight(height)
+      .setId(node.id)
+      .setName(node.name)
+      .setTransform(Transform.EMPTY.matrix)
+      .setDepth(depth)
+      .setGroupId(0)
+      .setIsVisible(true)
+      .setIsDisplay(isDisplay)
+      .setIsActiveDisplay(isActiveDisplay)
+      .setOpacity(0.5)
+      .setIsSpy(isSpy)
+      .build();
 
     if (isPrimary) {
       node.setRects([rect]);

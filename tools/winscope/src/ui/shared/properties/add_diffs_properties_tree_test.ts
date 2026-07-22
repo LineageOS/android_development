@@ -24,16 +24,16 @@ import {AddDiffsPropertiesTree} from './add_diffs_properties_tree';
 import {makeUiPropertyNode} from './testing/ui_property_tree_node_test_helpers';
 import {UiPropertyTreeNode} from './ui_property_tree_node';
 
-class AddDiffsPropertiesTreeTest extends
-    AbstractAddDiffsTest<UiPropertyTreeNode> {
+class AddDiffsPropertiesTreeTest extends AbstractAddDiffsTest<UiPropertyTreeNode> {
   override makeAddDiffsOperation(): AddDiffs<UiPropertyTreeNode> {
     const isModified = async (
-        newTree: TreeNode|undefined,
-        oldTree: TreeNode|undefined,
-        ) => {
+      newTree: TreeNode | undefined,
+      oldTree: TreeNode | undefined,
+    ) => {
       return (
-          (newTree as UiPropertyTreeNode)?.getValue() !==
-          (oldTree as UiPropertyTreeNode)?.getValue());
+        (newTree as UiPropertyTreeNode)?.getValue() !==
+        (oldTree as UiPropertyTreeNode)?.getValue()
+      );
     };
     return new AddDiffsPropertiesTree(isModified, []);
   }
@@ -45,10 +45,10 @@ class AddDiffsPropertiesTreeTest extends
   }
 
   makeChildAndAddToRoot(
-      rootNode: UiPropertyTreeNode,
-      value = 'value',
-      name = 'child',
-      ): UiPropertyTreeNode {
+    rootNode: UiPropertyTreeNode,
+    value = 'value',
+    name = 'child',
+  ): UiPropertyTreeNode {
     const child = makeUiPropertyNode('test node', name, value);
     rootNode.addOrReplaceChild(child);
     return child;
@@ -78,11 +78,10 @@ class AddDiffsPropertiesTreeTest extends
         expect(newRoot).toEqual(expectedRoot);
       });
 
-      it('does not add any diffs to property tree that has no old tree',
-         async () => {
-           await addDiffs.executeInPlace(newRoot, undefined);
-           expect(newRoot).toEqual(expectedRoot);
-         });
+      it('does not add any diffs to property tree that has no old tree', async () => {
+        await addDiffs.executeInPlace(newRoot, undefined);
+        expect(newRoot).toEqual(expectedRoot);
+      });
 
       it('processes MODIFIED node by setting old value to null', async () => {
         this.makeChildAndAddToRoot(newRoot, 'new');
@@ -95,18 +94,17 @@ class AddDiffsPropertiesTreeTest extends
         expect(newRoot.getChildByName('child')?.getOldValue()).toBe('null');
       });
 
-      it('processes MODIFIED node by setting old value to old formatted value',
-         async () => {
-           this.makeChildAndAddToRoot(newRoot, 'new');
-           const oldChild = this.makeChildAndAddToRoot(oldRoot, 'old');
-           oldChild.setFormatter(DEFAULT_PROPERTY_FORMATTER);
-           const expectedChild = this.makeChildAndAddToRoot(expectedRoot);
-           expectedChild.setDiff(DiffType.MODIFIED);
+      it('processes MODIFIED node by setting old value to old formatted value', async () => {
+        this.makeChildAndAddToRoot(newRoot, 'new');
+        const oldChild = this.makeChildAndAddToRoot(oldRoot, 'old');
+        oldChild.setFormatter(DEFAULT_PROPERTY_FORMATTER);
+        const expectedChild = this.makeChildAndAddToRoot(expectedRoot);
+        expectedChild.setDiff(DiffType.MODIFIED);
 
-           await addDiffs.executeInPlace(newRoot, oldRoot);
-           expect(newRoot).toEqual(expectedRoot);
-           expect(newRoot.getChildByName('child')?.getOldValue()).toBe('old');
-         });
+        await addDiffs.executeInPlace(newRoot, oldRoot);
+        expect(newRoot).toEqual(expectedRoot);
+        expect(newRoot.getChildByName('child')?.getOldValue()).toBe('old');
+      });
 
       it('processes MODIFIED flag values into diff value parts', async () => {
         const newValue = 'flag1 | flag2 | flag3 | flag4 | flag6';
@@ -115,9 +113,9 @@ class AddDiffsPropertiesTreeTest extends
         const oldChild = this.makeChildAndAddToRoot(oldRoot, oldValue);
         const expectedChild = this.makeChildAndAddToRoot(expectedRoot);
         await checkModifiedWithDiffValueParts(
-            newChild,
-            oldChild,
-            expectedChild,
+          newChild,
+          oldChild,
+          expectedChild,
         );
       });
 
@@ -128,16 +126,16 @@ class AddDiffsPropertiesTreeTest extends
         const oldChild = this.makeChildAndAddToRoot(oldRoot, oldValue);
         const expectedChild = this.makeChildAndAddToRoot(expectedRoot);
         await checkModifiedWithDiffValueParts(
-            newChild,
-            oldChild,
-            expectedChild,
+          newChild,
+          oldChild,
+          expectedChild,
         );
       });
 
       async function checkModifiedWithDiffValueParts(
-          newChild: UiPropertyTreeNode,
-          oldChild: UiPropertyTreeNode,
-          expectedChild: UiPropertyTreeNode,
+        newChild: UiPropertyTreeNode,
+        oldChild: UiPropertyTreeNode,
+        expectedChild: UiPropertyTreeNode,
       ) {
         newChild.setFormatter(DEFAULT_PROPERTY_FORMATTER);
         oldChild.setFormatter(DEFAULT_PROPERTY_FORMATTER);

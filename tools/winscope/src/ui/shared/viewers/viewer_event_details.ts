@@ -24,8 +24,8 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
  */
 export class TimestampClickDetail {
   constructor(
-      public entry?: TraceEntry<unknown>,
-      public timestamp?: Timestamp,
+    public entry?: TraceEntry<unknown>,
+    public timestamp?: Timestamp,
   ) {}
 }
 
@@ -34,8 +34,8 @@ export class TimestampClickDetail {
  */
 export class SearchQueryClickDetail {
   constructor(
-      public query: string,
-      public uid: number,
+    public query: string,
+    public uid: number,
   ) {}
 }
 
@@ -44,8 +44,8 @@ export class SearchQueryClickDetail {
  */
 export class SaveQueryClickDetail {
   constructor(
-      public query: string,
-      public name: string,
+    public query: string,
+    public name: string,
   ) {}
 }
 
@@ -54,8 +54,8 @@ export class SaveQueryClickDetail {
  */
 export class AdditionalPropertySelectedDetail {
   constructor(
-      public name: string,
-      public treeNode: TreeNode,
+    public name: string,
+    public treeNode: TreeNode,
   ) {}
 }
 
@@ -64,7 +64,7 @@ export class AdditionalPropertySelectedDetail {
  */
 export class RectShowStateChangeDetail {
   constructor(
-      public rectId: string,
-      public state: RectShowState,
+    public rectId: string,
+    public state: RectShowState,
   ) {}
 }

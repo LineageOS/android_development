@@ -60,53 +60,51 @@ export abstract class AbstractAddDiffsTest<T extends UiTreeNode> {
         expect(newRoot).toEqual(expectedRoot);
       });
 
-      it('adds MODIFIED if old node comes before new node in siblings',
-         async () => {
-           this.makeChildAndAddToRoot(newRoot, 'value', 'child1');
-           this.makeChildAndAddToRoot(newRoot, 'newValue', 'child2');
+      it('adds MODIFIED if old node comes before new node in siblings', async () => {
+        this.makeChildAndAddToRoot(newRoot, 'value', 'child1');
+        this.makeChildAndAddToRoot(newRoot, 'newValue', 'child2');
 
-           this.makeChildAndAddToRoot(oldRoot, 'oldValue', 'child2');
+        this.makeChildAndAddToRoot(oldRoot, 'oldValue', 'child2');
 
-           const expectedChild1 = this.makeChildAndAddToRoot(
-               expectedRoot,
-               'value',
-               'child1',
-           );
-           expectedChild1.setDiff(DiffType.ADDED);
-           const expectedChild2 = this.makeChildAndAddToRoot(
-               expectedRoot,
-               'newValue',
-               'child2',
-           );
-           expectedChild2.setDiff(DiffType.MODIFIED);
+        const expectedChild1 = this.makeChildAndAddToRoot(
+          expectedRoot,
+          'value',
+          'child1',
+        );
+        expectedChild1.setDiff(DiffType.ADDED);
+        const expectedChild2 = this.makeChildAndAddToRoot(
+          expectedRoot,
+          'newValue',
+          'child2',
+        );
+        expectedChild2.setDiff(DiffType.MODIFIED);
 
-           await addDiffs.executeInPlace(newRoot, oldRoot);
-           expect(newRoot).toEqual(expectedRoot);
-         });
+        await addDiffs.executeInPlace(newRoot, oldRoot);
+        expect(newRoot).toEqual(expectedRoot);
+      });
 
-      it('adds MODIFIED if old node comes after new node in siblings',
-         async () => {
-           this.makeChildAndAddToRoot(newRoot, 'newValue', 'child2');
+      it('adds MODIFIED if old node comes after new node in siblings', async () => {
+        this.makeChildAndAddToRoot(newRoot, 'newValue', 'child2');
 
-           this.makeChildAndAddToRoot(oldRoot, 'value', 'child1');
-           this.makeChildAndAddToRoot(oldRoot, 'oldValue', 'child2');
+        this.makeChildAndAddToRoot(oldRoot, 'value', 'child1');
+        this.makeChildAndAddToRoot(oldRoot, 'oldValue', 'child2');
 
-           const expectedChild1 = this.makeChildAndAddToRoot(
-               expectedRoot,
-               'value',
-               'child1',
-           );
-           expectedChild1.setDiff(DiffType.DELETED);
-           const expectedChild2 = this.makeChildAndAddToRoot(
-               expectedRoot,
-               'newValue',
-               'child2',
-           );
-           expectedChild2.setDiff(DiffType.MODIFIED);
+        const expectedChild1 = this.makeChildAndAddToRoot(
+          expectedRoot,
+          'value',
+          'child1',
+        );
+        expectedChild1.setDiff(DiffType.DELETED);
+        const expectedChild2 = this.makeChildAndAddToRoot(
+          expectedRoot,
+          'newValue',
+          'child2',
+        );
+        expectedChild2.setDiff(DiffType.MODIFIED);
 
-           await addDiffs.executeInPlace(newRoot, oldRoot);
-           expect(newRoot).toEqual(expectedRoot);
-         });
+        await addDiffs.executeInPlace(newRoot, oldRoot);
+        expect(newRoot).toEqual(expectedRoot);
+      });
 
       it('does not add MODIFIED to root', async () => {
         oldRoot = this.makeRoot('oldValue');
@@ -126,21 +124,21 @@ export abstract class AbstractAddDiffsTest<T extends UiTreeNode> {
 
       it('adds DELETED', async () => {
         const oldChild1 = this.makeChildAndAddToRoot(
-            oldRoot,
-            undefined,
-            'child1',
+          oldRoot,
+          undefined,
+          'child1',
         );
         this.makeChildAndAddToRoot(oldChild1, undefined, 'child2');
 
         const expectedChild1 = this.makeChildAndAddToRoot(
-            expectedRoot,
-            undefined,
-            'child1',
+          expectedRoot,
+          undefined,
+          'child1',
         );
         const expectedChild2 = this.makeChildAndAddToRoot(
-            expectedChild1,
-            undefined,
-            'child2',
+          expectedChild1,
+          undefined,
+          'child2',
         );
         expectedChild1.setDiff(DiffType.DELETED);
         expectedChild2.setDiff(DiffType.DELETED);

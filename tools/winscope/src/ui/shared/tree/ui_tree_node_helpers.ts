@@ -54,11 +54,11 @@ export function isHighlighted(item: TreeNode, highlighted: string): boolean {
  * @return An array of FlattenedTreeRows in DFS order.
  */
 export function flattenNodesToRows<T extends UiTreeNode>(
-    trees: T[],
-    processDepth: boolean,
-    addGutter: boolean,
-    highlightedId: string,
-    ): Array<FlattenedTreeRow<T>> {
+  trees: T[],
+  processDepth: boolean,
+  addGutter: boolean,
+  highlightedId: string,
+): Array<FlattenedTreeRow<T>> {
   const rowsDfs: Array<FlattenedTreeRow<T>> = [];
 
   const processNode = (node: UiTreeNode, depth: number) => {
@@ -120,7 +120,7 @@ export function flattenNodesToRows<T extends UiTreeNode>(
   return rowsDfs;
 }
 
-function getNodeOffsetStyle(addGutter: boolean): object|undefined {
+function getNodeOffsetStyle(addGutter: boolean): object | undefined {
   if (!addGutter) {
     return undefined;
   }

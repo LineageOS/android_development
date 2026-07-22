@@ -22,7 +22,11 @@ import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {LogFieldValue} from '@ui/shared/log/ui_data_log';
-import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNoResultsToExport} from '@ui/trace_loading/warnings';
+import {
+  makeWarningExportTooLarge,
+  makeWarningFailedToExportToCsv,
+  makeWarningNoResultsToExport,
+} from '@ui/trace_loading/warnings';
 
 import {exportToCsv} from './export_to_csv';
 import {ColumnSpec, LogEntry, LogField, LogHeader} from './ui_data_log';
@@ -41,7 +45,7 @@ describe('ExportToCsv', () => {
     const downloadSpy = jasmine.createSpy('downloadCsv');
     await exportToCsv(headers, [entry], 'test.csv', undefined, downloadSpy);
     const expected =
-        '\ufeffTimestamp,"Col, 1","Col ""2"""\n"1970-01-01, 00:00:00.100","val\n1",item1item2';
+      '\ufeffTimestamp,"Col, 1","Col ""2"""\n"1970-01-01, 00:00:00.100","val\n1",item1item2';
     expect(downloadSpy).toHaveBeenCalledWith(expected, 'test.csv');
   });
 
@@ -69,36 +73,39 @@ describe('ExportToCsv', () => {
   it('warns when export fails', async () => {
     const userNotifierChecker = new UserNotifierChecker();
     const errorMessage = 'Download error';
-    const downloadSpy =
-        jasmine.createSpy('downloadCsv').and.throwError(errorMessage);
+    const downloadSpy = jasmine
+      .createSpy('downloadCsv')
+      .and.throwError(errorMessage);
     const analyticsSpy = spyOn(Analytics.Tracing, 'logTraceExportFailed');
     const entry = createEntry('a', 'b');
     await exportToCsv(headers, [entry], 'test.csv', traceType, downloadSpy);
-    userNotifierChecker.expectNotified(
-        [makeWarningFailedToExportToCsv(errorMessage)]);
+    userNotifierChecker.expectNotified([
+      makeWarningFailedToExportToCsv(errorMessage),
+    ]);
     expect(analyticsSpy).toHaveBeenCalledTimes(1);
   });
 
   it('downloads csv when entries exist', async () => {
     const entry = createEntry('a', 'b');
-    const downloadSpy =
-        jasmine.createSpy('downloadCsv').and.returnValue(Promise.resolve());
+    const downloadSpy = jasmine
+      .createSpy('downloadCsv')
+      .and.returnValue(Promise.resolve());
     const analyticsSpy = spyOn(Analytics.Tracing, 'logTraceExportedToCsv');
     await exportToCsv(headers, [entry], 'test.csv', traceType, downloadSpy);
-    expect(downloadSpy)
-        .toHaveBeenCalledWith(
-            '\ufeffTimestamp,"Col, 1","Col ""2"""\n"1970-01-01, 00:00:00.100",a,b',
-            'test.csv');
+    expect(downloadSpy).toHaveBeenCalledWith(
+      '\ufeffTimestamp,"Col, 1","Col ""2"""\n"1970-01-01, 00:00:00.100",a,b',
+      'test.csv',
+    );
     expect(analyticsSpy).toHaveBeenCalledTimes(1);
   });
 
   function createEntry(val1: LogFieldValue, val2: LogFieldValue): LogEntry {
     const tree = new HierarchyTreeBuilder().setId('').setName('').build();
     const trace = new TraceBuilder<HierarchyTreeNode>()
-                      .setType(TraceType.PROTO_LOG)
-                      .setEntries([tree])
-                      .setTimestamps([makeRealTimestamp(100000000n)])
-                      .build();
+      .setType(TraceType.PROTO_LOG)
+      .setEntries([tree])
+      .setTimestamps([makeRealTimestamp(100000000n)])
+      .build();
     const traceEntry = trace.getEntry(0);
     return new LogEntry(traceEntry, [
       new LogField(spec1, val1),

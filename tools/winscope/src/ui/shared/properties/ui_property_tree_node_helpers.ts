@@ -26,13 +26,13 @@ import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
  * @return A filter function.
  */
 export function makeIsNotDefaultFilter(
-    allowList: string[],
-    ): (node: TreeNode) => boolean {
+  allowList: string[],
+): (node: TreeNode) => boolean {
   return (node: TreeNode) => {
     return (
-        node instanceof UiPropertyTreeNode &&
-        (node.source !== PropertySource.DEFAULT ||
-         allowList.includes(node.name)));
+      node instanceof UiPropertyTreeNode &&
+      (node.source !== PropertySource.DEFAULT || allowList.includes(node.name))
+    );
   };
 }
 
@@ -43,11 +43,12 @@ export function makeIsNotDefaultFilter(
  * @return True if the node is not calculated, false otherwise.
  */
 export const isNotCalculated: (node: TreeNode) => boolean = (
-    node: TreeNode,
-    ) => {
+  node: TreeNode,
+) => {
   return (
-      node instanceof UiPropertyTreeNode &&
-      node.source !== PropertySource.CALCULATED);
+    node instanceof UiPropertyTreeNode &&
+    node.source !== PropertySource.CALCULATED
+  );
 };
 
 /**
@@ -58,5 +59,6 @@ export const isNotCalculated: (node: TreeNode) => boolean = (
  */
 export const isNotFromTP: (node: TreeNode) => boolean = (node: TreeNode) => {
   return (
-      node instanceof UiPropertyTreeNode && node.source !== PropertySource.TP);
+    node instanceof UiPropertyTreeNode && node.source !== PropertySource.TP
+  );
 };

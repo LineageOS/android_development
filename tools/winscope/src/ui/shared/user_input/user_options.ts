@@ -94,7 +94,7 @@ export function makeKeyNavigationOption(enabled = false): UserOption {
     name: 'Use key nav',
     enabled,
     tooltip:
-        'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
+      'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
   };
   return option;
 }

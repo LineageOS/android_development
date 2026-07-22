@@ -24,8 +24,10 @@ import {MockUiTreeNode} from './mock_ui_tree_node';
  *
  * The builder is not reusable, it should only be used to build one tree.
  */
-export class MockUiTreeBuilder extends
-    AbstractTreeBuilder<MockUiTreeNode, ChildTreeNode> {
+export class MockUiTreeBuilder extends AbstractTreeBuilder<
+  MockUiTreeNode,
+  ChildTreeNode
+> {
   setId(value: string): this {
     this.id = value;
     return this;
@@ -39,14 +41,14 @@ export class MockUiTreeBuilder extends
   }
 
   protected override addOrReplaceChildNode(
-      rootNode: MockUiTreeNode,
-      child: ChildTreeNode,
-      ): void {
+    rootNode: MockUiTreeNode,
+    child: ChildTreeNode,
+  ): void {
     const childNode = new MockUiTreeBuilder()
-                          .setId(child.id)
-                          .setName(child.name)
-                          .setChildren(child.children ?? [])
-                          .build();
+      .setId(child.id)
+      .setName(child.name)
+      .setChildren(child.children ?? [])
+      .build();
     childNode.setIsRoot(false);
     rootNode.addOrReplaceChild(childNode);
   }

@@ -29,7 +29,7 @@ export declare interface Chip {
 export const VISIBLE_CHIP: Chip = {
   short: 'V',
   long: 'visible',
-  type: 'default'
+  type: 'default',
 };
 
 /**
@@ -55,8 +55,7 @@ export const RELATIVE_Z_PARENT_CHIP: Chip = {
  */
 export const MISSING_LAYER: Chip = {
   short: 'MissingLayer',
-  long:
-      'This layer was referenced from the parent, but not present in the trace',
+  long: 'This layer was referenced from the parent, but not present in the trace',
   type: 'error',
 };
 
@@ -83,7 +82,7 @@ export const HWC_CHIP: Chip = {
  */
 export const DUPLICATE_CHIP: Chip = {
   short: 'Duplicate',
-  long: 'Multiple layers present with this layer\'s id',
+  long: "Multiple layers present with this layer's id",
   type: 'warn',
 };
 
@@ -93,8 +92,7 @@ export const DUPLICATE_CHIP: Chip = {
  */
 export const MISSING_Z_PARENT_CHIP: Chip = {
   short: 'MissingZParent',
-  long:
-      'Is relative Z-ordered to another surface, but RelZParent is missing from hierarchy',
+  long: 'Is relative Z-ordered to another surface, but RelZParent is missing from hierarchy',
   type: 'zParent',
 };
 

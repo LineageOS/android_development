@@ -25,9 +25,9 @@ import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
  * @return True if the nodes are equal, false otherwise.
  */
 export function treeNodeEqualityTester(
-    first: unknown,
-    second: unknown,
-    ): boolean|undefined {
+  first: unknown,
+  second: unknown,
+): boolean | undefined {
   if (first instanceof TreeNode && second instanceof TreeNode) {
     return testTreeNodes(first, second);
   }
@@ -36,8 +36,9 @@ export function treeNodeEqualityTester(
 
 export function testTreeNodes(node: TreeNode, expectedNode: TreeNode): boolean {
   if ((node as UiTreeNode).getDiff && (expectedNode as UiTreeNode).getDiff) {
-    if ((node as UiTreeNode).getDiff() !==
-        (expectedNode as UiTreeNode).getDiff()) {
+    if (
+      (node as UiTreeNode).getDiff() !== (expectedNode as UiTreeNode).getDiff()
+    ) {
       return false;
     }
   }

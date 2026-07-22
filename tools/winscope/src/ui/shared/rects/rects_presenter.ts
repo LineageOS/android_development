@@ -14,11 +14,14 @@
  * limitations under the License.
  */
 
+import {
+  PersistentStoreProxy,
+  UPDATE_STORE_STATE,
+} from '@common/store/persistent_store_proxy';
 import {Trace} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {DisplayIdentifier} from '@ui/shared/rects/display_identifier';
 import {UiRect} from '@ui/shared/rects/ui_rect';
-import {PersistentStoreProxy, UPDATE_STORE_STATE} from '@common/store/persistent_store_proxy';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {RectFilter} from './rect_filter';
@@ -37,16 +40,16 @@ export class RectsPresenter {
   private allCurrentRects: UiRect[] = [];
   private rectsToDraw: UiRect[] = [];
   private displays: DisplayIdentifier[] = [];
-  private rectIdToShowState: Map<string, RectShowState>|undefined;
+  private rectIdToShowState: Map<string, RectShowState> | undefined;
 
   constructor(
-      private userOptions: PersistentStoreProxy<UserOptions>,
-      private makeUiRectsStrategy: (
-          tree: HierarchyTreeNode,
-          trace: Trace<HierarchyTreeNode>,
-          ) => UiRect[],
-      private makeDisplaysStrategy?: (rects: UiRect[]) => DisplayIdentifier[],
-      private convertToKey: (rectId: string) => string = (id: string) => id,
+    private userOptions: PersistentStoreProxy<UserOptions>,
+    private makeUiRectsStrategy: (
+      tree: HierarchyTreeNode,
+      trace: Trace<HierarchyTreeNode>,
+    ) => UiRect[],
+    private makeDisplaysStrategy?: (rects: UiRect[]) => DisplayIdentifier[],
+    private convertToKey: (rectId: string) => string = (id: string) => id,
   ) {
     this.rectFilter = new RectFilter(this.convertToKey);
   }
@@ -59,7 +62,7 @@ export class RectsPresenter {
     return this.rectsToDraw;
   }
 
-  getRectIdToShowState(): Map<string, RectShowState>|undefined {
+  getRectIdToShowState(): Map<string, RectShowState> | undefined {
     return this.rectIdToShowState;
   }
 
@@ -95,7 +98,7 @@ export class RectsPresenter {
   }
 
   updateRectShowStates(
-      rectIdToShowState: Map<string, RectShowState>|undefined,
+    rectIdToShowState: Map<string, RectShowState> | undefined,
   ) {
     this.rectFilter = new RectFilter(this.convertToKey);
     if (rectIdToShowState) {
@@ -117,23 +120,23 @@ export class RectsPresenter {
   private updateRectsToDrawAndRectIdToShowState() {
     this.rectsToDraw = this.filterRects(this.allCurrentRects);
     this.rectIdToShowState = this.rectFilter.getRectIdToShowState(
-        this.allCurrentRects,
-        this.rectsToDraw,
+      this.allCurrentRects,
+      this.rectsToDraw,
     );
   }
 
   private filterRects(rects: UiRect[]): UiRect[] {
     const isOnlyVisibleMode =
-        this.userOptions['showOnlyVisible']?.enabled ?? false;
+      this.userOptions['showOnlyVisible']?.enabled ?? false;
     const isIgnoreRectShowStateMode =
-        this.userOptions['ignoreRectShowState']?.enabled ?? false;
+      this.userOptions['ignoreRectShowState']?.enabled ?? false;
     const isOnlyWithContentMode =
-        this.userOptions['showOnlyWithContent']?.enabled ?? false;
+      this.userOptions['showOnlyWithContent']?.enabled ?? false;
     return this.rectFilter.filterRects(
-        rects,
-        isOnlyVisibleMode,
-        isIgnoreRectShowStateMode,
-        isOnlyWithContentMode,
+      rects,
+      isOnlyVisibleMode,
+      isIgnoreRectShowStateMode,
+      isOnlyWithContentMode,
     );
   }
 }

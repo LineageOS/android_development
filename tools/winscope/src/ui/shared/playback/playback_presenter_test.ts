@@ -21,12 +21,20 @@ import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
-import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
+import {
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
-import {CustomTraceEntryLazy, Trace, TraceEntryEager, TraceEntryLazy,} from '@trace_api/trace';
+import {
+  CustomTraceEntryLazy,
+  Trace,
+  TraceEntryEager,
+  TraceEntryLazy,
+} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TracePosition} from '@trace_api/trace_position';
@@ -57,8 +65,8 @@ describe('PlaybackPresenter', () => {
       originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
       jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
       const res = await getPerfettoParser(
-          TraceType.SURFACE_FLINGER,
-          'traces/perfetto/layers_trace.perfetto-trace',
+        TraceType.SURFACE_FLINGER,
+        'traces/perfetto/layers_trace.perfetto-trace',
       );
       parser = res.parser;
       spyOn(parser, 'getLengthEntries').and.returnValue(5);
@@ -67,18 +75,16 @@ describe('PlaybackPresenter', () => {
       const parserTimestamps = res.parser.getTimestamps();
       const lastTs = parserTimestamps[parserTimestamps.length - 1].getValueNs();
 
-      screenRecordingTrace =
-          new TraceBuilder<MediaBasedTraceEntry>()
-              .setType(TraceType.SCREEN_RECORDING)
-              .setEntries(
-                  Array.from({length: 7}, (_, i) => new VideoEntry(blob, i)))
-              .setTimestamps([
-                timestamp1,
-                ...parserTimestamps.slice(0, 4),
-                makeRealTimestamp(lastTs + 1n),
-                makeRealTimestamp(lastTs + 2n),
-              ])
-              .build();
+      screenRecordingTrace = new TraceBuilder<MediaBasedTraceEntry>()
+        .setType(TraceType.SCREEN_RECORDING)
+        .setEntries(Array.from({length: 7}, (_, i) => new VideoEntry(blob, i)))
+        .setTimestamps([
+          timestamp1,
+          ...parserTimestamps.slice(0, 4),
+          makeRealTimestamp(lastTs + 1n),
+          makeRealTimestamp(lastTs + 2n),
+        ])
+        .build();
     }, 80000);
 
     afterAll(() => {
@@ -104,24 +110,21 @@ describe('PlaybackPresenter', () => {
           expect(presenter.isPlaying()).toBeTrue();
         });
 
-        it('starts reverse playback at the last position if starting index is 0',
-           async () => {
-             await presenter.play(0, PlaybackState.BACKWARDS, undefined);
-             const update = emitEventSpy.calls.argsFor(1)[0];
-             expect(
-                 (update as TracePositionUpdate).position.entry?.getIndex(),
-                 )
-                 .toEqual(4);
-           });
+        it('starts reverse playback at the last position if starting index is 0', async () => {
+          await presenter.play(0, PlaybackState.BACKWARDS, undefined);
+          const update = emitEventSpy.calls.argsFor(1)[0];
+          expect(
+            (update as TracePositionUpdate).position.entry?.getIndex(),
+          ).toEqual(4);
+        });
 
         it('plays through all the entries in the trace', async () => {
           await checkAllTraceEntriesPlayed(PlaybackState.FORWARDS);
         });
 
-        it('in reverse plays through all the entries in the trace',
-           async () => {
-             await checkAllTraceEntriesPlayed(PlaybackState.BACKWARDS);
-           });
+        it('in reverse plays through all the entries in the trace', async () => {
+          await checkAllTraceEntriesPlayed(PlaybackState.BACKWARDS);
+        });
 
         it('plays from specific starting entry', async () => {
           const stoppedPromise = stopAtIndex(presenter, 3, emitEventSpy);
@@ -129,9 +132,8 @@ describe('PlaybackPresenter', () => {
           await stoppedPromise;
           const update = emitEventSpy.calls.argsFor(2)[0];
           expect(
-              (update as TracePositionUpdate).position.entry?.getIndex(),
-              )
-              .toEqual(2);
+            (update as TracePositionUpdate).position.entry?.getIndex(),
+          ).toEqual(2);
         });
 
         it('plays from specific starting entry in reverse', async () => {
@@ -139,9 +141,8 @@ describe('PlaybackPresenter', () => {
           await waitStoppedPlaying(presenter);
           const reverseUpdate = emitEventSpy.calls.argsFor(2)[0];
           expect(
-              (reverseUpdate as TracePositionUpdate).position.entry?.getIndex(),
-              )
-              .toEqual(0);
+            (reverseUpdate as TracePositionUpdate).position.entry?.getIndex(),
+          ).toEqual(0);
         });
 
         it('does not throw for an empty trace', async () => {
@@ -153,15 +154,15 @@ describe('PlaybackPresenter', () => {
 
         it('does not play if the starting index is out of bounds', async () => {
           await presenter.play(
-              trace.lengthEntries + 1,
-              PlaybackState.FORWARDS,
-              undefined,
+            trace.lengthEntries + 1,
+            PlaybackState.FORWARDS,
+            undefined,
           );
           expect(emitEventSpy).not.toHaveBeenCalled();
         });
 
         async function checkAllTraceEntriesPlayed(
-            stateToReflect: PlaybackState,
+          stateToReflect: PlaybackState,
         ) {
           await presenter.play(0, stateToReflect, undefined);
           await waitStoppedPlaying(presenter);
@@ -174,38 +175,39 @@ describe('PlaybackPresenter', () => {
         }
 
         function checkPrototypesAdded() {
-          const positionUpdates =
-              emitEventSpy.calls.all()
-                  .find(
-                      (c) => c.args[0] instanceof TracePositionUpdate &&
-                          c.args[0].prefetchedEntries?.trace !== undefined,
-                      )
-                  ?.args[0];
+          const positionUpdates = emitEventSpy.calls
+            .all()
+            .find(
+              (c) =>
+                c.args[0] instanceof TracePositionUpdate &&
+                c.args[0].prefetchedEntries?.trace !== undefined,
+            )?.args[0];
           const tpu = assertDefined(
-              (positionUpdates as TracePositionUpdate).prefetchedEntries?.trace,
+            (positionUpdates as TracePositionUpdate).prefetchedEntries?.trace,
           );
 
           const res = tpu.getValue().findDfs((node) => {
             return node.name === 'com.android.systemui.ImageWallpaper#76';
           });
           const nodeWithRects = assertDefined(res);
-          nodeWithRects.getRects()
-              .concat(nodeWithRects.getSecondaryRects())
-              .forEach((rect) => {
-                expect(rect).toBeInstanceOf(TraceRect);
-                if (rect.cornerRadii) {
-                  expect(rect.cornerRadii).toBeInstanceOf(CornerRadii);
-                }
-                expect(rect.transform).toBeInstanceOf(TransformMatrix);
-              });
+          nodeWithRects
+            .getRects()
+            .concat(nodeWithRects.getSecondaryRects())
+            .forEach((rect) => {
+              expect(rect).toBeInstanceOf(TraceRect);
+              if (rect.cornerRadii) {
+                expect(rect.cornerRadii).toBeInstanceOf(CornerRadii);
+              }
+              expect(rect.transform).toBeInstanceOf(TransformMatrix);
+            });
 
           const secondTree = tpu.getValue();
           expect(secondTree.getEagerPropertyByName('argSetId')).toBeDefined();
           expect(
-              secondTree.getChildByName('Display 0 name="Built-in Screen"#3')
-                  ?.getEagerPropertyByName('isVisible'),
-              )
-              .toBeDefined();
+            secondTree
+              .getChildByName('Display 0 name="Built-in Screen"#3')
+              ?.getEagerPropertyByName('isVisible'),
+          ).toBeDefined();
         }
       });
 
@@ -213,10 +215,10 @@ describe('PlaybackPresenter', () => {
         beforeEach(() => {
           setUpTestEnvironment();
           cache.get.and.returnValue(
-              Promise.resolve({
-                frame: jasmine.createSpyObj<ImageBitmap>('image', ['close']),
-                rotationAngle: 0,
-              }),
+            Promise.resolve({
+              frame: jasmine.createSpyObj<ImageBitmap>('image', ['close']),
+              rotationAngle: 0,
+            }),
           );
         });
 
@@ -229,24 +231,20 @@ describe('PlaybackPresenter', () => {
           await checkAllSrEntriesBeforeAndAfterTrace(PlaybackState.FORWARDS);
         });
 
-        it('plays through all SR entries before/after trace in reverse',
-           async () => {
-             await checkAllSrEntriesBeforeAndAfterTrace(
-                 PlaybackState.BACKWARDS);
-           });
+        it('plays through all SR entries before/after trace in reverse', async () => {
+          await checkAllSrEntriesBeforeAndAfterTrace(PlaybackState.BACKWARDS);
+        });
 
         it('plays through all trace entries before/after SR', async () => {
           await checkAllTraceEntriesBeforeAndAfterSr(PlaybackState.FORWARDS);
         });
 
-        it('plays through all trace entries before/after SR in reverse',
-           async () => {
-             await checkAllTraceEntriesBeforeAndAfterSr(
-                 PlaybackState.BACKWARDS);
-           });
+        it('plays through all trace entries before/after SR in reverse', async () => {
+          await checkAllTraceEntriesBeforeAndAfterSr(PlaybackState.BACKWARDS);
+        });
 
         async function checkAllSrEntriesBeforeAndAfterTrace(
-            stateToReflect: PlaybackState,
+          stateToReflect: PlaybackState,
         ) {
           await presenter.play(0, stateToReflect, screenRecordingTrace);
           await waitStoppedPlaying(presenter);
@@ -265,19 +263,17 @@ describe('PlaybackPresenter', () => {
         }
 
         async function checkAllTraceEntriesBeforeAndAfterSr(
-            stateToReflect: PlaybackState,
+          stateToReflect: PlaybackState,
         ) {
           const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
-                              .setType(TraceType.SCREEN_RECORDING)
-                              .setEntries(
-                                  Array.from(
-                                      {length: 2},
-                                      (_, i) => {
-                                        return new VideoEntry(blob, i);
-                                      }),
-                                  )
-                              .setTimestamps(parser.getTimestamps().slice(0, 2))
-                              .build();
+            .setType(TraceType.SCREEN_RECORDING)
+            .setEntries(
+              Array.from({length: 2}, (_, i) => {
+                return new VideoEntry(blob, i);
+              }),
+            )
+            .setTimestamps(parser.getTimestamps().slice(0, 2))
+            .build();
           await presenter.play(0, stateToReflect, srTrace);
           await waitStoppedPlaying(presenter);
           const allUpdates = emitEventSpy.calls.all();
@@ -290,10 +286,10 @@ describe('PlaybackPresenter', () => {
             {srIndex: undefined, traceIndex: 4, seekTrace: true},
           ];
           checkAllEntriesPlayed(
-              allUpdates,
-              stateToReflect,
-              eagerUpdates,
-              srTrace,
+            allUpdates,
+            stateToReflect,
+            eagerUpdates,
+            srTrace,
           );
         }
       });
@@ -317,11 +313,9 @@ describe('PlaybackPresenter', () => {
         expect(presenter.isPlaying()).toBeTrue();
         await presenter.pause();
         expect(presenter.isPlaying()).toBeFalse();
-        expect(emitEventSpy)
-            .toHaveBeenCalledWith(
-                new PlaybackStateChangeHandled(
-                    PlaybackState.PAUSED, trace.type),
-            );
+        expect(emitEventSpy).toHaveBeenCalledWith(
+          new PlaybackStateChangeHandled(PlaybackState.PAUSED, trace.type),
+        );
       });
 
       it('has no effect when already paused', async () => {
@@ -335,26 +329,22 @@ describe('PlaybackPresenter', () => {
         expect(presenter.isPlaying()).toBeTrue();
         await presenter.pause(false);
         expect(presenter.isPlaying()).toBeFalse();
-        expect(emitEventSpy)
-            .not.toHaveBeenCalledWith(
-                new PlaybackStateChangeHandled(
-                    PlaybackState.PAUSED, trace.type),
-            );
+        expect(emitEventSpy).not.toHaveBeenCalledWith(
+          new PlaybackStateChangeHandled(PlaybackState.PAUSED, trace.type),
+        );
       });
 
-      it('emits last updated entry as position update with lazy entry',
-         async () => {
-           const stoppedPromise = stopAtIndex(presenter, 1, emitEventSpy);
-           await presenter.play(0, PlaybackState.FORWARDS, undefined);
-           await stoppedPromise;
-           expect(emitEventSpy.calls.mostRecent().args[0])
-               .toEqual(
-                   new TracePositionUpdate(
-                       TracePosition.fromTraceEntry(trace.getEntry(1)),
-                       true,
-                       ),
-               );
-         });
+      it('emits last updated entry as position update with lazy entry', async () => {
+        const stoppedPromise = stopAtIndex(presenter, 1, emitEventSpy);
+        await presenter.play(0, PlaybackState.FORWARDS, undefined);
+        await stoppedPromise;
+        expect(emitEventSpy.calls.mostRecent().args[0]).toEqual(
+          new TracePositionUpdate(
+            TracePosition.fromTraceEntry(trace.getEntry(1)),
+            true,
+          ),
+        );
+      });
     });
 
     describe('speed change', () => {
@@ -381,8 +371,8 @@ describe('PlaybackPresenter', () => {
 
       async function getExecutionTime(speed: number): Promise<number> {
         const res = await getPerfettoParser(
-            TraceType.SURFACE_FLINGER,
-            'traces/perfetto/layers_trace.perfetto-trace',
+          TraceType.SURFACE_FLINGER,
+          'traces/perfetto/layers_trace.perfetto-trace',
         );
         const testParser = res.parser;
         spyOn(testParser, 'getLengthEntries').and.returnValue(20);
@@ -405,10 +395,10 @@ describe('PlaybackPresenter', () => {
     });
 
     function checkAllEntriesPlayed(
-        allUpdates: ReadonlyArray<jasmine.CallInfo<EmitEvent>>,
-        stateToReflect: PlaybackState,
-        eagerUpdates: ExpectedEagerUpdate[],
-        srTrace = screenRecordingTrace,
+      allUpdates: ReadonlyArray<jasmine.CallInfo<EmitEvent>>,
+      stateToReflect: PlaybackState,
+      eagerUpdates: ExpectedEagerUpdate[],
+      srTrace = screenRecordingTrace,
     ) {
       // all updates:
       // 1) PlaybackStateChangeHandled - play
@@ -428,22 +418,20 @@ describe('PlaybackPresenter', () => {
         const event = allUpdates[j].args[0] as TracePositionUpdate;
         const entry = event.position.entry;
         expect(entry?.getIndex()).toEqual(exp.srIndex ?? exp.traceIndex);
-        expect(entry?.getFullTrace())
-            .toEqual(
-                exp.srIndex !== undefined ? srTrace : trace,
-            );
+        expect(entry?.getFullTrace()).toEqual(
+          exp.srIndex !== undefined ? srTrace : trace,
+        );
         return {event, entry, exp};
       };
 
       const checkPrefetchedEntry = (
-          event: TracePositionUpdate,
-          exp: ExpectedEagerUpdate,
-          ) => {
+        event: TracePositionUpdate,
+        exp: ExpectedEagerUpdate,
+      ) => {
         const prefetchedEntry = event.prefetchedEntries?.trace;
-        expect(prefetchedEntry === undefined)
-            .toEqual(
-                exp.traceIndex === undefined,
-            );
+        expect(prefetchedEntry === undefined).toEqual(
+          exp.traceIndex === undefined,
+        );
         if (prefetchedEntry && exp.traceIndex !== undefined) {
           expect(prefetchedEntry.getIndex()).toEqual(exp.traceIndex);
           expect(prefetchedEntry.getFullTrace()).toEqual(trace);
@@ -451,9 +439,9 @@ describe('PlaybackPresenter', () => {
       };
 
       const checkSeekPos = (
-          event: TracePositionUpdate,
-          exp: ExpectedEagerUpdate,
-          ) => {
+        event: TracePositionUpdate,
+        exp: ExpectedEagerUpdate,
+      ) => {
         const seekPos = event.prefetchedEntries?.seek;
         if (exp.seekTrace) {
           if (exp.traceIndex === undefined) {
@@ -475,19 +463,19 @@ describe('PlaybackPresenter', () => {
       for (let i = 1; i < eagerUpdates.length + 1; i++) {
         const {event, entry, exp} = checkTracePositionEntry(i - 1, i);
         expect(entry).toBeInstanceOf(
-            exp.srIndex !== undefined ? CustomTraceEntryLazy : TraceEntryEager,
+          exp.srIndex !== undefined ? CustomTraceEntryLazy : TraceEntryEager,
         );
         checkPrefetchedEntry(event, exp);
         checkSeekPos(event, exp);
       }
 
-      const pauseEvent = allUpdates[allUpdates.length - 2].args[0] as
-          PlaybackStateChangeHandled;
+      const pauseEvent = allUpdates[allUpdates.length - 2]
+        .args[0] as PlaybackStateChangeHandled;
       expect(pauseEvent.stateToReflect).toEqual(PlaybackState.PAUSED);
 
       const {event, entry} = checkTracePositionEntry(
-          eagerUpdates.length - 1,
-          allUpdates.length - 1,
+        eagerUpdates.length - 1,
+        allUpdates.length - 1,
       );
       expect(entry).toBeInstanceOf(TraceEntryLazy);
       expect(event.prefetchedEntries).toBeUndefined();
@@ -516,10 +504,10 @@ describe('PlaybackPresenter', () => {
       originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
       jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
       const res = await getPerfettoParser(
-          TraceType.SURFACE_FLINGER,
-          'archives/deployment_full_trace_phone_perfetto.zip',
-          undefined,
-          'combined_winscope_trace.perfetto-trace',
+        TraceType.SURFACE_FLINGER,
+        'archives/deployment_full_trace_phone_perfetto.zip',
+        undefined,
+        'combined_winscope_trace.perfetto-trace',
       );
       geometryDataLargeTrace = res.traceGeometryData;
       parserLargeTrace = res.parser;
@@ -555,25 +543,25 @@ describe('PlaybackPresenter', () => {
       cacheLargeTrace = jasmine.createSpyObj('cache', ['get', 'onDestroy']);
       largeTrace = Trace.fromParser(parserLargeTrace);
       presenterLargeTrace = new PlaybackPresenter(
-          emitEventSpyLargeTrace,
-          largeTrace,
-          async () => cacheLargeTrace,
+        emitEventSpyLargeTrace,
+        largeTrace,
+        async () => cacheLargeTrace,
       );
       presenterLargeTrace.setTraceGeometryData(geometryDataLargeTrace);
     }
 
     async function handlesBufferBoundary(
-        startIndex: number,
-        finishIndex: number|undefined,
-        state: PlaybackState,
+      startIndex: number,
+      finishIndex: number | undefined,
+      state: PlaybackState,
     ) {
       emitEventSpyLargeTrace.calls.reset();
-      let stoppedPromise: Promise<void>|undefined;
+      let stoppedPromise: Promise<void> | undefined;
       if (finishIndex !== undefined) {
         stoppedPromise = stopAtIndex(
-            presenterLargeTrace,
-            finishIndex,
-            emitEventSpyLargeTrace,
+          presenterLargeTrace,
+          finishIndex,
+          emitEventSpyLargeTrace,
         );
       } else {
         emitEventSpyLargeTrace.and.callThrough();
@@ -585,36 +573,37 @@ describe('PlaybackPresenter', () => {
         await waitStoppedPlaying(presenterLargeTrace, 10000);
       }
 
-      const allUpdates =
-          emitEventSpyLargeTrace.calls.all()
-              .map((c) => c.args[0])
-              .filter((event) => event instanceof TracePositionUpdate);
-      expect(allUpdates.length).toEqual(12);  // 11 updates + 1 handled event
+      const allUpdates = emitEventSpyLargeTrace.calls
+        .all()
+        .map((c) => c.args[0])
+        .filter((event) => event instanceof TracePositionUpdate);
+      expect(allUpdates.length).toEqual(12); // 11 updates + 1 handled event
       const lazyIndex =
-          finishIndex ?? (state === PlaybackState.FORWARDS ? 267 : 0);
-      expect(allUpdates[allUpdates.length - 1])
-          .toEqual(
-              new TracePositionUpdate(
-                  TracePosition.fromTraceEntry(largeTrace.getEntry(lazyIndex)),
-                  true,
-                  ),
-          );
+        finishIndex ?? (state === PlaybackState.FORWARDS ? 267 : 0);
+      expect(allUpdates[allUpdates.length - 1]).toEqual(
+        new TracePositionUpdate(
+          TracePosition.fromTraceEntry(largeTrace.getEntry(lazyIndex)),
+          true,
+        ),
+      );
     }
   });
 
   function stopAtIndex(
-      p: PlaybackPresenter,
-      index: number,
-      emitSpy: jasmine.Spy<EmitEvent>,
-      ): Promise<void> {
+    p: PlaybackPresenter,
+    index: number,
+    emitSpy: jasmine.Spy<EmitEvent>,
+  ): Promise<void> {
     let stoppedAtIndexResolve: () => void;
     const stoppedAtIndex = new Promise<void>((resolve) => {
       stoppedAtIndexResolve = resolve;
     });
     emitSpy.and.callFake(async (event) => {
-      if (event instanceof TracePositionUpdate &&
-          event.position.entry?.getIndex() === index &&
-          event.prefetchedEntries !== undefined) {
+      if (
+        event instanceof TracePositionUpdate &&
+        event.position.entry?.getIndex() === index &&
+        event.prefetchedEntries !== undefined
+      ) {
         await p.pause(false);
         stoppedAtIndexResolve();
       }

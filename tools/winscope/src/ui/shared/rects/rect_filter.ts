@@ -27,13 +27,16 @@ export class RectFilter {
   constructor(private convertToForcedStateKey: (id: string) => string) {}
 
   filterRects(
-      rects: UiRect[],
-      isOnlyVisibleMode: boolean,
-      isIgnoreRectShowStateMode: boolean,
-      isOnlyWithContentMode: boolean,
-      ): UiRect[] {
-    if (!isOnlyVisibleMode && isIgnoreRectShowStateMode &&
-        !isOnlyWithContentMode) {
+    rects: UiRect[],
+    isOnlyVisibleMode: boolean,
+    isIgnoreRectShowStateMode: boolean,
+    isOnlyWithContentMode: boolean,
+  ): UiRect[] {
+    if (
+      !isOnlyVisibleMode &&
+      isIgnoreRectShowStateMode &&
+      !isOnlyWithContentMode
+    ) {
       return rects;
     }
     return rects.filter((rect) => {
@@ -58,9 +61,9 @@ export class RectFilter {
   }
 
   getRectIdToShowState(
-      allRects: UiRect[],
-      shownRects: UiRect[],
-      ): Map<string, RectShowState> {
+    allRects: UiRect[],
+    shownRects: UiRect[],
+  ): Map<string, RectShowState> {
     const rectIdToShowState = new Map<string, RectShowState>();
     allRects.forEach((rect) => {
       const key = this.convertToForcedStateKey(rect.id);

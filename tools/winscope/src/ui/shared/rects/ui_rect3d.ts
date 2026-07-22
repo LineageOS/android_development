@@ -28,13 +28,13 @@ export interface UiRect3D extends Rect3D {
   id: string;
   topLeft: Point3D;
   bottomRight: Point3D;
-  cornerRadii: CornerRadii|undefined;
+  cornerRadii: CornerRadii | undefined;
   darkFactor: number;
   colorType: ColorType;
   isClickable: boolean;
   transform: TransformMatrix;
   isOversized: boolean;
-  fillRegion: Rect3D[]|undefined;
+  fillRegion: Rect3D[] | undefined;
   isPinned: boolean;
   pointerLocationsInRect: Point3D[];
   rayLocationsInScene: Point3D[];

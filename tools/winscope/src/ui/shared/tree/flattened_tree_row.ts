@@ -28,7 +28,7 @@ export interface FlattenedTreeRow<T extends UiTreeNode> {
   depth: number;
   originalIndex: number;
   isHiddenByCollapsedParent: boolean;
-  offsetStyle: object|undefined;
-  parentHighlightDepth: number|undefined;
-  childHighlightDepth: number|undefined;
+  offsetStyle: object | undefined;
+  parentHighlightDepth: number | undefined;
+  childHighlightDepth: number | undefined;
 }

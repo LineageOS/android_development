@@ -19,7 +19,11 @@ import {Downloader} from '@compat/download';
 import {Analytics} from '@logging/analytics';
 import {UserNotifier} from '@services/user_notifier';
 import {TraceType} from '@trace_api/trace_type';
-import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNoResultsToExport} from '@ui/trace_loading/warnings';
+import {
+  makeWarningExportTooLarge,
+  makeWarningFailedToExportToCsv,
+  makeWarningNoResultsToExport,
+} from '@ui/trace_loading/warnings';
 
 import {ClickableProperty, LogEntry, LogHeader} from './ui_data_log';
 
@@ -27,20 +31,20 @@ import {ClickableProperty, LogEntry, LogHeader} from './ui_data_log';
  * Exports the given log entries to a CSV file.
  */
 export async function exportToCsv(
-    headers: LogHeader[],
-    entries: LogEntry[],
-    fileName: string,
-    traceType?: TraceType,
-    downloadCsv =
-        async (csvContent: string, name: string) => {
-          await new Downloader().downloadCsv(csvContent, name);
-        },
-    ): Promise<void> {
+  headers: LogHeader[],
+  entries: LogEntry[],
+  fileName: string,
+  traceType?: TraceType,
+  downloadCsv = async (csvContent: string, name: string) => {
+    await new Downloader().downloadCsv(csvContent, name);
+  },
+): Promise<void> {
   try {
     if (entries.length === 0) {
       UserNotifier.add(makeWarningNoResultsToExport()).notify();
       Analytics.Tracing.logTraceExportFailed(
-          traceType !== undefined ? TraceType[traceType] : undefined);
+        traceType !== undefined ? TraceType[traceType] : undefined,
+      );
       return;
     }
 
@@ -48,34 +52,38 @@ export async function exportToCsv(
     if (entries.length > MAX_ROWS) {
       UserNotifier.add(makeWarningExportTooLarge(MAX_ROWS)).notify();
       Analytics.Tracing.logTraceExportFailed(
-          traceType !== undefined ? TraceType[traceType] : undefined);
+        traceType !== undefined ? TraceType[traceType] : undefined,
+      );
       return;
     }
 
     const csvContent = formatTableToCsv(headers, entries);
     await downloadCsv('\ufeff' + csvContent, fileName);
     Analytics.Tracing.logTraceExportedToCsv(
-        traceType !== undefined ? TraceType[traceType] : undefined);
+      traceType !== undefined ? TraceType[traceType] : undefined,
+    );
   } catch (e) {
-    UserNotifier
-        .add(
-            makeWarningFailedToExportToCsv(e instanceof Error ? e.message : ''),
-            )
-        .notify();
+    UserNotifier.add(
+      makeWarningFailedToExportToCsv(e instanceof Error ? e.message : ''),
+    ).notify();
     Analytics.Tracing.logTraceExportFailed(
-        traceType !== undefined ? TraceType[traceType] : undefined);
+      traceType !== undefined ? TraceType[traceType] : undefined,
+    );
   }
 }
 
 function formatTableToCsv(headers: LogHeader[], entries: LogEntry[]): string {
-  const includeTimestamp = entries.length > 0 &&
-      entries[0].formatForClipboard(false).split('\t').length >
-          entries[0].fields.length &&
-      entries[0].traceEntry?.hasValidTimestamp?.() &&
-      headers.every(
-          (h) => h.spec.name.toLowerCase() !== 'timestamp' &&
-              h.spec.name.toLowerCase() !== 'time' &&
-              h.spec.name.toLowerCase() !== 'ts');
+  const includeTimestamp =
+    entries.length > 0 &&
+    entries[0].formatForClipboard(false).split('\t').length >
+      entries[0].fields.length &&
+    entries[0].traceEntry?.hasValidTimestamp?.() &&
+    headers.every(
+      (h) =>
+        h.spec.name.toLowerCase() !== 'timestamp' &&
+        h.spec.name.toLowerCase() !== 'time' &&
+        h.spec.name.toLowerCase() !== 'ts',
+    );
 
   const headerRow = headers.map((h) => escapeCsv(h.spec.name));
   if (includeTimestamp) {
@@ -89,16 +97,18 @@ function formatTableToCsv(headers: LogHeader[], entries: LogEntry[]): string {
         return escapeCsv(value.format());
       }
       if (Array.isArray(value)) {
-        const stringValue =
-            value
-                .map((item) => {
-                  if (typeof item === 'object' && item !== null &&
-                      'propertyValue' in item) {
-                    return (item as ClickableProperty).propertyValue;
-                  }
-                  return String(item);
-                })
-                .join('');
+        const stringValue = value
+          .map((item) => {
+            if (
+              typeof item === 'object' &&
+              item !== null &&
+              'propertyValue' in item
+            ) {
+              return (item as ClickableProperty).propertyValue;
+            }
+            return String(item);
+          })
+          .join('');
         return escapeCsv(stringValue);
       }
       return escapeCsv(String(value ?? ''));
@@ -110,15 +120,16 @@ function formatTableToCsv(headers: LogHeader[], entries: LogEntry[]): string {
     return rowFields;
   });
 
-  return [
-    headerRow.join(','),
-    ...rows.map((r) => r.join(',')),
-  ].join('\n');
+  return [headerRow.join(','), ...rows.map((r) => r.join(','))].join('\n');
 }
 
 function escapeCsv(value: string): string {
-  if (value.includes(',') || value.includes('"') || value.includes('\n') ||
-      value.includes('\r')) {
+  if (
+    value.includes(',') ||
+    value.includes('"') ||
+    value.includes('\n') ||
+    value.includes('\r')
+  ) {
     return `"${value.replace(/"/g, '""')}"`;
   }
   return value;
