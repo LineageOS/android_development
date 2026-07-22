@@ -477,11 +477,14 @@ export class Mediator {
 
   private async onActiveTraceChanged(event: ActiveTraceChanged) {
     if (this.timelineData.trySetActiveTrace(event.trace)) {
-      for (const viewer of this.viewers) {
-        await viewer.onWinscopeEvent(event);
-      }
-      await this.timelineComponent?.onWinscopeEvent(event);
-      await this.appComponent.onWinscopeEvent(event);
+      await this.propagateActiveTraceChanged(event);
+    }
+  }
+
+  private async propagateActiveTraceChanged(event: ActiveTraceChanged) {
+    await this.timelineComponent?.onWinscopeEvent(event);
+    for (const viewer of this.viewers) {
+      await viewer.onWinscopeEvent(event);
     }
   }
 
@@ -939,6 +942,13 @@ export class Mediator {
     // triggered by sending them a "trace position update".
     await this.propagateTracePosition(initialPosition, true, source);
     Analytics.Memory.logUsage('viewers_initialized');
+
+    const activeTrace = this.timelineData.getActiveTrace();
+    if (activeTrace) {
+      await this.propagateActiveTraceChanged(
+        new ActiveTraceChanged(activeTrace),
+      );
+    }
 
     this.focusedTabView = this.viewers.find(
       (v) => v.getViewType() === ViewType.TRACE_TAB,

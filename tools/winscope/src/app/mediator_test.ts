@@ -118,9 +118,9 @@ import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {
   makeWarningFailedToConnectToExternalProcessor,
+  makeWarningFailedToLoadViewers,
   makeWarningNoTraceTargetsSelected,
   makeWarningNoValidFiles,
-  makeWarningFailedToLoadViewers,
 } from '@ui/trace_loading/warnings';
 import {Observable, of} from 'rxjs';
 import {concatMap} from 'rxjs/operators';
@@ -373,10 +373,9 @@ describe('Mediator', () => {
   });
 
   it('handles trace load viewers request failure', async () => {
-    spyOn(
-      LoadedFileData.prototype,
-      'buildTraces',
-    ).and.rejectWith(new Error('Build failed'));
+    spyOn(LoadedFileData.prototype, 'buildTraces').and.rejectWith(
+      new Error('Build failed'),
+    );
     await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
     userNotifierChecker.expectNotified([
       makeWarningFailedToLoadViewers('Build failed'),
@@ -560,6 +559,22 @@ describe('Mediator', () => {
     await mediator.onWinscopeEvent(new RemoteToolFilesReceived([]));
     expect(uploadTracesComponent.onOperationFinished).toHaveBeenCalledTimes(1);
     expect(collectTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
+  });
+
+  it('propagates active trace changed on load viewers', async () => {
+    await loadFiles();
+    resetSpyCalls();
+
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(false));
+
+    const activeTrace = timelineData.getActiveTrace();
+    expect(activeTrace).toBeTruthy();
+    const event = new ActiveTraceChanged(assertDefined(activeTrace));
+
+    [viewerStub0, viewerOverlay, timelineComponent].forEach((listener) => {
+      expect(listener.onWinscopeEvent).toHaveBeenCalledWith(event);
+    });
+    expect(crossToolProtocol.onWinscopeEvent).not.toHaveBeenCalledWith(event);
   });
 
   it('notifies overlay viewer of expanded timeline toggle change', async () => {
@@ -1255,7 +1270,15 @@ describe('Mediator', () => {
       if (isVisible) {
         const expected =
           listener === crossToolProtocol ? crossToolProtocolEvent : event;
-        expect(listener.onWinscopeEvent).toHaveBeenCalledOnceWith(expected);
+        const spy = listener.onWinscopeEvent as jasmine.Spy;
+        expect(spy).toHaveBeenCalledWith(expected);
+        const unexpectedCalls = spy.calls.allArgs().filter((args) => {
+          return (
+            !(args[0] instanceof TracePositionUpdate) &&
+            !(args[0] instanceof ActiveTraceChanged)
+          );
+        });
+        expect(unexpectedCalls).toEqual([]);
       } else {
         expect(listener.onWinscopeEvent).not.toHaveBeenCalled();
       }

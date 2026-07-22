@@ -146,6 +146,7 @@ export abstract class AbstractHierarchyViewerPresenter<
     this.propertiesPresenter.applyHighlightedPropertyChange(id);
     this.uiData.highlightedProperty =
       this.propertiesPresenter.getHighlightedProperty();
+    this.uiData.propertyNodes = this.flattenProperties();
     this.notifyViewChanged();
   }
 

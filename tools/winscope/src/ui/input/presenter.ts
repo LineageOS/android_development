@@ -14,20 +14,22 @@
  * limitations under the License.
  */
 
-import {
-  assertBigInt,
-  assertDefined,
-  assertStringOrUndefined,
-} from '@common/assert';
+import {assertBigInt, assertDefined, assertString} from '@common/assert';
 import {numericStringCollator} from '@common/sort_helpers';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Analytics} from '@logging/analytics';
+import {WinscopeEvent} from '@messaging/winscope_event';
 import {InputColumnType} from '@trace/input/input_column_type';
 import {InputEventType} from '@trace/input/input_event_type';
 import {CustomQueryType} from '@trace_api/custom_query';
 import {Trace, TraceEntry, TraceEntryLazy} from '@trace_api/trace';
+import {
+  ActiveTraceChanged,
+  TraceEntryMetadata,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
@@ -38,6 +40,7 @@ import {
   AbstractLogViewerPresenter,
   NotifyLogViewCallbackType,
 } from '@ui/shared/log/abstract_log_viewer_presenter';
+import {LogClickablePropertyBuilder} from '@ui/shared/log/log_clickable_property_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {
@@ -47,6 +50,7 @@ import {
   LogField,
   LogHeader,
 } from '@ui/shared/log/ui_data_log';
+import {AddCrossTraceLinks} from '@ui/shared/operations/add_cross_trace_links';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {RectLegendFactory, TraceRectType} from '@ui/shared/rects/rect_spec';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
@@ -57,6 +61,11 @@ import {
   makeShowOnlyVisibleOption,
   UserOptions,
 } from '@ui/shared/user_input/user_options';
+import {
+  CrossTraceLinkDef,
+  PropertyNameCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {
   convertRectIdToLayerorDisplayName,
@@ -133,18 +142,7 @@ export class Presenter extends AbstractLogViewerPresenter<
     new TextFilter(),
     [],
   );
-  protected dispatchPropertiesPresenter = new PropertiesPresenter(
-    createPersistentStoreProxy(
-      'showDefaultsDispatch',
-      {
-        'showDefaults': makeShowDefaultsOption(true),
-      } as UserOptions,
-      new InMemoryStorage(),
-    ),
-    new TextFilter(),
-    Presenter.DENYLIST_DISPATCH_PROPERTIES,
-    [new FormatDispatchEntry(this.layerIdToName)],
-  );
+  protected dispatchPropertiesPresenter: PropertiesPresenter;
   protected override keepCalculated = true;
   private readonly currentTargetWindowIds = new Set<string>();
   private currDispatchProperties: PropertyTreeNode | undefined;
@@ -152,6 +150,7 @@ export class Presenter extends AbstractLogViewerPresenter<
   private lastClickedName: string | undefined;
   private shouldHandleSpecificClicks = false;
   private shouldHandleWindowPropertyHighlight = false;
+  private readonly logClickablePropertyBuilder: LogClickablePropertyBuilder;
 
   private readonly rectsPresenter: RectsPresenter;
 
@@ -172,7 +171,7 @@ export class Presenter extends AbstractLogViewerPresenter<
       mergedInputEventTrace,
       store,
       (uiData) => {
-        notifyInputViewCallback(uiData as UiData);
+        notifyInputViewCallback(uiData);
       },
       uiData,
       traces,
@@ -201,6 +200,45 @@ export class Presenter extends AbstractLogViewerPresenter<
       makeDisplayIdentifiers,
       convertRectIdToLayerorDisplayName,
     );
+
+    this.crossTraceResolver = new CrossTraceLinkResolver(
+      this.linkDefsForPropertiesTree,
+    );
+
+    this.dispatchPropertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy(
+        'showDefaultsDispatch',
+        {
+          'showDefaults': makeShowDefaultsOption(true),
+        } as UserOptions,
+        new InMemoryStorage(),
+      ),
+      new TextFilter(),
+      Presenter.DENYLIST_DISPATCH_PROPERTIES,
+      [
+        new FormatDispatchEntry(this.layerIdToName),
+        new AddCrossTraceLinks(
+          this.linkDefsForPropertiesTree,
+          this.traces,
+          () => this.getCurrentEntry()?.traceEntry.getTimestamp(),
+        ),
+      ],
+    );
+
+    this.logClickablePropertyBuilder = new LogClickablePropertyBuilder(
+      this.linkDefsForLogTable,
+      this.traces,
+      async (event) => {
+        if (
+          event instanceof TabbedViewSwitchRequest &&
+          event.newActiveTrace === this.trace
+        ) {
+          await this.handleNavigationMetadata(event.metadata);
+        } else {
+          await this.emitAppEvent(event);
+        }
+      },
+    );
   }
 
   async onDispatchPropertiesFilterChange(textFilter: TextFilter) {
@@ -226,16 +264,17 @@ export class Presenter extends AbstractLogViewerPresenter<
     this.dispatchPropertiesPresenter.applyHighlightedPropertyChange(id);
     this.uiData.highlightedProperty =
       id === this.uiData.highlightedProperty ? '' : id;
-    this.notifyViewChanged();
-  }
 
-  onTargetWindowClicked(windowId: bigint, windowName: string | undefined) {
-    if (this.lastClickedId !== windowId) {
-      this.lastClickedId = windowId;
-      this.lastClickedName = windowName;
-      this.shouldHandleSpecificClicks = true;
-      this.shouldHandleWindowPropertyHighlight = true;
+    if (this.propertiesPresenter) {
+      this.uiData.propertyNodes = this.flattenProperties(
+        this.propertiesPresenter.getFormattedTree(),
+      );
     }
+    this.uiData.dispatchPropertyNodes = this.flattenProperties(
+      this.dispatchPropertiesPresenter.getFormattedTree(),
+    );
+
+    this.notifyViewChanged();
   }
 
   async onHighlightedIdChange(id: string) {
@@ -268,17 +307,10 @@ export class Presenter extends AbstractLogViewerPresenter<
     }
   }
 
-  protected override async handleSpecificEntryClicks() {
-    if (
-      !this.shouldHandleSpecificClicks ||
-      this.lastClickedId === undefined ||
-      this.lastClickedName === undefined
-    ) {
-      return;
-    }
-    const id = this.lastClickedId.toString() + ' ' + this.lastClickedName;
-    await this.onHighlightedIdChange(id);
-    this.shouldHandleSpecificClicks = false;
+  protected override async processActiveTraceChangedMetadata(
+    metadata?: TraceEntryMetadata,
+  ) {
+    await this.handleNavigationMetadata(metadata);
   }
 
   protected override makeHeaders(): LogHeader[] {
@@ -429,10 +461,13 @@ export class Presenter extends AbstractLogViewerPresenter<
     const windows = assertDefined(wrapperTree.getEagerPropertyByName('windows'))
       .getAllChildren()
       .map((window) => {
-        const windowId = Number(window?.getValue<bigint>() ?? -1);
-        this.allInputLayerIds.add(windowId);
-        return windowId;
-      });
+        return Number(window?.getValue<bigint>() ?? -1);
+      })
+      .filter((windowId) => windowId > 0);
+
+    windows.forEach((windowId) => {
+      this.allInputLayerIds.add(windowId);
+    });
 
     let sfEntry: TraceEntry<HierarchyTreeNode> | undefined;
     if (this.surfaceFlingerTrace !== undefined && this.trace.hasFrameInfo()) {
@@ -444,10 +479,6 @@ export class Presenter extends AbstractLogViewerPresenter<
         }
       }
     }
-
-    const onWindowClicked = (id: bigint) => {
-      this.onTargetWindowClicked(id, this.layerIdToName.get(Number(id)));
-    };
 
     return new InputEntry(
       traceEntry,
@@ -487,15 +518,15 @@ export class Presenter extends AbstractLogViewerPresenter<
         new LogField(
           Presenter.COLUMNS.details,
           type.getValue() === InputEventType.KEY
-            ? Presenter.extractKeyDetails(
+            ? this.extractKeyDetails(
                 wrapperTree,
                 (id) => this.getLayerName(id),
-                onWindowClicked,
+                traceEntry,
               )
-            : Presenter.createDispatchArray(
+            : this.createDispatchArray(
                 wrapperTree,
                 (id) => this.getLayerName(id),
-                onWindowClicked,
+                traceEntry,
               ),
         ),
         new LogField(
@@ -603,10 +634,10 @@ export class Presenter extends AbstractLogViewerPresenter<
     }
   }
 
-  private static extractKeyDetails(
+  private extractKeyDetails(
     wrapperTree: HierarchyTreeNode,
     displayNameGetter: (id: number) => string | undefined,
-    onWindowClick: (windowId: bigint, windowName: string) => void,
+    traceEntry: TraceEntry<unknown>,
   ): Array<string | ClickableProperty> {
     const keyDetails =
       'Keycode: ' +
@@ -614,23 +645,23 @@ export class Presenter extends AbstractLogViewerPresenter<
         .getEagerPropertyByName('keyCode')
         ?.formattedValue()
         ?.replace(/^KEYCODE_/, '') ?? '<?>');
-    const windows = Presenter.createDispatchArray(
+    const windows = this.createDispatchArray(
       wrapperTree,
       displayNameGetter,
-      onWindowClick,
+      traceEntry,
     );
     return [keyDetails, ' ', ...windows];
   }
 
-  private static createDispatchArray(
+  private createDispatchArray(
     wrapperTree: HierarchyTreeNode,
     displayNameGetter: (id: number) => string | undefined,
-    onWindowClick: (windowId: bigint, windowName: string) => void,
+    traceEntry: TraceEntry<unknown>,
   ): Array<string | ClickableProperty> {
-    const windows = Presenter.extractDispatchDetails(
+    const windows = this.extractDispatchDetails(
       wrapperTree,
       displayNameGetter,
-      onWindowClick,
+      traceEntry,
     );
     const finalArray: Array<string | ClickableProperty> = ['['];
     windows.forEach((window, index) => {
@@ -644,10 +675,10 @@ export class Presenter extends AbstractLogViewerPresenter<
     return finalArray;
   }
 
-  private static extractDispatchDetails(
+  private extractDispatchDetails(
     wrapperTree: HierarchyTreeNode,
     displayNameGetter: (id: number) => string | undefined,
-    onWindowClick: (windowId: bigint, windowName: string) => void,
+    traceEntry: TraceEntry<unknown>,
   ): ClickableProperty[] {
     const windows =
       wrapperTree.getEagerPropertyByName('windows')?.getAllChildren() ?? [];
@@ -655,14 +686,71 @@ export class Presenter extends AbstractLogViewerPresenter<
       .filter((window) => window.formattedValue() !== '0')
       .map((window) => {
         const windowId = assertBigInt(window.getValue<bigint>());
+        const clickable = this.logClickablePropertyBuilder.tryMakeClickable(
+          'windowId',
+          windowId.toString(),
+          traceEntry,
+        );
+        if (Array.isArray(clickable) && clickable.length > 0) {
+          const first = clickable[0];
+          if (typeof first !== 'string') {
+            return first;
+          }
+        }
         return {
           propertyValue: windowId.toString(),
           tooltip: displayNameGetter(Number(windowId)),
-          onClick: () => {
-            onWindowClick(windowId, windowId.toString());
-          },
+          onClick: () => {},
         };
       });
+  }
+
+  private get linkDefsForLogTable(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['windowId', 'windows'],
+        TraceType.INPUT_EVENT_MERGED,
+        'inputWindowId',
+        this.layerIdToName,
+        (value) => Number(value) > 0,
+      ),
+    ];
+  }
+
+  private get linkDefsForPropertiesTree(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['windowId', 'windows'],
+        TraceType.INPUT_EVENT_MERGED,
+        'inputWindowId',
+        this.layerIdToName,
+        (value) => {
+          const num = Number(value);
+          return num > 0 && this.layerIdToName.has(num);
+        },
+      ),
+    ];
+  }
+
+  private async handleNavigationMetadata(metadata?: TraceEntryMetadata) {
+    const targetId = metadata?.['inputWindowId'];
+    if (targetId !== undefined) {
+      this.lastClickedId = BigInt(targetId as string | number);
+      this.lastClickedName = this.layerIdToName.get(Number(this.lastClickedId));
+
+      this.shouldHandleWindowPropertyHighlight = true;
+      await this.handleWindowPropertyHighlight();
+
+      if (this.lastClickedName) {
+        this.shouldHandleSpecificClicks = true;
+        const rectId =
+          assertString(targetId.toString()) + ' ' + this.lastClickedName;
+        await this.onHighlightedIdChange(rectId);
+        this.shouldHandleSpecificClicks = false;
+      }
+
+      this.notifyViewChanged();
+    }
   }
 
   private static getUniqueFieldValues(

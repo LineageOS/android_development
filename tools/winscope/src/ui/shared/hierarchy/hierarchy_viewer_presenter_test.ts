@@ -327,12 +327,30 @@ describe('AbstractHierarchyViewerPresenter', () => {
     expect(uiData.hierarchyNodes?.at(0)?.node.getAllChildren().length).toBe(3);
   });
 
-  it('updates highlighted property', () => {
-    const id = '4';
-    presenter.onHighlightedPropertyChange(id);
-    expect(uiData.highlightedProperty).toEqual(id);
-    presenter.onHighlightedPropertyChange(id);
+  it('updates highlighted property and recomputes row highlight depths', async () => {
+    await presenter.onAppEvent(positionUpdate);
+    await presenter.onHighlightedNodeChange(selectedUiTree);
+    const findSiblingRow = () =>
+      uiData.propertyNodes?.find((r) => r.node.name === 'isComputedVisible');
+
+    let siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toBeUndefined();
+    expect(siblingRow.childHighlightDepth).toBeUndefined();
+
+    const targetId = assertDefined(
+      uiData.propertyNodes?.find((r) => r.node.name === 'testProp')?.node.id,
+    );
+    presenter.onHighlightedPropertyChange(targetId);
+    expect(uiData.highlightedProperty).toEqual(targetId);
+
+    siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toEqual(0);
+
+    presenter.onHighlightedPropertyChange(targetId);
     expect(uiData.highlightedProperty).toBe('');
+
+    siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toBeUndefined();
   });
 
   it('sets properties tree and associated ui data from tree node', async () => {

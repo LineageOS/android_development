@@ -25,3 +25,7 @@
   display: flex;
   color: var(--gray-text-color);
 }
+
+:host {
+  display: flex;
+}
