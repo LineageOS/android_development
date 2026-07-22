@@ -78,6 +78,36 @@ data class AgentTaskUiState(
     val launcherApps: List<LauncherApp> = emptyList(),
 )
 
+/** Configuration for setting the agent task state. */
+data class AgentTaskStateConfig(
+    val enabled: Boolean = true,
+    val iconResId: Int = R.drawable.ic_agent_task,
+    val shouldLoopAnimation: Boolean = false,
+    val shouldInterruptPreviousAnimation: Boolean = true,
+)
+
+/** Configuration for setting the agent task event. */
+data class AgentTaskEventConfig(
+    val enabled: Boolean = false,
+    val text: String = "",
+    val backgroundResId: Int? = null,
+    val leadingIconResIds: List<Int> = emptyList(),
+    val trailingIconResIds: List<Int> = emptyList(),
+)
+
+/** Configuration for notification and visual alert flags when setting an agent task. */
+data class AgentTaskNotificationConfig(
+    val postNotification: Boolean = false,
+    val hideStatusBarIcon: Boolean = false,
+    val hideVisualAlert: Boolean = false,
+)
+
+/** Configuration for the target action or app when interacting with the agent task. */
+data class AgentTaskActionConfig(
+    val targetApp: LauncherApp? = null,
+    val setPendingIntent: Boolean = true,
+)
+
 /**
  * Controller handling the business logic for Agent Task operations. Separates the StatusBarManager
  * calls and state management from the UI.
@@ -234,33 +264,19 @@ class AgentTaskController(
     /** Constructs and calls system service setAgentTask(). */
     fun setAgentTask(
         context: Context,
-        stateEnabled: Boolean,
-        eventEnabled: Boolean,
-        stateIconResId: Int,
-        eventText: String,
-        eventBackgroundResId: Int?,
-        eventLeadingIconResIds: List<Int>,
-        eventTrailingIconResIds: List<Int>,
-        targetApp: LauncherApp?,
-        shouldLoopStateAnimation: Boolean = false,
-        shouldInterruptPreviousAnimation: Boolean = true,
-        postNotification: Boolean = false,
-        setPendingIntent: Boolean = true,
-        hideStatusBarIcon: Boolean = false,
-        hideVisualAlert: Boolean = false,
+        stateConfig: AgentTaskStateConfig = AgentTaskStateConfig(),
+        eventConfig: AgentTaskEventConfig = AgentTaskEventConfig(),
+        actionConfig: AgentTaskActionConfig = AgentTaskActionConfig(),
+        notificationConfig: AgentTaskNotificationConfig = AgentTaskNotificationConfig(),
     ) {
         val sbm = statusBarManager ?: return
 
         val summary =
             buildRequestSummary(
-                stateEnabled = stateEnabled,
-                eventEnabled = eventEnabled,
-                stateIconResId = stateIconResId,
-                eventText = eventText,
-                eventBackgroundResId = eventBackgroundResId,
-                targetApp = targetApp,
-                hideStatusBarIcon = hideStatusBarIcon,
-                hideVisualAlert = hideVisualAlert,
+                stateConfig = stateConfig,
+                eventConfig = eventConfig,
+                actionConfig = actionConfig,
+                notificationConfig = notificationConfig,
             )
         uiState =
             uiState.copy(
@@ -276,9 +292,12 @@ class AgentTaskController(
             try {
                 // 1. Create the launcher intent
                 val intent =
-                    if (targetApp != null) {
+                    if (actionConfig.targetApp != null) {
                         Intent().apply {
-                            setClassName(targetApp.packageName, targetApp.activityName)
+                            setClassName(
+                                actionConfig.targetApp.packageName,
+                                actionConfig.targetApp.activityName,
+                            )
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         }
                     } else {
@@ -287,7 +306,7 @@ class AgentTaskController(
                         }
                     }
                 val pendingIntent =
-                    if (setPendingIntent) {
+                    if (actionConfig.setPendingIntent) {
                         PendingIntent.getActivity(
                             context,
                             0,
@@ -299,17 +318,17 @@ class AgentTaskController(
                     } else null
 
                 // 2. Load the selected vector drawable icon
-                val stateIcon = Icon.createWithResource(context, stateIconResId)
+                val stateIcon = Icon.createWithResource(context, stateConfig.iconResId)
 
                 // 3. Assemble the task state if enabled
-                val contentDescription = "Agent task is ${getIconName(stateIconResId)}"
+                val contentDescription = "Agent task is ${getIconName(stateConfig.iconResId)}"
                 val state =
-                    if (stateEnabled) {
+                    if (stateConfig.enabled) {
                         AgentTaskState.Builder(stateIcon, contentDescription)
                             .apply {
-                                setShouldLoopAnimation(shouldLoopStateAnimation)
+                                setShouldLoopAnimation(stateConfig.shouldLoopAnimation)
                                 setShouldInterruptPreviousAnimation(
-                                    shouldInterruptPreviousAnimation
+                                    stateConfig.shouldInterruptPreviousAnimation
                                 )
                                 if (pendingIntent != null) {
                                     setClickAction(pendingIntent)
@@ -322,24 +341,22 @@ class AgentTaskController(
 
                 // 4. Assemble the task event if enabled
                 val leadingIcons = mutableListOf<Icon>()
-                val targetAppIcon = targetApp?.icon
+                val targetAppIcon = actionConfig.targetApp?.icon
                 if (targetAppIcon != null) {
                     leadingIcons.add(targetAppIcon)
                 }
-                eventLeadingIconResIds.forEach {
+                eventConfig.leadingIconResIds.forEach {
                     leadingIcons.add(Icon.createWithResource(context, it))
                 }
-                val trailingIcons = eventTrailingIconResIds.map {
-                    Icon.createWithResource(context, it)
-                }
+                val trailingIcons =
+                    eventConfig.trailingIconResIds.map { Icon.createWithResource(context, it) }
 
-                val eventBackground = eventBackgroundResId?.let {
-                    Icon.createWithResource(context, it)
-                }
+                val eventBackground =
+                    eventConfig.backgroundResId?.let { Icon.createWithResource(context, it) }
                 val event =
-                    if (eventEnabled) {
-                        if (!TextUtils.isEmpty(eventText)) {
-                            AgentTaskEvent.Builder(eventText)
+                    if (eventConfig.enabled) {
+                        if (!TextUtils.isEmpty(eventConfig.text)) {
+                            AgentTaskEvent.Builder(eventConfig.text)
                                 .apply {
                                     val maxLeading = AgentTaskEvent.getMaxAllowedLeadingIcons()
                                     if (leadingIcons.isNotEmpty()) {
@@ -379,22 +396,22 @@ class AgentTaskController(
                         .setAgentTaskEvent(event)
                         .build()
 
-                if (postNotification) {
+                if (notificationConfig.postNotification) {
                     var flags = 0
-                    if (hideStatusBarIcon) {
+                    if (notificationConfig.hideStatusBarIcon) {
                         flags =
                             flags or Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON
                     }
-                    if (hideVisualAlert) {
+                    if (notificationConfig.hideVisualAlert) {
                         flags = flags or Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
                     }
                     notificationsHandler.postNotification(
-                        stateEnabled = stateEnabled,
-                        eventEnabled = eventEnabled,
+                        stateEnabled = stateConfig.enabled,
+                        eventEnabled = eventConfig.enabled,
                         stateIcon = stateIcon,
                         contentDescription = contentDescription,
                         eventIcon = leadingIcons.firstOrNull(),
-                        eventText = eventText,
+                        eventText = eventConfig.text,
                         pendingIntent = pendingIntent,
                         agentInteractionFlags = flags,
                     )
@@ -471,15 +488,13 @@ class AgentTaskController(
                 val shouldInterrupt = shouldInterruptPreviousAnimationIndex == index
                 setAgentTask(
                     context = context,
-                    stateEnabled = true,
-                    eventEnabled = false,
-                    stateIconResId = icon,
-                    eventText = "Transition ${index + 1}",
-                    eventBackgroundResId = null,
-                    eventLeadingIconResIds = emptyList(),
-                    eventTrailingIconResIds = emptyList(),
-                    targetApp = targetApp,
-                    shouldInterruptPreviousAnimation = shouldInterrupt,
+                    stateConfig =
+                        AgentTaskStateConfig(
+                            enabled = true,
+                            iconResId = icon,
+                            shouldInterruptPreviousAnimation = shouldInterrupt,
+                        ),
+                    actionConfig = AgentTaskActionConfig(targetApp = targetApp),
                 )
                 // 0.5 seconds delay between updates (faster than 2s animation of each icon)
                 delay(500)
@@ -488,24 +503,20 @@ class AgentTaskController(
     }
 
     private fun buildRequestSummary(
-        stateEnabled: Boolean,
-        eventEnabled: Boolean,
-        stateIconResId: Int,
-        eventText: String,
-        eventBackgroundResId: Int?,
-        targetApp: LauncherApp?,
-        hideStatusBarIcon: Boolean,
-        hideVisualAlert: Boolean,
+        stateConfig: AgentTaskStateConfig,
+        eventConfig: AgentTaskEventConfig,
+        actionConfig: AgentTaskActionConfig,
+        notificationConfig: AgentTaskNotificationConfig,
     ): String {
-        val iconName = getIconName(stateIconResId)
-        val targetName = targetApp?.label ?: "Self"
+        val iconName = getIconName(stateConfig.iconResId)
+        val targetName = actionConfig.targetApp?.label ?: "Self"
         val parts = mutableListOf<String>()
-        if (stateEnabled) {
+        if (stateConfig.enabled) {
             parts.add("State (Icon: $iconName, Target: $targetName)")
         }
-        if (eventEnabled) {
+        if (eventConfig.enabled) {
             val eventBackgroundName =
-                when (eventBackgroundResId) {
+                when (eventConfig.backgroundResId) {
                     R.drawable.ic_pill_animated_background -> "Pill Gradient"
                     R.drawable.ic_tall_striped_background -> "Tall Stripes"
                     R.drawable.bg_animated_raster -> "Raster (Anim)"
@@ -513,14 +524,16 @@ class AgentTaskController(
                     R.drawable.bg_static_raster -> "Raster (Static)"
                     R.drawable.bg_static_raster_nine -> "Raster 9-Patch (Static)"
                     null -> "Default"
-                    else -> "Unknown ($eventBackgroundResId)"
+                    else -> "Unknown (${eventConfig.backgroundResId})"
                 }
-            parts.add("Event (\"$eventText\", Target: $targetName, Bg: $eventBackgroundName)")
+            parts.add(
+                "Event (\"${eventConfig.text}\", Target: $targetName, Bg: $eventBackgroundName)"
+            )
         }
 
         val flagParts = mutableListOf<String>()
-        if (hideStatusBarIcon) flagParts.add("hide_icon")
-        if (hideVisualAlert) flagParts.add("hide_visual_alert")
+        if (notificationConfig.hideStatusBarIcon) flagParts.add("hide_icon")
+        if (notificationConfig.hideVisualAlert) flagParts.add("hide_visual_alert")
         if (flagParts.isNotEmpty()) {
             parts.add("Flags: ${flagParts.joinToString("|")}")
         }
