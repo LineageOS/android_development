@@ -32,11 +32,12 @@ describe('handleRemoteArtifactFetchError', () => {
 
   it('notifies user warning when permission denied error occurs (403)', () => {
     handleRemoteArtifactFetchError(
-        new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'));
+      new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
+    );
     userNotifierChecker.expectNotified([
       new UserWarning(
-          'restricted issue',
-          'Permission denied: You may be trying to access a restricted issue or attachment that your account does not have permission to view. Please request access to the bug.',
+        'restricted issue',
+        'Permission denied: You may be trying to access a restricted issue or attachment that your account does not have permission to view. Please request access to the bug.',
       ),
     ]);
     userNotifierChecker.reset();
@@ -44,11 +45,12 @@ describe('handleRemoteArtifactFetchError', () => {
 
   it('notifies user warning when unauthorized error occurs (401)', () => {
     handleRemoteArtifactFetchError(
-        new FetchError(ErrorStatus.UNAUTHORIZED, '401 Unauthorized'));
+      new FetchError(ErrorStatus.UNAUTHORIZED, '401 Unauthorized'),
+    );
     userNotifierChecker.expectNotified([
       new UserWarning(
-          'restricted issue',
-          'Permission denied: You may be trying to access a restricted issue or attachment that your account does not have permission to view. Please request access to the bug.',
+        'restricted issue',
+        'Permission denied: You may be trying to access a restricted issue or attachment that your account does not have permission to view. Please request access to the bug.',
       ),
     ]);
     userNotifierChecker.reset();
@@ -56,13 +58,13 @@ describe('handleRemoteArtifactFetchError', () => {
 
   it('notifies warning with issue link when issueId is provided', () => {
     handleRemoteArtifactFetchError(
-        new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
-        '12345',
+      new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
+      '12345',
     );
     userNotifierChecker.expectNotified([
       new UserWarning(
-          'restricted issue',
-          'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or attachment that your account does not have permission to view. Please request access to the bug.',
+        'restricted issue',
+        'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or attachment that your account does not have permission to view. Please request access to the bug.',
       ),
     ]);
     userNotifierChecker.reset();
@@ -70,14 +72,14 @@ describe('handleRemoteArtifactFetchError', () => {
 
   it('notifies warning with issue and single attachment links when provided', () => {
     handleRemoteArtifactFetchError(
-        new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
-        '12345',
-        ['789'],
+      new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
+      '12345',
+      ['789'],
     );
     userNotifierChecker.expectNotified([
       new UserWarning(
-          'restricted issue',
-          'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or <a href="https://issuetracker.google.com/issues/12345#attachment789" target="_blank">attachment</a> that your account does not have permission to view. Please request access to the bug.',
+        'restricted issue',
+        'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or <a href="https://issuetracker.google.com/issues/12345#attachment789" target="_blank">attachment</a> that your account does not have permission to view. Please request access to the bug.',
       ),
     ]);
     userNotifierChecker.reset();
@@ -85,14 +87,14 @@ describe('handleRemoteArtifactFetchError', () => {
 
   it('notifies warning with issue and multiple attachments links when provided', () => {
     handleRemoteArtifactFetchError(
-        new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
-        '12345',
-        ['789', '101'],
+      new FetchError(ErrorStatus.FORBIDDEN, '403 Forbidden'),
+      '12345',
+      ['789', '101'],
     );
     userNotifierChecker.expectNotified([
       new UserWarning(
-          'restricted issue',
-          'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or <a href="https://issuetracker.google.com/issues/12345" target="_blank">attachments</a> that your account does not have permission to view. Please request access to the bug.',
+        'restricted issue',
+        'Permission denied: You may be trying to access a restricted <a href="https://issuetracker.google.com/issues/12345" target="_blank">issue</a> or <a href="https://issuetracker.google.com/issues/12345" target="_blank">attachments</a> that your account does not have permission to view. Please request access to the bug.',
       ),
     ]);
     userNotifierChecker.reset();
@@ -102,8 +104,8 @@ describe('handleRemoteArtifactFetchError', () => {
     handleRemoteArtifactFetchError(new Error('popup_closed'));
     userNotifierChecker.expectNotified([
       new UserWarning(
-          'authentication failed',
-          'Authentication failed: Login popup was closed or cancelled. Please refresh the page and sign in when prompted to load remote traces.',
+        'authentication failed',
+        'Authentication failed: Login popup was closed or cancelled. Please refresh the page and sign in when prompted to load remote traces.',
       ),
     ]);
     userNotifierChecker.reset();
@@ -113,8 +115,8 @@ describe('handleRemoteArtifactFetchError', () => {
     handleRemoteArtifactFetchError(new Error('user_cancelled'));
     userNotifierChecker.expectNotified([
       new UserWarning(
-          'authentication failed',
-          'Authentication failed: Login popup was closed or cancelled. Please refresh the page and sign in when prompted to load remote traces.',
+        'authentication failed',
+        'Authentication failed: Login popup was closed or cancelled. Please refresh the page and sign in when prompted to load remote traces.',
       ),
     ]);
     userNotifierChecker.reset();
@@ -124,8 +126,8 @@ describe('handleRemoteArtifactFetchError', () => {
     handleRemoteArtifactFetchError(new Error('access_denied'));
     userNotifierChecker.expectNotified([
       new UserWarning(
-          'authentication failed',
-          'Authentication failed: Login popup was closed or cancelled. Please refresh the page and sign in when prompted to load remote traces.',
+        'authentication failed',
+        'Authentication failed: Login popup was closed or cancelled. Please refresh the page and sign in when prompted to load remote traces.',
       ),
     ]);
     userNotifierChecker.reset();

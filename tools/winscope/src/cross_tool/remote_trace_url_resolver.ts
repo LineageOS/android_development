@@ -23,7 +23,7 @@ import {RemoteTraceUrl} from './remote_trace_url';
  */
 export interface RemoteTraceUrlResolver {
   resolve(
-      urlParser: AppUrlParser,
-      onProgress?: (message: string) => void,
-      ): Promise<RemoteTraceUrl[]|undefined>;
+    urlParser: AppUrlParser,
+    onProgress?: (message: string) => void,
+  ): Promise<RemoteTraceUrl[] | undefined>;
 }

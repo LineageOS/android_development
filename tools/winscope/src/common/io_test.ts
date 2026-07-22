@@ -15,7 +15,16 @@
  */
 import {getFixtureFile} from '@common/testing/io_helpers';
 
-import {createZipArchive, decompressGZipFile, DOWNLOAD_FILENAME_REGEX, getFileDirectory, getFileExtension, removeDirFromFileName, removeExtensionFromFilename, unzipFile,} from './io';
+import {
+  createZipArchive,
+  decompressGZipFile,
+  DOWNLOAD_FILENAME_REGEX,
+  getFileDirectory,
+  getFileExtension,
+  removeDirFromFileName,
+  removeExtensionFromFilename,
+  unzipFile,
+} from './io';
 
 describe('file_utils', () => {
   it('extracts file extensions', () => {
@@ -32,10 +41,9 @@ describe('file_utils', () => {
 
   it('removes directory from filename', () => {
     expect(removeDirFromFileName('test/winscope.zip')).toBe('winscope.zip');
-    expect(removeDirFromFileName('test/test/winscope.zip'))
-        .toBe(
-            'winscope.zip',
-        );
+    expect(removeDirFromFileName('test/test/winscope.zip')).toBe(
+      'winscope.zip',
+    );
   });
 
   it('removes extension from filename', () => {
@@ -52,13 +60,13 @@ describe('file_utils', () => {
   it('creates zip archive with progress listener', async () => {
     const progressSpy = jasmine.createSpy();
     const zip = await createZipArchive(
-        [
-          new File([], 'test_file.txt'),
-          new File([], 'test_file_2.txt'),
-          new File([], 'test_file_3.txt'),
-          new File([], 'test_file_4.txt'),
-        ],
-        progressSpy,
+      [
+        new File([], 'test_file.txt'),
+        new File([], 'test_file_2.txt'),
+        new File([], 'test_file_3.txt'),
+        new File([], 'test_file_4.txt'),
+      ],
+      progressSpy,
     );
     expect(zip).toBeInstanceOf(Blob);
     expect(progressSpy).toHaveBeenCalledTimes(4);
@@ -79,7 +87,7 @@ describe('file_utils', () => {
 
   it('recursively unzips archive', async () => {
     const validZipFile = await getFixtureFile(
-        'archives/recursive_winscope.zip',
+      'archives/recursive_winscope.zip',
     );
     const unzippedFiles = await unzipFile(validZipFile);
     expect(unzippedFiles.map((f) => f.name)).toEqual([
@@ -97,8 +105,8 @@ describe('file_utils', () => {
 
   it('decompresses gzipped file without gz ext', async () => {
     const gzippedFile = await getFixtureFile(
-        'archives/WindowManager.pb.gz',
-        'archives/WindowManager.pb',
+      'archives/WindowManager.pb.gz',
+      'archives/WindowManager.pb',
     );
     const unzippedFile = await decompressGZipFile(gzippedFile);
     expect(unzippedFile.name).toBe('archives/WindowManager.pb');

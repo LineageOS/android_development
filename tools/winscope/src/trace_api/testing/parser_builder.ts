@@ -16,7 +16,11 @@
 
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
+import {
+  CustomQueryParamTypeMap,
+  CustomQueryParserResultTypeMap,
+  CustomQueryType,
+} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 
@@ -36,9 +40,12 @@ export class ParserBuilder<T> {
   private entries?: T[];
   private timestamps?: Timestamp[];
   private customQueryResult = new Map<
-      CustomQueryType,
-      Map<CustomQueryParamTypeMap[CustomQueryType] | undefined,
-          CustomQueryParserResultTypeMap[CustomQueryType]>>();
+    CustomQueryType,
+    Map<
+      CustomQueryParamTypeMap[CustomQueryType] | undefined,
+      CustomQueryParserResultTypeMap[CustomQueryType]
+    >
+  >();
   private descriptors = ['file descriptor'];
   private isCorrupted = false;
 
@@ -63,11 +70,14 @@ export class ParserBuilder<T> {
   }
 
   setCustomQueryResult(
-      queryResult:
-          Map<CustomQueryType,
-              Map<CustomQueryParamTypeMap[CustomQueryType] | undefined,
-                  CustomQueryParserResultTypeMap[CustomQueryType]>>,
-      ): this {
+    queryResult: Map<
+      CustomQueryType,
+      Map<
+        CustomQueryParamTypeMap[CustomQueryType] | undefined,
+        CustomQueryParserResultTypeMap[CustomQueryType]
+      >
+    >,
+  ): this {
     this.customQueryResult = queryResult;
     return this;
   }
@@ -80,7 +90,7 @@ export class ParserBuilder<T> {
   build(): Parser<T> {
     if (!this.timestamps && !this.entries) {
       throw new Error(
-          `Either the timestamps or the entries should be specified`,
+        `Either the timestamps or the entries should be specified`,
       );
     }
 
@@ -94,17 +104,17 @@ export class ParserBuilder<T> {
 
     if (this.entries.length !== this.timestamps.length) {
       throw new Error(
-          'Entries and timestamps arrays must have the same length',
+        'Entries and timestamps arrays must have the same length',
       );
     }
 
     return new ParserMock(
-        this.type,
-        this.timestamps,
-        this.entries,
-        this.customQueryResult,
-        this.descriptors,
-        this.isCorrupted,
+      this.type,
+      this.timestamps,
+      this.entries,
+      this.customQueryResult,
+      this.descriptors,
+      this.isCorrupted,
     );
   }
 

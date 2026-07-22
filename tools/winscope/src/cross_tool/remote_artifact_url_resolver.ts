@@ -15,7 +15,10 @@
  */
 
 import {getLogger, Logger} from '@compat/logging';
-import {IssueTrackerRemoteArtifactSource, RemoteArtifactSourceType} from '@compat/remote_artifact';
+import {
+  IssueTrackerRemoteArtifactSource,
+  RemoteArtifactSourceType,
+} from '@compat/remote_artifact';
 import {RemoteArtifactFetcher} from '@compat/remote_artifact_fetcher';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 import {ArtifactIdentifier} from '@url_parser/url_request_data';
@@ -29,54 +32,54 @@ import {RemoteTraceUrlResolver} from './remote_trace_url_resolver';
  */
 export class RemoteArtifactUrlResolver implements RemoteTraceUrlResolver {
   constructor(
-      private readonly logger:
-          Logger = getLogger('RemoteArtifactUrlResolver')) {}
+    private readonly logger: Logger = getLogger('RemoteArtifactUrlResolver'),
+  ) {}
 
   async resolve(
-      urlParser: AppUrlParser,
-      onProgress?: (message: string) => void,
-      ): Promise<RemoteTraceUrl[]|undefined> {
+    urlParser: AppUrlParser,
+    onProgress?: (message: string) => void,
+  ): Promise<RemoteTraceUrl[] | undefined> {
     const requestData = await urlParser.getEncodedRequestData();
-    if (!requestData || !requestData.artifacts ||
-        requestData.artifacts.length === 0) {
+    if (
+      !requestData ||
+      !requestData.artifacts ||
+      requestData.artifacts.length === 0
+    ) {
       return undefined;
     }
 
     onProgress?.('Waiting for external files...');
     const fetcher = new RemoteArtifactFetcher();
     try {
-      const urlPromises =
-          requestData.artifacts.map(async (artifact: ArtifactIdentifier) => {
-            const resolved = await fetcher.resolveArtifactUrl(
-                artifact.name,
-                artifact.source,
-                artifact.invocationId,
-            );
-            return {url: resolved.url, name: resolved.name || artifact.name};
-          });
+      const urlPromises = requestData.artifacts.map(
+        async (artifact: ArtifactIdentifier) => {
+          const resolved = await fetcher.resolveArtifactUrl(
+            artifact.name,
+            artifact.source,
+            artifact.invocationId,
+          );
+          return {url: resolved.url, name: resolved.name || artifact.name};
+        },
+      );
 
       const traces = await Promise.all(urlPromises);
       return traces;
     } catch (e) {
       this.logger.error('Failed to resolve remote artifacts', e);
-      const issueTrackerSource =
-          requestData.artifacts
-              .find(
-                  (art) => art.source?.type ===
-                      RemoteArtifactSourceType.ISSUE_TRACKER,
-                  )
-              ?.source;
+      const issueTrackerSource = requestData.artifacts.find(
+        (art) => art.source?.type === RemoteArtifactSourceType.ISSUE_TRACKER,
+      )?.source;
       const issueId =
-          issueTrackerSource?.type === RemoteArtifactSourceType.ISSUE_TRACKER ?
-          issueTrackerSource.issueId :
-          undefined;
-      const attachmentIds =
-          requestData.artifacts.map((art) => art.source)
-              .filter(
-                  (source): source is IssueTrackerRemoteArtifactSource =>
-                      source?.type === RemoteArtifactSourceType.ISSUE_TRACKER,
-                  )
-              .map((source) => source.attachmentId);
+        issueTrackerSource?.type === RemoteArtifactSourceType.ISSUE_TRACKER
+          ? issueTrackerSource.issueId
+          : undefined;
+      const attachmentIds = requestData.artifacts
+        .map((art) => art.source)
+        .filter(
+          (source): source is IssueTrackerRemoteArtifactSource =>
+            source?.type === RemoteArtifactSourceType.ISSUE_TRACKER,
+        )
+        .map((source) => source.attachmentId);
       handleRemoteArtifactFetchError(e, issueId, attachmentIds);
       return [];
     }

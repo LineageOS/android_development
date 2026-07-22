@@ -31,7 +31,7 @@ export declare interface Store {
    * @return The value associated with the key, or undefined if the key is not
    *     found.
    */
-  get(key: string): string|undefined;
+  get(key: string): string | undefined;
 
   /**
    * Clears all key-value pairs from the store that match a given substring.

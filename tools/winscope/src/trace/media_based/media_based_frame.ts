@@ -22,20 +22,22 @@ import {Size} from '@common/geometry/size';
  * Represents a single frame of media data that can be drawn on an
  * HTMLCanvasElement.
  */
-export class MediaBasedFrame<T extends ImageBitmap|VideoFrame> {
+export class MediaBasedFrame<T extends ImageBitmap | VideoFrame> {
   readonly size: Size;
 
   constructor(
-      private readonly image: T,
-      private readonly rotationAngle = 0,
-      private readonly translation?: Point,
-      size?: Size,
+    private readonly image: T,
+    private readonly rotationAngle = 0,
+    private readonly translation?: Point,
+    size?: Size,
   ) {
     this.size = size ?? {
-      width: 'codedWidth' in this.image ? this.image.codedWidth :
-                                          this.image.width,
-      height: 'codedHeight' in this.image ? this.image.codedHeight :
-                                            this.image.height,
+      width:
+        'codedWidth' in this.image ? this.image.codedWidth : this.image.width,
+      height:
+        'codedHeight' in this.image
+          ? this.image.codedHeight
+          : this.image.height,
     };
   }
 
@@ -56,11 +58,11 @@ export class MediaBasedFrame<T extends ImageBitmap|VideoFrame> {
     }
     ctx.rotate(this.rotationAngleRadians());
     ctx.drawImage(
-        this.image,
-        this.xOffset(),
-        this.yOffset(),
-        this.size.width,
-        this.size.height,
+      this.image,
+      this.xOffset(),
+      this.yOffset(),
+      this.size.width,
+      this.size.height,
     );
     ctx.resetTransform();
   }

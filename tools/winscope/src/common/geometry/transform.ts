@@ -35,13 +35,13 @@ export enum TransformTypeFlags {
  */
 export class Transform {
   static EMPTY = new Transform(
-      TransformTypeFlags.EMPTY,
-      TransformMatrix.IDENTITY,
+    TransformTypeFlags.EMPTY,
+    TransformMatrix.IDENTITY,
   );
 
   constructor(
-      public type: TransformTypeFlags,
-      public matrix: TransformMatrix,
+    public type: TransformTypeFlags,
+    public matrix: TransformMatrix,
   ) {}
 }
 
@@ -54,11 +54,14 @@ export class Transform {
 export function getTypeFlags(type: number): string {
   const typeFlags: string[] = [];
 
-  if (isFlagClear(
-          type,
-          TransformTypeFlags.SCALE_VAL | TransformTypeFlags.ROTATE_VAL |
-              TransformTypeFlags.TRANSLATE_VAL,
-          )) {
+  if (
+    isFlagClear(
+      type,
+      TransformTypeFlags.SCALE_VAL |
+        TransformTypeFlags.ROTATE_VAL |
+        TransformTypeFlags.TRANSLATE_VAL,
+    )
+  ) {
     typeFlags.push('IDENTITY');
   }
 
@@ -73,17 +76,20 @@ export function getTypeFlags(type: number): string {
   if (isFlagSet(type, TransformTypeFlags.ROT_INVALID_VAL)) {
     typeFlags.push('ROT_INVALID');
   } else if (
-      isFlagSet(
-          type,
-          TransformTypeFlags.ROT_90_VAL | TransformTypeFlags.FLIP_V_VAL |
-              TransformTypeFlags.FLIP_H_VAL,
-          )) {
+    isFlagSet(
+      type,
+      TransformTypeFlags.ROT_90_VAL |
+        TransformTypeFlags.FLIP_V_VAL |
+        TransformTypeFlags.FLIP_H_VAL,
+    )
+  ) {
     typeFlags.push('ROT_270');
   } else if (
-      isFlagSet(
-          type,
-          TransformTypeFlags.FLIP_V_VAL | TransformTypeFlags.FLIP_H_VAL,
-          )) {
+    isFlagSet(
+      type,
+      TransformTypeFlags.FLIP_V_VAL | TransformTypeFlags.FLIP_H_VAL,
+    )
+  ) {
     typeFlags.push('ROT_180');
   } else {
     if (isFlagSet(type, TransformTypeFlags.ROT_90_VAL)) {
@@ -112,92 +118,99 @@ export function getTypeFlags(type: number): string {
  * @return A new Transform object.
  */
 export function getDefaultTransform(
-    type: number,
-    x: number,
-    y: number,
-    ): Transform {
+  type: number,
+  x: number,
+  y: number,
+): Transform {
   // IDENTITY
   if (!type) {
     return new Transform(
-        type,
-        TransformMatrix.from({
-          dsdx: 1,
-          dtdx: 0,
-          tx: x,
-          dtdy: 0,
-          dsdy: 1,
-          ty: y,
-        }),
+      type,
+      TransformMatrix.from({
+        dsdx: 1,
+        dtdx: 0,
+        tx: x,
+        dtdy: 0,
+        dsdy: 1,
+        ty: y,
+      }),
     );
   }
 
   // ROT_270 = ROT_90|FLIP_H|FLIP_V
-  if (isFlagSet(
-          type,
-          TransformTypeFlags.ROT_90_VAL | TransformTypeFlags.FLIP_V_VAL |
-              TransformTypeFlags.FLIP_H_VAL,
-          )) {
+  if (
+    isFlagSet(
+      type,
+      TransformTypeFlags.ROT_90_VAL |
+        TransformTypeFlags.FLIP_V_VAL |
+        TransformTypeFlags.FLIP_H_VAL,
+    )
+  ) {
     return new Transform(
-        type,
-        TransformMatrix.from({
-          dsdx: 0,
-          dtdx: -1,
-          tx: x,
-          dtdy: 1,
-          dsdy: 0,
-          ty: y,
-        }),
+      type,
+      TransformMatrix.from({
+        dsdx: 0,
+        dtdx: -1,
+        tx: x,
+        dtdy: 1,
+        dsdy: 0,
+        ty: y,
+      }),
     );
   }
 
   // ROT_180 = FLIP_H|FLIP_V
-  if (isFlagSet(
-          type,
-          TransformTypeFlags.FLIP_V_VAL | TransformTypeFlags.FLIP_H_VAL,
-          )) {
+  if (
+    isFlagSet(
+      type,
+      TransformTypeFlags.FLIP_V_VAL | TransformTypeFlags.FLIP_H_VAL,
+    )
+  ) {
     return new Transform(
-        type,
-        TransformMatrix.from({
-          dsdx: -1,
-          dtdx: 0,
-          tx: x,
-          dtdy: 0,
-          dsdy: -1,
-          ty: y,
-        }),
+      type,
+      TransformMatrix.from({
+        dsdx: -1,
+        dtdx: 0,
+        tx: x,
+        dtdy: 0,
+        dsdy: -1,
+        ty: y,
+      }),
     );
   }
 
   // ROT_90
   if (isFlagSet(type, TransformTypeFlags.ROT_90_VAL)) {
     return new Transform(
-        type,
-        TransformMatrix.from({
-          dsdx: 0,
-          dtdx: 1,
-          tx: x,
-          dtdy: -1,
-          dsdy: 0,
-          ty: y,
-        }),
+      type,
+      TransformMatrix.from({
+        dsdx: 0,
+        dtdx: 1,
+        tx: x,
+        dtdy: -1,
+        dsdy: 0,
+        ty: y,
+      }),
     );
   }
 
   // IDENTITY
-  if (isFlagClear(
-          type,
-          TransformTypeFlags.SCALE_VAL | TransformTypeFlags.ROTATE_VAL,
-          )) {
+  if (
+    isFlagClear(
+      type,
+      TransformTypeFlags.SCALE_VAL | TransformTypeFlags.ROTATE_VAL,
+    )
+  ) {
     return new Transform(
-        type,
-        TransformMatrix.from({
-          dsdx: 1,
-          dtdx: 0,
-          tx: x,
-          dtdy: 0,
-          dsdy: 1,
-          ty: y,
-        }),
+      type,
+      TransformMatrix.from({
+        dsdx: 1,
+        dtdx: 0,
+        tx: x,
+        dtdy: 0,
+        dsdy: 1,
+        ty: y,
+      }),
     );
   }
 
@@ -222,8 +235,8 @@ export function makeUnknownTransformTypeError(type: TransformTypeFlags): Error {
  */
 export function isSimpleTransform(type: number): boolean {
   return isFlagClear(
-      type,
-      TransformTypeFlags.ROT_INVALID_VAL | TransformTypeFlags.SCALE_VAL,
+    type,
+    TransformTypeFlags.ROT_INVALID_VAL | TransformTypeFlags.SCALE_VAL,
   );
 }
 

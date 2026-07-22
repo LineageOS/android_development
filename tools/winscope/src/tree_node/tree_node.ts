@@ -23,13 +23,13 @@ export abstract class TreeNode implements Item {
   protected children: this[] = [];
 
   constructor(
-      readonly id: string,
-      readonly name: string,
+    readonly id: string,
+    readonly name: string,
   ) {}
 
   addOrReplaceChild(newChild: this): void {
     const currIndex = this.children.findIndex(
-        (child) => child.id === newChild.id,
+      (child) => child.id === newChild.id,
     );
     if (currIndex !== -1) {
       this.children[currIndex] = newChild;
@@ -46,7 +46,7 @@ export abstract class TreeNode implements Item {
     this.children = [];
   }
 
-  getChildByName(name: string): this|undefined {
+  getChildByName(name: string): this | undefined {
     return this.children.find((child) => child.name === name);
   }
 
@@ -55,10 +55,10 @@ export abstract class TreeNode implements Item {
   }
 
   forEachNodeDfs(
-      callback: (node: this, depth: number) => void,
-      reverseChildren = false,
-      depth = 0,
-      skipChildren?: (node: this) => boolean,
+    callback: (node: this, depth: number) => void,
+    reverseChildren = false,
+    depth = 0,
+    skipChildren?: (node: this) => boolean,
   ) {
     callback(this, depth);
 
@@ -69,25 +69,25 @@ export abstract class TreeNode implements Item {
     if (reverseChildren) {
       for (let i = this.children.length - 1; i > -1; i--) {
         this.children[i].forEachNodeDfs(
-            callback,
-            reverseChildren,
-            depth + 1,
-            skipChildren,
+          callback,
+          reverseChildren,
+          depth + 1,
+          skipChildren,
         );
       }
     } else {
-      this.children.forEach(
-          (child) => child.forEachNodeDfs(
-              callback,
-              reverseChildren,
-              depth + 1,
-              skipChildren,
-              ),
+      this.children.forEach((child) =>
+        child.forEachNodeDfs(
+          callback,
+          reverseChildren,
+          depth + 1,
+          skipChildren,
+        ),
       );
     }
   }
 
-  findDfs(targetNodeFilter: (node: this) => boolean): this|undefined {
+  findDfs(targetNodeFilter: (node: this) => boolean): this | undefined {
     if (targetNodeFilter(this)) {
       return this;
     }
@@ -101,9 +101,9 @@ export abstract class TreeNode implements Item {
   }
 
   filterDfs(
-      predicate: (node: this) => boolean,
-      reverseChildren = false,
-      ): this[] {
+    predicate: (node: this) => boolean,
+    reverseChildren = false,
+  ): this[] {
     const result: this[] = [];
 
     this.forEachNodeDfs((node) => {

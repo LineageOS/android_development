@@ -28,21 +28,25 @@ import {RemoteTraceUrlResolver} from './remote_trace_url_resolver';
  */
 export class IssueTrackerUrlResolver implements RemoteTraceUrlResolver {
   constructor(
-      private readonly showPopupBlockedDialog: () => Promise<boolean>,
-      private readonly logger: Logger = getLogger('IssueTrackerUrlResolver'),
+    private readonly showPopupBlockedDialog: () => Promise<boolean>,
+    private readonly logger: Logger = getLogger('IssueTrackerUrlResolver'),
   ) {}
 
   async resolve(
-      urlParser: AppUrlParser,
-      onProgress?: (message: string) => void,
-      ): Promise<RemoteTraceUrl[]|undefined> {
+    urlParser: AppUrlParser,
+    onProgress?: (message: string) => void,
+  ): Promise<RemoteTraceUrl[] | undefined> {
     const isIssueTrackerSource =
-        urlParser.getSourceType() === RemoteArtifactSourceType.ISSUE_TRACKER;
+      urlParser.getSourceType() === RemoteArtifactSourceType.ISSUE_TRACKER;
     const issueId = urlParser.getIssueId();
     const attachmentIds = urlParser.getAttachmentIds();
 
-    if (!issueId || !attachmentIds || attachmentIds.length === 0 ||
-        !isIssueTrackerSource) {
+    if (
+      !issueId ||
+      !attachmentIds ||
+      attachmentIds.length === 0 ||
+      !isIssueTrackerSource
+    ) {
       return undefined;
     }
 
@@ -54,7 +58,8 @@ export class IssueTrackerUrlResolver implements RemoteTraceUrlResolver {
       }
     } catch (e) {
       this.logger.warn(
-          'Failed to fetch from Issue Tracker: ' + (e as Error).message);
+        'Failed to fetch from Issue Tracker: ' + (e as Error).message,
+      );
       handleRemoteArtifactFetchError(e, issueId, attachmentIds);
     }
 
@@ -62,10 +67,10 @@ export class IssueTrackerUrlResolver implements RemoteTraceUrlResolver {
   }
 
   private async fetchRemoteArtifactUrls(
-      issueId: string,
-      attachmentIds: string[],
-      forceInteractive = false,
-      ): Promise<RemoteTraceUrl[]> {
+    issueId: string,
+    attachmentIds: string[],
+    forceInteractive = false,
+  ): Promise<RemoteTraceUrl[]> {
     const fetcher = new IssueTrackerArtifactFetcher();
     try {
       const urlPromises = attachmentIds.map(async (attachmentId) => {
@@ -74,13 +79,19 @@ export class IssueTrackerUrlResolver implements RemoteTraceUrlResolver {
       return await Promise.all(urlPromises);
     } catch (e) {
       this.logger.error(
-          'Failed to resolve Issue Tracker artifacts from URL parameters', e);
-      const isPopupError = e instanceof Error &&
-          e.message === 'popup_failed_to_open';
+        'Failed to resolve Issue Tracker artifacts from URL parameters',
+        e,
+      );
+      const isPopupError =
+        e instanceof Error && e.message === 'popup_failed_to_open';
       if (isPopupError) {
         const retry = await this.showPopupBlockedDialog();
         if (retry) {
-          return await this.fetchRemoteArtifactUrls(issueId, attachmentIds, true);
+          return await this.fetchRemoteArtifactUrls(
+            issueId,
+            attachmentIds,
+            true,
+          );
         }
         throw new Error('user_cancelled');
       }

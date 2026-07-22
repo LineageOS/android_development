@@ -36,7 +36,7 @@ describe('AppUrlParser', () => {
     const requestObj = {artifacts: [{name: 'art', invocationId: '123'}]};
     const base64Request = btoa(JSON.stringify(requestObj));
     const parser = new AppUrlParser(
-        `?request=${encodeURIComponent(base64Request)}`,
+      `?request=${encodeURIComponent(base64Request)}`,
     );
     expect(await parser.getEncodedRequestData()).toEqual(requestObj);
   });
@@ -46,31 +46,27 @@ describe('AppUrlParser', () => {
     expect(await parser.getEncodedRequestData()).toBeUndefined();
   });
 
-  it('extracts request correctly with Unicode/non-ASCII characters',
-     async () => {
-       const requestObj = {
-         artifacts: [],
-         searchQueries: ['🚀 winscope 🌟'],
-         bookmarks: ['🔖 timestamp 🎛️'],
-       };
-       const jsonString = JSON.stringify(requestObj);
-       const bytes = new TextEncoder().encode(jsonString);
-       const binString = Array
-                             .from(
-                                 bytes,
-                                 (byte) => String.fromCharCode(byte),
-                                 )
-                             .join('');
-       const base64Request = btoa(binString);
-       const parser = new AppUrlParser(
-           `?request=${encodeURIComponent(base64Request)}`,
-       );
-       expect(await parser.getEncodedRequestData()).toEqual(requestObj);
-     });
+  it('extracts request correctly with Unicode/non-ASCII characters', async () => {
+    const requestObj = {
+      artifacts: [],
+      searchQueries: ['🚀 winscope 🌟'],
+      bookmarks: ['🔖 timestamp 🎛️'],
+    };
+    const jsonString = JSON.stringify(requestObj);
+    const bytes = new TextEncoder().encode(jsonString);
+    const binString = Array.from(bytes, (byte) =>
+      String.fromCharCode(byte),
+    ).join('');
+    const base64Request = btoa(binString);
+    const parser = new AppUrlParser(
+      `?request=${encodeURIComponent(base64Request)}`,
+    );
+    expect(await parser.getEncodedRequestData()).toEqual(requestObj);
+  });
 
   it('extracts trace_processor_url correctly', () => {
     const parser = new AppUrlParser(
-        '?trace_processor_url=http://localhost:9001',
+      '?trace_processor_url=http://localhost:9001',
     );
     expect(parser.getTraceProcessorUrl()).toEqual('http://localhost:9001');
   });

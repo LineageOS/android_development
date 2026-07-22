@@ -24,10 +24,10 @@ import {VideoFrameCache} from './video_frame_cache';
  * VideoFrameCache to decode data into VideoFrames for rendering.
  */
 export async function createVideoFrameCache(
-    videoData: Uint8Array,
-    suppressWarnings = false,
-    onWarning?: (warning: UserWarning) => void,
-    ): Promise<VideoFrameCache> {
+  videoData: Uint8Array,
+  suppressWarnings = false,
+  onWarning?: (warning: UserWarning) => void,
+): Promise<VideoFrameCache> {
   const webCodecData = await parseWebCodecData(videoData);
   return new VideoFrameCache(webCodecData, suppressWarnings, onWarning);
 }

@@ -23,7 +23,9 @@ import {RemoteTraceUrlResolver} from './remote_trace_url_resolver';
  * Resolver that parses direct trace_url parameters from the URL.
  */
 export class TraceParamUrlResolver implements RemoteTraceUrlResolver {
-  async resolve(urlParser: AppUrlParser): Promise<RemoteTraceUrl[]|undefined> {
+  async resolve(
+    urlParser: AppUrlParser,
+  ): Promise<RemoteTraceUrl[] | undefined> {
     const traceUrl = urlParser.getTraceUrl();
     if (!traceUrl) {
       return undefined;

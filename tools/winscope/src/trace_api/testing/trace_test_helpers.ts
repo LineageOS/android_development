@@ -15,7 +15,11 @@
  */
 
 import {Timestamp} from '@common/time/time';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
+import {
+  CustomQueryParamTypeMap,
+  CustomQueryParserResultTypeMap,
+  CustomQueryType,
+} from '@trace_api/custom_query';
 import {AbsoluteFrameIndex} from '@trace_api/index_types';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
@@ -66,8 +70,8 @@ export function extractTimestamps<T>(trace: Trace<T>): Timestamp[] {
  *     values are arrays of entries.
  */
 export async function extractFrames<T>(
-    trace: Trace<T>,
-    ): Promise<Map<AbsoluteFrameIndex, T[]>> {
+  trace: Trace<T>,
+): Promise<Map<AbsoluteFrameIndex, T[]>> {
   const frames = new Map<AbsoluteFrameIndex, T[]>();
   const promises = trace.mapFrame(async (frame, index) => {
     frames.set(index, await extractEntries(frame));
@@ -89,19 +93,19 @@ export async function extractFrames<T>(
  * @return An empty `Trace` instance.
  */
 export function makeEmptyTrace<T>(
-    traceType: TraceType,
-    descriptors: string[] = [],
-    parserCustomQueryResult: Array<{
-      queryType: CustomQueryType;
-      result: CustomQueryParserResultTypeMap[CustomQueryType];
-      param?: CustomQueryParamTypeMap[CustomQueryType];
-    }> = [],
-    ): Trace<T> {
+  traceType: TraceType,
+  descriptors: string[] = [],
+  parserCustomQueryResult: Array<{
+    queryType: CustomQueryType;
+    result: CustomQueryParserResultTypeMap[CustomQueryType];
+    param?: CustomQueryParamTypeMap[CustomQueryType];
+  }> = [],
+): Trace<T> {
   const builder = new TraceBuilder<T>()
-                      .setEntries([])
-                      .setTimestamps([])
-                      .setDescriptors(descriptors)
-                      .setType(traceType);
+    .setEntries([])
+    .setTimestamps([])
+    .setDescriptors(descriptors)
+    .setType(traceType);
 
   for (const {queryType, result, param} of parserCustomQueryResult) {
     builder.setParserCustomQueryResult(queryType, result, param);

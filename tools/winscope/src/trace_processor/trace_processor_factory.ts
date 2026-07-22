@@ -17,7 +17,10 @@
 import {getRootUrl} from '@common/window';
 import {globalConfig} from '@compat/global_config';
 import {HttpRpcEngine} from '@trace_processor/perfetto/http_rpc_engine';
-import {initWasm, WasmEngineProxy,} from '@trace_processor/perfetto/wasm_engine_proxy';
+import {
+  initWasm,
+  WasmEngineProxy,
+} from '@trace_processor/perfetto/wasm_engine_proxy';
 
 import {TraceProcessor, TraceProcessorProxy} from './trace_processor';
 
@@ -26,12 +29,13 @@ export class TraceProcessorFactory {
 
   static getSingleInstance(): TraceProcessor {
     if (!TraceProcessorFactory.tp) {
-      const traceProcessorRootUrl =
-          globalConfig.isTestMode() ? location.origin + '/' : getRootUrl();
+      const traceProcessorRootUrl = globalConfig.isTestMode()
+        ? location.origin + '/'
+        : getRootUrl();
       initWasm(traceProcessorRootUrl);
       const engineId = 'random-id';
       TraceProcessorFactory.tp = new TraceProcessorProxy(
-          new WasmEngineProxy(engineId),
+        new WasmEngineProxy(engineId),
       );
     }
     return TraceProcessorFactory.tp;

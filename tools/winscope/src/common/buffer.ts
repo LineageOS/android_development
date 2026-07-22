@@ -65,7 +65,7 @@ export class ResizableBuffer {
 /**
  * A token that can be appended to an ArrayBufferBuilder.
  */
-export type BufferToken = string|number|Uint8Array;
+export type BufferToken = string | number | Uint8Array;
 
 /**
  * A builder for creating ArrayBuffers.
@@ -116,10 +116,10 @@ export class ArrayBufferBuilder {
   }
 
   private insertToken(
-      dataView: DataView,
-      typedArray: Uint8Array,
-      byteOffset: number,
-      token: BufferToken,
+    dataView: DataView,
+    typedArray: Uint8Array,
+    byteOffset: number,
+    token: BufferToken,
   ) {
     if (typeof token === 'string') {
       this.setAscii(typedArray, byteOffset, token);

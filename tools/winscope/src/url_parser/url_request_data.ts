@@ -21,7 +21,7 @@ import {TraceType} from '@trace_api/trace_type';
 export declare interface ArtifactIdentifier {
   name: string;
   source?: RemoteArtifactSource;
-  invocationId?: string;  // For legacy compatibility
+  invocationId?: string; // For legacy compatibility
 }
 
 /** The request data to be encoded in the URL as a base64 string. */
@@ -29,7 +29,7 @@ export declare interface RequestData {
   artifacts: ArtifactIdentifier[];
   openedWithArtifacts?: boolean;
   testMode?: boolean;
-  origin?: string;  // For tracking the origin of the request.
+  origin?: string; // For tracking the origin of the request.
   useBetaWinscope?: boolean;
   searchQueries?: string[];
   timestamp?: string;

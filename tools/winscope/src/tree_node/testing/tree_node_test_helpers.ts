@@ -34,12 +34,12 @@ import {PropertyTreeBuilder} from './property_tree_builder';
  * @return The constructed property tree node.
  */
 export function makeRectNode(
-    left: number|undefined,
-    top: number|undefined,
-    right: number|undefined,
-    bottom: number|undefined,
-    id = 'test node',
-    ): PropertyTreeNode {
+  left: number | undefined,
+  top: number | undefined,
+  right: number | undefined,
+  bottom: number | undefined,
+  id = 'test node',
+): PropertyTreeNode {
   const children = [];
   if (left !== undefined) children.push({name: 'left', value: left});
   if (top !== undefined) children.push({name: 'top', value: top});
@@ -47,10 +47,10 @@ export function makeRectNode(
   if (bottom !== undefined) children.push({name: 'bottom', value: bottom});
 
   return new PropertyTreeBuilder()
-      .setRootId(id)
-      .setName('rect')
-      .setChildren(children)
-      .build();
+    .setRootId(id)
+    .setName('rect')
+    .setChildren(children)
+    .build();
 }
 
 /**
@@ -63,11 +63,11 @@ export function makeRectNode(
  * @return The constructed property tree node.
  */
 export function makeColorNode(
-    r: number|undefined,
-    g: number|undefined,
-    b: number|undefined,
-    a: number|undefined,
-    ): PropertyTreeNode {
+  r: number | undefined,
+  g: number | undefined,
+  b: number | undefined,
+  a: number | undefined,
+): PropertyTreeNode {
   const children = [];
   if (r !== undefined) children.push({name: 'r', value: r});
   if (g !== undefined) children.push({name: 'g', value: g});
@@ -75,10 +75,10 @@ export function makeColorNode(
   if (a !== undefined) children.push({name: 'a', value: a});
 
   return new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('color')
-      .setChildren(children)
-      .build();
+    .setRootId('test node')
+    .setName('color')
+    .setChildren(children)
+    .build();
 }
 
 /**
@@ -88,15 +88,15 @@ export function makeColorNode(
  */
 export function makeBufferNode(): PropertyTreeNode {
   return new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('buffer')
-      .setChildren([
-        {name: 'height', value: 0},
-        {name: 'width', value: 1},
-        {name: 'stride', value: 0},
-        {name: 'format', value: 1},
-      ])
-      .build();
+    .setRootId('test node')
+    .setName('buffer')
+    .setChildren([
+      {name: 'height', value: 0},
+      {name: 'width', value: 1},
+      {name: 'stride', value: 0},
+      {name: 'format', value: 1},
+    ])
+    .build();
 }
 
 /**
@@ -109,21 +109,21 @@ export function makeBufferNode(): PropertyTreeNode {
  * @return The constructed property tree node.
  */
 export function makeMatrixNode(
-    dsdx: number,
-    dtdx: number,
-    dtdy: number,
-    dsdy: number,
-    ): PropertyTreeNode {
+  dsdx: number,
+  dtdx: number,
+  dtdy: number,
+  dsdy: number,
+): PropertyTreeNode {
   return new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('matrix')
-      .setChildren([
-        {name: 'dsdx', value: dsdx},
-        {name: 'dtdx', value: dtdx},
-        {name: 'dtdy', value: dtdy},
-        {name: 'dsdy', value: dsdy},
-      ])
-      .build();
+    .setRootId('test node')
+    .setName('matrix')
+    .setChildren([
+      {name: 'dsdx', value: dsdx},
+      {name: 'dtdx', value: dtdx},
+      {name: 'dtdy', value: dtdy},
+      {name: 'dsdy', value: dsdy},
+    ])
+    .build();
 }
 
 /**
@@ -134,10 +134,10 @@ export function makeMatrixNode(
  */
 export function makeTransformNode(type: TransformTypeFlags): PropertyTreeNode {
   return new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('transform')
-      .setChildren([{name: 'type', value: type}])
-      .build();
+    .setRootId('test node')
+    .setName('transform')
+    .setChildren([{name: 'type', value: type}])
+    .build();
 }
 
 /**
@@ -148,17 +148,17 @@ export function makeTransformNode(type: TransformTypeFlags): PropertyTreeNode {
  * @return The constructed property tree node.
  */
 export function makeSizeNode(
-    w: number|undefined,
-    h: number|undefined,
-    ): PropertyTreeNode {
+  w: number | undefined,
+  h: number | undefined,
+): PropertyTreeNode {
   return new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('size')
-      .setChildren([
-        {name: 'w', value: w},
-        {name: 'h', value: h},
-      ])
-      .build();
+    .setRootId('test node')
+    .setName('size')
+    .setChildren([
+      {name: 'w', value: w},
+      {name: 'h', value: h},
+    ])
+    .build();
 }
 
 /**
@@ -169,17 +169,17 @@ export function makeSizeNode(
  * @return The constructed property tree node.
  */
 export function makePositionNode(
-    x: number|undefined,
-    y: number|undefined,
-    ): PropertyTreeNode {
+  x: number | undefined,
+  y: number | undefined,
+): PropertyTreeNode {
   return new PropertyTreeBuilder()
-      .setRootId('test node')
-      .setName('pos')
-      .setChildren([
-        {name: 'x', value: x},
-        {name: 'y', value: y},
-      ])
-      .build();
+    .setRootId('test node')
+    .setName('pos')
+    .setChildren([
+      {name: 'x', value: x},
+      {name: 'y', value: y},
+    ])
+    .build();
 }
 
 /**
@@ -190,16 +190,16 @@ export function makePositionNode(
  * @return The constructed hierarchy tree node.
  */
 export function makeHierarchyNode(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    proto: any,
-    children: ChildHierarchy[] = [],
-    ): HierarchyTreeNode {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  proto: any,
+  children: ChildHierarchy[] = [],
+): HierarchyTreeNode {
   return new HierarchyTreeBuilder()
-      .setId(`${proto.id}`)
-      .setName(proto.name)
-      .setProperties(proto)
-      .setChildren(children)
-      .build();
+    .setId(`${proto.id}`)
+    .setName(proto.name)
+    .setProperties(proto)
+    .setChildren(children)
+    .build();
 }
 
 /**
@@ -211,14 +211,14 @@ export function makeHierarchyNode(
  * @return The constructed property tree node.
  */
 export function makePropertyNode(
-    rootId: string,
-    name: string,
-    value: PropertyValue|undefined,
-    ): PropertyTreeNode {
+  rootId: string,
+  name: string,
+  value: PropertyValue | undefined,
+): PropertyTreeNode {
   return DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeProtoProperty(
-      rootId,
-      name,
-      value,
+    rootId,
+    name,
+    value,
   );
 }
 
@@ -231,14 +231,14 @@ export function makePropertyNode(
  * @return The constructed property tree node.
  */
 export function makeCalculatedPropertyNode(
-    rootId: string,
-    name: string,
-    value: PropertyValue|undefined,
-    ): PropertyTreeNode {
+  rootId: string,
+  name: string,
+  value: PropertyValue | undefined,
+): PropertyTreeNode {
   return DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
-      rootId,
-      name,
-      value,
+    rootId,
+    name,
+    value,
   );
 }
 
@@ -250,9 +250,9 @@ export function makeCalculatedPropertyNode(
  * @return True if the nodes are equal, false otherwise.
  */
 export function treeNodeEqualityTester(
-    first: unknown,
-    second: unknown,
-    ): boolean|undefined {
+  first: unknown,
+  second: unknown,
+): boolean | undefined {
   if (first instanceof TreeNode && second instanceof TreeNode) {
     return testTreeNodes(first, second);
   }

@@ -52,8 +52,8 @@ export class UserNotifierChecker {
 
   private checkAdded(notifications: UserNotification[]) {
     expect(this.userNotifierAdd).toHaveBeenCalledTimes(notifications.length);
-    notifications.forEach(
-        (n) => expect(this.userNotifierAdd).toHaveBeenCalledWith(n),
+    notifications.forEach((n) =>
+      expect(this.userNotifierAdd).toHaveBeenCalledWith(n),
     );
   }
 }

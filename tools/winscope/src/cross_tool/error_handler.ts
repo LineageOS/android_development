@@ -27,54 +27,63 @@ export enum ErrorStatus {
  * Handles remote trace/artifact fetch errors and notifies user with warnings.
  */
 export function handleRemoteArtifactFetchError(
-    e: unknown,
-    issueId?: string,
-    attachmentIds?: string[],
+  e: unknown,
+  issueId?: string,
+  attachmentIds?: string[],
 ) {
-  const isForbidden = e instanceof FetchError &&
-      (e.status === ErrorStatus.FORBIDDEN ||
-       e.status === ErrorStatus.UNAUTHORIZED);
+  const isForbidden =
+    e instanceof FetchError &&
+    (e.status === ErrorStatus.FORBIDDEN ||
+      e.status === ErrorStatus.UNAUTHORIZED);
   if (isForbidden) {
     handleForbiddenError(issueId, attachmentIds);
     return;
   }
 
   const msg = (e instanceof Error ? e.message : String(e)).toLowerCase();
-  const isAuthCancelled = msg.includes('popup_closed') ||
-      msg.includes('user_cancelled') || msg.includes('access_denied');
+  const isAuthCancelled =
+    msg.includes('popup_closed') ||
+    msg.includes('user_cancelled') ||
+    msg.includes('access_denied');
   if (isAuthCancelled) {
-    UserNotifier
-        .add(new UserWarning(
-            'authentication failed',
-            'Authentication failed: Login popup was closed or cancelled. Please refresh the page and sign in when prompted to load remote traces.'))
-        .notify();
+    UserNotifier.add(
+      new UserWarning(
+        'authentication failed',
+        'Authentication failed: Login popup was closed or cancelled. Please refresh the page and sign in when prompted to load remote traces.',
+      ),
+    ).notify();
     return;
   }
 }
 
 function handleForbiddenError(issueId?: string, attachmentIds?: string[]) {
-  const issueLink = issueId ?
-      `<a href="https://issuetracker.google.com/issues/${
-          issueId}" target="_blank">issue</a>` :
-      'issue';
+  const issueLink = issueId
+    ? `<a href="https://issuetracker.google.com/issues/${
+        issueId
+      }" target="_blank">issue</a>`
+    : 'issue';
 
   let attachmentsLink = 'attachment';
   if (issueId && attachmentIds && attachmentIds.length > 0) {
     if (attachmentIds.length === 1) {
       attachmentsLink = `<a href="https://issuetracker.google.com/issues/${
-          issueId}#attachment${attachmentIds[0]}" target="_blank">attachment</a>`;
+        issueId
+      }#attachment${attachmentIds[0]}" target="_blank">attachment</a>`;
     } else {
       attachmentsLink = `<a href="https://issuetracker.google.com/issues/${
-          issueId}" target="_blank">attachments</a>`;
+        issueId
+      }" target="_blank">attachments</a>`;
     }
   }
 
-  UserNotifier
-      .add(new UserWarning(
-          'restricted issue',
-          `Permission denied: You may be trying to access a restricted ${
-              issueLink} or ${
-              attachmentsLink} that your account does not have permission to view. Please request access to the bug.`,
-          ))
-      .notify();
+  UserNotifier.add(
+    new UserWarning(
+      'restricted issue',
+      `Permission denied: You may be trying to access a restricted ${
+        issueLink
+      } or ${
+        attachmentsLink
+      } that your account does not have permission to view. Please request access to the bug.`,
+    ),
+  ).notify();
 }

@@ -28,20 +28,19 @@ const ALLOW_LIST_PROD: RegExp[] = [
 
 const ALLOW_LIST_DEV: RegExp[] = [
   ...ALLOW_LIST_PROD,
-  new RegExp('^(http|https)://localhost(:\\d+)?$'),  // remote tool mock (any
-                                                     // port in dev)
-  new RegExp(
-      '^https://localhost([^\\/]*\\.)*google\\.com(:\\d+)?$'),  // local apps
-  // local apps
+  new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any
+  // port in dev)
+  new RegExp('^https://localhost([^\\/]*\\.)*google\\.com(:\\d+)?$'), // local apps
+ // local apps
 ];
 
 const EXPECTED_DENY_LIST_DEV: RegExp[] = [
-  new RegExp('^(http|https)://localhost:9879$'),  // Winscope tool
+  new RegExp('^(http|https)://localhost:9879$'), // Winscope tool
 ];
 
 const EXPECTED_DENY_LIST_KARMA_TEST: RegExp[] = [
-  new RegExp('^(http|https)://localhost:9876$'),  // Karma test environment
-  new RegExp('^(http|https)://localhost:9877$'),  // Karma test environment
+  new RegExp('^(http|https)://localhost:9876$'), // Karma test environment
+  new RegExp('^(http|https)://localhost:9877$'), // Karma test environment
 ];
 
 const TIMESTAMP_SYNC_ALLOW_LIST_PROD: RegExp[] = [
@@ -53,8 +52,8 @@ const TIMESTAMP_SYNC_ALLOW_LIST_PROD: RegExp[] = [
 
 const TIMESTAMP_SYNC_ALLOW_LIST_DEV: RegExp[] = [
   ...TIMESTAMP_SYNC_ALLOW_LIST_PROD,
-  new RegExp('^(http|https)://localhost(:\\d+)?$'),  // remote tool mock (any
-                                                     // port in dev)
+  new RegExp('^(http|https)://localhost(:\\d+)?$'), // remote tool mock (any
+  // port in dev)
 ];
 
 /**
@@ -74,10 +73,10 @@ export interface IsAllowedOptions {
  * for testing purposes.
  */
 export function isAllowed(
-    originUrl: string,
-    config = globalConfig,
-    options: IsAllowedOptions = {},
-    ): boolean {
+  originUrl: string,
+  config = globalConfig,
+  options: IsAllowedOptions = {},
+): boolean {
   if (options.allowLocalhost) {
     try {
       const url = new URL(originUrl);
@@ -116,9 +115,9 @@ export function isAllowed(
  * for testing purposes.
  */
 export function isUnauthorizedOriginExpected(
-    originUrl: string,
-    config = globalConfig,
-    ): boolean {
+  originUrl: string,
+  config = globalConfig,
+): boolean {
   const list = getExpectedDenyList(config);
 
   for (const regex of list) {
@@ -139,11 +138,12 @@ export function isUnauthorizedOriginExpected(
  * for testing purposes.
  */
 export function isOriginAllowedTimestampSync(
-    originUrl: string,
-    config = globalConfig,
-    ): boolean {
-  const allowList = config.isProdMode() ? TIMESTAMP_SYNC_ALLOW_LIST_PROD :
-                                          TIMESTAMP_SYNC_ALLOW_LIST_DEV;
+  originUrl: string,
+  config = globalConfig,
+): boolean {
+  const allowList = config.isProdMode()
+    ? TIMESTAMP_SYNC_ALLOW_LIST_PROD
+    : TIMESTAMP_SYNC_ALLOW_LIST_DEV;
   return allowList.some((regex) => regex.test(originUrl));
 }
 

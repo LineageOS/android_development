@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import {VideoFrameCacheMessage, VideoFrameCacheWorkerMessage,} from './video_frame_cache_messages';
+import {
+  VideoFrameCacheMessage,
+  VideoFrameCacheWorkerMessage,
+} from './video_frame_cache_messages';
 
 // must be initialized before any decoding is requested
 let videoDecoderConfig: VideoDecoderConfig;
@@ -39,34 +42,37 @@ const trackers = new Map<number, Tracker>();
 const selfAsWorker = self;
 
 selfAsWorker.addEventListener(
-    'message',
-    async (event: MessageEvent<VideoFrameCacheMessage>) => {
-      const data = event.data;
-      if (data.videoDecoderConfig) {
-        return onVideoDecoderConfig(data.videoDecoderConfig);
-      }
+  'message',
+  async (event: MessageEvent<VideoFrameCacheMessage>) => {
+    const data = event.data;
+    if (data.videoDecoderConfig) {
+      return onVideoDecoderConfig(data.videoDecoderConfig);
+    }
 
-      if (data.initialBatchSize !== undefined) {
-        return onInitialBatchSize(data.initialBatchSize);
-      }
+    if (data.initialBatchSize !== undefined) {
+      return onInitialBatchSize(data.initialBatchSize);
+    }
 
-      if (data.pendingBatchSize !== undefined) {
-        return onPendingBatchSize(data.pendingBatchSize);
-      }
+    if (data.pendingBatchSize !== undefined) {
+      return onPendingBatchSize(data.pendingBatchSize);
+    }
 
-      if (data.cancelFetch && data.keyFrameIndex !== undefined) {
-        return onCancelFetch(data.keyFrameIndex);
-      }
+    if (data.cancelFetch && data.keyFrameIndex !== undefined) {
+      return onCancelFetch(data.keyFrameIndex);
+    }
 
-      if (data.fetchNextBatch && data.startKeyFrameIndex !== undefined) {
-        return onFetchNextBatch(data.startKeyFrameIndex);
-      }
+    if (data.fetchNextBatch && data.startKeyFrameIndex !== undefined) {
+      return onFetchNextBatch(data.startKeyFrameIndex);
+    }
 
-      if (data.chunks && data.startKeyFrameIndex !== undefined &&
-          data.target !== undefined) {
-        return onChunks(data.startKeyFrameIndex, data.target, data.chunks);
-      }
-    },
+    if (
+      data.chunks &&
+      data.startKeyFrameIndex !== undefined &&
+      data.target !== undefined
+    ) {
+      return onChunks(data.startKeyFrameIndex, data.target, data.chunks);
+    }
+  },
 );
 
 function onVideoDecoderConfig(config: VideoDecoderConfig) {
@@ -90,49 +96,49 @@ function onCancelFetch(keyFrameIndex: number) {
 
 function onFetchNextBatch(startKeyFrameIndex: number) {
   decodingQueue = decodingQueue
-                      .then(async () => {
-                        const tracker = trackers.get(startKeyFrameIndex);
-                        if (!tracker?.frameDecoder) {
-                          return;
-                        }
+    .then(async () => {
+      const tracker = trackers.get(startKeyFrameIndex);
+      if (!tracker?.frameDecoder) {
+        return;
+      }
 
-                        let i;
-                        const start = tracker.lastQueuedChunkIndex + 1;
-                        const end = start + pendingBatchSize;
-                        const lim = Math.min(end, tracker.chunks.length);
+      let i;
+      const start = tracker.lastQueuedChunkIndex + 1;
+      const end = start + pendingBatchSize;
+      const lim = Math.min(end, tracker.chunks.length);
 
-                        for (i = start; i < lim; i++) {
-                          if (tracker.frameDecoder.state === 'closed') {
-                            break;
-                          }
-                          tracker.frameDecoder.decode(tracker.chunks[i]);
-                          tracker.lastQueuedChunkIndex++;
-                        }
+      for (i = start; i < lim; i++) {
+        if (tracker.frameDecoder.state === 'closed') {
+          break;
+        }
+        tracker.frameDecoder.decode(tracker.chunks[i]);
+        tracker.lastQueuedChunkIndex++;
+      }
 
-                        if (lim === tracker.chunks.length) {
-                          await tracker.frameDecoder.flush();
-                        }
+      if (lim === tracker.chunks.length) {
+        await tracker.frameDecoder.flush();
+      }
 
-                        if (end > tracker.chunks.length) {
-                          const res: VideoFrameCacheWorkerMessage = {
-                            fetchingPendingRange: true,
-                            target: startKeyFrameIndex + tracker.chunks.length,
-                          };
-                          selfAsWorker.postMessage(res);
-                        }
-                      })
-                      .catch((e) => {
-                        const res: VideoFrameCacheWorkerMessage = {
-                          log: e.toString(),
-                        };
-                        selfAsWorker.postMessage(res);
-                      });
+      if (end > tracker.chunks.length) {
+        const res: VideoFrameCacheWorkerMessage = {
+          fetchingPendingRange: true,
+          target: startKeyFrameIndex + tracker.chunks.length,
+        };
+        selfAsWorker.postMessage(res);
+      }
+    })
+    .catch((e) => {
+      const res: VideoFrameCacheWorkerMessage = {
+        log: e.toString(),
+      };
+      selfAsWorker.postMessage(res);
+    });
 }
 
 function onChunks(
-    startKeyFrameIndex: number,
-    target: number,
-    chunks: EncodedVideoChunk[],
+  startKeyFrameIndex: number,
+  target: number,
+  chunks: EncodedVideoChunk[],
 ) {
   const decode = async () => {
     await cancelQueue;
@@ -148,9 +154,9 @@ function onChunks(
 }
 
 async function startDecodingChunks(
-    startKeyFrameIndex: number,
-    target: number,
-    chunks: EncodedVideoChunk[],
+  startKeyFrameIndex: number,
+  target: number,
+  chunks: EncodedVideoChunk[],
 ) {
   // frameDecoder lazily set so tracker can be referenced in onOutput
   const tracker: Tracker = {
@@ -169,22 +175,22 @@ async function startDecodingChunks(
     const imageIndex = tracker.absoluteDecodedFrameIndex;
     if (imageIndex >= target) {
       createImageBitmap(frame)
-          .then((buffer) => {
-            frame.close();
+        .then((buffer) => {
+          frame.close();
 
-            const res: VideoFrameCacheWorkerMessage = {
-              imageIndex,
-              image: buffer,
-            };
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            selfAsWorker.postMessage(res, [buffer] as any);
-          })
-          .catch((e: Error) => {
-            const res: VideoFrameCacheWorkerMessage = {
-              error: e,
-            };
-            selfAsWorker.postMessage(res);
-          });
+          const res: VideoFrameCacheWorkerMessage = {
+            imageIndex,
+            image: buffer,
+          };
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          selfAsWorker.postMessage(res, [buffer] as any);
+        })
+        .catch((e: Error) => {
+          const res: VideoFrameCacheWorkerMessage = {
+            error: e,
+          };
+          selfAsWorker.postMessage(res);
+        });
     } else {
       frame.close();
     }

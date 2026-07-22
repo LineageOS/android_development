@@ -24,9 +24,9 @@ import {TIME_UNIT_TO_NANO} from './time_units';
  * this information available.
  */
 export class UTCOffset {
-  private valueNs: bigint|undefined;
+  private valueNs: bigint | undefined;
 
-  getValueNs(): bigint|undefined {
+  getValueNs(): bigint | undefined {
     return this.valueNs;
   }
 
@@ -38,8 +38,7 @@ export class UTCOffset {
     const valueHoursAbs = Math.abs(valueHours);
     const hh = Math.floor(valueHoursAbs);
     const mm = (valueHoursAbs - hh) * 60;
-    const timeDiff = `${hh}`.padStart(2, '0') + ':' +
-        `${mm}`.padStart(2, '0');
+    const timeDiff = `${hh}`.padStart(2, '0') + ':' + `${mm}`.padStart(2, '0');
     return `UTC${this.valueNs < 0 ? '-' : '+'}${timeDiff}`;
   }
 

@@ -17,7 +17,11 @@
 import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
 
-import {PropertySource, PropertyTreeNode, PropertyValue,} from './property_tree_node';
+import {
+  PropertySource,
+  PropertyTreeNode,
+  PropertyValue,
+} from './property_tree_node';
 
 /**
  * A factory for creating property tree nodes.
@@ -26,62 +30,62 @@ export class PropertyTreeNodeFactory {
   constructor(private readonly denylistProperties: string[] = []) {}
 
   makePropertyRoot(
-      rootId: string,
-      rootName: string,
-      source: PropertySource,
-      value: PropertyValue|undefined,
-      ): PropertyTreeNode {
+    rootId: string,
+    rootName: string,
+    source: PropertySource,
+    value: PropertyValue | undefined,
+  ): PropertyTreeNode {
     return new PropertyTreeNode(rootId, rootName, source, value);
   }
 
   makeProtoProperty(
-      rootId: string,
-      name: string,
-      value: PropertyValue|undefined,
-      ): PropertyTreeNode {
+    rootId: string,
+    name: string,
+    value: PropertyValue | undefined,
+  ): PropertyTreeNode {
     return this.makeProperty(rootId, name, PropertySource.PROTO, value);
   }
 
   makeDefaultProperty(
-      rootId: string,
-      name: string,
-      defaultValue: PropertyValue|undefined,
-      ): PropertyTreeNode {
+    rootId: string,
+    name: string,
+    defaultValue: PropertyValue | undefined,
+  ): PropertyTreeNode {
     return this.makeSimpleChildProperty(
-        rootId,
-        name,
-        defaultValue,
-        PropertySource.DEFAULT,
+      rootId,
+      name,
+      defaultValue,
+      PropertySource.DEFAULT,
     );
   }
 
   makeCalculatedProperty(
-      rootId: string,
-      propertyName: string,
-      value: PropertyValue|undefined,
-      ): PropertyTreeNode {
+    rootId: string,
+    propertyName: string,
+    value: PropertyValue | undefined,
+  ): PropertyTreeNode {
     return this.makeProperty(
-        rootId,
-        propertyName,
-        PropertySource.CALCULATED,
-        value,
+      rootId,
+      propertyName,
+      PropertySource.CALCULATED,
+      value,
     );
   }
 
   makeTpProperty(
-      rootId: string,
-      name: string,
-      value: PropertyValue|undefined,
-      ): PropertyTreeNode {
+    rootId: string,
+    name: string,
+    value: PropertyValue | undefined,
+  ): PropertyTreeNode {
     return this.makeProperty(rootId, name, PropertySource.TP, value);
   }
 
   private makeProperty(
-      rootId: string,
-      name: string,
-      source: PropertySource,
-      value: PropertyValue|undefined,
-      ): PropertyTreeNode {
+    rootId: string,
+    name: string,
+    source: PropertySource,
+    value: PropertyValue | undefined,
+  ): PropertyTreeNode {
     if (this.hasInnerProperties(value)) {
       return this.makeNestedProperty(rootId, name, source, value as object);
     } else {
@@ -90,28 +94,28 @@ export class PropertyTreeNodeFactory {
   }
 
   private makeNestedProperty(
-      rootId: string,
-      name: string,
-      source: PropertySource,
-      value: object,
-      ): PropertyTreeNode {
+    rootId: string,
+    name: string,
+    source: PropertySource,
+    value: object,
+  ): PropertyTreeNode {
     const {nodeId, nodeName} = this.makeNodeIdAndName(rootId, name);
     const innerRoot = this.makePropertyRoot(
-        nodeId,
-        nodeName,
-        source,
-        undefined,
+      nodeId,
+      nodeName,
+      source,
+      undefined,
     );
     this.addInnerProperties(innerRoot, value, source);
     return innerRoot;
   }
 
   private makeSimpleChildProperty(
-      rootId: string,
-      name: string,
-      value: PropertyValue|undefined,
-      source: PropertySource,
-      ): PropertyTreeNode {
+    rootId: string,
+    name: string,
+    value: PropertyValue | undefined,
+    source: PropertySource,
+  ): PropertyTreeNode {
     const {nodeId, nodeName} = this.makeNodeIdAndName(rootId, name);
     return new PropertyTreeNode(nodeId, nodeName, source, value);
   }
@@ -120,11 +124,11 @@ export class PropertyTreeNodeFactory {
     const rootName = rootId.split(' ');
     const nodeId = name.length > 0 ? `${rootId}.${name}` : rootId;
     const nodeName =
-        name.length > 0 ? name : rootName.slice(1, rootName.length).join(' ');
+      name.length > 0 ? name : rootName.slice(1, rootName.length).join(' ');
     return {nodeId, nodeName};
   }
 
-  private hasInnerProperties(value: PropertyValue|undefined): boolean {
+  private hasInnerProperties(value: PropertyValue | undefined): boolean {
     if (!value) return false;
     if (Array.isArray(value)) return value.length > 0;
     if (this.isLongType(value)) return false;
@@ -133,22 +137,24 @@ export class PropertyTreeNodeFactory {
     return typeof value === 'object' && Object.keys(value).length > 0;
   }
 
-  private isLongType(value: PropertyValue|undefined): boolean {
-    const typeOfVal = (value as {
-                        $type?: {name?: string};
-                        constructor?: {name?: string};
-                      })?.$type?.name ??
-        (value as {constructor?: {name?: string}} | undefined)
-            ?.constructor?.name;
+  private isLongType(value: PropertyValue | undefined): boolean {
+    const typeOfVal =
+      (
+        value as {
+          $type?: {name?: string};
+          constructor?: {name?: string};
+        }
+      )?.$type?.name ??
+      (value as {constructor?: {name?: string}} | undefined)?.constructor?.name;
     if (typeOfVal === 'Long' || typeOfVal === 'BigInt') return true;
     return false;
   }
 
   private addInnerProperties(
-      root: PropertyTreeNode,
-      value: object,
-      source: PropertySource,
-      ): void {
+    root: PropertyTreeNode,
+    value: object,
+    source: PropertySource,
+  ): void {
     if (Array.isArray(value)) {
       this.addArrayProperties(root, value, source);
     } else {
@@ -157,9 +163,9 @@ export class PropertyTreeNodeFactory {
   }
 
   private addArrayProperties(
-      root: PropertyTreeNode,
-      value: object,
-      source: PropertySource,
+    root: PropertyTreeNode,
+    value: object,
+    source: PropertySource,
   ) {
     for (const [key, val] of Object.entries(value)) {
       root.addOrReplaceChild(this.makeProperty(`${root.id}`, key, source, val));
@@ -167,28 +173,28 @@ export class PropertyTreeNodeFactory {
   }
 
   private addObjectProperties(
-      root: PropertyTreeNode,
-      value: object,
-      source: PropertySource,
+    root: PropertyTreeNode,
+    value: object,
+    source: PropertySource,
   ) {
     this.getValidPropertyNames(value).forEach((key) => {
       root.addOrReplaceChild(
-          this.makeProperty(
-              `${root.id}`,
-              key,
-              source,
-              (value as Record<string, unknown>)[key] as PropertyValue,
-              ),
+        this.makeProperty(
+          `${root.id}`,
+          key,
+          source,
+          (value as Record<string, unknown>)[key] as PropertyValue,
+        ),
       );
     });
   }
 
-  private getValidPropertyNames(objProto: object|null|undefined): string[] {
+  private getValidPropertyNames(objProto: object | null | undefined): string[] {
     if (objProto === null || objProto === undefined) {
       return [];
     }
     const props: string[] = [];
-    let obj: object|null|undefined = objProto;
+    let obj: object | null | undefined = objProto;
 
     do {
       const properties = Object.getOwnPropertyNames(obj).filter((it) => {
@@ -208,8 +214,10 @@ export class PropertyTreeNodeFactory {
       });
 
       properties.forEach((prop) => {
-        if (typeof (objProto as Record<string, unknown>)[prop] !== 'function' &&
-            props.indexOf(prop) === -1) {
+        if (
+          typeof (objProto as Record<string, unknown>)[prop] !== 'function' &&
+          props.indexOf(prop) === -1
+        ) {
           props.push(prop);
         }
       });

@@ -25,9 +25,9 @@ import {FIXTURES_DIR} from '@compat/test/fixtures';
  * @return A promise that resolves to the File object.
  */
 export async function getFixtureFile(
-    srcFilename: string,
-    dstFilename: string = srcFilename,
-    ): Promise<File> {
+  srcFilename: string,
+  dstFilename: string = srcFilename,
+): Promise<File> {
   const url = FIXTURES_DIR + srcFilename;
   const response = await fetch(url);
   expect(response.ok).toBeTrue();

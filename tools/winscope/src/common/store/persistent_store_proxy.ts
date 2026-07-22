@@ -36,9 +36,9 @@ class PersistentStoreProxyObject<T extends object> {
   private state: T;
 
   constructor(
-      readonly key: string,
-      defaultState: T,
-      readonly storage: Store,
+    readonly key: string,
+    defaultState: T,
+    readonly storage: Store,
   ) {
     const storedState = JSON.parse(storage.get(key) ?? '{}', parseMap);
     this.state = mergeDeep({}, clone(defaultState)) as T;
@@ -61,46 +61,54 @@ class PersistentStoreProxyObject<T extends object> {
  * object to the store.
  */
 export function createPersistentStoreProxy<T extends object>(
-    key: string,
-    defaultState: T,
-    storage: Store,
-    ): PersistentStoreProxy<T> {
-  const storeObject = new PersistentStoreProxyObject<T>(key, defaultState, storage);
+  key: string,
+  defaultState: T,
+  storage: Store,
+): PersistentStoreProxy<T> {
+  const storeObject = new PersistentStoreProxyObject<T>(
+    key,
+    defaultState,
+    storage,
+  );
   return wrapWithPersistentStoreProxy(
-      key,
-      storeObject.get(),
-      storage,
-      storeObject as unknown as PersistentStoreProxyObject<object>,
+    key,
+    storeObject.get(),
+    storage,
+    storeObject as unknown as PersistentStoreProxyObject<object>,
   ) as unknown as PersistentStoreProxy<T>;
 }
 
 function wrapWithPersistentStoreProxy<T extends object>(
-    storeKey: string,
-    object: T,
-    storage: Store,
-    storeObject: PersistentStoreProxyObject<object>,
-    baseObject: object = object,
-    ): T {
+  storeKey: string,
+  object: T,
+  storage: Store,
+  storeObject: PersistentStoreProxyObject<object>,
+  baseObject: object = object,
+): T {
   const updatableProps: string[] = [];
 
   for (const [key, value] of Object.entries(object)) {
-    if (typeof value === 'string' || typeof value === 'boolean' ||
-        typeof value === 'number' || value === undefined) {
+    if (
+      typeof value === 'string' ||
+      typeof value === 'boolean' ||
+      typeof value === 'number' ||
+      value === undefined
+    ) {
       if (!Array.isArray(object)) {
         updatableProps.push(key);
       }
     } else if (value !== null && typeof value === 'object') {
       (object as Record<string, unknown>)[key] = wrapWithPersistentStoreProxy(
-          storeKey,
-          value,
-          storage,
-          storeObject as unknown as PersistentStoreProxyObject<object>,
-          baseObject,
+        storeKey,
+        value,
+        storage,
+        storeObject as unknown as PersistentStoreProxyObject<object>,
+        baseObject,
       );
     }
   }
   const proxyObj = new Proxy(object, {
-    get: (target: T, prop: string|symbol): unknown => {
+    get: (target: T, prop: string | symbol): unknown => {
       if (prop === UPDATE_STORE_STATE) {
         return (newState: object) => {
           storeObject.update(newState);
@@ -111,11 +119,11 @@ function wrapWithPersistentStoreProxy<T extends object>(
           mergeDeep(targetObj, clone(newState));
         };
       }
-      return (target as Record<string|symbol, unknown>)[prop];
+      return (target as Record<string | symbol, unknown>)[prop];
     },
-    set: (target: T, prop: string|symbol, newValue: unknown): boolean => {
+    set: (target: T, prop: string | symbol, newValue: unknown): boolean => {
       if (typeof prop === 'symbol') {
-        throw new Error('Can\'t use symbol keys only strings');
+        throw new Error("Can't use symbol keys only strings");
       }
       if (Array.isArray(target) && !Number.isNaN(Number(prop))) {
         target[Number(prop)] = newValue;
@@ -124,8 +132,13 @@ function wrapWithPersistentStoreProxy<T extends object>(
       }
       if (!Array.isArray(target) && Array.isArray(newValue)) {
         (target as Record<string, unknown>)[prop] =
-            wrapWithPersistentStoreProxy(
-                storeKey, newValue, storage, storeObject, baseObject);
+          wrapWithPersistentStoreProxy(
+            storeKey,
+            newValue,
+            storage,
+            storeObject,
+            baseObject,
+          );
         storage.add(storeKey, JSON.stringify(baseObject, stringifyMap));
         return true;
       }
@@ -135,9 +148,9 @@ function wrapWithPersistentStoreProxy<T extends object>(
         return true;
       }
       throw new Error(
-          `Object property '${
-              prop.toString()}' is not updatable. Can only update leaf keys: [${
-              updatableProps}]`,
+        `Object property '${prop.toString()}' is not updatable. Can only update leaf keys: [${
+          updatableProps
+        }]`,
       );
     },
   });

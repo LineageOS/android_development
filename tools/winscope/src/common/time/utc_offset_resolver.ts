@@ -34,22 +34,23 @@ import {UTCOffset} from './utc_offset';
  * @return A Promise that resolves with an initialized UTCOffset instance.
  */
 export async function getResolvedUTCOffset(
-    timezoneInfo: TimezoneInfo,
-    fallbackTimestamp: Timestamp,
-    perfettoTimezoneNs?: () => Promise<bigint|undefined>,
-    ): Promise<UTCOffset> {
+  timezoneInfo: TimezoneInfo,
+  fallbackTimestamp: Timestamp,
+  perfettoTimezoneNs?: () => Promise<bigint | undefined>,
+): Promise<UTCOffset> {
   let utcOffsetNs: bigint;
 
   const perfettoTimezoneNsValue =
-      perfettoTimezoneNs !== undefined ? await perfettoTimezoneNs() : undefined;
+    perfettoTimezoneNs !== undefined ? await perfettoTimezoneNs() : undefined;
 
   if (perfettoTimezoneNsValue !== undefined) {
     utcOffsetNs = perfettoTimezoneNsValue;
   } else {
     const utcValueNs = fallbackTimestamp.getValueNs();
-    const localNs = timezoneInfo.timezone !== 'UTC' ?
-        addTimezoneOffset(timezoneInfo.timezone, utcValueNs) :
-        utcValueNs;
+    const localNs =
+      timezoneInfo.timezone !== 'UTC'
+        ? addTimezoneOffset(timezoneInfo.timezone, utcValueNs)
+        : utcValueNs;
     utcOffsetNs = localNs - utcValueNs;
   }
 
@@ -84,7 +85,7 @@ function addTimezoneOffset(timezone: string, timestampNs: bigint): bigint {
   });
   const timezoneDate = new Date(timezoneDateFormatted);
 
-  let daysDiff = timezoneDate.getDay() - utcDate.getDay();  // day of the week
+  let daysDiff = timezoneDate.getDay() - utcDate.getDay(); // day of the week
   if (daysDiff > 1) {
     // Saturday in timezone, Sunday in UTC
     daysDiff = -1;
@@ -94,12 +95,14 @@ function addTimezoneOffset(timezone: string, timestampNs: bigint): bigint {
   }
 
   const hoursDiff =
-      timezoneDate.getHours() - utcDate.getHours() + daysDiff * 24;
+    timezoneDate.getHours() - utcDate.getHours() + daysDiff * 24;
   const minutesDiff = timezoneDate.getMinutes() - utcDate.getMinutes();
   const localTimezoneOffsetMinutes = utcDate.getTimezoneOffset();
 
   return (
-      timestampNs + BigInt(hoursDiff) * TIME_UNIT_TO_NANO.h +
-      BigInt(minutesDiff) * TIME_UNIT_TO_NANO.m -
-      BigInt(localTimezoneOffsetMinutes) * TIME_UNIT_TO_NANO.m);
+    timestampNs +
+    BigInt(hoursDiff) * TIME_UNIT_TO_NANO.h +
+    BigInt(minutesDiff) * TIME_UNIT_TO_NANO.m -
+    BigInt(localTimezoneOffsetMinutes) * TIME_UNIT_TO_NANO.m
+  );
 }

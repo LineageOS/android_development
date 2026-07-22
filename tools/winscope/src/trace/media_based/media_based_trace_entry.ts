@@ -36,9 +36,9 @@ export class VideoEntry implements MediaBasedTraceEntry {
   readonly frame = undefined;
 
   constructor(
-      readonly frameData: Blob,
-      readonly videoTimeSeconds: number,
-      readonly thumbnail?: Thumbnail,
+    readonly frameData: Blob,
+    readonly videoTimeSeconds: number,
+    readonly thumbnail?: Thumbnail,
   ) {}
 }
 

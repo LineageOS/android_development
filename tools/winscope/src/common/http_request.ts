@@ -55,10 +55,10 @@ export class HttpRequest {
    * @return A promise that resolves to the response.
    */
   static async get(
-      path: string,
-      headers: HttpRequestHeaderType,
-      type?: XMLHttpRequest['responseType'],
-      ): Promise<HttpResponse> {
+    path: string,
+    headers: HttpRequestHeaderType,
+    type?: XMLHttpRequest['responseType'],
+  ): Promise<HttpResponse> {
     return await HttpRequest.call('GET', path, headers, type);
   }
 
@@ -70,28 +70,28 @@ export class HttpRequest {
    * @return A promise that resolves to the response.
    */
   static async post(
-      path: string,
-      headers: HttpRequestHeaderType,
-      jsonRequest?: object,
-      ): Promise<HttpResponse> {
+    path: string,
+    headers: HttpRequestHeaderType,
+    jsonRequest?: object,
+  ): Promise<HttpResponse> {
     return await HttpRequest.call(
-        'POST',
-        path,
-        headers,
-        undefined,
-        jsonRequest,
+      'POST',
+      path,
+      headers,
+      undefined,
+      jsonRequest,
     );
   }
 
   private static async call(
-      method: string,
-      path: string,
-      headers: HttpRequestHeaderType,
-      type?: XMLHttpRequest['responseType'],
-      jsonRequest?: object,
-      ): Promise<HttpResponse> {
+    method: string,
+    path: string,
+    headers: HttpRequestHeaderType,
+    type?: XMLHttpRequest['responseType'],
+    jsonRequest?: object,
+  ): Promise<HttpResponse> {
     const req = new XMLHttpRequest();
-    let status: HttpRequestStatus|undefined;
+    let status: HttpRequestStatus | undefined;
 
     await new Promise<void>((resolve) => {
       req.onreadystatechange = async () => {
@@ -125,7 +125,7 @@ export class HttpRequest {
     });
 
     const hasResponseText =
-        req.responseType === '' || req.responseType === 'text';
+      req.responseType === '' || req.responseType === 'text';
 
     return {
       status: assertDefined(status),

@@ -49,23 +49,23 @@ describe('FrameMapper', () => {
       // WINDOW_MANAGER:          0     1
       // Time:           0  1  2  3  4  5  6
       protoLog = new TraceBuilder()
-                     .setType(TraceType.PROTO_LOG)
-                     .setEntries([
-                       'entry-0',
-                       'entry-1',
-                       'entry-2',
-                       'entry-3',
-                       'entry-4',
-                       'entry-5',
-                     ])
-                     .setTimestamps([time0, time1, time2, time4, time5, time6])
-                     .build();
+        .setType(TraceType.PROTO_LOG)
+        .setEntries([
+          'entry-0',
+          'entry-1',
+          'entry-2',
+          'entry-3',
+          'entry-4',
+          'entry-5',
+        ])
+        .setTimestamps([time0, time1, time2, time4, time5, time6])
+        .build();
 
       windowManager = new TraceBuilder()
-                          .setType(TraceType.WINDOW_MANAGER)
-                          .setEntries(['entry-0', 'entry-1'])
-                          .setTimestamps([time3, time5])
-                          .build();
+        .setType(TraceType.WINDOW_MANAGER)
+        .setEntries(['entry-0', 'entry-1'])
+        .setTimestamps([time3, time5])
+        .build();
 
       traces = new Traces();
       traces.addTrace(protoLog);
@@ -74,21 +74,23 @@ describe('FrameMapper', () => {
     });
 
     it('associates entries/frames', async () => {
-      const expectedFrames =
-          new Map<AbsoluteFrameIndex, Map<TraceType, unknown[]>>();
+      const expectedFrames = new Map<
+        AbsoluteFrameIndex,
+        Map<TraceType, unknown[]>
+      >();
       expectedFrames.set(
-          0,
-          new Map<TraceType, unknown[]>([
-            [TraceType.PROTO_LOG, ['entry-0', 'entry-1', 'entry-2']],
-            [TraceType.WINDOW_MANAGER, ['entry-0']],
-          ]),
+        0,
+        new Map<TraceType, unknown[]>([
+          [TraceType.PROTO_LOG, ['entry-0', 'entry-1', 'entry-2']],
+          [TraceType.WINDOW_MANAGER, ['entry-0']],
+        ]),
       );
       expectedFrames.set(
-          1,
-          new Map<TraceType, unknown[]>([
-            [TraceType.PROTO_LOG, ['entry-3', 'entry-4']],
-            [TraceType.WINDOW_MANAGER, ['entry-1']],
-          ]),
+        1,
+        new Map<TraceType, unknown[]>([
+          [TraceType.PROTO_LOG, ['entry-3', 'entry-4']],
+          [TraceType.WINDOW_MANAGER, ['entry-1']],
+        ]),
       );
 
       expect(await extractFrames(traces)).toEqual(expectedFrames);
@@ -106,16 +108,16 @@ describe('FrameMapper', () => {
       // WINDOW_MANAGER:    0        1  2
       // Time:           0  1  2  3  4  5
       ime = new TraceBuilder()
-                .setType(TraceType.INPUT_METHOD_CLIENTS)
-                .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3'])
-                .setTimestamps([time0, time1, time2, time4])
-                .build();
+        .setType(TraceType.INPUT_METHOD_CLIENTS)
+        .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3'])
+        .setTimestamps([time0, time1, time2, time4])
+        .build();
 
       windowManager = new TraceBuilder()
-                          .setType(TraceType.WINDOW_MANAGER)
-                          .setEntries(['entry-0', 'entry-1', 'entry-2'])
-                          .setTimestamps([time1, time4, time5])
-                          .build();
+        .setType(TraceType.WINDOW_MANAGER)
+        .setEntries(['entry-0', 'entry-1', 'entry-2'])
+        .setTimestamps([time1, time4, time5])
+        .build();
 
       traces = new Traces();
       traces.addTrace(ime);
@@ -124,28 +126,30 @@ describe('FrameMapper', () => {
     });
 
     it('associates entries/frames', async () => {
-      const expectedFrames =
-          new Map<AbsoluteFrameIndex, Map<TraceType, unknown[]>>();
+      const expectedFrames = new Map<
+        AbsoluteFrameIndex,
+        Map<TraceType, unknown[]>
+      >();
       expectedFrames.set(
-          0,
-          new Map<TraceType, unknown[]>([
-            [TraceType.INPUT_METHOD_CLIENTS, ['entry-0', 'entry-1', 'entry-2']],
-            [TraceType.WINDOW_MANAGER, ['entry-0']],
-          ]),
+        0,
+        new Map<TraceType, unknown[]>([
+          [TraceType.INPUT_METHOD_CLIENTS, ['entry-0', 'entry-1', 'entry-2']],
+          [TraceType.WINDOW_MANAGER, ['entry-0']],
+        ]),
       );
       expectedFrames.set(
-          1,
-          new Map<TraceType, unknown[]>([
-            [TraceType.INPUT_METHOD_CLIENTS, ['entry-3']],
-            [TraceType.WINDOW_MANAGER, ['entry-1']],
-          ]),
+        1,
+        new Map<TraceType, unknown[]>([
+          [TraceType.INPUT_METHOD_CLIENTS, ['entry-3']],
+          [TraceType.WINDOW_MANAGER, ['entry-1']],
+        ]),
       );
       expectedFrames.set(
-          2,
-          new Map<TraceType, unknown[]>([
-            [TraceType.INPUT_METHOD_CLIENTS, []],
-            [TraceType.WINDOW_MANAGER, ['entry-2']],
-          ]),
+        2,
+        new Map<TraceType, unknown[]>([
+          [TraceType.INPUT_METHOD_CLIENTS, []],
+          [TraceType.WINDOW_MANAGER, ['entry-2']],
+        ]),
       );
 
       expect(await extractFrames(traces)).toEqual(expectedFrames);
@@ -165,41 +169,40 @@ describe('FrameMapper', () => {
       //                  |  |   |    |     |      |
       // Frames:          0  1   2    3     4  ... 5
       // Time:            0  1  2  3  4  5  6  ... 10s
-      windowManager =
-          new TraceBuilder()
-              .setType(TraceType.WINDOW_MANAGER)
-              .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3'])
-              .setTimestamps([time1, time2, time4, time5])
-              .build();
+      windowManager = new TraceBuilder()
+        .setType(TraceType.WINDOW_MANAGER)
+        .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3'])
+        .setTimestamps([time1, time2, time4, time5])
+        .build();
 
       transactions = new TraceBuilder()
-                         .setType(TraceType.TRANSACTIONS)
-                         .setEntries([
-                           'entry-0',
-                           'entry-1',
-                           'entry-2',
-                           'entry-3',
-                           'entry-4',
-                           'entry-5',
-                           'entry-6',
-                         ])
-                         .setTimestamps([
-                           time0,
-                           time1,
-                           time2,
-                           time3,
-                           time4,
-                           time5,
-                           time10seconds,
-                         ])
-                         .setFrame(0, 0)
-                         .setFrame(1, 1)
-                         .setFrame(2, 2)
-                         .setFrame(3, 2)
-                         .setFrame(4, 3)
-                         .setFrame(5, 4)
-                         .setFrame(6, 5)
-                         .build();
+        .setType(TraceType.TRANSACTIONS)
+        .setEntries([
+          'entry-0',
+          'entry-1',
+          'entry-2',
+          'entry-3',
+          'entry-4',
+          'entry-5',
+          'entry-6',
+        ])
+        .setTimestamps([
+          time0,
+          time1,
+          time2,
+          time3,
+          time4,
+          time5,
+          time10seconds,
+        ])
+        .setFrame(0, 0)
+        .setFrame(1, 1)
+        .setFrame(2, 2)
+        .setFrame(3, 2)
+        .setFrame(4, 3)
+        .setFrame(5, 4)
+        .setFrame(6, 5)
+        .build();
 
       traces = new Traces();
       traces.addTrace(windowManager);
@@ -208,49 +211,51 @@ describe('FrameMapper', () => {
     });
 
     it('associates entries/frames', async () => {
-      const expectedFrames =
-          new Map<AbsoluteFrameIndex, Map<TraceType, unknown[]>>();
+      const expectedFrames = new Map<
+        AbsoluteFrameIndex,
+        Map<TraceType, unknown[]>
+      >();
       expectedFrames.set(
-          0,
-          new Map<TraceType, unknown[]>([
-            [TraceType.WINDOW_MANAGER, []],
-            [TraceType.TRANSACTIONS, ['entry-0']],
-          ]),
+        0,
+        new Map<TraceType, unknown[]>([
+          [TraceType.WINDOW_MANAGER, []],
+          [TraceType.TRANSACTIONS, ['entry-0']],
+        ]),
       );
       expectedFrames.set(
-          1,
-          new Map<TraceType, unknown[]>([
-            [TraceType.WINDOW_MANAGER, ['entry-0']],
-            [TraceType.TRANSACTIONS, ['entry-1']],
-          ]),
+        1,
+        new Map<TraceType, unknown[]>([
+          [TraceType.WINDOW_MANAGER, ['entry-0']],
+          [TraceType.TRANSACTIONS, ['entry-1']],
+        ]),
       );
       expectedFrames.set(
-          2,
-          new Map<TraceType, unknown[]>([
-            [TraceType.WINDOW_MANAGER, ['entry-1']],
-            [TraceType.TRANSACTIONS, ['entry-2', 'entry-3']],
-          ]),
+        2,
+        new Map<TraceType, unknown[]>([
+          [TraceType.WINDOW_MANAGER, ['entry-1']],
+          [TraceType.TRANSACTIONS, ['entry-2', 'entry-3']],
+        ]),
       );
       expectedFrames.set(
-          3,
-          new Map<TraceType, unknown[]>([
-            [TraceType.WINDOW_MANAGER, ['entry-2']],
-            [TraceType.TRANSACTIONS, ['entry-4']],
-          ]),
+        3,
+        new Map<TraceType, unknown[]>([
+          [TraceType.WINDOW_MANAGER, ['entry-2']],
+          [TraceType.TRANSACTIONS, ['entry-4']],
+        ]),
       );
       expectedFrames.set(
-          4,
-          new Map<TraceType, unknown[]>([
-            [TraceType.WINDOW_MANAGER, ['entry-3']],
-            [TraceType.TRANSACTIONS, ['entry-5']],
-          ]),
+        4,
+        new Map<TraceType, unknown[]>([
+          [TraceType.WINDOW_MANAGER, ['entry-3']],
+          [TraceType.TRANSACTIONS, ['entry-5']],
+        ]),
       );
       expectedFrames.set(
-          5,
-          new Map<TraceType, unknown[]>([
-            [TraceType.WINDOW_MANAGER, []],
-            [TraceType.TRANSACTIONS, ['entry-6']],
-          ]),
+        5,
+        new Map<TraceType, unknown[]>([
+          [TraceType.WINDOW_MANAGER, []],
+          [TraceType.TRANSACTIONS, ['entry-6']],
+        ]),
       );
 
       expect(await extractFrames(traces)).toEqual(expectedFrames);
@@ -268,23 +273,21 @@ describe('FrameMapper', () => {
       //                   \     \  \     \
       // SURFACE_FLINGER:   0     1  2     3
       // Time:           0  1  2  3  4  5  6
-      viewCapture =
-          new TraceBuilder()
-              .setType(TraceType.VIEW_CAPTURE)
-              .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3'])
-              .setTimestamps([time0, time1, time2, time5])
-              .build();
+      viewCapture = new TraceBuilder()
+        .setType(TraceType.VIEW_CAPTURE)
+        .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3'])
+        .setTimestamps([time0, time1, time2, time5])
+        .build();
 
-      surfaceFlinger =
-          new TraceBuilder()
-              .setType(TraceType.SURFACE_FLINGER)
-              .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3'])
-              .setTimestamps([time1, time3, time4, time6])
-              .setFrame(0, 0)
-              .setFrame(1, 1)
-              .setFrame(2, 2)
-              .setFrame(3, 3)
-              .build();
+      surfaceFlinger = new TraceBuilder()
+        .setType(TraceType.SURFACE_FLINGER)
+        .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3'])
+        .setTimestamps([time1, time3, time4, time6])
+        .setFrame(0, 0)
+        .setFrame(1, 1)
+        .setFrame(2, 2)
+        .setFrame(3, 3)
+        .build();
 
       traces = new Traces();
       traces.addTrace(viewCapture);
@@ -293,55 +296,49 @@ describe('FrameMapper', () => {
     });
 
     it('associates entries/frames', async () => {
-      const expectedFrames =
-          new Map<AbsoluteFrameIndex, Map<TraceType, unknown[]>>();
+      const expectedFrames = new Map<
+        AbsoluteFrameIndex,
+        Map<TraceType, unknown[]>
+      >();
       expectedFrames.set(
-          0,
-          new Map<TraceType, unknown[]>([
-            [
-              TraceType.VIEW_CAPTURE, [await viewCapture.getEntry(0).getValue()]
-            ],
-            [
-              TraceType.SURFACE_FLINGER,
-              [await surfaceFlinger.getEntry(0).getValue()],
-            ],
-          ]),
+        0,
+        new Map<TraceType, unknown[]>([
+          [TraceType.VIEW_CAPTURE, [await viewCapture.getEntry(0).getValue()]],
+          [
+            TraceType.SURFACE_FLINGER,
+            [await surfaceFlinger.getEntry(0).getValue()],
+          ],
+        ]),
       );
       expectedFrames.set(
-          1,
-          new Map<TraceType, unknown[]>([
-            [
-              TraceType.VIEW_CAPTURE, [await viewCapture.getEntry(2).getValue()]
-            ],
-            [
-              TraceType.SURFACE_FLINGER,
-              [await surfaceFlinger.getEntry(1).getValue()],
-            ],
-          ]),
+        1,
+        new Map<TraceType, unknown[]>([
+          [TraceType.VIEW_CAPTURE, [await viewCapture.getEntry(2).getValue()]],
+          [
+            TraceType.SURFACE_FLINGER,
+            [await surfaceFlinger.getEntry(1).getValue()],
+          ],
+        ]),
       );
       expectedFrames.set(
-          2,
-          new Map<TraceType, unknown[]>([
-            [
-              TraceType.VIEW_CAPTURE, [await viewCapture.getEntry(2).getValue()]
-            ],
-            [
-              TraceType.SURFACE_FLINGER,
-              [await surfaceFlinger.getEntry(2).getValue()],
-            ],
-          ]),
+        2,
+        new Map<TraceType, unknown[]>([
+          [TraceType.VIEW_CAPTURE, [await viewCapture.getEntry(2).getValue()]],
+          [
+            TraceType.SURFACE_FLINGER,
+            [await surfaceFlinger.getEntry(2).getValue()],
+          ],
+        ]),
       );
       expectedFrames.set(
-          3,
-          new Map<TraceType, unknown[]>([
-            [
-              TraceType.VIEW_CAPTURE, [await viewCapture.getEntry(3).getValue()]
-            ],
-            [
-              TraceType.SURFACE_FLINGER,
-              [await surfaceFlinger.getEntry(3).getValue()],
-            ],
-          ]),
+        3,
+        new Map<TraceType, unknown[]>([
+          [TraceType.VIEW_CAPTURE, [await viewCapture.getEntry(3).getValue()]],
+          [
+            TraceType.SURFACE_FLINGER,
+            [await surfaceFlinger.getEntry(3).getValue()],
+          ],
+        ]),
       );
 
       expect(await extractFrames(traces)).toEqual(expectedFrames);
@@ -356,12 +353,11 @@ describe('FrameMapper', () => {
   TRACES_WITH_VSYNC_IDS.forEach((traceType) => {
     describe(`TraceType[${traceType}] <-> SurfaceFlinger`, () => {
       const sfTrace = new TraceBuilder()
-                          .setType(TraceType.SURFACE_FLINGER)
-                          .setEntries(['sfentry-0', 'sfentry-1', 'sfentry-2'])
-                          .setTimestamps([time0, time1, time2])
-                          .setParserCustomQueryResult(
-                              CustomQueryType.VSYNCID, [10n, 20n, 30n])
-                          .build();
+        .setType(TraceType.SURFACE_FLINGER)
+        .setEntries(['sfentry-0', 'sfentry-1', 'sfentry-2'])
+        .setTimestamps([time0, time1, time2])
+        .setParserCustomQueryResult(CustomQueryType.VSYNCID, [10n, 20n, 30n])
+        .build();
       const entries = ['entry-0', 'entry-1', 'entry-2', 'entry-3', 'entry-4'];
       let trace: Trace<unknown>;
       let traces: Traces;
@@ -372,19 +368,17 @@ describe('FrameMapper', () => {
         //                   \     \        \
         // SURFACE_FLINGER:   0     1        2
         trace = new TraceBuilder()
-                    .setType(traceType)
-                    .setEntries(entries)
-                    .setTimestamps([time0, time1, time2, time5, time6])
-                    .setParserCustomQueryResult(
-                        CustomQueryType.VSYNCID,
-                        [
-                          10n,
-                          20n,
-                          20n,
-                          30n,
-                          40n,
-                        ])
-                    .build();
+          .setType(traceType)
+          .setEntries(entries)
+          .setTimestamps([time0, time1, time2, time5, time6])
+          .setParserCustomQueryResult(CustomQueryType.VSYNCID, [
+            10n,
+            20n,
+            20n,
+            30n,
+            40n,
+          ])
+          .build();
         await computeMapping();
         const expectedFrames = await getExpectedFrameMap([
           [[0], 0],
@@ -396,19 +390,18 @@ describe('FrameMapper', () => {
 
       it('does not propagate mapping if all vsync ids invalid', async () => {
         trace = new TraceBuilder()
-                    .setType(traceType)
-                    .setEntries(['entry-0'])
-                    .setTimestamps([time1])
-                    .setParserCustomQueryResult(CustomQueryType.VSYNCID, [-1n])
-                    .build();
+          .setType(traceType)
+          .setEntries(['entry-0'])
+          .setTimestamps([time1])
+          .setParserCustomQueryResult(CustomQueryType.VSYNCID, [-1n])
+          .build();
 
-        const sfTrace =
-            new TraceBuilder()
-                .setType(TraceType.SURFACE_FLINGER)
-                .setEntries(['entry-0'])
-                .setTimestamps([time1])
-                .setParserCustomQueryResult(CustomQueryType.VSYNCID, [1n])
-                .build();
+        const sfTrace = new TraceBuilder()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setEntries(['entry-0'])
+          .setTimestamps([time1])
+          .setParserCustomQueryResult(CustomQueryType.VSYNCID, [1n])
+          .build();
 
         await computeMapping(sfTrace);
         expect(sfTrace.getEntry(0).getFramesRange()).toBeDefined();
@@ -421,19 +414,17 @@ describe('FrameMapper', () => {
         //                  |    \     \
         // TRACE:           0  1  2  3  4
         trace = new TraceBuilder()
-                    .setType(traceType)
-                    .setEntries(entries)
-                    .setTimestamps([time0, time1, time2, time3, time4])
-                    .setParserCustomQueryResult(
-                        CustomQueryType.VSYNCID,
-                        [
-                          10n,
-                          0n,
-                          20n,
-                          -1n,
-                          30n,
-                        ])
-                    .build();
+          .setType(traceType)
+          .setEntries(entries)
+          .setTimestamps([time0, time1, time2, time3, time4])
+          .setParserCustomQueryResult(CustomQueryType.VSYNCID, [
+            10n,
+            0n,
+            20n,
+            -1n,
+            30n,
+          ])
+          .build();
 
         await computeMapping();
         const expectedFrames = await getExpectedFrameMap([
@@ -452,24 +443,26 @@ describe('FrameMapper', () => {
       }
 
       async function getExpectedFrameMap(
-          expected: Array<[number[], number]>,
-          ): Promise<Map<AbsoluteFrameIndex, Map<TraceType, unknown[]>>> {
-        const expectedFrames =
-            new Map<AbsoluteFrameIndex, Map<TraceType, unknown[]>>();
-        for (const
-                 [frameIndex,
-                  [traceIndexes, sfIndex],
+        expected: Array<[number[], number]>,
+      ): Promise<Map<AbsoluteFrameIndex, Map<TraceType, unknown[]>>> {
+        const expectedFrames = new Map<
+          AbsoluteFrameIndex,
+          Map<TraceType, unknown[]>
+        >();
+        for (const [
+          frameIndex,
+          [traceIndexes, sfIndex],
         ] of expected.entries()) {
           const traceEntries = await Promise.all(
-              traceIndexes.map((i) => trace.getEntry(i).getValue()),
+            traceIndexes.map((i) => trace.getEntry(i).getValue()),
           );
           const sfEntries = [await sfTrace.getEntry(sfIndex).getValue()];
           expectedFrames.set(
-              frameIndex,
-              new Map<TraceType, unknown[]>([
-                [traceType, traceEntries],
-                [TraceType.SURFACE_FLINGER, sfEntries],
-              ]),
+            frameIndex,
+            new Map<TraceType, unknown[]>([
+              [traceType, traceEntries],
+              [TraceType.SURFACE_FLINGER, sfEntries],
+            ]),
           );
         }
         return expectedFrames;
@@ -489,34 +482,32 @@ describe('FrameMapper', () => {
       // SCREEN_RECORDING:     0        1  2  3        4 ... 5 <-- ignored (not
       // connected) because too far Time:                 0  1  2  3  4  5  6  7
       // 8     10s
-      surfaceFlinger =
-          new TraceBuilder()
-              .setType(TraceType.SURFACE_FLINGER)
-              .setEntries([
-                'entry-0',
-                'entry-1',
-                'entry-2',
-                'entry-3',
-                'entry-4',
-                'entry-5',
-                'entry-6',
-              ])
-              .setTimestamps([time0, time1, time2, time4, time6, time7, time8])
-              .build();
+      surfaceFlinger = new TraceBuilder()
+        .setType(TraceType.SURFACE_FLINGER)
+        .setEntries([
+          'entry-0',
+          'entry-1',
+          'entry-2',
+          'entry-3',
+          'entry-4',
+          'entry-5',
+          'entry-6',
+        ])
+        .setTimestamps([time0, time1, time2, time4, time6, time7, time8])
+        .build();
 
-      screenRecording =
-          new TraceBuilder()
-              .setType(TraceType.SCREEN_RECORDING)
-              .setEntries([
-                'entry-0',
-                'entry-1',
-                'entry-2',
-                'entry-3',
-                'entry-4',
-                'entry-5',
-              ])
-              .setTimestamps([time0, time3, time4, time5, time8, time10seconds])
-              .build();
+      screenRecording = new TraceBuilder()
+        .setType(TraceType.SCREEN_RECORDING)
+        .setEntries([
+          'entry-0',
+          'entry-1',
+          'entry-2',
+          'entry-3',
+          'entry-4',
+          'entry-5',
+        ])
+        .setTimestamps([time0, time3, time4, time5, time8, time10seconds])
+        .build();
 
       traces = new Traces();
       traces.addTrace(surfaceFlinger);
@@ -525,49 +516,51 @@ describe('FrameMapper', () => {
     });
 
     it('associates entries/frames', async () => {
-      const expectedFrames =
-          new Map<AbsoluteFrameIndex, Map<TraceType, unknown[]>>();
+      const expectedFrames = new Map<
+        AbsoluteFrameIndex,
+        Map<TraceType, unknown[]>
+      >();
       expectedFrames.set(
-          0,
-          new Map<TraceType, unknown[]>([
-            [TraceType.SURFACE_FLINGER, []],
-            [TraceType.SCREEN_RECORDING, ['entry-0']],
-          ]),
+        0,
+        new Map<TraceType, unknown[]>([
+          [TraceType.SURFACE_FLINGER, []],
+          [TraceType.SCREEN_RECORDING, ['entry-0']],
+        ]),
       );
       expectedFrames.set(
-          1,
-          new Map<TraceType, unknown[]>([
-            [TraceType.SURFACE_FLINGER, ['entry-2']],
-            [TraceType.SCREEN_RECORDING, ['entry-1']],
-          ]),
+        1,
+        new Map<TraceType, unknown[]>([
+          [TraceType.SURFACE_FLINGER, ['entry-2']],
+          [TraceType.SCREEN_RECORDING, ['entry-1']],
+        ]),
       );
       expectedFrames.set(
-          2,
-          new Map<TraceType, unknown[]>([
-            [TraceType.SURFACE_FLINGER, ['entry-2']],
-            [TraceType.SCREEN_RECORDING, ['entry-2']],
-          ]),
+        2,
+        new Map<TraceType, unknown[]>([
+          [TraceType.SURFACE_FLINGER, ['entry-2']],
+          [TraceType.SCREEN_RECORDING, ['entry-2']],
+        ]),
       );
       expectedFrames.set(
-          3,
-          new Map<TraceType, unknown[]>([
-            [TraceType.SURFACE_FLINGER, ['entry-3']],
-            [TraceType.SCREEN_RECORDING, ['entry-3']],
-          ]),
+        3,
+        new Map<TraceType, unknown[]>([
+          [TraceType.SURFACE_FLINGER, ['entry-3']],
+          [TraceType.SCREEN_RECORDING, ['entry-3']],
+        ]),
       );
       expectedFrames.set(
-          4,
-          new Map<TraceType, unknown[]>([
-            [TraceType.SURFACE_FLINGER, ['entry-5']],
-            [TraceType.SCREEN_RECORDING, ['entry-4']],
-          ]),
+        4,
+        new Map<TraceType, unknown[]>([
+          [TraceType.SURFACE_FLINGER, ['entry-5']],
+          [TraceType.SCREEN_RECORDING, ['entry-4']],
+        ]),
       );
       expectedFrames.set(
-          5,
-          new Map<TraceType, unknown[]>([
-            [TraceType.SURFACE_FLINGER, []],
-            [TraceType.SCREEN_RECORDING, ['entry-5']],
-          ]),
+        5,
+        new Map<TraceType, unknown[]>([
+          [TraceType.SURFACE_FLINGER, []],
+          [TraceType.SCREEN_RECORDING, ['entry-5']],
+        ]),
       );
 
       expect(await extractFrames(traces)).toEqual(expectedFrames);
@@ -584,22 +577,22 @@ describe('FrameMapper', () => {
     // SCREEN_RECORDING:        0
     // Time:                 0  1
     const surfaceFlinger0 = new TraceBuilder()
-                                .setType(TraceType.SURFACE_FLINGER)
-                                .setEntries(['entry-0'])
-                                .setTimestamps([time0])
-                                .build();
+      .setType(TraceType.SURFACE_FLINGER)
+      .setEntries(['entry-0'])
+      .setTimestamps([time0])
+      .build();
 
     const surfaceFlinger1 = new TraceBuilder()
-                                .setType(TraceType.SURFACE_FLINGER)
-                                .setEntries(['entry-0'])
-                                .setTimestamps([time0])
-                                .build();
+      .setType(TraceType.SURFACE_FLINGER)
+      .setEntries(['entry-0'])
+      .setTimestamps([time0])
+      .build();
 
     const screenRecording = new TraceBuilder()
-                                .setType(TraceType.SCREEN_RECORDING)
-                                .setEntries(['entry-0'])
-                                .setTimestamps([time1])
-                                .build();
+      .setType(TraceType.SCREEN_RECORDING)
+      .setEntries(['entry-0'])
+      .setTimestamps([time1])
+      .build();
 
     const traces = new Traces();
     traces.addTrace(surfaceFlinger0);
@@ -624,21 +617,21 @@ describe('FrameMapper', () => {
   it('does not propagate mapping if frames range undefined', async () => {
     const validTs = time1.add(2000000000n);
     const transactions = new TraceBuilder()
-                             .setType(TraceType.TRANSACTIONS)
-                             .setEntries(['entry-0'])
-                             .setTimestamps([validTs])
-                             .setFrame(0, 0)
-                             .build();
+      .setType(TraceType.TRANSACTIONS)
+      .setEntries(['entry-0'])
+      .setTimestamps([validTs])
+      .setFrame(0, 0)
+      .build();
     const windowManager = new TraceBuilder()
-                              .setType(TraceType.WINDOW_MANAGER)
-                              .setEntries(['entry-0'])
-                              .setTimestamps([time0])
-                              .build();
+      .setType(TraceType.WINDOW_MANAGER)
+      .setEntries(['entry-0'])
+      .setTimestamps([time0])
+      .build();
     const ime = new TraceBuilder()
-                    .setType(TraceType.INPUT_METHOD_MANAGER_SERVICE)
-                    .setEntries(['entry-0'])
-                    .setTimestamps([validTs])
-                    .build();
+      .setType(TraceType.INPUT_METHOD_MANAGER_SERVICE)
+      .setEntries(['entry-0'])
+      .setTimestamps([validTs])
+      .build();
 
     const traces = new Traces();
     traces.addTrace(transactions);

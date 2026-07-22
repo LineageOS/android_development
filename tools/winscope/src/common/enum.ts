@@ -21,21 +21,17 @@
  * @param enumMap The enum to convert.
  * @return The string map.
  */
-export function convertEnumToStringMap(
-    enumMap: {[key: number]: string},
-): {[key: number]: string} {
-  return Object
-      .entries(
-          enumMap,
-          )
-      .reduce<{[key: number]: string}>(
-          (acc, [key, value]) => {
-            const num = Number(key);
-            if (!isNaN(num) && typeof value === 'string') {
-              acc[num] = value;
-            }
-            return acc;
-          },
-          {},
-      );
+export function convertEnumToStringMap(enumMap: {[key: number]: string}): {
+  [key: number]: string;
+} {
+  return Object.entries(enumMap).reduce<{[key: number]: string}>(
+    (acc, [key, value]) => {
+      const num = Number(key);
+      if (!isNaN(num) && typeof value === 'string') {
+        acc[num] = value;
+      }
+      return acc;
+    },
+    {},
+  );
 }

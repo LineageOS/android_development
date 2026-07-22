@@ -26,8 +26,8 @@ import {removeDirFromFileName} from '@common/io';
  */
 export class TraceFile {
   constructor(
-      public file: File,
-      public parentArchive?: File,
+    public file: File,
+    public parentArchive?: File,
   ) {}
 
   getDescriptor(): string {

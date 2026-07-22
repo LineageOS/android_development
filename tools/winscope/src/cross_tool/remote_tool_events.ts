@@ -27,7 +27,6 @@ export class RemoteToolWaitingForFiles implements WinscopeEvent {}
  */
 export class RemoteToolInitialized implements WinscopeEvent {}
 
-
 /**
  * Event that is emitted when the remote tool starts downloading files.
  */
@@ -40,8 +39,8 @@ export class RemoteToolDownloadStart implements WinscopeEvent {
  */
 export class RemoteToolFilesReceived implements WinscopeEvent {
   constructor(
-      readonly files: File[],
-      readonly deferredTimestamp?: () => Timestamp | undefined,
+    readonly files: File[],
+    readonly deferredTimestamp?: () => Timestamp | undefined,
   ) {}
 }
 

@@ -26,8 +26,8 @@ class Key {
    *     array key.
    */
   constructor(
-      public key: string,
-      public index?: number,
+    public key: string,
+    public index?: number,
   ) {}
 
   /**

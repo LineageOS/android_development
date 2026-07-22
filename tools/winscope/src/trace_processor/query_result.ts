@@ -25,7 +25,7 @@ export declare type ColumnType = string | number | bigint | Uint8Array;
  * is a column name and the value is of a type defined by `ColumnType`.
  */
 export declare interface Row {
-  [key: string]: ColumnType|null;
+  [key: string]: ColumnType | null;
 }
 
 /**
@@ -48,7 +48,7 @@ export declare interface RowIterator {
    * @param columnName The name of the column to retrieve.
    * @return The value of the column.
    */
-  get(columnName: string): ColumnType|null;
+  get(columnName: string): ColumnType | null;
 }
 
 /**
@@ -96,16 +96,16 @@ export declare interface QueryResults<T> {
   /**
    * The result of a query for a snapshot range.
    */
-  snapshotRange: T|undefined;
+  snapshotRange: T | undefined;
 
   /**
    * The result of a query for all visible rectangles, or undefined if not
    * available.
    */
-  allVisibleRects: QueryResult|undefined;
+  allVisibleRects: QueryResult | undefined;
 
   /**
    * The result of a query for all snapshots, or undefined if not available.
    */
-  allSnapshots: T|undefined;
+  allSnapshots: T | undefined;
 }

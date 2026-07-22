@@ -63,9 +63,8 @@ describe('OriginAllowList', () => {
     it('denies pseudo android.com', () => {
       expect(isAllowed('https://evilandroid.com', prod)).toBeFalse();
       expect(
-          isAllowed('https://evil.com/subdomain.android.com', prod),
-          )
-          .toBeFalse();
+        isAllowed('https://evil.com/subdomain.android.com', prod),
+      ).toBeFalse();
     });
 
     it('allows perfetto.dev', () => {
@@ -76,9 +75,8 @@ describe('OriginAllowList', () => {
     it('denies pseudo perfetto.dev', () => {
       expect(isAllowed('https://evilperfetto.dev', prod)).toBeFalse();
       expect(
-          isAllowed('https://evil.com/subdomain.perfetto.dev', prod),
-          )
-          .toBeFalse();
+        isAllowed('https://evil.com/subdomain.perfetto.dev', prod),
+      ).toBeFalse();
     });
 
     it('denies localhost by default', () => {
@@ -88,42 +86,34 @@ describe('OriginAllowList', () => {
 
     it('allows localhost/loopback if allowLocalhost option is true', () => {
       expect(
-          isAllowed('http://localhost:8081', prod, {allowLocalhost: true}),
-          )
-          .toBeTrue();
+        isAllowed('http://localhost:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
       expect(
-          isAllowed('https://127.0.0.1:8081', prod, {allowLocalhost: true}),
-          )
-          .toBeTrue();
+        isAllowed('https://127.0.0.1:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
       expect(
-          isAllowed('http://[::1]:8081', prod, {allowLocalhost: true}),
-          )
-          .toBeTrue();
+        isAllowed('http://[::1]:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
       expect(
-          isAllowed('https://google.com', prod, {allowLocalhost: true}),
-          )
-          .toBeTrue();
+        isAllowed('https://google.com', prod, {allowLocalhost: true}),
+      ).toBeTrue();
     });
 
-    it('allows Chrome Extension origin if allowExtension option is true',
-       () => {
-         const extensionOrigin =
-             'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj';
-         expect(isAllowed(extensionOrigin, prod)).toBeFalse();
-         expect(
-             isAllowed(extensionOrigin, prod, {allowExtension: true}),
-             )
-             .toBeTrue();
-       });
+    it('allows Chrome Extension origin if allowExtension option is true', () => {
+      const extensionOrigin =
+        'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj';
+      expect(isAllowed(extensionOrigin, prod)).toBeFalse();
+      expect(
+        isAllowed(extensionOrigin, prod, {allowExtension: true}),
+      ).toBeTrue();
+    });
 
-    it('denies unauthorized extension origins even if allowExtension option is true',
-       () => {
-         expect(
-             isAllowed('chrome-extension://other_random_extension_id', prod, {
-               allowExtension: true,
-             }),
-             )
-             .toBeFalse();
-       });
+    it('denies unauthorized extension origins even if allowExtension option is true', () => {
+      expect(
+        isAllowed('chrome-extension://other_random_extension_id', prod, {
+          allowExtension: true,
+        }),
+      ).toBeFalse();
+    });
   });
 });

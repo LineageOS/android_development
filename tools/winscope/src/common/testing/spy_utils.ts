@@ -27,10 +27,10 @@
  *     the timeout.
  */
 export async function waitToBeCalled(
-    spy: jasmine.Spy,
-    times = 1,
-    checks?: () => Promise<void>,
-    timeout = 10000,
+  spy: jasmine.Spy,
+  times = 1,
+  checks?: () => Promise<void>,
+  timeout = 10000,
 ) {
   return new Promise<void>((resolve, reject) => {
     let called = spy.calls.count();
@@ -54,8 +54,8 @@ export async function waitToBeCalled(
     });
 
     setTimeout(
-        () => reject(`not called ${times} times within ${timeout}ms`),
-        timeout,
+      () => reject(`not called ${times} times within ${timeout}ms`),
+      timeout,
     );
   });
 }

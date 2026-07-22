@@ -147,8 +147,8 @@ export function utf8Decode(data: Uint8Array): string {
  */
 export function hexEncode(bytes: Uint8Array): string {
   return Array.from(bytes)
-      .map((byte) => ('0' + byte.toString(16)).slice(-2))
-      .join('');
+    .map((byte) => ('0' + byte.toString(16)).slice(-2))
+    .join('');
 }
 
 /**
@@ -175,8 +175,9 @@ export function base64Decode(str: string): Uint8Array {
  * @return The encoded string.
  */
 export function base64Encode(buffer: Uint8Array): string {
-  const binaryStr =
-      Array.from(buffer).map((c) => String.fromCharCode(c)).join('');
+  const binaryStr = Array.from(buffer)
+    .map((c) => String.fromCharCode(c))
+    .join('');
   return btoa(binaryStr);
 }
 

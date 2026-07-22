@@ -24,21 +24,30 @@ import {TreeNode} from './tree_node';
  * These values come from TraceProcessor table or proto fields (for backwards
  * compatibility) and are used when the value of a property is a leaf node.
  */
-export type PropertyValue =|string|bigint|number|boolean|object|string[]|
-    bigint[]|number[]|boolean[]|object[];
+export type PropertyValue =
+  | string
+  | bigint
+  | number
+  | boolean
+  | object
+  | string[]
+  | bigint[]
+  | number[]
+  | boolean[]
+  | object[];
 
 /**
  * A node in a property tree.
  */
 export class PropertyTreeNode extends TreeNode {
-  protected formatter: PropertyFormatter|undefined = undefined;
+  protected formatter: PropertyFormatter | undefined = undefined;
   protected internalIsRoot = false;
 
   constructor(
-      id: string,
-      name: string,
-      readonly source: PropertySource,
-      protected readonly value: PropertyValue|undefined,
+    id: string,
+    name: string,
+    readonly source: PropertySource,
+    protected readonly value: PropertyValue | undefined,
   ) {
     super(id, name);
   }
@@ -57,13 +66,13 @@ export class PropertyTreeNode extends TreeNode {
   static fromDto(dto: PropertyTreeNodeDto): PropertyTreeNode {
     const node = new PropertyTreeNode(dto.id, dto.name, dto.source, dto.value);
     node.setIsRoot(dto.internalIsRoot);
-    node.children = dto.children.map(
-        (childDto) => PropertyTreeNode.fromDto(childDto),
+    node.children = dto.children.map((childDto) =>
+      PropertyTreeNode.fromDto(childDto),
     );
     return node;
   }
 
-  getValue<T extends PropertyValue>(): T|undefined {
+  getValue<T extends PropertyValue>(): T | undefined {
     return this.value as T;
   }
 
@@ -102,55 +111,63 @@ export class PropertyTreeNode extends TreeNode {
 
   isColor(): boolean {
     return (
-        (this.getChildByName('r') !== undefined &&
-         this.getChildByName('g') !== undefined &&
-         this.getChildByName('b') !== undefined) ||
-        this.getChildByName('a') !== undefined);
+      (this.getChildByName('r') !== undefined &&
+        this.getChildByName('g') !== undefined &&
+        this.getChildByName('b') !== undefined) ||
+      this.getChildByName('a') !== undefined
+    );
   }
 
   isRect(): boolean {
     return (
-        (this.getChildByName('right') !== undefined &&
-         this.getChildByName('bottom') !== undefined) ||
-        (this.getChildByName('left') !== undefined &&
-         this.getChildByName('top') !== undefined));
+      (this.getChildByName('right') !== undefined &&
+        this.getChildByName('bottom') !== undefined) ||
+      (this.getChildByName('left') !== undefined &&
+        this.getChildByName('top') !== undefined)
+    );
   }
 
   isBuffer(): boolean {
     return (
-        this.getChildByName('stride') !== undefined &&
-        this.getChildByName('format') !== undefined);
+      this.getChildByName('stride') !== undefined &&
+      this.getChildByName('format') !== undefined
+    );
   }
 
   isSize(): boolean {
     return (
-        this.getAllChildren().length <= 2 &&
-        (this.getChildByName('w') !== undefined ||
-         this.getChildByName('h') !== undefined));
+      this.getAllChildren().length <= 2 &&
+      (this.getChildByName('w') !== undefined ||
+        this.getChildByName('h') !== undefined)
+    );
   }
 
   isPosition(): boolean {
     return (
-        this.getAllChildren().length <= 2 &&
-        (this.getChildByName('x') !== undefined ||
-         this.getChildByName('y') !== undefined));
+      this.getAllChildren().length <= 2 &&
+      (this.getChildByName('x') !== undefined ||
+        this.getChildByName('y') !== undefined)
+    );
   }
 
   isRegion(): boolean {
     const rect = this.getChildByName('rect');
     return (
-        rect !== undefined &&
-        rect.getAllChildren().every(
-            (innerRect: PropertyTreeNode) => innerRect.isRect()));
+      rect !== undefined &&
+      rect
+        .getAllChildren()
+        .every((innerRect: PropertyTreeNode) => innerRect.isRect())
+    );
   }
 
   isMatrix(): boolean {
     return (
-        !this.getChildByName('type') &&
-        (this.getChildByName('dsdx') !== undefined ||
-         this.getChildByName('dtdx') !== undefined ||
-         this.getChildByName('dsdy') !== undefined ||
-         this.getChildByName('dtdy') !== undefined));
+      !this.getChildByName('type') &&
+      (this.getChildByName('dsdx') !== undefined ||
+        this.getChildByName('dtdx') !== undefined ||
+        this.getChildByName('dsdy') !== undefined ||
+        this.getChildByName('dtdy') !== undefined)
+    );
   }
 
   private isEmptyRect(): boolean {
@@ -213,7 +230,7 @@ export declare interface PropertyTreeNodeDto {
   id: string;
   name: string;
   source: PropertySource;
-  value: PropertyValue|undefined;
+  value: PropertyValue | undefined;
   internalIsRoot: boolean;
   children: PropertyTreeNodeDto[];
 }

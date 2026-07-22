@@ -28,32 +28,32 @@ export class AppUrlParser {
     this.searchParams = new URLSearchParams(search);
   }
 
-  getTraceUrl(): string|undefined {
+  getTraceUrl(): string | undefined {
     return this.searchParams.get('trace_url') ?? undefined;
   }
 
-  getTraceProcessorUrl(): string|undefined {
+  getTraceProcessorUrl(): string | undefined {
     return this.searchParams.get('trace_processor_url') ?? undefined;
   }
 
-  getSource(): string|undefined {
+  getSource(): string | undefined {
     return this.searchParams.get('source') ?? undefined;
   }
 
-  getSourceType(): string|undefined {
+  getSourceType(): string | undefined {
     return this.searchParams.get('sourceType') ?? undefined;
   }
 
-  getIssueId(): string|undefined {
+  getIssueId(): string | undefined {
     return this.searchParams.get('issue') ?? undefined;
   }
 
-  getAttachmentIds(): string[]|undefined {
+  getAttachmentIds(): string[] | undefined {
     const attachments = this.searchParams.get('attachments');
     return attachments ? attachments.split(',') : undefined;
   }
 
-  async getEncodedRequestData(): Promise<RequestData|undefined> {
+  async getEncodedRequestData(): Promise<RequestData | undefined> {
     const request = this.searchParams.get('request');
     if (request == null) {
       return undefined;
@@ -63,14 +63,14 @@ export class AppUrlParser {
       if (encoding === 'gzip') {
         const compressedBytes = base64Decode(request);
         const stream = new Blob([compressedBytes as unknown as BlobPart])
-                           .stream()
-                           .pipeThrough(new DecompressionStream('gzip'));
+          .stream()
+          .pipeThrough(new DecompressionStream('gzip'));
         return new Response(stream)
-            .text()
-            .then((jsonText) => {
-              return JSON.parse(jsonText) as RequestData;
-            })
-            .catch(() => undefined);
+          .text()
+          .then((jsonText) => {
+            return JSON.parse(jsonText) as RequestData;
+          })
+          .catch(() => undefined);
       } else {
         const bytes = base64Decode(request);
         const jsonText = new TextDecoder().decode(bytes);

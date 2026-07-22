@@ -17,7 +17,10 @@
 import {CornerRadii, CornerRadiiDto} from '@common/geometry/corner_radii';
 import {Rect, RectDto} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
-import {TransformMatrix, TransformMatrixDto,} from '@common/geometry/transform_matrix';
+import {
+  TransformMatrix,
+  TransformMatrixDto,
+} from '@common/geometry/transform_matrix';
 
 import {Item} from './item';
 
@@ -27,42 +30,42 @@ import {Item} from './item';
 export class TraceRect extends Rect implements Item {
   static override fromDto(dto: TraceRectDto): TraceRect {
     return new TraceRect(
-        dto.x,
-        dto.y,
-        dto.w,
-        dto.h,
-        dto.id,
-        dto.name,
-        dto.cornerRadii ? CornerRadii.fromDto(dto.cornerRadii) : undefined,
-        TransformMatrix.fromDto(dto.transform),
-        dto.groupId,
-        dto.isVisible,
-        dto.isDisplay,
-        dto.isActiveDisplay,
-        dto.depth,
-        dto.opacity,
-        dto.isSpy,
-        dto.fillRegion,
+      dto.x,
+      dto.y,
+      dto.w,
+      dto.h,
+      dto.id,
+      dto.name,
+      dto.cornerRadii ? CornerRadii.fromDto(dto.cornerRadii) : undefined,
+      TransformMatrix.fromDto(dto.transform),
+      dto.groupId,
+      dto.isVisible,
+      dto.isDisplay,
+      dto.isActiveDisplay,
+      dto.depth,
+      dto.opacity,
+      dto.isSpy,
+      dto.fillRegion,
     );
   }
 
   constructor(
-      x: number,
-      y: number,
-      w: number,
-      h: number,
-      readonly id: string,
-      readonly name: string,
-      readonly cornerRadii: CornerRadii|undefined,
-      readonly transform: TransformMatrix,
-      readonly groupId: number,
-      readonly isVisible: boolean,
-      readonly isDisplay: boolean,
-      readonly isActiveDisplay: boolean,
-      readonly depth: number,
-      readonly opacity: number|undefined,
-      readonly isSpy: boolean,
-      readonly fillRegion: Region|undefined,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    readonly id: string,
+    readonly name: string,
+    readonly cornerRadii: CornerRadii | undefined,
+    readonly transform: TransformMatrix,
+    readonly groupId: number,
+    readonly isVisible: boolean,
+    readonly isDisplay: boolean,
+    readonly isActiveDisplay: boolean,
+    readonly depth: number,
+    readonly opacity: number | undefined,
+    readonly isSpy: boolean,
+    readonly fillRegion: Region | undefined,
   ) {
     super(x, y, w, h);
   }

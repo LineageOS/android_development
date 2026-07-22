@@ -17,7 +17,10 @@
 import {getTypeFlags} from '@common/geometry/transform';
 import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
-import {PropertyFormatter, PropertyTreeNode,} from '@tree_node/property_tree_node';
+import {
+  PropertyFormatter,
+  PropertyTreeNode,
+} from '@tree_node/property_tree_node';
 
 import {CUJ_TYPE} from './cuj_type';
 
@@ -61,12 +64,12 @@ function formatAsDecimal(value: number): string {
  * @return The hexadecimal string representation of the value.
  */
 export function formatAsHex(
-    value: number,
-    upperCase = false,
-    withPrefix = true,
-    ): string {
+  value: number,
+  upperCase = false,
+  withPrefix = true,
+): string {
   if (value < 0) {
-    value += Math.pow(2, 32);  // convert to 2's complement
+    value += Math.pow(2, 32); // convert to 2's complement
   }
   let hexValue = value.toString(16);
   if (upperCase) {
@@ -82,9 +85,10 @@ function formatAsValueOrNull(value: unknown) {
 class BufferFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     return `w: ${node.getChildByName('width')?.getValue() ?? 0}, h: ${
-        node.getChildByName('height')?.getValue() ??
-        0}, stride: ${node.getChildByName('stride')?.getValue()}, format: ${
-        node.getChildByName('format')?.getValue()}`;
+      node.getChildByName('height')?.getValue() ?? 0
+    }, stride: ${node.getChildByName('stride')?.getValue()}, format: ${node
+      .getChildByName('format')
+      ?.getValue()}`;
   }
 }
 
@@ -188,8 +192,8 @@ export const DEFAULT_PROPERTY_FORMATTER = new DefaultPropertyFormatter();
  */
 export class EnumFormatter implements PropertyFormatter {
   constructor(
-      private readonly valuesById: {[key: number]: string},
-      private readonly overrideValue?: string,
+    private readonly valuesById: {[key: number]: string},
+    private readonly overrideValue?: string,
   ) {}
 
   format(node: PropertyTreeNode): string {
@@ -263,21 +267,26 @@ class MatrixFormatter implements PropertyFormatter {
     const dsdy = formatAsDecimal(node.getChildByName('dsdy')?.getValue() ?? 0);
     const tx = node.getChildByName('tx');
     const ty = node.getChildByName('ty');
-    if (dsdx === '0' && dtdx === '0' && dsdy === '0' && dtdy === '0' && !tx &&
-        !ty) {
+    if (
+      dsdx === '0' &&
+      dtdx === '0' &&
+      dsdy === '0' &&
+      dtdy === '0' &&
+      !tx &&
+      !ty
+    ) {
       return 'null';
     }
-    const matrix22 =
-        `dsdx: ${dsdx}, dtdx: ${dtdx}, dtdy: ${dtdy}, dsdy: ${dsdy}`;
+    const matrix22 = `dsdx: ${dsdx}, dtdx: ${dtdx}, dtdy: ${dtdy}, dsdy: ${dsdy}`;
     if (!tx && !ty) {
       return matrix22;
     }
     return (
-        matrix22 +
-        `, tx: ${formatAsDecimal(tx?.getValue() ?? 0)}, ty: ${
-            formatAsDecimal(
-                ty?.getValue() ?? 0,
-                )}`);
+      matrix22 +
+      `, tx: ${formatAsDecimal(tx?.getValue() ?? 0)}, ty: ${formatAsDecimal(
+        ty?.getValue() ?? 0,
+      )}`
+    );
   }
 }
 
@@ -311,10 +320,10 @@ class RectFormatter implements PropertyFormatter {
     const left = formatAsDecimal(node.getChildByName('left')?.getValue() ?? 0);
     const top = formatAsDecimal(node.getChildByName('top')?.getValue() ?? 0);
     const right = formatAsDecimal(
-        node.getChildByName('right')?.getValue() ?? 0,
+      node.getChildByName('right')?.getValue() ?? 0,
     );
     const bottom = formatAsDecimal(
-        node.getChildByName('bottom')?.getValue() ?? 0,
+      node.getChildByName('bottom')?.getValue() ?? 0,
     );
 
     return `(${left}, ${top}) - (${right}, ${bottom})`;
@@ -330,13 +339,16 @@ export const RECT_FORMATTER = new RectFormatter();
 class RegionFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     let res = 'SkRegion(';
-    node.getChildByName('rect')?.getAllChildren().forEach(
-        (rectNode: PropertyTreeNode) => {
-          res += `(${rectNode.getChildByName('left')?.getValue() ?? 0}, ${
-              rectNode.getChildByName('top')?.getValue() ??
-              0}, ${rectNode.getChildByName('right')?.getValue() ?? 0}, ${
-              rectNode.getChildByName('bottom')?.getValue() ?? 0})`;
-        });
+    node
+      .getChildByName('rect')
+      ?.getAllChildren()
+      .forEach((rectNode: PropertyTreeNode) => {
+        res += `(${rectNode.getChildByName('left')?.getValue() ?? 0}, ${
+          rectNode.getChildByName('top')?.getValue() ?? 0
+        }, ${rectNode.getChildByName('right')?.getValue() ?? 0}, ${
+          rectNode.getChildByName('bottom')?.getValue() ?? 0
+        })`;
+      });
     return res + ')';
   }
 }
@@ -350,7 +362,8 @@ export const REGION_FORMATTER = new RegionFormatter();
 class SizeFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     return `${node.getChildByName('w')?.getValue() ?? 0} x ${
-        node.getChildByName('h')?.getValue() ?? 0}`;
+      node.getChildByName('h')?.getValue() ?? 0
+    }`;
   }
 }
 /**

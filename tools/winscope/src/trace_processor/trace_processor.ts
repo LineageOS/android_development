@@ -15,7 +15,10 @@
  */
 
 import {analyticsLogEvent} from '@common/analytics';
-import {EngineBase, TraceProcessorConfig,} from '@trace_processor/perfetto/engine';
+import {
+  EngineBase,
+  TraceProcessorConfig,
+} from '@trace_processor/perfetto/engine';
 
 import {QueryResult} from './query_result';
 import {RawDataQueryResult} from './raw_data_query_result';
@@ -84,11 +87,11 @@ export class TraceProcessorProxy implements TraceProcessor {
  * initialized in the given TraceProcessor instance.
  */
 export async function isInitialized(
-    traceProcessor: TraceProcessor,
-    name: string,
-    ): Promise<boolean> {
+  traceProcessor: TraceProcessor,
+  name: string,
+): Promise<boolean> {
   const checkTable = await traceProcessor.query(
-      `SELECT name FROM sqlite_master WHERE name='${name}'`,
+    `SELECT name FROM sqlite_master WHERE name='${name}'`,
   );
   return checkTable.numRows() > 0;
 }
@@ -98,10 +101,10 @@ export async function isInitialized(
  * table or view has not yet been initialized.
  */
 export async function initializeTableOrViewIfNotExists(
-    traceProcessor: TraceProcessor,
-    name: string,
-    sql: string,
-    ): Promise<void> {
+  traceProcessor: TraceProcessor,
+  name: string,
+  sql: string,
+): Promise<void> {
   if (!(await isInitialized(traceProcessor, name))) {
     await traceProcessor.query(sql);
   }
@@ -112,10 +115,10 @@ export async function initializeTableOrViewIfNotExists(
  * exist.
  */
 export async function initializeTableIfNotExists(
-    traceProcessor: TraceProcessor,
-    tableName: string,
-    sql: string,
-    ): Promise<void> {
+  traceProcessor: TraceProcessor,
+  tableName: string,
+  sql: string,
+): Promise<void> {
   await initializeTableOrViewIfNotExists(traceProcessor, tableName, sql);
 }
 
@@ -124,9 +127,9 @@ export async function initializeTableIfNotExists(
  * exist.
  */
 export async function initializeViewIfNotExists(
-    traceProcessor: TraceProcessor,
-    viewName: string,
-    sql: string,
-    ): Promise<void> {
+  traceProcessor: TraceProcessor,
+  viewName: string,
+  sql: string,
+): Promise<void> {
   await initializeTableOrViewIfNotExists(traceProcessor, viewName, sql);
 }

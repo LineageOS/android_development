@@ -15,7 +15,10 @@
  */
 
 import {InMemoryStorage} from './in_memory_storage';
-import {createPersistentStoreProxy, UPDATE_STORE_STATE} from './persistent_store_proxy';
+import {
+  createPersistentStoreProxy,
+  UPDATE_STORE_STATE,
+} from './persistent_store_proxy';
 
 describe('PersistentStoreProxy', () => {
   let mockStorage: InMemoryStorage;
@@ -30,9 +33,9 @@ describe('PersistentStoreProxy', () => {
       key2: true,
     };
     const storeObject = createPersistentStoreProxy(
-        'storeKey',
-        defaultValues,
-        mockStorage,
+      'storeKey',
+      defaultValues,
+      mockStorage,
     );
 
     expect(storeObject.key1).toBe('value');
@@ -45,9 +48,9 @@ describe('PersistentStoreProxy', () => {
       key2: true,
     };
     const storeObject = createPersistentStoreProxy(
-        'storeKey',
-        defaultValues,
-        mockStorage,
+      'storeKey',
+      defaultValues,
+      mockStorage,
     );
 
     storeObject[UPDATE_STORE_STATE]({
@@ -64,9 +67,9 @@ describe('PersistentStoreProxy', () => {
       key2: true,
     };
     const storeObject = createPersistentStoreProxy(
-        'storeKey',
-        defaultValues,
-        mockStorage,
+      'storeKey',
+      defaultValues,
+      mockStorage,
     );
     storeObject[UPDATE_STORE_STATE]({
       key1: 'someOtherValue',
@@ -74,9 +77,9 @@ describe('PersistentStoreProxy', () => {
     });
 
     const newStoreObject = createPersistentStoreProxy(
-        'storeKey',
-        defaultValues,
-        mockStorage,
+      'storeKey',
+      defaultValues,
+      mockStorage,
     );
     expect(newStoreObject.key1).toBe('someOtherValue');
     expect(newStoreObject.key2).toBeFalse();
@@ -90,9 +93,9 @@ describe('PersistentStoreProxy', () => {
       },
     };
     const storeObject = createPersistentStoreProxy(
-        'storeKey',
-        defaultValues,
-        mockStorage,
+      'storeKey',
+      defaultValues,
+      mockStorage,
     );
     expect(storeObject.key2.key3).toBeTrue();
 
@@ -113,9 +116,9 @@ describe('PersistentStoreProxy', () => {
       },
     };
     const storeObject1 = createPersistentStoreProxy(
-        'storeKey',
-        schema1,
-        mockStorage,
+      'storeKey',
+      schema1,
+      mockStorage,
     );
     expect(storeObject1.key1).toBe('value1');
     expect(storeObject1.key2.key3).toBeTrue();
@@ -134,9 +137,9 @@ describe('PersistentStoreProxy', () => {
       key2: true,
     };
     const storeObject2 = createPersistentStoreProxy(
-        'storeKey',
-        schema2,
-        mockStorage,
+      'storeKey',
+      schema2,
+      mockStorage,
     );
     expect(storeObject2.key1.key3).toBe('value2');
     expect(storeObject2.key2).toBeTrue();

@@ -26,16 +26,18 @@ export class TraceGeometryData {
   }
 
   constructor(
-      private readonly rectsMap: ReadonlyMap<bigint, Rect> = new Map(),
-      private readonly transformMap:
-          ReadonlyMap<bigint, TransformMatrix> = new Map(),
+    private readonly rectsMap: ReadonlyMap<bigint, Rect> = new Map(),
+    private readonly transformMap: ReadonlyMap<
+      bigint,
+      TransformMatrix
+    > = new Map(),
   ) {}
 
-  getRect(id: bigint): Rect|undefined {
+  getRect(id: bigint): Rect | undefined {
     return this.rectsMap.get(id);
   }
 
-  getTransform(id: bigint): TransformMatrix|undefined {
+  getTransform(id: bigint): TransformMatrix | undefined {
     return this.transformMap.get(id);
   }
 
