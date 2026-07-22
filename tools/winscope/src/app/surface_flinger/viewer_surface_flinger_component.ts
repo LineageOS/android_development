@@ -47,8 +47,7 @@ import {SurfaceFlingerPropertyGroupsComponent} from './surface_flinger_property_
   templateUrl: './viewer_surface_flinger_component.ng.html',
   styleUrls: ['./viewer_surface_flinger_component.scss'],
 })
-export class ViewerSurfaceFlingerComponent extends
-    HierarchyViewerComponent<UiData> {
+export class ViewerSurfaceFlingerComponent extends HierarchyViewerComponent<UiData> {
   readonly propertiesTitle = 'PROTO DUMP';
   readonly sections = new CollapsibleSections([
     {
@@ -91,31 +90,32 @@ export class ViewerSurfaceFlingerComponent extends
         return;
       }
       const rectsSection = this.sections.getSection(
-          CollapsibleSectionType.RECTS,
+        CollapsibleSectionType.RECTS,
       );
       if (rectsSection?.label === rectSpecType) {
         return;
       }
-      this.sections.sections.update(
-          (sections) => sections.map(
-              (s) => s.type === CollapsibleSectionType.RECTS ?
-                  {...s, label: rectSpecType} :
-                  s,
-              ),
+      this.sections.sections.update((sections) =>
+        sections.map((s) =>
+          s.type === CollapsibleSectionType.RECTS
+            ? {...s, label: rectSpecType}
+            : s,
+        ),
       );
     });
   }
 
   readonly arePropertiesCollapsed = computed(() => {
     return (
-        this.sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES) &&
-        this.sections.isSectionCollapsed(
-            CollapsibleSectionType.CURATED_PROPERTIES,
-            ));
+      this.sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES) &&
+      this.sections.isSectionCollapsed(
+        CollapsibleSectionType.CURATED_PROPERTIES,
+      )
+    );
   });
 
   readonly rectsTitle = computed(() => {
     return assertDefined(this.sections.getSection(CollapsibleSectionType.RECTS))
-        .label;
+      .label;
   });
 }

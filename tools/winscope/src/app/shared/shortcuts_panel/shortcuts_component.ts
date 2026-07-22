@@ -19,7 +19,11 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatDialogModule} from '@angular/material/dialog';
 import {MatIconModule, MatIconRegistry} from '@angular/material/icon';
 import {DomSanitizer} from '@angular/platform-browser';
-import {getTrackpadHorizontalScrollIconUrl, getTrackpadRightClickIconUrl, getTrackpadVerticalScrollIconUrl,} from '@compat/icons';
+import {
+  getTrackpadHorizontalScrollIconUrl,
+  getTrackpadRightClickIconUrl,
+  getTrackpadVerticalScrollIconUrl,
+} from '@compat/icons';
 
 /**
  * A component for displaying a list of essential keyboard shortcuts.
@@ -37,16 +41,16 @@ export class ShortcutsComponent {
 
   constructor() {
     this.matIconRegistry.addSvgIcon(
-        'trackpad_right_click',
-        this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadRightClickIconUrl()),
+      'trackpad_right_click',
+      this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadRightClickIconUrl()),
     );
     this.matIconRegistry.addSvgIcon(
-        'trackpad_vertical_scroll',
-        this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadVerticalScrollIconUrl()),
+      'trackpad_vertical_scroll',
+      this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadVerticalScrollIconUrl()),
     );
     this.matIconRegistry.addSvgIcon(
-        'trackpad_horizontal_scroll',
-        this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadHorizontalScrollIconUrl()),
+      'trackpad_horizontal_scroll',
+      this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadHorizontalScrollIconUrl()),
     );
   }
 }

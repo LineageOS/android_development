@@ -16,7 +16,11 @@
 
 import {computed, Directive, output} from '@angular/core';
 import {ViewerComponent} from '@app/shared/viewers/viewer_component';
-import {isElementVisible, isInputTextField, KeyboardEventKey} from '@common/dom';
+import {
+  isElementVisible,
+  isInputTextField,
+  KeyboardEventKey,
+} from '@common/dom';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
@@ -41,8 +45,9 @@ export class HierarchyViewerComponent<
 
   onDocumentKeyDown(event: KeyboardEvent) {
     if (
-      event.key !== KeyboardEventKey.ESCAPE
-      && event.key !== KeyboardEventKey.ENTER) {
+      event.key !== KeyboardEventKey.ESCAPE &&
+      event.key !== KeyboardEventKey.ENTER
+    ) {
       return;
     }
     if (!isElementVisible(this.elementRef.nativeElement)) {

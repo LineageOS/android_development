@@ -18,14 +18,13 @@ import {TreeNodeHeightPredictor} from '@app/shared/tree/tree_node_height_predict
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 
-export class HierarchyNodeHeightPredictor extends
-    TreeNodeHeightPredictor<UiHierarchyTreeNode> {
+export class HierarchyNodeHeightPredictor extends TreeNodeHeightPredictor<UiHierarchyTreeNode> {
   private readonly chipPaddingWidth = 30;
 
   protected override getRowWidth(
-      nodeRow: FlattenedTreeRow<UiHierarchyTreeNode>,
-      fullWidth: number,
-      ): number {
+    nodeRow: FlattenedTreeRow<UiHierarchyTreeNode>,
+    fullWidth: number,
+  ): number {
     // subtract leaf/chevron icon + depth indicator
     let rowWidth = fullWidth - (1 + nodeRow.depth) * this.nodeIconWidth;
     if (!nodeRow.node.isRoot()) {

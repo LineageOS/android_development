@@ -50,7 +50,7 @@ export class TransformMatrixComponent {
     return this.getVal(this.matrix().getChildByName('ty'));
   });
 
-  private getVal(node: UiPropertyTreeNode|undefined): string {
+  private getVal(node: UiPropertyTreeNode | undefined): string {
     return node?.formattedValue() ?? 'null';
   }
 }

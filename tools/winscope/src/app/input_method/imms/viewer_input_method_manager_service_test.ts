@@ -27,7 +27,10 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PresenterInputMethodManagerService} from '@ui/input_method/imms/presenter_input_method_manager_service';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
-import {AdditionalPropertySelectedDetail, RectShowStateChangeDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {
+  AdditionalPropertySelectedDetail,
+  RectShowStateChangeDetail,
+} from '@ui/shared/viewers/viewer_event_details';
 
 import {ViewerInputMethodManagerService} from './viewer_input_method_manager_service';
 
@@ -36,56 +39,54 @@ describe('ViewerInputMethodManagerService', () => {
     setupTestEnvironment();
   });
 
-  const node =
-      new HierarchyTreeBuilder().setId('Test Trace').setName('entry 1').build();
-  const trace: Trace<HierarchyTreeNode> =
-      new TraceBuilder<HierarchyTreeNode>()
-          .setType(TraceType.INPUT_METHOD_MANAGER_SERVICE)
-          .setEntries([node])
-          .build();
+  const node = new HierarchyTreeBuilder()
+    .setId('Test Trace')
+    .setName('entry 1')
+    .build();
+  const trace: Trace<HierarchyTreeNode> = new TraceBuilder<HierarchyTreeNode>()
+    .setType(TraceType.INPUT_METHOD_MANAGER_SERVICE)
+    .setEntries([node])
+    .build();
 
   let viewer: ViewerInputMethodManagerService;
   let componentRef: ComponentRef<ViewerInputMethodComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [ViewerInputMethodComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [ViewerInputMethodComponent],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewerInputMethodComponent);
     componentRef = fixture.componentRef;
     viewer = new ViewerInputMethodManagerService(
-        trace,
-        new Traces(),
-        new InMemoryStorage(),
+      trace,
+      new Traces(),
+      new InMemoryStorage(),
     );
     viewer.setComponentRef(componentRef);
   });
 
-  it('adds component output listener for onAdditionalPropertySelected',
-     async () => {
-       const spy = spyOn(
-           PresenterInputMethodManagerService.prototype,
-           'onAdditionalPropertySelected',
-       );
-       const detail = new AdditionalPropertySelectedDetail('test', node);
-       componentRef.instance.onAdditionalPropertySelected.emit(detail);
-       expect(spy).toHaveBeenCalledOnceWith(detail);
-     });
+  it('adds component output listener for onAdditionalPropertySelected', async () => {
+    const spy = spyOn(
+      PresenterInputMethodManagerService.prototype,
+      'onAdditionalPropertySelected',
+    );
+    const detail = new AdditionalPropertySelectedDetail('test', node);
+    componentRef.instance.onAdditionalPropertySelected.emit(detail);
+    expect(spy).toHaveBeenCalledOnceWith(detail);
+  });
 
   it('does not add rect event listeners', () => {
     const showStateSpy = spyOn(
-        PresenterInputMethodManagerService.prototype,
-        'onRectShowStateChange',
+      PresenterInputMethodManagerService.prototype,
+      'onRectShowStateChange',
     );
     const detail = new RectShowStateChangeDetail('test', RectShowState.SHOW);
     componentRef.instance.onRectShowStateChange.emit(detail);
     expect(showStateSpy).not.toHaveBeenCalled();
 
     const optionsSpy = spyOn(
-        PresenterInputMethodManagerService.prototype,
-        'onRectsUserOptionsChange',
+      PresenterInputMethodManagerService.prototype,
+      'onRectsUserOptionsChange',
     );
     componentRef.instance.onRectsUserOptionsChange.emit({});
     expect(optionsSpy).not.toHaveBeenCalled();

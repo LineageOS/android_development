@@ -34,7 +34,7 @@ export class ViewerScreenRecording extends ViewerMediaBased {
   }
 
   protected override addViewerSpecificListeners(
-      component: ViewerMediaBasedComponent,
+    component: ViewerMediaBasedComponent,
   ) {
     component.onOverlayMediaBasedTraceChange.subscribe((detail) => {
       this.presenter.onOverlayScreenRecordingChange(detail);

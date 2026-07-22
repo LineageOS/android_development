@@ -17,29 +17,43 @@
 import {Store} from '@common/store/store';
 import {MakeTimestampStrategyType, Timestamp} from '@common/time/time';
 import {Trace, TraceEntry} from '@trace_api/trace';
-import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
-import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
+import {
+  ColumnType,
+  QueryResult,
+  RowIterator,
+} from '@trace_processor/query_result';
+import {
+  AbstractLogViewerPresenter,
+  NotifyLogViewCallbackType,
+} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
-import {LogEntry, LogField, LogFieldValue, LogHeader,} from '@ui/shared/log/ui_data_log';
+import {
+  LogEntry,
+  LogField,
+  LogFieldValue,
+  LogHeader,
+} from '@ui/shared/log/ui_data_log';
 
 import {SearchResult, SearchResultEntry} from './ui_data';
 
 /**
  * A presenter for the search result.
  */
-export class SearchResultPresenter extends
-    AbstractLogViewerPresenter<SearchResult, QueryResult> {
+export class SearchResultPresenter extends AbstractLogViewerPresenter<
+  SearchResult,
+  QueryResult
+> {
   protected override logPresenter = new LogPresenter<LogEntry>(false);
   private readonly customTsColumns = new Set<string>();
   private readonly customNonTsColumns = new Set<string>();
 
   constructor(
-      trace: Trace<QueryResult>,
-      store: Store,
-      notifyViewCallback: NotifyLogViewCallbackType<SearchResult>,
-      private readonly makeTimestampStrategy: MakeTimestampStrategyType,
-      private readonly queryResult: QueryResult|undefined,
-      private readonly tsColumn: string,
+    trace: Trace<QueryResult>,
+    store: Store,
+    notifyViewCallback: NotifyLogViewCallbackType<SearchResult>,
+    private readonly makeTimestampStrategy: MakeTimestampStrategyType,
+    private readonly queryResult: QueryResult | undefined,
+    private readonly tsColumn: string,
   ) {
     super(trace, store, notifyViewCallback, new SearchResult([], []));
   }
@@ -80,9 +94,9 @@ export class SearchResultPresenter extends
 
   async onToggleValuesAsTimestamps(header: LogHeader) {
     const columnName = header.spec.name;
-    const columns = this.isDefaultTsColumn(columnName) ?
-        this.customNonTsColumns :
-        this.customTsColumns;
+    const columns = this.isDefaultTsColumn(columnName)
+      ? this.customNonTsColumns
+      : this.customTsColumns;
     if (columns.has(columnName)) {
       columns.delete(columnName);
     } else {
@@ -93,14 +107,16 @@ export class SearchResultPresenter extends
   }
 
   protected override makeHeaders(): LogHeader[] {
-    return (this.queryResult?.columns().map((colName) => {
-      return new LogHeader({name: colName, cssClass: 'search-result'});
-    }) ?? []);
+    return (
+      this.queryResult?.columns().map((colName) => {
+        return new LogHeader({name: colName, cssClass: 'search-result'});
+      }) ?? []
+    );
   }
 
   protected override async makeUiDataEntries(
-      headers: LogHeader[],
-      ): Promise<LogEntry[]> {
+    headers: LogHeader[],
+  ): Promise<LogEntry[]> {
     if (!this.queryResult || this.trace.lengthEntries === 0) {
       return [];
     }
@@ -110,12 +126,12 @@ export class SearchResultPresenter extends
     let i = 0;
     for (const it = this.queryResult.iter({}); it.valid(); it.next()) {
       entries.push(
-          this.makeLogEntry(
-              headers,
-              it,
-              i,
-              hasTimestamps ? this.trace.getEntry(i) : entry,
-              ),
+        this.makeLogEntry(
+          headers,
+          it,
+          i,
+          hasTimestamps ? this.trace.getEntry(i) : entry,
+        ),
       );
       i++;
     }
@@ -123,30 +139,30 @@ export class SearchResultPresenter extends
   }
 
   private makeLogEntry(
-      headers: LogHeader[],
-      it: RowIterator,
-      entryIndex: number,
-      traceEntry: TraceEntry<QueryResult>,
-      ): LogEntry {
+    headers: LogHeader[],
+    it: RowIterator,
+    entryIndex: number,
+    traceEntry: TraceEntry<QueryResult>,
+  ): LogEntry {
     const fields: LogField[] = [];
     for (const header of headers) {
       const column = header.spec.name;
       const value = it.get(column);
       const fieldValue =
-          this.tryMakeTsFieldValue(column, value, entryIndex, headers, it) ??
-          this.convertToLogFieldValue(value);
+        this.tryMakeTsFieldValue(column, value, entryIndex, headers, it) ??
+        this.convertToLogFieldValue(value);
       fields.push(new LogField(header.spec, fieldValue));
     }
     return new SearchResultEntry(traceEntry, fields);
   }
 
   private tryMakeTsFieldValue(
-      columnName: string,
-      value: ColumnType|null|undefined,
-      entryIndex: number,
-      headers: LogHeader[],
-      it: RowIterator,
-      ): Timestamp|undefined {
+    columnName: string,
+    value: ColumnType | null | undefined,
+    entryIndex: number,
+    headers: LogHeader[],
+    it: RowIterator,
+  ): Timestamp | undefined {
     if (this.customNonTsColumns.has(columnName)) {
       return undefined;
     }
@@ -154,21 +170,24 @@ export class SearchResultPresenter extends
       return this.tryMakeTs(value);
     }
     return (
-        this.tryMakeTraceEntryTs(columnName, entryIndex) ??
-        this.tryMakePropertyValueTs(columnName, value, headers, it) ??
-        this.tryMakeColumnTs(columnName, value));
+      this.tryMakeTraceEntryTs(columnName, entryIndex) ??
+      this.tryMakePropertyValueTs(columnName, value, headers, it) ??
+      this.tryMakeColumnTs(columnName, value)
+    );
   }
 
   private isDefaultTsColumn(columnName: string): boolean {
     return (
-        columnName === 'ts' || columnName.startsWith('ts') ||
-        columnName.endsWith('time_ns'));
+      columnName === 'ts' ||
+      columnName.startsWith('ts') ||
+      columnName.endsWith('time_ns')
+    );
   }
 
   private tryMakeTraceEntryTs(
-      columnName: string,
-      entryIndex: number,
-      ): Timestamp|undefined {
+    columnName: string,
+    entryIndex: number,
+  ): Timestamp | undefined {
     if (columnName !== this.tsColumn) {
       return undefined;
     }
@@ -180,11 +199,11 @@ export class SearchResultPresenter extends
   }
 
   private tryMakePropertyValueTs(
-      columnName: string,
-      value: ColumnType|null|undefined,
-      headers: LogHeader[],
-      it: RowIterator,
-      ): Timestamp|undefined {
+    columnName: string,
+    value: ColumnType | null | undefined,
+    headers: LogHeader[],
+    it: RowIterator,
+  ): Timestamp | undefined {
     // For search views, if the 'property' column value indicates the field may
     // be a timestamp, try to convert the 'value' column value to a timestamp.
     if (columnName !== 'value') {
@@ -202,9 +221,9 @@ export class SearchResultPresenter extends
   }
 
   private tryMakeColumnTs(
-      columnName: string,
-      value: ColumnType|null|undefined,
-      ): Timestamp|undefined {
+    columnName: string,
+    value: ColumnType | null | undefined,
+  ): Timestamp | undefined {
     // For general queries, if the column name starts with 'ts' or ends with
     // 'time_ns', try to convert its value to a timestamp.
     if (!columnName.startsWith('ts') && !columnName.endsWith('time_ns')) {
@@ -213,7 +232,7 @@ export class SearchResultPresenter extends
     return this.tryMakeTs(value);
   }
 
-  private tryMakeTs(value: ColumnType|null|undefined) {
+  private tryMakeTs(value: ColumnType | null | undefined) {
     const numberValue = Number(value);
     if (isNaN(numberValue) || numberValue <= 0) {
       return undefined;
@@ -221,7 +240,7 @@ export class SearchResultPresenter extends
     return this.makeTimestampStrategy(BigInt(numberValue));
   }
 
-  private convertToLogFieldValue(value: ColumnType|null): LogFieldValue {
+  private convertToLogFieldValue(value: ColumnType | null): LogFieldValue {
     if (value === null) {
       return 'NULL';
     }

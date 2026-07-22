@@ -98,28 +98,26 @@ describe('RectsComponent', () => {
     renderViewSpy = spyOn(Canvas.prototype, 'renderView');
     mockCopyText = jasmine.createSpy();
 
-    await TestBed
-        .configureTestingModule({
-          providers: [{provide: Clipboard, useValue: {copy: mockCopyText}}],
-          imports: [
-            CommonModule,
-            MatDividerModule,
-            MatSliderModule,
-            MatButtonModule,
-            MatTooltipModule,
-            MatIconModule,
-            MatIconTestingModule,
-            MatSelectModule,
-            NoopAnimationsModule,
-            MatFormFieldModule,
-            MatButtonToggleModule,
-            ClipboardModule,
-            RectsComponent,
-            CollapsibleSectionTitleComponent,
-            UserOptionsComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      providers: [{provide: Clipboard, useValue: {copy: mockCopyText}}],
+      imports: [
+        CommonModule,
+        MatDividerModule,
+        MatSliderModule,
+        MatButtonModule,
+        MatTooltipModule,
+        MatIconModule,
+        MatIconTestingModule,
+        MatSelectModule,
+        NoopAnimationsModule,
+        MatFormFieldModule,
+        MatButtonToggleModule,
+        ClipboardModule,
+        RectsComponent,
+        CollapsibleSectionTitleComponent,
+        UserOptionsComponent,
+      ],
+    }).compileComponents();
 
     sharedStore = new InMemoryStorage();
     await resetDom();
@@ -136,8 +134,8 @@ describe('RectsComponent', () => {
   }
 
   async function resetDom(
-      rects: UiRect[] = [],
-      displays: DisplayIdentifier[] = [],
+    rects: UiRect[] = [],
+    displays: DisplayIdentifier[] = [],
   ) {
     if (dom) {
       await destroyDom(dom);
@@ -192,18 +190,16 @@ describe('RectsComponent', () => {
 
     checkAllSpiesCalled(0);
     await setRectAndDisplayGroup0();
-    checkAllSpiesCalled(
-        2);  // once for rect/display update, once for store update
+    checkAllSpiesCalled(2); // once for rect/display update, once for store update
     const newBoundingBox = updateViewPositionSpy.calls.mostRecent().args[1];
     expect(newBoundingBox).not.toEqual(boundingBox);
 
     dom.setComponentInput('rects', [rectGroup0]);
     await dom.whenStable();
     checkAllSpiesCalled(3);
-    expect(updateViewPositionSpy.calls.mostRecent().args[1])
-        .toEqual(
-            newBoundingBox,
-        );
+    expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
+      newBoundingBox,
+    );
   });
 
   it('draws scene when rotation slider changes', async () => {
@@ -273,10 +269,9 @@ describe('RectsComponent', () => {
     const options = getDisplayOptions();
     await options[1].click();
     await checkSelectedDisplay([0, 1], [0, 1], true);
-    expect(updateViewPositionSpy.calls.mostRecent().args[1])
-        .not.toEqual(
-            boundingBox,
-        );
+    expect(updateViewPositionSpy.calls.mostRecent().args[1]).not.toEqual(
+      boundingBox,
+    );
 
     await options[0].click();
     await checkSelectedDisplay([1], [1], true);
@@ -297,8 +292,9 @@ describe('RectsComponent', () => {
     await checkSelectedDisplay([0], [0]);
 
     await dom.openMatSelect();
-    const [display0, display1] =
-        dom.getMatSelectPanel().findAll('mat-option .option-only-button');
+    const [display0, display1] = dom
+      .getMatSelectPanel()
+      .findAll('mat-option .option-only-button');
 
     // no change
     await display0.click();
@@ -340,10 +336,9 @@ describe('RectsComponent', () => {
     await updateSeparationSlider();
 
     checkAllSpiesCalled(1);
-    expect(updateViewPositionSpy.calls.mostRecent().args[1])
-        .toEqual(
-            boundingBox,
-        );
+    expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
+      boundingBox,
+    );
     const rectsAfter = assertDefined(updateRectsSpy.calls.mostRecent().args[0]);
     expect(rectsAfter[0].topLeft.z).toBe(12);
   });
@@ -352,7 +347,7 @@ describe('RectsComponent', () => {
     await setRectAndDisplayGroup0();
     const boundingBox = updateViewPositionSpy.calls.mostRecent().args[1];
     const cameraBefore = assertDefined(
-        updateViewPositionSpy.calls.first().args[0],
+      updateViewPositionSpy.calls.first().args[0],
     );
     resetSpies();
 
@@ -361,22 +356,19 @@ describe('RectsComponent', () => {
     expect(updateRectsSpy).toHaveBeenCalledTimes(0);
     expect(updateLabelsSpy).toHaveBeenCalledTimes(1);
     expect(renderViewSpy).toHaveBeenCalledTimes(1);
-    expect(updateViewPositionSpy.calls.mostRecent().args[1])
-        .toEqual(
-            boundingBox,
-        );
+    expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
+      boundingBox,
+    );
     const cameraAfter = assertDefined(
-        updateViewPositionSpy.calls.mostRecent().args[0],
+      updateViewPositionSpy.calls.mostRecent().args[0],
     );
 
-    expect(cameraAfter.rotationAngleX)
-        .toEqual(
-            cameraBefore.rotationAngleX * 0.5,
-        );
-    expect(cameraAfter.rotationAngleY)
-        .toEqual(
-            cameraBefore.rotationAngleY * 0.5,
-        );
+    expect(cameraAfter.rotationAngleX).toEqual(
+      cameraBefore.rotationAngleX * 0.5,
+    );
+    expect(cameraAfter.rotationAngleY).toEqual(
+      cameraBefore.rotationAngleY * 0.5,
+    );
   });
 
   it('updates scene on shading mode change', async () => {
@@ -471,35 +463,32 @@ describe('RectsComponent', () => {
     await checkSelectedDisplay([0], [0]);
   });
 
-  it('defaults initial selection to first active display with rects',
-     async () => {
-       dom.setComponentInput('rects', [rectGroup0, rectGroup1]);
-       dom.setComponentInput('displays', [
-         {displayId: 10, groupId: 1, name: 'Display 0', isActive: false},
-         {displayId: 20, groupId: 0, name: 'Display 1', isActive: true},
-       ]);
-       await checkSelectedDisplay([1], [0]);
-     });
+  it('defaults initial selection to first active display with rects', async () => {
+    dom.setComponentInput('rects', [rectGroup0, rectGroup1]);
+    dom.setComponentInput('displays', [
+      {displayId: 10, groupId: 1, name: 'Display 0', isActive: false},
+      {displayId: 20, groupId: 0, name: 'Display 1', isActive: true},
+    ]);
+    await checkSelectedDisplay([1], [0]);
+  });
 
-  it('defaults initial selection to first display with non-display rects and groupId 0',
-     async () => {
-       dom.setComponentInput('rects', [rectGroup0]);
-       dom.setComponentInput('displays', [
-         {displayId: 10, groupId: 1, name: 'Display 0', isActive: true},
-         {displayId: 20, groupId: 0, name: 'Display 1', isActive: false},
-       ]);
-       await checkSelectedDisplay([1], [0]);
-     });
+  it('defaults initial selection to first display with non-display rects and groupId 0', async () => {
+    dom.setComponentInput('rects', [rectGroup0]);
+    dom.setComponentInput('displays', [
+      {displayId: 10, groupId: 1, name: 'Display 0', isActive: true},
+      {displayId: 20, groupId: 0, name: 'Display 1', isActive: false},
+    ]);
+    await checkSelectedDisplay([1], [0]);
+  });
 
-  it('defaults initial selection to first display with non-display rects and groupId non-zero',
-     async () => {
-       dom.setComponentInput('rects', [rectGroup1]);
-       dom.setComponentInput('displays', [
-         {displayId: 10, groupId: 0, name: 'Display 0', isActive: false},
-         {displayId: 20, groupId: 1, name: 'Display 1', isActive: false},
-       ]);
-       await checkSelectedDisplay([1], [1]);
-     });
+  it('defaults initial selection to first display with non-display rects and groupId non-zero', async () => {
+    dom.setComponentInput('rects', [rectGroup1]);
+    dom.setComponentInput('displays', [
+      {displayId: 10, groupId: 0, name: 'Display 0', isActive: false},
+      {displayId: 20, groupId: 1, name: 'Display 1', isActive: false},
+    ]);
+    await checkSelectedDisplay([1], [1]);
+  });
 
   it('handles change from zero to one display and back to zero', async () => {
     await checkSelectedDisplay([], []);
@@ -542,55 +531,52 @@ describe('RectsComponent', () => {
     dom.setComponentInput('miniRects', [rectGroup2]);
     await dom.whenStable();
     checkAllSpiesCalled(2);
-    updateRectsSpy.calls.all().forEach(
-        (call) => expect(call.args[0].length).toBe(1));
+    updateRectsSpy.calls
+      .all()
+      .forEach((call) => expect(call.args[0].length).toBe(1));
   });
 
-  it('draws mini rects with default spacing, rotation and shading mode',
-     async () => {
-       dom.setComponentInput('displays', [
-         {displayId: 10, groupId: 0, name: 'Display 0', isActive: false},
-       ]);
-       await dom.whenStable();
+  it('draws mini rects with default spacing, rotation and shading mode', async () => {
+    dom.setComponentInput('displays', [
+      {displayId: 10, groupId: 0, name: 'Display 0', isActive: false},
+    ]);
+    await dom.whenStable();
 
-       await updateSeparationSlider();
-       await updateRotationSlider();
-       await updateShadingMode(ShadingMode.GRADIENT, ShadingMode.WIRE_FRAME);
+    await updateSeparationSlider();
+    await updateRotationSlider();
+    await updateShadingMode(ShadingMode.GRADIENT, ShadingMode.WIRE_FRAME);
 
-       resetSpies();
-       dom.setComponentInput('hasMiniRects', true);
-       await dom.whenStable();
-       dom.setComponentInput('rects', [rectGroup0, rectGroup0]);
-       dom.setComponentInput('miniRects', [rectGroup0, rectGroup0]);
-       await dom.whenStable();
-       await dom.whenRenderingDone();
-       checkAllSpiesCalled(2);
+    resetSpies();
+    dom.setComponentInput('hasMiniRects', true);
+    await dom.whenStable();
+    dom.setComponentInput('rects', [rectGroup0, rectGroup0]);
+    dom.setComponentInput('miniRects', [rectGroup0, rectGroup0]);
+    await dom.whenStable();
+    await dom.whenRenderingDone();
+    checkAllSpiesCalled(2);
 
-       const largeRectsCamera = assertDefined(
-           updateViewPositionSpy.calls.first().args[0],
-       );
-       const miniRectsCamera = assertDefined(
-           updateViewPositionSpy.calls.mostRecent().args[0],
-       );
+    const largeRectsCamera = assertDefined(
+      updateViewPositionSpy.calls.first().args[0],
+    );
+    const miniRectsCamera = assertDefined(
+      updateViewPositionSpy.calls.mostRecent().args[0],
+    );
 
-       expect(largeRectsCamera.rotationAngleX)
-           .toEqual(
-               miniRectsCamera.rotationAngleX * 0.5,
-           );
-       expect(largeRectsCamera.rotationAngleY)
-           .toEqual(
-               miniRectsCamera.rotationAngleY * 0.5,
-           );
-       const largeRects = assertDefined(updateRectsSpy.calls.first().args[0]);
-       const miniRects =
-           assertDefined(updateRectsSpy.calls.mostRecent().args[0]);
+    expect(largeRectsCamera.rotationAngleX).toEqual(
+      miniRectsCamera.rotationAngleX * 0.5,
+    );
+    expect(largeRectsCamera.rotationAngleY).toEqual(
+      miniRectsCamera.rotationAngleY * 0.5,
+    );
+    const largeRects = assertDefined(updateRectsSpy.calls.first().args[0]);
+    const miniRects = assertDefined(updateRectsSpy.calls.mostRecent().args[0]);
 
-       expect(largeRects[0].colorType).toEqual(ColorType.EMPTY);
-       expect(miniRects[0].colorType).toEqual(ColorType.VISIBLE);
+    expect(largeRects[0].colorType).toEqual(ColorType.EMPTY);
+    expect(miniRects[0].colorType).toEqual(ColorType.VISIBLE);
 
-       expect(largeRects[0].topLeft.z).toBe(12);
-       expect(miniRects[0].topLeft.z).toBe(200);
-     });
+    expect(largeRects[0].topLeft.z).toBe(12);
+    expect(miniRects[0].topLeft.z).toBe(200);
+  });
 
   it('redraws mini rects on change', async () => {
     dom.setComponentInput('hasMiniRects', true);
@@ -629,10 +615,9 @@ describe('RectsComponent', () => {
     const testString = 'test_id';
     const highlightedIdSpy = spyOn(component.highlightedIdChange, 'emit');
 
-    const spy = spyOn(Canvas.prototype, 'getClickedRectId')
-                    .and.returnValue(
-                        undefined,
-                    );
+    const spy = spyOn(Canvas.prototype, 'getClickedRectId').and.returnValue(
+      undefined,
+    );
     await dom.findAndClick(largeRectsCanvasSelector);
     expect(highlightedIdSpy).not.toHaveBeenCalled();
     spy.and.returnValue(testString);
@@ -671,7 +656,7 @@ describe('RectsComponent', () => {
     expect(renderViewSpy).toHaveBeenCalled();
 
     const [cameraAfter, boundingBoxAfter] =
-        updateViewPositionSpy.calls.mostRecent().args;
+      updateViewPositionSpy.calls.mostRecent().args;
     expect(cameraAfter.rotationAngleX).not.toBe(cameraBefore.rotationAngleX);
     expect(cameraAfter.rotationAngleY).not.toBe(cameraBefore.rotationAngleY);
     expect(boundingBoxAfter).toEqual(boundingBoxBefore);
@@ -690,10 +675,9 @@ describe('RectsComponent', () => {
     expect(updateViewPositionSpy).toHaveBeenCalledTimes(1);
     expect(updateRectsSpy).not.toHaveBeenCalled();
     expect(updateLabelsSpy).not.toHaveBeenCalled();
-    expect(updateViewPositionSpy.calls.mostRecent().args[1])
-        .toEqual(
-            boundingBox,
-        );
+    expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
+      boundingBox,
+    );
   });
 
   it('handles change in dark mode', async () => {
@@ -707,8 +691,7 @@ describe('RectsComponent', () => {
     await dom.whenRenderingDone();
     expect(updateRectsSpy).toHaveBeenCalledTimes(2);
     expect(updateLabelsSpy).toHaveBeenCalledTimes(2);
-    expect(updateViewPositionSpy)
-        .toHaveBeenCalledTimes(1);  // only for mini rects
+    expect(updateViewPositionSpy).toHaveBeenCalledTimes(1); // only for mini rects
     expect(renderViewSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -716,33 +699,31 @@ describe('RectsComponent', () => {
     await setRectAndDisplayGroup0();
     const boundingBox = updateViewPositionSpy.calls.mostRecent().args[1];
     const zoomFactor =
-        updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor;
+      updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor;
     resetSpies();
 
     await dom.findAndClick(zoomInSelector);
     await dom.whenRenderingDone();
     checkZoomedIn(zoomFactor);
     const zoomedInFactor =
-        updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor;
-    expect(updateViewPositionSpy.calls.mostRecent().args[1])
-        .toEqual(
-            boundingBox,
-        );
+      updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor;
+    expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
+      boundingBox,
+    );
     resetSpies();
 
     await dom.findAndClick('.zoom-out-button');
     await dom.whenRenderingDone();
     checkZoomedOut(zoomedInFactor);
-    expect(updateViewPositionSpy.calls.mostRecent().args[1])
-        .toEqual(
-            boundingBox,
-        );
+    expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
+      boundingBox,
+    );
   });
 
   it('handles zoom change via scroll event', async () => {
     await setRectAndDisplayGroup0();
     const zoomFactor =
-        updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor;
+      updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor;
     resetSpies();
 
     const zoomInEvent = new WheelEvent('wheel');
@@ -756,7 +737,7 @@ describe('RectsComponent', () => {
     checkZoomedIn(zoomFactor);
 
     const zoomedInFactor =
-        updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor;
+      updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor;
     resetSpies();
 
     const zoomOutEvent = new WheelEvent('wheel');
@@ -783,17 +764,16 @@ describe('RectsComponent', () => {
     await dom.findAndClick('.reset-button');
     checkAllSpiesCalled(1);
     const [newCamera, newBoundingBox] =
-        updateViewPositionSpy.calls.mostRecent().args;
+      updateViewPositionSpy.calls.mostRecent().args;
     expect(newCamera).toEqual(camera);
     expect(newBoundingBox).toEqual(boundingBox);
   });
 
   it('handles change in highlighted item', async () => {
     await setRectAndDisplayGroup0();
-    expect(updateRectsSpy.calls.mostRecent().args[0][0].colorType)
-        .toEqual(
-            ColorType.VISIBLE,
-        );
+    expect(updateRectsSpy.calls.mostRecent().args[0][0].colorType).toEqual(
+      ColorType.VISIBLE,
+    );
     resetSpies();
 
     dom.setComponentInput('highlightedItem', rectGroup0.id);
@@ -803,10 +783,9 @@ describe('RectsComponent', () => {
     expect(updateRectsSpy).toHaveBeenCalledTimes(1);
     expect(updateLabelsSpy).toHaveBeenCalledTimes(1);
     expect(renderViewSpy).toHaveBeenCalledTimes(1);
-    expect(updateRectsSpy.calls.mostRecent().args[0][0].colorType)
-        .toEqual(
-            ColorType.HIGHLIGHTED,
-        );
+    expect(updateRectsSpy.calls.mostRecent().args[0][0].colorType).toEqual(
+      ColorType.HIGHLIGHTED,
+    );
   });
 
   it('handles rect double click', async () => {
@@ -814,10 +793,9 @@ describe('RectsComponent', () => {
     resetSpies();
 
     const testString = 'test_id';
-    const spy = spyOn(Canvas.prototype, 'getClickedRectId')
-                    .and.returnValue(
-                        undefined,
-                    );
+    const spy = spyOn(Canvas.prototype, 'getClickedRectId').and.returnValue(
+      undefined,
+    );
     const rectsDblClickSpy = spyOn(component.rectsDblClick, 'emit');
 
     const canvas = dom.get(largeRectsCanvasSelector);
@@ -842,8 +820,8 @@ describe('RectsComponent', () => {
 
   it('does not render more that selected label if over 30 rects', async () => {
     dom.setComponentInput(
-        'rects',
-        Array.from({length: 30}, () => rectGroup0),
+      'rects',
+      Array.from({length: 30}, () => rectGroup0),
     );
     dom.setComponentInput('displays', [displayGroup0]);
     await dom.whenStable();
@@ -859,29 +837,28 @@ describe('RectsComponent', () => {
     expect(updateLabelsSpy.calls.mostRecent().args[0].length).toBe(1);
   });
 
-  it('does not render more that selected label if multiple group ids',
-     async () => {
-       dom.setComponentInput('rects', [rectGroup0]);
-       dom.setComponentInput('displays', [
-         {displayId: 0, groupId: 0, name: 'Display 0', isActive: false},
-         {displayId: 1, groupId: 1, name: 'Display 1', isActive: false},
-       ]);
-       await dom.whenStable();
-       await checkSelectedDisplay([0], [0]);
-       expect(updateLabelsSpy.calls.mostRecent().args[0].length).toBe(1);
+  it('does not render more that selected label if multiple group ids', async () => {
+    dom.setComponentInput('rects', [rectGroup0]);
+    dom.setComponentInput('displays', [
+      {displayId: 0, groupId: 0, name: 'Display 0', isActive: false},
+      {displayId: 1, groupId: 1, name: 'Display 1', isActive: false},
+    ]);
+    await dom.whenStable();
+    await checkSelectedDisplay([0], [0]);
+    expect(updateLabelsSpy.calls.mostRecent().args[0].length).toBe(1);
 
-       dom.setComponentInput('rects', component.rects().concat([rectGroup1]));
-       await dom.whenStable();
-       await dom.openMatSelect();
-       await getDisplayOptions()[1].click();
-       await checkSelectedDisplay([0, 1], [0, 1], true);
+    dom.setComponentInput('rects', component.rects().concat([rectGroup1]));
+    await dom.whenStable();
+    await dom.openMatSelect();
+    await getDisplayOptions()[1].click();
+    await checkSelectedDisplay([0, 1], [0, 1], true);
 
-       expect(updateLabelsSpy.calls.mostRecent().args[0].length).toBe(0);
+    expect(updateLabelsSpy.calls.mostRecent().args[0].length).toBe(0);
 
-       dom.setComponentInput('highlightedItem', rectGroup0.id);
-       await dom.whenStable();
-       expect(updateLabelsSpy.calls.mostRecent().args[0].length).toBe(1);
-     });
+    dom.setComponentInput('highlightedItem', rectGroup0.id);
+    await dom.whenStable();
+    expect(updateLabelsSpy.calls.mostRecent().args[0].length).toBe(1);
+  });
 
   it('handles rect type button click', async () => {
     const spy = spyOn(component.rectTypeButtonClick, 'emit');
@@ -930,10 +907,11 @@ describe('RectsComponent', () => {
     });
     await dom.whenStable();
     const warning = dom.get('.warning');
-    warning.get('.warning-message')
-        .checkTextExact(
-            'Showing input windows - change rect type via toggle above',
-        );
+    warning
+      .get('.warning-message')
+      .checkTextExact(
+        'Showing input windows - change rect type via toggle above',
+      );
 
     dom.setComponentInput('rectSpec', {
       type: TraceRectType.LAYERS,
@@ -1002,7 +980,7 @@ describe('RectsComponent', () => {
     expandButton.checkTextExact('more_horiz');
     optionsWrapper.checkClassName('force-show-all', false);
 
-    await expandButton.click();  // click again to show expanded view
+    await expandButton.click(); // click again to show expanded view
 
     // button disappears now that options all fit in available space
     wrapperEl.style.width = '';
@@ -1012,7 +990,7 @@ describe('RectsComponent', () => {
 
   it('handles change in user options', () => {
     const userOptionsComponent = assertDefined(
-        dom.findByDirective(UserOptionsComponent),
+      dom.findByDirective(UserOptionsComponent),
     );
     const spy = spyOn(component.optionsChange, 'emit');
     const options = {opt: {name: 'opt', enabled: true}};
@@ -1037,7 +1015,7 @@ describe('RectsComponent', () => {
     await dom.whenRenderingDone();
     const warning = dom.get('.warning-message');
     warning.checkText(
-        '3D view unable to render. Try enabling chrome://flags/#enable-unsafe-swiftshader',
+      '3D view unable to render. Try enabling chrome://flags/#enable-unsafe-swiftshader',
     );
   });
 
@@ -1046,17 +1024,17 @@ describe('RectsComponent', () => {
     await dom.whenStable();
     await dom.whenRenderingDone();
     await dom.findAndClick('.copy-flag-button');
-    expect(mockCopyText)
-        .toHaveBeenCalledOnceWith(
-            'chrome://flags/#enable-unsafe-swiftshader',
-        );
+    expect(mockCopyText).toHaveBeenCalledOnceWith(
+      'chrome://flags/#enable-unsafe-swiftshader',
+    );
   });
 
   function resetSpies() {
-    [updateViewPositionSpy,
-     updateRectsSpy,
-     updateLabelsSpy,
-     renderViewSpy,
+    [
+      updateViewPositionSpy,
+      updateRectsSpy,
+      updateLabelsSpy,
+      renderViewSpy,
     ].forEach((spy) => spy.calls.reset());
   }
 
@@ -1070,16 +1048,17 @@ describe('RectsComponent', () => {
   }
 
   async function checkSelectedDisplay(
-      displayNumbers: number[],
-      testIds: number[],
-      changeInBoundingBox?: boolean,
+    displayNumbers: number[],
+    testIds: number[],
+    changeInBoundingBox?: boolean,
   ) {
     await dom.whenStable();
     await dom.whenRenderingDone();
     const displaySelect = dom.get('.displays-select .mat-mdc-select-trigger');
     displaySelect.checkTextExact(
-        displayNumbers.map((displayNumber) => `Display ${displayNumber}`)
-            .join(', '),
+      displayNumbers
+        .map((displayNumber) => `Display ${displayNumber}`)
+        .join(', '),
     );
     const drawnRects = updateRectsSpy.calls.mostRecent().args[0];
     expect(drawnRects.length).toEqual(displayNumbers.length);
@@ -1088,18 +1067,17 @@ describe('RectsComponent', () => {
       if (index > 0) expect(rect.transform.ty).toBeGreaterThan(0);
     });
     if (changeInBoundingBox) {
-      expect(updateViewPositionSpy.calls.mostRecent().args[1])
-          .not.toEqual(
-              updateViewPositionSpy.calls.argsFor(
-                  updateViewPositionSpy.calls.count() - 2,
-                  )[1],
-          );
+      expect(updateViewPositionSpy.calls.mostRecent().args[1]).not.toEqual(
+        updateViewPositionSpy.calls.argsFor(
+          updateViewPositionSpy.calls.count() - 2,
+        )[1],
+      );
     }
   }
 
   async function checkSliderUnfocusesOnClick(
-      slider: DOMTestHelper<RectsComponent>,
-      expectedValue: number,
+    slider: DOMTestHelper<RectsComponent>,
+    expectedValue: number,
   ) {
     await slider.dispatchEvent(new MouseEvent('mousedown'));
     await slider.dispatchEvent(new MouseEvent('mouseup'));
@@ -1129,36 +1107,36 @@ describe('RectsComponent', () => {
   }
 
   function makeRectWithGroupId(
-      groupId: number,
-      isVisible = true,
-      id?: string,
-      isDisplay = false,
-      ): UiRect {
+    groupId: number,
+    isVisible = true,
+    id?: string,
+    isDisplay = false,
+  ): UiRect {
     return new UiRectBuilder()
-        .setX(0)
-        .setY(0)
-        .setWidth(1)
-        .setHeight(1)
-        .setLabel('rectangle1')
-        .setTransform(
-            TransformMatrix.from({
-              dsdx: 1,
-              dsdy: 0,
-              dtdx: 0,
-              dtdy: 1,
-              tx: 0,
-              ty: 0,
-            }),
-            )
-        .setIsVisible(isVisible)
-        .setIsDisplay(isDisplay)
-        .setIsActiveDisplay(false)
-        .setId(id ?? 'test-id ' + groupId)
-        .setGroupId(groupId)
-        .setIsClickable(true)
-        .setDepth(0)
-        .setOpacity(0.5)
-        .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setLabel('rectangle1')
+      .setTransform(
+        TransformMatrix.from({
+          dsdx: 1,
+          dsdy: 0,
+          dtdx: 0,
+          dtdy: 1,
+          tx: 0,
+          ty: 0,
+        }),
+      )
+      .setIsVisible(isVisible)
+      .setIsDisplay(isDisplay)
+      .setIsActiveDisplay(false)
+      .setId(id ?? 'test-id ' + groupId)
+      .setGroupId(groupId)
+      .setIsClickable(true)
+      .setDepth(0)
+      .setOpacity(0.5)
+      .build();
   }
 
   async function setUpPanTest() {
@@ -1189,7 +1167,7 @@ describe('RectsComponent', () => {
     expect(renderViewSpy).toHaveBeenCalled();
 
     const [cameraAfter, boundingBoxAfter] =
-        updateViewPositionSpy.calls.mostRecent().args;
+      updateViewPositionSpy.calls.mostRecent().args;
     expect(cameraAfter.panScreenDistance.dx).toBe(5);
     expect(cameraAfter.panScreenDistance.dy).toBe(10);
     expect(boundingBoxAfter).toEqual(boundingBoxBefore);
@@ -1222,9 +1200,8 @@ describe('RectsComponent', () => {
     expect(updateViewPositionSpy).toHaveBeenCalledTimes(1);
     expect(renderViewSpy).toHaveBeenCalledTimes(1);
     expect(
-        updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor,
-        )
-        .toBeGreaterThan(oldZoomFactor);
+      updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor,
+    ).toBeGreaterThan(oldZoomFactor);
   }
 
   function checkZoomedOut(oldZoomFactor: number) {
@@ -1233,9 +1210,8 @@ describe('RectsComponent', () => {
     expect(updateViewPositionSpy).toHaveBeenCalledTimes(1);
     expect(renderViewSpy).toHaveBeenCalledTimes(1);
     expect(
-        updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor,
-        )
-        .toBeLessThan(oldZoomFactor);
+      updateViewPositionSpy.calls.mostRecent().args[0].zoomFactor,
+    ).toBeLessThan(oldZoomFactor);
   }
 
   function getDisplayOptions() {
@@ -1243,23 +1219,24 @@ describe('RectsComponent', () => {
   }
 
   function checkAllSpiesCalled(times: number) {
-    [updateViewPositionSpy,
-     updateRectsSpy,
-     updateLabelsSpy,
-     renderViewSpy,
+    [
+      updateViewPositionSpy,
+      updateRectsSpy,
+      updateLabelsSpy,
+      renderViewSpy,
     ].forEach((spy) => expect(spy).toHaveBeenCalledTimes(times));
   }
 
   function checkShadingOpt(
-      option: DOMTestHelper<RectsComponent>,
-      i: number,
-      l: RectLegendOption[],
+    option: DOMTestHelper<RectsComponent>,
+    i: number,
+    l: RectLegendOption[],
   ) {
     const square = option.get('.square').getHTMLElement();
     expect(square.style.backgroundColor).toEqual(l[i].fill ?? '');
     expect(square.style.borderColor).toEqual(l[i].border);
     option.checkTextExact(
-        l[i].fill !== undefined ? l[i].desc : 'question_mark' + l[i].desc,
+      l[i].fill !== undefined ? l[i].desc : 'question_mark' + l[i].desc,
     );
   }
 });

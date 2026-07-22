@@ -14,11 +14,24 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, contentChild, effect, ElementRef, forwardRef, inject, input, Signal, signal, ViewEncapsulation, WritableSignal} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  contentChild,
+  effect,
+  ElementRef,
+  forwardRef,
+  inject,
+  input,
+  Signal,
+  signal,
+  ViewEncapsulation,
+  WritableSignal,
+} from '@angular/core';
 
 interface Margins {
-  top: number|undefined;
-  bottom: number|undefined;
+  top: number | undefined;
+  bottom: number | undefined;
 }
 
 /**
@@ -38,13 +51,13 @@ interface Margins {
     '[style.visibility]': 'isOpen() ? "visible" : "hidden"',
     '[style.box-shadow]': 'isOpen() ? "" : "none"',
     '[style.transition]':
-        '"transform 400ms cubic-bezier(0.25, 0.8, 0.25, 1), visibility 400ms cubic-bezier(0.25, 0.8, 0.25, 1)"',
+      '"transform 400ms cubic-bezier(0.25, 0.8, 0.25, 1), visibility 400ms cubic-bezier(0.25, 0.8, 0.25, 1)"',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
 export class MatDrawer {
-  readonly mode = input<'push'|'overlay'>('overlay');
+  readonly mode = input<'push' | 'overlay'>('overlay');
   readonly baseHeight = input(0);
   readonly isOpen = signal(false);
 
@@ -92,12 +105,14 @@ export class MatDrawerContent {
 })
 export class MatDrawerContainer {
   /** Drawer that belong to this container. */
-  readonly drawer: Signal<MatDrawer|undefined> = contentChild(MatDrawer);
-  readonly drawerView: Signal<ElementRef|undefined> =
-      contentChild(MatDrawer, {read: ElementRef});
+  readonly drawer: Signal<MatDrawer | undefined> = contentChild(MatDrawer);
+  readonly drawerView: Signal<ElementRef | undefined> = contentChild(
+    MatDrawer,
+    {read: ElementRef},
+  );
 
-  readonly content: Signal<MatDrawerContent|undefined> =
-      contentChild(MatDrawerContent);
+  readonly content: Signal<MatDrawerContent | undefined> =
+    contentChild(MatDrawerContent);
 
   readonly contentMargins: WritableSignal<Margins> = signal<Margins>({
     top: undefined,
@@ -135,8 +150,8 @@ export class MatDrawerContainer {
   }
 
   private updateContentMargins() {
-    let top: number|undefined = 0;
-    let bottom: number|undefined = 0;
+    let top: number | undefined = 0;
+    let bottom: number | undefined = 0;
 
     const drawer = this.drawer();
     if (!drawer) {
@@ -145,7 +160,7 @@ export class MatDrawerContainer {
     const baseHeight = drawer.baseHeight();
     const height = this.getDrawerHeight();
     const shiftAmount =
-        drawer.mode() === 'push' ? Math.max(0, height - baseHeight) : 0;
+      drawer.mode() === 'push' ? Math.max(0, height - baseHeight) : 0;
 
     top -= shiftAmount;
     bottom += baseHeight + shiftAmount;
@@ -161,8 +176,8 @@ export class MatDrawerContainer {
 
   private getDrawerHeight(): number {
     const drawerView = this.drawerView();
-    return drawerView?.nativeElement ?
-        drawerView.nativeElement.offsetHeight || 0 :
-        0;
+    return drawerView?.nativeElement
+      ? drawerView.nativeElement.offsetHeight || 0
+      : 0;
   }
 }

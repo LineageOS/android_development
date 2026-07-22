@@ -38,10 +38,10 @@ export interface CanvasMouseHandler {
    * @param onDrop The listener for drop events.
    */
   registerDraggableObject(
-      draggableObject: DraggableCanvasObject,
-      onDrag: DragListener,
-      onDrop: DropListener,
-      ): void;
+    draggableObject: DraggableCanvasObject,
+    onDrag: DragListener,
+    onDrop: DropListener,
+  ): void;
 
   /**
    * Notifies the mouse handler that a draggable object has been drawn on top of

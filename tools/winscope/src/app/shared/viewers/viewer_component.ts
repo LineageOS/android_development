@@ -21,7 +21,10 @@ import {TraceType} from '@trace_api/trace_type';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
-import {RectShowStateChangeDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {
+  RectShowStateChangeDetail,
+  TimestampClickDetail,
+} from '@ui/shared/viewers/viewer_event_details';
 
 @Directive()
 export class ViewerComponent<T> {

@@ -27,23 +27,26 @@ import {ViewerWindowManagerComponent} from './viewer_window_manager_component';
 /**
  * Viewer for the Window Manager trace.
  */
-export class ViewerWindowManager extends
-    AbstractHierarchyViewer<HierarchyTreeNode, UiData, Presenter> {
+export class ViewerWindowManager extends AbstractHierarchyViewer<
+  HierarchyTreeNode,
+  UiData,
+  Presenter
+> {
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, ViewerWindowManagerComponent, store);
   }
 
   protected override createPresenter(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: (uiData: UiData) => void,
-      ): Presenter {
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: (uiData: UiData) => void,
+  ): Presenter {
     return new Presenter(trace, traces, store, notifyViewCallback);
   }
 
   protected override addViewerSpecificListeners(
-      component: ViewerWindowManagerComponent,
+    component: ViewerWindowManagerComponent,
   ) {
     component.onPropagatePropertyClick.subscribe((node) => {
       this.presenter.onPropagatePropertyClick(node);

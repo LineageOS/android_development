@@ -14,7 +14,16 @@
  * limitations under the License.
  */
 
-import {ChangeDetectorRef, Component, computed, DestroyRef, inject, input, output, signal,} from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -31,8 +40,15 @@ import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {FileReader} from '@trace_api/file_reader';
 import {ShowTraceUploadWarning} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
-import {getReasonForNoTraceVisualization, isTraceTypeWithViewer, TraceType,} from '@trace_api/trace_type';
-import {AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
+import {
+  getReasonForNoTraceVisualization,
+  isTraceTypeWithViewer,
+  TraceType,
+} from '@trace_api/trace_type';
+import {
+  AppTraceViewRequest,
+  AppTraceViewRequestHandled,
+} from '@ui/shared/events/app_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {Observable, Subscription} from 'rxjs';
 
@@ -51,7 +67,7 @@ export enum InfoBannerAction {
  */
 export interface InfoBannerButton {
   label: string;
-  color: 'primary'|'accent'|'warn';
+  color: 'primary' | 'accent' | 'warn';
   id: InfoBannerAction;
 }
 
@@ -62,7 +78,7 @@ export interface InfoBannerButton {
  */
 export interface InfoBanner {
   text: string;
-  type: 'success'|'error'|'warning'|'info';
+  type: 'success' | 'error' | 'warning' | 'info';
   buttons: InfoBannerButton[];
 }
 
@@ -84,30 +100,33 @@ export interface InfoBanner {
   templateUrl: './upload_traces_component.ng.html',
   styleUrls: ['upload_traces_component.scss'],
 })
-export class UploadTracesComponent implements WinscopeEventListener,
-                                              ProgressListener {
+export class UploadTracesComponent
+  implements WinscopeEventListener, ProgressListener
+{
   TRACE_INFO = TRACE_INFO;
   private changeDetectorRef = inject(ChangeDetectorRef);
   readonly isLoadingFiles = signal(false);
   readonly progressMessage = signal('');
-  readonly progressPercentage = signal<number|undefined>(undefined);
+  readonly progressPercentage = signal<number | undefined>(undefined);
   lastUiProgressUpdateTimeMs?: number;
   readonly viewersLoading = signal(false);
   readonly isProcessing = computed(
-      () => this.isLoadingFiles() || this.viewersLoading(),
+    () => this.isLoadingFiles() || this.viewersLoading(),
   );
   readonly warningMessages = signal<string[]>([]);
   readonly discardLegacyFiles = signal(false);
 
-  readonly legacyTraceWarningTooltip = 'This trace has a legacy format. ' +
-      'Unless "Discard legacy traces" is selected, this trace will be converted ' +
-      'to a Perfetto trace when you click "View traces".';
+  readonly legacyTraceWarningTooltip =
+    'This trace has a legacy format. ' +
+    'Unless "Discard legacy traces" is selected, this trace will be converted ' +
+    'to a Perfetto trace when you click "View traces".';
 
   readonly loadedFileReaders = input.required<readonly FileReader[]>();
   readonly storage = input.required<Store>();
-  readonly infoBanner = input<InfoBanner|undefined>();
-  readonly dropBoxText =
-      input<string>('Drag your Winscope file(s) or click to upload');
+  readonly infoBanner = input<InfoBanner | undefined>();
+  readonly dropBoxText = input<string>(
+    'Drag your Winscope file(s) or click to upload',
+  );
   readonly fileFilter = input<(files: File[]) => File[]>();
   readonly disabled = input<boolean>(false);
   readonly disabledTooltip = input<string>('');
@@ -132,8 +151,10 @@ export class UploadTracesComponent implements WinscopeEventListener,
 
   readonly isViewTracesButtonDisabled = computed<boolean>(() => {
     return (
-        this.viewersLoading() || !this.hasLoadedFilesWithViewers() ||
-        this.isRemovingTracesDisabled());
+      this.viewersLoading() ||
+      !this.hasLoadedFilesWithViewers() ||
+      this.isRemovingTracesDisabled()
+    );
   });
 
   readonly isDiscardLegacyTracesBoxDisabled = computed<boolean>(() => {
@@ -151,23 +172,24 @@ export class UploadTracesComponent implements WinscopeEventListener,
 
   private progressSub?: Subscription;
 
-  setProgressObservable(obs: Observable<ProgressUpdate>|undefined): void {
+  setProgressObservable(obs: Observable<ProgressUpdate> | undefined): void {
     this.progressSub?.unsubscribe();
-    this.progressSub =
-        obs?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((update) => {
-          if (update.success !== undefined) {
-            this.onOperationFinished();
-          } else {
-            this.onProgressUpdate(update.message, update.percentage);
-          }
-        });
+    this.progressSub = obs
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((update) => {
+        if (update.success !== undefined) {
+          this.onOperationFinished();
+        } else {
+          this.onProgressUpdate(update.message, update.percentage);
+        }
+      });
   }
 
   ngOnInit() {
     const storage = this.storage();
     const storedValue = storage.get(this.discardLegacyStoreKey);
     this.discardLegacyFiles.set(
-        storedValue === 'true' || storedValue === undefined,
+      storedValue === 'true' || storedValue === undefined,
     );
     this.removeAllTraces.emit();
     this.clearAllWarnings();
@@ -176,8 +198,8 @@ export class UploadTracesComponent implements WinscopeEventListener,
   updateDiscardLegacyTraces() {
     this.discardLegacyFiles.update((val) => !val);
     this.storage().add(
-        this.discardLegacyStoreKey,
-        this.discardLegacyFiles().toString(),
+      this.discardLegacyStoreKey,
+      this.discardLegacyFiles().toString(),
     );
   }
 
@@ -193,22 +215,22 @@ export class UploadTracesComponent implements WinscopeEventListener,
         return await this.onAppTraceViewRequestHandled();
       case ShowTraceUploadWarning:
         return await this.onShowTraceUploadWarning(
-            event as ShowTraceUploadWarning,
+          event as ShowTraceUploadWarning,
         );
       default:
-        getLogger('UploadTracesComponent')
-            .trace(
-                'Not processing event ' + event.constructor.name,
-            );
+        getLogger('UploadTracesComponent').trace(
+          'Not processing event ' + event.constructor.name,
+        );
     }
   }
 
   onProgressUpdate(
-      message: string|undefined,
-      progressPercentage: number|undefined,
+    message: string | undefined,
+    progressPercentage: number | undefined,
   ) {
-    if (!LoadProgressComponent.canUpdateComponent(
-            this.lastUiProgressUpdateTimeMs)) {
+    if (
+      !LoadProgressComponent.canUpdateComponent(this.lastUiProgressUpdateTimeMs)
+    ) {
       return;
     }
     this.isLoadingFiles.set(true);
@@ -305,7 +327,7 @@ export class UploadTracesComponent implements WinscopeEventListener,
   }
 
   private getInputFiles(event: Event): File[] {
-    const files: FileList|null = (event?.target as HTMLInputElement)?.files;
+    const files: FileList | null = (event?.target as HTMLInputElement)?.files;
     if (!files || !files[0]) {
       return [];
     }

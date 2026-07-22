@@ -47,7 +47,7 @@ export class ViewerTransitionsComponent extends LogViewerComponent<UiData> {
   ]);
 
   heightPredictor = new TransitionsHeightPredictor(
-      this.elementRef,
-      (index: number) => this.inputData()?.entries[index],
+    this.elementRef,
+    (index: number) => this.inputData()?.entries[index],
   );
 }

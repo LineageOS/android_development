@@ -27,10 +27,11 @@ export class UpdateDisplayNames implements Operation<UiHierarchyTreeNode> {
   }
 
   private updateClientName(client: UiHierarchyTreeNode) {
-    const view = client.getEagerPropertyByName('viewRootImpl')
-                     ?.getChildByName('view')
-                     ?.formattedValue() ??
-        'null';
+    const view =
+      client
+        .getEagerPropertyByName('viewRootImpl')
+        ?.getChildByName('view')
+        ?.formattedValue() ?? 'null';
     client.setDisplayName(view);
   }
 }

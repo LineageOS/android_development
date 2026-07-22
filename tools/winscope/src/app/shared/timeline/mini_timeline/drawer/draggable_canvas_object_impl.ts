@@ -32,32 +32,32 @@ export interface DrawConfig {
  * A draggable object on a canvas.
  */
 export class DraggableCanvasObjectImpl implements DraggableCanvasObject {
-  private draggingPosition: number|undefined;
+  private draggingPosition: number | undefined;
 
   constructor(
-      private drawer: MiniTimelineDrawer,
-      private positionGetter: () => number,
-      private definePathFunc: (
-          ctx: CanvasRenderingContext2D,
-          position: number,
-          ) => void,
-      private drawConfig: DrawConfig,
-      private onDrag: (x: number) => void,
-      private onDrop: (x: number) => void,
-      private getRange: () => RenderedRange,
+    private drawer: MiniTimelineDrawer,
+    private positionGetter: () => number,
+    private definePathFunc: (
+      ctx: CanvasRenderingContext2D,
+      position: number,
+    ) => void,
+    private drawConfig: DrawConfig,
+    private onDrag: (x: number) => void,
+    private onDrop: (x: number) => void,
+    private getRange: () => RenderedRange,
   ) {
     this.drawer.handler.registerDraggableObject(
-        this,
-        (x: number) => {
-          this.draggingPosition = this.clampPositionToRange(x);
-          this.onDrag(this.draggingPosition);
-          this.drawer.draw();
-        },
-        (x: number) => {
-          this.draggingPosition = undefined;
-          this.onDrop(this.clampPositionToRange(x));
-          this.drawer.draw();
-        },
+      this,
+      (x: number) => {
+        this.draggingPosition = this.clampPositionToRange(x);
+        this.onDrag(this.draggingPosition);
+        this.drawer.draw();
+      },
+      (x: number) => {
+        this.draggingPosition = undefined;
+        this.onDrop(this.clampPositionToRange(x));
+        this.drawer.draw();
+      },
     );
   }
 
@@ -71,8 +71,9 @@ export class DraggableCanvasObjectImpl implements DraggableCanvasObject {
   }
 
   private getPosition(): number {
-    return this.draggingPosition !== undefined ? this.draggingPosition :
-                                                 this.positionGetter();
+    return this.draggingPosition !== undefined
+      ? this.draggingPosition
+      : this.positionGetter();
   }
 
   private doDraw(ctx: CanvasRenderingContext2D) {

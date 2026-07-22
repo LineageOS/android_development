@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, computed, input, model,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  model,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -51,9 +57,9 @@ export class UserOptionComponent {
     const newState = !this.enabled();
 
     callback(
-        this.name(),
-        newState,
-        traceType ? TRACE_INFO[traceType].name : 'unknown',
+      this.name(),
+      newState,
+      traceType ? TRACE_INFO[traceType].name : 'unknown',
     );
 
     this.enabled.set(newState);

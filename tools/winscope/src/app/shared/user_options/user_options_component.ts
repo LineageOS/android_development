@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, computed, input, model,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  model,
+} from '@angular/core';
 import {TraceType} from '@trace_api/trace_type';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
@@ -38,18 +44,18 @@ export class UserOptionsComponent {
   optionsList = computed(() => {
     const opts = this.userOptions();
     return Object.keys(opts).map((key) => ({
-                                   key,
-                                   ...opts[key],
-                                 }));
+      key,
+      ...opts[key],
+    }));
   });
 
   onOptionChange(key: string, enabled: boolean) {
     this.userOptions.update((opts) => ({
-                              ...opts,
-                              [key]: {
-                                ...opts[key],
-                                enabled,
-                              },
-                            }));
+      ...opts,
+      [key]: {
+        ...opts[key],
+        enabled,
+      },
+    }));
   }
 }

@@ -22,12 +22,28 @@ import {getLogger, Logger} from '@compat/logging';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {Trace} from '@trace_api/trace';
-import {InitializeTraceSearchRequest, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest, UpdateSearchTraceRequest,} from '@trace_api/trace_events';
+import {
+  InitializeTraceSearchRequest,
+  TraceAddRequest,
+  TracePositionUpdate,
+  TraceRemoveRequest,
+  TraceSearchFailed,
+  TraceSearchInitialized,
+  TraceSearchRequest,
+  UpdateSearchTraceRequest,
+} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
-import {ActiveSearchQueriesUpdate, DarkModeToggled} from '@ui/shared/events/misc_events';
-import {LogFilterChangeDetail, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
+import {
+  ActiveSearchQueriesUpdate,
+  DarkModeToggled,
+} from '@ui/shared/events/misc_events';
+import {
+  LogFilterChangeDetail,
+  LogHeader,
+  LogTextFilterChangeDetail,
+} from '@ui/shared/log/ui_data_log';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {SearchResultPresenter} from './search_result_presenter';
@@ -50,29 +66,29 @@ export class Presenter {
   private activeSearches: ActiveSearch[] = [];
   private savedSearches: {searches: ListedSearch[]};
   private recentSearches: {searches: ListedSearch[]};
-  private runningSearch: CurrentSearch|undefined;
+  private runningSearch: CurrentSearch | undefined;
   private readonly pendingTsColumns = new Map<number, string>();
 
   constructor(
-      private traces: Traces,
-      private store: Store,
-      private readonly notifyViewCallback: (uiData: UiData) => void,
-      private readonly timestampConverter: TimestampConverter,
-      private readonly logger: Logger = getLogger('Presenter'),
+    private traces: Traces,
+    private store: Store,
+    private readonly notifyViewCallback: (uiData: UiData) => void,
+    private readonly timestampConverter: TimestampConverter,
+    private readonly logger: Logger = getLogger('Presenter'),
   ) {
     this.savedSearches = createPersistentStoreProxy<{searches: ListedSearch[]}>(
-        'savedSearches',
-        {searches: []},
-        this.store,
+      'savedSearches',
+      {searches: []},
+      this.store,
     );
-    this.recentSearches =
-        createPersistentStoreProxy<{searches: ListedSearch[];}>(
-            'recentSearches', {searches: []}, this.store);
+    this.recentSearches = createPersistentStoreProxy<{
+      searches: ListedSearch[];
+    }>('recentSearches', {searches: []}, this.store);
     this.uiData.savedSearches = this.savedSearches.searches.map(
-        (s) => new ListedSearch(s.query, s.name, s.timeMs),
+      (s) => new ListedSearch(s.query, s.name, s.timeMs),
     );
     this.uiData.recentSearches = this.recentSearches.searches.map(
-        (s) => new ListedSearch(s.query, s.name, s.timeMs),
+      (s) => new ListedSearch(s.query, s.name, s.timeMs),
     );
     this.uiData.isDarkMode = this.store.get('dark-mode') === 'true';
     this.addSearch();
@@ -97,7 +113,7 @@ export class Presenter {
     switch (event.constructor) {
       case TraceSearchInitialized:
         return await this.onTraceSearchInitialized(
-            event as TraceSearchInitialized,
+          event as TraceSearchInitialized,
         );
       case TraceAddRequest:
         return await this.onTraceAddRequest(event as TraceAddRequest);
@@ -142,14 +158,15 @@ export class Presenter {
 
   async onClearQueryClick(uid: number) {
     const activeSearchIndex = this.activeSearches.findIndex(
-        (a) => a.search.uid === uid,
+      (a) => a.search.uid === uid,
     );
     if (activeSearchIndex === -1) {
       return;
     }
-    const activeSearch = activeSearchIndex === 0 ?
-        this.activeSearches[activeSearchIndex] :
-        this.activeSearches.splice(activeSearchIndex, 1)[0];
+    const activeSearch =
+      activeSearchIndex === 0
+        ? this.activeSearches[activeSearchIndex]
+        : this.activeSearches.splice(activeSearchIndex, 1)[0];
     this.resetActiveSearch(activeSearch);
     this.updateCurrentSearches();
   }
@@ -162,7 +179,7 @@ export class Presenter {
 
   onDeleteSavedQueryClick(savedSearch: ListedSearch) {
     this.uiData.savedSearches = this.uiData.savedSearches.filter(
-        (s) => s !== savedSearch,
+      (s) => s !== savedSearch,
     );
     this.savedSearches.searches = this.uiData.savedSearches;
     this.notifyViewChanged();
@@ -170,15 +187,15 @@ export class Presenter {
 
   async onSelectFilterChange(uid: number, detail: LogFilterChangeDetail) {
     return this.findResultPresenter(uid)?.onSelectFilterChange(
-        detail.header,
-        detail.value,
+      detail.header,
+      detail.value,
     );
   }
 
   async onLogTextFilterChange(uid: number, detail: LogTextFilterChangeDetail) {
     return this.findResultPresenter(uid)?.onTextFilterChange(
-        detail.header,
-        detail.filter,
+      detail.header,
+      detail.filter,
     );
   }
 
@@ -208,11 +225,13 @@ export class Presenter {
     const isTimestampNow = presenter.isTsColumn(header.spec.name);
     if (wasTimestamp && !isTimestampNow) {
       const activeSearch = this.findActiveSearch(uid);
-      if (activeSearch?.trace !== undefined &&
-          activeSearch.tsColumn === header.spec.name) {
+      if (
+        activeSearch?.trace !== undefined &&
+        activeSearch.tsColumn === header.spec.name
+      ) {
         this.pendingTsColumns.set(uid, '');
         await this.emitWinscopeEvent(
-            new UpdateSearchTraceRequest(activeSearch.trace, ''),
+          new UpdateSearchTraceRequest(activeSearch.trace, ''),
         );
       }
     }
@@ -233,7 +252,7 @@ export class Presenter {
     }
     this.pendingTsColumns.set(uid, columnName);
     await this.emitWinscopeEvent(
-        new UpdateSearchTraceRequest(activeSearch.trace, columnName),
+      new UpdateSearchTraceRequest(activeSearch.trace, columnName),
     );
   }
 
@@ -247,7 +266,7 @@ export class Presenter {
   private async showQueryResult(newTrace: Trace<QueryResult>) {
     const [traceQuery] = newTrace.getDescriptors();
     const existingIndex = this.uiData.recentSearches.findIndex(
-        (s) => s.query === traceQuery,
+      (s) => s.query === traceQuery,
     );
     if (existingIndex !== -1) {
       this.uiData.recentSearches.splice(existingIndex, 1);
@@ -258,9 +277,9 @@ export class Presenter {
     this.recentSearches.searches = this.uiData.recentSearches;
 
     const activeSearch = assertDefined(
-        this.runningSearch ?
-            this.findActiveSearch(this.runningSearch.uid) :
-            this.activeSearches.find((s) => s.search.query === traceQuery),
+      this.runningSearch
+        ? this.findActiveSearch(this.runningSearch.uid)
+        : this.activeSearches.find((s) => s.search.query === traceQuery),
     );
     const oldPresenter = activeSearch.resultPresenter;
     this.resetActiveSearch(activeSearch, traceQuery);
@@ -272,10 +291,11 @@ export class Presenter {
   private updateCurrentSearches() {
     this.uiData.currentSearches = this.activeSearches.map((a) => a.search);
     this.emitWinscopeEvent(
-        new ActiveSearchQueriesUpdate(
-            this.uiData.currentSearches.map((s) => s.query)
-                    .filter((q) => q !== undefined) as string[],
-            ),
+      new ActiveSearchQueriesUpdate(
+        this.uiData.currentSearches
+          .map((s) => s.query)
+          .filter((q) => q !== undefined) as string[],
+      ),
     );
     this.notifyViewChanged();
   }
@@ -294,9 +314,9 @@ export class Presenter {
   }
 
   private async initializeResultPresenter(
-      activeSearch: ActiveSearch,
-      newTrace: Trace<QueryResult>,
-      oldPresenter?: SearchResultPresenter,
+    activeSearch: ActiveSearch,
+    newTrace: Trace<QueryResult>,
+    oldPresenter?: SearchResultPresenter,
   ) {
     activeSearch.trace = newTrace;
     const tsColumn = this.pendingTsColumns.get(activeSearch.search.uid) ?? 'ts';
@@ -304,26 +324,26 @@ export class Presenter {
     activeSearch.tsColumn = tsColumn;
 
     const firstEntry =
-        newTrace.lengthEntries > 0 ? newTrace.getEntry(0) : undefined;
+      newTrace.lengthEntries > 0 ? newTrace.getEntry(0) : undefined;
 
     // assume all received timestamps are elapsed from boottime
     const makeTimestampStrategy = (valueNs: bigint) =>
-        this.timestampConverter.makeTimestampFromBootTimeNs(valueNs);
+      this.timestampConverter.makeTimestampFromBootTimeNs(valueNs);
     const presenter = new SearchResultPresenter(
-        newTrace,
-        this.store,
-        (result: SearchResult) => {
-          if (activeSearch.search.result) {
-            activeSearch.search.result.scrollToIndex = result.scrollToIndex;
-            activeSearch.search.result.selectedIndex = result.selectedIndex;
-          } else {
-            activeSearch.search.result = result;
-          }
-          this.updateCurrentSearches();
-        },
-        makeTimestampStrategy,
-        firstEntry ? await firstEntry.getValue() : undefined,
-        tsColumn,
+      newTrace,
+      this.store,
+      (result: SearchResult) => {
+        if (activeSearch.search.result) {
+          activeSearch.search.result.scrollToIndex = result.scrollToIndex;
+          activeSearch.search.result.selectedIndex = result.selectedIndex;
+        } else {
+          activeSearch.search.result = result;
+        }
+        this.updateCurrentSearches();
+      },
+      makeTimestampStrategy,
+      firstEntry ? await firstEntry.getValue() : undefined,
+      tsColumn,
     );
     if (oldPresenter) {
       presenter.setCustomTsColumns(oldPresenter.getCustomTsColumns());
@@ -334,10 +354,10 @@ export class Presenter {
 
     if (firstEntry) {
       await presenter.onAppEvent(
-          TracePositionUpdate.fromTraceEntry(firstEntry),
+        TracePositionUpdate.fromTraceEntry(firstEntry),
       );
       await this.emitWinscopeEvent(
-          TracePositionUpdate.fromTraceEntry(firstEntry),
+        TracePositionUpdate.fromTraceEntry(firstEntry),
       );
     }
   }

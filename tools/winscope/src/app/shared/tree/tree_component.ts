@@ -14,8 +14,26 @@
  * limitations under the License.
  */
 
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, ElementRef, inject, input, output, signal, Signal, TemplateRef, untracked, viewChild} from '@angular/core';
-import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  Signal,
+  TemplateRef,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import {
+  VirtualRow,
+  VirtualScrollViewportComponent,
+} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
 import {MouseEventButton} from '@common/mouse_event_button';
@@ -81,15 +99,15 @@ export class TreeComponent<T extends UiTreeNode> {
   readonly rectShowStateChange = output<RectShowStateChangeDetail>();
 
   readonly virtualScrollViewport: Signal<VirtualScrollViewportComponent> =
-      viewChild.required<VirtualScrollViewportComponent>(TREE_CONTAINER);
+    viewChild.required<VirtualScrollViewportComponent>(TREE_CONTAINER);
 
   readonly levelOffset = 24;
 
   elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private changeDetectorRef = inject(ChangeDetectorRef);
   private isMouseDown = false;
-  private selectionAnchor: number|undefined = undefined;
-  private selectionFocus: number|undefined = undefined;
+  private selectionAnchor: number | undefined = undefined;
+  private selectionFocus: number | undefined = undefined;
 
   constructor() {
     effect(() => {
@@ -97,8 +115,8 @@ export class TreeComponent<T extends UiTreeNode> {
         if (!this.viewInitialized) {
           return undefined;
         }
-        return this.virtualScrollViewport()
-            .elementRef.nativeElement.clientWidth;
+        return this.virtualScrollViewport().elementRef.nativeElement
+          .clientWidth;
       });
     });
 
@@ -136,7 +154,7 @@ export class TreeComponent<T extends UiTreeNode> {
         }
         this.updateRenderedNodes();
         const index = this.filteredRows().findIndex(
-            (n: FlattenedTreeRow<T>) => n.node.id === highlightedItem,
+          (n: FlattenedTreeRow<T>) => n.node.id === highlightedItem,
         );
         if (index === -1) {
           return;
@@ -197,8 +215,8 @@ export class TreeComponent<T extends UiTreeNode> {
   }
 
   expandParentIfCollapsed(
-      row: FlattenedTreeRow<T>,
-      updateRenderedNodes = true,
+    row: FlattenedTreeRow<T>,
+    updateRenderedNodes = true,
   ) {
     let prevDepth = row.depth;
     for (let i = row.originalIndex - 1; i >= 0; i--) {
@@ -223,11 +241,12 @@ export class TreeComponent<T extends UiTreeNode> {
     if (node.isLeaf()) {
       return false;
     }
-    return node.getAllChildren().some(
-        (child) => this.highlightedItem() === child.id);
+    return node
+      .getAllChildren()
+      .some((child) => this.highlightedItem() === child.id);
   }
 
-  getShowStateIcon(node: T): string|undefined {
+  getShowStateIcon(node: T): string | undefined {
     if (!node.hasShowState()) {
       return undefined;
     }
@@ -248,13 +267,14 @@ export class TreeComponent<T extends UiTreeNode> {
 
   toggleRectShowState(node: T) {
     const currentShowState = assertDefined(
-        this.rectIdToShowState()?.get(node.id),
+      this.rectIdToShowState()?.get(node.id),
     );
-    const newShowState = currentShowState === RectShowState.HIDE ?
-        RectShowState.SHOW :
-        RectShowState.HIDE;
+    const newShowState =
+      currentShowState === RectShowState.HIDE
+        ? RectShowState.SHOW
+        : RectShowState.HIDE;
     this.rectShowStateChange.emit(
-        new RectShowStateChangeDetail(node.id, newShowState),
+      new RectShowStateChangeDetail(node.id, newShowState),
     );
   }
 
@@ -306,8 +326,10 @@ export class TreeComponent<T extends UiTreeNode> {
   }
 
   onDocumentCopy(event: ClipboardEvent) {
-    if (this.selectionAnchor === undefined ||
-        this.selectionFocus === undefined) {
+    if (
+      this.selectionAnchor === undefined ||
+      this.selectionFocus === undefined
+    ) {
       return;
     }
     const sel = window.getSelection();
@@ -327,18 +349,20 @@ export class TreeComponent<T extends UiTreeNode> {
     }
 
     if (minIndex === maxIndex) {
-      const isFullyInside = sel.anchorNode &&
-          this.elementRef.nativeElement.contains(sel.anchorNode) &&
-          this.elementRef.nativeElement.contains(sel.focusNode);
+      const isFullyInside =
+        sel.anchorNode &&
+        this.elementRef.nativeElement.contains(sel.anchorNode) &&
+        this.elementRef.nativeElement.contains(sel.focusNode);
 
       if (isFullyInside && sel.rangeCount > 0 && sel.toString().length > 0) {
         return;
       }
     }
 
-    const copiedText = rows.slice(minIndex, maxIndex + 1)
-                           .map((row) => this.getNodeCopyText(row.node))
-                           .join('\n');
+    const copiedText = rows
+      .slice(minIndex, maxIndex + 1)
+      .map((row) => this.getNodeCopyText(row.node))
+      .join('\n');
 
     event.clipboardData?.setData('text/plain', copiedText);
     event.preventDefault();
@@ -354,8 +378,10 @@ export class TreeComponent<T extends UiTreeNode> {
       return;
     }
 
-    if (event.key === KeyboardEventKey.ARROW_DOWN ||
-        event.key === KeyboardEventKey.ARROW_UP) {
+    if (
+      event.key === KeyboardEventKey.ARROW_DOWN ||
+      event.key === KeyboardEventKey.ARROW_UP
+    ) {
       this.catchEvent(event);
       this.handlingArrowPress = true;
       this.selectAdjacentNode(event.key === KeyboardEventKey.ARROW_UP);
@@ -426,8 +452,8 @@ export class TreeComponent<T extends UiTreeNode> {
   }
 
   private findCurrentHighlightedRowIndex(
-      nodeRows: Array<FlattenedTreeRow<T>>,
-      ): number|undefined {
+    nodeRows: Array<FlattenedTreeRow<T>>,
+  ): number | undefined {
     if (this.isFlattened()) {
       return undefined;
     }
@@ -435,9 +461,10 @@ export class TreeComponent<T extends UiTreeNode> {
       return undefined;
     }
     const highlightedItem = this.highlightedItem();
-    const currentHighlightedIndex = highlightedItem.length > 0 ?
-        nodeRows.findIndex((n) => n.node.id === highlightedItem) :
-        -1;
+    const currentHighlightedIndex =
+      highlightedItem.length > 0
+        ? nodeRows.findIndex((n) => n.node.id === highlightedItem)
+        : -1;
     if (currentHighlightedIndex === -1) {
       return undefined;
     }
@@ -452,10 +479,11 @@ export class TreeComponent<T extends UiTreeNode> {
       return;
     }
     const highlightedItem = this.highlightedItem();
-    const currentHighlightedIndex = highlightedItem.length > 0 ?
-        nodeRows.findIndex((n) => n.node.id === highlightedItem) :
-        -1;
-    let newIndex: number|undefined;
+    const currentHighlightedIndex =
+      highlightedItem.length > 0
+        ? nodeRows.findIndex((n) => n.node.id === highlightedItem)
+        : -1;
+    let newIndex: number | undefined;
     if (currentHighlightedIndex === -1) {
       newIndex = getPrevious ? nodeRows.length - 1 : 0;
     } else {
@@ -488,10 +516,10 @@ export class TreeComponent<T extends UiTreeNode> {
   }
 
   private setExpandedValue(
-      row: FlattenedTreeRow<T>,
-      isExpanded: boolean,
-      updateRenderedNodes = true,
-      ): number {
+    row: FlattenedTreeRow<T>,
+    isExpanded: boolean,
+    updateRenderedNodes = true,
+  ): number {
     if (this.useStoredExpandedState()) {
       const store = this.store();
       if (isExpanded) {
@@ -502,7 +530,7 @@ export class TreeComponent<T extends UiTreeNode> {
     }
     row.localExpandedState = isExpanded;
     let j = row.originalIndex + 1;
-    let lastCollapsedDepth: number|undefined;
+    let lastCollapsedDepth: number | undefined;
     const nodeRows = this.nodeRows();
     while (j < nodeRows.length) {
       const nextRow = nodeRows[j];
@@ -511,15 +539,19 @@ export class TreeComponent<T extends UiTreeNode> {
       }
       if (!nextRow.localExpandedState) {
         lastCollapsedDepth = Math.min(
-            nextRow.depth,
-            lastCollapsedDepth ?? nextRow.depth,
+          nextRow.depth,
+          lastCollapsedDepth ?? nextRow.depth,
         );
       } else if (
-          nextRow.depth === lastCollapsedDepth && nextRow.localExpandedState) {
+        nextRow.depth === lastCollapsedDepth &&
+        nextRow.localExpandedState
+      ) {
         lastCollapsedDepth = undefined;
       }
-      if (lastCollapsedDepth === undefined ||
-          nextRow.depth <= lastCollapsedDepth) {
+      if (
+        lastCollapsedDepth === undefined ||
+        nextRow.depth <= lastCollapsedDepth
+      ) {
         nextRow.isHiddenByCollapsedParent = !isExpanded;
       }
       j++;
@@ -532,7 +564,7 @@ export class TreeComponent<T extends UiTreeNode> {
 
   private updateRenderedNodes() {
     this.filteredRows.set(
-        this.nodeRows().filter((n) => !n.isHiddenByCollapsedParent),
+      this.nodeRows().filter((n) => !n.isHiddenByCollapsedParent),
     );
   }
 
@@ -563,7 +595,7 @@ export class TreeComponent<T extends UiTreeNode> {
     this.selectionFocus = focusItemId ?? this.selectionFocus ?? anchorItemId;
   }
 
-  private getItemIdFromNode(node?: Node|EventTarget): number|undefined {
+  private getItemIdFromNode(node?: Node | EventTarget): number | undefined {
     if (!(node instanceof Node)) {
       return undefined;
     }

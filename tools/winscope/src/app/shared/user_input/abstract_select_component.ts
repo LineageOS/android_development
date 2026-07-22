@@ -38,9 +38,12 @@ export abstract class AbstractSelectComponent<
     const defaultHandleKeydown = select._handleKeydown.bind(select);
     select._handleKeydown = (event) => {
       const keydownOnInputField =
-          event.target instanceof HTMLElement && isInputTextField(event.target);
-      if (event.code === KeyboardEventCode.A && event.ctrlKey &&
-          !keydownOnInputField) {
+        event.target instanceof HTMLElement && isInputTextField(event.target);
+      if (
+        event.code === KeyboardEventCode.A &&
+        event.ctrlKey &&
+        !keydownOnInputField
+      ) {
         event.preventDefault();
         event.stopPropagation();
         this.onToggleAll(select, context);
@@ -54,13 +57,13 @@ export abstract class AbstractSelectComponent<
   }
 
   protected handleToggleAll(
-      select: MatSelect,
-      options: string[],
-      filterString: string,
+    select: MatSelect,
+    options: string[],
+    filterString: string,
   ) {
-    const allOpts = filterString ?
-        options.filter((o) => !this.hideOption(o, filterString)) :
-        options;
+    const allOpts = filterString
+      ? options.filter((o) => !this.hideOption(o, filterString))
+      : options;
     if (allOpts.every((o) => select.value?.includes(o))) {
       this.removeValuesFromSelect(select, allOpts);
     } else {
@@ -69,18 +72,22 @@ export abstract class AbstractSelectComponent<
   }
 
   protected handleOptionClick(ctx: OptionChangeContext): boolean {
-    if (!ctx.event.shiftKey || !ctx.select.value ||
-        ctx.lastClickedIndex === undefined ||
-        Math.abs(ctx.i - ctx.lastClickedIndex) <= 1) {
+    if (
+      !ctx.event.shiftKey ||
+      !ctx.select.value ||
+      ctx.lastClickedIndex === undefined ||
+      Math.abs(ctx.i - ctx.lastClickedIndex) <= 1
+    ) {
       return false;
     }
 
-    const optionsToToggle = ctx.lastClickedIndex < ctx.i ?
-        ctx.options.slice(ctx.lastClickedIndex, ctx.i) :
-        ctx.options.slice(ctx.i + 1, ctx.lastClickedIndex + 1);
+    const optionsToToggle =
+      ctx.lastClickedIndex < ctx.i
+        ? ctx.options.slice(ctx.lastClickedIndex, ctx.i)
+        : ctx.options.slice(ctx.i + 1, ctx.lastClickedIndex + 1);
 
     const filteredOptions = optionsToToggle.filter(
-        (o) => !this.hideOption(o, ctx.filterString),
+      (o) => !this.hideOption(o, ctx.filterString),
     );
 
     if (ctx.option.selected) {
@@ -109,7 +116,7 @@ interface OptionChangeContext {
   i: number;
   select: MatSelect;
   option: MatOption;
-  lastClickedIndex: number|undefined;
+  lastClickedIndex: number | undefined;
   options: string[];
   filterString: string;
 }

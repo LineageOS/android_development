@@ -23,9 +23,9 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {TimelineSegment} from './segment';
 
 function getTimestamp(
-    transition: HierarchyTreeNode,
-    name: string,
-    ): Timestamp|undefined {
+  transition: HierarchyTreeNode,
+  name: string,
+): Timestamp | undefined {
   return transition.getEagerPropertyByName(name)?.getValue<Timestamp>();
 }
 
@@ -43,10 +43,10 @@ export declare interface TransitionLifecycle<T> {
  * @param lifecycle The lifecycle to convert.
  */
 export function convertLifecycle<T>(
-    convertStageStrategy: (stage: TimelineSegment<TimeRange>) => T,
-    calculateTotalDurationStrategy: (stages: Array<TimelineSegment<T>>) => T,
-    lifecycle: TransitionLifecycle<TimeRange>,
-    ): TransitionLifecycle<T> {
+  convertStageStrategy: (stage: TimelineSegment<TimeRange>) => T,
+  calculateTotalDurationStrategy: (stages: Array<TimelineSegment<T>>) => T,
+  lifecycle: TransitionLifecycle<TimeRange>,
+): TransitionLifecycle<T> {
   const newStages = lifecycle.stages.map((stage) => {
     return {
       segment: convertStageStrategy(stage),
@@ -72,10 +72,10 @@ export function convertLifecycle<T>(
  * @param converter The timestamp converter.
  */
 export function getLifecycleForTransition(
-    transition: HierarchyTreeNode,
-    visibleTimeRange: TimeRange,
-    converter: ComponentTimestampConverter,
-    ): TransitionLifecycle<TimeRange>|undefined {
+  transition: HierarchyTreeNode,
+  visibleTimeRange: TimeRange,
+  converter: ComponentTimestampConverter,
+): TransitionLifecycle<TimeRange> | undefined {
   // TODO (b/324056564): Visualize transition lifecycle in timeline
 
   // Currently, we only render transitions during 'pending-to-play' or 'play'
@@ -89,15 +89,16 @@ export function getLifecycleForTransition(
 
   const createTs = getTimestamp(transition, 'createTimeNs');
   const finishTs = getTimestamp(transition, 'finishTimeNs');
-  const abortTs = getTimestamp(transition, 'shellAbortTimeNs') ??
-      getTimestamp(transition, 'wmAbortTimeNs');
+  const abortTs =
+    getTimestamp(transition, 'shellAbortTimeNs') ??
+    getTimestamp(transition, 'wmAbortTimeNs');
   const sendTs = getTimestamp(transition, 'sendTimeNs');
   const dispatchTs = getTimestamp(transition, 'dispatchTimeNs');
 
   const pendingStartTs = sendTs;
   const playingStartTs = dispatchTs;
 
-  let pendingEndTs: Timestamp|undefined;
+  let pendingEndTs: Timestamp | undefined;
   if (pendingStartTs) {
     pendingEndTs = playingStartTs ?? finishTs ?? abortTs;
   } else if (createTs && !playingStartTs) {
@@ -113,23 +114,25 @@ export function getLifecycleForTransition(
     return undefined;
   }
 
-  if (!isLifecycleVisible(
-          pendingStartTs,
-          pendingEndTs,
-          playingStartTs,
-          playingEndTs,
-          visibleTimeRange,
-          )) {
+  if (
+    !isLifecycleVisible(
+      pendingStartTs,
+      pendingEndTs,
+      playingStartTs,
+      playingEndTs,
+      visibleTimeRange,
+    )
+  ) {
     return undefined;
   }
 
   const stages = [];
 
   const pendingToPlayRange = makeClampedTimeRange(
-      pendingStartTs,
-      pendingEndTs,
-      converter,
-      visibleTimeRange,
+    pendingStartTs,
+    pendingEndTs,
+    converter,
+    visibleTimeRange,
   );
   if (pendingToPlayRange) {
     const pendingToPlay = {
@@ -143,10 +146,10 @@ export function getLifecycleForTransition(
   }
 
   const playingRange = makeClampedTimeRange(
-      playingStartTs,
-      playingEndTs,
-      converter,
-      visibleTimeRange,
+    playingStartTs,
+    playingEndTs,
+    converter,
+    visibleTimeRange,
   );
   if (playingRange) {
     const playing = {
@@ -168,11 +171,11 @@ export function getLifecycleForTransition(
 }
 
 function makeClampedTimeRange(
-    startTs: Timestamp|undefined,
-    endTs: Timestamp|undefined,
-    converter: ComponentTimestampConverter,
-    visible: TimeRange,
-    ): TimeRange|undefined {
+  startTs: Timestamp | undefined,
+  endTs: Timestamp | undefined,
+  converter: ComponentTimestampConverter,
+  visible: TimeRange,
+): TimeRange | undefined {
   if (startTs === undefined && endTs === undefined) {
     return undefined;
   }
@@ -180,27 +183,27 @@ function makeClampedTimeRange(
   // if start or end time is unknown, we render a short segment in the timeline
   // at the known timestamp with width equivalent to 1 ns
   let start =
-      startTs?.getValueNs() ?? assertDefined(endTs).getValueNs() - BigInt(1);
+    startTs?.getValueNs() ?? assertDefined(endTs).getValueNs() - BigInt(1);
   let end =
-      endTs?.getValueNs() ?? assertDefined(startTs).getValueNs() + BigInt(1);
+    endTs?.getValueNs() ?? assertDefined(startTs).getValueNs() + BigInt(1);
 
   // clamp the transition's rendered range to the visible timeline range
   start = assertDefined(getMax([start, visible.startNs]));
   end = assertDefined(getMin([end, visible.endNs]));
 
   return new TimeRange(
-      converter.makeTimestampFromNs(start),
-      converter.makeTimestampFromNs(end),
+    converter.makeTimestampFromNs(start),
+    converter.makeTimestampFromNs(end),
   );
 }
 
 function isLifecycleVisible(
-    pendingStart: Timestamp|undefined,
-    pendingEnd: Timestamp|undefined,
-    playingStart: Timestamp|undefined,
-    playingEnd: Timestamp|undefined,
-    visible: TimeRange,
-    ): boolean {
+  pendingStart: Timestamp | undefined,
+  pendingEnd: Timestamp | undefined,
+  playingStart: Timestamp | undefined,
+  playingEnd: Timestamp | undefined,
+  visible: TimeRange,
+): boolean {
   if (playingEnd && playingEnd < visible.from) {
     // playing finishes before visible time range
     return false;
@@ -222,8 +225,12 @@ function isLifecycleVisible(
     return false;
   }
 
-  if (!playingEnd && !pendingEnd && pendingStart &&
-      pendingStart < visible.from) {
+  if (
+    !playingEnd &&
+    !pendingEnd &&
+    pendingStart &&
+    pendingStart < visible.from
+  ) {
     // no playing stage and pending starts before visible time range and finish
     // time unknown
     return false;

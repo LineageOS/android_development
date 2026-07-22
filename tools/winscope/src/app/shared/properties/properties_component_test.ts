@@ -26,7 +26,10 @@ import {MatInputModule} from '@angular/material/input';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
-import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
+import {
+  VirtualRow,
+  VirtualScrollViewportComponent,
+} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {TreeComponent} from '@app/shared/tree/tree_component';
@@ -58,33 +61,31 @@ describe('PropertiesComponent', () => {
   let dom: DOMTestHelper<PropertiesComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            CommonModule,
-            MatInputModule,
-            MatFormFieldModule,
-            MatButtonModule,
-            MatDividerModule,
-            NoopAnimationsModule,
-            FormsModule,
-            ReactiveFormsModule,
-            MatIconModule,
-            MatTooltipModule,
-            ClipboardModule,
-            VirtualRow,
-            VirtualScrollViewportComponent,
-            TreeComponent,
-            PropertyTreeNodeDataViewComponent,
-            TreeNodeComponent,
-            PropertiesComponent,
-            CollapsibleSectionTitleComponent,
-            UserOptionsComponent,
-            SearchBoxComponent,
-            TestTemplateComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        CommonModule,
+        MatInputModule,
+        MatFormFieldModule,
+        MatButtonModule,
+        MatDividerModule,
+        NoopAnimationsModule,
+        FormsModule,
+        ReactiveFormsModule,
+        MatIconModule,
+        MatTooltipModule,
+        ClipboardModule,
+        VirtualRow,
+        VirtualScrollViewportComponent,
+        TreeComponent,
+        PropertyTreeNodeDataViewComponent,
+        TreeNodeComponent,
+        PropertiesComponent,
+        CollapsibleSectionTitleComponent,
+        UserOptionsComponent,
+        SearchBoxComponent,
+        TestTemplateComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(PropertiesComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -112,8 +113,7 @@ describe('PropertiesComponent', () => {
 
   it('renders view controls', () => {
     expect(dom.find('.view-controls')).toBeDefined();
-    expect(dom.find('.view-controls .user-option'))
-        .toBeDefined();  // renders at least one view control option
+    expect(dom.find('.view-controls .user-option')).toBeDefined(); // renders at least one view control option
   });
 
   it('renders tree in proto dump upon selected item', async () => {
@@ -141,13 +141,13 @@ describe('PropertiesComponent', () => {
     await dom.findAndClick('.search-box button');
     await dom.findAndDispatchInput('.title-section', 'Root');
     expect(spy).toHaveBeenCalledWith(
-        new TextFilter('Root', [FilterFlag.MATCH_CASE]),
+      new TextFilter('Root', [FilterFlag.MATCH_CASE]),
     );
   });
 
   it('handles change in user options', () => {
     const userOptionsComponent = assertDefined(
-        dom.findByDirective(UserOptionsComponent),
+      dom.findByDirective(UserOptionsComponent),
     );
     const spy = spyOn(component.optionsChange, 'emit');
     const options = {opt: {name: 'opt', enabled: true}};
@@ -165,12 +165,12 @@ describe('PropertiesComponent', () => {
   it('propagates timestamp click', async () => {
     await makeAndSetTreeInput();
     const dataView = assertDefined(
-        dom.findByDirective(PropertyTreeNodeDataViewComponent),
+      dom.findByDirective(PropertyTreeNodeDataViewComponent),
     );
     const tsSpy = spyOn(component.timestampClick, 'emit');
     const tsDetail = new TimestampClickDetail(
-        undefined,
-        makeElapsedTimestamp(BigInt(2)),
+      undefined,
+      makeElapsedTimestamp(BigInt(2)),
     );
     dataView.timestampClick.emit(tsDetail);
     expect(tsSpy).toHaveBeenCalledOnceWith(tsDetail);
@@ -179,7 +179,7 @@ describe('PropertiesComponent', () => {
   it('propagates property', async () => {
     await makeAndSetTreeInput();
     const dataView = assertDefined(
-        dom.findByDirective(PropertyTreeNodeDataViewComponent),
+      dom.findByDirective(PropertyTreeNodeDataViewComponent),
     );
     const propSpy = spyOn(component.propagatePropertyClick, 'emit');
     const propDetail = makeUiPropertyNode('id', 'name', false);
@@ -196,9 +196,9 @@ describe('PropertiesComponent', () => {
   it('shows input template for curated properties', async () => {
     await makeAndSetTreeInput();
     const curatedProperties = jasmine.createSpyObj<CuratedProperties>(
-        'curatedProperties',
-        [],
-        {className: 'test class'},
+      'curatedProperties',
+      [],
+      {className: 'test class'},
     );
     dom.setComponentInput('curatedProperties', curatedProperties);
     await dom.whenStable();
@@ -240,15 +240,15 @@ describe('PropertiesComponent', () => {
 
   async function makeAndSetTreeInput(): Promise<UiPropertyTreeNode> {
     const tree = new PropertyTreeBuilder()
-                     .setRootId('selectedItem')
-                     .setName('property')
-                     .setValue(undefined)
-                     .build();
+      .setRootId('selectedItem')
+      .setName('property')
+      .setValue(undefined)
+      .build();
     tree.setIsRoot(true);
     const uiTree = UiPropertyTreeNode.from(tree);
     dom.setComponentInput(
-        'nodeRows',
-        flattenNodesToRows([uiTree], false, false, ''),
+      'nodeRows',
+      flattenNodesToRows([uiTree], false, false, ''),
     );
     await dom.whenStable();
     return uiTree;

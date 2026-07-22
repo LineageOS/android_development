@@ -19,9 +19,15 @@ import {FileReaderInputMethodClients} from '@legacy_file_readers/input_method/fi
 import {FileReaderInputMethodManagerService} from '@legacy_file_readers/input_method/file_reader_input_method_manager_service';
 import {FileReaderInputMethodService} from '@legacy_file_readers/input_method/file_reader_input_method_service';
 import {FileReaderSurfaceFlinger} from '@legacy_file_readers/surface_flinger/file_reader_surface_flinger';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {
+  convertToPerfettoTrace,
+  LegacyFileReaderProvider,
+} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderWindowManager} from '@legacy_file_readers/window_manager/file_reader_window_manager';
-import {getPerfettoParsers, NonPerfettoParserProvider,} from '@parsers/testing/fixture_utils';
+import {
+  getPerfettoParsers,
+  NonPerfettoParserProvider,
+} from '@parsers/testing/fixture_utils';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {Trace} from '@trace_api/trace';
@@ -34,50 +40,51 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
  * @return The trace.
  */
 export async function getTrace<T extends TraceType>(
-    type: T,
-    filename: string,
-    ): Promise<Trace<T>> {
+  type: T,
+  filename: string,
+): Promise<Trace<T>> {
   const converter = makeConverterNoRteOffsets();
   const nonPerfettoParsers = await new NonPerfettoParserProvider()
-                                 .addFile(filename)
-                                 .setTimestampConverter(converter)
-                                 .getAll();
+    .addFile(filename)
+    .setTimestampConverter(converter)
+    .getAll();
   expect(nonPerfettoParsers.length).toBeLessThanOrEqual(1);
   if (nonPerfettoParsers.length === 1) {
     expect(nonPerfettoParsers[0].getTraceType()).toEqual(type);
     return new TraceBuilder<T>()
-        .setType(type)
-        .setParser(nonPerfettoParsers[0] as unknown as Parser<T>)
-        .build();
+      .setType(type)
+      .setParser(nonPerfettoParsers[0] as unknown as Parser<T>)
+      .build();
   }
 
   const {parsers: perfettoParsers} = await getPerfettoParsers(filename);
   expect(perfettoParsers.length).toBe(1);
   expect(perfettoParsers[0].getTraceType()).toEqual(type);
   return new TraceBuilder<T>()
-      .setType(type)
-      .setParser(perfettoParsers[0] as unknown as Parser<T>)
-      .build();
+    .setType(type)
+    .setParser(perfettoParsers[0] as unknown as Parser<T>)
+    .build();
 }
 
 /**
  * @return The IME trace entries.
  */
 export async function getImeTraceEntries(): Promise<
-    [Map<TraceType, HierarchyTreeNode>, Map<TraceType, HierarchyTreeNode>]> {
+  [Map<TraceType, HierarchyTreeNode>, Map<TraceType, HierarchyTreeNode>]
+> {
   const fileReaders = await new LegacyFileReaderProvider([
-                        FileReaderSurfaceFlinger.createInstance,
-                        FileReaderInputMethodService.createInstance,
-                        FileReaderInputMethodManagerService.createInstance,
-                        FileReaderInputMethodClients.createInstance,
-                        FileReaderWindowManager.createInstance,
-                      ])
-                          .addFile('traces/ime/SurfaceFlinger_with_IME.pb')
-                          .addFile('traces/ime/InputMethodService.pb')
-                          .addFile('traces/ime/InputMethodManagerService.pb')
-                          .addFile('traces/ime/InputMethodClients.pb')
-                          .addFile('traces/ime/WindowManager_with_IME.pb')
-                          .getAll();
+    FileReaderSurfaceFlinger.createInstance,
+    FileReaderInputMethodService.createInstance,
+    FileReaderInputMethodManagerService.createInstance,
+    FileReaderInputMethodClients.createInstance,
+    FileReaderWindowManager.createInstance,
+  ])
+    .addFile('traces/ime/SurfaceFlinger_with_IME.pb')
+    .addFile('traces/ime/InputMethodService.pb')
+    .addFile('traces/ime/InputMethodManagerService.pb')
+    .addFile('traces/ime/InputMethodClients.pb')
+    .addFile('traces/ime/WindowManager_with_IME.pb')
+    .getAll();
 
   const [
     clientsParser,

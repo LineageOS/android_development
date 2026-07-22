@@ -65,42 +65,40 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
       }),
     },
   ];
-  private trace: Trace<HierarchyTreeNode>|undefined;
-  private positionUpdate: TracePositionUpdate|undefined;
+  private trace: Trace<HierarchyTreeNode> | undefined;
+  private positionUpdate: TracePositionUpdate | undefined;
 
   override async setUpTestEnvironment(): Promise<void> {
-    const parser =
-        (await new NonPerfettoParserProvider()
-             .addFile('traces/elapsed_and_real_timestamp/eventlog.winscope')
-             .get()) as Parser<HierarchyTreeNode>;
+    const parser = (await new NonPerfettoParserProvider()
+      .addFile('traces/elapsed_and_real_timestamp/eventlog.winscope')
+      .get()) as Parser<HierarchyTreeNode>;
 
     this.trace = new TraceBuilder<HierarchyTreeNode>()
-                     .setType(TraceType.CUJS)
-                     .setParser(parser)
-                     .build();
+      .setType(TraceType.CUJS)
+      .setParser(parser)
+      .build();
 
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(
-        this.trace.getEntry(0),
+      this.trace.getEntry(0),
     );
   }
 
   override async createPresenterWithEmptyTrace(
-      callback: NotifyLogViewCallbackType<UiData>,
-      ): Promise<Presenter> {
+    callback: NotifyLogViewCallbackType<UiData>,
+  ): Promise<Presenter> {
     const trace = makeEmptyTrace<HierarchyTreeNode>(TraceType.CUJS);
     return new Presenter(trace, new InMemoryStorage(), callback);
   }
 
   override async createPresenter(
-      callback: NotifyLogViewCallbackType<UiData>,
-      ): Promise<Presenter> {
+    callback: NotifyLogViewCallbackType<UiData>,
+  ): Promise<Presenter> {
     const trace = assertDefined(this.trace);
     const traces = new Traces();
     traces.addTrace(trace);
 
     const presenter = new Presenter(trace, new InMemoryStorage(), callback);
-    await presenter.onAppEvent(
-        this.getPositionUpdate());  // trigger initialization
+    await presenter.onAppEvent(this.getPositionUpdate()); // trigger initialization
     return presenter;
   }
 

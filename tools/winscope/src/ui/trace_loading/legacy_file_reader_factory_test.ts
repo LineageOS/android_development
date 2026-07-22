@@ -34,17 +34,17 @@ import {TraceType} from '@trace_api/trace_type';
 
 function createLegacyFileReaderFactory() {
   return new LegacyFileReaderFactory()
-      .addConstructor(FileReaderInputMethodClients.createInstance)
-      .addConstructor(FileReaderInputMethodManagerService.createInstance)
-      .addConstructor(FileReaderInputMethodService.createInstance)
-      .addConstructor(FileReaderProtoLog.createInstance)
-      .addConstructor(FileReaderSurfaceFlinger.createInstance)
-      .addConstructor(FileReaderTransactions.createInstance)
-      .addConstructor(FileReaderWindowManager.createInstance)
-      .addConstructor(FileReaderWindowManagerDump.createInstance)
-      .addConstructor(FileReaderTransitionsWm.createInstance)
-      .addConstructor(FileReaderTransitionsShell.createInstance)
-      .addConstructor(FileReaderViewCapture.createInstance);
+    .addConstructor(FileReaderInputMethodClients.createInstance)
+    .addConstructor(FileReaderInputMethodManagerService.createInstance)
+    .addConstructor(FileReaderInputMethodService.createInstance)
+    .addConstructor(FileReaderProtoLog.createInstance)
+    .addConstructor(FileReaderSurfaceFlinger.createInstance)
+    .addConstructor(FileReaderTransactions.createInstance)
+    .addConstructor(FileReaderWindowManager.createInstance)
+    .addConstructor(FileReaderWindowManagerDump.createInstance)
+    .addConstructor(FileReaderTransitionsWm.createInstance)
+    .addConstructor(FileReaderTransitionsShell.createInstance)
+    .addConstructor(FileReaderViewCapture.createInstance);
 }
 
 describe('LegacyFileReaderFactory', () => {
@@ -69,8 +69,8 @@ describe('LegacyFileReaderFactory', () => {
     async function checkRobustToFile(file: string, unsupported = false) {
       const trace = new TraceFile(await getFixtureFile(file), undefined);
       const processed = await createLegacyFileReaderFactory().processFiles(
-          [trace],
-          makeConverterNoRteOffsets(),
+        [trace],
+        makeConverterNoRteOffsets(),
       );
       expect(processed.supportedFiles.length).toBe(0);
       expect(processed.unsupportedFiles).toEqual(unsupported ? [trace] : []);
@@ -83,40 +83,40 @@ describe('LegacyFileReaderFactory', () => {
 
     beforeAll(async () => {
       sfFile = new TraceFile(
-          await getFixtureFile('traces/elapsed_timestamp/SurfaceFlinger.pb'),
+        await getFixtureFile('traces/elapsed_timestamp/SurfaceFlinger.pb'),
       );
       wmTransitionsFile = new TraceFile(
-          await getFixtureFile(
-              'traces/elapsed_and_real_timestamp/wm_transition_trace.pb',
-              ),
+        await getFixtureFile(
+          'traces/elapsed_and_real_timestamp/wm_transition_trace.pb',
+        ),
       );
     });
 
     it('InputMethodClients reader', async () => {
       await createsReaderForFile(
-          'traces/elapsed_timestamp/InputMethodClients.pb',
-          TraceType.INPUT_METHOD_CLIENTS,
+        'traces/elapsed_timestamp/InputMethodClients.pb',
+        TraceType.INPUT_METHOD_CLIENTS,
       );
     });
 
     it('InputMethodManagerService reader', async () => {
       await createsReaderForFile(
-          'traces/elapsed_timestamp/InputMethodManagerService.pb',
-          TraceType.INPUT_METHOD_MANAGER_SERVICE,
+        'traces/elapsed_timestamp/InputMethodManagerService.pb',
+        TraceType.INPUT_METHOD_MANAGER_SERVICE,
       );
     });
 
     it('InputMethodService reader', async () => {
       await createsReaderForFile(
-          'traces/elapsed_timestamp/InputMethodService.pb',
-          TraceType.INPUT_METHOD_SERVICE,
+        'traces/elapsed_timestamp/InputMethodService.pb',
+        TraceType.INPUT_METHOD_SERVICE,
       );
     });
 
     it('ProtoLog reader', async () => {
       await createsReaderForFile(
-          'traces/elapsed_and_real_timestamp/ProtoLog32.pb',
-          TraceType.PROTO_LOG,
+        'traces/elapsed_and_real_timestamp/ProtoLog32.pb',
+        TraceType.PROTO_LOG,
       );
     });
 
@@ -126,22 +126,22 @@ describe('LegacyFileReaderFactory', () => {
 
     it('Transactions reader', async () => {
       await createsReaderForFile(
-          'traces/elapsed_timestamp/Transactions.pb',
-          TraceType.TRANSACTIONS,
+        'traces/elapsed_timestamp/Transactions.pb',
+        TraceType.TRANSACTIONS,
       );
     });
 
     it('WindowManager reader', async () => {
       await createsReaderForFile(
-          'traces/elapsed_timestamp/WindowManager.pb',
-          TraceType.WINDOW_MANAGER,
+        'traces/elapsed_timestamp/WindowManager.pb',
+        TraceType.WINDOW_MANAGER,
       );
     });
 
     it('WindowManager dump reader', async () => {
       await createsReaderForFile(
-          'traces/elapsed_timestamp/dump_WindowManager.pb',
-          TraceType.WINDOW_MANAGER,
+        'traces/elapsed_timestamp/dump_WindowManager.pb',
+        TraceType.WINDOW_MANAGER,
       );
     });
 
@@ -151,25 +151,25 @@ describe('LegacyFileReaderFactory', () => {
 
     it('Shell Transitions reader', async () => {
       await createsReaderForFile(
-          'traces/elapsed_and_real_timestamp/shell_transition_trace.pb',
-          TraceType.SHELL_TRANSITION,
+        'traces/elapsed_and_real_timestamp/shell_transition_trace.pb',
+        TraceType.SHELL_TRANSITION,
       );
     });
 
     it('ViewCapture readers', async () => {
       const file = await getFixtureFile(
-          'traces/elapsed_and_real_timestamp/com.google.android.apps.nexuslauncher_0.vc',
+        'traces/elapsed_and_real_timestamp/com.google.android.apps.nexuslauncher_0.vc',
       );
       await processFiles(
-          [new TraceFile(file)],
-          [TraceType.VIEW_CAPTURE, TraceType.VIEW_CAPTURE],
+        [new TraceFile(file)],
+        [TraceType.VIEW_CAPTURE, TraceType.VIEW_CAPTURE],
       );
     });
 
     it('multiple readers of different types', async () => {
       await processFiles(
-          [wmTransitionsFile, sfFile],
-          [TraceType.WM_TRANSITION, TraceType.SURFACE_FLINGER],
+        [wmTransitionsFile, sfFile],
+        [TraceType.WM_TRANSITION, TraceType.SURFACE_FLINGER],
       );
     });
 
@@ -179,19 +179,18 @@ describe('LegacyFileReaderFactory', () => {
     }
 
     async function processFiles(
-        files: TraceFile[],
-        types: TraceType[],
-        unsupportedFiles: TraceFile[] = [],
+      files: TraceFile[],
+      types: TraceType[],
+      unsupportedFiles: TraceFile[] = [],
     ) {
       const factory = createLegacyFileReaderFactory();
       const processedFiles = await factory.processFiles(
-          files,
-          makeConverterNoRteOffsets(),
+        files,
+        makeConverterNoRteOffsets(),
       );
       expect(
-          processedFiles.supportedFiles.map((p) => p.getTraceType()),
-          )
-          .toEqual(types);
+        processedFiles.supportedFiles.map((p) => p.getTraceType()),
+      ).toEqual(types);
       expect(processedFiles.unsupportedFiles).toEqual(unsupportedFiles);
       return processedFiles;
     }

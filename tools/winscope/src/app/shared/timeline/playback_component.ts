@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, input, output, signal,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -53,7 +59,7 @@ export class PlaybackControlsComponent {
       this.playbackStateChange.emit(newState);
       if (newState !== PlaybackState.PAUSED) {
         Analytics.Playback.logStartRequest(
-            newState === PlaybackState.FORWARDS ? 'forwards' : 'backwards',
+          newState === PlaybackState.FORWARDS ? 'forwards' : 'backwards',
         );
       }
     }

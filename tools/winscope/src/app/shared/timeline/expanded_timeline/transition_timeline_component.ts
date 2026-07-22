@@ -17,7 +17,11 @@
 import {Component, input, signal} from '@angular/core';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {TimelineSegment} from '@app/shared/timeline/common/segment';
-import {convertLifecycle, getLifecycleForTransition, TransitionLifecycle,} from '@app/shared/timeline/common/transition_timeline_helpers';
+import {
+  convertLifecycle,
+  getLifecycleForTransition,
+  TransitionLifecycle,
+} from '@app/shared/timeline/common/transition_timeline_helpers';
 import {assertDefined, assertTrue} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {Rect} from '@common/geometry/rect';
@@ -40,14 +44,13 @@ import {AbstractTimelineRowComponent} from './abstract_timeline_row_component';
   templateUrl: './transition_timeline_component.ng.html',
   styleUrls: ['transition_timeline_component.scss'],
 })
-export class TransitionTimelineComponent extends
-    AbstractTimelineRowComponent<HierarchyTreeNode> {
+export class TransitionTimelineComponent extends AbstractTimelineRowComponent<HierarchyTreeNode> {
   readonly transitionEntries =
-      input.required<ReadonlyArray<HierarchyTreeNode|undefined>>();
+    input.required<ReadonlyArray<HierarchyTreeNode | undefined>>();
   readonly fullRange = input.required<TimeRange>();
 
-  readonly hoveringEntry = signal<TraceEntry<HierarchyTreeNode>|undefined>(
-      undefined,
+  readonly hoveringEntry = signal<TraceEntry<HierarchyTreeNode> | undefined>(
+    undefined,
   );
   rowsToUse = new Map<number, number>();
   maxRowsRequires = 0;
@@ -75,7 +78,7 @@ export class TransitionTimelineComponent extends
   }
 
   override drawTimeline() {
-    let selectedRect: Rect|undefined;
+    let selectedRect: Rect | undefined;
     this.trace().forEachEntry((entry) => {
       const index = entry.getIndex();
       const rects = this.getRectsFromIndex(entry.getIndex());
@@ -94,8 +97,8 @@ export class TransitionTimelineComponent extends
   }
 
   private getRectsFromIndex(
-      entryIndex: AbsoluteEntryIndex,
-      ): TransitionLifecycle<Rect>|undefined {
+    entryIndex: AbsoluteEntryIndex,
+  ): TransitionLifecycle<Rect> | undefined {
     if (this.shouldNotRenderEntries.includes(entryIndex)) {
       return undefined;
     }
@@ -104,9 +107,9 @@ export class TransitionTimelineComponent extends
       return undefined;
     }
     const lifecycle = getLifecycleForTransition(
-        transition,
-        this.selectionRange(),
-        this.timestampConverter(),
+      transition,
+      this.selectionRange(),
+      this.timestampConverter(),
     );
     if (!lifecycle) {
       return undefined;
@@ -117,22 +120,22 @@ export class TransitionTimelineComponent extends
       const firstRect = stages[0].segment;
       const lastRect = stages[stages.length - 1].segment;
       return new Rect(
-          firstRect.x,
-          firstRect.y,
-          lastRect.x + lastRect.w - firstRect.x,
-          firstRect.h,
+        firstRect.x,
+        firstRect.y,
+        lastRect.x + lastRect.w - firstRect.x,
+        firstRect.h,
       );
     };
     return convertLifecycle(
-        (stage) => this.getSegmentRect(stage.segment, row),
-        totalDurationStrategy,
-        lifecycle,
+      (stage) => this.getSegmentRect(stage.segment, row),
+      totalDurationStrategy,
+      lifecycle,
     );
   }
 
   protected override getEntryAt(
-      mousePoint: Point,
-      ): TraceEntry<HierarchyTreeNode>|undefined {
+    mousePoint: Point,
+  ): TraceEntry<HierarchyTreeNode> | undefined {
     const transitionEntries = this.trace().mapEntry((entry) => entry);
 
     for (const entry of transitionEntries) {
@@ -168,8 +171,8 @@ export class TransitionTimelineComponent extends
     const end = selectionRange.endNs;
 
     return Number(
-        (BigInt(this.getAvailableWidth()) * (entry.getValueNs() - start)) /
-            (end - start),
+      (BigInt(this.getAvailableWidth()) * (entry.getValueNs() - start)) /
+        (end - start),
     );
   }
 
@@ -181,8 +184,8 @@ export class TransitionTimelineComponent extends
 
     const borderPadding = 5;
     let totalRowHeight =
-        (this.canvasDrawer.getScaledCanvasHeight() - 2 * borderPadding) /
-        this.maxRowsRequires;
+      (this.canvasDrawer.getScaledCanvasHeight() - 2 * borderPadding) /
+      this.maxRowsRequires;
     if (totalRowHeight < 10) {
       totalRowHeight = 10;
     }
@@ -194,38 +197,38 @@ export class TransitionTimelineComponent extends
     const rowHeight = totalRowHeight - padding;
 
     const width = Math.max(
-        Number(
-            (BigInt(this.getAvailableWidth()) *
-             BigInt(segment.endNs - segment.startNs)) /
-                BigInt(selectionEnd - selectionStart),
-            ),
-        rowHeight,
+      Number(
+        (BigInt(this.getAvailableWidth()) *
+          BigInt(segment.endNs - segment.startNs)) /
+          BigInt(selectionEnd - selectionStart),
+      ),
+      rowHeight,
     );
 
     return new Rect(
-        xPosStart,
-        borderPadding + rowToUse * totalRowHeight,
-        width,
-        rowHeight,
+      xPosStart,
+      borderPadding + rowToUse * totalRowHeight,
+      width,
+      rowHeight,
     );
   }
 
   private drawRects(
-      lifecycle: TransitionLifecycle<Rect>,
-      transition: HierarchyTreeNode,
+    lifecycle: TransitionLifecycle<Rect>,
+    transition: HierarchyTreeNode,
   ) {
     const aborted =
-        transition.getEagerPropertyByName('status')?.formattedValue() ===
-        TransitionStatus.ABORTED;
+      transition.getEagerPropertyByName('status')?.formattedValue() ===
+      TransitionStatus.ABORTED;
     const alpha = aborted ? 0.25 : 1.0;
 
     lifecycle.stages.forEach((rect) => {
       this.canvasDrawer.drawRect(
-          rect.segment,
-          rect.color ?? this.color(),
-          alpha,
-          rect.unknownStart,
-          rect.unknownEnd,
+        rect.segment,
+        rect.color ?? this.color(),
+        alpha,
+        rect.unknownStart,
+        rect.unknownEnd,
       );
     });
   }
@@ -239,7 +242,7 @@ export class TransitionTimelineComponent extends
   }
 
   private computeRowsToUse(): void {
-    const rowAvailableFrom: Array<bigint|undefined> = [];
+    const rowAvailableFrom: Array<bigint | undefined> = [];
     this.trace().forEachEntry((entry) => {
       const index = entry.getIndex();
       const transition = this.transitionEntries().at(entry.getIndex());
@@ -248,9 +251,9 @@ export class TransitionTimelineComponent extends
       }
 
       const lifecycle = getLifecycleForTransition(
-          transition,
-          this.fullRange(),
-          this.timestampConverter(),
+        transition,
+        this.fullRange(),
+        this.timestampConverter(),
       );
 
       if (lifecycle === undefined) {
@@ -259,8 +262,10 @@ export class TransitionTimelineComponent extends
       }
 
       let rowToUse = 0;
-      while ((rowAvailableFrom[rowToUse] ?? BigInt(0)) >
-             lifecycle.totalDuration.startNs) {
+      while (
+        (rowAvailableFrom[rowToUse] ?? BigInt(0)) >
+        lifecycle.totalDuration.startNs
+      ) {
         rowToUse++;
       }
 

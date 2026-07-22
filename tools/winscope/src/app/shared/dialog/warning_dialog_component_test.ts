@@ -17,13 +17,21 @@ import {Component, inject} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
-import {MatDialog, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 
-import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from './warning_dialog_component';
+import {
+  WarningDialogComponent,
+  WarningDialogData,
+  WarningDialogResult,
+} from './warning_dialog_component';
 
 describe('WarningDialogComponent', () => {
   beforeAll(() => {
@@ -34,19 +42,17 @@ describe('WarningDialogComponent', () => {
   let dom: DOMTestHelper<TestHostComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            NoopAnimationsModule,
-            MatIconModule,
-            MatDialogModule,
-            MatCheckboxModule,
-            MatButtonModule,
-            WarningDialogComponent,
-            TestHostComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        NoopAnimationsModule,
+        MatIconModule,
+        MatDialogModule,
+        MatCheckboxModule,
+        MatButtonModule,
+        WarningDialogComponent,
+        TestHostComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(TestHostComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -88,25 +94,23 @@ describe('WarningDialogComponent', () => {
     actionButtonContainer.checkText('close message');
   });
 
-  it('provides action text and selected options as dialog result on close',
-     async () => {
-       const dialog = await openAndReturnDialog();
-       await dialog.findAndClick('.warning-action-buttons button');
-       expect(component.dialogResult).toEqual({
-         closeActionText: 'action1',
-         selectedOptions: [],
-       });
-     });
+  it('provides action text and selected options as dialog result on close', async () => {
+    const dialog = await openAndReturnDialog();
+    await dialog.findAndClick('.warning-action-buttons button');
+    expect(component.dialogResult).toEqual({
+      closeActionText: 'action1',
+      selectedOptions: [],
+    });
+  });
 
-  it('provides close text and selected options as dialog result on close',
-     async () => {
-       const dialog = await openAndReturnDialog();
-       await dialog.clickLastAndWaitStable('.warning-action-buttons button');
-       expect(component.dialogResult).toEqual({
-         closeActionText: 'close message',
-         selectedOptions: [],
-       });
-     });
+  it('provides close text and selected options as dialog result on close', async () => {
+    const dialog = await openAndReturnDialog();
+    await dialog.clickLastAndWaitStable('.warning-action-buttons button');
+    expect(component.dialogResult).toEqual({
+      closeActionText: 'close message',
+      selectedOptions: [],
+    });
+  });
 
   it('deselects options', async () => {
     await checkSelection([], [0, 0]);
@@ -121,15 +125,16 @@ describe('WarningDialogComponent', () => {
     await checkSelection(['option2']);
   });
 
-  async function openAndReturnDialog():
-      Promise<DOMTestHelper<TestHostComponent>> {
+  async function openAndReturnDialog(): Promise<
+    DOMTestHelper<TestHostComponent>
+  > {
     await dom.findAndClick('button');
     return dom.getInDocument('warning-dialog');
   }
 
   async function checkSelection(
-      expectedOptions: string[],
-      optionsToSelect = [0, 1],
+    expectedOptions: string[],
+    optionsToSelect = [0, 1],
   ) {
     const dialog = await openAndReturnDialog();
     const options = dialog.findAll('.warning-action-boxes mat-checkbox');
@@ -150,10 +155,10 @@ describe('WarningDialogComponent', () => {
     `,
   })
   class TestHostComponent {
-    dialogRef: MatDialogRef<WarningDialogComponent>|undefined;
-    dialogResult: WarningDialogResult|undefined;
-    singleSelection: boolean|undefined;
-    title: string|undefined;
+    dialogRef: MatDialogRef<WarningDialogComponent> | undefined;
+    dialogResult: WarningDialogResult | undefined;
+    singleSelection: boolean | undefined;
+    title: string | undefined;
 
     dialog = inject(MatDialog);
 
@@ -167,10 +172,11 @@ describe('WarningDialogComponent', () => {
         singleSelection: this.singleSelection,
       };
       this.dialogRef = this.dialog.open(WarningDialogComponent, {data});
-      this.dialogRef.afterClosed().subscribe(
-          async (result: WarningDialogResult) => {
-            this.dialogResult = result;
-          });
+      this.dialogRef
+        .afterClosed()
+        .subscribe(async (result: WarningDialogResult) => {
+          this.dialogResult = result;
+        });
     }
   }
 });

@@ -21,11 +21,11 @@ import {LogEntry, LogHeader, UiDataLog} from '@ui/shared/log/ui_data_log';
  */
 export class UiData implements UiDataLog {
   constructor(
-      public headers: LogHeader[],
-      public entries: LogEntry[],
-      public selectedIndex: undefined|number,
-      public currentIndex: undefined|number,
-      public scrollToIndex: undefined|number,
+    public headers: LogHeader[],
+    public entries: LogEntry[],
+    public selectedIndex: undefined | number,
+    public currentIndex: undefined | number,
+    public scrollToIndex: undefined | number,
   ) {}
 
   isFetchingData = false;

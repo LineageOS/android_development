@@ -21,13 +21,14 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 export class UiData implements UiDataLog {
   constructor(
-      public headers: LogHeader[],
-      public entries: LogEntry[],
-      public currentIndex: undefined|number,
-      public selectedIndex: undefined|number,
-      public scrollToIndex: undefined|number,
-      public propertyNodes:|undefined|
-      Array<FlattenedTreeRow<UiPropertyTreeNode>>,
+    public headers: LogHeader[],
+    public entries: LogEntry[],
+    public currentIndex: undefined | number,
+    public selectedIndex: undefined | number,
+    public scrollToIndex: undefined | number,
+    public propertyNodes:
+      | undefined
+      | Array<FlattenedTreeRow<UiPropertyTreeNode>>,
   ) {}
 
   isFetchingData = false;

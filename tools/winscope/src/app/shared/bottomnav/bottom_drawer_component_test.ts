@@ -18,7 +18,11 @@ import {TestBed} from '@angular/core/testing';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 
-import {MatDrawer, MatDrawerContainer, MatDrawerContent} from './bottom_drawer_component';
+import {
+  MatDrawer,
+  MatDrawerContainer,
+  MatDrawerContent,
+} from './bottom_drawer_component';
 
 describe('BottomDrawerComponent', () => {
   beforeAll(() => {
@@ -30,11 +34,9 @@ describe('BottomDrawerComponent', () => {
     let dom: DOMTestHelper<MatDrawer>;
 
     beforeEach(async () => {
-      await TestBed
-          .configureTestingModule({
-            imports: [MatDrawer],
-          })
-          .compileComponents();
+      await TestBed.configureTestingModule({
+        imports: [MatDrawer],
+      }).compileComponents();
       const fixture = TestBed.createComponent(MatDrawer);
       component = fixture.componentInstance;
       dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -74,17 +76,15 @@ describe('BottomDrawerComponent', () => {
 
     beforeEach(async () => {
       mockContainer = {
-        contentMargins:
-            signal<{top?: number; bottom?: number}>({top: -10, bottom: 20}),
+        contentMargins: signal<{top?: number; bottom?: number}>({
+          top: -10,
+          bottom: 20,
+        }),
       } as unknown as MatDrawerContainer;
-      await TestBed
-          .configureTestingModule({
-            imports: [MatDrawerContent],
-            providers: [
-              {provide: MatDrawerContainer, useValue: mockContainer},
-            ],
-          })
-          .compileComponents();
+      await TestBed.configureTestingModule({
+        imports: [MatDrawerContent],
+        providers: [{provide: MatDrawerContainer, useValue: mockContainer}],
+      }).compileComponents();
       const fixture = TestBed.createComponent(MatDrawerContent);
       component = fixture.componentInstance;
       dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -95,17 +95,16 @@ describe('BottomDrawerComponent', () => {
       expect(component).toBeTruthy();
     });
 
-    it('applies top and bottom margin according to container contentMargins',
-       () => {
-         const el = dom.getHTMLElement();
-         expect(el.style.marginTop).toBe('-10px');
-         expect(el.style.marginBottom).toBe('20px');
-       });
+    it('applies top and bottom margin according to container contentMargins', () => {
+      const el = dom.getHTMLElement();
+      expect(el.style.marginTop).toBe('-10px');
+      expect(el.style.marginBottom).toBe('20px');
+    });
   });
 
   describe('MatDrawerContainer', () => {
     let originalResizeObserver: typeof ResizeObserver;
-    let resizeCallback: ResizeObserverCallback|undefined;
+    let resizeCallback: ResizeObserverCallback | undefined;
 
     let dom: DOMTestHelper<MatDrawerContainer>;
     let component: MatDrawerContainer;
@@ -113,7 +112,7 @@ describe('BottomDrawerComponent', () => {
     beforeAll(() => {
       originalResizeObserver = window.ResizeObserver;
       window.ResizeObserver =
-          MockResizeObserver as unknown as typeof ResizeObserver;
+        MockResizeObserver as unknown as typeof ResizeObserver;
     });
 
     afterAll(() => {
@@ -122,11 +121,9 @@ describe('BottomDrawerComponent', () => {
 
     beforeEach(async () => {
       resizeCallback = undefined;
-      await TestBed
-          .configureTestingModule({
-            imports: [MatDrawerContainer],
-          })
-          .compileComponents();
+      await TestBed.configureTestingModule({
+        imports: [MatDrawerContainer],
+      }).compileComponents();
       const fixture = TestBed.createComponent(MatDrawerContainer);
       component = fixture.componentInstance;
       dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -147,8 +144,9 @@ describe('BottomDrawerComponent', () => {
 
     it('updates content margins on window resize', () => {
       setUpTest(0);
-      const spy = spyOn(component, 'drawerView')
-                      .and.returnValue(createMockElementRef(50));
+      const spy = spyOn(component, 'drawerView').and.returnValue(
+        createMockElementRef(50),
+      );
       expect(resizeCallback).toBeDefined();
       resizeCallback?.([], {} as unknown as ResizeObserver);
       expect(component.contentMargins()).toEqual({top: -50, bottom: 50});
@@ -159,19 +157,23 @@ describe('BottomDrawerComponent', () => {
     });
 
     function setUpTest(height: number) {
-      const drawerMode = signal<'push'|'overlay'>('push');
+      const drawerMode = signal<'push' | 'overlay'>('push');
       const baseHeight = signal(height);
       spyOn(component, 'drawer').and.returnValue({
         mode: drawerMode,
-        baseHeight
+        baseHeight,
       } as unknown as MatDrawer);
     }
 
     function createMockElementRef(height: number): jasmine.SpyObj<ElementRef> {
       const mockNativeElement = jasmine.createSpyObj<HTMLElement>(
-          'nativeElement', [], {offsetHeight: height});
-      return jasmine.createSpyObj<ElementRef>(
-          'ElementRef', [], {nativeElement: mockNativeElement});
+        'nativeElement',
+        [],
+        {offsetHeight: height},
+      );
+      return jasmine.createSpyObj<ElementRef>('ElementRef', [], {
+        nativeElement: mockNativeElement,
+      });
     }
 
     class MockResizeObserver implements ResizeObserver {

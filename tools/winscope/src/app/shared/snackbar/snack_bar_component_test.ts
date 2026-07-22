@@ -40,21 +40,19 @@ describe('SnackBarComponent', () => {
   beforeEach(async () => {
     mockCopyText = jasmine.createSpy();
     mockSnackbarRef = jasmine.createSpyObj('snackBarRef', ['dismiss']);
-    await TestBed
-        .configureTestingModule({
-          providers: [
-            {provide: MatSnackBarRef, useValue: mockSnackbarRef},
-            {provide: MAT_SNACK_BAR_DATA, useValue: messages},
-            {provide: Clipboard, useValue: {copy: mockCopyText}},
-          ],
-          imports: [
-            NoopAnimationsModule,
-            ClipboardModule,
-            MatButtonModule,
-            SnackBarComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      providers: [
+        {provide: MatSnackBarRef, useValue: mockSnackbarRef},
+        {provide: MAT_SNACK_BAR_DATA, useValue: messages},
+        {provide: Clipboard, useValue: {copy: mockCopyText}},
+      ],
+      imports: [
+        NoopAnimationsModule,
+        ClipboardModule,
+        MatButtonModule,
+        SnackBarComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(SnackBarComponent);
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     await dom.whenStable();

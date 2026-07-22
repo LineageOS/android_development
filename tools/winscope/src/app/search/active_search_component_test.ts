@@ -43,25 +43,23 @@ describe('ActiveSearchComponent', () => {
   let saveQueryNameControl: FormControl;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            MatFormFieldModule,
-            MatInputModule,
-            NoopAnimationsModule,
-            FormsModule,
-            ReactiveFormsModule,
-            MatButtonModule,
-            MatIconModule,
-            MatProgressSpinnerModule,
-            MatTooltipModule,
-            CommonModule,
-            NgTemplateOutlet,
-            ActiveSearchComponent,
-            TestTemplateComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        MatFormFieldModule,
+        MatInputModule,
+        NoopAnimationsModule,
+        FormsModule,
+        ReactiveFormsModule,
+        MatButtonModule,
+        MatIconModule,
+        MatProgressSpinnerModule,
+        MatTooltipModule,
+        CommonModule,
+        NgTemplateOutlet,
+        ActiveSearchComponent,
+        TestTemplateComponent,
+      ],
+    }).compileComponents();
     const templateFixture = TestBed.createComponent(TestTemplateComponent);
     const templateComponent = templateFixture.componentInstance;
     templateFixture.detectChanges();
@@ -199,15 +197,13 @@ describe('ActiveSearchComponent', () => {
     await dom.whenStable();
 
     const currentSearch = dom.get('.current-search');
-    expect(currentSearch.get('.query').getText())
-        .toBe(
-            'Last executed:  test query',
-        );
+    expect(currentSearch.get('.query').getText()).toBe(
+      'Last executed:  test query',
+    );
     expect(currentSearch.get('.test-query').getText()).toBe('test query');
-    expect(currentSearch.get('.test-control-value').getText())
-        .toBe(
-            'test name',
-        );
+    expect(currentSearch.get('.test-control-value').getText()).toBe(
+      'test name',
+    );
   });
 
   function getSearchQueryButton(): DOMTestHelper<ActiveSearchComponent> {

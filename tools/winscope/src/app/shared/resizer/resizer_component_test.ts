@@ -37,11 +37,9 @@ describe('ResizerComponent', () => {
   let dom: DOMTestHelper<TestHostComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [MatIconModule, ResizerComponent, TestHostComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [MatIconModule, ResizerComponent, TestHostComponent],
+    }).compileComponents();
     const fixture = TestBed.createComponent(TestHostComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -64,25 +62,21 @@ describe('ResizerComponent', () => {
     expect(dom.find('.resizer.drag-vertical')).toBeDefined();
   });
 
-  it('changes width of before view when dragging along horizontal drag axis',
-     async () => {
-       await checkResizeFromDrag(horizontal, true);
-     });
+  it('changes width of before view when dragging along horizontal drag axis', async () => {
+    await checkResizeFromDrag(horizontal, true);
+  });
 
-  it('changes height of before view when dragging along vertical drag axis',
-     async () => {
-       await checkResizeFromDrag(vertical, true);
-     });
+  it('changes height of before view when dragging along vertical drag axis', async () => {
+    await checkResizeFromDrag(vertical, true);
+  });
 
-  it('changes width of after view when dragging along horizontal drag axis',
-     async () => {
-       await checkResizeFromDrag(horizontal, false);
-     });
+  it('changes width of after view when dragging along horizontal drag axis', async () => {
+    await checkResizeFromDrag(horizontal, false);
+  });
 
-  it('changes height of after view when dragging along vertical drag axis',
-     async () => {
-       await checkResizeFromDrag(vertical, false);
-     });
+  it('changes height of after view when dragging along vertical drag axis', async () => {
+    await checkResizeFromDrag(vertical, false);
+  });
 
   it('check resize capped at minimum size', async () => {
     const view = component.getDependentView();
@@ -94,26 +88,23 @@ describe('ResizerComponent', () => {
     checkDependentViewStyles(horizontal, initialWidth - 5);
   });
 
-  it('does not resize if resizer is dragged with secondary mouse button',
-     async () => {
-       await dom.get('resizer').dragElement(10, 0, MouseEventButton.SECONDARY);
-       checkNoStylesApplied();
-     });
+  it('does not resize if resizer is dragged with secondary mouse button', async () => {
+    await dom.get('resizer').dragElement(10, 0, MouseEventButton.SECONDARY);
+    checkNoStylesApplied();
+  });
 
   it('does not resize if resizer is clicked', async () => {
     await dom.get('resizer').click();
     checkNoStylesApplied();
   });
 
-  it('applies resize based on store and store key - horizontal drag axis',
-     async () => {
-       await checkResizeFromStore(horizontal);
-     });
+  it('applies resize based on store and store key - horizontal drag axis', async () => {
+    await checkResizeFromStore(horizontal);
+  });
 
-  it('applies resize based on store and store key - vertical drag axis',
-     async () => {
-       await checkResizeFromStore(vertical);
-     });
+  it('applies resize based on store and store key - vertical drag axis', async () => {
+    await checkResizeFromStore(vertical);
+  });
 
   it('resets flex of dependent view on destroy', async () => {
     const dependentView = component.getDependentView();
@@ -124,14 +115,13 @@ describe('ResizerComponent', () => {
   });
 
   async function checkResizeFromDrag(
-      dragAxis: 'horizontal'|'vertical',
-      dependentViewBefore: boolean,
+    dragAxis: 'horizontal' | 'vertical',
+    dependentViewBefore: boolean,
   ) {
     if (!dependentViewBefore) {
-      spyOn(component, 'getDependentView')
-          .and.returnValue(
-              component.afterView().nativeElement,
-          );
+      spyOn(component, 'getDependentView').and.returnValue(
+        component.afterView().nativeElement,
+      );
     }
 
     const isHoriz = dragAxis === horizontal;
@@ -150,7 +140,7 @@ describe('ResizerComponent', () => {
     checkDependentViewStyles(dragAxis, initial);
   }
 
-  async function checkResizeFromStore(dragAxis: 'horizontal'|'vertical') {
+  async function checkResizeFromStore(dragAxis: 'horizontal' | 'vertical') {
     await changeDragAxis(dragAxis);
     checkNoStylesApplied();
 
@@ -170,7 +160,7 @@ describe('ResizerComponent', () => {
     checkDependentViewStyles(dragAxis, 123);
   }
 
-  async function changeDragAxis(dragAxis: 'horizontal'|'vertical') {
+  async function changeDragAxis(dragAxis: 'horizontal' | 'vertical') {
     dom.setComponentInput('dragAxis', dragAxis);
     await dom.whenStable();
   }
@@ -183,19 +173,17 @@ describe('ResizerComponent', () => {
   }
 
   function checkDependentViewStyles(
-      dragAxis: 'horizontal'|'vertical',
-      size: number,
+    dragAxis: 'horizontal' | 'vertical',
+    size: number,
   ) {
     const dependentView = component.getDependentView();
     expect(dependentView.style.flex).toBe('0 1 auto');
-    expect(dependentView.style.width)
-        .toBe(
-            dragAxis === horizontal ? size + 'px' : '',
-        );
-    expect(dependentView.style.height)
-        .toBe(
-            dragAxis === vertical ? size + 'px' : '',
-        );
+    expect(dependentView.style.width).toBe(
+      dragAxis === horizontal ? size + 'px' : '',
+    );
+    expect(dependentView.style.height).toBe(
+      dragAxis === vertical ? size + 'px' : '',
+    );
   }
 
   @Component({
@@ -217,7 +205,7 @@ describe('ResizerComponent', () => {
     imports: [ResizerComponent],
   })
   class TestHostComponent {
-    readonly dragAxis = input<'horizontal'|'vertical'>(horizontal);
+    readonly dragAxis = input<'horizontal' | 'vertical'>(horizontal);
 
     container = viewChild.required<ElementRef<HTMLElement>>('container');
     beforeView = viewChild.required<ElementRef<HTMLElement>>('before');

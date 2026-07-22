@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, input, output, viewChildren,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+  viewChildren,
+} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Trace} from '@trace_api/trace';
@@ -50,7 +56,7 @@ export class ExpandedTimelineComponent {
   readonly onTracePositionUpdate = output<TracePosition>();
   readonly onScrollEvent = output<WheelEvent>();
   readonly onTraceClicked = output<Trace<unknown>>();
-  readonly onMouseXRatioUpdate = output<number|undefined>();
+  readonly onMouseXRatioUpdate = output<number | undefined>();
 
   readonly singleTimelines = viewChildren(DefaultTimelineRowComponent);
   readonly transitionTimelines = viewChildren(TransitionTimelineComponent);

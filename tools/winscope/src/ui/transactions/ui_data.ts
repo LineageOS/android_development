@@ -26,14 +26,15 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
  */
 export class UiData implements UiDataLog {
   constructor(
-      public headers: LogHeader[],
-      public entries: Array<LogEntry<HierarchyTreeNode>>,
-      public currentIndex: undefined|number,
-      public selectedIndex: undefined|number,
-      public scrollToIndex: undefined|number,
-      public propertyNodes:|undefined|
-      Array<FlattenedTreeRow<UiPropertyTreeNode>>,
-      public propertiesUserOptions: UserOptions,
+    public headers: LogHeader[],
+    public entries: Array<LogEntry<HierarchyTreeNode>>,
+    public currentIndex: undefined | number,
+    public selectedIndex: undefined | number,
+    public scrollToIndex: undefined | number,
+    public propertyNodes:
+      | undefined
+      | Array<FlattenedTreeRow<UiPropertyTreeNode>>,
+    public propertiesUserOptions: UserOptions,
   ) {}
 
   isFetchingData = false;

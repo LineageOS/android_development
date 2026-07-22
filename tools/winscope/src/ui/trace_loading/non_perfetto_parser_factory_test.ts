@@ -32,12 +32,12 @@ describe('NonPerfettoParserFactory', () => {
 
   beforeAll(async () => {
     screenshotFile = new TraceFile(
-        await getFixtureFile('traces/screenshot/screenshot.png'),
+      await getFixtureFile('traces/screenshot/screenshot.png'),
     );
     cujFile = new TraceFile(
-        await getFixtureFile(
-            'traces/elapsed_and_real_timestamp/eventlog.winscope',
-            ),
+      await getFixtureFile(
+        'traces/elapsed_and_real_timestamp/eventlog.winscope',
+      ),
     );
   });
 
@@ -59,33 +59,33 @@ describe('NonPerfettoParserFactory', () => {
 
   it('creates screen recording parser', async () => {
     const file = await getFixtureFile(
-        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+      'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
     );
     await checkScreenRecording(file, CoarseVersion.LATEST);
   });
 
   it('creates screen recording legacy parser', async () => {
     const file = await getFixtureFile(
-        'traces/elapsed_timestamp/screen_recording.mp4',
+      'traces/elapsed_timestamp/screen_recording.mp4',
     );
     await checkScreenRecording(file, CoarseVersion.LEGACY);
   });
 
   it('creates multiple parsers', async () => {
     await processFiles(
-        [cujFile, screenshotFile],
-        [TraceType.CUJS, TraceType.SCREENSHOT],
+      [cujFile, screenshotFile],
+      [TraceType.CUJS, TraceType.SCREENSHOT],
     );
   });
 
   it('creates valid parser and returns unsupported file', async () => {
     const unsupportedFile = new TraceFile(
-        await getFixtureFile('traces/elapsed_timestamp/SurfaceFlinger.pb'),
+      await getFixtureFile('traces/elapsed_timestamp/SurfaceFlinger.pb'),
     );
     await processFiles(
-        [unsupportedFile, cujFile],
-        [TraceType.CUJS],
-        [unsupportedFile],
+      [unsupportedFile, cujFile],
+      [TraceType.CUJS],
+      [unsupportedFile],
     );
   });
 
@@ -94,9 +94,9 @@ describe('NonPerfettoParserFactory', () => {
     await processFiles([cujFile], []);
     userNotifierChecker.expectAdded([
       makeWarningInvalidNonPerfettoTrace(
-          [cujFile.getDescriptor()],
-          'Trace is empty',
-          ),
+        [cujFile.getDescriptor()],
+        'Trace is empty',
+      ),
     ]);
     userNotifierChecker.reset();
   });
@@ -108,19 +108,18 @@ describe('NonPerfettoParserFactory', () => {
   }
 
   async function processFiles(
-      files: TraceFile[],
-      types: TraceType[],
-      unsupportedFiles: TraceFile[] = [],
+    files: TraceFile[],
+    types: TraceType[],
+    unsupportedFiles: TraceFile[] = [],
   ) {
     const processedFiles = await new NonPerfettoParserFactory().processFiles(
-        files,
-        makeConverterNoRteOffsets(),
-        {},
+      files,
+      makeConverterNoRteOffsets(),
+      {},
     );
-    expect(processedFiles.supportedFiles.map((p) => p.getTraceType()))
-        .toEqual(
-            types,
-        );
+    expect(processedFiles.supportedFiles.map((p) => p.getTraceType())).toEqual(
+      types,
+    );
     expect(processedFiles.unsupportedFiles).toEqual(unsupportedFiles);
     return processedFiles;
   }

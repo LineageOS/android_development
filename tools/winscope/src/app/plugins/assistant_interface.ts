@@ -29,7 +29,7 @@ export declare interface AssistantRequest {
 }
 
 /** The role of the creator of a conversational turn. */
-export type MessageRole = 'user'|'model';
+export type MessageRole = 'user' | 'model';
 
 /**
  * Interface representing a message structure sent to the server.
@@ -147,7 +147,7 @@ export declare interface ConversationHistoryItem {
  * Token used to retrieve the registered AssistantService instance.
  */
 export const ASSISTANT_SERVICE_TOKEN =
-    new InjectionToken<AssistantInterface|null>('AssistantService', {
-      providedIn: 'root',
-      factory: () => null,
-    });
+  new InjectionToken<AssistantInterface | null>('AssistantService', {
+    providedIn: 'root',
+    factory: () => null,
+  });

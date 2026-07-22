@@ -35,25 +35,25 @@ export class UiData {
  */
 export class CurrentSearch {
   constructor(
-      readonly uid: number,
-      public query?: string,
-      public result?: SearchResult,
+    readonly uid: number,
+    public query?: string,
+    public result?: SearchResult,
   ) {}
 }
 
 export class SearchResultEntry extends LogEntry {
   override formatForClipboard(timeOnly: boolean): string {
     return this.fields
-        .map((field) => {
-          const value = field.format(timeOnly);
-          const needsQuoting = value.includes('\n') || value.includes('\t') ||
-              value.includes('"');
-          if (needsQuoting) {
-            return `"${value.replace(/"/g, '""')}"`;
-          }
-          return value;
-        })
-        .join('\t');
+      .map((field) => {
+        const value = field.format(timeOnly);
+        const needsQuoting =
+          value.includes('\n') || value.includes('\t') || value.includes('"');
+        if (needsQuoting) {
+          return `"${value.replace(/"/g, '""')}"`;
+        }
+        return value;
+      })
+      .join('\t');
   }
 }
 
@@ -61,15 +61,15 @@ export class SearchResultEntry extends LogEntry {
  * A class that stores the search result for a given search query.
  */
 export class SearchResult implements UiDataLog {
-  selectedIndex: undefined|number = undefined;
-  scrollToIndex: undefined|number = undefined;
-  currentIndex: undefined|number = undefined;
+  selectedIndex: undefined | number = undefined;
+  scrollToIndex: undefined | number = undefined;
+  currentIndex: undefined | number = undefined;
   isFetchingData = false;
   checkScrollViewportCount = 0;
 
   constructor(
-      readonly headers: LogHeader[],
-      readonly entries: SearchResultEntry[],
+    readonly headers: LogHeader[],
+    readonly entries: SearchResultEntry[],
   ) {}
 }
 
@@ -79,9 +79,9 @@ export class SearchResult implements UiDataLog {
 export class ListedSearch {
   readonly timeMs: number;
   constructor(
-      readonly query: string,
-      readonly name = query,
-      timeMs?: number,
+    readonly query: string,
+    readonly name = query,
+    timeMs?: number,
   ) {
     this.timeMs = timeMs ?? Date.now();
   }

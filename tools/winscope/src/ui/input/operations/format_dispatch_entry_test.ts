@@ -31,9 +31,9 @@ describe('FormatDispatchEntry', () => {
   });
 
   it('formats dispatch entry node', () => {
-    const dispatchEntries =
-        new PropertyTreeBuilder().setRootId('entries').setName(
-            'dispatchEntries');
+    const dispatchEntries = new PropertyTreeBuilder()
+      .setRootId('entries')
+      .setName('dispatchEntries');
     dispatchEntries.setChildren([
       {name: '0', children: [{name: 'windowId', value: 1}]},
       {name: '1', children: [{name: 'windowId', value: 0}]},
@@ -45,17 +45,16 @@ describe('FormatDispatchEntry', () => {
     operation.apply(root);
     expect(root.getDisplayName()).toBe('TargetWindows');
     expect(root.getChildByName('0')?.getDisplayName()).toBe('one');
-    expect(root.getChildByName('1')?.getDisplayName())
-        .toEqual(
-            'WindowId: 0 - <Unknown Name>',
-        );
+    expect(root.getChildByName('1')?.getDisplayName()).toEqual(
+      'WindowId: 0 - <Unknown Name>',
+    );
     expect(root.getChildByName('2')?.getDisplayName()).toBe('two');
   });
 
   it('formats dispatched pointers', () => {
-    const dispatchEntries =
-        new PropertyTreeBuilder().setRootId('entries').setName(
-            'dispatchEntries');
+    const dispatchEntries = new PropertyTreeBuilder()
+      .setRootId('entries')
+      .setName('dispatchEntries');
     dispatchEntries.setChildren([
       {name: '0', children: [{name: 'dispatchedPointer', children: []}]},
       {
@@ -190,72 +189,72 @@ describe('FormatDispatchEntry', () => {
 
     operation.apply(root);
     expect(
-        root.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.getDisplayName(),
-        )
-        .toBe('DispatchedPointers');
+      root
+        .getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.getDisplayName(),
+    ).toBe('DispatchedPointers');
     expect(
-        root.getChildByName('0')
-            ?.getChildByName('dispatchedPointer')
-            ?.formattedValue(),
-        )
-        .toBe('<none>');
+      root
+        .getChildByName('0')
+        ?.getChildByName('dispatchedPointer')
+        ?.formattedValue(),
+    ).toBe('<none>');
 
     expect(
-        root.getChildByName('1')
-            ?.getChildByName('dispatchedPointer')
-            ?.getDisplayName(),
-        )
-        .toBe('DispatchedPointers');
+      root
+        .getChildByName('1')
+        ?.getChildByName('dispatchedPointer')
+        ?.getDisplayName(),
+    ).toBe('DispatchedPointers');
     expect(
-        root.getChildByName('1')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getDisplayName(),
-        )
-        .toBe('0 - Pointer');
+      root
+        .getChildByName('1')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getDisplayName(),
+    ).toBe('0 - Pointer');
     expect(
-        root.getChildByName('1')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.formattedValue(),
-        )
-        .toBe('ID: ?, XY: (2.00, 3.00), RawXY: (4.78, ?)');
+      root
+        .getChildByName('1')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.formattedValue(),
+    ).toBe('ID: ?, XY: (2.00, 3.00), RawXY: (4.78, ?)');
 
     expect(
-        root.getChildByName('2')
-            ?.getChildByName('dispatchedPointer')
-            ?.getDisplayName(),
-        )
-        .toBe('DispatchedPointers');
+      root
+        .getChildByName('2')
+        ?.getChildByName('dispatchedPointer')
+        ?.getDisplayName(),
+    ).toBe('DispatchedPointers');
     expect(
-        root.getChildByName('2')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.getDisplayName(),
-        )
-        .toBe('0 - Pointer');
+      root
+        .getChildByName('2')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.getDisplayName(),
+    ).toBe('0 - Pointer');
     expect(
-        root.getChildByName('2')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('0')
-            ?.formattedValue(),
-        )
-        .toBe('ID: 21, XY: (4.00, ?), RawXY: (123.00, 0.02)');
+      root
+        .getChildByName('2')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('0')
+        ?.formattedValue(),
+    ).toBe('ID: 21, XY: (4.00, ?), RawXY: (123.00, 0.02)');
     expect(
-        root.getChildByName('2')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('2')
-            ?.getDisplayName(),
-        )
-        .toBe('1 - Pointer');
+      root
+        .getChildByName('2')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('2')
+        ?.getDisplayName(),
+    ).toBe('1 - Pointer');
     expect(
-        root.getChildByName('2')
-            ?.getChildByName('dispatchedPointer')
-            ?.getChildByName('2')
-            ?.formattedValue(),
-        )
-        .toBe('ID: ?, XY: (5.00, 6.00), RawXY: (?, ?)');
+      root
+        .getChildByName('2')
+        ?.getChildByName('dispatchedPointer')
+        ?.getChildByName('2')
+        ?.formattedValue(),
+    ).toBe('ID: ?, XY: (5.00, 6.00), RawXY: (?, ?)');
   });
 });

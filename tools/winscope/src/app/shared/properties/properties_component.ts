@@ -14,7 +14,16 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {Component, computed, ElementRef, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
@@ -54,7 +63,7 @@ export class PropertiesComponent {
   CollapsibleSectionType = CollapsibleSectionType;
 
   readonly nodeRows =
-      input.required<ReadonlyArray<FlattenedTreeRow<UiPropertyTreeNode>>>();
+    input.required<ReadonlyArray<FlattenedTreeRow<UiPropertyTreeNode>>>();
   readonly title = input('PROPERTIES');
   readonly userOptions = input<UserOptions>({});
   readonly placeholderText = input('');
@@ -79,17 +88,19 @@ export class PropertiesComponent {
 
   readonly showPlaceholderText = computed(() => {
     return (
-        this.nodeRows().length === 0 && !this.curatedProperties() &&
-        !!this.placeholderText());
+      this.nodeRows().length === 0 &&
+      !this.curatedProperties() &&
+      !!this.placeholderText()
+    );
   });
 
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
   readonly heightPredictor = new PropertyNodeHeightPredictor(
-      this.elementRef,
-      (index: number) => {
-        return this.tree()?.filteredRows().at(index);
-      },
+    this.elementRef,
+    (index: number) => {
+      return this.tree()?.filteredRows().at(index);
+    },
   );
 
   private readonly tree = viewChild(TreeComponent<UiPropertyTreeNode>);
@@ -112,10 +123,11 @@ export class PropertiesComponent {
 
   showCuratedView(): boolean {
     return (
-        this.curatedPropertiesView() !== undefined &&
-        this.curatedProperties() !== undefined &&
-        this.textFilter()?.filterString === '' &&
-        !this.userOptions()['showDiff']?.enabled);
+      this.curatedPropertiesView() !== undefined &&
+      this.curatedProperties() !== undefined &&
+      this.textFilter()?.filterString === '' &&
+      !this.userOptions()['showDiff']?.enabled
+    );
   }
 
   showPropertiesTree(): boolean {

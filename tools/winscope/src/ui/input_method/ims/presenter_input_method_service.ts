@@ -20,22 +20,22 @@ import {AbstractPresenterInputMethod} from '@ui/input_method/abstract_presenter_
  */
 export class PresenterInputMethodService extends AbstractPresenterInputMethod {
   protected getHierarchyTableProperties() {
-    const inputMethodService =
-        this.hierarchyPresenter.getCurrentHierarchyTreesForTrace(this.imeTrace)
-            ?.at(0)
-            ?.getChildByName('inputMethodService');
+    const inputMethodService = this.hierarchyPresenter
+      .getCurrentHierarchyTreesForTrace(this.imeTrace)
+      ?.at(0)
+      ?.getChildByName('inputMethodService');
     const windowVisible =
-        inputMethodService?.getEagerPropertyByName('windowVisible')
-            ?.getValue<boolean>() ??
-        false;
+      inputMethodService
+        ?.getEagerPropertyByName('windowVisible')
+        ?.getValue<boolean>() ?? false;
     const decorViewVisible =
-        inputMethodService?.getEagerPropertyByName('decorViewVisible')
-            ?.getValue<boolean>() ??
-        false;
-    const packageName =
-        inputMethodService?.getEagerPropertyByName('inputEditorInfo')
-            ?.getChildByName('packageName')
-            ?.formattedValue();
+      inputMethodService
+        ?.getEagerPropertyByName('decorViewVisible')
+        ?.getValue<boolean>() ?? false;
+    const packageName = inputMethodService
+      ?.getEagerPropertyByName('inputEditorInfo')
+      ?.getChildByName('packageName')
+      ?.formattedValue();
 
     return {
       'windowVisible': windowVisible,

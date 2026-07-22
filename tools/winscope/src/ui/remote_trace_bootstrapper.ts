@@ -14,30 +14,41 @@
  * limitations under the License.
  */
 
-import {RemoteToolDownloadStart, RemoteToolFilesReceived} from '@cross_tool/remote_tool_events';
+import {
+  RemoteToolDownloadStart,
+  RemoteToolFilesReceived,
+} from '@cross_tool/remote_tool_events';
 import {fetchRemoteTraces} from '@cross_tool/remote_trace_fetcher';
 import {RemoteTraceUrl} from '@cross_tool/remote_trace_url';
 import {RemoteTraceUrlResolver} from '@cross_tool/remote_trace_url_resolver';
 import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {EmitEvent, WinscopeEventEmitter} from '@messaging/winscope_event_emitter';
+import {
+  EmitEvent,
+  WinscopeEventEmitter,
+} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
-import {AppInitialized, AppLoadExternalTracesRequest} from '@ui/shared/events/app_events';
+import {
+  AppInitialized,
+  AppLoadExternalTracesRequest,
+} from '@ui/shared/events/app_events';
 import {AppUrlParser} from '@url_parser/app_url_parser';
 
 /**
  * Bootstrapper for loading remote traces into Winscope at startup.
  */
-export class RemoteTraceBootstrapper implements WinscopeEventEmitter,
-                                                WinscopeEventListener {
+export class RemoteTraceBootstrapper
+  implements WinscopeEventEmitter, WinscopeEventListener
+{
   private emitEvent: EmitEvent = () => Promise.resolve();
 
   constructor(
-      private readonly startupResolvers: RemoteTraceUrlResolver[],
-      private readonly externalTpResolvers: RemoteTraceUrlResolver[],
-      private readonly fetchTracesStrategy:
-          (traces: RemoteTraceUrl[]) => Promise<File[]> = fetchRemoteTraces,
+    private readonly startupResolvers: RemoteTraceUrlResolver[],
+    private readonly externalTpResolvers: RemoteTraceUrlResolver[],
+    private readonly fetchTracesStrategy: (
+      traces: RemoteTraceUrl[],
+    ) => Promise<File[]> = fetchRemoteTraces,
   ) {}
 
   setEmitEvent(callback: EmitEvent) {
@@ -107,14 +118,12 @@ export class RemoteTraceBootstrapper implements WinscopeEventEmitter,
 
     const hasInvalidFile = traces.length !== files.length;
     if (hasInvalidFile) {
-      UserNotifier
-          .add(
-              new UserWarning(
-                  'failed to load remote trace',
-                  `Failed to load some remote traces.`,
-                  ),
-              )
-          .notify();
+      UserNotifier.add(
+        new UserWarning(
+          'failed to load remote trace',
+          `Failed to load some remote traces.`,
+        ),
+      ).notify();
     }
 
     await this.emitFiles(files);

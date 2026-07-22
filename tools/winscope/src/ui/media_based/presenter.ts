@@ -20,7 +20,11 @@ import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
-import {ActiveTraceChanged, ScreenRecordingChange, TracePositionUpdate,} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  ScreenRecordingChange,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
 import {PlaybackStateChangeHandled} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
@@ -39,14 +43,14 @@ export class Presenter {
   private emitWinscopeEvent: EmitEvent = () => Promise.resolve();
 
   constructor(
-      traces: Array<Trace<MediaBasedTraceEntry>>,
-      notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
-      private readonly logger: Logger = getLogger('Presenter'),
+    traces: Array<Trace<MediaBasedTraceEntry>>,
+    notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
+    private readonly logger: Logger = getLogger('Presenter'),
   ) {
     this.traces = traces;
     this.notifyViewCallback = notifyViewCallback;
     this.uiData = new UiData(
-        this.traces.map((trace) => trace.getDescriptors().join(', ')),
+      this.traces.map((trace) => trace.getDescriptors().join(', ')),
     );
     this.notifyViewChanged();
   }
@@ -71,7 +75,7 @@ export class Presenter {
         return this.onExpandedTimelineToggled(event as ExpandedTimelineToggled);
       case PlaybackStateChangeHandled:
         return this.onPlaybackStateChangeHandled(
-            event as PlaybackStateChangeHandled,
+          event as PlaybackStateChangeHandled,
         );
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
@@ -96,23 +100,24 @@ export class Presenter {
     if (this.uiData.forceMinimize) {
       return;
     }
-    const traceEntries =
-        this.traces
-            .map((trace) => {
-              if (event.prefetchedEntries?.screenRecording?.getFullTrace() ===
-                  trace) {
-                return event.prefetchedEntries.screenRecording;
-              }
-              return findCorrespondingEntry(trace, event.position);
-            })
-            .filter((entry) => entry !== undefined) as
-        Array<TraceEntry<MediaBasedTraceEntry>>;
+    const traceEntries = this.traces
+      .map((trace) => {
+        if (
+          event.prefetchedEntries?.screenRecording?.getFullTrace() === trace
+        ) {
+          return event.prefetchedEntries.screenRecording;
+        }
+        return findCorrespondingEntry(trace, event.position);
+      })
+      .filter((entry) => entry !== undefined) as Array<
+      TraceEntry<MediaBasedTraceEntry>
+    >;
     this.uiData.isFetchingEntries = true;
     this.notifyViewChanged();
     const entries = await Promise.all(
-        traceEntries.map((entry) => {
-          return entry.getValue();
-        }),
+      traceEntries.map((entry) => {
+        return entry.getValue();
+      }),
     );
     this.uiData.isFetchingEntries = false;
 
@@ -129,7 +134,7 @@ export class Presenter {
 
   private onPlaybackStateChangeHandled(event: PlaybackStateChangeHandled) {
     this.uiData.isInPlaybackMode =
-        event.stateToReflect !== PlaybackState.PAUSED;
+      event.stateToReflect !== PlaybackState.PAUSED;
     this.notifyViewChanged();
   }
 

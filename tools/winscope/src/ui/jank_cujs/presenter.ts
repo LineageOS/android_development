@@ -20,7 +20,10 @@ import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
 import {Trace} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
+import {
+  AbstractLogViewerPresenter,
+  NotifyLogViewCallbackType,
+} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 
@@ -29,8 +32,10 @@ import {CujStatus, UiData} from './ui_data';
 /**
  * A presenter for the Jank CUJs module.
  */
-export class Presenter extends
-    AbstractLogViewerPresenter<UiData, HierarchyTreeNode> {
+export class Presenter extends AbstractLogViewerPresenter<
+  UiData,
+  HierarchyTreeNode
+> {
   private static readonly COLUMNS = {
     type: {
       name: 'Type',
@@ -54,13 +59,14 @@ export class Presenter extends
     },
   };
 
-  protected override logPresenter =
-      new LogPresenter<LogEntry<HierarchyTreeNode>>();
+  protected override logPresenter = new LogPresenter<
+    LogEntry<HierarchyTreeNode>
+  >();
 
   constructor(
-      trace: Trace<HierarchyTreeNode>,
-      store: Store,
-      notifyViewCallback: NotifyLogViewCallbackType<UiData>,
+    trace: Trace<HierarchyTreeNode>,
+    store: Store,
+    notifyViewCallback: NotifyLogViewCallbackType<UiData>,
   ) {
     super(trace, store, notifyViewCallback, UiData.createEmpty());
   }
@@ -75,20 +81,23 @@ export class Presenter extends
     ];
   }
 
-  protected override async makeUiDataEntries():
-      Promise<Array<LogEntry<HierarchyTreeNode>>> {
+  protected override async makeUiDataEntries(): Promise<
+    Array<LogEntry<HierarchyTreeNode>>
+  > {
     const cujs: Array<LogEntry<HierarchyTreeNode>> = [];
     const entryNodes = await this.trace.getAllEntryValues();
 
-    for (let traceIndex = 0; traceIndex < this.trace.lengthEntries;
-         ++traceIndex) {
+    for (
+      let traceIndex = 0;
+      traceIndex < this.trace.lengthEntries;
+      ++traceIndex
+    ) {
       const cujNode = assertDefined(entryNodes[traceIndex]);
       const entry = assertDefined(this.trace.getEntry(traceIndex));
 
       const isCancelled: boolean =
-          assertDefined(cujNode.getEagerPropertyByName('canceled'))
-              .getValue() ??
-          false;
+        assertDefined(cujNode.getEagerPropertyByName('canceled')).getValue() ??
+        false;
       let status: CujStatus;
       let statusIcon: string;
       let statusIconColor: string;
@@ -103,10 +112,11 @@ export class Presenter extends
       }
 
       const startTs = entry.getTimestamp();
-      const endTs =
-          cujNode.getEagerPropertyByName('endTimestamp')?.getValue<Timestamp>();
+      const endTs = cujNode
+        .getEagerPropertyByName('endTimestamp')
+        ?.getValue<Timestamp>();
 
-      let timeDiff: TimeDuration|undefined;
+      let timeDiff: TimeDuration | undefined;
       if (startTs && endTs) {
         const timeDiffNs = endTs.minus(startTs.getValueNs()).getValueNs();
         timeDiff = new TimeDuration(timeDiffNs);
@@ -114,24 +124,23 @@ export class Presenter extends
       const duration = timeDiff?.format() ?? Presenter.VALUE_NA;
 
       const cujType = assertDefined(
-                          cujNode.getEagerPropertyByName('cujType'),
-                          )
-                          .formattedValue();
+        cujNode.getEagerPropertyByName('cujType'),
+      ).formattedValue();
 
       const fields: LogField[] = [
         new LogField(Presenter.COLUMNS.type, cujType),
         new LogField(
-            Presenter.COLUMNS.startTime,
-            startTs ?? Presenter.VALUE_NA,
-            ),
+          Presenter.COLUMNS.startTime,
+          startTs ?? Presenter.VALUE_NA,
+        ),
         new LogField(Presenter.COLUMNS.endTime, endTs ?? Presenter.VALUE_NA),
         new LogField(Presenter.COLUMNS.duration, duration),
         new LogField(
-            Presenter.COLUMNS.status,
-            status,
-            statusIcon,
-            statusIconColor,
-            ),
+          Presenter.COLUMNS.status,
+          status,
+          statusIcon,
+          statusIconColor,
+        ),
       ];
       cujs.push(new LogEntry(entry, fields));
     }

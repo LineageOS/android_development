@@ -16,7 +16,11 @@
 
 import {Directive, output, viewChild} from '@angular/core';
 import {ViewerComponent} from '@app/shared/viewers/viewer_component';
-import {LogFilterChangeDetail, LogTextFilterChangeDetail, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {
+  LogFilterChangeDetail,
+  LogTextFilterChangeDetail,
+  UiDataLog,
+} from '@ui/shared/log/ui_data_log';
 
 import {LogComponent} from './log_component';
 

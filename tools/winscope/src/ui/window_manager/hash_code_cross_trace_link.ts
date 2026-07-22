@@ -18,9 +18,9 @@ import {WinscopeEvent} from '@messaging/winscope_event';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {PropertyValue} from '@tree_node/property_tree_node';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {CrossTraceLinkDef} from '@ui/shared/viewers/cross_trace_link';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
-import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 
 export class HashCodeCrossTraceLink implements CrossTraceLinkDef {
   readonly displayAsTooltip = false;

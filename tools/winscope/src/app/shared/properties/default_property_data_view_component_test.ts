@@ -17,7 +17,10 @@ import {TestBed} from '@angular/core/testing';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
-import {DEFAULT_PROPERTY_FORMATTER, FixedStringFormatter,} from '@trace/formatters';
+import {
+  DEFAULT_PROPERTY_FORMATTER,
+  FixedStringFormatter,
+} from '@trace/formatters';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {DiffType} from '@ui/shared/tree/diff_type';
@@ -33,11 +36,9 @@ describe('DefaultPropertyDataViewComponent', () => {
   let dom: DOMTestHelper<DefaultPropertyDataViewComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [BrowserAnimationsModule, DefaultPropertyDataViewComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [BrowserAnimationsModule, DefaultPropertyDataViewComponent],
+    }).compileComponents();
     const fixture = TestBed.createComponent(DefaultPropertyDataViewComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -49,12 +50,12 @@ describe('DefaultPropertyDataViewComponent', () => {
 
   it('shows old value if diff modified', async () => {
     const node = UiPropertyTreeNode.from(
-        new PropertyTreeBuilder()
-            .setRootId('test node')
-            .setName('property')
-            .setValue(12345)
-            .setFormatter(DEFAULT_PROPERTY_FORMATTER)
-            .build(),
+      new PropertyTreeBuilder()
+        .setRootId('test node')
+        .setName('property')
+        .setValue(12345)
+        .setFormatter(DEFAULT_PROPERTY_FORMATTER)
+        .build(),
     );
     node.setDiff(DiffType.MODIFIED);
     node.setOldValue('54321');
@@ -73,19 +74,20 @@ describe('DefaultPropertyDataViewComponent', () => {
   });
 
   async function checkValueClass(
-      valueClass: string,
-      hasClass = true,
-      value?: number,
+    valueClass: string,
+    hasClass = true,
+    value?: number,
   ) {
-    const formatter = value ? DEFAULT_PROPERTY_FORMATTER :
-                              new FixedStringFormatter(valueClass);
+    const formatter = value
+      ? DEFAULT_PROPERTY_FORMATTER
+      : new FixedStringFormatter(valueClass);
     const propertyValue = value ?? valueClass;
     const node = new PropertyTreeBuilder()
-                     .setRootId('test node')
-                     .setName('property')
-                     .setValue(propertyValue)
-                     .setFormatter(formatter)
-                     .build();
+      .setRootId('test node')
+      .setName('property')
+      .setValue(propertyValue)
+      .setFormatter(formatter)
+      .build();
     const uiNode = UiPropertyTreeNode.from(node);
     dom.setComponentInput('node', uiNode);
     await dom.whenStable();

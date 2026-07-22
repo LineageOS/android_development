@@ -14,7 +14,17 @@
  * limitations under the License.
  */
 
-import {computed, Directive, ElementRef, input, model, ModelSignal, output, Signal, viewChild,} from '@angular/core';
+import {
+  computed,
+  Directive,
+  ElementRef,
+  input,
+  model,
+  ModelSignal,
+  output,
+  Signal,
+  viewChild,
+} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {TimeRange} from '@common/time/time';
@@ -43,19 +53,19 @@ export abstract class AbstractTimelineRowComponent<T> {
   readonly color = input<string>('#AF5CF7');
   readonly isActive = input<boolean>(false);
 
-  readonly selectedEntry: ModelSignal<TraceEntry<T>|undefined> =
-      model<TraceEntry<T>>();
+  readonly selectedEntry: ModelSignal<TraceEntry<T> | undefined> =
+    model<TraceEntry<T>>();
 
   readonly onScrollEvent = output<WheelEvent>();
   readonly onTraceClicked = output<Trace<unknown>>();
   readonly onTracePositionUpdate = output<TracePosition>();
-  readonly onMouseXRatioUpdate = output<number|undefined>();
+  readonly onMouseXRatioUpdate = output<number | undefined>();
 
   readonly canvasRef =
-      viewChild.required<ElementRef<HTMLCanvasElement>>(CANVAS);
+    viewChild.required<ElementRef<HTMLCanvasElement>>(CANVAS);
   readonly wrapperRef = viewChild.required<ElementRef>(WRAPPER);
 
-  readonly backgroundColor: Signal<string|undefined> = computed(() => {
+  readonly backgroundColor: Signal<string | undefined> = computed(() => {
     if (this.isActive()) {
       return 'var(--selected-element-color)';
     }
@@ -102,11 +112,12 @@ export abstract class AbstractTimelineRowComponent<T> {
 
     const computedStyle = getComputedStyle(htmlElement);
     const width = htmlElement.offsetWidth;
-    const height = htmlElement.offsetHeight -
-        // tslint:disable-next-line:ban
-        parseFloat(computedStyle.paddingTop) -
-        // tslint:disable-next-line:ban
-        parseFloat(computedStyle.paddingBottom);
+    const height =
+      htmlElement.offsetHeight -
+      // tslint:disable-next-line:ban
+      parseFloat(computedStyle.paddingTop) -
+      // tslint:disable-next-line:ban
+      parseFloat(computedStyle.paddingBottom);
 
     const HiPPIwidth = window.devicePixelRatio * width;
     const HiPPIheight = window.devicePixelRatio * height;
@@ -197,7 +208,7 @@ export abstract class AbstractTimelineRowComponent<T> {
   }
 
   abstract drawTimeline(): void;
-  protected abstract getEntryAt(mousePoint: Point): TraceEntry<T>|undefined;
+  protected abstract getEntryAt(mousePoint: Point): TraceEntry<T> | undefined;
   protected abstract onHover(mousePoint: Point): void;
   protected abstract handleMouseOut(e: MouseEvent): void;
 }

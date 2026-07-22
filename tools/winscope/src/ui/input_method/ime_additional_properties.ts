@@ -20,7 +20,7 @@ import {ImeLayers, ProcessedWindowManagerState} from './ime_utils';
  */
 export class ImeAdditionalProperties {
   constructor(
-      public wm: ProcessedWindowManagerState|undefined,
-      public sf: ImeLayers|undefined,
+    public wm: ProcessedWindowManagerState | undefined,
+    public sf: ImeLayers | undefined,
   ) {}
 }

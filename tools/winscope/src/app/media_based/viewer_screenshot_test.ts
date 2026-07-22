@@ -34,18 +34,16 @@ describe('ViewerScreenshot', () => {
   });
 
   const trace: Trace<MediaBasedTraceEntry> = makeEmptyTrace(
-      TraceType.SCREENSHOT,
+    TraceType.SCREENSHOT,
   );
 
   let viewer: ViewerScreenshot;
   let componentRef: ComponentRef<ViewerMediaBasedComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [ViewerMediaBasedComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [ViewerMediaBasedComponent],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewerMediaBasedComponent);
     componentRef = fixture.componentRef;
     const traces = new Traces();
@@ -60,10 +58,9 @@ describe('ViewerScreenshot', () => {
     expect(spy).toHaveBeenCalledOnceWith(1);
   });
 
-  it('does not add component output listener for onOverlayMediaBasedTraceChange',
-     async () => {
-       const spy = spyOn(Presenter.prototype, 'onOverlayScreenRecordingChange');
-       componentRef.instance.onOverlayMediaBasedTraceChange.emit(1);
-       expect(spy).not.toHaveBeenCalled();
-     });
+  it('does not add component output listener for onOverlayMediaBasedTraceChange', async () => {
+    const spy = spyOn(Presenter.prototype, 'onOverlayScreenRecordingChange');
+    componentRef.instance.onOverlayMediaBasedTraceChange.emit(1);
+    expect(spy).not.toHaveBeenCalled();
+  });
 });

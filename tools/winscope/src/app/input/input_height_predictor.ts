@@ -25,17 +25,16 @@ import {LogEntry} from '@ui/shared/log/ui_data_log';
  */
 export class InputHeightPredictor extends ItemHeightPredictor<LogEntry> {
   constructor(
-      elementRef: ElementRef<HTMLElement>,
-      getRow: (index: number) => LogEntry | undefined,
+    elementRef: ElementRef<HTMLElement>,
+    getRow: (index: number) => LogEntry | undefined,
   ) {
     super(elementRef, getRow);
   }
 
   override predictHeight(entry: LogEntry): number {
     const source = assertString(
-        entry.fields.find((f) => f.spec.columnType === InputColumnType.SOURCE)
-                ?.value ??
-            '',
+      entry.fields.find((f) => f.spec.columnType === InputColumnType.SOURCE)
+        ?.value ?? '',
     );
     return this.subItemHeight(source, this.getSourceColumnWidth());
   }

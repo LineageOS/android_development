@@ -15,19 +15,26 @@
  */
 
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {ColumnSpec, LogEntry, LogField, LogFieldValue, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {
+  ColumnSpec,
+  LogEntry,
+  LogField,
+  LogFieldValue,
+  LogHeader,
+  UiDataLog,
+} from '@ui/shared/log/ui_data_log';
 
 /**
  * A class that stores the UI data for the Protolog module.
  */
 export class UiData implements UiDataLog {
   constructor(
-      public headers: LogHeader[],
-      public entries: Array<LogEntry<HierarchyTreeNode>>,
-      public currentIndex: undefined|number,
-      public selectedIndex: undefined|number,
-      public scrollToIndex: undefined|number,
-      public searchMatches: number[],
+    public headers: LogHeader[],
+    public entries: Array<LogEntry<HierarchyTreeNode>>,
+    public currentIndex: undefined | number,
+    public selectedIndex: undefined | number,
+    public scrollToIndex: undefined | number,
+    public searchMatches: number[],
   ) {}
 
   isFetchingData = false;

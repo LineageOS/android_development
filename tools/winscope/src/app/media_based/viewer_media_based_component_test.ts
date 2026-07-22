@@ -27,7 +27,11 @@ import {getFixtureFile} from '@common/testing/io_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
 import {Timer} from '@common/time/timer';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
-import {CanvasEntry, MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
+import {
+  CanvasEntry,
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {Parser} from '@trace_api/parser';
 
 import {ViewerMediaBasedComponent} from './viewer_media_based_component';
@@ -44,33 +48,30 @@ describe('ViewerMediaBasedComponent', () => {
   let srFrame: MediaBasedTraceEntry;
 
   beforeAll(async () => {
-    screenRecordingParser =
-        (await new NonPerfettoParserProvider()
-             .addFile(
-                 'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
-                 )
-             .get()) as Parser<MediaBasedTraceEntry>;
+    screenRecordingParser = (await new NonPerfettoParserProvider()
+      .addFile(
+        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+      )
+      .get()) as Parser<MediaBasedTraceEntry>;
     const screenshotFile = await getFixtureFile(
-        'traces/screenshot/screenshot_2.png',
+      'traces/screenshot/screenshot_2.png',
     );
     screenshotImage = await createImageBitmap(screenshotFile);
     srFrame = await screenRecordingParser.getEntry(1);
   });
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            MatCardModule,
-            MatTooltipModule,
-            MatButtonModule,
-            MatIconModule,
-            MatSelectModule,
-            NoopAnimationsModule,
-            ViewerMediaBasedComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        MatCardModule,
+        MatTooltipModule,
+        MatButtonModule,
+        MatIconModule,
+        MatSelectModule,
+        NoopAnimationsModule,
+        ViewerMediaBasedComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewerMediaBasedComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -346,26 +347,25 @@ describe('ViewerMediaBasedComponent', () => {
     expect(dom.isMatSelectOpen()).toBeFalse();
   });
 
-  it('keeps canvas alive when switching to video until video seek time reached',
-     async () => {
-       dom.setComponentInput('currentTraceEntries', [
-         new CanvasEntry(screenshotImage),
-       ]);
-       await dom.whenStable();
-       expect(dom.find('canvas')).toBeDefined();
+  it('keeps canvas alive when switching to video until video seek time reached', async () => {
+    dom.setComponentInput('currentTraceEntries', [
+      new CanvasEntry(screenshotImage),
+    ]);
+    await dom.whenStable();
+    expect(dom.find('canvas')).toBeDefined();
 
-       const seekSpy = spyOn(component, 'onVideoSeeked');
-       dom.setComponentInput('currentTraceEntries', [srFrame]);
-       dom.detectChanges();
-       await dom.whenStable();
-       expect(dom.find('canvas')).toBeDefined();
-       expect(dom.find('video')).toBeDefined();
+    const seekSpy = spyOn(component, 'onVideoSeeked');
+    dom.setComponentInput('currentTraceEntries', [srFrame]);
+    dom.detectChanges();
+    await dom.whenStable();
+    expect(dom.find('canvas')).toBeDefined();
+    expect(dom.find('video')).toBeDefined();
 
-       await waitToBeCalled(seekSpy, 1);
-       seekSpy.and.callThrough();
-       component.onVideoSeeked();
-       expect(dom.find('canvas')).toBeUndefined();
-     });
+    await waitToBeCalled(seekSpy, 1);
+    seekSpy.and.callThrough();
+    component.onVideoSeeked();
+    expect(dom.find('canvas')).toBeUndefined();
+  });
 
   it('does not keep canvas alive if no entries with frames alive', async () => {
     dom.setComponentInput('currentTraceEntries', [

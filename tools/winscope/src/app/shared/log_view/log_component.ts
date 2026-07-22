@@ -18,7 +18,22 @@ import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CdkMenuModule, CdkMenuTrigger} from '@angular/cdk/menu';
 import {ScrollingModule} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, output, signal, Signal, untracked, viewChild, viewChildren,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  Signal,
+  untracked,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
@@ -26,13 +41,32 @@ import {MatSelectChange} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {ItemHeightPredictor} from '@app/shared/scroll/item_height_predictor';
-import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
+import {
+  VirtualRow,
+  VirtualScrollViewportComponent,
+} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
-import {isElementOverflowing, isElementVisible, KeyboardEventKey,} from '@common/dom';
+import {
+  isElementOverflowing,
+  isElementVisible,
+  KeyboardEventKey,
+} from '@common/dom';
 import {Timestamp} from '@common/time/time';
 import {Timer} from '@common/time/timer';
-import {LogFilter, LogSelectFilter, LogTextFilter,} from '@ui/shared/log/log_filters';
-import {ClickableProperty, LogEntry, LogField, LogFieldValue, LogFilterChangeDetail, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
+import {
+  LogFilter,
+  LogSelectFilter,
+  LogTextFilter,
+} from '@ui/shared/log/log_filters';
+import {
+  ClickableProperty,
+  LogEntry,
+  LogField,
+  LogFieldValue,
+  LogFilterChangeDetail,
+  LogHeader,
+  LogTextFilterChangeDetail,
+} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
@@ -90,17 +124,16 @@ export class LogComponent {
   readonly showColumnOptions = input<boolean>(false);
 
   readonly heightPredictor = input<ItemHeightPredictor<unknown>>(
-      new ItemHeightPredictor(
-          this.elementRef,
-          (index: number) => {
-            return this.entries().at(index);
-          }),
+    new ItemHeightPredictor(this.elementRef, (index: number) => {
+      return this.entries().at(index);
+    }),
   );
 
   readonly areMultipleDatesPresent = computed<boolean>(() => {
     return (
-        this.entries().at(0)?.traceEntry.getFullTrace().spansMultipleDates() ??
-        false);
+      this.entries().at(0)?.traceEntry.getFullTrace().spansMultipleDates() ??
+      false
+    );
   });
 
   readonly isRowVisible = (index: number) => {
@@ -118,13 +151,11 @@ export class LogComponent {
   readonly arrowUpPress = output();
 
   readonly virtualScrollViewport: Signal<VirtualScrollViewportComponent> =
-      viewChild.required<VirtualScrollViewportComponent>(LOG_CONTAINER);
+    viewChild.required<VirtualScrollViewportComponent>(LOG_CONTAINER);
   readonly selectFilters: Signal<readonly SelectWithFilterComponent[]> =
-      viewChildren(SelectWithFilterComponent);
+    viewChildren(SelectWithFilterComponent);
 
-  private readonly lastClickedIndex = signal<number|undefined>(
-      undefined,
-  );
+  private readonly lastClickedIndex = signal<number | undefined>(undefined);
   autoScrollToPosition = true;
 
   constructor() {
@@ -137,15 +168,18 @@ export class LogComponent {
     effect(() => {
       const scrollToIndex = this.scrollToIndex();
       const entries = this.entries();
-      const lastClickedIndex = untracked<number|undefined>(() => {
+      const lastClickedIndex = untracked<number | undefined>(() => {
         return this.lastClickedIndex();
       });
-      if (this.autoScrollToPosition && scrollToIndex !== undefined &&
-          lastClickedIndex !== scrollToIndex) {
+      if (
+        this.autoScrollToPosition &&
+        scrollToIndex !== undefined &&
+        lastClickedIndex !== scrollToIndex
+      ) {
         // scroll previous index to top, so when previous index is partially
         // rendered the target index is still fully rendered
         this.virtualScrollViewport().scrollToIndex(
-            Math.max(0, scrollToIndex - 1),
+          Math.max(0, scrollToIndex - 1),
         );
       }
       this.lastClickedIndex.set(undefined);
@@ -169,20 +203,20 @@ export class LogComponent {
     return Array.isArray(value);
   }
 
-  isString(item: string|ClickableProperty) {
+  isString(item: string | ClickableProperty) {
     return typeof item === 'string';
   }
 
   showFieldButton(entry: LogEntry, field: LogField): boolean {
     const propagateEntryTimestamp =
-        !!field.propagateEntryTimestamp && entry.traceEntry.hasValidTimestamp();
+      !!field.propagateEntryTimestamp && entry.traceEntry.hasValidTimestamp();
     return field.value instanceof Timestamp || propagateEntryTimestamp;
   }
 
   getFieldClass(field: LogField, index: number): string {
     return (
-        field.spec.cssClass + ' cell' +
-        (index % 2 === 0 ? ' alt-background' : ''));
+      field.spec.cssClass + ' cell' + (index % 2 === 0 ? ' alt-background' : '')
+    );
   }
 
   async ngAfterContentInit() {
@@ -201,7 +235,7 @@ export class LogComponent {
 
   onSearchBoxChange(detail: TextFilter, header: LogHeader) {
     this.logTextFilterChange.emit(
-        new LogTextFilterChangeDetail(header, detail),
+      new LogTextFilterChangeDetail(header, detail),
     );
   }
 
@@ -241,7 +275,11 @@ export class LogComponent {
   }
 
   onFieldButtonClick(
-      event: MouseEvent, entry: LogEntry, field: LogField, i: number) {
+    event: MouseEvent,
+    entry: LogEntry,
+    field: LogField,
+    i: number,
+  ) {
     event.stopPropagation();
     if (field.propagateEntryTimestamp) {
       this.onTraceEntryTimestampClick(event, entry, i);
@@ -263,12 +301,15 @@ export class LogComponent {
       this.arrowUpPress.emit();
     }
     const selectedIndex = this.selectedIndex();
-    if (event.key === KeyboardEventKey.ENTER && logComponentVisible &&
-        selectedIndex !== undefined) {
+    if (
+      event.key === KeyboardEventKey.ENTER &&
+      logComponentVisible &&
+      selectedIndex !== undefined
+    ) {
       event.stopPropagation();
       event.preventDefault();
       this.timestampClick.emit(
-          new TimestampClickDetail(this.entries()[selectedIndex].traceEntry),
+        new TimestampClickDetail(this.entries()[selectedIndex].traceEntry),
       );
     }
   }
@@ -287,15 +328,14 @@ export class LogComponent {
 
   updateTableMarginEnd() {
     const tableHeader =
-        this.elementRef.nativeElement.querySelector<HTMLElement>(
-            '.table-header');
+      this.elementRef.nativeElement.querySelector<HTMLElement>('.table-header');
     if (!tableHeader) {
       return;
     }
     const el = this.virtualScrollViewport().elementRef.nativeElement;
     if (el && el.scrollHeight > el.offsetHeight) {
       tableHeader.style.marginInlineEnd =
-          el.offsetWidth - el.scrollWidth + 'px';
+        el.offsetWidth - el.scrollWidth + 'px';
     } else {
       tableHeader.style.marginInlineEnd = '';
     }
@@ -322,7 +362,7 @@ export class LogComponent {
     }
 
     const isCopyInsideLogComponent = componentElement.contains(
-        event.target as Node,
+      event.target as Node,
     );
     if (!isCopyInsideLogComponent) {
       return;
@@ -336,11 +376,13 @@ export class LogComponent {
       const range = browserSelection.getRangeAt(0);
 
       if (!range.collapsed) {
-        if (componentElement.contains(range.startContainer) ||
-            componentElement.contains(range.endContainer) ||
-            range.intersectsNode(componentElement)) {
+        if (
+          componentElement.contains(range.startContainer) ||
+          componentElement.contains(range.endContainer) ||
+          range.intersectsNode(componentElement)
+        ) {
           const cellElements =
-              componentElement.querySelectorAll('.entry .cell');
+            componentElement.querySelectorAll('.entry .cell');
           let intersectedCellsCount = 0;
 
           for (const cell of Array.from(cellElements)) {
@@ -348,7 +390,7 @@ export class LogComponent {
               intersectedCellsCount++;
               if (intersectedCellsCount > 1) {
                 entriesFromBrowserSelection =
-                    this.getEntriesFromBrowserSelection(range);
+                  this.getEntriesFromBrowserSelection(range);
                 isMultiCellSelection = true;
                 break;
               }
@@ -377,10 +419,10 @@ export class LogComponent {
   }
 
   findSelectFilterComponent(
-      field: LogField,
-      ): SelectWithFilterComponent|undefined {
+    field: LogField,
+  ): SelectWithFilterComponent | undefined {
     const filter = this.selectFilters().find(
-        (f) => f.label() === field.spec.name,
+      (f) => f.label() === field.spec.name,
     );
     if (!filter || filter.disabled()) {
       return undefined;
@@ -407,7 +449,7 @@ export class LogComponent {
   private getEntriesFromBrowserSelection(range: Range): LogEntry[] {
     const selectedEntries: LogEntry[] = [];
     const entryElements =
-        this.elementRef.nativeElement.querySelectorAll('.entry');
+      this.elementRef.nativeElement.querySelectorAll('.entry');
 
     entryElements.forEach((entryElement) => {
       if (range.intersectsNode(entryElement)) {
@@ -443,9 +485,9 @@ export class LogComponent {
   private formatEntriesForClipboard(entries: LogEntry[]): string {
     const timeOnly = !this.areMultipleDatesPresent();
     return entries
-        .map((entry) => {
-          return entry.formatForClipboard?.(timeOnly) ?? '';
-        })
-        .join('\n');
+      .map((entry) => {
+        return entry.formatForClipboard?.(timeOnly) ?? '';
+      })
+      .join('\n');
   }
 }

@@ -20,8 +20,8 @@
  * @param hex The hex color string to convert.
  */
 export function convertHexToRgb(
-    hex: string,
-    ): {r: number; g: number; b: number}|undefined {
+  hex: string,
+): {r: number; g: number; b: number} | undefined {
   // Expand shorthand form (e.g. "03F") to full form (e.g. "0033FF")
   const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
   hex = hex.replace(shorthandRegex, (m, r, g, b) => {
@@ -29,13 +29,14 @@ export function convertHexToRgb(
   });
 
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result ? {
-    // tslint:disable-next-line:ban
-    r: parseInt(result[1], 16),
-    // tslint:disable-next-line:ban
-    g: parseInt(result[2], 16),
-    // tslint:disable-next-line:ban
-    b: parseInt(result[3], 16),
-  } :
-                  undefined;
+  return result
+    ? {
+        // tslint:disable-next-line:ban
+        r: parseInt(result[1], 16),
+        // tslint:disable-next-line:ban
+        g: parseInt(result[2], 16),
+        // tslint:disable-next-line:ban
+        b: parseInt(result[3], 16),
+      }
+    : undefined;
 }

@@ -37,7 +37,7 @@ export class CollapsibleSections {
     return this.sections().filter((s) => s.isCollapsed);
   });
 
-  getSection(type: CollapsibleSectionType): CollapsibleSection|undefined {
+  getSection(type: CollapsibleSectionType): CollapsibleSection | undefined {
     return this.sectionsMap().get(type);
   }
 
@@ -46,12 +46,11 @@ export class CollapsibleSections {
   }
 
   onCollapseStateChange(
-      sectionType: CollapsibleSectionType,
-      isCollapsed: boolean,
+    sectionType: CollapsibleSectionType,
+    isCollapsed: boolean,
   ) {
-    this.sections.update(
-        (sections) => sections.map(
-            (s) => (s.type === sectionType ? {...s, isCollapsed} : s)),
+    this.sections.update((sections) =>
+      sections.map((s) => (s.type === sectionType ? {...s, isCollapsed} : s)),
     );
   }
 }

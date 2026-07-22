@@ -27,27 +27,27 @@ const defaultDisplayId = 0;
  * @return The focused activity, or undefined if no focused activity is found.
  */
 export async function getFocusedActivity(
-    entry: HierarchyTreeNode,
-    ): Promise<HierarchyTreeNode|undefined> {
+  entry: HierarchyTreeNode,
+): Promise<HierarchyTreeNode | undefined> {
   const focusedDisplay = await getFocusedDisplay(entry);
   const focusedWindow = await getFocusedWindow(entry);
   const resumedActivity = (await focusedDisplay?.getAllProperties())
-                              ?.getChildByName('displayContent')
-                              ?.getChildByName('resumedActivity');
+    ?.getChildByName('displayContent')
+    ?.getChildByName('resumedActivity');
 
-  let focusedActivity: HierarchyTreeNode|undefined;
+  let focusedActivity: HierarchyTreeNode | undefined;
   if (focusedDisplay && resumedActivity) {
     const rootTasks = await getRootTasks(focusedDisplay);
     focusedActivity = getActivityByName(
-        assertDefined(
-            resumedActivity?.getChildByName('title')?.getValue<string>(),
-            ),
-        rootTasks,
+      assertDefined(
+        resumedActivity?.getChildByName('title')?.getValue<string>(),
+      ),
+      rootTasks,
     );
   } else if (focusedDisplay && focusedWindow) {
-    focusedActivity =
-        (await getActivitiesForWindowState(focusedWindow, focusedDisplay))
-            ?.at(0);
+    focusedActivity = (
+      await getActivitiesForWindowState(focusedWindow, focusedDisplay)
+    )?.at(0);
   }
 
   return focusedActivity;
@@ -61,31 +61,33 @@ export async function getFocusedActivity(
  * @return The focused window, or undefined if no focused window is found.
  */
 export async function getFocusedWindow(
-    entry: HierarchyTreeNode,
-    ): Promise<HierarchyTreeNode|undefined> {
+  entry: HierarchyTreeNode,
+): Promise<HierarchyTreeNode | undefined> {
   const focusedWindowTitle = (await entry.getAllProperties())
-                                 .getChildByName('windowManagerService')
-                                 ?.getChildByName('focusedWindow')
-                                 ?.getChildByName('title')
-                                 ?.getValue();
-  return (await getVisibleWindows(entry))
-      .find(
-          (window) => window.name === focusedWindowTitle,
-      );
+    .getChildByName('windowManagerService')
+    ?.getChildByName('focusedWindow')
+    ?.getChildByName('title')
+    ?.getValue();
+  return (await getVisibleWindows(entry)).find(
+    (window) => window.name === focusedWindowTitle,
+  );
 }
 
 async function getFocusedDisplay(
-    entry: HierarchyTreeNode,
-    ): Promise<HierarchyTreeNode|undefined> {
+  entry: HierarchyTreeNode,
+): Promise<HierarchyTreeNode | undefined> {
   const focusedDisplayId = Number(
-      entry.getEagerPropertyByName('focusedDisplayId')?.getValue<bigint>(),
+    entry.getEagerPropertyByName('focusedDisplayId')?.getValue<bigint>(),
   );
 
   for (const child of entry.getAllChildren()) {
     const props = await child.getAllProperties();
-    if (props.getChildByName('displayContent')
-            ?.getChildByName('id')
-            ?.getValue() === focusedDisplayId) {
+    if (
+      props
+        .getChildByName('displayContent')
+        ?.getChildByName('id')
+        ?.getValue() === focusedDisplayId
+    ) {
       return child;
     }
   }
@@ -93,18 +95,20 @@ async function getFocusedDisplay(
 }
 
 async function getVisibleWindows(
-    entry: HierarchyTreeNode,
-    ): Promise<HierarchyTreeNode[]> {
+  entry: HierarchyTreeNode,
+): Promise<HierarchyTreeNode[]> {
   const windowStates = entry.filterDfs((node) => {
     return node.id.startsWith('WindowState ');
   }, true);
 
-  let display: HierarchyTreeNode|undefined;
+  let display: HierarchyTreeNode | undefined;
   for (const child of entry.getAllChildren()) {
-    if ((await child.getAllProperties())
-            .getChildByName('displayContent')
-            ?.getChildByName('id')
-            ?.getValue() === defaultDisplayId) {
+    if (
+      (await child.getAllProperties())
+        .getChildByName('displayContent')
+        ?.getChildByName('id')
+        ?.getValue() === defaultDisplayId
+    ) {
       display = child;
       break;
     }
@@ -114,17 +118,15 @@ async function getVisibleWindows(
 
   for (const state of windowStates) {
     const activities = await getActivitiesForWindowState(
-        state,
-        assertDefined(display),
+      state,
+      assertDefined(display),
     );
     const windowIsVisible =
-        state.getEagerPropertyByName('isVisible')?.getValue() ?? false;
+      state.getEagerPropertyByName('isVisible')?.getValue() ?? false;
     const activityIsVisible =
-        activities.find(
-            (activity) =>
-                activity.getEagerPropertyByName('isVisible')?.getValue(),
-            ) ??
-        false;
+      activities.find((activity) =>
+        activity.getEagerPropertyByName('isVisible')?.getValue(),
+      ) ?? false;
     if (windowIsVisible && (activityIsVisible || activities.length === 0)) {
       visibleWindows.push(state);
     }
@@ -134,13 +136,12 @@ async function getVisibleWindows(
 }
 
 async function getActivitiesForWindowState(
-    windowState: HierarchyTreeNode,
-    display: HierarchyTreeNode,
-    ): Promise<HierarchyTreeNode[]> {
+  windowState: HierarchyTreeNode,
+  display: HierarchyTreeNode,
+): Promise<HierarchyTreeNode[]> {
   return (await getRootTasks(display)).reduce((activities, stack) => {
-    const activity = getActivity(
-        stack,
-        (activity) => hasWindowState(activity, windowState),
+    const activity = getActivity(stack, (activity) =>
+      hasWindowState(activity, windowState),
     );
     if (activity) {
       activities.push(activity);
@@ -150,25 +151,22 @@ async function getActivitiesForWindowState(
 }
 
 function hasWindowState(
-    activity: HierarchyTreeNode,
-    windowState: HierarchyTreeNode,
-    ): boolean {
+  activity: HierarchyTreeNode,
+  windowState: HierarchyTreeNode,
+): boolean {
   return (
-      activity
-          .filterDfs(
-              (node) => {
-                return (
-                    node.id.startsWith('WindowState ') &&
-                    node.name === windowState.name);
-              },
-              true)
-          .length > 0);
+    activity.filterDfs((node) => {
+      return (
+        node.id.startsWith('WindowState ') && node.name === windowState.name
+      );
+    }, true).length > 0
+  );
 }
 
 async function getRootTasks(
-    display: HierarchyTreeNode,
-    ): Promise<HierarchyTreeNode[]> {
-  const promises: Array<Promise<HierarchyTreeNode|undefined>> = [];
+  display: HierarchyTreeNode,
+): Promise<HierarchyTreeNode[]> {
+  const promises: Array<Promise<HierarchyTreeNode | undefined>> = [];
   display.forEachNodeDfs((node) => {
     const isTask = node.id.startsWith('Task ');
     if (!isTask) return;
@@ -190,13 +188,13 @@ async function getRootTasks(
   const rootOrganizedTasks: HierarchyTreeNode[] = [];
 
   const tasks = (await Promise.all(promises))
-                    .filter((task) => task !== undefined)
-                    .reverse();
+    .filter((task) => task !== undefined)
+    .reverse();
 
   const filteredTasks = [];
   for (const task of tasks) {
     const props = assertDefined(
-        (await task.getAllProperties()).getChildByName('task'),
+      (await task.getAllProperties()).getChildByName('task'),
     );
     if (props.getChildByName('createdByOrganiser')?.getValue()) {
       rootOrganizedTasks.push(task);
@@ -214,13 +212,12 @@ async function getRootTasks(
 }
 
 function getActivityByName(
-    activityName: string,
-    rootTasks: HierarchyTreeNode[],
-    ): HierarchyTreeNode|undefined {
+  activityName: string,
+  rootTasks: HierarchyTreeNode[],
+): HierarchyTreeNode | undefined {
   for (const rootTask of rootTasks) {
-    const activity = getActivity(
-        rootTask,
-        (activity: HierarchyTreeNode) => activity.name.includes(activityName),
+    const activity = getActivity(rootTask, (activity: HierarchyTreeNode) =>
+      activity.name.includes(activityName),
     );
     if (activity) {
       return activity;
@@ -230,12 +227,13 @@ function getActivityByName(
 }
 
 function getActivity(
-    task: HierarchyTreeNode,
-    predicate: (activity: HierarchyTreeNode) => boolean,
-    ): HierarchyTreeNode|undefined {
+  task: HierarchyTreeNode,
+  predicate: (activity: HierarchyTreeNode) => boolean,
+): HierarchyTreeNode | undefined {
   const children = task.getAllChildren().slice().reverse();
-  let activity = children.filter((child) => child.id.startsWith('Activity '))
-                     .find(predicate);
+  let activity = children
+    .filter((child) => child.id.startsWith('Activity '))
+    .find(predicate);
 
   if (activity) {
     return activity;
@@ -247,9 +245,9 @@ function getActivity(
       return activity;
     }
   }
-  for (const taskFragment of children.filter(
-           (child) => child.id.startsWith('TaskFragment '),
-   )) {
+  for (const taskFragment of children.filter((child) =>
+    child.id.startsWith('TaskFragment '),
+  )) {
     activity = getActivity(taskFragment, predicate);
     if (activity) {
       return activity;

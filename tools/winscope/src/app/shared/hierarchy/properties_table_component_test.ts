@@ -29,11 +29,9 @@ describe('PropertiesTableComponent', () => {
   let dom: DOMTestHelper<PropertiesTableComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [PropertiesTableComponent, CommonModule],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [PropertiesTableComponent, CommonModule],
+    }).compileComponents();
   });
 
   beforeEach(() => {

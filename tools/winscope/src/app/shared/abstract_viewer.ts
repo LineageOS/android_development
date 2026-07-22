@@ -39,20 +39,21 @@ export abstract class AbstractViewer<
   TraceEntryType,
   UiDataType,
   PresenterType extends Presenter = Presenter,
-> implements AngularViewer {
-  protected readonly trace: Trace<TraceEntryType>|undefined;
+> implements AngularViewer
+{
+  protected readonly trace: Trace<TraceEntryType> | undefined;
   protected readonly presenter: PresenterType;
   private readonly title: string;
   private readonly componentType: Type<ViewerComponent>;
-  protected componentRef: ComponentRef<ViewerComponent>|undefined;
+  protected componentRef: ComponentRef<ViewerComponent> | undefined;
   private isDetached = false;
 
   constructor(
-      trace: Trace<TraceEntryType>|undefined,
-      traces: Traces,
-      componentType: Type<ViewerComponent>,
-      store: Store,
-      timestampConverter?: TimestampConverter,
+    trace: Trace<TraceEntryType> | undefined,
+    traces: Traces,
+    componentType: Type<ViewerComponent>,
+    store: Store,
+    timestampConverter?: TimestampConverter,
   ) {
     this.trace = trace;
     this.title = TRACE_INFO[this.getTraceTypeForViewTitle()].name;
@@ -66,11 +67,11 @@ export abstract class AbstractViewer<
       component.setInput('store', store);
     };
     this.presenter = this.createPresenter(
-        trace,
-        traces,
-        store,
-        notifyViewCallback,
-        timestampConverter,
+      trace,
+      traces,
+      store,
+      notifyViewCallback,
+      timestampConverter,
     );
   }
 
@@ -141,12 +142,12 @@ export abstract class AbstractViewer<
   }
 
   protected abstract createPresenter(
-      trace: Trace<TraceEntryType>|undefined,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: (uiData: UiDataType) => void,
-      timestampConverter?: TimestampConverter,
-      ): PresenterType;
+    trace: Trace<TraceEntryType> | undefined,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: (uiData: UiDataType) => void,
+    timestampConverter?: TimestampConverter,
+  ): PresenterType;
 
   protected abstract addOutputListeners(_: ViewerComponent): void;
 }

@@ -15,7 +15,10 @@
  */
 
 import {TraceType} from '@trace_api/trace_type';
-import {initializeTableIfNotExists, initializeViewIfNotExists,} from '@trace_processor/trace_processor';
+import {
+  initializeTableIfNotExists,
+  initializeViewIfNotExists,
+} from '@trace_processor/trace_processor';
 
 import {AbstractSearchViewFactory} from './abstract_search_view_factory';
 import {SearchView} from './search_view';
@@ -29,50 +32,47 @@ export class SearchViewFactoryVc extends AbstractSearchViewFactory {
     name: 'viewcapture_search',
     dataType: 'ViewCapture',
     docsUrl: AbstractSearchViewFactory.BASE_DOCS_URL + 'viewcapture-sql-view',
-    columns:
-        [
-          {
-            name: 'state_id',
-            desc: 'Unique id of view capture state',
-          },
-          {name: 'ts', desc: 'Timestamp of state'},
-          {
-            name: 'package_name',
-            desc: 'Package name',
-          },
-          {
-            name: 'window_name',
-            desc: 'Window name',
-          },
-          {
-            name: 'class_name',
-            desc: 'View class name',
-          },
-          {
-            name: 'property',
-            desc: 'Property name accounting for repeated fields',
-          },
-          {
-            name: 'flat_property',
-            desc: 'Property name not accounting for repeated fields',
-          },
-          {name: 'value', desc: 'Property value in string format'},
-          {
-            name: 'previous_value',
-            desc: 'Property value from previous entry in string format',
-          },
-        ],
-    examples:
-        [
-          {
-            query: `SELECT * FROM viewcapture_search
+    columns: [
+      {
+        name: 'state_id',
+        desc: 'Unique id of view capture state',
+      },
+      {name: 'ts', desc: 'Timestamp of state'},
+      {
+        name: 'package_name',
+        desc: 'Package name',
+      },
+      {
+        name: 'window_name',
+        desc: 'Window name',
+      },
+      {
+        name: 'class_name',
+        desc: 'View class name',
+      },
+      {
+        name: 'property',
+        desc: 'Property name accounting for repeated fields',
+      },
+      {
+        name: 'flat_property',
+        desc: 'Property name not accounting for repeated fields',
+      },
+      {name: 'value', desc: 'Property value in string format'},
+      {
+        name: 'previous_value',
+        desc: 'Property value from previous entry in string format',
+      },
+    ],
+    examples: [
+      {
+        query: `SELECT * FROM viewcapture_search
 WHERE class_name LIKE '%SearchContainerView'
   AND flat_property='translation_y'
   AND value!=previous_value`,
-            desc:
-                'returns all states where SearchContainerView moved in the y-direction',
-          },
-        ],
+        desc: 'returns all states where SearchContainerView moved in the y-direction',
+      },
+    ],
   };
 
   static getPossibleSearchViews(): SearchView[] {
@@ -80,7 +80,7 @@ WHERE class_name LIKE '%SearchContainerView'
   }
   override async createSearchViews(): Promise<string[]> {
     const viewArgsTable = await this.createSqlTableWithDefaults(
-        '__intrinsic_viewcapture_view',
+      '__intrinsic_viewcapture_view',
     );
 
     const sqlCreateTableStateChanges = `
@@ -96,9 +96,9 @@ WHERE class_name LIKE '%SearchContainerView'
         FROM __intrinsic_viewcapture STATE;
     `;
     await initializeTableIfNotExists(
-        this.traceProcessor,
-        'vc_state_changes',
-        sqlCreateTableStateChanges,
+      this.traceProcessor,
+      'vc_state_changes',
+      sqlCreateTableStateChanges,
     );
 
     const sqlCreateNodeWithProperties = `
@@ -120,9 +120,9 @@ WHERE class_name LIKE '%SearchContainerView'
           ON PROPERTY.base64_proto_id = NODE.base64_proto_id;
     `;
     await initializeViewIfNotExists(
-        this.traceProcessor,
-        'vc_node_with_properties',
-        sqlCreateNodeWithProperties,
+      this.traceProcessor,
+      'vc_node_with_properties',
+      sqlCreateNodeWithProperties,
     );
 
     const sqlCreateViewSearch = `
@@ -157,9 +157,9 @@ WHERE class_name LIKE '%SearchContainerView'
       ORDER BY CURRENT.ts;
     `;
     await initializeViewIfNotExists(
-        this.traceProcessor,
-        SearchViewFactoryVc.VIEW.name,
-        sqlCreateViewSearch,
+      this.traceProcessor,
+      SearchViewFactoryVc.VIEW.name,
+      sqlCreateViewSearch,
     );
 
     return [SearchViewFactoryVc.VIEW.name];

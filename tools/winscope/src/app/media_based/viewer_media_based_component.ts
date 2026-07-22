@@ -15,7 +15,21 @@
  */
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, input, NgZone, output, viewChild, Signal} from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  NgZone,
+  output,
+  Signal,
+  viewChild,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
@@ -54,7 +68,7 @@ const FRAME_CANVAS_ELEMENT_OVERLAY: string = 'frameCanvasElementOverlay';
   },
 })
 export class ViewerMediaBasedComponent {
-  safeUrl: SafeUrl|undefined = undefined;
+  safeUrl: SafeUrl | undefined = undefined;
   showFetchingEntriesMessage = false;
   shouldMinimize = false;
   index = 0;
@@ -63,15 +77,15 @@ export class ViewerMediaBasedComponent {
   readonly onOverlayMediaBasedTraceChange = output<number>();
   readonly onSetActiveTrace = output<number>();
 
-  readonly videoElement: Signal<ElementRef<HTMLVideoElement>|undefined> =
-      viewChild<ElementRef<HTMLVideoElement>>(VIDEO_ELEMENT);
-  private readonly canvasElement: Signal<ElementRef<HTMLCanvasElement>|undefined> = viewChild<ElementRef<HTMLCanvasElement>>(
-      FRAME_CANVAS_ELEMENT_OVERLAY,
-  );
+  readonly videoElement: Signal<ElementRef<HTMLVideoElement> | undefined> =
+    viewChild<ElementRef<HTMLVideoElement>>(VIDEO_ELEMENT);
+  private readonly canvasElement: Signal<
+    ElementRef<HTMLCanvasElement> | undefined
+  > = viewChild<ElementRef<HTMLCanvasElement>>(FRAME_CANVAS_ELEMENT_OVERLAY);
 
   private sanitizer = inject(DomSanitizer);
   readonly elementRef: ElementRef<HTMLElement> = inject(
-      ElementRef<HTMLElement>,
+    ElementRef<HTMLElement>,
   );
   private changeDetectorRef = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
@@ -124,8 +138,8 @@ export class ViewerMediaBasedComponent {
     return this.titles().length <= 1;
   });
 
-  private frameSize: Size = {width: 720, height: 1280};  // default for Flicker
-  private frameSizeWorker: number|undefined;
+  private frameSize: Size = {width: 720, height: 1280}; // default for Flicker
+  private frameSizeWorker: number | undefined;
 
   private calls = 0;
 
@@ -156,11 +170,13 @@ export class ViewerMediaBasedComponent {
   hasVideoToShow(): boolean {
     const curr = this.currentTraceEntries().at(this.index);
     return (
-        this.safeUrl !== undefined && curr !== undefined &&
-        curr.frameData !== undefined);
+      this.safeUrl !== undefined &&
+      curr !== undefined &&
+      curr.frameData !== undefined
+    );
   }
 
-  getCurrentTime(): number|undefined {
+  getCurrentTime(): number | undefined {
     return this.currentTraceEntries().at(this.index)?.videoTimeSeconds;
   }
 
@@ -209,8 +225,8 @@ export class ViewerMediaBasedComponent {
   private resetFrameSizeWorker() {
     if (this.frameSizeWorker === undefined) {
       this.frameSizeWorker = window.setInterval(
-          () => this.updateFrameSize(),
-          50,
+        () => this.updateFrameSize(),
+        50,
       );
     }
   }
@@ -241,18 +257,16 @@ export class ViewerMediaBasedComponent {
   private updateMaxContainerSize() {
     this.ngZone.run(() => {
       const container = assertDefined(
-          this.elementRef.nativeElement.querySelector<HTMLElement>(
-              '.container'),
+        this.elementRef.nativeElement.querySelector<HTMLElement>('.container'),
       );
       const maxHeight = window.innerHeight - 140;
       const headerHeight =
-          this.elementRef.nativeElement.querySelector('.header')
-              ?.clientHeight ??
-          0;
+        this.elementRef.nativeElement.querySelector('.header')?.clientHeight ??
+        0;
       const maxWidth = Math.min(
-          ((maxHeight - headerHeight) * this.frameSize.width) /
-              this.frameSize.height,
-          window.innerWidth,
+        ((maxHeight - headerHeight) * this.frameSize.width) /
+          this.frameSize.height,
+        window.innerWidth,
       );
       container.style.maxWidth = `${maxWidth}px`;
       this.changeDetectorRef.detectChanges();

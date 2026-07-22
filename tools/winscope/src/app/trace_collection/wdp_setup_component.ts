@@ -38,7 +38,7 @@ export class WdpSetupComponent {
 
   onInstallExternalButtonClick() {
     const sanitizedUrl = trySanitizeUrl(
-        'https://tools.google.com/dlpage/android_web_device_proxy',
+      'https://tools.google.com/dlpage/android_web_device_proxy',
     );
     if (sanitizedUrl) {
       windowOpen(window, sanitizedUrl, '_blank');

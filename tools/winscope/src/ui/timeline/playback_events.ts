@@ -23,8 +23,8 @@ import {PlaybackState} from '@ui/shared/playback/playback_state';
  */
 export class PlaybackStateChangePropagate implements WinscopeEvent {
   constructor(
-      readonly state: PlaybackState,
-      readonly currentTraceIndex: number,
-      readonly traceGeometryData: TraceGeometryData,
+    readonly state: PlaybackState,
+    readonly currentTraceIndex: number,
+    readonly traceGeometryData: TraceGeometryData,
   ) {}
 }

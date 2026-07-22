@@ -33,13 +33,22 @@ import {TestFileReaderBuilder} from '@legacy_file_readers/testing/test_file_read
 import {TestLegacyFileReaderBuilder} from '@legacy_file_readers/testing/test_legacy_file_reader_builder';
 import {ShowTraceUploadWarning} from '@trace_api/trace_events';
 import {TraceFile} from '@trace_api/trace_file';
-import {getReasonForNoTraceVisualization, TraceType,} from '@trace_api/trace_type';
-import {AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
+import {
+  getReasonForNoTraceVisualization,
+  TraceType,
+} from '@trace_api/trace_type';
+import {
+  AppTraceViewRequest,
+  AppTraceViewRequestHandled,
+} from '@ui/shared/events/app_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
 import {Subject} from 'rxjs';
 
 import {LoadProgressComponent} from './load_progress_component';
-import {InfoBannerAction, UploadTracesComponent,} from './upload_traces_component';
+import {
+  InfoBannerAction,
+  UploadTracesComponent,
+} from './upload_traces_component';
 
 describe('UploadTracesComponent', () => {
   beforeAll(() => {
@@ -61,24 +70,22 @@ describe('UploadTracesComponent', () => {
   let validSfFile: File;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            NoopAnimationsModule,
-            MatCardModule,
-            MatSnackBarModule,
-            MatListModule,
-            MatIconModule,
-            MatProgressBarModule,
-            MatTooltipModule,
-            MatCheckboxModule,
-            ClipboardModule,
-            UploadTracesComponent,
-            LoadProgressComponent,
-          ],
-          providers: [MatSnackBar],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        NoopAnimationsModule,
+        MatCardModule,
+        MatSnackBarModule,
+        MatListModule,
+        MatIconModule,
+        MatProgressBarModule,
+        MatTooltipModule,
+        MatCheckboxModule,
+        ClipboardModule,
+        UploadTracesComponent,
+        LoadProgressComponent,
+      ],
+      providers: [MatSnackBar],
+    }).compileComponents();
     const fixture = TestBed.createComponent(UploadTracesComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -86,7 +93,7 @@ describe('UploadTracesComponent', () => {
     dom.setComponentInput('storage', new InMemoryStorage());
     await dom.whenStable();
     validSfFile = await getFixtureFile(
-        'traces/elapsed_timestamp/SurfaceFlinger.pb',
+      'traces/elapsed_timestamp/SurfaceFlinger.pb',
     );
   });
 
@@ -117,31 +124,29 @@ describe('UploadTracesComponent', () => {
     expect(spy).toHaveBeenCalledOnceWith(files);
   });
 
-  it('displays only load progress bar on progress update (no existing files)',
-     async () => {
-       component.onProgressUpdate(undefined, undefined);
-       await dom.whenStable();
-       checkOnlyProgressBarShowing();
+  it('displays only load progress bar on progress update (no existing files)', async () => {
+    component.onProgressUpdate(undefined, undefined);
+    await dom.whenStable();
+    checkOnlyProgressBarShowing();
 
-       component.onOperationFinished();
-       await dom.whenStable();
-       expect(dom.find('load-progress')).toBeUndefined();
-       expect(dom.find('.drop-info')).toBeDefined();
-     });
+    component.onOperationFinished();
+    await dom.whenStable();
+    expect(dom.find('load-progress')).toBeUndefined();
+    expect(dom.find('.drop-info')).toBeDefined();
+  });
 
-  it('displays only load progress bar on progress update (existing files)',
-     async () => {
-       await loadFiles([TraceType.SURFACE_FLINGER]);
-       component.onProgressUpdate(undefined, undefined);
-       await dom.whenStable();
-       checkOnlyProgressBarShowing();
+  it('displays only load progress bar on progress update (existing files)', async () => {
+    await loadFiles([TraceType.SURFACE_FLINGER]);
+    component.onProgressUpdate(undefined, undefined);
+    await dom.whenStable();
+    checkOnlyProgressBarShowing();
 
-       component.onOperationFinished();
-       await dom.whenStable();
-       expect(dom.find('load-progress')).toBeUndefined();
-       expect(dom.find('.trace-actions-container')).toBeDefined();
-       expect(dom.find('.uploaded-files')).toBeDefined();
-     });
+    component.onOperationFinished();
+    await dom.whenStable();
+    expect(dom.find('load-progress')).toBeUndefined();
+    expect(dom.find('.trace-actions-container')).toBeDefined();
+    expect(dom.find('.uploaded-files')).toBeDefined();
+  });
 
   it('shows progress bar with custom message', async () => {
     const customMessage = 'Updating';
@@ -150,25 +155,24 @@ describe('UploadTracesComponent', () => {
     checkOnlyProgressBarShowing(customMessage);
   });
 
-  it('updates progress bar percentage only if sufficient time has passed',
-     async () => {
-       component.onProgressUpdate('', 10);
-       await dom.whenStable();
-       const progressBar = assertDefined(
-           dom.findByDirective(LoadProgressComponent),
-       );
-       expect(progressBar.progressPercentage()).toBe(10);
+  it('updates progress bar percentage only if sufficient time has passed', async () => {
+    component.onProgressUpdate('', 10);
+    await dom.whenStable();
+    const progressBar = assertDefined(
+      dom.findByDirective(LoadProgressComponent),
+    );
+    expect(progressBar.progressPercentage()).toBe(10);
 
-       component.onProgressUpdate('', 20);
-       await dom.whenStable();
-       expect(progressBar.progressPercentage()).toBe(10);
+    component.onProgressUpdate('', 20);
+    await dom.whenStable();
+    expect(progressBar.progressPercentage()).toBe(10);
 
-       const now = Date.now();
-       spyOn(Date, 'now').and.returnValue(now + 500);
-       component.onProgressUpdate('', 20);
-       await dom.whenStable();
-       expect(progressBar.progressPercentage()).toBe(20);
-     });
+    const now = Date.now();
+    spyOn(Date, 'now').and.returnValue(now + 500);
+    component.onProgressUpdate('', 20);
+    await dom.whenStable();
+    expect(progressBar.progressPercentage()).toBe(20);
+  });
 
   it('can display uploaded traces', async () => {
     await loadFiles([TraceType.SURFACE_FLINGER]);
@@ -245,18 +249,20 @@ describe('UploadTracesComponent', () => {
 
   it('shows warning elements for traces without visualization', async () => {
     await loadFiles([TraceType.SHELL_TRANSITION]);
-    await dom.get('.warning-icon')
-        .checkTooltip(
-            getReasonForNoTraceVisualization(TraceType.SHELL_TRANSITION),
-        );
+    await dom
+      .get('.warning-icon')
+      .checkTooltip(
+        getReasonForNoTraceVisualization(TraceType.SHELL_TRANSITION),
+      );
     dom.get(viewTracesSelector).checkDisabled(true);
     dom.get(discardLegacySelector).checkDisabled(true);
   });
 
   it('shows warning elements for legacy traces', async () => {
     await loadLegacySfFile();
-    await dom.get('.warning-icon')
-        .checkTooltip(component.legacyTraceWarningTooltip);
+    await dom
+      .get('.warning-icon')
+      .checkTooltip(component.legacyTraceWarningTooltip);
     dom.get(viewTracesSelector).checkDisabled(false);
     dom.get(discardLegacySelector).checkDisabled(false);
   });
@@ -268,226 +274,219 @@ describe('UploadTracesComponent', () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it('disables edit/view traces functionality on trace view request events',
-     async () => {
-       await loadFiles([TraceType.SURFACE_FLINGER]);
-       const buttons = [
-         dom.get(viewTracesSelector),
-         dom.get(removeTraceSelector),
-         dom.get(clearAllSelector),
-         dom.get(uploadSelector),
-       ];
-       const dropBox = dom.get('.drop-box');
-       const spy = spyOn(component.filesUploaded, 'emit');
+  it('disables edit/view traces functionality on trace view request events', async () => {
+    await loadFiles([TraceType.SURFACE_FLINGER]);
+    const buttons = [
+      dom.get(viewTracesSelector),
+      dom.get(removeTraceSelector),
+      dom.get(clearAllSelector),
+      dom.get(uploadSelector),
+    ];
+    const dropBox = dom.get('.drop-box');
+    const spy = spyOn(component.filesUploaded, 'emit');
 
-       await component.onWinscopeEvent(new AppTraceViewRequest());
-       await dom.whenStable();
-       buttons.forEach((button) => {
-         button.checkDisabled(true);
-       });
-       await dropFileAndGetTransferredFiles();
-       await addFileByClickAndGetTransferredFiles(true, dropBox);
-       expect(spy).not.toHaveBeenCalled();
+    await component.onWinscopeEvent(new AppTraceViewRequest());
+    await dom.whenStable();
+    buttons.forEach((button) => {
+      button.checkDisabled(true);
+    });
+    await dropFileAndGetTransferredFiles();
+    await addFileByClickAndGetTransferredFiles(true, dropBox);
+    expect(spy).not.toHaveBeenCalled();
 
-       await component.onWinscopeEvent(new AppTraceViewRequestHandled());
-       await dom.whenStable();
-       buttons.forEach((button) => {
-         button.checkDisabled(false);
-       });
-       const files = await dropFileAndGetTransferredFiles();
-       expect(spy).toHaveBeenCalledOnceWith(files);
-       spy.calls.reset();
-       await addFileByClickAndGetTransferredFiles(true, dropBox);
-       expect(spy).toHaveBeenCalledOnceWith(files);
-     });
+    await component.onWinscopeEvent(new AppTraceViewRequestHandled());
+    await dom.whenStable();
+    buttons.forEach((button) => {
+      button.checkDisabled(false);
+    });
+    const files = await dropFileAndGetTransferredFiles();
+    expect(spy).toHaveBeenCalledOnceWith(files);
+    spy.calls.reset();
+    await addFileByClickAndGetTransferredFiles(true, dropBox);
+    expect(spy).toHaveBeenCalledOnceWith(files);
+  });
 
-  it('disables drop box and upload button when disabled input is true',
-     async () => {
-       await loadFiles([TraceType.SURFACE_FLINGER]);
-       const dropBox = dom.get('.drop-box');
-       const uploadBtn = dom.get(uploadSelector);
-       const spy = spyOn(component.filesUploaded, 'emit');
+  it('disables drop box and upload button when disabled input is true', async () => {
+    await loadFiles([TraceType.SURFACE_FLINGER]);
+    const dropBox = dom.get('.drop-box');
+    const uploadBtn = dom.get(uploadSelector);
+    const spy = spyOn(component.filesUploaded, 'emit');
 
-       dom.setComponentInput('disabled', true);
-       dom.setComponentInput('disabledTooltip', 'Disabled!');
-       await dom.whenStable();
+    dom.setComponentInput('disabled', true);
+    dom.setComponentInput('disabledTooltip', 'Disabled!');
+    await dom.whenStable();
 
-       uploadBtn.checkDisabled(true);
-       dom.get('.download-btn').checkDisabled(true);
-       expect(dropBox.getHTMLElement().classList.contains('disabled'))
-           .toBeTrue();
+    uploadBtn.checkDisabled(true);
+    dom.get('.download-btn').checkDisabled(true);
+    expect(dropBox.getHTMLElement().classList.contains('disabled')).toBeTrue();
 
-       await dropFileAndGetTransferredFiles();
-       await addFileByClickAndGetTransferredFiles(true, dropBox);
-       expect(spy).not.toHaveBeenCalled();
-     });
+    await dropFileAndGetTransferredFiles();
+    await addFileByClickAndGetTransferredFiles(true, dropBox);
+    expect(spy).not.toHaveBeenCalled();
+  });
 
-  it('disables view traces, clear all, and remove trace buttons when isRemovingTracesDisabled is true',
-     async () => {
-       await loadFiles([TraceType.SURFACE_FLINGER]);
-       const viewTracesBtn = dom.get(viewTracesSelector);
-       const removeTraceBtn = dom.get(removeTraceSelector);
-       const clearAllBtn = dom.get(clearAllSelector);
-       const traceListItem = dom.get('.uploaded-files mat-list-item');
+  it('disables view traces, clear all, and remove trace buttons when isRemovingTracesDisabled is true', async () => {
+    await loadFiles([TraceType.SURFACE_FLINGER]);
+    const viewTracesBtn = dom.get(viewTracesSelector);
+    const removeTraceBtn = dom.get(removeTraceSelector);
+    const clearAllBtn = dom.get(clearAllSelector);
+    const traceListItem = dom.get('.uploaded-files mat-list-item');
 
-       const removeTraceSpy = spyOn(component.removeTrace, 'emit');
-       const removeAllTracesSpy = spyOn(component.removeAllTraces, 'emit');
-       const viewTracesSpy = spyOn(component.viewTracesButtonClick, 'emit');
+    const removeTraceSpy = spyOn(component.removeTrace, 'emit');
+    const removeAllTracesSpy = spyOn(component.removeAllTraces, 'emit');
+    const viewTracesSpy = spyOn(component.viewTracesButtonClick, 'emit');
 
-       dom.setComponentInput('isRemovingTracesDisabled', true);
-       await dom.whenStable();
+    dom.setComponentInput('isRemovingTracesDisabled', true);
+    await dom.whenStable();
 
-       viewTracesBtn.checkDisabled(true);
-       removeTraceBtn.checkDisabled(true);
-       clearAllBtn.checkDisabled(true);
-       expect(
-           traceListItem.getHTMLElement().classList.contains('disabled-trace'))
-           .toBeTrue();
+    viewTracesBtn.checkDisabled(true);
+    removeTraceBtn.checkDisabled(true);
+    clearAllBtn.checkDisabled(true);
+    expect(
+      traceListItem.getHTMLElement().classList.contains('disabled-trace'),
+    ).toBeTrue();
 
-       await viewTracesBtn.click();
-       expect(viewTracesSpy).not.toHaveBeenCalled();
+    await viewTracesBtn.click();
+    expect(viewTracesSpy).not.toHaveBeenCalled();
 
-       component.onClearButtonClick();
-       expect(removeAllTracesSpy).not.toHaveBeenCalled();
+    component.onClearButtonClick();
+    expect(removeAllTracesSpy).not.toHaveBeenCalled();
 
-       component.onRemoveTrace(
-           new MouseEvent('click'), component.loadedFileReaders()[0]);
-       expect(removeTraceSpy).not.toHaveBeenCalled();
-     });
+    component.onRemoveTrace(
+      new MouseEvent('click'),
+      component.loadedFileReaders()[0],
+    );
+    expect(removeTraceSpy).not.toHaveBeenCalled();
+  });
 
-  it('displays warning banners when ShowTraceUploadWarning events received',
-     async () => {
-       const warningMessage1 = 'This is the first warning!';
-       const warningMessage2 = 'This is the second warning!';
-       const warningEvent1 = new ShowTraceUploadWarning(warningMessage1);
-       const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
+  it('displays warning banners when ShowTraceUploadWarning events received', async () => {
+    const warningMessage1 = 'This is the first warning!';
+    const warningMessage2 = 'This is the second warning!';
+    const warningEvent1 = new ShowTraceUploadWarning(warningMessage1);
+    const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
 
-       // Initially, no banners should be visible
-       expect(component.warningMessages().length).toBe(0);
-       expect(dom.findAll(warningBannerSelector).length).toBe(0);
+    // Initially, no banners should be visible
+    expect(component.warningMessages().length).toBe(0);
+    expect(dom.findAll(warningBannerSelector).length).toBe(0);
 
-       // Simulate receiving the first event
-       await component.onWinscopeEvent(warningEvent1);
-       await dom.whenStable();
+    // Simulate receiving the first event
+    await component.onWinscopeEvent(warningEvent1);
+    await dom.whenStable();
 
-       // Assert first banner visibility and message content
-       expect(component.warningMessages()).toEqual([warningMessage1]);
-       let bannerElements = dom.findAll(warningBannerSelector);
-       expect(bannerElements.length).toBe(1);
-       bannerElements[0]
-           .get(warningMessageSelector)
-           .checkTextExact(warningMessage1);
+    // Assert first banner visibility and message content
+    expect(component.warningMessages()).toEqual([warningMessage1]);
+    let bannerElements = dom.findAll(warningBannerSelector);
+    expect(bannerElements.length).toBe(1);
+    bannerElements[0]
+      .get(warningMessageSelector)
+      .checkTextExact(warningMessage1);
 
-       // Simulate receiving the second event
-       await component.onWinscopeEvent(warningEvent2);
-       await dom.whenStable();
+    // Simulate receiving the second event
+    await component.onWinscopeEvent(warningEvent2);
+    await dom.whenStable();
 
-       // Assert both banners are visible with correct messages
-       expect(component.warningMessages()).toEqual([
-         warningMessage1,
-         warningMessage2,
-       ]);
-       bannerElements = dom.findAll(warningBannerSelector);
-       expect(bannerElements.length).toBe(2);
-       bannerElements[0]
-           .get(warningMessageSelector)
-           .checkTextExact(warningMessage1);
-       bannerElements[1]
-           .get(warningMessageSelector)
-           .checkTextExact(warningMessage2);
+    // Assert both banners are visible with correct messages
+    expect(component.warningMessages()).toEqual([
+      warningMessage1,
+      warningMessage2,
+    ]);
+    bannerElements = dom.findAll(warningBannerSelector);
+    expect(bannerElements.length).toBe(2);
+    bannerElements[0]
+      .get(warningMessageSelector)
+      .checkTextExact(warningMessage1);
+    bannerElements[1]
+      .get(warningMessageSelector)
+      .checkTextExact(warningMessage2);
 
-       // Simulate receiving the first event again (should not add duplicate)
-       await component.onWinscopeEvent(warningEvent1);
-       await dom.whenStable();
-       expect(component.warningMessages()).toEqual([
-         warningMessage1,
-         warningMessage2,
-       ]);
-       expect(dom.findAll(warningBannerSelector).length).toBe(2);
-     });
+    // Simulate receiving the first event again (should not add duplicate)
+    await component.onWinscopeEvent(warningEvent1);
+    await dom.whenStable();
+    expect(component.warningMessages()).toEqual([
+      warningMessage1,
+      warningMessage2,
+    ]);
+    expect(dom.findAll(warningBannerSelector).length).toBe(2);
+  });
 
-  it('clears specific warning banner when its close button is clicked',
-     async () => {
-       const warningMessage1 = 'Warning 1 to dismiss';
-       const warningMessage2 = 'Warning 2 to keep';
-       const warningEvent1 = new ShowTraceUploadWarning(warningMessage1);
-       const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
+  it('clears specific warning banner when its close button is clicked', async () => {
+    const warningMessage1 = 'Warning 1 to dismiss';
+    const warningMessage2 = 'Warning 2 to keep';
+    const warningEvent1 = new ShowTraceUploadWarning(warningMessage1);
+    const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
 
-       // Show the banners first
-       await component.onWinscopeEvent(warningEvent1);
-       await component.onWinscopeEvent(warningEvent2);
-       await dom.whenStable();
-       let warningBanners = dom.findAll(warningBannerSelector);
-       expect(warningBanners.length).toBe(2);
-       warningBanners[0]
-           .get(warningMessageSelector)
-           .checkTextExact(warningMessage1);
-       warningBanners[1]
-           .get(warningMessageSelector)
-           .checkTextExact(warningMessage2);
+    // Show the banners first
+    await component.onWinscopeEvent(warningEvent1);
+    await component.onWinscopeEvent(warningEvent2);
+    await dom.whenStable();
+    let warningBanners = dom.findAll(warningBannerSelector);
+    expect(warningBanners.length).toBe(2);
+    warningBanners[0]
+      .get(warningMessageSelector)
+      .checkTextExact(warningMessage1);
+    warningBanners[1]
+      .get(warningMessageSelector)
+      .checkTextExact(warningMessage2);
 
-       const firstBannerCloseButton = warningBanners[0].get(
-           warningCloseButtonSelector,
-       );
-       await firstBannerCloseButton.click();
+    const firstBannerCloseButton = warningBanners[0].get(
+      warningCloseButtonSelector,
+    );
+    await firstBannerCloseButton.click();
 
-       // Assert only the first banner is removed
-       warningBanners = dom.findAll(warningBannerSelector);
-       expect(warningBanners.length).toBe(1);
-       warningBanners[0]
-           .get(warningMessageSelector)
-           .checkTextExact(warningMessage2);
-     });
+    // Assert only the first banner is removed
+    warningBanners = dom.findAll(warningBannerSelector);
+    expect(warningBanners.length).toBe(1);
+    warningBanners[0]
+      .get(warningMessageSelector)
+      .checkTextExact(warningMessage2);
+  });
 
-  it('clears all warning banners when clear all button is clicked',
-     async () => {
-       const warningMessage1 = 'Warning before clear all 1!';
-       const warningMessage2 = 'Warning before clear all 2!';
-       const warningEvent1 = new ShowTraceUploadWarning(warningMessage1);
-       const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
-       await loadFiles(
-           [TraceType.SURFACE_FLINGER]);  // Need a file to enable clear all
+  it('clears all warning banners when clear all button is clicked', async () => {
+    const warningMessage1 = 'Warning before clear all 1!';
+    const warningMessage2 = 'Warning before clear all 2!';
+    const warningEvent1 = new ShowTraceUploadWarning(warningMessage1);
+    const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
+    await loadFiles([TraceType.SURFACE_FLINGER]); // Need a file to enable clear all
 
-       // Show the banners first
-       await component.onWinscopeEvent(warningEvent1);
-       await component.onWinscopeEvent(warningEvent2);
-       await dom.whenStable();
-       expect(component.warningMessages().length).toBe(2);
-       expect(dom.findAll(warningBannerSelector).length).toBe(2);
+    // Show the banners first
+    await component.onWinscopeEvent(warningEvent1);
+    await component.onWinscopeEvent(warningEvent2);
+    await dom.whenStable();
+    expect(component.warningMessages().length).toBe(2);
+    expect(dom.findAll(warningBannerSelector).length).toBe(2);
 
-       // Click clear all
-       await dom.findAndClick(clearAllSelector);
+    // Click clear all
+    await dom.findAndClick(clearAllSelector);
 
-       // Assert banners are hidden
-       expect(component.warningMessages().length).toBe(0);
-       expect(dom.findAll(warningBannerSelector).length).toBe(0);
-     });
+    // Assert banners are hidden
+    expect(component.warningMessages().length).toBe(0);
+    expect(dom.findAll(warningBannerSelector).length).toBe(0);
+  });
 
-  it('warning banners are not cleared when new files are uploaded',
-     async () => {
-       const warningMessage1 = 'Warning before new load 1!';
-       const warningMessage2 = 'Warning before new load 2!';
-       const warningEvent1 = new ShowTraceUploadWarning(warningMessage1);
-       const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
+  it('warning banners are not cleared when new files are uploaded', async () => {
+    const warningMessage1 = 'Warning before new load 1!';
+    const warningMessage2 = 'Warning before new load 2!';
+    const warningEvent1 = new ShowTraceUploadWarning(warningMessage1);
+    const warningEvent2 = new ShowTraceUploadWarning(warningMessage2);
 
-       // Show the banners first
-       await component.onWinscopeEvent(warningEvent1);
-       await component.onWinscopeEvent(warningEvent2);
-       await dom.whenStable();
-       expect(component.warningMessages().length).toBe(2);
-       expect(dom.findAll(warningBannerSelector).length).toBe(2);
+    // Show the banners first
+    await component.onWinscopeEvent(warningEvent1);
+    await component.onWinscopeEvent(warningEvent2);
+    await dom.whenStable();
+    expect(component.warningMessages().length).toBe(2);
+    expect(dom.findAll(warningBannerSelector).length).toBe(2);
 
-       // Start a new external progress update
-       const progressSubject = new Subject<ProgressUpdate>();
-       component.setProgressObservable(progressSubject);
-       await dom.whenStable();
-       progressSubject.next({message: 'Loading new files...', percentage: 0});
-       await dom.whenStable();
+    // Start a new external progress update
+    const progressSubject = new Subject<ProgressUpdate>();
+    component.setProgressObservable(progressSubject);
+    await dom.whenStable();
+    progressSubject.next({message: 'Loading new files...', percentage: 0});
+    await dom.whenStable();
 
-       // Assert banners are hidden
-       expect(component.warningMessages().length).toBe(2);
-       expect(dom.findAll(warningBannerSelector).length).toBe(2);
-     });
+    // Assert banners are hidden
+    expect(component.warningMessages().length).toBe(2);
+    expect(dom.findAll(warningBannerSelector).length).toBe(2);
+  });
 
   it('responds to external progress updates', async () => {
     const progressSubject = new Subject<ProgressUpdate>();
@@ -552,8 +551,9 @@ describe('UploadTracesComponent', () => {
       });
       await dom.whenStable();
 
-      dom.get('.info-banner.warning span')
-          .checkTextExact('Test Warning Message');
+      dom
+        .get('.info-banner.warning span')
+        .checkTextExact('Test Warning Message');
       dom.get('.info-banner.warning .disconnect-btn');
     });
 
@@ -571,7 +571,7 @@ describe('UploadTracesComponent', () => {
       });
       await dom.whenStable();
 
-      let clickedActionId: InfoBannerAction|undefined;
+      let clickedActionId: InfoBannerAction | undefined;
       component.infoBannerButtonClick.subscribe((id: InfoBannerAction) => {
         clickedActionId = id;
       });
@@ -586,10 +586,10 @@ describe('UploadTracesComponent', () => {
   async function loadLegacySfFile(testDom = dom) {
     testDom.setComponentInput('loadedFileReaders', [
       new TestLegacyFileReaderBuilder()
-          .setTraceFile(traceFile)
-          .setType(TraceType.SURFACE_FLINGER)
-          .setTimestamps([])
-          .build(),
+        .setTraceFile(traceFile)
+        .setType(TraceType.SURFACE_FLINGER)
+        .setTimestamps([])
+        .build(),
     ]);
     await testDom.whenStable();
   }
@@ -597,19 +597,19 @@ describe('UploadTracesComponent', () => {
   async function loadFiles(traceTypes: TraceType[], testDom = dom) {
     const fileReaders = traceTypes.map((traceType) => {
       return new TestFileReaderBuilder()
-          .setTraceFile(traceFile)
-          .setType(traceType)
-          .setTimestamps([])
-          .build();
+        .setTraceFile(traceFile)
+        .setType(traceType)
+        .setTimestamps([])
+        .build();
     });
     testDom.setComponentInput('loadedFileReaders', fileReaders);
     await testDom.whenStable();
   }
 
   async function dropFileAndGetTransferredFiles(
-      withFile = true,
-      ): Promise<File[]> {
-    let dataTransfer: DataTransfer|undefined;
+    withFile = true,
+  ): Promise<File[]> {
+    let dataTransfer: DataTransfer | undefined;
     if (withFile) {
       dataTransfer = new DataTransfer();
       dataTransfer.items.add(validSfFile);
@@ -621,9 +621,9 @@ describe('UploadTracesComponent', () => {
   }
 
   async function addFileByClickAndGetTransferredFiles(
-      withFile = true,
-      clickEl = dom.get(uploadSelector),
-      ): Promise<File[]> {
+    withFile = true,
+    clickEl = dom.get(uploadSelector),
+  ): Promise<File[]> {
     const dataTransfer = new DataTransfer();
     if (withFile) dataTransfer.items.add(validSfFile);
     const fileList = dataTransfer.files;

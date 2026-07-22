@@ -19,7 +19,12 @@ import {TraceEntry} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {LazyPropertiesStrategyType} from '@tree_node/properties_provider';
-import {LogEntry, LogField, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {
+  LogEntry,
+  LogField,
+  LogHeader,
+  UiDataLog,
+} from '@ui/shared/log/ui_data_log';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {DisplayIdentifier} from '@ui/shared/rects/display_identifier';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
@@ -34,27 +39,30 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
  */
 export class UiData implements UiDataLog {
   constructor(
-      public headers: LogHeader[],
-      public entries: LogEntry[],
-      public selectedIndex: undefined|number,
-      public scrollToIndex: undefined|number,
-      public currentIndex: undefined|number,
-      public propertyNodes:|undefined|
-      Array<FlattenedTreeRow<UiPropertyTreeNode>>,
+    public headers: LogHeader[],
+    public entries: LogEntry[],
+    public selectedIndex: undefined | number,
+    public scrollToIndex: undefined | number,
+    public currentIndex: undefined | number,
+    public propertyNodes:
+      | undefined
+      | Array<FlattenedTreeRow<UiPropertyTreeNode>>,
   ) {}
 
   isFetchingData = false;
   checkScrollViewportCount = 0;
 
   highlightedProperty = '';
-  dispatchPropertyNodes:|Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
+  dispatchPropertyNodes:
+    | Array<FlattenedTreeRow<UiPropertyTreeNode>>
+    | undefined;
 
-  rectsToDraw: UiRect[]|undefined;
-  rectIdToShowState: Map<string, RectShowState>|undefined;
+  rectsToDraw: UiRect[] | undefined;
+  rectIdToShowState: Map<string, RectShowState> | undefined;
   highlightedRect = '';
-  rectsUserOptions: UserOptions|undefined;
+  rectsUserOptions: UserOptions | undefined;
   displays: DisplayIdentifier[] = [];
-  rectSpec: RectSpec|undefined;
+  rectSpec: RectSpec | undefined;
   isDarkMode = false;
   propertiesFilter = new TextFilter();
   dispatchPropertiesFilter = new TextFilter();
@@ -68,11 +76,11 @@ export class UiData implements UiDataLog {
 
 export class InputEntry extends LogEntry<HierarchyTreeNode> {
   constructor(
-      traceEntry: TraceEntry<HierarchyTreeNode>,
-      fields: LogField[],
-      getPropertiesTree: LazyPropertiesStrategyType|undefined,
-      readonly getDispatchPropertiesTree: LazyPropertiesStrategyType|undefined,
-      readonly surfaceFlingerEntry: TraceEntry<HierarchyTreeNode>|undefined,
+    traceEntry: TraceEntry<HierarchyTreeNode>,
+    fields: LogField[],
+    getPropertiesTree: LazyPropertiesStrategyType | undefined,
+    readonly getDispatchPropertiesTree: LazyPropertiesStrategyType | undefined,
+    readonly surfaceFlingerEntry: TraceEntry<HierarchyTreeNode> | undefined,
   ) {
     super(traceEntry, fields, getPropertiesTree, [InputColumnType.DETAILS]);
   }

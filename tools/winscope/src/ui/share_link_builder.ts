@@ -22,10 +22,10 @@ import {RequestData} from '@url_parser/url_request_data';
 
 export class ShareLinkBuilder {
   constructor(
-      private readonly urlRequestData: RequestData|undefined,
-      private readonly issueId?: string,
-      private readonly attachmentIds?: string[],
-      private readonly sourceType?: string,
+    private readonly urlRequestData: RequestData | undefined,
+    private readonly issueId?: string,
+    private readonly attachmentIds?: string[],
+    private readonly sourceType?: string,
   ) {}
 
   canShareLink(): boolean {
@@ -33,12 +33,12 @@ export class ShareLinkBuilder {
   }
 
   buildShareLink(
-      selectedOptions: string[],
-      currentTimestampNs: string|undefined,
-      activeTraceType: TraceType|undefined,
-      searchQueries: string[],
-      bookmarks: string[],
-      ): string {
+    selectedOptions: string[],
+    currentTimestampNs: string | undefined,
+    activeTraceType: TraceType | undefined,
+    searchQueries: string[],
+    bookmarks: string[],
+  ): string {
     if (!this.canShareLink()) {
       return '';
     }
@@ -74,21 +74,20 @@ export class ShareLinkBuilder {
       params.set('sourceType', assertDefined(this.sourceType));
     }
 
-    const hasRequestData = newRequest.openedWithArtifacts === true ||
-        newRequest.artifacts.length > 0 || newRequest.timestamp !== undefined ||
-        newRequest.traceType !== undefined ||
-        (newRequest.searchQueries?.length ?? 0) > 0 ||
-        (newRequest.bookmarks?.length ?? 0) > 0;
+    const hasRequestData =
+      newRequest.openedWithArtifacts === true ||
+      newRequest.artifacts.length > 0 ||
+      newRequest.timestamp !== undefined ||
+      newRequest.traceType !== undefined ||
+      (newRequest.searchQueries?.length ?? 0) > 0 ||
+      (newRequest.bookmarks?.length ?? 0) > 0;
 
     if (hasRequestData) {
       const jsonString = JSON.stringify(newRequest);
       const bytes = new TextEncoder().encode(jsonString);
-      const binString = Array
-                            .from(
-                                bytes,
-                                (byte) => String.fromCharCode(byte),
-                                )
-                            .join('');
+      const binString = Array.from(bytes, (byte) =>
+        String.fromCharCode(byte),
+      ).join('');
       const base64 = btoa(binString);
 
       params.set('request', base64);
@@ -99,12 +98,18 @@ export class ShareLinkBuilder {
   }
 
   private hasIssueTrackerParams(): boolean {
-    return this.sourceType === RemoteArtifactSourceType.ISSUE_TRACKER &&
-        !!this.issueId && !!this.attachmentIds && this.attachmentIds.length > 0;
+    return (
+      this.sourceType === RemoteArtifactSourceType.ISSUE_TRACKER &&
+      !!this.issueId &&
+      !!this.attachmentIds &&
+      this.attachmentIds.length > 0
+    );
   }
 
   private hasRequestData(): boolean {
-    return (this.urlRequestData?.openedWithArtifacts) ||
-        ((this.urlRequestData?.artifacts?.length ?? 0) > 0);
+    return (
+      this.urlRequestData?.openedWithArtifacts ||
+      (this.urlRequestData?.artifacts?.length ?? 0) > 0
+    );
   }
 }

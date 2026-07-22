@@ -42,8 +42,7 @@ import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_comp
   templateUrl: './viewer_input_method_component.ng.html',
   styleUrls: ['./viewer_input_method_component.scss'],
 })
-export class ViewerInputMethodComponent extends
-    HierarchyViewerComponent<ImeUiData> {
+export class ViewerInputMethodComponent extends HierarchyViewerComponent<ImeUiData> {
   sections = new CollapsibleSections([
     {
       type: CollapsibleSectionType.HIERARCHY,
@@ -63,18 +62,20 @@ export class ViewerInputMethodComponent extends
   ]);
 
   readonly onAdditionalPropertySelected =
-      output<AdditionalPropertySelectedDetail>();
+    output<AdditionalPropertySelectedDetail>();
 
   readonly isImeManagerService = computed(() => {
     return (
-        this.inputData()?.traceType === TraceType.INPUT_METHOD_MANAGER_SERVICE);
+      this.inputData()?.traceType === TraceType.INPUT_METHOD_MANAGER_SERVICE
+    );
   });
 
   areLeftViewsCollapsed(): boolean {
     return (
-        this.sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY) &&
-        this.sections.isSectionCollapsed(
-            CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES,
-            ));
+      this.sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY) &&
+      this.sections.isSectionCollapsed(
+        CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES,
+      )
+    );
   }
 }
