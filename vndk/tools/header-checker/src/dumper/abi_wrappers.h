@@ -44,7 +44,8 @@ class ABIWrapper {
              clang::ASTContext *ast_contextp,
              const clang::CompilerInstance *cip,
              repr::ModuleIR *module,
-             ASTCaches *ast_caches);
+             ASTCaches *ast_caches,
+             bool keep_anonymous_record_id);
 
  public:
   static std::string GetDeclSourceFile(const clang::Decl *decl,
@@ -112,6 +113,9 @@ protected:
   clang::ASTContext *ast_contextp_;
   repr::ModuleIR *module_;
   ASTCaches *ast_caches_;
+
+ private:
+  bool keep_anonymous_record_id_;
 };
 
 
@@ -121,7 +125,8 @@ class RecordDeclWrapper : public ABIWrapper {
       clang::MangleContext *mangle_contextp, clang::ASTContext *ast_contextp,
       const clang::CompilerInstance *compiler_instance_p,
       const clang::RecordDecl *record_decl, repr::ModuleIR *module,
-      ASTCaches *ast_caches);
+      ASTCaches *ast_caches,
+      bool keep_anonymous_record_id);
 
   bool GetRecordDecl();
 
@@ -162,7 +167,8 @@ class FunctionDeclWrapper : public ABIWrapper {
       clang::MangleContext *mangle_contextp, clang::ASTContext *ast_contextp,
       const clang::CompilerInstance *compiler_instance_p,
       const clang::FunctionDecl *decl, repr::ModuleIR *module,
-      ASTCaches *ast_caches);
+      ASTCaches *ast_caches,
+      bool keep_anonymous_record_id);
 
   std::unique_ptr<repr::FunctionIR> GetFunctionDecl();
 
@@ -193,7 +199,8 @@ class FunctionTypeWrapper : public ABIWrapper {
       clang::MangleContext *mangle_contextp, clang::ASTContext *ast_contextp,
       const clang::CompilerInstance *compiler_instance_p,
       const clang::FunctionType *function_type, repr::ModuleIR *module,
-      ASTCaches *ast_caches, const std::string &source_file);
+      ASTCaches *ast_caches, const std::string &source_file,
+      bool keep_anonymous_record_id);
 
   bool GetFunctionType();
 
@@ -209,7 +216,8 @@ class EnumDeclWrapper : public ABIWrapper {
       clang::MangleContext *mangle_contextp, clang::ASTContext *ast_contextp,
       const clang::CompilerInstance *compiler_instance_p,
       const clang::EnumDecl *decl, repr::ModuleIR *module,
-      ASTCaches *ast_caches);
+      ASTCaches *ast_caches,
+      bool keep_anonymous_record_id);
 
   bool GetEnumDecl();
 
@@ -230,7 +238,8 @@ class GlobalVarDeclWrapper : public ABIWrapper {
       clang::MangleContext *mangle_contextp, clang::ASTContext *ast_contextp,
       const clang::CompilerInstance *compiler_instance_p,
       const clang::VarDecl *decl, repr::ModuleIR *module,
-      ASTCaches *ast_caches);
+      ASTCaches *ast_caches,
+      bool keep_anonymous_record_id);
 
   bool GetGlobalVarDecl();
 

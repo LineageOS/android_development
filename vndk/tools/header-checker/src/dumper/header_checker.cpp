@@ -83,6 +83,14 @@ static llvm::cl::opt<bool> dump_function_declarations(
                    "file"),
     llvm::cl::Optional, llvm::cl::cat(header_checker_category));
 
+static llvm::cl::opt<bool> keep_anonymous_record_id(
+    "keep-anonymous-record-id",
+    llvm::cl::desc("Do not rewrite the mangled names of anonymous structures "
+                   "in C. This option is temporary. It will be removed after "
+                   "the unique anonymous record IDs are validated in "
+                   "production."),
+    llvm::cl::cat(header_checker_category));
+
 static llvm::cl::opt<TextFormatIR> output_format(
     "output-format", llvm::cl::desc("Specify format of output dump file"),
     llvm::cl::values(clEnumValN(TextFormatIR::ProtobufTextFormat,
@@ -182,7 +190,8 @@ int main(int argc, const char **argv) {
   HeaderCheckerOptions options(NormalizePath(header_file, parsed_root_dirs),
                                out_dump, std::move(exported_headers),
                                std::move(parsed_root_dirs), output_format,
-                               dump_exported_only, dump_function_declarations);
+                               dump_exported_only, dump_function_declarations,
+                               keep_anonymous_record_id);
 
   clang::tooling::ClangTool tool(*compilations, header_files);
   std::unique_ptr<clang::tooling::FrontendActionFactory> factory(
