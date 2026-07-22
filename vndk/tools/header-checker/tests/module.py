@@ -874,6 +874,19 @@ TEST_MODULES = [
         linker_flags=['-input-format', 'Json', '-output-format', 'Json'],
         has_reference_dump=True,
     ),
+    LsdumpModule(
+        name='libanonymous_enum',
+        arch='arm64',
+        srcs=[
+            'integration/anonymous_enum/source.c',
+            'integration/anonymous_enum/source.cpp',
+        ],
+        version_script='integration/anonymous_enum/map.txt',
+        export_include_dirs=['integration/anonymous_enum/include'],
+        dumper_flags=['-output-format', 'Json'],
+        linker_flags=['-input-format', 'Json', '-output-format', 'Json'],
+        has_reference_dump=True,
+    ),
 ]
 
 TEST_MODULES = {m.name: m for m in TEST_MODULES}
