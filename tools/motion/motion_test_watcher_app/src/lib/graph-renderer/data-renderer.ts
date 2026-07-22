@@ -19,9 +19,9 @@ import { GraphDataPoint, GraphValue } from './models';
 import { DrawingContext, isValueDefined, isValueEqual, getY } from './value-utils';
 
 /** Layout constants for gaps presence tracks. */
-const TRACK_HEIGHT = 6;
-const ACTUAL_TRACK_Y_OFFSET = 35;
-const EXPECTED_TRACK_Y_OFFSET = 45;
+const TRACK_HEIGHT = 3;
+const ACTUAL_TRACK_Y_OFFSET = 26;
+const EXPECTED_TRACK_Y_OFFSET = 31;
 
 /** Performance threshold below which individual dot markers are always drawn. */
 const SHOW_DOTS_THRESHOLD = 300;
@@ -73,25 +73,28 @@ export function drawPresenceTracks(context: DrawingContext): void {
     const gaps = findGaps(data, type);
     gaps.forEach(gap => {
       const color = gap.type === 'invalid' ? colors.amber : colors.gray;
-      const opacity = gap.type === 'invalid' ? 0.3 : 0.15;
+      const opacity = gap.type === 'invalid' ? 0.4 : 0.2;
       const bg = gap.type === 'invalid' ? colors.lightAmber : '#f1f3f4';
+      const rawWidth = xScale(gap.end) - xScale(gap.start);
+      const gapWidth = Math.max(5, rawWidth);
+      const xPos = rawWidth < 5 ? (xScale(gap.start) + rawWidth / 2) - (gapWidth / 2) : xScale(gap.start);
 
       g.append('rect')
-        .attr('x', xScale(gap.start))
+        .attr('x', xPos)
         .attr('y', y)
-        .attr('width', Math.max(4, xScale(gap.end) - xScale(gap.start)))
+        .attr('width', gapWidth)
         .attr('height', TRACK_HEIGHT)
         .attr('fill', bg)
-        .attr('rx', 3);
+        .attr('rx', 1.5);
 
       g.append('rect')
-        .attr('x', xScale(gap.start))
+        .attr('x', xPos)
         .attr('y', y)
-        .attr('width', Math.max(4, xScale(gap.end) - xScale(gap.start)))
+        .attr('width', gapWidth)
         .attr('height', TRACK_HEIGHT)
         .attr('fill', color)
         .attr('opacity', opacity)
-        .attr('rx', 3)
+        .attr('rx', 1.5)
         .append('title')
         .text(gap.type === 'invalid' ? 'Invalid Data (NaN)' : 'Untracked Frame');
     });

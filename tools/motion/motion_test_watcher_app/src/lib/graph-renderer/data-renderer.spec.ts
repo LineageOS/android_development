@@ -86,10 +86,38 @@ describe('Data Renderer', () => {
   });
 
   describe('drawPresenceTracks', () => {
-    it('should draw rectangles for gaps on tracking channels', () => {
+    it('should draw rectangles for gaps on tracking channels with 3px height and legend-matching opacities', () => {
       drawPresenceTracks(context);
-      // Gaps exist, so track rects should be drawn
-      expect(g.selectAll('rect').size()).toBeGreaterThan(0);
+      const rects = g.selectAll<SVGRectElement, unknown>('rect');
+      expect(rects.size()).toBeGreaterThan(0);
+
+      // Verify track height is 3px
+      rects.each(function() {
+        const height = d3.select(this).attr('height');
+        expect(height).toBe('3');
+      });
+
+      const missingRect = g.select<SVGRectElement>('rect[opacity="0.2"]');
+      const invalidRect = g.select<SVGRectElement>('rect[opacity="0.4"]');
+      expect(missingRect.size()).toBe(1);
+      expect(invalidRect.size()).toBe(1);
+    });
+
+    it('should center 5px width rectangles on small/narrow gaps', () => {
+      const narrowData: GraphDataPoint[] = [
+        { frameId: 0, label: 0, actualValue: 0.5 },
+        { frameId: 1, label: 1, actualValue: undefined }, // 1 frame gap where rawWidth might be small
+        { frameId: 2, label: 2, actualValue: 0.5 }
+      ];
+      context.data = narrowData;
+      context.xScale = d3.scaleLinear().domain([0, 2]).range([0, 2]); // rawWidth = 1px
+
+      drawPresenceTracks(context);
+
+      const gapRect = g.select<SVGRectElement>('rect[opacity="0.2"]');
+      expect(gapRect.attr('width')).toBe('5');
+      // midpoint is 1px. Centered 5px rect starts at 1 - 2.5 = -1.5
+      expect(gapRect.attr('x')).toBe('-1.5');
     });
   });
 

@@ -246,5 +246,39 @@ describe('GraphComponent', () => {
     expect(initRendererSpy).not.toHaveBeenCalled();
     // Should successfully call updateConfig on the renderer
     expect(updateConfigSpy).toHaveBeenCalled();
+    expect((component as any).renderer.config.isExpanded).toBeTrue();
+  });
+
+  it('should apply symmetric range padding in getGraphConfig', () => {
+    component.data = [
+      { frameId: 0, label: 0, actualValue: 0, expectedValue: 100 }
+    ];
+    component.featureName = 'padded-feature';
+
+    const config = (component as any).getGraphConfig();
+    expect(config.minValue).toBe(0);
+    expect(config.maxValue).toBeGreaterThan(100);
+  });
+
+  it('should ensure both false and true are present in categoricalValues when a single boolean value is present', () => {
+    component.data = [
+      { frameId: 0, label: 0, actualValue: true, expectedValue: true }
+    ];
+    component.featureName = 'single-bool-feature';
+
+    const config = (component as any).getGraphConfig();
+    expect(config.categoricalValues).toEqual(['false', 'true']);
+  });
+
+  it('should center constant 0 numeric datasets in domain [-0.5, 0.5] without clamping min to 0', () => {
+    component.data = [
+      { frameId: 0, label: 0, actualValue: 0, expectedValue: 0 },
+      { frameId: 16, label: 16, actualValue: 0, expectedValue: 0 }
+    ];
+    component.featureName = 'constant-zero-feature';
+
+    const config = (component as any).getGraphConfig();
+    expect(config.minValue).toBe(-0.5);
+    expect(config.maxValue).toBe(0.5);
   });
 });

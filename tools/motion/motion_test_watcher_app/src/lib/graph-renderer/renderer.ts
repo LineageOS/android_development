@@ -19,19 +19,18 @@ import { GraphConfig, GraphDataPoint, DEFAULT_COLORS } from './models';
 import { DrawingContext, isLabelEqual } from './value-utils';
 import { drawAxes, drawSectionDividers } from './axis-renderer';
 import { drawExpected, drawActual, drawPresenceTracks } from './data-renderer';
-import { drawLegend } from './legend-renderer';
 import { drawHover } from './hover-renderer';
 
-/** Default margins for the graph rendering layout. */
-const DEFAULT_MARGIN = { top: 15, right: 60, bottom: 65, left: 100 };
+/** Default margins for grid card and expanded graph layouts. */
+const DEFAULT_GRID_MARGIN = { top: 15, right: 30, bottom: 45, left: 100 };
+const DEFAULT_EXPANDED_MARGIN = { top: 20, right: 40, bottom: 48, left: 140 };
 
 /**
  * A generic renderer for line graphs and categorical charts using D3.js.
  * This class is decoupled from Angular and can be used in any environment.
  */
 export class D3GraphRenderer {
-  private margin = { ...DEFAULT_MARGIN };
-  private legendMarginBottom = 60;
+  private margin = { ...DEFAULT_GRID_MARGIN };
   private chartWidth = 0;
   private chartHeight = 0;
   private xScale = d3.scaleLinear();
@@ -53,8 +52,8 @@ export class D3GraphRenderer {
     private readonly svg: d3.Selection<SVGSVGElement, unknown, null, undefined>,
     private config: GraphConfig
   ) {
-    this.margin = config.margin ?? { ...DEFAULT_MARGIN };
-    this.legendMarginBottom = config.hideLegend ? 0 : (config.legendMarginBottom ?? this.legendMarginBottom);
+    const defaultMargin = config.isExpanded ? DEFAULT_EXPANDED_MARGIN : DEFAULT_GRID_MARGIN;
+    this.margin = config.margin ?? { ...defaultMargin };
     this.colors = { ...DEFAULT_COLORS, ...config.colors };
     this.valueOfUndefinedNumber = config.minValue - (Math.abs(config.maxValue - config.minValue) / 5);
     this.showMarker = config.showMarker ?? true;
@@ -63,8 +62,8 @@ export class D3GraphRenderer {
   /** Updates the configuration and related metrics dynamically. */
   updateConfig(config: GraphConfig): void {
     this.config = config;
-    this.margin = config.margin ?? { ...DEFAULT_MARGIN };
-    this.legendMarginBottom = config.hideLegend ? 0 : (config.legendMarginBottom ?? 60);
+    const defaultMargin = config.isExpanded ? DEFAULT_EXPANDED_MARGIN : DEFAULT_GRID_MARGIN;
+    this.margin = config.margin ?? { ...defaultMargin };
     this.colors = { ...DEFAULT_COLORS, ...config.colors };
     this.valueOfUndefinedNumber = config.minValue - (Math.abs(config.maxValue - config.minValue) / 5);
     this.showMarker = config.showMarker ?? true;
@@ -115,9 +114,8 @@ export class D3GraphRenderer {
     this.svg.selectAll('*').remove();
     if (!data || data.length === 0) return;
 
-    const effectiveLegendMargin = this.config.hideLegend ? 0 : this.legendMarginBottom;
     this.chartWidth = width - this.margin.left - this.margin.right;
-    this.chartHeight = height - this.margin.top - this.margin.bottom - effectiveLegendMargin;
+    this.chartHeight = height - this.margin.top - this.margin.bottom;
 
     if (this.chartWidth <= 0 || this.chartHeight <= 0) return;
 
@@ -161,10 +159,6 @@ export class D3GraphRenderer {
     drawPresenceTracks(context);
     drawExpected(context);
     drawActual(context);
-
-    if (!this.config.hideLegend) {
-        drawLegend(context, this.legendMarginBottom);
-    }
 
     drawHover(context, this.onHover, this.onPointClick);
 

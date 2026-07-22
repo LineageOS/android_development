@@ -82,10 +82,11 @@ describe('Hover Renderer', () => {
   });
 
   describe('drawHover', () => {
-    it('should draw hover crosshairs and invisible overlays', () => {
+    it('should draw hover crosshairs and overlay correctly', () => {
       drawHover(context);
       expect(g.selectAll('.marker-line').size()).toBe(2);
       expect(g.selectAll('.overlay').size()).toBe(1);
+      expect(g.selectAll('.tooltip').size()).toBe(1);
     });
   });
 });
