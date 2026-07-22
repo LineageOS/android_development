@@ -31,6 +31,6 @@ import {LegacyFileReader} from './legacy_file_reader';
  *     (empty if not applicable).
  */
 export type FileReaderConstructor = (
-    trace: TraceFile,
-    timestampConverter: ParserTimestampConverter,
-    ) => Promise<LegacyFileReader[]>;
+  trace: TraceFile,
+  timestampConverter: ParserTimestampConverter,
+) => Promise<LegacyFileReader[]>;

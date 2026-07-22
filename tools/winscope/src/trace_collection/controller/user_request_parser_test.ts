@@ -829,11 +829,7 @@ describe('UserRequestParser', () => {
       },
     });
     b.getOrCreateDataSource('android.surfaceflinger.frametimeline');
-    await checkPerfettoSessionCreated(
-      b,
-      'linux.ftrace',
-      UiTraceTarget.CUJ,
-    );
+    await checkPerfettoSessionCreated(b, 'linux.ftrace', UiTraceTarget.CUJ);
   });
 
   it('makes SF dump legacy session', async () => {

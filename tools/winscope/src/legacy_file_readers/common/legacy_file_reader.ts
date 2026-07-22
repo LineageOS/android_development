@@ -25,8 +25,8 @@ import {FileReader} from '@trace_api/file_reader';
  */
 export interface LegacyFileReader extends FileReader {
   convertToPerfettoPackets(
-      sequenceId: number,
-      trustedUid?: number,
-      trustedPid?: number,
-      ): PerfettoTracePacket[];
+    sequenceId: number,
+    trustedUid?: number,
+    trustedPid?: number,
+  ): PerfettoTracePacket[];
 }

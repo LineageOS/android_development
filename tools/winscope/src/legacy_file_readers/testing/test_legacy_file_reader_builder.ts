@@ -41,12 +41,12 @@ export class TestLegacyFileReaderBuilder extends TestFileReaderBuilder {
     }
 
     return new TestLegacyFileReader(
-        this.type,
-        this.timestamps,
-        this.descriptors,
-        this.noOffsets,
-        this.traceFile ?? new TraceFile(new File([], this.descriptors[0])),
-        this.tracePackets,
+      this.type,
+      this.timestamps,
+      this.descriptors,
+      this.noOffsets,
+      this.traceFile ?? new TraceFile(new File([], this.descriptors[0])),
+      this.tracePackets,
     );
   }
 }

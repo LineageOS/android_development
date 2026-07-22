@@ -65,11 +65,11 @@ export class TestFileReaderBuilder {
     }
 
     return new TestFileReader(
-        this.type,
-        this.timestamps,
-        this.descriptors,
-        this.noOffsets,
-        this.traceFile ?? new TraceFile(new File([], '')),
+      this.type,
+      this.timestamps,
+      this.descriptors,
+      this.noOffsets,
+      this.traceFile ?? new TraceFile(new File([], '')),
     );
   }
 }

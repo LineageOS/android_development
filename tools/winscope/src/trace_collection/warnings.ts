@@ -21,8 +21,8 @@ import {UserWarning} from '@messaging/user_warning';
  */
 export function makeWarningProxyTracingErrors(errorMessages: string[]) {
   return new UserWarning(
-      'proxy tracing errors',
-      `Trace collection errors: ${errorMessages.join(', ')}`,
+    'proxy tracing errors',
+    `Trace collection errors: ${errorMessages.join(', ')}`,
   );
 }
 
@@ -31,7 +31,7 @@ export function makeWarningProxyTracingErrors(errorMessages: string[]) {
  */
 export function makeWarningProxyTracingWarnings(warnings: string[]) {
   return new UserWarning(
-      'proxy tracing warnings',
-      `Trace collection warning: ${warnings.join(', ')}`,
+    'proxy tracing warnings',
+    `Trace collection warning: ${warnings.join(', ')}`,
   );
 }

@@ -16,7 +16,10 @@
 
 import {binaryEncode} from '@common/string_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
-import {makeFakeWebSocket, makeFakeWebSocketMessage, } from '@trace_collection/wdp/testing/web_socket_test_helpers';
+import {
+  makeFakeWebSocket,
+  makeFakeWebSocketMessage,
+} from '@trace_collection/wdp/testing/web_socket_test_helpers';
 
 import {StreamProvider} from './stream_provider';
 
@@ -36,15 +39,15 @@ describe('StreamProvider', () => {
 
   it('creates, stores and closes sync stream', async () => {
     const stream = streamProvider.createSyncStream(
-        serialNumber,
-        sock,
-        errorListener,
+      serialNumber,
+      sock,
+      errorListener,
     );
     await stream.connect();
     expect(sock.send).toHaveBeenCalledWith(
-        JSON.stringify({
-          header: {serialNumber, command: 'sync:'},
-        }),
+      JSON.stringify({
+        header: {serialNumber, command: 'sync:'},
+      }),
     );
 
     sock.onmessage!(makeFakeWebSocketMessage(''));
@@ -61,16 +64,16 @@ describe('StreamProvider', () => {
 
   it('creates, stores and closes shell stream', async () => {
     const stream = streamProvider.createShellStream(
-        serialNumber,
-        sock,
-        dataListener,
-        errorListener,
+      serialNumber,
+      sock,
+      dataListener,
+      errorListener,
     );
     await stream.connect();
     expect(sock.send).toHaveBeenCalledWith(
-        JSON.stringify({
-          header: {serialNumber, command: 'shell:'},
-        }),
+      JSON.stringify({
+        header: {serialNumber, command: 'shell:'},
+      }),
     );
 
     sock.onmessage!(makeFakeWebSocketMessage(binaryEncode('').buffer));
@@ -113,9 +116,9 @@ describe('StreamProvider', () => {
 
   function createDevicesStream() {
     return streamProvider.createDevicesStream(
-        sock,
-        dataListener,
-        errorListener,
+      sock,
+      dataListener,
+      errorListener,
     );
   }
 });

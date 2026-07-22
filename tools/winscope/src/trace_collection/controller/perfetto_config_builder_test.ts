@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  PerfettoConfigBuilder,
-  TextProtoNode,
-} from './perfetto_config_builder';
+import {PerfettoConfigBuilder, TextProtoNode} from './perfetto_config_builder';
 
 describe('PerfettoConfigBuilder', () => {
   it('builds a single data source programmatically using JS objects', () => {
@@ -174,4 +171,3 @@ describe('PerfettoConfigBuilder', () => {
     }).toThrowError(/Unsupported value for key 'unsupported_func'/);
   });
 });
-

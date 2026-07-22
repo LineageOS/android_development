@@ -35,7 +35,7 @@ export abstract class WebSocketStream {
   protected onError: ErrorListener = () => Promise.resolve();
   protected onClose: () => void = () => {};
 
-  async write(data: string|Uint8Array): Promise<void> {
+  async write(data: string | Uint8Array): Promise<void> {
     await new Timer().wait(() => this.isOpen());
     this.sock.send(data);
   }

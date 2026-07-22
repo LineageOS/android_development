@@ -239,7 +239,6 @@ echo 'Perfetto trace started.'`,
     return numberOfConcurrentSessions;
   }
 
-
   private async getQueryResult(): Promise<string> {
     if (this.queryResult === undefined) {
       this.queryResult = await this.device.runShellCommand('perfetto --query');

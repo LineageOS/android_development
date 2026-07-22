@@ -24,17 +24,16 @@ import {MockAdbDeviceConnection} from './mock_adb_device_connection';
 /**
  * A mock ADB host connection for testing.
  */
-export class MockAdbHostConnection extends
-    AdbHostConnection<MockAdbDeviceConnection> {
+export class MockAdbHostConnection extends AdbHostConnection<MockAdbDeviceConnection> {
   readonly connectionType = AdbConnectionType.MOCK;
 
   override devices: MockAdbDeviceConnection[] = [
     new MockAdbDeviceConnection(
-        '35562',
-        'Pixel 6',
-        AdbDeviceState.AVAILABLE,
-        this.listener,
-        ),
+      '35562',
+      'Pixel 6',
+      AdbDeviceState.AVAILABLE,
+      this.listener,
+    ),
   ];
 
   override initializeExtraParameters() {}

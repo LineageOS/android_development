@@ -14,33 +14,44 @@
  * limitations under the License.
  */
 
-import {HttpRequest, HttpRequestHeaderType, HttpRequestStatus, HttpResponse,} from '@common/http_request';
+import {
+  HttpRequest,
+  HttpRequestHeaderType,
+  HttpRequestStatus,
+  HttpResponse,
+} from '@common/http_request';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
-import {AdbDeviceConnectionListener, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {
+  AdbDeviceConnectionListener,
+  AdbDeviceState,
+} from '@trace_collection/adb_device_connection';
 import {ConnectionState} from '@trace_collection/connection_state';
 import {TraceTarget} from '@trace_collection/trace_target';
 import {makeWarningProxyTracingErrors} from '@trace_collection/warnings';
 
 import {Endpoint} from './endpoint';
 import {VERSION, WINSCOPE_PROXY_URL} from './utils';
-import {WinscopeProxyDeviceConnection, WinscopeProxyDeviceConnectionResponse,} from './winscope_proxy_device_connection';
+import {
+  WinscopeProxyDeviceConnection,
+  WinscopeProxyDeviceConnectionResponse,
+} from './winscope_proxy_device_connection';
 
 type HttpRequestGetType = (
-    path: string,
-    headers: HttpRequestHeaderType,
-    type?: XMLHttpRequest['responseType'],
-    ) => Promise<HttpResponse>;
+  path: string,
+  headers: HttpRequestHeaderType,
+  type?: XMLHttpRequest['responseType'],
+) => Promise<HttpResponse>;
 
 type HttpRequestPostType = (
-    path: string,
-    headers: HttpRequestHeaderType,
-    jsonRequest?: object,
-    ) => Promise<HttpResponse>;
+  path: string,
+  headers: HttpRequestHeaderType,
+  jsonRequest?: object,
+) => Promise<HttpResponse>;
 
 describe('WinscopeProxyDeviceConnection', () => {
   const listener = jasmine.createSpyObj<AdbDeviceConnectionListener>(
-      'AdbDeviceConnectionListener',
-      ['onAvailableTracesChange', 'onError', 'onConnectionStateChange'],
+    'AdbDeviceConnectionListener',
+    ['onAvailableTracesChange', 'onError', 'onConnectionStateChange'],
   );
   const testId = 'testid';
   const getVersionHeader = () => VERSION;
@@ -59,9 +70,9 @@ describe('WinscopeProxyDeviceConnection', () => {
 
   beforeEach(() => {
     connection = new WinscopeProxyDeviceConnection(
-        testId,
-        listener,
-        securityHeader,
+      testId,
+      listener,
+      securityHeader,
     );
     resetListener();
   });
@@ -150,9 +161,9 @@ describe('WinscopeProxyDeviceConnection', () => {
       const output = await connection.runShellCommand('test cmd');
       expect(output).toBe('123');
       expect(postSpy).toHaveBeenCalledOnceWith(
-          WINSCOPE_PROXY_URL + Endpoint.RUN_ADB_CMD + `${testId}/`,
-          securityHeader,
-          {cmd: 'shell test cmd'},
+        WINSCOPE_PROXY_URL + Endpoint.RUN_ADB_CMD + `${testId}/`,
+        securityHeader,
+        {cmd: 'shell test cmd'},
       );
     });
 
@@ -211,43 +222,41 @@ describe('WinscopeProxyDeviceConnection', () => {
       checkStartTraceRequested();
     });
 
-    it('sets connection state if start trace fails due to unsent response',
-       async () => {
-         const response: HttpResponse = {
-           status: HttpRequestStatus.UNSENT,
-           type: '',
-           text: 'True',
-           body: undefined,
-           getHeader: getVersionHeader,
-         };
-         postSpy.and.returnValue(Promise.resolve(response));
-         await startTrace();
-         checkStartTraceRequested();
-         expect(listener.onConnectionStateChange)
-             .toHaveBeenCalledOnceWith(
-                 ConnectionState.NOT_FOUND,
-             );
-         listener.onConnectionStateChange.calls.reset();
-       });
+    it('sets connection state if start trace fails due to unsent response', async () => {
+      const response: HttpResponse = {
+        status: HttpRequestStatus.UNSENT,
+        type: '',
+        text: 'True',
+        body: undefined,
+        getHeader: getVersionHeader,
+      };
+      postSpy.and.returnValue(Promise.resolve(response));
+      await startTrace();
+      checkStartTraceRequested();
+      expect(listener.onConnectionStateChange).toHaveBeenCalledOnceWith(
+        ConnectionState.NOT_FOUND,
+      );
+      listener.onConnectionStateChange.calls.reset();
+    });
 
     it('handles trace timeout', async () => {
       getSpy.and.returnValue(
-          Promise.resolve({
-            status: HttpRequestStatus.SUCCESS,
-            type: '',
-            text: 'False',
-            body: undefined,
-            getHeader: getVersionHeader,
-          }),
+        Promise.resolve({
+          status: HttpRequestStatus.SUCCESS,
+          type: '',
+          text: 'False',
+          body: undefined,
+          getHeader: getVersionHeader,
+        }),
       );
       postSpy.and.returnValue(
-          Promise.resolve({
-            status: HttpRequestStatus.SUCCESS,
-            type: '',
-            text: 'True',
-            body: '[]',
-            getHeader: getVersionHeader,
-          }),
+        Promise.resolve({
+          status: HttpRequestStatus.SUCCESS,
+          type: '',
+          text: 'True',
+          body: '[]',
+          getHeader: getVersionHeader,
+        }),
       );
       await startTrace();
       checkStartTraceRequested();
@@ -257,65 +266,60 @@ describe('WinscopeProxyDeviceConnection', () => {
       listener.onConnectionStateChange.calls.reset();
     });
 
-    it('posts end trace request to proxy and handles response without errors',
-       async () => {
-         await startAndEndTrace(successfulEndTraceResponse);
-         checkTraceEnded();
-         userNotifierChecker.expectNone();
-       });
+    it('posts end trace request to proxy and handles response without errors', async () => {
+      await startAndEndTrace(successfulEndTraceResponse);
+      checkTraceEnded();
+      userNotifierChecker.expectNone();
+    });
 
-    it('sets connection state if end trace fails due to unsent response',
-       async () => {
-         await startAndEndTrace({
-           status: HttpRequestStatus.UNSENT,
-           type: '',
-           text: '[]',
-           body: '[]',
-           getHeader: getVersionHeader,
-         });
-         checkTraceEnded();
-         expect(listener.onConnectionStateChange)
-             .toHaveBeenCalledOnceWith(
-                 ConnectionState.NOT_FOUND,
-             );
-         listener.onConnectionStateChange.calls.reset();
-       });
+    it('sets connection state if end trace fails due to unsent response', async () => {
+      await startAndEndTrace({
+        status: HttpRequestStatus.UNSENT,
+        type: '',
+        text: '[]',
+        body: '[]',
+        getHeader: getVersionHeader,
+      });
+      checkTraceEnded();
+      expect(listener.onConnectionStateChange).toHaveBeenCalledOnceWith(
+        ConnectionState.NOT_FOUND,
+      );
+      listener.onConnectionStateChange.calls.reset();
+    });
 
-    it('posts end trace request to proxy and handles response with errors',
-       async () => {
-         await startAndEndTrace({
-           status: HttpRequestStatus.SUCCESS,
-           type: '',
-           text: '["please check your display state", "b\'unknown error\'"]',
-           body: '["please check your display state", "b\'unknown error\'"]',
-           getHeader: getVersionHeader,
-         });
-         checkTraceEnded();
-         userNotifierChecker.expectAdded([
-           makeWarningProxyTracingErrors([
-             'please check your display state (must be on at start of trace)',
-             '\'unknown error\'',
-           ]),
-         ]);
-       });
+    it('posts end trace request to proxy and handles response with errors', async () => {
+      await startAndEndTrace({
+        status: HttpRequestStatus.SUCCESS,
+        type: '',
+        text: '["please check your display state", "b\'unknown error\'"]',
+        body: '["please check your display state", "b\'unknown error\'"]',
+        getHeader: getVersionHeader,
+      });
+      checkTraceEnded();
+      userNotifierChecker.expectAdded([
+        makeWarningProxyTracingErrors([
+          'please check your display state (must be on at start of trace)',
+          "'unknown error'",
+        ]),
+      ]);
+    });
 
-    it('posts end trace request to proxy and handles non-serializable errors',
-       async () => {
-         await startAndEndTrace({
-           status: HttpRequestStatus.SUCCESS,
-           type: '',
-           text: '["please check your display state", "b\'unknown error\'"]',
-           body: undefined,
-           getHeader: getVersionHeader,
-         });
-         checkTraceEnded();
-         expect(listener.onError.calls.mostRecent().args).toEqual([
-           `Error handling request response: SyntaxError: "undefined" is not valid JSON
+    it('posts end trace request to proxy and handles non-serializable errors', async () => {
+      await startAndEndTrace({
+        status: HttpRequestStatus.SUCCESS,
+        type: '',
+        text: '["please check your display state", "b\'unknown error\'"]',
+        body: undefined,
+        getHeader: getVersionHeader,
+      });
+      checkTraceEnded();
+      expect(listener.onError.calls.mostRecent().args).toEqual([
+        `Error handling request response: SyntaxError: "undefined" is not valid JSON
 Request text: ["please check your display state", "b'unknown error'"]
 Request body: undefined`,
-         ]);
-         listener.onError.calls.reset();
-       });
+      ]);
+      listener.onError.calls.reset();
+    });
 
     async function startTrace() {
       postSpy.calls.reset();
@@ -325,13 +329,13 @@ Request body: undefined`,
     function checkStartTraceRequested() {
       expect(postSpy).toHaveBeenCalledTimes(1);
       expect(postSpy).toHaveBeenCalledWith(
-          WINSCOPE_PROXY_URL + Endpoint.START_TRACE + `${testId}/`,
-          securityHeader,
-          {
-            targetId: targetName,
-            startCmd,
-            stopCmd,
-          },
+        WINSCOPE_PROXY_URL + Endpoint.START_TRACE + `${testId}/`,
+        securityHeader,
+        {
+          targetId: targetName,
+          startCmd,
+          stopCmd,
+        },
       );
     }
 
@@ -344,9 +348,9 @@ Request body: undefined`,
 
     function checkTraceEnded() {
       expect(postSpy).toHaveBeenCalledOnceWith(
-          WINSCOPE_PROXY_URL + Endpoint.END_TRACE + `${testId}/`,
-          securityHeader,
-          {targetId: targetName},
+        WINSCOPE_PROXY_URL + Endpoint.END_TRACE + `${testId}/`,
+        securityHeader,
+        {targetId: targetName},
       );
     }
 
@@ -358,9 +362,8 @@ Request body: undefined`,
 
   describe('fetching file:', () => {
     const testFileEncoded = window.btoa('[20]');
-    const testFileData = Uint8Array.from(
-        window.atob(testFileEncoded),
-        (c) => c.charCodeAt(0),
+    const testFileData = Uint8Array.from(window.atob(testFileEncoded), (c) =>
+      c.charCodeAt(0),
     );
     const testFilepath = 'test_filepath';
 
@@ -376,32 +379,29 @@ Request body: undefined`,
       const data = await connection.pullFile(testFilepath);
       expect(data).toEqual(Uint8Array.from([]));
       checkFetchRequested();
-      expect(listener.onError)
-          .toHaveBeenCalledOnceWith(
-              'Could not fetch file. Received: False',
-          );
+      expect(listener.onError).toHaveBeenCalledOnceWith(
+        'Could not fetch file. Received: False',
+      );
       listener.onError.calls.reset();
     });
 
-    it('sets connection state if fetching files fails due to unsent response',
-       async () => {
-         const response: HttpResponse = {
-           status: HttpRequestStatus.UNSENT,
-           type: 'arraybuffer',
-           text: 'False',
-           body: new TextEncoder().encode('[0,]'),
-           getHeader: getVersionHeader,
-         };
-         await setHttpSpies(response);
-         const data = await connection.pullFile(testFilepath);
-         expect(data).toEqual(Uint8Array.from([]));
-         checkFetchRequested();
-         expect(listener.onConnectionStateChange)
-             .toHaveBeenCalledOnceWith(
-                 ConnectionState.NOT_FOUND,
-             );
-         listener.onConnectionStateChange.calls.reset();
-       });
+    it('sets connection state if fetching files fails due to unsent response', async () => {
+      const response: HttpResponse = {
+        status: HttpRequestStatus.UNSENT,
+        type: 'arraybuffer',
+        text: 'False',
+        body: new TextEncoder().encode('[0,]'),
+        getHeader: getVersionHeader,
+      };
+      await setHttpSpies(response);
+      const data = await connection.pullFile(testFilepath);
+      expect(data).toEqual(Uint8Array.from([]));
+      checkFetchRequested();
+      expect(listener.onConnectionStateChange).toHaveBeenCalledOnceWith(
+        ConnectionState.NOT_FOUND,
+      );
+      listener.onConnectionStateChange.calls.reset();
+    });
 
     it('fetches last tracing session data', async () => {
       const successfulResponse: HttpResponse = {
@@ -409,8 +409,8 @@ Request body: undefined`,
         type: 'arraybuffer',
         text: 'True',
         body: new TextEncoder().encode(
-            JSON.stringify({test_filepath: testFileEncoded}),
-            ),
+          JSON.stringify({test_filepath: testFileEncoded}),
+        ),
         getHeader: getVersionHeader,
       };
       await setHttpSpies(successfulResponse);
@@ -423,25 +423,23 @@ Request body: undefined`,
 
     function checkFetchRequested() {
       expect(getSpy).toHaveBeenCalledOnceWith(
-          WINSCOPE_PROXY_URL + Endpoint.FETCH + `${testId}/${testFilepath}`,
-          securityHeader,
-          'arraybuffer',
+        WINSCOPE_PROXY_URL + Endpoint.FETCH + `${testId}/${testFilepath}`,
+        securityHeader,
+        'arraybuffer',
       );
     }
   });
 
   async function setHttpSpies(
-      getResponse: HttpResponse,
-      postResponse = getResponse,
+    getResponse: HttpResponse,
+    postResponse = getResponse,
   ) {
-    getSpy = spyOn(HttpRequest, 'get')
-                 .and.returnValue(
-                     Promise.resolve(getResponse),
-                 );
-    postSpy = spyOn(HttpRequest, 'post')
-                  .and.returnValue(
-                      Promise.resolve(postResponse),
-                  );
+    getSpy = spyOn(HttpRequest, 'get').and.returnValue(
+      Promise.resolve(getResponse),
+    );
+    postSpy = spyOn(HttpRequest, 'post').and.returnValue(
+      Promise.resolve(postResponse),
+    );
   }
 
   function resetListener() {

@@ -23,9 +23,9 @@ export interface AdbDeviceConnectionListener {
   onError(errorText: string): Promise<void>;
   onConnectionStateChange(newState: ConnectionState): Promise<void>;
   onAvailableTracesChange(
-      newTraces: UiTraceTarget[],
-      removedTraces: UiTraceTarget[],
-      ): void;
+    newTraces: UiTraceTarget[],
+    removedTraces: UiTraceTarget[],
+  ): void;
 }
 
 export abstract class AdbDeviceConnection {
@@ -37,9 +37,9 @@ export abstract class AdbDeviceConnection {
   protected protologGroups: string[] = [];
 
   constructor(
-      readonly id: string,
-      protected listener: AdbDeviceConnectionListener,
-      protected logger: Logger,
+    readonly id: string,
+    protected listener: AdbDeviceConnectionListener,
+    protected logger: Logger,
   ) {}
 
   getState(): AdbDeviceState {
@@ -77,8 +77,10 @@ export abstract class AdbDeviceConnection {
   }
 
   async updateAvailableTraces() {
-    if (this.state === AdbDeviceState.AVAILABLE &&
-        (await this.isWaylandAvailable())) {
+    if (
+      this.state === AdbDeviceState.AVAILABLE &&
+      (await this.isWaylandAvailable())
+    ) {
       this.listener.onAvailableTracesChange([UiTraceTarget.WAYLAND], []);
     } else {
       this.listener.onAvailableTracesChange([], [UiTraceTarget.WAYLAND]);
@@ -106,10 +108,12 @@ export abstract class AdbDeviceConnection {
         findCmd = 'su root ' + findCmd;
       }
       const matchingFiles = await this.runShellCommand(findCmd);
-      const files = matchingFiles.split('\n').filter(
+      const files = matchingFiles
+        .split('\n')
+        .filter(
           (maybeFile) =>
-              !errors.includes(maybeFile) && maybeFile.trim().length > 0,
-      );
+            !errors.includes(maybeFile) && maybeFile.trim().length > 0,
+        );
       if (files.length > 0) {
         return files;
       }
@@ -128,8 +132,8 @@ export abstract class AdbDeviceConnection {
           const helpText = await this.runShellCommand('screenrecord --help');
           const versionStartIndex = helpText.indexOf('v') + 1;
           screenRecordVersion = helpText.slice(
-              versionStartIndex,
-              versionStartIndex + 3,
+            versionStartIndex,
+            versionStartIndex + 3,
           );
         }
       } catch (e) {
@@ -137,35 +141,41 @@ export abstract class AdbDeviceConnection {
         this.logger.error((e as Error).message);
       }
     }
-    this.multiDisplayScreenRecording = screenRecordVersion >=
-        AdbDeviceConnection.MULTI_DISPLAY_SCREENRECORD_VERSION;
+    this.multiDisplayScreenRecording =
+      screenRecordVersion >=
+      AdbDeviceConnection.MULTI_DISPLAY_SCREENRECORD_VERSION;
 
     if (this.state !== AdbDeviceState.AVAILABLE) {
       this.displays = [];
       return;
     }
     const output = await this.runShellCommand(
-        'dumpsys SurfaceFlinger --display-id',
+      'dumpsys SurfaceFlinger --display-id',
     );
     if (!output.includes('Display')) {
       this.displays = [];
     } else {
-      this.displays = output.trim().split('\n').map((display) => {
-        const parts = display.split(' ').slice(1);
-        const displayNameStartIndex = parts.findIndex(
-            (part) => part.includes('displayName'),
-        );
-        if (displayNameStartIndex !== -1) {
-          const displayName =
-              parts.slice(displayNameStartIndex).join(' ').slice(12);
-          if (displayName.length > 2) {
-            return [displayName]
+      this.displays = output
+        .trim()
+        .split('\n')
+        .map((display) => {
+          const parts = display.split(' ').slice(1);
+          const displayNameStartIndex = parts.findIndex((part) =>
+            part.includes('displayName'),
+          );
+          if (displayNameStartIndex !== -1) {
+            const displayName = parts
+              .slice(displayNameStartIndex)
+              .join(' ')
+              .slice(12);
+            if (displayName.length > 2) {
+              return [displayName]
                 .concat(parts.slice(0, displayNameStartIndex))
                 .join(' ');
+            }
           }
-        }
-        return parts.join(' ');
-      });
+          return parts.join(' ');
+        });
     }
   }
 
@@ -174,9 +184,9 @@ export abstract class AdbDeviceConnection {
       this.protologGroups = [];
       return;
     }
-    const groups =
-        (await this.runShellCommand('cmd protolog_configuration groups list'))
-            .trim();
+    const groups = (
+      await this.runShellCommand('cmd protolog_configuration groups list')
+    ).trim();
 
     if (!groups.startsWith('ProtoLog groups registered with service')) {
       this.protologGroups = [];
@@ -187,8 +197,10 @@ export abstract class AdbDeviceConnection {
     // - GROUP_1
     // ...
     // - GROUP_N
-    this.protologGroups =
-        groups.split('\n').slice(1).map((group) => group.slice(2));
+    this.protologGroups = groups
+      .split('\n')
+      .slice(1)
+      .map((group) => group.slice(2));
   }
 
   private async isWaylandAvailable(): Promise<boolean> {

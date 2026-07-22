@@ -19,7 +19,17 @@ import {utf8Encode} from '@common/string_helpers';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
-import {FrameworksNativeInternedData, FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoProtoLogMessage, PerfettoTracePacket, ProtoLogFileProtoUdc, ProtoLogMessageUdc} from '@compat/protobuf';
+import {
+  FrameworksNativeInternedData,
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoInternedData,
+  PerfettoInternedString,
+  PerfettoProtoLogMessage,
+  PerfettoTracePacket,
+  ProtoLogFileProtoUdc,
+  ProtoLogMessageUdc,
+} from '@compat/protobuf';
 import {ProtologJson32, ProtologJson64} from '@compat/protolog';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
@@ -34,34 +44,26 @@ import {CONFIG_32, CONFIG_64} from './legacy_to_perfetto_configs';
  */
 export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
   private static readonly MAGIC_NUMBER = [
-    0x09,
-    0x50,
-    0x52,
-    0x4f,
-    0x54,
-    0x4f,
-    0x4c,
-    0x4f,
-    0x47,
-  ];  // .PROTOLOG
+    0x09, 0x50, 0x52, 0x4f, 0x54, 0x4f, 0x4c, 0x4f, 0x47,
+  ]; // .PROTOLOG
   private static readonly PROTOLOG_32_BIT_VERSION = '1.0.0';
   private static readonly PROTOLOG_64_BIT_VERSION = '2.0.0';
 
-  private realToBootTimeOffsetNs: bigint|undefined;
+  private realToBootTimeOffsetNs: bigint | undefined;
 
   constructor(
-      traceFile: TraceFile,
-      timestampConverter: ParserTimestampConverter,
-      metadata?: TraceMetadata,
-      logger: Logger = getLogger('ParserProtoLog'),
+    traceFile: TraceFile,
+    timestampConverter: ParserTimestampConverter,
+    metadata?: TraceMetadata,
+    logger: Logger = getLogger('ParserProtoLog'),
   ) {
     super(traceFile, timestampConverter, metadata, logger);
   }
 
   static async createInstance(
-      trace: TraceFile,
-      timestampConverter: ParserTimestampConverter,
-      ): Promise<LegacyFileReader[]> {
+    trace: TraceFile,
+    timestampConverter: ParserTimestampConverter,
+  ): Promise<LegacyFileReader[]> {
     return new FileReaderProtoLog(trace, timestampConverter).read();
   }
 
@@ -73,11 +75,11 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
     return FileReaderProtoLog.MAGIC_NUMBER;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
 
-  override getRealToBootTimeOffsetNs(): bigint|undefined {
+  override getRealToBootTimeOffsetNs(): bigint | undefined {
     return this.realToBootTimeOffsetNs;
   }
 
@@ -88,20 +90,22 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
 
     const firstLog = fileProto.getLogList().at(0);
     if (this.is32BitVersion(firstLog)) {
-      if (ProtologJson32.version !==
-          FileReaderProtoLog.PROTOLOG_32_BIT_VERSION) {
+      if (
+        ProtologJson32.version !== FileReaderProtoLog.PROTOLOG_32_BIT_VERSION
+      ) {
         const message = `Unsupported ProtoLog JSON config version ${
-            ProtologJson32.version}. Expected ${
-            FileReaderProtoLog.PROTOLOG_32_BIT_VERSION}`;
+          ProtologJson32.version
+        }. Expected ${FileReaderProtoLog.PROTOLOG_32_BIT_VERSION}`;
         this.logger.error(message);
         throw new TypeError(message);
       }
     } else if (this.is64BitVersion(firstLog)) {
-      if (ProtologJson64.version !==
-          FileReaderProtoLog.PROTOLOG_64_BIT_VERSION) {
+      if (
+        ProtologJson64.version !== FileReaderProtoLog.PROTOLOG_64_BIT_VERSION
+      ) {
         const message = `Unsupported ProtoLog JSON config version ${
-            ProtologJson64.version}. Expected ${
-            FileReaderProtoLog.PROTOLOG_64_BIT_VERSION}`;
+          ProtologJson64.version
+        }. Expected ${FileReaderProtoLog.PROTOLOG_64_BIT_VERSION}`;
         this.logger.error(message);
         throw new TypeError(message);
       }
@@ -112,9 +116,8 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
     }
 
     this.realToBootTimeOffsetNs =
-        BigInt(
-            assertDefined(fileProto.getRealtimetoelapsedtimeoffsetmillis())) *
-        1000000n;
+      BigInt(assertDefined(fileProto.getRealtimetoelapsedtimeoffsetmillis())) *
+      1000000n;
 
     const logs = fileProto.getLogList();
     if (logs.length === 0) {
@@ -131,24 +134,24 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
     return mutableLogs;
   }
 
-  private is32BitVersion(entry: ProtoLogMessageUdc|undefined): boolean {
+  private is32BitVersion(entry: ProtoLogMessageUdc | undefined): boolean {
     return (entry?.getMessageHashLegacy() ?? 0) > 0;
   }
 
-  private is64BitVersion(entry: ProtoLogMessageUdc|undefined): boolean {
+  private is64BitVersion(entry: ProtoLogMessageUdc | undefined): boolean {
     const hash = entry?.getMessageHash();
     return hash !== undefined && hash.toString() !== '0';
   }
 
   override convertToPerfettoPackets(
-      sequenceId: number,
-      trustedUid = 1,
-      trustedPid = 1,
-      ): PerfettoTracePacket[] {
+    sequenceId: number,
+    trustedUid = 1,
+    trustedPid = 1,
+  ): PerfettoTracePacket[] {
     const packets = [];
     const firstPacket = this.createPacket(sequenceId, trustedUid, trustedPid);
     firstPacket.setSequenceFlags(
-        PerfettoTracePacket.SequenceFlags.SEQ_INCREMENTAL_STATE_CLEARED,
+      PerfettoTracePacket.SequenceFlags.SEQ_INCREMENTAL_STATE_CLEARED,
     );
     packets.push(firstPacket);
     packets.push(this.makeViewerConfigPacket(sequenceId, trustedUid));
@@ -160,7 +163,7 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
       const packet = this.createPacket(sequenceId, trustedUid, trustedPid);
       packet.setTimestamp(assertDefined(entry.getElapsedRealtimeNanos()));
       packet.setTimestampClockId(
-          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
 
       // needs to be any because of compatibility with BigInt type
@@ -190,23 +193,25 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
 
       if (strParamIids.length > 0) {
         packet.setSequenceFlags(
-            PerfettoTracePacket.SequenceFlags.SEQ_NEEDS_INCREMENTAL_STATE,
+          PerfettoTracePacket.SequenceFlags.SEQ_NEEDS_INCREMENTAL_STATE,
         );
       }
 
       const protoLogMessage = new PerfettoProtoLogMessage();
       protoLogMessage.setMessageId(
-          BigInt.asUintN(64, BigInt(messageId)).toString(),
+        BigInt.asUintN(64, BigInt(messageId)).toString(),
       );
       protoLogMessage.setStrParamIidsList(strParamIids);
       protoLogMessage.setSint64ParamsList(entry.getSint64ParamsList());
       protoLogMessage.setDoubleParamsList(entry.getDoubleParamsList());
       protoLogMessage.setBooleanParamsList(
-          entry.getBooleanParamsList().map((param: boolean) => (param ? 1 : 0)),
+        entry.getBooleanParamsList().map((param: boolean) => (param ? 1 : 0)),
       );
 
       packet.setExtension(
-          FrameworksNativeWinscopeTracePacket.protologMessage, protoLogMessage);
+        FrameworksNativeWinscopeTracePacket.protologMessage,
+        protoLogMessage,
+      );
       packets.push(packet);
     }
 
@@ -215,46 +220,53 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
 
   protected override getTimestamp(entry: ProtoLogMessageUdc): Timestamp {
     return this.timestampConverter.makeTimestampFromBootTimeNs(
-        BigInt(assertDefined(entry.getElapsedRealtimeNanos())),
+      BigInt(assertDefined(entry.getElapsedRealtimeNanos())),
     );
   }
 
   private makeViewerConfigPacket(
-      sequenceId: number,
-      trustedUid: number,
-      ): PerfettoTracePacket {
+    sequenceId: number,
+    trustedUid: number,
+  ): PerfettoTracePacket {
     const packet = this.createPacket(sequenceId, trustedUid, undefined);
     if (this.is64BitVersion(this.decodedEntries[0])) {
       packet.setExtension(
-          FrameworksNativeWinscopeTracePacket.protologViewerConfig, CONFIG_64);
+        FrameworksNativeWinscopeTracePacket.protologViewerConfig,
+        CONFIG_64,
+      );
     } else {
       packet.setExtension(
-          FrameworksNativeWinscopeTracePacket.protologViewerConfig, CONFIG_32);
+        FrameworksNativeWinscopeTracePacket.protologViewerConfig,
+        CONFIG_32,
+      );
     }
     return packet;
   }
 
   private updateInternedDataPacket(
-      packet: PerfettoTracePacket,
-      str: string,
-      iid: number,
-      ): PerfettoTracePacket {
+    packet: PerfettoTracePacket,
+    str: string,
+    iid: number,
+  ): PerfettoTracePacket {
     const internedString = new PerfettoInternedString();
     internedString.setIid(iid);
     internedString.setStr(utf8Encode(str));
 
     const internedData = new PerfettoInternedData();
-    internedData.setExtension(FrameworksNativeInternedData.protologStringArgsList, [internedString]);
+    internedData.setExtension(
+      FrameworksNativeInternedData.protologStringArgsList,
+      [internedString],
+    );
 
     packet.setInternedData(internedData);
     return packet;
   }
 
   private createPacket(
-      sequenceId: number,
-      trustedUid: number|undefined,
-      trustedPid: number|undefined,
-      ): PerfettoTracePacket {
+    sequenceId: number,
+    trustedUid: number | undefined,
+    trustedPid: number | undefined,
+  ): PerfettoTracePacket {
     const packet = new PerfettoTracePacket();
     packet.setTrustedPacketSequenceId(sequenceId);
     if (trustedUid !== undefined) {

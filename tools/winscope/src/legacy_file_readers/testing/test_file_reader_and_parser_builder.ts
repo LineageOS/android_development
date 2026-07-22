@@ -40,11 +40,11 @@ export class TestFileReaderAndParserBuilder extends TestFileReaderBuilder {
     }
 
     return new TestFileReaderAndParser(
-        this.type,
-        this.timestamps,
-        this.descriptors,
-        this.traceFile ?? new TraceFile(new File([], this.descriptors[0])),
-        this.isPerfetto,
+      this.type,
+      this.timestamps,
+      this.descriptors,
+      this.traceFile ?? new TraceFile(new File([], this.descriptors[0])),
+      this.isPerfetto,
     );
   }
 }

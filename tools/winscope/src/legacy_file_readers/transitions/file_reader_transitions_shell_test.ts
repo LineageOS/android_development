@@ -15,7 +15,10 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {FrameworksBaseWinscopeTracePacket} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
@@ -30,13 +33,11 @@ describe('FileReaderTransitionsShell', () => {
   beforeAll(async () => {
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    reader =
-        await new LegacyFileReaderProvider([
-          FileReaderTransitionsShell.createInstance,
-        ])
-            .addFile(
-                'traces/elapsed_and_real_timestamp/shell_transition_trace.pb')
-            .get();
+    reader = await new LegacyFileReaderProvider([
+      FileReaderTransitionsShell.createInstance,
+    ])
+      .addFile('traces/elapsed_and_real_timestamp/shell_transition_trace.pb')
+      .get();
   });
 
   it('has expected trace type', () => {
@@ -63,30 +64,29 @@ describe('FileReaderTransitionsShell', () => {
     const handlerPacket = packets[0];
 
     const mapping = assertDefined(
-        handlerPacket
-            .getExtension(
-                FrameworksBaseWinscopeTracePacket.shellHandlerMappings)
-            ?.getMappingList(),
+      handlerPacket
+        .getExtension(FrameworksBaseWinscopeTracePacket.shellHandlerMappings)
+        ?.getMappingList(),
     );
 
     expect(mapping.length).toBe(2);
     expect(mapping[0].getId()).toBe(2);
-    expect(mapping[0].getName())
-        .toBe(
-            'com.android.wm.shell.transition.DefaultMixedHandler',
-        );
+    expect(mapping[0].getName()).toBe(
+      'com.android.wm.shell.transition.DefaultMixedHandler',
+    );
     expect(mapping[1].getId()).toBe(3);
-    expect(mapping[1].getName())
-        .toBe(
-            'com.android.wm.shell.recents.RecentsTransitionHandler',
-        );
+    expect(mapping[1].getName()).toBe(
+      'com.android.wm.shell.recents.RecentsTransitionHandler',
+    );
 
     expect(
-        packets[1].getExtension(
-            FrameworksBaseWinscopeTracePacket.shellTransition))
-        .toBeDefined();
+      packets[1].getExtension(
+        FrameworksBaseWinscopeTracePacket.shellTransition,
+      ),
+    ).toBeDefined();
     const transition = packets[1].getExtension(
-        FrameworksBaseWinscopeTracePacket.shellTransition);
+      FrameworksBaseWinscopeTracePacket.shellTransition,
+    );
     expect(transition?.getId()).toBe(6);
     expect(transition?.getDispatchTimeNs()?.toString()).toBe('57649649922341');
     expect(transition?.getHandler()).toBe(2);

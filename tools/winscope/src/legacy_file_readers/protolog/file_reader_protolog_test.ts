@@ -16,12 +16,26 @@
 
 import {assertDefined} from '@common/assert';
 import {utf8Encode} from '@common/string_helpers';
-import {makeConverterNoRteOffsets, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {
+  makeConverterNoRteOffsets,
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
-import {FrameworksNativeInternedData, FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, PerfettoInternedString, PerfettoProtoLogViewerConfig, PerfettoTracePacket} from '@compat/protobuf';
+import {
+  FrameworksNativeInternedData,
+  FrameworksNativeWinscopeTracePacket,
+  getPerfettoTraceDescriptors,
+  PerfettoInternedString,
+  PerfettoProtoLogViewerConfig,
+  PerfettoTracePacket,
+} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
+import {
+  convertToPerfettoTrace,
+  LegacyFileReaderProvider,
+} from '@legacy_file_readers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceType} from '@trace_api/trace_type';
 
@@ -75,10 +89,10 @@ abstract class ParserProtologTest {
         setupJspbTesting();
         jasmine.addCustomEqualityTester(timestampEqualityTester);
         reader = await new LegacyFileReaderProvider([
-                   FileReaderProtoLog.createInstance,
-                 ])
-                     .addFile(this.traceFile)
-                     .get();
+          FileReaderProtoLog.createInstance,
+        ])
+          .addFile(this.traceFile)
+          .get();
       });
 
       it('has expected trace type', () => {
@@ -93,63 +107,64 @@ abstract class ParserProtologTest {
         const timestamps = reader.getTimestamps();
         expect(timestamps.length).toEqual(this.timestampCount);
 
-        expect(timestamps.slice(0, 3))
-            .toEqual(
-                this.first3ExpectedRealTimestamps,
-            );
+        expect(timestamps.slice(0, 3)).toEqual(
+          this.first3ExpectedRealTimestamps,
+        );
       });
 
       it('converts to valid perfetto packets', async () => {
         const packets = reader.convertToPerfettoPackets(
-            sequenceId,
-            trustedUid,
-            trustedPid,
+          sequenceId,
+          trustedUid,
+          trustedPid,
         );
         expect(
-            packets
-                .filter(
-                    (packet) => packet.getExtension(
-                        FrameworksNativeWinscopeTracePacket.protologMessage))
-                .length,
-            )
-            .toEqual(this.timestampCount);
+          packets.filter((packet) =>
+            packet.getExtension(
+              FrameworksNativeWinscopeTracePacket.protologMessage,
+            ),
+          ).length,
+        ).toEqual(this.timestampCount);
 
         const firstPacket = packets[0];
         expect(firstPacket.getTrustedPacketSequenceId()).toEqual(sequenceId);
-        expect(firstPacket.getSequenceFlags())
-            .toEqual(
-                PerfettoTracePacket.SequenceFlags.SEQ_INCREMENTAL_STATE_CLEARED,
-            );
+        expect(firstPacket.getSequenceFlags()).toEqual(
+          PerfettoTracePacket.SequenceFlags.SEQ_INCREMENTAL_STATE_CLEARED,
+        );
         expect(firstPacket.getTrustedUid()).toEqual(trustedUid);
         expect(firstPacket.getTrustedPid()).toEqual(trustedPid);
         expect(firstPacket.hasInternedData()).toBeFalse();
-        expect(firstPacket.getExtension(
-                   FrameworksNativeWinscopeTracePacket.protologViewerConfig))
-            .toBeUndefined();
-        expect(firstPacket.getExtension(
-                   FrameworksNativeWinscopeTracePacket.protologMessage))
-            .toBeUndefined();
+        expect(
+          firstPacket.hasExtension(
+            FrameworksNativeWinscopeTracePacket.protologViewerConfig,
+          ),
+        ).toBeFalse();
+        expect(
+          firstPacket.hasExtension(
+            FrameworksNativeWinscopeTracePacket.protologMessage,
+          ),
+        ).toBeFalse();
 
         const viewerConfigPacket = packets[1];
-        expect(viewerConfigPacket.getTrustedPacketSequenceId())
-            .toEqual(
-                sequenceId,
-            );
-        expect(viewerConfigPacket.getSequenceFlags())
-            .toEqual(
-                PerfettoTracePacket.SequenceFlags.SEQ_UNSPECIFIED,
-            );
-        expect(viewerConfigPacket.getExtension(
-                   FrameworksNativeWinscopeTracePacket.protologViewerConfig))
-            .toEqual(
-                this.expectedConfig,
-            );
+        expect(viewerConfigPacket.getTrustedPacketSequenceId()).toEqual(
+          sequenceId,
+        );
+        expect(viewerConfigPacket.getSequenceFlags()).toEqual(
+          PerfettoTracePacket.SequenceFlags.SEQ_UNSPECIFIED,
+        );
+        expect(
+          viewerConfigPacket.getExtension(
+            FrameworksNativeWinscopeTracePacket.protologViewerConfig,
+          ),
+        ).toEqual(this.expectedConfig);
         expect(viewerConfigPacket.getTrustedUid()).toEqual(trustedUid);
         expect(viewerConfigPacket.getTrustedPid()).toBe(0);
         expect(viewerConfigPacket.hasInternedData()).toBeFalse();
-        expect(viewerConfigPacket.getExtension(
-                   FrameworksNativeWinscopeTracePacket.protologMessage))
-            .toBeUndefined();
+        expect(
+          viewerConfigPacket.hasExtension(
+            FrameworksNativeWinscopeTracePacket.protologMessage,
+          ),
+        ).toBeFalse();
 
         checkInternedDataPacket(packets, this.internedData1);
         checkInternedDataPacket(packets, this.internedData2);
@@ -159,111 +174,92 @@ abstract class ParserProtologTest {
       });
 
       it('converts to valid perfetto trace', async () => {
-        const perfettoParser = (await convertToPerfettoTrace(
-            [reader], makeConverterNoRteOffsets()))[0];
+        const perfettoParser = (
+          await convertToPerfettoTrace([reader], makeConverterNoRteOffsets())
+        )[0];
 
-        expect(perfettoParser.getTimestamps().slice(0, 3))
-            .toEqual(
-                this.first3ExpectedRealTimestamps,
-            );
+        expect(perfettoParser.getTimestamps().slice(0, 3)).toEqual(
+          this.first3ExpectedRealTimestamps,
+        );
 
         const message = await perfettoParser.getEntry(0);
 
         expect(
-            assertDefined(
-                message.getEagerPropertyByName('message'),
-                )
-                .formattedValue(),
-            )
-            .toEqual(this.expectedFirstMessage.message);
+          assertDefined(
+            message.getEagerPropertyByName('message'),
+          ).formattedValue(),
+        ).toEqual(this.expectedFirstMessage.message);
         expect(
-            assertDefined(message.getEagerPropertyByName('ts'))
-                .formattedValue(),
-            )
-            .toEqual(this.expectedFirstMessage.ts);
+          assertDefined(message.getEagerPropertyByName('ts')).formattedValue(),
+        ).toEqual(this.expectedFirstMessage.ts);
         expect(
-            assertDefined(message.getEagerPropertyByName('tag'))
-                .formattedValue(),
-            )
-            .toEqual(this.expectedFirstMessage.tag);
+          assertDefined(message.getEagerPropertyByName('tag')).formattedValue(),
+        ).toEqual(this.expectedFirstMessage.tag);
         expect(
-            assertDefined(
-                message.getEagerPropertyByName('level'),
-                )
-                .formattedValue(),
-            )
-            .toEqual(this.expectedFirstMessage.level);
+          assertDefined(
+            message.getEagerPropertyByName('level'),
+          ).formattedValue(),
+        ).toEqual(this.expectedFirstMessage.level);
         expect(
-            assertDefined(
-                message.getEagerPropertyByName('location'),
-                )
-                .formattedValue(),
-            )
-            .toEqual(this.expectedFirstMessage.location);
+          assertDefined(
+            message.getEagerPropertyByName('location'),
+          ).formattedValue(),
+        ).toEqual(this.expectedFirstMessage.location);
       });
 
       function checkMessagePacket(
-          packets: PerfettoTracePacket[],
-          expectedMsg: ExpectedMessagePacket,
+        packets: PerfettoTracePacket[],
+        expectedMsg: ExpectedMessagePacket,
       ) {
         const packet = packets[expectedMsg.packetIndex];
         expect(packet.getTrustedPacketSequenceId()).toEqual(sequenceId);
         expect(packet.getSequenceFlags()).toEqual(expectedMsg.sequenceFlags);
         expect(packet.getTrustedUid()).toEqual(trustedUid);
         expect(packet.getTrustedPid()).toEqual(trustedPid);
-        expect(packet.getTimestamp()?.toString())
-            .toEqual(
-                expectedMsg.timestamp,
-            );
-        expect(packet
-                   .getExtension(
-                       FrameworksNativeWinscopeTracePacket.protologMessage)
-                   ?.getMessageId()
-                   ?.toString())
-            .toEqual(
-                expectedMsg.messageId,
-            );
-        expect(packet
-                   .getExtension(
-                       FrameworksNativeWinscopeTracePacket.protologMessage)
-                   ?.getStrParamIidsList())
-            .toEqual(
-                expectedMsg.strParamIids,
-            );
-        expect(packet
-                   .getExtension(
-                       FrameworksNativeWinscopeTracePacket.protologMessage)
-                   ?.getBooleanParamsList())
-            .toEqual(
-                expectedMsg.booleanParams,
-            );
-        expect(packet
-                   .getExtension(
-                       FrameworksNativeWinscopeTracePacket.protologMessage)
-                   ?.getDoubleParamsList())
-            .toEqual(
-                expectedMsg.doubleParams,
-            );
+        expect(packet.getTimestamp()?.toString()).toEqual(
+          expectedMsg.timestamp,
+        );
         expect(
-            packet
-                .getExtension(
-                    FrameworksNativeWinscopeTracePacket.protologMessage)
-                ?.getSint64ParamsList()
-                ?.map(
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    (param: any) => param.toString(),
-                    ),
-            )
-            .toEqual(expectedMsg.sint64Params);
-        expect(packet.getExtension(
-                   FrameworksNativeWinscopeTracePacket.protologViewerConfig))
-            .toBeUndefined();
+          packet
+            .getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+            ?.getMessageId()
+            ?.toString(),
+        ).toEqual(expectedMsg.messageId);
+        expect(
+          packet
+            .getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+            ?.getStrParamIidsList(),
+        ).toEqual(expectedMsg.strParamIids);
+        expect(
+          packet
+            .getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+            ?.getBooleanParamsList(),
+        ).toEqual(expectedMsg.booleanParams);
+        expect(
+          packet
+            .getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+            ?.getDoubleParamsList(),
+        ).toEqual(expectedMsg.doubleParams);
+        expect(
+          packet
+            .getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+            ?.getSint64ParamsList()
+            ?.map(
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (param: any) => param.toString(),
+            ),
+        ).toEqual(expectedMsg.sint64Params);
+        expect(
+          packet.hasExtension(
+            FrameworksNativeWinscopeTracePacket.protologViewerConfig,
+          ),
+        ).toBeFalse();
         expect(packet.hasInternedData()).toBeFalse();
       }
 
       function checkInternedDataPacket(
-          packets: PerfettoTracePacket[],
-          expectedData: ExpectedInternedData,
+        packets: PerfettoTracePacket[],
+        expectedData: ExpectedInternedData,
       ) {
         const packet = packets[expectedData.packetIndex];
         expect(packet.getTrustedPacketSequenceId()).toEqual(sequenceId);
@@ -274,15 +270,21 @@ abstract class ParserProtologTest {
         internedString.setIid(expectedData.iid);
         internedString.setStr(utf8Encode(expectedData.str));
 
-        expect(packet.getInternedData()?.getExtension(FrameworksNativeInternedData.protologStringArgsList)).toEqual([
-          internedString,
-        ]);
-        expect(packet.getExtension(
-                   FrameworksNativeWinscopeTracePacket.protologViewerConfig))
-            .toBeUndefined();
-        expect(packet.getExtension(
-                   FrameworksNativeWinscopeTracePacket.protologMessage))
-            .toBeUndefined();
+        expect(
+          packet
+            .getInternedData()
+            ?.getExtension(FrameworksNativeInternedData.protologStringArgsList),
+        ).toEqual([internedString]);
+        expect(
+          packet.hasExtension(
+            FrameworksNativeWinscopeTracePacket.protologViewerConfig,
+          ),
+        ).toBeFalse();
+        expect(
+          packet.hasExtension(
+            FrameworksNativeWinscopeTracePacket.protologMessage,
+          ),
+        ).toBeFalse();
       }
     });
   }
@@ -290,7 +292,7 @@ abstract class ParserProtologTest {
 
 class ParserProtolog32Test extends ParserProtologTest {
   override readonly traceFile =
-      'traces/elapsed_and_real_timestamp/ProtoLog32.pb';
+    'traces/elapsed_and_real_timestamp/ProtoLog32.pb';
   override readonly timestampCount = 50;
   override readonly first3ExpectedRealTimestamps = [
     makeRealTimestamp(1655727125377266486n),
@@ -320,8 +322,8 @@ class ParserProtolog32Test extends ParserProtologTest {
   };
   override readonly messagePacketWithInternedStrings: ExpectedMessagePacket = {
     packetIndex: 4,
-    sequenceFlags: PerfettoTracePacket.SequenceFlags
-                     .SEQ_NEEDS_INCREMENTAL_STATE,
+    sequenceFlags:
+      PerfettoTracePacket.SequenceFlags.SEQ_NEEDS_INCREMENTAL_STATE,
     timestamp: '850746266486',
     messageId: '2070726247',
     strParamIids: [1, 2, 2],
@@ -331,7 +333,7 @@ class ParserProtolog32Test extends ParserProtologTest {
   };
   override readonly expectedFirstMessage: ExpectedMessage = {
     message:
-        'InsetsSource updateVisibility for ITYPE_IME, serverVisible: false clientVisible: false',
+      'InsetsSource updateVisibility for ITYPE_IME, serverVisible: false clientVisible: false',
     ts: '2022-06-20, 12:12:05.377',
     tag: 'WindowManager',
     level: 'DEBUG',
@@ -341,7 +343,7 @@ class ParserProtolog32Test extends ParserProtologTest {
 
 class ParserProtolog64Test extends ParserProtologTest {
   override readonly traceFile =
-      'traces/elapsed_and_real_timestamp/ProtoLog64.pb';
+    'traces/elapsed_and_real_timestamp/ProtoLog64.pb';
   override readonly timestampCount = 4615;
   override readonly first3ExpectedRealTimestamps = [
     makeRealTimestamp(1709196806399529939n),
@@ -352,8 +354,7 @@ class ParserProtolog64Test extends ParserProtologTest {
   override readonly internedData1: ExpectedInternedData = {
     packetIndex: 5,
     iid: 1,
-    str:
-        'ActivityRecord{e361a5d u0 com.google.android.gm/.ConversationListActivityGmail',
+    str: 'ActivityRecord{e361a5d u0 com.google.android.gm/.ConversationListActivityGmail',
   };
   override readonly internedData2: ExpectedInternedData = {
     packetIndex: 6,
@@ -372,8 +373,8 @@ class ParserProtolog64Test extends ParserProtologTest {
   };
   override readonly messagePacketWithInternedStrings: ExpectedMessagePacket = {
     packetIndex: 9,
-    sequenceFlags: PerfettoTracePacket.SequenceFlags
-                     .SEQ_NEEDS_INCREMENTAL_STATE,
+    sequenceFlags:
+      PerfettoTracePacket.SequenceFlags.SEQ_NEEDS_INCREMENTAL_STATE,
     timestamp: '1315574594310',
     messageId: '11573334016567360498',
     strParamIids: [1, 2, 3, 4],
@@ -392,7 +393,7 @@ class ParserProtolog64Test extends ParserProtologTest {
 
 class ParserProtologMissingConfigTest extends ParserProtologTest {
   override readonly traceFile =
-      'traces/elapsed_and_real_timestamp/ProtoLogMissingConfigMessage.pb';
+    'traces/elapsed_and_real_timestamp/ProtoLogMissingConfigMessage.pb';
   override readonly timestampCount = 7295;
   override readonly first3ExpectedRealTimestamps = [
     makeRealTimestamp(1669053909777144978n),
@@ -422,8 +423,8 @@ class ParserProtologMissingConfigTest extends ParserProtologTest {
   };
   override readonly messagePacketWithInternedStrings: ExpectedMessagePacket = {
     packetIndex: 3,
-    sequenceFlags: PerfettoTracePacket.SequenceFlags
-                     .SEQ_NEEDS_INCREMENTAL_STATE,
+    sequenceFlags:
+      PerfettoTracePacket.SequenceFlags.SEQ_NEEDS_INCREMENTAL_STATE,
     timestamp: '24398190144978',
     messageId: '585096182',
     strParamIids: [1],

@@ -17,15 +17,19 @@
 import {PerfettoShellTransition} from '@compat/protobuf';
 
 type TransitionProperty =
-    |number|string|PerfettoShellTransition.Change[]|null|undefined;
+  | number
+  | string
+  | PerfettoShellTransition.Change[]
+  | null
+  | undefined;
 
 /**
  * Returns undefined if the value is the default value for its type, otherwise
  * returns the value.
  */
 export function nullifyIfDefaultValue<T extends TransitionProperty>(
-    value: T,
-    ): T|undefined {
+  value: T,
+): T | undefined {
   if (isDefaultValue(value)) {
     return undefined;
   }

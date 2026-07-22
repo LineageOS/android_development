@@ -15,7 +15,11 @@
  */
 
 import {getLogger, Logger} from '@compat/logging';
-import {AdbDeviceConnection, AdbDeviceConnectionListener, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {
+  AdbDeviceConnection,
+  AdbDeviceConnectionListener,
+  AdbDeviceState,
+} from '@trace_collection/adb_device_connection';
 import {TraceTarget} from '@trace_collection/trace_target';
 
 /**
@@ -25,14 +29,14 @@ export class MockAdbDeviceConnection extends AdbDeviceConnection {
   startTraceSuccess = true;
 
   constructor(
-      id: string,
-      model: string,
-      state: AdbDeviceState,
-      listener: AdbDeviceConnectionListener,
-      displays: string[] = [],
-      multiDisplayScreenRecording = false,
-      protologGroups: string[] = [],
-      logger: Logger = getLogger('MockAdbDeviceConnection'),
+    id: string,
+    model: string,
+    state: AdbDeviceState,
+    listener: AdbDeviceConnectionListener,
+    displays: string[] = [],
+    multiDisplayScreenRecording = false,
+    protologGroups: string[] = [],
+    logger: Logger = getLogger('MockAdbDeviceConnection'),
   ) {
     super(id, listener, logger);
     this.state = state;

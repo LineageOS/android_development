@@ -16,22 +16,31 @@
 
 import {ConnectionState} from '@trace_collection/connection_state';
 import {ConnectionStateListener} from '@trace_collection/connection_state_listener';
-import {makeFakeWebSocket, makeFakeWebSocketMessage,} from '@trace_collection/wdp/testing/web_socket_test_helpers';
+import {
+  makeFakeWebSocket,
+  makeFakeWebSocketMessage,
+} from '@trace_collection/wdp/testing/web_socket_test_helpers';
 
 import {DevicesStream} from './devices_stream';
 import {StreamProvider} from './stream_provider';
-import {WdpDeviceConnection, WdpDeviceConnectionResponse,} from './wdp_device_connection';
-import {WdpHostConnection, WdpRequestDevicesResponse,} from './wdp_host_connection';
+import {
+  WdpDeviceConnection,
+  WdpDeviceConnectionResponse,
+} from './wdp_device_connection';
+import {
+  WdpHostConnection,
+  WdpRequestDevicesResponse,
+} from './wdp_host_connection';
 
 describe('WdpHostConnection', () => {
   const listener = jasmine.createSpyObj<ConnectionStateListener>(
-      'ConnectionStateListener',
-      [
-        'onAvailableTracesChange',
-        'onError',
-        'onConnectionStateChange',
-        'onDevicesChange',
-      ],
+    'ConnectionStateListener',
+    [
+      'onAvailableTracesChange',
+      'onError',
+      'onConnectionStateChange',
+      'onDevicesChange',
+    ],
   );
   const testApproveUrl = 'test_approve_url';
   let connection: WdpHostConnection;
@@ -77,30 +86,27 @@ describe('WdpHostConnection', () => {
       await connection.requestDevices();
       fakeSocket.onerror!(new Event('error'));
       expect(popupSpy).not.toHaveBeenCalled();
-      expect(listener.onConnectionStateChange)
-          .toHaveBeenCalledOnceWith(
-              ConnectionState.NOT_FOUND,
-          );
+      expect(listener.onConnectionStateChange).toHaveBeenCalledOnceWith(
+        ConnectionState.NOT_FOUND,
+      );
       listener.onConnectionStateChange.calls.reset();
     });
 
     it('unauthorized server - pop ups enabled', async () => {
       await requestDevicesFromUnauthServer();
       expect(popupSpy).toHaveBeenCalledOnceWith(testApproveUrl);
-      expect(listener.onConnectionStateChange)
-          .toHaveBeenCalledWith(
-              ConnectionState.UNAUTH,
-          );
+      expect(listener.onConnectionStateChange).toHaveBeenCalledWith(
+        ConnectionState.UNAUTH,
+      );
       listener.onConnectionStateChange.calls.reset();
     });
 
     it('unauthorized server - pop ups disabled', async () => {
       popupSpy.and.returnValue(false);
       await requestDevicesFromUnauthServer();
-      expect(listener.onError)
-          .toHaveBeenCalledWith(
-              'Please enable popups and try again.',
-          );
+      expect(listener.onError).toHaveBeenCalledWith(
+        'Please enable popups and try again.',
+      );
       listener.onError.calls.reset();
     });
 
@@ -135,12 +141,12 @@ describe('WdpHostConnection', () => {
 
     async function requestDevicesFromUnauthServer() {
       await requestDevices(
-          {
-            error: {
-              approveUrl: testApproveUrl,
-            },
+        {
+          error: {
+            approveUrl: testApproveUrl,
           },
-          fakeSocket,
+        },
+        fakeSocket,
       );
     }
   });
@@ -177,10 +183,10 @@ describe('WdpHostConnection', () => {
       await requestDevices({device: [mockDevJson]}, fakeDevicesSocket);
       checkDevices([
         new WdpDeviceConnection(
-            mockDevJson.serialNumber,
-            listener,
-            testApproveDeviceUrl,
-            ),
+          mockDevJson.serialNumber,
+          listener,
+          testApproveDeviceUrl,
+        ),
       ]);
     });
 
@@ -205,8 +211,8 @@ describe('WdpHostConnection', () => {
   });
 
   async function requestDevices(
-      response: WdpRequestDevicesResponse,
-      fakeSocket: WebSocket,
+    response: WdpRequestDevicesResponse,
+    fakeSocket: WebSocket,
   ) {
     await new Promise<void>((resolve) => {
       devicesStreamSpy.and.callFake((_, dListener, eListener) => {

@@ -42,9 +42,9 @@ export class TraceCollectionController {
   private host: AdbHostConnection;
 
   constructor(
-      connectionType: string,
-      private listener: ConnectionStateListener&ProgressListener,
-      private readonly logger: Logger = getLogger('TraceCollectionController'),
+    connectionType: string,
+    private listener: ConnectionStateListener & ProgressListener,
+    private readonly logger: Logger = getLogger('TraceCollectionController'),
   ) {
     if (connectionType === AdbConnectionType.WDP) {
       this.host = new WdpHostConnection(listener);
@@ -87,9 +87,9 @@ export class TraceCollectionController {
   }
 
   async startTrace(
-      device: AdbDeviceConnection,
-      requestedTraces: UserRequest[],
-      ): Promise<void> {
+    device: AdbDeviceConnection,
+    requestedTraces: UserRequest[],
+  ): Promise<void> {
     const perfettoModerator = new PerfettoSessionModerator(device, false);
     const sessions = await this.getSessions(perfettoModerator, requestedTraces);
     this.activeTracingSessions = [];
@@ -103,15 +103,15 @@ export class TraceCollectionController {
     }
     // Revisit:: identify source of additional start latency that
     // affects some traces
-    await new Timer(1000).sleepMs();  // 1s timeout ensures SR fully started
+    await new Timer(1000).sleepMs(); // 1s timeout ensures SR fully started
   }
 
   async endTrace(device: AdbDeviceConnection) {
     for (const [index, session] of this.activeTracingSessions.entries()) {
       await session.stop(device);
       this.listener.onProgressUpdate(
-          'Ending trace...',
-          (100 * index) / this.activeTracingSessions.length,
+        'Ending trace...',
+        (100 * index) / this.activeTracingSessions.length,
       );
     }
     await this.moveFiles(device, this.activeTracingSessions);
@@ -120,9 +120,9 @@ export class TraceCollectionController {
   }
 
   async dumpState(
-      device: AdbDeviceConnection,
-      requestedDumps: UserRequest[],
-      ): Promise<void> {
+    device: AdbDeviceConnection,
+    requestedDumps: UserRequest[],
+  ): Promise<void> {
     const perfettoModerator = new PerfettoSessionModerator(device, true);
     const sessions = await this.getSessions(perfettoModerator, requestedDumps);
     if (sessions.length === 0) {
@@ -132,8 +132,8 @@ export class TraceCollectionController {
     for (const [index, session] of sessions.entries()) {
       await session.dump(device);
       this.listener.onProgressUpdate(
-          'Dumping state...',
-          (100 * index) / this.activeTracingSessions.length,
+        'Dumping state...',
+        (100 * index) / this.activeTracingSessions.length,
       );
     }
     await this.moveFiles(device, sessions);
@@ -149,8 +149,8 @@ export class TraceCollectionController {
       const filename = removeDirFromFileName(filepath);
       adbData.push(new File([data as BlobPart], filename));
       this.listener.onProgressUpdate(
-          'Fetching files...',
-          (100 * index) / paths.length,
+        'Fetching files...',
+        (100 * index) / paths.length,
       );
       this.logger.debug(`Fetched ${filepath}`);
     }
@@ -159,22 +159,20 @@ export class TraceCollectionController {
   }
 
   private async getSessions(
-      perfettoModerator: PerfettoSessionModerator,
-      req: UserRequest[],
-      ): Promise<TracingSession[]> {
+    perfettoModerator: PerfettoSessionModerator,
+    req: UserRequest[],
+  ): Promise<TracingSession[]> {
     const sessions = await new UserRequestParser()
-                         .setPerfettoModerator(perfettoModerator)
-                         .setRequests(req)
-                         .parse();
+      .setPerfettoModerator(perfettoModerator)
+      .setRequests(req)
+      .parse();
 
     if (sessions.length === 0) {
-      UserNotifier
-          .add(
-              makeWarningProxyTracingWarnings([
-                'None of the requested targets are available on this device.',
-              ]),
-              )
-          .notify();
+      UserNotifier.add(
+        makeWarningProxyTracingWarnings([
+          'None of the requested targets are available on this device.',
+        ]),
+      ).notify();
       await this.host.restart();
       return [];
     }
@@ -182,29 +180,29 @@ export class TraceCollectionController {
   }
 
   private async prepareDevice(
-      device: AdbDeviceConnection,
-      perfettoModerator: PerfettoSessionModerator,
+    device: AdbDeviceConnection,
+    perfettoModerator: PerfettoSessionModerator,
   ) {
     await perfettoModerator.tryStopCurrentPerfettoSession();
     await perfettoModerator.clearPreviousConfigFiles();
     this.logger.trace('Clearing previous tracing session files from device');
     let output = await device.runShellCommand(`rm -rf ${WINSCOPE_BACKUP_DIR}`);
     this.logger.trace(
-        `Cleared previous tracing session files from device. Output: ${output}`,
+      `Cleared previous tracing session files from device. Output: ${output}`,
     );
     output = await device.runShellCommand(`mkdir ${WINSCOPE_BACKUP_DIR}`);
     this.logger.trace(`Created new backup dir on device. Output: ${output}`);
   }
 
   private async moveFiles(
-      device: AdbDeviceConnection,
-      sessions: TracingSession[],
+    device: AdbDeviceConnection,
+    sessions: TracingSession[],
   ) {
     for (const [index, session] of sessions.entries()) {
       await session.moveFiles(device);
       this.listener.onProgressUpdate(
-          'Moving files...',
-          (100 * index) / sessions.length,
+        'Moving files...',
+        (100 * index) / sessions.length,
       );
     }
   }

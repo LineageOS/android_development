@@ -17,7 +17,16 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {FrameworksNativeWinscopeTracePacket, InputMethodServiceTraceFileProtoUdc, InputMethodServiceTraceProtoUdc, PerfettoClockSnapshot, PerfettoInputMethodServiceTraceProto, PerfettoTracePacket, WinscopeExtensions, WinscopeExtensionsImpl} from '@compat/protobuf';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  InputMethodServiceTraceFileProtoUdc,
+  InputMethodServiceTraceProtoUdc,
+  PerfettoClockSnapshot,
+  PerfettoInputMethodServiceTraceProto,
+  PerfettoTracePacket,
+  WinscopeExtensions,
+  WinscopeExtensionsImpl,
+} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
@@ -26,26 +35,17 @@ import {TraceType} from '@trace_api/trace_type';
 /**
  * A file reader for Input Method Service traces.
  */
-export class FileReaderInputMethodService extends
-    AbstractFileReader<InputMethodServiceTraceProtoUdc> {
+export class FileReaderInputMethodService extends AbstractFileReader<InputMethodServiceTraceProtoUdc> {
   private static readonly MAGIC_NUMBER = [
-    0x09,
-    0x49,
-    0x4d,
-    0x53,
-    0x54,
-    0x52,
-    0x41,
-    0x43,
-    0x45,
-  ];  // .IMSTRACE
+    0x09, 0x49, 0x4d, 0x53, 0x54, 0x52, 0x41, 0x43, 0x45,
+  ]; // .IMSTRACE
 
-  private realToBootTimeOffsetNs: bigint|undefined;
+  private realToBootTimeOffsetNs: bigint | undefined;
 
   static async createInstance(
-      trace: TraceFile,
-      timestampConverter: ParserTimestampConverter,
-      ): Promise<LegacyFileReader[]> {
+    trace: TraceFile,
+    timestampConverter: ParserTimestampConverter,
+  ): Promise<LegacyFileReader[]> {
     return new FileReaderInputMethodService(trace, timestampConverter).read();
   }
 
@@ -57,19 +57,19 @@ export class FileReaderInputMethodService extends
     return FileReaderInputMethodService.MAGIC_NUMBER;
   }
 
-  override getRealToBootTimeOffsetNs(): bigint|undefined {
+  override getRealToBootTimeOffsetNs(): bigint | undefined {
     return this.realToBootTimeOffsetNs;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
 
   override decodeTrace(
-      buffer: Uint8Array,
-      ): readonly InputMethodServiceTraceProtoUdc[] {
+    buffer: Uint8Array,
+  ): readonly InputMethodServiceTraceProtoUdc[] {
     const decoded =
-        InputMethodServiceTraceFileProtoUdc.deserializeBinary(buffer);
+      InputMethodServiceTraceFileProtoUdc.deserializeBinary(buffer);
     const timeOffset = BigInt(decoded.getRealToElapsedTimeOffsetNanos() ?? '0');
     this.realToBootTimeOffsetNs = timeOffset !== 0n ? timeOffset : undefined;
     return decoded.getEntryList();
@@ -82,33 +82,34 @@ export class FileReaderInputMethodService extends
       const packet = new PerfettoTracePacket();
       packet.setTimestamp(entry.getElapsedRealtimeNanos() ?? '0');
       packet.setTimestampClockId(
-          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
       packet.setTrustedPacketSequenceId(sequenceId);
 
       const perfettoProto =
-          PerfettoInputMethodServiceTraceProto.deserializeBinary(
-              entry.serializeBinary(),
-          );
+        PerfettoInputMethodServiceTraceProto.deserializeBinary(
+          entry.serializeBinary(),
+        );
       const winscopeExtensions = new WinscopeExtensions();
       winscopeExtensions.setExtension(
-          WinscopeExtensionsImpl.inputmethodService,
-          perfettoProto,
+        WinscopeExtensionsImpl.inputmethodService,
+        perfettoProto,
       );
 
       packet.setExtension(
-          FrameworksNativeWinscopeTracePacket.winscopeExtensions,
-          winscopeExtensions);
+        FrameworksNativeWinscopeTracePacket.winscopeExtensions,
+        winscopeExtensions,
+      );
       packets.push(packet);
     }
     return packets;
   }
 
   protected override getTimestamp(
-      entry: InputMethodServiceTraceProtoUdc,
-      ): Timestamp {
+    entry: InputMethodServiceTraceProtoUdc,
+  ): Timestamp {
     return this.timestampConverter.makeTimestampFromBootTimeNs(
-        BigInt(assertDefined(entry.getElapsedRealtimeNanos())),
+      BigInt(assertDefined(entry.getElapsedRealtimeNanos())),
     );
   }
 }

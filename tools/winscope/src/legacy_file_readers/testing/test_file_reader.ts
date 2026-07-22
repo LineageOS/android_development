@@ -31,11 +31,11 @@ import {TraceType} from '@trace_api/trace_type';
  */
 export class TestFileReader implements FileReader {
   constructor(
-      private readonly type: TraceType,
-      private readonly timestamps: Timestamp[],
-      private readonly descriptors: string[],
-      private readonly noOffsets: boolean,
-      private readonly traceFile: TraceFile,
+    private readonly type: TraceType,
+    private readonly timestamps: Timestamp[],
+    private readonly descriptors: string[],
+    private readonly noOffsets: boolean,
+    private readonly traceFile: TraceFile,
   ) {}
 
   getTraceType(): TraceType {
@@ -54,11 +54,11 @@ export class TestFileReader implements FileReader {
     // do nothing
   }
 
-  getRealToMonotonicTimeOffsetNs(): bigint|undefined {
+  getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return this.noOffsets ? undefined : 0n;
   }
 
-  getRealToBootTimeOffsetNs(): bigint|undefined {
+  getRealToBootTimeOffsetNs(): bigint | undefined {
     return this.noOffsets ? undefined : 0n;
   }
 

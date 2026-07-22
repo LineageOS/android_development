@@ -17,7 +17,10 @@
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {Timestamp} from '@common/time/time';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
+import {
+  CustomQueryParserResultTypeMap,
+  CustomQueryType,
+} from '@trace_api/custom_query';
 import {AbsoluteEntryIndex, EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
@@ -33,14 +36,16 @@ import {TestFileReader} from './test_file_reader';
  * This class is used in tests to simulate the behavior of a real file reader
  * and parser without needing to load and parse actual trace files.
  */
-export class TestFileReaderAndParser extends TestFileReader implements
-    Parser<unknown> {
+export class TestFileReaderAndParser
+  extends TestFileReader
+  implements Parser<unknown>
+{
   constructor(
-      type: TraceType,
-      timestamps: Timestamp[],
-      descriptors: string[],
-      traceFile: TraceFile,
-      private readonly isPerfettoTrace: boolean,
+    type: TraceType,
+    timestamps: Timestamp[],
+    descriptors: string[],
+    traceFile: TraceFile,
+    private readonly isPerfettoTrace: boolean,
   ) {
     super(type, timestamps, descriptors, false, traceFile);
   }
@@ -66,14 +71,14 @@ export class TestFileReaderAndParser extends TestFileReader implements
   }
 
   getQueryResults(
-      _: EntriesRange,
-      ): Promise<QueryResults<QueryResult|RawDataQueryResult>> {
+    _: EntriesRange,
+  ): Promise<QueryResults<QueryResult | RawDataQueryResult>> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
   customQuery<Q extends CustomQueryType>(
-      _: Q,
-      ): Promise<CustomQueryParserResultTypeMap[Q]> {
+    _: Q,
+  ): Promise<CustomQueryParserResultTypeMap[Q]> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
