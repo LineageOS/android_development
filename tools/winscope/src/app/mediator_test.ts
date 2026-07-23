@@ -376,7 +376,7 @@ describe('Mediator', () => {
     spyOn(LoadedFileData.prototype, 'buildTraces').and.rejectWith(
       new Error('Build failed'),
     );
-    await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(false));
     userNotifierChecker.expectNotified([
       makeWarningFailedToLoadViewers('Build failed'),
     ]);
@@ -385,7 +385,7 @@ describe('Mediator', () => {
   it('handles uploaded traces discarding legacy traces with conversion option', async () => {
     await mediator.onWinscopeEvent(new AppFilesUploaded(inputFiles));
     resetSpyCalls();
-    await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(false));
     checkLoadTraceViewEvents(uploadTracesComponent);
     userNotifierChecker.expectNotified([]);
   });
@@ -565,7 +565,7 @@ describe('Mediator', () => {
     await loadFiles();
     resetSpyCalls();
 
-    await mediator.onWinscopeEvent(new AppTraceViewRequest(false));
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
 
     const activeTrace = timelineData.getActiveTrace();
     expect(activeTrace).toBeTruthy();
@@ -1192,7 +1192,7 @@ describe('Mediator', () => {
   ) {
     // Simulate "View traces" button click
     resetSpyCalls();
-    await mediator.onWinscopeEvent(new AppTraceViewRequest(false));
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
 
     checkLoadTraceViewEvents(uploadTracesComponent, expectedViewers);
     viewersToReassignTraces.forEach((viewer) =>

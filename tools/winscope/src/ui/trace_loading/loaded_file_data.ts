@@ -189,11 +189,11 @@ export class LoadedFileData {
   }
 
   async buildTraces(
-    discardLegacy: boolean,
+    keepLegacy: boolean,
     progressSubject?: Subject<ProgressUpdate>,
   ): Promise<boolean> {
     this.filterLoadedFilesWithoutVisualization();
-    await this.handleLegacyFileReaders(discardLegacy, progressSubject);
+    await this.handleLegacyFileReaders(keepLegacy, progressSubject);
 
     progressSubject?.next({
       message: 'Building traces...',
@@ -462,16 +462,16 @@ export class LoadedFileData {
   }
 
   private async handleLegacyFileReaders(
-    discardLegacy: boolean,
+    keepLegacy: boolean,
     progressSubject?: Subject<ProgressUpdate>,
   ) {
-    if (discardLegacy) {
-      this.discardLegacyFiles();
-    } else {
+    if (keepLegacy) {
       progressSubject?.next({
         message: 'Converting legacy files to perfetto...',
       });
       await this.convertLegacyTracesToPerfetto();
+    } else {
+      this.discardLegacyFiles();
     }
   }
 

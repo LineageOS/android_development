@@ -45,7 +45,7 @@ export class AppResetRequest implements WinscopeEvent {}
  * An event that is fired when the app trace view is requested.
  */
 export class AppTraceViewRequest implements WinscopeEvent {
-  constructor(readonly discardLegacyFiles = false) {}
+  constructor(readonly keepLegacyFiles = true) {}
 }
 
 /**

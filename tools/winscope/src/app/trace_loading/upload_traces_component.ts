@@ -106,7 +106,7 @@ export class UploadTracesComponent
   TRACE_INFO = TRACE_INFO;
   private changeDetectorRef = inject(ChangeDetectorRef);
 
-  private readonly userReqDiscardLegacyFiles = signal(false);
+  private readonly userReqKeepLegacyFiles = signal(false);
   readonly isLoadingFiles = signal(false);
   readonly progressMessage = signal('');
   readonly progressPercentage = signal<number | undefined>(undefined);
@@ -116,22 +116,25 @@ export class UploadTracesComponent
     () => this.isLoadingFiles() || this.viewersLoading(),
   );
   readonly warningMessages = signal<string[]>([]);
-  readonly shouldDiscardLegacyFiles = computed<boolean>(() => {
+  readonly shouldKeepLegacyFiles = computed<boolean>(() => {
     const hasLegacy = this.loadedFileReaders().some((reader) =>
       this.isLegacyTrace(reader),
     );
     const hasPerfetto = this.loadedFileReaders().some(
       (reader) => !this.isLegacyTrace(reader),
     );
-    if (hasLegacy && !hasPerfetto) {
+    if (!hasLegacy) {
       return false;
     }
-    return this.userReqDiscardLegacyFiles();
+    if (hasLegacy && !hasPerfetto) {
+      return true;
+    }
+    return this.userReqKeepLegacyFiles();
   });
 
   readonly legacyTraceWarningTooltip =
     'This trace has a legacy format. ' +
-    'Unless "Discard legacy traces" is selected, this trace will be converted ' +
+    'If "Keep legacy traces" is selected, this trace will be converted ' +
     'to a Perfetto trace when you click "View traces".';
 
   readonly loadedFileReaders = input.required<readonly FileReader[]>();
@@ -170,7 +173,7 @@ export class UploadTracesComponent
     );
   });
 
-  readonly isDiscardLegacyTracesBoxDisabled = computed<boolean>(() => {
+  readonly isKeepLegacyTracesBoxDisabled = computed<boolean>(() => {
     if (this.isViewTracesButtonDisabled()) {
       return true;
     }
@@ -183,6 +186,8 @@ export class UploadTracesComponent
     return !(hasLegacy && hasPerfetto);
   });
 
+  // Keep track of "discard" state instead of "keep" state for backwards
+  // compatibility with existing users' store.
   private readonly discardLegacyStoreKey = 'discardLegacyFiles';
 
   private destroyRef = inject(DestroyRef);
@@ -205,18 +210,16 @@ export class UploadTracesComponent
   ngOnInit() {
     const storage = this.storage();
     const storedValue = storage.get(this.discardLegacyStoreKey);
-    this.userReqDiscardLegacyFiles.set(
-      storedValue === 'true' || storedValue === undefined,
-    );
+    this.userReqKeepLegacyFiles.set(storedValue === 'false');
     this.removeAllTraces.emit();
     this.clearAllWarnings();
   }
 
-  updateDiscardLegacyTraces() {
-    this.userReqDiscardLegacyFiles.update((val) => !val);
+  updateKeepLegacyTraces() {
+    this.userReqKeepLegacyFiles.update((val) => !val);
     this.storage().add(
       this.discardLegacyStoreKey,
-      this.userReqDiscardLegacyFiles().toString(),
+      (!this.userReqKeepLegacyFiles()).toString(),
     );
   }
 
@@ -274,7 +277,7 @@ export class UploadTracesComponent
   }
 
   onViewTracesButtonClick() {
-    this.viewTracesButtonClick.emit(this.shouldDiscardLegacyFiles());
+    this.viewTracesButtonClick.emit(this.shouldKeepLegacyFiles());
   }
 
   onClearButtonClick() {

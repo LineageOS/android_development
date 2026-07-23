@@ -275,7 +275,7 @@ export class Mediator {
     await this.uploadTracesComponent?.onWinscopeEvent(
       new AppTraceViewRequest(),
     );
-    await this.loadViewers(FilesSource.COLLECTED, false);
+    await this.loadViewers(FilesSource.COLLECTED, true);
     await this.uploadTracesComponent?.onWinscopeEvent(
       new AppTraceViewRequestHandled(),
     );
@@ -320,7 +320,7 @@ export class Mediator {
     this.collectTracesComponent?.setProgressObservable(undefined);
     this.uploadTracesComponent?.setProgressObservable(this.progress$);
     try {
-      await this.loadViewers(FilesSource.UPLOADED, event.discardLegacyFiles);
+      await this.loadViewers(FilesSource.UPLOADED, event.keepLegacyFiles);
       UserNotifier.notify();
     } catch (e) {
       this.progressSubject.next({
@@ -882,11 +882,11 @@ export class Mediator {
     UserNotifier.notify();
   }
 
-  private async loadViewers(source: FilesSource, discardLegacyFiles: boolean) {
+  private async loadViewers(source: FilesSource, keepLegacyFiles: boolean) {
     const e2eStartTimeMs = Date.now();
 
     const success = await this.loadedFileData.buildTraces(
-      discardLegacyFiles,
+      keepLegacyFiles,
       this.progressSubject,
     );
     if (!success) {

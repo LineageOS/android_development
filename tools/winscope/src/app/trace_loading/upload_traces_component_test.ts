@@ -62,7 +62,7 @@ describe('UploadTracesComponent', () => {
   const warningBannerSelector = '.warning-banner';
   const warningMessageSelector = '.warn-message';
   const warningCloseButtonSelector = '.warning-banner button';
-  const discardLegacySelector = '.discard-legacy-traces input';
+  const keepLegacySelector = '.keep-legacy-traces input';
   const traceFile = new TraceFile(new File([], ''));
 
   let component: UploadTracesComponent;
@@ -206,12 +206,19 @@ describe('UploadTracesComponent', () => {
     await loadFiles([TraceType.SURFACE_FLINGER]);
     const spy = spyOn(component.viewTracesButtonClick, 'emit');
     await dom.findAndClick(viewTracesSelector);
-    expect(spy).toHaveBeenCalledWith(true);
+    expect(spy).toHaveBeenCalledWith(false);
   });
 
   it('can emit view traces event keeping legacy traces - with perfetto', async () => {
     await loadLegacyAndPerfettoFiles();
-    await dom.findAndClick(discardLegacySelector);
+    await dom.findAndClick(keepLegacySelector);
+    const spy = spyOn(component.viewTracesButtonClick, 'emit');
+    await dom.findAndClick(viewTracesSelector);
+    expect(spy).toHaveBeenCalledWith(true);
+  });
+
+  it('can emit view traces event discarding legacy traces - with perfetto', async () => {
+    await loadLegacyAndPerfettoFiles();
     const spy = spyOn(component.viewTracesButtonClick, 'emit');
     await dom.findAndClick(viewTracesSelector);
     expect(spy).toHaveBeenCalledWith(false);
@@ -221,14 +228,15 @@ describe('UploadTracesComponent', () => {
     await loadLegacySfFile();
     const spy = spyOn(component.viewTracesButtonClick, 'emit');
     await dom.findAndClick(viewTracesSelector);
-    expect(spy).toHaveBeenCalledWith(false);
+    expect(spy).toHaveBeenCalledWith(true);
   });
 
-  it('disables checkbox to discard legacy traces', async () => {
+  it('disables checkbox to keep legacy traces', async () => {
     await loadLegacySfFile();
-    const box = dom.get(discardLegacySelector);
+    expect(component.shouldKeepLegacyFiles()).toBeTrue();
+    const box = dom.get(keepLegacySelector);
     box.checkDisabled(true);
-    box.checkInputChecked(false);
+    box.checkInputChecked(true);
 
     await loadFiles([TraceType.SURFACE_FLINGER]);
     box.checkDisabled(true);
@@ -236,12 +244,12 @@ describe('UploadTracesComponent', () => {
 
     await loadLegacyAndPerfettoFiles();
     box.checkDisabled(false);
-    box.checkInputChecked(true);
+    box.checkInputChecked(false);
   });
 
-  it('updates discard legacy traces box from storage', async () => {
+  it('updates keep legacy traces box from storage', async () => {
     await loadLegacyAndPerfettoFiles();
-    await dom.findAndClick(discardLegacySelector);
+    await dom.findAndClick(keepLegacySelector);
 
     const newFixture = TestBed.createComponent(UploadTracesComponent);
     const newComponent = newFixture.componentInstance;
@@ -252,10 +260,10 @@ describe('UploadTracesComponent', () => {
 
     await loadLegacyAndPerfettoFiles(newDom);
 
-    newDom.get(discardLegacySelector).checkInputChecked(false);
+    newDom.get(keepLegacySelector).checkInputChecked(true);
     const spy = spyOn(newComponent.viewTracesButtonClick, 'emit');
     await newDom.findAndClick(viewTracesSelector);
-    expect(spy).toHaveBeenCalledWith(false);
+    expect(spy).toHaveBeenCalledWith(true);
   });
 
   it('shows warning elements for traces without visualization', async () => {
@@ -266,7 +274,7 @@ describe('UploadTracesComponent', () => {
         getReasonForNoTraceVisualization(TraceType.SHELL_TRANSITION),
       );
     dom.get(viewTracesSelector).checkDisabled(true);
-    dom.get(discardLegacySelector).checkDisabled(true);
+    dom.get(keepLegacySelector).checkDisabled(true);
   });
 
   it('shows warning elements for legacy traces', async () => {
@@ -275,7 +283,7 @@ describe('UploadTracesComponent', () => {
       .get('.warning-icon')
       .checkTooltip(component.legacyTraceWarningTooltip);
     dom.get(viewTracesSelector).checkDisabled(false);
-    dom.get(discardLegacySelector).checkDisabled(true);
+    dom.get(keepLegacySelector).checkDisabled(true);
   });
 
   it('emits download traces event', async () => {

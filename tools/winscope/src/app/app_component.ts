@@ -749,9 +749,9 @@ export class AppComponent
     );
   }
 
-  async onViewTracesButtonClick(discardLegacyFiles: boolean) {
+  async onViewTracesButtonClick(keepLegacyFiles: boolean) {
     await this.mediator.onWinscopeEvent(
-      new AppTraceViewRequest(discardLegacyFiles),
+      new AppTraceViewRequest(keepLegacyFiles),
     );
   }
 

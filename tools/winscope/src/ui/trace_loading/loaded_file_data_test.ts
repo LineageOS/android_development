@@ -547,7 +547,7 @@ describe('LoadedFileData', () => {
 
   it('returns undefined if query is invalid', async () => {
     await addNonLegacyReaders(inputTraceReaders, []);
-    await loadedFileData.buildTraces(false, undefined);
+    await loadedFileData.buildTraces(true, undefined);
     const trace = await loadedFileData.tryCreateSearchTrace(
       'select invalid_column from surfaceflinger_layers_snapshot',
     );
@@ -557,7 +557,7 @@ describe('LoadedFileData', () => {
 
   it('builds traces', async () => {
     await addNonLegacyReaders([perfettoProtologReader], []);
-    const success = await loadedFileData.buildTraces(false, undefined);
+    const success = await loadedFileData.buildTraces(true, undefined);
     expect(success).toBeTrue();
     checkTraces([TraceType.PROTO_LOG]);
   });
@@ -566,7 +566,7 @@ describe('LoadedFileData', () => {
     const errorMsg = 'frame mapping failed';
     spyOn(FrameMapper.prototype, 'computeMapping').and.throwError(errorMsg);
     await addNonLegacyReaders([perfettoProtologReader], []);
-    const success = await loadedFileData.buildTraces(false, undefined);
+    const success = await loadedFileData.buildTraces(true, undefined);
     expect(success).toBeTrue();
     checkTraces([TraceType.PROTO_LOG]);
     userNotifierChecker.expectAdded([
@@ -602,7 +602,7 @@ describe('LoadedFileData', () => {
     const ts = reader.getTimestamps()[0].format();
     expect(ts).toEqual('1970-01-01, 00:16:40.000');
 
-    const success = await loadedFileData.buildTraces(false, undefined);
+    const success = await loadedFileData.buildTraces(true, undefined);
     expect(success).toBeTrue();
     const trace = loadedFileData
       .getTraces()
@@ -614,18 +614,9 @@ describe('LoadedFileData', () => {
   it('can filter traces without visualization', async () => {
     await addLegacyReaders([shellTransitionReader]);
     expectLoadResult(1, []);
-    const success = await loadedFileData.buildTraces(false, undefined);
+    const success = await loadedFileData.buildTraces(true, undefined);
     expect(success).toBeFalse();
     expect(loadedFileData.getLoadedFileReaders().length).toBe(0);
-  });
-
-  it('discards legacy traces that can be converted', async () => {
-    await addLegacyReaders([legacySfReader]);
-    await addNonLegacyReaders([perfettoProtologReader], []);
-    expect(loadedFileData.getLoadedFileReaders().length).toBe(2);
-    const success = await loadedFileData.buildTraces(false, undefined);
-    expect(success).toBeTrue();
-    checkTraces([TraceType.PROTO_LOG]);
   });
 
   it('keeps legacy traces that cannot be converted', async () => {
@@ -678,14 +669,14 @@ describe('LoadedFileData', () => {
     it('robust to no available legacy-to-perfetto conversions', async () => {
       loadedFileData = new LoadedFileData();
       await addNonLegacyReaders([], [screenshotReader]);
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       expect(convertSpy).not.toHaveBeenCalled();
     });
 
     it('robust to failed legacy-to-perfetto conversion', async () => {
       convertSpy.and.returnValue(Promise.resolve(undefined));
       await expectAsync(
-        loadedFileData.buildTraces(false, undefined),
+        loadedFileData.buildTraces(true, undefined),
       ).not.toBeRejected();
       expect(convertSpy).toHaveBeenCalledTimes(1);
     });
@@ -695,7 +686,7 @@ describe('LoadedFileData', () => {
         'invalid_files/no_winscope_traces.perfetto-trace',
       );
       convertSpy.and.returnValue(Promise.resolve(new TraceFile(emptyFile)));
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       userNotifierChecker.expectAdded([
         makeWarningInvalidPerfettoTrace('no_winscope_traces.perfetto-trace', [
           'Perfetto trace has no Winscope trace entries',
@@ -705,7 +696,7 @@ describe('LoadedFileData', () => {
     });
 
     it('with single legacy trace', async () => {
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       expect(setLegacyParsersSpy).toHaveBeenCalledOnceWith([sfReader]);
       expect(setAllParsersSpy).toHaveBeenCalledOnceWith([sfReader]);
       expect(setPerfettoFileSpy).not.toHaveBeenCalled();
@@ -718,7 +709,7 @@ describe('LoadedFileData', () => {
     it('with perfetto parser loaded', async () => {
       await addNonLegacyReaders(inputTraceReaders, []);
       const mergedInputReader = getReader(TraceType.INPUT_EVENT_MERGED);
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       expect(setLegacyParsersSpy).toHaveBeenCalledOnceWith([sfReader]);
       expect(setAllParsersSpy).toHaveBeenCalledOnceWith([
         sfReader,
@@ -729,7 +720,7 @@ describe('LoadedFileData', () => {
       );
       expect(convertSpy).toHaveBeenCalledTimes(1);
 
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       const traces = loadedFileData.getTraces();
       expect(traces.getSize()).toBe(2);
       expect(
@@ -743,7 +734,7 @@ describe('LoadedFileData', () => {
     it('with multiple legacy traces', async () => {
       await addLegacyReaders([wmReader]);
       const allReaders = [sfReader, wmReader];
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       expect(setLegacyParsersSpy).toHaveBeenCalledOnceWith(allReaders);
       expect(setAllParsersSpy).toHaveBeenCalledOnceWith(allReaders);
       expect(setPerfettoFileSpy).not.toHaveBeenCalled();
@@ -757,6 +748,15 @@ describe('LoadedFileData', () => {
       expect(
         traces.getTrace(TraceType.WINDOW_MANAGER)?.isPerfetto(),
       ).toBeTrue();
+    });
+
+    it('discards legacy traces when keepLegacy is false', async () => {
+      await addNonLegacyReaders([screenshotReader], []);
+      expect(loadedFileData.getLoadedFileReaders().length).toBe(2);
+      const success = await loadedFileData.buildTraces(false, undefined);
+      expect(success).toBeTrue();
+      checkTraces([TraceType.SCREENSHOT]);
+      expect(convertSpy).not.toHaveBeenCalled();
     });
 
     function checkReaderIsPerfetto() {
@@ -859,7 +859,7 @@ describe('LoadedFileData', () => {
 
   async function checkSearchTrace(expectedTs: bigint[], col?: string) {
     await addNonLegacyReaders(inputTraceReaders, []);
-    await loadedFileData.buildTraces(false, undefined);
+    await loadedFileData.buildTraces(true, undefined);
     const trace = assertDefined(
       await loadedFileData.tryCreateSearchTrace(
         'select id, ts from android_key_events limit 2',
