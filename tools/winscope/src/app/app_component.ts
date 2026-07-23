@@ -295,7 +295,7 @@ export class AppComponent
     return getRootUrl() + logoPath;
   });
 
-  readonly isExternalTraceProcessorConnected = computed(() => {
+  readonly isExternalTraceProcessorConnected = computed<boolean>(() => {
     const state = this.externalTpConnection.connectionState();
     return state !== ExternalTraceConnectionState.DISCONNECTED;
   });
@@ -406,24 +406,51 @@ export class AppComponent
     return 'Cancel';
   });
 
-  readonly isTraceCollectionDisabled = computed(() => {
+  readonly isUploadTracesDisabled = computed(() => {
+    const collectComponent = this.collectTracesComponent();
+    const isCollectTracesComponentActive =
+      collectComponent?.isTracingOrLoading() ?? false;
     return (
-      this.externalTpConnection.connectionState() !==
-        ExternalTraceConnectionState.DISCONNECTED || this.dataLoaded()
+      this.isExternalTraceProcessorConnected() || isCollectTracesComponentActive
     );
   });
 
-  readonly traceCollectionDisabledTooltip = computed(() => {
-    if (
+  readonly uploadTracesDisabledTooltip = computed(() => {
+    if (this.isExternalTraceProcessorConnected()) {
+      return this.TRACE_UPLOAD_DISABLED_EXTERNAL_TP_MSG;
+    }
+    return 'Trace upload is disabled while collecting traces.';
+  });
+
+  readonly isTraceCollectionDisabled = computed(() => {
+    const externalTpConnected =
       this.externalTpConnection.connectionState() !==
-      ExternalTraceConnectionState.DISCONNECTED
-    ) {
+      ExternalTraceConnectionState.DISCONNECTED;
+    const isDataLoaded = this.dataLoaded();
+    const uploadTracesActive = this.isUploadTracesComponentActive();
+    return externalTpConnected || isDataLoaded || uploadTracesActive;
+  });
+
+  readonly traceCollectionDisabledTooltip = computed(() => {
+    const externalTpConnected =
+      this.externalTpConnection.connectionState() !==
+      ExternalTraceConnectionState.DISCONNECTED;
+    const isDataLoaded = this.dataLoaded();
+    const uploadTracesActive = this.isUploadTracesComponentActive();
+    if (externalTpConnected) {
       return 'Trace collection is disabled while connected to an external trace processor.';
     }
-    if (this.dataLoaded()) {
+    if (isDataLoaded) {
       return 'Trace collection is disabled while viewing traces.';
     }
+    if (uploadTracesActive) {
+      return 'Trace collection is disabled while uploaded traces are loading.';
+    }
     return '';
+  });
+
+  private readonly isUploadTracesComponentActive = computed(() => {
+    return this.uploadTracesComponent()?.isProcessing() ?? false;
   });
 
   getTimelineData(): TimelineData {

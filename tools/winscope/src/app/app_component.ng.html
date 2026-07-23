@@ -335,8 +335,8 @@ limitations under the License.
                     : 'Drag your Winscope file(s) or click to upload'
                 "
                 [fileFilter]="filterUploadedFiles.bind(this)"
-                [disabled]="isExternalTraceProcessorConnected()"
-                [disabledTooltip]="TRACE_UPLOAD_DISABLED_EXTERNAL_TP_MSG"
+                [disabled]="isUploadTracesDisabled()"
+                [disabledTooltip]="uploadTracesDisabledTooltip()"
                 [isRemovingTracesDisabled]="isRemovingTracesDisabled()"
                 (filesUploaded)="onFilesUploaded($event)"
                 (viewTracesButtonClick)="onViewTracesButtonClick($event)"

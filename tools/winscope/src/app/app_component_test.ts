@@ -16,7 +16,7 @@
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
-import {Component, input, output, signal} from '@angular/core';
+import {Component, computed, input, output, signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -163,18 +163,14 @@ class MockTimelineComponent {
 })
 class MockCollectTracesComponent {
   readonly store = input.required<Store>();
-  readonly isTracingOrLoading = signal(false);
   readonly isChangingConnection = signal(false);
   readonly disabled = input<boolean>(false);
   readonly disabledTooltip = input<string>('');
-
-  isLoadOperationInProgress(): boolean {
-    return false;
-  }
-
-  isTracing(): boolean {
-    return false;
-  }
+  readonly isLoadOperationInProgress = signal(false);
+  readonly isTracing = signal(false);
+  readonly isTracingOrLoading = computed(
+    () => this.isTracing() || this.isLoadOperationInProgress(),
+  );
 
   progressMessage(): string {
     return '';
@@ -203,7 +199,9 @@ class MockUploadTracesComponent {
   readonly loadedFileReaders = input.required<readonly FileReader[]>();
   readonly isLoadingFiles = signal(false);
   readonly viewersLoading = signal(false);
-  readonly isProcessing = signal(false);
+  readonly isProcessing = computed(
+    () => this.isLoadingFiles() || this.viewersLoading(),
+  );
   readonly infoBanner = input<InfoBanner | undefined>();
   readonly dropBoxText = input<string>(
     'Drag your Winscope file(s) or click to upload',
@@ -1646,6 +1644,54 @@ describe('AppComponent', () => {
       connection.connectionState.set(state);
       await dom.whenStable();
     }
+  });
+
+  describe('landing page component coordination', () => {
+    it('disables upload component when collected traces are loading', async () => {
+      const uploadComponent = assertDefined(component.uploadTracesComponent());
+      expect(uploadComponent.disabled()).toBeFalse();
+
+      const collectComponent = assertDefined(
+        component.collectTracesComponent(),
+      ) as unknown as MockCollectTracesComponent;
+      collectComponent.isLoadOperationInProgress.set(true);
+      await dom.whenStable();
+
+      expect(uploadComponent.disabled()).toBeTrue();
+      expect(uploadComponent.disabledTooltip()).toBe(
+        'Trace upload is disabled while collecting traces.',
+      );
+    });
+
+    it('disables upload component when traces are being collected', async () => {
+      const uploadComponent = assertDefined(component.uploadTracesComponent());
+      expect(uploadComponent.disabled()).toBeFalse();
+
+      const collectComponent = assertDefined(
+        component.collectTracesComponent(),
+      ) as unknown as MockCollectTracesComponent;
+      collectComponent.isTracing.set(true);
+      await dom.whenStable();
+
+      expect(uploadComponent.disabled()).toBeTrue();
+      expect(uploadComponent.disabledTooltip()).toBe(
+        'Trace upload is disabled while collecting traces.',
+      );
+    });
+
+    it('disables collect component when uploaded traces are loading', async () => {
+      const collectComponent = assertDefined(component.collectTracesComponent());
+      expect(collectComponent.disabled()).toBeFalse();
+
+      const uploadComponent = assertDefined(component.uploadTracesComponent());
+      uploadComponent.isLoadingFiles.set(true);
+      await dom.whenStable();
+
+      expect(collectComponent.disabled()).toBeTrue();
+      expect(collectComponent.disabledTooltip()).toBe(
+        'Trace collection is disabled while uploaded traces are loading.',
+      );
+    });
   });
 
   async function goToTraceView() {
