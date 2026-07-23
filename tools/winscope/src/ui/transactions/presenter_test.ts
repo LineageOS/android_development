@@ -150,7 +150,7 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
     {
       header: new LogHeader(
         {
-          name: 'Flags',
+          name: 'CHANGES',
           cssClass: 'flags',
           columnType: TransactionColumnType.FLAGS,
         },

@@ -117,7 +117,7 @@ export class Presenter extends AbstractLogViewerPresenter<
       canFilterBySingleOption: true,
     },
     flags: {
-      name: 'Flags',
+      name: 'CHANGES',
       cssClass: 'flags',
       columnType: TransactionColumnType.FLAGS,
     },
