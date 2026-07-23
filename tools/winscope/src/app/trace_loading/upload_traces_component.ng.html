@@ -73,7 +73,7 @@ limitations under the License.
           <mat-checkbox
             class="discard-legacy-traces wrapped-checkbox"
             color="primary"
-            [checked]="!isDiscardTracesDisabled && discardLegacyFiles()"
+            [checked]="!isDiscardTracesDisabled && shouldDiscardLegacyFiles()"
             [disabled]="isDiscardTracesDisabled"
             matTooltip="Discard legacy traces instead of converting to Perfetto to reduce loading time"
             (change)="updateDiscardLegacyTraces()"

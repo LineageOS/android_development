@@ -209,9 +209,16 @@ describe('UploadTracesComponent', () => {
     expect(spy).toHaveBeenCalledWith(true);
   });
 
-  it('can emit view traces event discarding legacy traces', async () => {
-    await loadLegacySfFile();
+  it('can emit view traces event keeping legacy traces - with perfetto', async () => {
+    await loadLegacyAndPerfettoFiles();
     await dom.findAndClick(discardLegacySelector);
+    const spy = spyOn(component.viewTracesButtonClick, 'emit');
+    await dom.findAndClick(viewTracesSelector);
+    expect(spy).toHaveBeenCalledWith(false);
+  });
+
+  it('emits view traces event keeping legacy traces - without perfetto', async () => {
+    await loadLegacySfFile();
     const spy = spyOn(component.viewTracesButtonClick, 'emit');
     await dom.findAndClick(viewTracesSelector);
     expect(spy).toHaveBeenCalledWith(false);
@@ -220,16 +227,20 @@ describe('UploadTracesComponent', () => {
   it('disables checkbox to discard legacy traces', async () => {
     await loadLegacySfFile();
     const box = dom.get(discardLegacySelector);
-    box.checkDisabled(false);
-    box.checkInputChecked(true);
+    box.checkDisabled(true);
+    box.checkInputChecked(false);
 
     await loadFiles([TraceType.SURFACE_FLINGER]);
     box.checkDisabled(true);
     box.checkInputChecked(false);
+
+    await loadLegacyAndPerfettoFiles();
+    box.checkDisabled(false);
+    box.checkInputChecked(true);
   });
 
   it('updates discard legacy traces box from storage', async () => {
-    await loadLegacySfFile();
+    await loadLegacyAndPerfettoFiles();
     await dom.findAndClick(discardLegacySelector);
 
     const newFixture = TestBed.createComponent(UploadTracesComponent);
@@ -239,7 +250,7 @@ describe('UploadTracesComponent', () => {
     newDom.setComponentInput('loadedFileReaders', []);
     await newDom.whenStable();
 
-    await loadLegacySfFile(newDom);
+    await loadLegacyAndPerfettoFiles(newDom);
 
     newDom.get(discardLegacySelector).checkInputChecked(false);
     const spy = spyOn(newComponent.viewTracesButtonClick, 'emit');
@@ -264,7 +275,7 @@ describe('UploadTracesComponent', () => {
       .get('.warning-icon')
       .checkTooltip(component.legacyTraceWarningTooltip);
     dom.get(viewTracesSelector).checkDisabled(false);
-    dom.get(discardLegacySelector).checkDisabled(false);
+    dom.get(discardLegacySelector).checkDisabled(true);
   });
 
   it('emits download traces event', async () => {
@@ -603,6 +614,24 @@ describe('UploadTracesComponent', () => {
         .build();
     });
     testDom.setComponentInput('loadedFileReaders', fileReaders);
+    await testDom.whenStable();
+  }
+
+  async function loadLegacyAndPerfettoFiles(testDom = dom) {
+    const legacyReader = new TestLegacyFileReaderBuilder()
+      .setTraceFile(traceFile)
+      .setType(TraceType.SURFACE_FLINGER)
+      .setTimestamps([])
+      .build();
+    const perfettoReader = new TestFileReaderBuilder()
+      .setTraceFile(traceFile)
+      .setType(TraceType.WINDOW_MANAGER)
+      .setTimestamps([])
+      .build();
+    testDom.setComponentInput('loadedFileReaders', [
+      legacyReader,
+      perfettoReader,
+    ]);
     await testDom.whenStable();
   }
 

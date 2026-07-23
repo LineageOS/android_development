@@ -105,6 +105,8 @@ export class UploadTracesComponent
 {
   TRACE_INFO = TRACE_INFO;
   private changeDetectorRef = inject(ChangeDetectorRef);
+
+  private readonly userReqDiscardLegacyFiles = signal(false);
   readonly isLoadingFiles = signal(false);
   readonly progressMessage = signal('');
   readonly progressPercentage = signal<number | undefined>(undefined);
@@ -114,7 +116,18 @@ export class UploadTracesComponent
     () => this.isLoadingFiles() || this.viewersLoading(),
   );
   readonly warningMessages = signal<string[]>([]);
-  readonly discardLegacyFiles = signal(false);
+  readonly shouldDiscardLegacyFiles = computed<boolean>(() => {
+    const hasLegacy = this.loadedFileReaders().some((reader) =>
+      this.isLegacyTrace(reader),
+    );
+    const hasPerfetto = this.loadedFileReaders().some(
+      (reader) => !this.isLegacyTrace(reader),
+    );
+    if (hasLegacy && !hasPerfetto) {
+      return false;
+    }
+    return this.userReqDiscardLegacyFiles();
+  });
 
   readonly legacyTraceWarningTooltip =
     'This trace has a legacy format. ' +
@@ -161,9 +174,13 @@ export class UploadTracesComponent
     if (this.isViewTracesButtonDisabled()) {
       return true;
     }
-    return !this.loadedFileReaders().some((reader) => {
-      return this.isLegacyTrace(reader);
-    });
+    const hasLegacy = this.loadedFileReaders().some((reader) =>
+      this.isLegacyTrace(reader),
+    );
+    const hasPerfetto = this.loadedFileReaders().some(
+      (reader) => !this.isLegacyTrace(reader),
+    );
+    return !(hasLegacy && hasPerfetto);
   });
 
   private readonly discardLegacyStoreKey = 'discardLegacyFiles';
@@ -188,7 +205,7 @@ export class UploadTracesComponent
   ngOnInit() {
     const storage = this.storage();
     const storedValue = storage.get(this.discardLegacyStoreKey);
-    this.discardLegacyFiles.set(
+    this.userReqDiscardLegacyFiles.set(
       storedValue === 'true' || storedValue === undefined,
     );
     this.removeAllTraces.emit();
@@ -196,10 +213,10 @@ export class UploadTracesComponent
   }
 
   updateDiscardLegacyTraces() {
-    this.discardLegacyFiles.update((val) => !val);
+    this.userReqDiscardLegacyFiles.update((val) => !val);
     this.storage().add(
       this.discardLegacyStoreKey,
-      this.discardLegacyFiles().toString(),
+      this.userReqDiscardLegacyFiles().toString(),
     );
   }
 
@@ -257,7 +274,7 @@ export class UploadTracesComponent
   }
 
   onViewTracesButtonClick() {
-    this.viewTracesButtonClick.emit(this.discardLegacyFiles());
+    this.viewTracesButtonClick.emit(this.shouldDiscardLegacyFiles());
   }
 
   onClearButtonClick() {
