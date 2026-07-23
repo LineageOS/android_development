@@ -50,6 +50,9 @@ class MainActivity : ComponentActivity() {
                     AgentTaskDashboard(
                         uiState = controller.uiState,
                         onRefreshStatus = { controller.refreshStatus() },
+                        onToggleAgentTaskActivityEnabled = { enabled ->
+                            controller.setAgentTaskActivityEnabled(enabled)
+                        },
                         onSetTask = {
                             stateEnabled,
                             eventEnabled,

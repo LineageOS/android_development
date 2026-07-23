@@ -55,6 +55,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -90,6 +91,7 @@ import androidx.core.content.ContextCompat
 fun AgentTaskDashboard(
     uiState: AgentTaskUiState,
     onRefreshStatus: () -> Unit,
+    onToggleAgentTaskActivityEnabled: (enabled: Boolean) -> Unit,
     onSetTask:
         (
             stateEnabled: Boolean,
@@ -242,11 +244,15 @@ fun AgentTaskDashboard(
 
         // Status section
         Column(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StatusText(label = "isAgentTaskFeatureSupported", value = uiState.isFeatureSupported)
             StatusText(label = "canSetAgentTask", value = uiState.canSetTask)
+            StatusText(
+                label = "isAgentTaskActivityEnabled",
+                value = uiState.isAgentTaskActivityEnabled,
+            )
         }
 
         // Action Buttons Row 1: State Only | Event Only
@@ -769,6 +775,24 @@ fun AgentTaskDashboard(
             modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
         ) {
             Text(text = "Refresh Status Indicators")
+        }
+
+        // Toggle AGENT_TASK_MAIN Activity enabled
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clickable {
+                        onToggleAgentTaskActivityEnabled(!uiState.isAgentTaskActivityEnabled)
+                    }
+                    .padding(bottom = 24.dp),
+        ) {
+            Switch(
+                checked = uiState.isAgentTaskActivityEnabled,
+                onCheckedChange = { onToggleAgentTaskActivityEnabled(it) },
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Activity Enabled")
         }
 
         // Operation Outcome Card

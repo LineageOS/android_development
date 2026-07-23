@@ -23,8 +23,10 @@ import android.agenticon.AgentTaskUpdate
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.StatusBarManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.OutcomeReceiver
@@ -71,6 +73,7 @@ data class LauncherApp(
 data class AgentTaskUiState(
     val isFeatureSupported: Boolean? = null,
     val canSetTask: Boolean? = null,
+    val isAgentTaskActivityEnabled: Boolean = true,
     val lastOperationOutcome: OperationOutcome = OperationOutcome(),
     val launcherApps: List<LauncherApp> = emptyList(),
 )
@@ -164,23 +167,64 @@ class AgentTaskController(
             }
         }
 
+    /** Checks whether the activity alias for AGENT_TASK_MAIN is enabled. */
+    fun isAgentTaskActivityEnabled(): Boolean {
+        val componentName = ComponentName(context, "com.example.android.agenttask.AgentTaskAlias")
+        val state = context.packageManager.getComponentEnabledSetting(componentName)
+        return state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+            state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT // Default state is enabled
+    }
+
+    /** Enables or disables the activity alias associated with AGENT_TASK_MAIN intent. */
+    fun setAgentTaskActivityEnabled(enabled: Boolean) {
+        val componentName = ComponentName(context, "com.example.android.agenttask.AgentTaskAlias")
+        val newState =
+            if (enabled) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            } else {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
+        context.packageManager.setComponentEnabledSetting(
+            componentName,
+            newState,
+            PackageManager.DONT_KILL_APP,
+        )
+        refreshStatus()
+    }
+
     /** Refreshes the status indicators from the StatusBarManager. */
     fun refreshStatus() {
         scope.launch(Dispatchers.IO) {
+            val activityEnabled = isAgentTaskActivityEnabled()
             if (statusBarManager == null) {
                 withContext(Dispatchers.Main) {
-                    uiState = uiState.copy(isFeatureSupported = false, canSetTask = false)
+                    uiState =
+                        uiState.copy(
+                            isFeatureSupported = false,
+                            canSetTask = false,
+                            isAgentTaskActivityEnabled = activityEnabled,
+                        )
                 }
             } else {
                 try {
                     val supported = statusBarManager.isAgentTaskFeatureSupported()
                     val allowed = statusBarManager.canSetAgentTask()
                     withContext(Dispatchers.Main) {
-                        uiState = uiState.copy(isFeatureSupported = supported, canSetTask = allowed)
+                        uiState =
+                            uiState.copy(
+                                isFeatureSupported = supported,
+                                canSetTask = allowed,
+                                isAgentTaskActivityEnabled = activityEnabled,
+                            )
                     }
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
-                        uiState = uiState.copy(isFeatureSupported = false, canSetTask = false)
+                        uiState =
+                            uiState.copy(
+                                isFeatureSupported = false,
+                                canSetTask = false,
+                                isAgentTaskActivityEnabled = activityEnabled,
+                            )
                     }
                 }
             }
