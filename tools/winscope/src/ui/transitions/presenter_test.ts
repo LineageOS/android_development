@@ -20,6 +20,7 @@ import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {Timer} from '@common/time/timer';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
+import {SetFormatters} from '@parsers/operations/set_formatters';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CustomQueryType} from '@trace_api/custom_query';
@@ -407,22 +408,35 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
         expect(eventFired).toBeTrue();
       });
 
+      it('does not make layer participant clickable if it has no corresponding layer in SF trace', async () => {
+        const transitionTrace = makeTransitionTrace({
+          id: 32,
+          transitionId: 32,
+          layers: [2],
+        });
+        const sfTrace = makeSurfaceFlingerTrace([{id: 1, name: 'otherLayer'}]);
+        const presenter = makePresenterWithTraces(transitionTrace, sfTrace);
+
+        await sendPositionUpdate(transitionTrace, presenter);
+        const entry = assertDefined(uiData).entries[0];
+        const participantsField = assertDefined(
+          entry.fields.find((f) => f.spec.name === 'Participants'),
+        );
+        const participants = assertDefined(participantsField.value) as Array<
+          string | ClickableProperty
+        >;
+        const clickableProp = participants.find((p) => typeof p !== 'string');
+        expect(clickableProp).toBeUndefined();
+        expect(participants).toEqual(['Layers: ', '2']);
+      });
+
       it('emits TabbedViewSwitchRequest onPropagatePropertyClick for layers participant', async () => {
         const transitionTrace = makeTransitionTrace({
           id: 32,
           transitionId: 32,
           layers: [2],
         });
-        const sfTrace = new TraceBuilder<HierarchyTreeNode>()
-          .setType(TraceType.SURFACE_FLINGER)
-          .setTimestamps([timestamp100])
-          .setEntries([
-            new HierarchyTreeBuilder().setId('entry').setName('entry').build(),
-          ])
-          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [
-            {id: 2, name: 'testLayer'},
-          ])
-          .build();
+        const sfTrace = makeSurfaceFlingerTrace([{id: 2, name: 'testLayer'}]);
         const presenter = makePresenterWithTraces(transitionTrace, sfTrace);
 
         let eventFired = false;
@@ -460,6 +474,7 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
               .setId('transition')
               .setName('transition')
               .setProperties(props)
+              .setRootNodeFormatter(new SetFormatters())
               .build(),
           ])
           .build();
@@ -499,6 +514,22 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
           .setParserCustomQueryResult(
             CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE,
             tokensAndTitles,
+          )
+          .build();
+      }
+
+      function makeSurfaceFlingerTrace(
+        layersAndNames: Array<{id: number; name: string}>,
+      ): Trace<HierarchyTreeNode> {
+        return new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setTimestamps([timestamp100])
+          .setEntries([
+            new HierarchyTreeBuilder().setId('entry').setName('entry').build(),
+          ])
+          .setParserCustomQueryResult(
+            CustomQueryType.SF_LAYERS_ID_AND_NAME,
+            layersAndNames,
           )
           .build();
       }

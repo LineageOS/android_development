@@ -539,6 +539,7 @@ export class Presenter extends AbstractLogViewerPresenter<
         TraceType.SURFACE_FLINGER,
         'sfLayerId',
         this.layerIdToName,
+        (value) => this.layerIdToName.has(Number(value)),
       ),
       new PropertyNameCrossTraceLink(
         ['windowToken', 'windowId'],
