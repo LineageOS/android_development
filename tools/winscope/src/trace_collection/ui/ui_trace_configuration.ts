@@ -154,12 +154,12 @@ const sfTraceCheckboxConfigs: CheckboxConfiguration[] = [
   {
     name: 'trace buffers',
     key: 'tracebuffers',
-    enabled: false,
+    enabled: true,
   },
   {
     name: 'virtual displays',
     key: 'virtualdisplays',
-    enabled: false,
+    enabled: true,
   },
 ];
 
