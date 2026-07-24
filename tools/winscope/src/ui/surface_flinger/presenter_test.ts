@@ -709,7 +709,7 @@ the default for its data type.`,
             layerValues: [{layerId: '3', nodeId: '3 layer3', name: 'layer3'}],
           },
         ]);
-        expect(properties.calcColor).toBe('(0, 0, 0), alpha: 1');
+        expect(properties.calcColor).toBe('#000000ff (0, 0, 0), alpha: 1');
         expect(properties.reqColor).toBe('no color found');
         expect(properties.calcShadowRadius).toBe('1 px');
         expect(properties.calcCornerRadii).toBe('(1, 2, 0, 4)');

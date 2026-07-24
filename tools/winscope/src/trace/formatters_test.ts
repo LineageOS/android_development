@@ -111,21 +111,21 @@ describe('Formatters', () => {
     });
 
     it('translates non-empty color to string correctly', () => {
-      expect(COLOR_FORMATTER.format(makeColorNode(1, 2, 3, 1))).toEqual(
-        '(1, 2, 3), alpha: 1',
+      expect(COLOR_FORMATTER.format(makeColorNode(0.1, 0.2, 0.3, 1))).toEqual(
+        '#1a334dff (0.100, 0.200, 0.300), alpha: 1',
       );
-      expect(COLOR_FORMATTER.format(makeColorNode(1, 2, 3, 0.608))).toEqual(
-        '(1, 2, 3), alpha: 0.608',
-      );
+      expect(
+        COLOR_FORMATTER.format(makeColorNode(0.1, 0.2, 0.3, 0.608)),
+      ).toEqual('#1a334d9b (0.100, 0.200, 0.300), alpha: 0.608');
     });
 
     it('translates rgb color without alpha to string correctly (transactions)', () => {
-      expect(COLOR_FORMATTER.format(makeColorNode(1, 2, 3, undefined))).toEqual(
-        '(1, 2, 3)',
-      );
+      expect(
+        COLOR_FORMATTER.format(makeColorNode(0.1, 0.2, 0.3, undefined)),
+      ).toEqual('#1a334d (0.100, 0.200, 0.300)');
       expect(
         COLOR_FORMATTER.format(makeColorNode(0.106, 0.203, 0.313, undefined)),
-      ).toBe('(0.106, 0.203, 0.313)');
+      ).toBe('#1b3450 (0.106, 0.203, 0.313)');
     });
   });
 

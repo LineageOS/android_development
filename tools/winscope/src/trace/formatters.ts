@@ -78,6 +78,34 @@ export function formatAsHex(
   return withPrefix ? '0x' + hexValue : hexValue;
 }
 
+function rgbToHex(r: number, g: number, b: number): string {
+  if (r < 0 || r > 1 || g < 0 || g > 1 || b < 0 || b > 1) {
+    throw new Error(`(${r}, ${g}, ${b}) is not a valid normalized RGB color`);
+  }
+
+  const rInt = Math.round(r * 255);
+  const gInt = Math.round(g * 255);
+  const bInt = Math.round(b * 255);
+
+  const rgb = (rInt << 16) | (gInt << 8) | bInt;
+  if (rInt < 0x10) {
+    return '#' + (0x1000000 | rgb).toString(16).slice(1);
+  }
+  return '#' + rgb.toString(16);
+}
+
+function rgbaToHex(r: number, g: number, b: number, a: number): string {
+  const intAlpha = Math.floor(a * 255);
+  if (isNaN(intAlpha) || intAlpha < 0 || intAlpha > 255) {
+    throw new Error(`${a} is not a valid alpha value`);
+  }
+  let hexA = intAlpha.toString(16);
+  if (hexA.length === 1) {
+    hexA = '0' + hexA;
+  }
+  return rgbToHex(r, g, b) + hexA;
+}
+
 function formatAsValueOrNull(value: unknown) {
   return `${value ?? 'null'}`;
 }
@@ -107,20 +135,24 @@ class ColorFormatter implements PropertyFormatter {
     const bNode = node.getChildByName('b');
     const alphaNode = node.getChildByName('a');
 
-    const r = formatAsDecimal(rNode?.getValue() ?? 0);
-    const g = formatAsDecimal(gNode?.getValue() ?? 0);
-    const b = formatAsDecimal(bNode?.getValue() ?? 0);
-    const rgbString = `(${r}, ${g}, ${b})`;
+    const rN = rNode?.getValue<number>() ?? 0;
+    const gN = gNode?.getValue<number>() ?? 0;
+    const bN = bNode?.getValue<number>() ?? 0;
+
+    const rgbString = `(${formatAsDecimal(rN)}, ${formatAsDecimal(gN)}, ${formatAsDecimal(bN)})`;
+
     if (rNode && gNode && bNode && !alphaNode) {
-      return rgbString;
+      const hexString = rgbToHex(rN, gN, bN);
+      return `${hexString} ${rgbString}`;
     }
 
-    const alpha = formatAsDecimal(alphaNode?.getValue() ?? 0);
-    const alphaString = `alpha: ${alpha}`;
+    const aN = alphaNode?.getValue<number>() ?? 0;
+    const alphaString = `alpha: ${formatAsDecimal(aN)}`;
     if (node.isEmptyObj()) {
       return `${EMPTY_OBJ_STRING}, ${alphaString}`;
     }
-    return `${rgbString}, ${alphaString}`;
+    const hexString = rgbaToHex(rN, gN, bN, aN);
+    return `${hexString} ${rgbString}, ${alphaString}`;
   }
 }
 

@@ -96,7 +96,7 @@ describe('SetFormatters', () => {
     expect(propertyRoot.formattedValue()).toBe('');
     expect(
       assertDefined(propertyRoot.getChildByName('color')).formattedValue(),
-    ).toEqual(`(0, 0, 0)`);
+    ).toEqual(`#000000 (0, 0, 0)`);
   });
 
   it('adds correct formatter for rect node', () => {
