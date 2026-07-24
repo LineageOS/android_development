@@ -13,6 +13,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
 
 set -e
 
@@ -25,11 +26,12 @@ if [ ! -f "${ANDROID_BUILD_TOP}/build/envsetup.sh" ]; then
   exit 1
 fi
 
-# Automated Privileged Installation Script for CrossDeviceAuthDemo
-# Usage: ./install_demo.sh [-s <device_serial>] [--reset-pairing]
+# Automated Privileged Installation Script for CrossDeviceAuthDemo (4-APK Refactored)
+# Usage: ./install_demo.sh -r <originator|verifier> [-s <device_serial>] [--reset-pairing]
 
 SERIAL=""
 RESET_PAIRING=false
+ROLE=""
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -41,17 +43,34 @@ while [[ $# -gt 0 ]]; do
       SERIAL="-s $2"
       shift 2
       ;;
+    -r|--role)
+      if [[ -z "$2" || "$2" == --* ]]; then
+        echo "Error: -r/--role requires an argument (originator or verifier)."
+        exit 1
+      fi
+      ROLE="$2"
+      if [[ "$ROLE" != "originator" && "$ROLE" != "verifier" ]]; then
+        echo "Error: Invalid role '$ROLE'. Must be 'originator' or 'verifier'."
+        exit 1
+      fi
+      shift 2
+      ;;
     --reset-pairing)
       RESET_PAIRING=true
       shift
       ;;
     *)
-      echo "Usage: $0 [-s <device_serial>] [--reset-pairing]"
+      echo "Usage: $0 -r <originator|verifier> [-s <device_serial>] [--reset-pairing]"
       exit 1
       ;;
   esac
 done
 
+if [ -z "$ROLE" ]; then
+  echo "Error: Device role is required."
+  echo "Usage: $0 -r <originator|verifier> [-s <device_serial>] [--reset-pairing]"
+  exit 1
+fi
 
 echo "===================================================="
 echo " Starting Privileged System Partition Installation"
@@ -93,43 +112,124 @@ echo "--> Remounting system partitions as writable..."
 adb ${SERIAL} remount
 sleep 2
 
-# Step B: Create target directory and push privileged APK
-echo "--> Creating privileged partition directory /system/priv-app/CrossDeviceAuthDemo..."
-adb ${SERIAL} shell mkdir -p /system/priv-app/CrossDeviceAuthDemo
-
 # Resolve target product dynamically from environment or default to tokay
 PRODUCT="${TARGET_PRODUCT:-tokay}"
 
-echo "--> Pushing CrossDeviceAuthDemo APK for product: $PRODUCT..."
-adb ${SERIAL} push "${ANDROID_BUILD_TOP}/out/target/product/${PRODUCT}/system/priv-app/CrossDeviceAuthDemo/CrossDeviceAuthDemo.apk" /system/priv-app/CrossDeviceAuthDemo/CrossDeviceAuthDemo.apk
+sync_normal_apk() {
+  local module="$1"
+  local sys_path="$2"
+  local normal_apk="${ANDROID_BUILD_TOP}/out/target/product/${PRODUCT}/${sys_path}/${module}/${module}.apk"
+  local intermediate_apk="${ANDROID_BUILD_TOP}/out/target/product/${PRODUCT}/obj/APPS/${module}_intermediates/package.apk"
 
-echo "--> Aligning system permissions (chmod 644)..."
-adb ${SERIAL} shell chmod 644 /system/priv-app/CrossDeviceAuthDemo/CrossDeviceAuthDemo.apk
+  if [ -f "$intermediate_apk" ]; then
+    if [ ! -f "$normal_apk" ] || [ "$intermediate_apk" -nt "$normal_apk" ]; then
+      mkdir -p "$(dirname "$normal_apk")"
+      cp -f "$intermediate_apk" "$normal_apk"
+    fi
+  fi
+  echo "$normal_apk"
+}
+
+PROTECTED_APK=$(sync_normal_apk "ProtectedServiceDemo" "system/priv-app")
+COMPANION_APK=$(sync_normal_apk "SimpleCompanionDemo" "system/priv-app")
+ORIGINATOR_APK=$(sync_normal_apk "SendingAgentAppDemo" "system/app")
+VERIFIER_APK=$(sync_normal_apk "ReceivingAgentAppDemo" "system/app")
+
+for apk in "$PROTECTED_APK" "$COMPANION_APK"; do
+  if [ ! -f "$apk" ]; then
+    echo "Error: Required APK not found at $apk"
+    echo "Please build the demo apps first using: m ProtectedServiceDemo SendingAgentAppDemo ReceivingAgentAppDemo SimpleCompanionDemo"
+    exit 1
+  fi
+done
+
+# Step B: Install Privileged APKs to /system/priv-app/
+echo "--> Installing ProtectedServiceDemo to /system/priv-app/..."
+adb ${SERIAL} shell mkdir -p /system/priv-app/ProtectedServiceDemo
+adb ${SERIAL} push "${PROTECTED_APK}" /system/priv-app/ProtectedServiceDemo/ProtectedServiceDemo.apk
+adb ${SERIAL} shell chmod 644 /system/priv-app/ProtectedServiceDemo/ProtectedServiceDemo.apk
+
+echo "--> Installing SimpleCompanionDemo to /system/priv-app/..."
+adb ${SERIAL} shell mkdir -p /system/priv-app/SimpleCompanionDemo
+adb ${SERIAL} push "${COMPANION_APK}" /system/priv-app/SimpleCompanionDemo/SimpleCompanionDemo.apk
+adb ${SERIAL} shell chmod 644 /system/priv-app/SimpleCompanionDemo/SimpleCompanionDemo.apk
 
 # Step C: Push privileged permissions allowlist XML
 echo "--> Pushing privileged permissions allowlist XML..."
 adb ${SERIAL} push "${SCRIPT_DIR}/privapp-permissions-crossdevice.xml" /system/etc/permissions/privapp-permissions-crossdevice.xml
-
-echo "--> Aligning allowlist XML permissions (chmod 644)..."
 adb ${SERIAL} shell chmod 644 /system/etc/permissions/privapp-permissions-crossdevice.xml
 
-# Step D: Clean reboot to scan and parse the new privileged package
-echo "--> Performing clean reboot to parse and register the new privileged package..."
+# Step D: Clean reboot to parse and register the new privileged packages
+echo "--> Performing clean reboot to parse and register the new privileged packages..."
 adb ${SERIAL} reboot
 
 echo "--> Waiting for the device to boot up cleanly..."
-adb ${SERIAL} wait-for-device
-while [ "$(adb ${SERIAL} shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do
-  sleep 1
-done
-sleep 2
+sleep 5
+TARGET_ADDR=$(echo "${SERIAL}" | sed 's/-s //g' | xargs)
+if [[ "$TARGET_ADDR" == *:* ]]; then
+  echo "--> Reconnecting TCP ADB to ${TARGET_ADDR}..."
+  while ! adb connect "${TARGET_ADDR}" | grep -qi "connected"; do
+    sleep 2
+  done
+fi
 
-# Step E: Grant dangerous runtime and privileged platform permissions automatically post-boot
-echo "--> Authorizing Bluetooth, Location and Message Delivery platform permissions..."
-adb ${SERIAL} shell pm grant com.android.development.apps.crossdeviceauth.debug android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE"
-adb ${SERIAL} shell pm grant com.android.development.apps.crossdeviceauth.debug android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN"
-adb ${SERIAL} shell pm grant com.android.development.apps.crossdeviceauth.debug android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT"
-adb ${SERIAL} shell pm grant com.android.development.apps.crossdeviceauth.debug android.permission.ACCESS_FINE_LOCATION || echo "Failed to grant ACCESS_FINE_LOCATION"
+adb ${SERIAL} wait-for-device
+while [ "$(adb ${SERIAL} shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]; do
+  if [[ "$TARGET_ADDR" == *:* ]]; then
+    adb connect "${TARGET_ADDR}" >/dev/null 2>&1 || true
+  fi
+  sleep 2
+done
+sleep 5
+
+# Step E: Install the Agent App based on Role
+if [ "$ROLE" = "originator" ]; then
+  if [ ! -f "$ORIGINATOR_APK" ]; then
+    echo "Error: SendingAgentAppDemo APK not found at $ORIGINATOR_APK"
+    echo "Please build with: m SendingAgentAppDemo"
+    exit 1
+  fi
+  echo "--> Installing SendingAgentAppDemo (Source)..."
+  until adb ${SERIAL} install -r -d -t -g "${ORIGINATOR_APK}"; do
+    sleep 2
+  done
+elif [ "$ROLE" = "verifier" ]; then
+  if [ ! -f "$VERIFIER_APK" ]; then
+    echo "Error: ReceivingAgentAppDemo APK not found at $VERIFIER_APK"
+    echo "Please build with: m ReceivingAgentAppDemo"
+    exit 1
+  fi
+  echo "--> Installing ReceivingAgentAppDemo (Target)..."
+  until adb ${SERIAL} install -r -d -t -g "${VERIFIER_APK}"; do
+    sleep 2
+  done
+fi
+
+# Step F: Grant dangerous runtime permissions post-boot
+echo "--> Authorizing Bluetooth and Location permissions..."
+
+# Packages to grant permissions to
+PROTECTED_SERVICE="com.android.development.apps.crossdevice.demo.protectedservice"
+COMPANION="com.android.development.apps.crossdevice.demo.samplecompanion"
+
+# Grant to Companion
+adb ${SERIAL} shell pm grant ${COMPANION} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Companion"
+adb ${SERIAL} shell pm grant ${COMPANION} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Companion"
+adb ${SERIAL} shell pm grant ${COMPANION} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Companion"
+
+# Grant to Agents
+if [ "$ROLE" = "originator" ]; then
+  AGENT="com.android.development.apps.crossdevice.demo.agentsource"
+  adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Agent"
+  adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Agent"
+  adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Agent"
+elif [ "$ROLE" = "verifier" ]; then
+  AGENT="com.android.development.apps.crossdevice.demo.agenttarget"
+  adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Agent"
+  adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Agent"
+  adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Agent"
+  adb ${SERIAL} shell pm grant ${AGENT} android.permission.CAMERA || echo "Failed to grant CAMERA to Agent"
+fi
 
 if [ "$RESET_PAIRING" = true ]; then
   echo "--> Resetting Bluetooth bonds and CDM associations..."
@@ -146,5 +246,5 @@ if [ "$RESET_PAIRING" = true ]; then
 fi
 
 echo "===================================================="
-echo " SUCCESS: Ported system installation completed successfully!"
+echo " SUCCESS: Ported system installation completed successfully! (Role: $ROLE)"
 echo "===================================================="
