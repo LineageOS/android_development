@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {DragDropModule} from '@angular/cdk/drag-drop';
+import {CdkDrag, DragDropModule} from '@angular/cdk/drag-drop';
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {
   afterNextRender,
@@ -28,6 +28,7 @@ import {
   NgZone,
   output,
   Signal,
+  signal,
   viewChild,
 } from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
@@ -37,6 +38,7 @@ import {MatSelectChange, MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {DomSanitizer, SafeUrl} from '@angular/platform-browser';
 import {assertDefined} from '@common/assert';
+import {Point} from '@common/geometry/point';
 import {Size} from '@common/geometry/size';
 import {Timer} from '@common/time/timer';
 
@@ -71,6 +73,7 @@ export class ViewerMediaBasedComponent {
   safeUrl: SafeUrl | undefined = undefined;
   showFetchingEntriesMessage = false;
   shouldMinimize = false;
+  readonly isMaximized = signal(false);
   index = 0;
   keepCanvasAlive = false;
 
@@ -82,6 +85,7 @@ export class ViewerMediaBasedComponent {
   private readonly canvasElement: Signal<
     ElementRef<HTMLCanvasElement> | undefined
   > = viewChild<ElementRef<HTMLCanvasElement>>(FRAME_CANVAS_ELEMENT_OVERLAY);
+  readonly cdkDrag = viewChild(CdkDrag);
 
   private sanitizer = inject(DomSanitizer);
   readonly elementRef: ElementRef<HTMLElement> = inject(
@@ -124,6 +128,7 @@ export class ViewerMediaBasedComponent {
     afterNextRender(() => {
       this.resetFrameSizeWorker();
       this.updateMaxContainerSize();
+      this.setupContainerResizeObserver();
     });
   }
 
@@ -140,11 +145,16 @@ export class ViewerMediaBasedComponent {
 
   private frameSize: Size = {width: 720, height: 1280}; // default for Flicker
   private frameSizeWorker: number | undefined;
+  private preMaximizedWidth = '';
+  private preMaximizedDragPosition: Point = {x: 0, y: 0};
+  private containerResizeObserver: ResizeObserver | undefined;
+  private currentMaxWidth = 0;
 
   private calls = 0;
 
   ngOnDestroy() {
     this.clearFrameSizeWorker();
+    this.containerResizeObserver?.disconnect();
   }
 
   onResize() {
@@ -153,6 +163,29 @@ export class ViewerMediaBasedComponent {
 
   onMinimizeButtonClick() {
     this.shouldMinimize = !this.shouldMinimize;
+  }
+
+  onMaximizeButtonClick() {
+    const container = this.getContainer();
+    if (!this.isMaximized()) {
+      if (container) {
+        this.preMaximizedWidth = container.style.width;
+        this.preMaximizedDragPosition =
+          this.cdkDrag()?.getFreeDragPosition() ?? {
+            x: 0,
+            y: 0,
+          };
+      }
+      this.isMaximized.set(true);
+      this.shouldMinimize = false;
+    } else {
+      this.isMaximized.set(false);
+      if (container) {
+        container.style.width = this.preMaximizedWidth;
+      }
+      this.cdkDrag()?.setFreeDragPosition(this.preMaximizedDragPosition);
+    }
+    this.updateMaxContainerSize();
   }
 
   isMinimized(): boolean {
@@ -256,9 +289,7 @@ export class ViewerMediaBasedComponent {
 
   private updateMaxContainerSize() {
     this.ngZone.run(() => {
-      const container = assertDefined(
-        this.elementRef.nativeElement.querySelector<HTMLElement>('.container'),
-      );
+      const container = assertDefined(this.getContainer());
       const maxHeight = window.innerHeight - 140;
       const headerHeight =
         this.elementRef.nativeElement.querySelector('.header')?.clientHeight ??
@@ -268,9 +299,45 @@ export class ViewerMediaBasedComponent {
           this.frameSize.height,
         window.innerWidth,
       );
+      this.currentMaxWidth = maxWidth;
       container.style.maxWidth = `${maxWidth}px`;
+      if (this.isMaximized()) {
+        container.style.width = `${maxWidth}px`;
+        this.repositionContainer();
+      }
       this.changeDetectorRef.detectChanges();
     });
+  }
+
+  private repositionContainer() {
+    const maxWidth = this.currentMaxWidth;
+    const windowWidth = window.innerWidth;
+    const windowHeight = window.innerHeight;
+    const targetX = (windowWidth - maxWidth) / 2;
+    const targetY = 0;
+    const L0 = windowWidth * 0.8;
+    const T0 = windowHeight * 0.2;
+    const offsetX = targetX - L0;
+    const offsetY = targetY - T0;
+    this.cdkDrag()?.setFreeDragPosition({x: offsetX, y: offsetY});
+  }
+
+  private setupContainerResizeObserver() {
+    const container = this.getContainer();
+    if (!container) {
+      return;
+    }
+    this.containerResizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const width = entry.contentRect.width;
+        if (this.isMaximized() && this.currentMaxWidth - width > 5) {
+          this.ngZone.run(() => {
+            this.isMaximized.set(false);
+          });
+        }
+      }
+    });
+    this.containerResizeObserver.observe(container);
   }
 
   private clearFrameSizeWorker() {
@@ -285,5 +352,12 @@ export class ViewerMediaBasedComponent {
       this.changeDetectorRef.detectChanges();
       this.resetFrameSizeWorker();
     }
+  }
+
+  private getContainer(): HTMLElement | undefined {
+    return (
+      this.elementRef.nativeElement.querySelector<HTMLElement>('.container') ??
+      undefined
+    );
   }
 }

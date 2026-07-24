@@ -25,6 +25,7 @@
 }
 
 .container {
+  position: absolute;
   pointer-events: all;
   width: max(250px, 15vw);
   min-width: 200px;
@@ -51,11 +52,6 @@
   cursor: grab;
 }
 
-.button-drag {
-  padding: 2px;
-  min-width: fit-content;
-}
-
 .overlay-title {
   font-size: 14px;
   width: unset;
@@ -66,21 +62,26 @@
   align-items: center;
 }
 
-.header-end {
+.header-block {
   display: flex;
   flex-direction: row;
   align-items: center;
 }
 
-.info-icon {
-  transform: scale(0.75);
-  cursor: pointer;
+.button-minimize,
+.button-maximize {
+  flex-grow: 0;
+  padding: 0;
+  min-width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.button-minimize {
-  flex-grow: 0;
-  padding: 2px;
-  min-width: 24px;
+.info-icon {
+  cursor: pointer;
+  margin: 0 2px;
 }
 
 .video-container,

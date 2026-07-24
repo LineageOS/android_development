@@ -22,6 +22,7 @@ import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
+import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
@@ -129,6 +130,87 @@ describe('ViewerMediaBasedComponent', () => {
     await dom.whenStable();
     expect(videoContainer.style.height).toBe('');
     buttonMinimize.checkDisabled(false);
+  });
+
+  it('can toggle maximize overlay size', async () => {
+    const container = dom.get('.container');
+    const containerEl = container.getHTMLElement();
+    container.checkClassName('maximized', false);
+    expect(containerEl.style.width).toEqual('');
+
+    const buttonMaximize = await dom.findAndClick('.button-maximize');
+    container.checkClassName('maximized', true);
+    expect(containerEl.style.width).toEqual(containerEl.style.maxWidth);
+
+    await buttonMaximize.click();
+    expect(component.isMaximized()).toBeFalse();
+    container.checkClassName('maximized', false);
+    expect(containerEl.style.width).toEqual('');
+  });
+
+  it('resets drag position when maximizing and restores it when un-maximizing', async () => {
+    const cdkDrag = assertDefined(component.cdkDrag());
+    const fakePosition = {x: 10, y: 20};
+    spyOn(cdkDrag, 'getFreeDragPosition').and.returnValue(fakePosition);
+    const positionSpy = spyOn(cdkDrag, 'setFreeDragPosition').and.callThrough();
+
+    const buttonMaximize = await dom.findAndClick('.button-maximize');
+    const windowWidth = window.innerWidth;
+    const windowHeight = window.innerHeight;
+    const maxWidth = getContainerMaxWidth();
+    const L0 = windowWidth * 0.8;
+    const T0 = windowHeight * 0.2;
+    const expectedX = (windowWidth - maxWidth) / 2 - L0;
+    const expectedY = 0 - T0;
+    expect(positionSpy).toHaveBeenCalledOnceWith({x: expectedX, y: expectedY});
+
+    positionSpy.calls.reset();
+    await buttonMaximize.click();
+    expect(positionSpy).toHaveBeenCalledOnceWith(fakePosition);
+  });
+
+  it('un-maximizes when container is resized smaller than max width', async () => {
+    const container = dom.get('.container');
+    const containerEl = container.getHTMLElement();
+
+    const buttonMaximize = await dom.findAndClick('.button-maximize');
+    container.checkClassName('maximized', true);
+    const maxWidth = getContainerMaxWidth();
+    expect(maxWidth).toBeGreaterThan(0);
+
+    containerEl.style.width = `${maxWidth - 10}px`;
+    await new Timer(500, 50).wait(() => {
+      return !component.isMaximized();
+    });
+    await dom.whenStable();
+    container.checkClassName('maximized', false);
+  });
+
+  it('disables maximize button when forceMinimize is true', async () => {
+    dom.setComponentInput('forceMinimize', true);
+    await dom.whenStable();
+
+    const buttonMaximize = dom.get('.button-maximize');
+    buttonMaximize.checkDisabled(true);
+
+    dom.setComponentInput('forceMinimize', false);
+    await dom.whenStable();
+    buttonMaximize.checkDisabled(false);
+  });
+
+  it('un-minimizes when maximize button is clicked', async () => {
+    const container = dom.get('.container');
+    const buttonMaximize = dom.get('.button-maximize');
+
+    const buttonMinimize = await dom.findAndClick('.button-minimize');
+    buttonMinimize.checkTextExact('maximize');
+    buttonMaximize.checkTextExact('fullscreen');
+    container.checkClassName('maximized', false);
+
+    await buttonMaximize.click();
+    buttonMinimize.checkTextExact('minimize');
+    buttonMaximize.checkTextExact('fullscreen_exit');
+    container.checkClassName('maximized', true);
   });
 
   it('shows video', async () => {
