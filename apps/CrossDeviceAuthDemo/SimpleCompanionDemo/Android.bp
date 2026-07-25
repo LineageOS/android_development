@@ -1,0 +1,39 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+filegroup {
+    name: "companion_status_service_aidl",
+    srcs: ["src/**/*.aidl"],
+}
+
+android_app {
+    name: "SimpleCompanionDemo",
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+        ":companion_status_service_aidl",
+    ],
+
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+
+    static_libs: [
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.activity_activity-compose",
+        "androidx.lifecycle_lifecycle-viewmodel-ktx",
+        "androidx.lifecycle_lifecycle-viewmodel-compose",
+        "dagger2",
+        "hilt_android",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-tooling-preview",
+        "kotlin-stdlib",
+    ],
+
+    optimize: {
+        enabled: false,
+    },
+}

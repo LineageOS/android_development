@@ -1,0 +1,30 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.development.apps.crossdevice.demo.protectedservice;
+
+import com.android.development.apps.crossdevice.demo.protectedservice.IProtectedServiceCallback;
+import com.android.development.apps.crossdevice.demo.protectedservice.IProtectedServiceRequestCallback;
+import android.companion.DeviceId;
+
+/** AIDL interface for accessing the Protected Service and requesting authentication tokens. */
+interface IProtectedService {
+    /** Called by ReceivingAgentAppDemo to use the protected service. */
+    void useProtectedService(in byte[] token, IProtectedServiceCallback callback);
+
+    /** Called by SendingAgentAppDemo to request a token (Delegated Flow). */
+    void requestRemoteProtectedServiceAccess(in DeviceId deviceId, IProtectedServiceRequestCallback callback);
+}

@@ -1,0 +1,42 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_app_certificate {
+    name: "receiving_agent_demo_cert",
+    certificate: "certs/verifier_mock",
+}
+
+android_app {
+    name: "ReceivingAgentAppDemo",
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+        ":protected_service_demo_aidl",
+    ],
+
+    sdk_version: "current",
+    certificate: ":receiving_agent_demo_cert",
+
+    static_libs: [
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.activity_activity-compose",
+        "androidx.lifecycle_lifecycle-viewmodel-ktx",
+        "dagger2",
+        "hilt_android",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-tooling-preview",
+        "kotlin-stdlib",
+        "zxing-core-1.7",
+        "androidx.camera_camera-core",
+        "androidx.camera_camera-camera2",
+        "androidx.camera_camera-lifecycle",
+        "androidx.camera_camera-view",
+    ],
+
+    optimize: {
+        enabled: false,
+    },
+}
