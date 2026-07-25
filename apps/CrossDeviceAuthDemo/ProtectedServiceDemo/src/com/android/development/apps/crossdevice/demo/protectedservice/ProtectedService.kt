@@ -1,0 +1,225 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.development.apps.crossdevice.demo.protectedservice
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.Signature
+import android.os.IBinder
+import android.security.authenticationpolicy.AuthenticationPolicyManager
+import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage
+import android.security.authenticationpolicy.CrossDeviceAuthenticationException
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo
+import android.companion.DeviceId
+import android.companion.CompanionDeviceManager
+import android.companion.AssociationInfo
+import android.os.OutcomeReceiver
+import android.os.Binder
+import android.os.RemoteException
+import android.util.Log
+import dagger.hilt.android.AndroidEntryPoint
+import java.nio.ByteBuffer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+import javax.inject.Inject
+
+/** Privileged service providing cross-device token validation and delegated token generation. */
+@AndroidEntryPoint(value = Service::class)
+class ProtectedService : Hilt_ProtectedService() {
+    private val TAG = "ProtectedService"
+
+    private lateinit var authPolicyManager: AuthenticationPolicyManager
+
+    @Inject lateinit var masqueradeRepository: MasqueradeRepository
+    @Inject lateinit var logStore: VerificationLogStore
+
+    override fun onCreate() {
+        super.onCreate()
+        authPolicyManager = getSystemService(AuthenticationPolicyManager::class.java)
+        ensureDeviceIds()
+    }
+
+    private val binder = object : IProtectedService.Stub() {
+        override fun useProtectedService(token: ByteArray, callback: IProtectedServiceCallback) {
+            val callingUid = Binder.getCallingUid()
+            val callingPackages = packageManager.getPackagesForUid(callingUid)
+            if (callingPackages.isNullOrEmpty()) {
+                try {
+                    callback.onVerificationResult(false, "Unknown calling package")
+                } catch (e: RemoteException) {
+                    Log.e(TAG, "Failed to call callback", e)
+                }
+                return
+            }
+            val callingPackage = callingPackages[0]
+
+            Log.i(TAG, "useProtectedService called by package: $callingPackage")
+            logStore.addLog(formatLog("Verification requested by package: $callingPackage"))
+
+            val requestUuid = try {
+                val byteBuffer = ByteBuffer.wrap(token)
+                UUID(byteBuffer.long, byteBuffer.long).toString()
+            } catch (e: Exception) {
+                "Unknown"
+            }
+
+            authPolicyManager.parseCrossDeviceAuthenticationRequest(
+                token,
+                callingPackage,
+                Runnable::run,
+                object : OutcomeReceiver<CrossDeviceAuthenticatedMessage, CrossDeviceAuthenticationException> {
+                    override fun onResult(result: CrossDeviceAuthenticatedMessage) {
+                        Log.i(TAG, "Verification success for $callingPackage")
+                        logStore.addLog(formatLog("SUCCESS: Access granted."))
+                        logStore.setAuthResult(true, requestUuid)
+                        try {
+                            callback.onVerificationResult(true, "")
+                        } catch (e: RemoteException) {
+                            Log.e(TAG, "Failed to call callback", e)
+                        }
+                    }
+
+                    override fun onError(error: CrossDeviceAuthenticationException) {
+                        Log.e(TAG, "Verification failed: ${error.message}")
+                        logStore.addLog(formatLog("FAILURE: Access denied (${error.message})"))
+                        logStore.setAuthResult(false, requestUuid)
+                        try {
+                            callback.onVerificationResult(false, error.message ?: "Unknown error")
+                        } catch (e: RemoteException) {
+                            Log.e(TAG, "Failed to call callback", e)
+                        }
+                    }
+                }
+            )
+        }
+
+        override fun requestRemoteProtectedServiceAccess(deviceId: DeviceId, callback: IProtectedServiceRequestCallback) {
+            val callingUid = Binder.getCallingUid()
+            val callingPackages = packageManager.getPackagesForUid(callingUid)
+            if (callingPackages.isNullOrEmpty()) {
+                try {
+                    callback.onError(-1, "Unknown calling package")
+                } catch (e: RemoteException) {
+                    Log.e(TAG, "Failed to call callback", e)
+                }
+                return
+            }
+            val callingPackage = callingPackages[0]
+
+            Log.i(TAG, "requestRemoteProtectedServiceAccess called by package: $callingPackage for device: $deviceId")
+
+            val config = masqueradeRepository.getMasqueradeConfig()
+            if (config.isEnabled) {
+                val targetPkg = config.packageName.ifEmpty { callingPackage }
+                val uuid = UUID.randomUUID()
+                val deviceProps = CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
+                    .setPackageName(targetPkg)
+                    .setCallingPackageAliases(listOf("com.android.development.apps.crossdevice.demo.agenttarget"))
+                    .setWasCallingPackageInForeground(config.isPackageInForeground)
+                    .setDeviceSecure(config.isDeviceSecure)
+                    .setDeviceLocked(config.isDeviceLocked)
+                    .setDeviceWatch(config.deviceType == DeviceType.WATCH)
+                    .setDevicePc(config.deviceType == DeviceType.PC)
+                    .setDeviceAutomotive(config.deviceType == DeviceType.AUTOMOTIVE)
+                    .setDeviceXrPeripheral(config.deviceType == DeviceType.XR)
+                    .setCurrentSignatures(getAppSignatures(this@ProtectedService, targetPkg))
+                    .build()
+
+                // COMMENT: We are using createTestCrossDeviceAuthenticationRequest here to support
+                // masquerading features in the demo. Real production implementations should use
+                // createCrossDeviceAuthenticationRequest instead, which uses the actual device properties.
+                authPolicyManager.createTestCrossDeviceAuthenticationRequest(
+                    deviceProps,
+                    deviceId,
+                    true,
+                    Runnable::run,
+                    object : OutcomeReceiver<ByteArray, CrossDeviceAuthenticationException> {
+                        override fun onResult(token: ByteArray) {
+                            Log.i(TAG, "Test token generated successfully")
+                            try {
+                                callback.onTokenReceived(token)
+                            } catch (e: RemoteException) {
+                                Log.e(TAG, "Failed to call callback", e)
+                            }
+                        }
+
+                        override fun onError(error: CrossDeviceAuthenticationException) {
+                            Log.e(TAG, "Failed to generate test token: ${error.message}")
+                            try {
+                                callback.onError(error.errorCode, error.message ?: "Unknown error")
+                            } catch (e: RemoteException) {
+                                Log.e(TAG, "Failed to call callback", e)
+                            }
+                        }
+                    }
+                )
+            } else {
+                try {
+                    callback.onError(0, "Masquerade not enabled")
+                } catch (e: RemoteException) {
+                    Log.e(TAG, "Failed to call callback", e)
+                }
+            }
+        }
+    }
+
+    override fun onBind(intent: Intent): IBinder {
+        return binder
+    }
+
+    private fun formatLog(message: String): String {
+        val sdf = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+        return "[${sdf.format(Date())}] $message"
+    }
+
+    private fun getAppSignatures(context: Context, pkgName: String = context.packageName): List<Signature> {
+        return try {
+            val packageInfo = context.packageManager.getPackageInfo(
+                pkgName,
+                PackageManager.GET_SIGNING_CERTIFICATES
+            )
+            packageInfo.signingInfo?.apkContentsSigners?.toList() ?: emptyList()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to get app signatures for $pkgName", e)
+            emptyList()
+        }
+    }
+
+    private fun ensureDeviceIds() {
+        val cdm = getSystemService(CompanionDeviceManager::class.java) ?: return
+        try {
+            val associations = cdm.myAssociations ?: emptyList()
+            for (assoc in associations) {
+                if (assoc.deviceId == null) {
+                    val baseDeviceId = assoc.deviceMacAddress?.let {
+                        DeviceId.Builder().setMacAddress(it).setCustomId(assoc.id.toString()).build()
+                    }
+                    if (baseDeviceId != null) {
+                        val newDeviceId = cdm.createAndSetDeviceId(assoc.id, baseDeviceId)
+                        Log.i(TAG, "Successfully registered DeviceId for assoc ${assoc.id}: $newDeviceId")
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to ensure DeviceIds", e)
+        }
+    }
+}

@@ -1,0 +1,50 @@
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+filegroup {
+    name: "protected_service_demo_aidl",
+    path: "src",
+    srcs: [
+        "src/com/android/development/apps/crossdevice/demo/protectedservice/IProtectedService.aidl",
+        "src/com/android/development/apps/crossdevice/demo/protectedservice/IProtectedServiceCallback.aidl",
+        "src/com/android/development/apps/crossdevice/demo/protectedservice/IProtectedServiceRequestCallback.aidl",
+    ],
+}
+
+android_app {
+    name: "ProtectedServiceDemo",
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+        "src/**/*.aidl",
+    ],
+
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+
+    static_libs: [
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-core",
+        "androidx.activity_activity-compose",
+        "androidx.lifecycle_lifecycle-viewmodel-ktx",
+        "dagger2",
+        "hilt_android",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-tooling-preview",
+        "kotlin-stdlib",
+        "androidx.camera_camera-core",
+        "androidx.camera_camera-camera2",
+        "androidx.camera_camera-lifecycle",
+        "androidx.camera_camera-view",
+        "zxing-core",
+    ],
+
+    optimize: {
+        enabled: false,
+    },
+}
