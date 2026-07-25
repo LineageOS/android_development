@@ -60,10 +60,10 @@ impl<'a> FeatureResolver<'a> {
         for dep in self.version.dependencies() {
             dep_details.push(
                 if !dep.is_optional() && dep.has_default_features() && dep.package().is_none() {
-                    cargo_toml::Dependency::Simple(dep.requirement().into())
+                    cargo_toml::Dependency::Simple(dep.requirement().parse().unwrap())
                 } else {
                     cargo_toml::Dependency::Detailed(Box::new(DependencyDetail {
-                        version: Some(dep.requirement().to_string()),
+                        version: Some(dep.requirement().parse().unwrap()),
                         package: dep.package().map(String::from),
                         registry: None,
                         registry_index: None,
