@@ -17,6 +17,7 @@
 import {PerfettoConfigBuilder} from './perfetto_config_builder';
 import {UiTraceTarget} from './ui_trace_target';
 
+/** Flags controlling which SurfaceFlinger elements are recorded in traces. */
 export type SurfaceFlingerTraceFlag =
   | 'TRACE_FLAG_INPUT'
   | 'TRACE_FLAG_COMPOSITION'
@@ -25,32 +26,38 @@ export type SurfaceFlingerTraceFlag =
   | 'TRACE_FLAG_BUFFERS'
   | 'TRACE_FLAG_VIRTUAL_DISPLAYS';
 
+/** Options for configuring SurfaceFlinger tracing. */
 export interface SurfaceFlingerTraceOptions {
   flags?: SurfaceFlingerTraceFlag[];
   mode?: 'MODE_ACTIVE' | 'MODE_DUMP';
 }
 
+/** Log levels for WindowManager trace collection. */
 export type WmLogLevel =
   | 'LOG_LEVEL_VERBOSE'
   | 'LOG_LEVEL_DEBUG'
   | 'LOG_LEVEL_CRITICAL';
 
+/** Log frequencies for WindowManager trace collection. */
 export type WmLogFrequency =
   | 'LOG_FREQUENCY_FRAME'
   | 'LOG_FREQUENCY_TRANSACTION'
   | 'LOG_FREQUENCY_SINGLE_DUMP';
 
+/** Options for configuring WindowManager trace collection. */
 export interface WindowManagerTraceOptions {
   logLevel?: WmLogLevel;
   logFrequency?: WmLogFrequency;
 }
 
+/** Group overrides for ProtoLog trace logging. */
 export interface ProtoLogGroupOverride {
   groupName: string;
   collectStacktrace?: boolean;
   logFrom?: string;
 }
 
+/** Options for configuring ProtoLog trace logging. */
 export interface ProtoLogTraceOptions {
   tracingMode?: 'ENABLE_ALL' | 'DEFAULT';
   groupOverrides?: ProtoLogGroupOverride[];

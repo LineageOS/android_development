@@ -14,13 +14,22 @@
  * limitations under the License.
  */
 
+/** Primitive types allowed in TextProto fields. */
 export type TextProtoPrimitive = string | number | boolean;
+
+/** Acceptable field values in a TextProto node. */
 export type TextProtoValue = TextProtoPrimitive | TextProtoNode;
 
+/**
+ * Checks whether a given value is a TextProtoNode instance.
+ */
 function isNode(value: unknown): value is TextProtoNode {
   return value instanceof TextProtoNode;
 }
 
+/**
+ * Checks whether a given value is a primitive string, number, or boolean.
+ */
 function isPrimitive(value: unknown): value is TextProtoPrimitive {
   const type = typeof value;
   return type === 'string' || type === 'number' || type === 'boolean';
@@ -33,6 +42,9 @@ export class TextProtoNode {
   private readonly singularNodes = new Map<string, TextProtoNode>();
   private readonly repeatedFields = new Map<string, TextProtoValue[]>();
 
+  /**
+   * Adds a value to a repeated or primitive field in this node.
+   */
   add(key: string, value: TextProtoValue): this {
     if (!isNode(value) && !isPrimitive(value)) {
       throw new Error(`Unsupported value for key '${key}': ${value}`);
@@ -49,6 +61,9 @@ export class TextProtoNode {
     return this;
   }
 
+  /**
+   * Gets an existing singular sub-node or creates a new one by key.
+   */
   getOrCreateNode(key: string): TextProtoNode {
     let existingNode = this.singularNodes.get(key);
     if (!existingNode) {
@@ -66,11 +81,15 @@ export class TextProtoNode {
    */
   fromObject(obj: Record<string, unknown>): this {
     for (const [key, val] of Object.entries(obj)) {
-      if (val === undefined || val === null) continue;
+      if (val === undefined || val === null) {
+        continue;
+      }
 
       if (Array.isArray(val)) {
         for (const item of val) {
-          if (item === undefined || item === null) continue;
+          if (item === undefined || item === null) {
+            continue;
+          }
           if (isNode(item)) {
             this.add(key, item);
           } else if (typeof item === 'object' && !Array.isArray(item)) {
@@ -93,6 +112,9 @@ export class TextProtoNode {
     return this;
   }
 
+  /**
+   * Merges fields from another TextProtoNode into this node.
+   */
   mergeFromNode(other: TextProtoNode): this {
     for (const [key, singularNode] of other.singularNodes.entries()) {
       this.getOrCreateNode(key).mergeFromNode(singularNode);
@@ -110,10 +132,16 @@ export class TextProtoNode {
     return this;
   }
 
+  /**
+   * Returns true if this node contains any singular or repeated fields.
+   */
   hasFields(): boolean {
     return this.singularNodes.size > 0 || this.repeatedFields.size > 0;
   }
 
+  /**
+   * Serializes this node into a formatted TextProto string representation.
+   */
   toTextProto(indent = 0): string {
     const lines: string[] = [];
     const pad = ' '.repeat(indent);
@@ -163,10 +191,16 @@ export class PerfettoConfigBuilder {
     return ds;
   }
 
+  /**
+   * Returns true if any data sources have been registered in this builder.
+   */
   hasDataSources(): boolean {
     return this.dataSources.size > 0;
   }
 
+  /**
+   * Serializes all registered data sources into individual TextProto configuration blocks.
+   */
   buildDataSources(): string[] {
     const blocks: string[] = [];
     for (const [name, dsNode] of this.dataSources.entries()) {
