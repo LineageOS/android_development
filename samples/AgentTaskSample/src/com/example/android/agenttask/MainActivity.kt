@@ -18,8 +18,10 @@ package com.example.android.agenttask
 
 import android.app.StatusBarManager
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowInsetsController
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +42,8 @@ class MainActivity : ComponentActivity() {
         // activity is destroyed.
         controller =
             AgentTaskController(context = this, statusBarManager, mainExecutor, lifecycleScope)
+
+        displayReceivedIconBounds(intent)
 
         setContent {
             MaterialTheme {
@@ -111,5 +115,19 @@ class MainActivity : ComponentActivity() {
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
         )
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        displayReceivedIconBounds(intent)
+    }
+
+    /** Displays a toast with the received icon bounds when a click intent is invoked. */
+    private fun displayReceivedIconBounds(intent: Intent?) {
+        if (intent == null) {
+            return
+        }
+        Toast.makeText(this, "Icon bounds: ${intent.sourceBounds}", Toast.LENGTH_SHORT).show()
     }
 }
