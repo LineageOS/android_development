@@ -18,11 +18,10 @@ import {assertDefined} from '@common/assert';
 import {getLogger, Logger} from '@compat/logging';
 import {UserNotifier} from '@services/user_notifier';
 import {AdbDeviceConnection} from '@trace_collection/adb_device_connection';
+import {TracingSession} from '@trace_collection/controller/tracing_session';
+import {PerfettoConfigBuilder} from '@trace_collection/core/perfetto_config_builder';
 import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
 import {makeWarningProxyTracingWarnings} from '@trace_collection/warnings';
-
-import {PerfettoConfigBuilder} from './perfetto_config_builder';
-import {TracingSession} from './tracing_session';
 
 /** Filepaths for Perfetto configs and traces. */
 export const PERFETTO_TRACE_FILE =
@@ -59,7 +58,7 @@ export class PerfettoSessionModerator {
   private queryResult: string | undefined;
   private prevSessionActive = false;
   private concurrentSessions: number | undefined;
-  private configFilepath: string;
+  private readonly configFilepath: string;
 
   constructor(
     private readonly device: AdbDeviceConnection,

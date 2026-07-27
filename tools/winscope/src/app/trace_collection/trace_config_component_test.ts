@@ -35,7 +35,7 @@ import {TraceType} from '@trace_api/trace_type';
 import {
   ConfigurationOptions,
   TraceConfigurationMap,
-} from '@trace_collection/ui/ui_trace_configuration';
+} from '@trace_collection/core/ui_trace_configuration';
 
 import {TraceConfigComponent} from './trace_config_component';
 

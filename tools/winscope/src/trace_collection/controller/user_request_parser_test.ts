@@ -16,15 +16,14 @@
 
 import {AdbDeviceState} from '@trace_collection/adb_device_connection';
 import {ConnectionStateListener} from '@trace_collection/connection_state_listener';
+import {PerfettoSessionModerator} from '@trace_collection/controller/perfetto_session_moderator';
+import {TracingSession} from '@trace_collection/controller/tracing_session';
+import {UserRequestParser} from '@trace_collection/controller/user_request_parser';
+import {PerfettoConfigBuilder} from '@trace_collection/core/perfetto_config_builder';
+import {UiTraceTarget} from '@trace_collection/core/ui_trace_target';
 import {MockAdbDeviceConnection} from '@trace_collection/mock/mock_adb_device_connection';
 import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
-import {UiTraceTarget} from '@trace_collection/ui/ui_trace_target';
 import {UserRequest, UserRequestConfig} from '@trace_collection/user_request';
-
-import {PerfettoConfigBuilder} from './perfetto_config_builder';
-import {PerfettoSessionModerator} from './perfetto_session_moderator';
-import {TracingSession} from './tracing_session';
-import {UserRequestParser} from './user_request_parser';
 
 describe('UserRequestParser', () => {
   const mockDevice = new MockAdbDeviceConnection(

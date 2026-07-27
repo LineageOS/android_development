@@ -60,8 +60,9 @@ export class TextProtoNode {
 
   /**
    * Merges the properties of a JS object into this TextProtoNode.
-   * Nested objects are recursively merged into existing singular sub-nodes, repeated fields (arrays)
-   * have items appended, and primitive values are deduplicated.
+   * Nested objects are recursively merged into existing singular sub-nodes,
+   * repeated fields (arrays) have items appended, and primitive values are
+   * deduplicated.
    */
   fromObject(obj: Record<string, unknown>): this {
     for (const [key, val] of Object.entries(obj)) {
@@ -142,14 +143,16 @@ export class TextProtoNode {
 }
 
 /**
- * Top-level builder for managing and serializing multiple Perfetto data sources.
+ * Top-level builder for managing and serializing multiple Perfetto data
+ * sources.
  */
 export class PerfettoConfigBuilder {
   private readonly dataSources = new Map<string, TextProtoNode>();
 
   /**
-   * Returns an existing data source node by name, or creates a new one if it doesn't exist.
-   * Calling `.fromObject(...)` on the returned node will merge settings into the shared data source.
+   * Returns an existing data source node by name, or creates a new one if it
+   * doesn't exist. Calling `.fromObject(...)` on the returned node will merge
+   * settings into the shared data source.
    */
   getOrCreateDataSource(name: string): TextProtoNode {
     let ds = this.dataSources.get(name);

@@ -76,8 +76,8 @@ import {
   SelectionConfiguration,
   TraceConfigurationMap,
   updateConfigsFromStore,
-} from '@trace_collection/ui/ui_trace_configuration';
-import {UiTraceTarget} from '@trace_collection/ui/ui_trace_target';
+} from '@trace_collection/core/ui_trace_configuration';
+import {UiTraceTarget} from '@trace_collection/core/ui_trace_target';
 import {UserRequest, UserRequestConfig} from '@trace_collection/user_request';
 import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';

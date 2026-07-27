@@ -49,7 +49,7 @@ import {
   SelectionOption,
   TraceConfigurationMap,
   updateConfigsFromStore,
-} from '@trace_collection/ui/ui_trace_configuration';
+} from '@trace_collection/core/ui_trace_configuration';
 
 /**
  * A component for displaying and editing trace configurations.
