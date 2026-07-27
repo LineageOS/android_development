@@ -17,7 +17,6 @@ import {isLoggedOut} from '@compat/global_auth_checker';
 import {traceProcessorWasmUrl} from '@compat/wasm_modules';
 
 import {UserNotifier} from '@services/user_notifier';
-import {TrustedResourceUrl} from 'safevalues';
 
 import {EngineBase} from './engine';
 import {assertExists, assertTrue} from './logging';

@@ -26,6 +26,7 @@ import {
   FrameworksNativeInternedData,
   FrameworksNativeWinscopeTracePacket,
   getPerfettoTraceDescriptors,
+  getRepeatedExtension,
   PerfettoInternedString,
   PerfettoProtoLogViewerConfig,
   PerfettoTracePacket,
@@ -135,15 +136,15 @@ abstract class ParserProtologTest {
         expect(firstPacket.getTrustedPid()).toEqual(trustedPid);
         expect(firstPacket.hasInternedData()).toBeFalse();
         expect(
-          firstPacket.hasExtension(
+          firstPacket.getExtension(
             FrameworksNativeWinscopeTracePacket.protologViewerConfig,
           ),
-        ).toBeFalse();
+        ).toBeUndefined();
         expect(
-          firstPacket.hasExtension(
+          firstPacket.getExtension(
             FrameworksNativeWinscopeTracePacket.protologMessage,
           ),
-        ).toBeFalse();
+        ).toBeUndefined();
 
         const viewerConfigPacket = packets[1];
         expect(viewerConfigPacket.getTrustedPacketSequenceId()).toEqual(
@@ -161,10 +162,10 @@ abstract class ParserProtologTest {
         expect(viewerConfigPacket.getTrustedPid()).toBe(0);
         expect(viewerConfigPacket.hasInternedData()).toBeFalse();
         expect(
-          viewerConfigPacket.hasExtension(
+          viewerConfigPacket.getExtension(
             FrameworksNativeWinscopeTracePacket.protologMessage,
           ),
-        ).toBeFalse();
+        ).toBeUndefined();
 
         checkInternedDataPacket(packets, this.internedData1);
         checkInternedDataPacket(packets, this.internedData2);
@@ -250,10 +251,10 @@ abstract class ParserProtologTest {
             ),
         ).toEqual(expectedMsg.sint64Params);
         expect(
-          packet.hasExtension(
+          packet.getExtension(
             FrameworksNativeWinscopeTracePacket.protologViewerConfig,
           ),
-        ).toBeFalse();
+        ).toBeUndefined();
         expect(packet.hasInternedData()).toBeFalse();
       }
 
@@ -270,21 +271,23 @@ abstract class ParserProtologTest {
         internedString.setIid(expectedData.iid);
         internedString.setStr(utf8Encode(expectedData.str));
 
+        const internedData = assertDefined(packet.getInternedData());
         expect(
-          packet
-            .getInternedData()
-            ?.getExtension(FrameworksNativeInternedData.protologStringArgsList),
+          getRepeatedExtension(
+            internedData,
+            FrameworksNativeInternedData.protologStringArgs,
+          ),
         ).toEqual([internedString]);
         expect(
-          packet.hasExtension(
+          packet.getExtension(
             FrameworksNativeWinscopeTracePacket.protologViewerConfig,
           ),
-        ).toBeFalse();
+        ).toBeUndefined();
         expect(
-          packet.hasExtension(
+          packet.getExtension(
             FrameworksNativeWinscopeTracePacket.protologMessage,
           ),
-        ).toBeFalse();
+        ).toBeUndefined();
       }
     });
   }
