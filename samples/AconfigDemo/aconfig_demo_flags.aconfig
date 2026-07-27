@@ -303,6 +303,9 @@ flag {
     namespace: "gantry"
     description: "A flag to test the voyager infra for a rollbacks"
     bug: "503381265"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 flag {
     name: "test_voyager_internalbeta50_flag"
