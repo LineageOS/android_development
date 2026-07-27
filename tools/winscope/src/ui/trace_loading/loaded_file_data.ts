@@ -43,6 +43,7 @@ import {makeWarningInvalidLegacyTrace} from '@parsers/helpers/warnings';
 import {ParserInput} from '@parsers/input/parser_input';
 import {ParserSearch} from '@parsers/search/parser_search';
 import {UserNotifier} from '@services/user_notifier';
+import {CoarseVersion} from '@trace_api/coarse_version';
 import {FileReader} from '@trace_api/file_reader';
 import {FilesSource} from '@trace_api/files_source';
 import {FrameMapper} from '@trace_api/frame_mapper';
@@ -514,7 +515,10 @@ export class LoadedFileData {
     parsers.forEach((parser: Parser<unknown>) => {
       const trace = Trace.fromParser(parser);
       traces.addTrace(trace);
-      Analytics.Tracing.logTraceLoaded(parser);
+      Analytics.Tracing.logTraceLoaded(
+        TraceType[parser.getTraceType()],
+        CoarseVersion[parser.getCoarseVersion()],
+      );
     });
     return traces;
   }

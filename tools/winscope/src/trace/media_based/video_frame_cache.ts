@@ -16,6 +16,8 @@
 
 import {assertDefined} from '@common/assert';
 import {Timer} from '@common/time/timer';
+import {makeWarningGlobalAuthTimeout} from '@compat/env/warnings';
+import {isLoggedOut} from '@compat/global_auth_checker';
 import {getLogger} from '@compat/logging';
 
 import {UserWarning} from '@messaging/user_warning';
@@ -404,8 +406,12 @@ export class VideoFrameCache {
       }
     };
 
-    worker.onerror = (error) => {
+    worker.onerror = async (error) => {
       if (this.suppressWarnings) {
+        return;
+      }
+      if (await isLoggedOut()) {
+        this.onWarning?.(makeWarningGlobalAuthTimeout());
         return;
       }
       this.onWarning?.(makeWarningVideoFrameCacheWorkerError(error.message));

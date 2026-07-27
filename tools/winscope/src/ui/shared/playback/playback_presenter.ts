@@ -16,6 +16,8 @@
 
 import {assertDefined, assertTrue} from '@common/assert';
 import {Timer} from '@common/time/timer';
+import {makeWarningGlobalAuthTimeout} from '@compat/env/warnings';
+import {isLoggedOut} from '@compat/global_auth_checker';
 import {getPerfettoDescriptorsFilePath} from '@compat/protobuf';
 
 import {UserWarning} from '@messaging/user_warning';
@@ -541,7 +543,10 @@ export class PlaybackPresenter {
       promiseHandlers.resolve(reconstructedTrees);
     };
 
-    worker.onerror = (error) => {
+    worker.onerror = async (error) => {
+      if (await isLoggedOut()) {
+        UserNotifier.add(makeWarningGlobalAuthTimeout()).notify();
+      }
       this.workerPromiseHandlers.forEach((handlers) => {
         handlers.reject?.(
           new Error(`Playback worker failed: ${error.message}`),

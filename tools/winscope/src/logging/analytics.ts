@@ -15,10 +15,6 @@
  */
 
 import {analyticsLogEvent} from '@common/analytics';
-import {CoarseVersion} from '@trace_api/coarse_version';
-import {FilesSource} from '@trace_api/files_source';
-import {Parser} from '@trace_api/parser';
-import {TraceType} from '@trace_api/trace_type';
 
 const BUGANIZER_OPENED = 'buganizer_opened';
 const CROSS_TOOL_SYNC = 'cross_tool_sync';
@@ -124,7 +120,7 @@ export const Analytics = {
 
     logFileParsingTime(
       type: 'perfetto' | 'legacy' | 'non_perfetto',
-      files_source: FilesSource,
+      files_source: string,
       ms: number,
     ) {
       logTimeMs(FILE_PARSING_TIME, ms, {
@@ -137,7 +133,7 @@ export const Analytics = {
       logTimeMs(FRAME_MAP_BUILD_TIME, ms);
     },
 
-    logLoadFilesTime(ms: number, files_source: FilesSource) {
+    logLoadFilesTime(ms: number, files_source: string) {
       logTimeMs(LOAD_FILES_TIME, ms, {files_source});
     },
 
@@ -147,7 +143,7 @@ export const Analytics = {
 
     logViewerInitializationTime(
       traceType: string,
-      files_source: FilesSource,
+      files_source: string,
       ms: number,
     ) {
       logTimeMs(VIEWER_INITIALIZATION_TIME, ms, {
@@ -346,10 +342,10 @@ export const Analytics = {
   },
 
   Tracing: {
-    logTraceLoaded(parser: Parser<unknown>) {
+    logTraceLoaded(traceType: string, coarseVersion: string) {
       analyticsLogEvent(TRACING_LOADED_EVENT, {
-        type: TraceType[parser.getTraceType()],
-        coarse_version: CoarseVersion[parser.getCoarseVersion()],
+        type: traceType,
+        coarse_version: coarseVersion,
       } as Gtag.CustomParams);
     },
 
