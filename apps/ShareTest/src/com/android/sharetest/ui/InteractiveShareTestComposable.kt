@@ -17,12 +17,17 @@
 package com.android.sharetest.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +55,7 @@ fun InteractiveShareTestComposable(
     previewCount: Int,
     isChooserRunning: Boolean,
     useRefinement: Boolean,
+    addCallerTarget: Boolean,
     modifier: Modifier,
     startCameraApp: () -> Unit,
     launchActivity: () -> Unit,
@@ -57,6 +64,7 @@ fun InteractiveShareTestComposable(
     shareText: (String) -> Unit,
     shareImages: (Int) -> Unit,
     updateRefinement: () -> Unit,
+    updateCallerTarget: () -> Unit,
     closeChooser: () -> Unit,
     setTargetsEnabled: (Boolean) -> Unit,
 ) {
@@ -64,72 +72,113 @@ fun InteractiveShareTestComposable(
         chooserWindowTopOffset.collectAsStateWithLifecycle(OffsetInfo(-1, Color.Red))
     var brush = remember { SolidColor(Color.Red) }
 
+    val density = LocalDensity.current
+    var containerTopInWindow by remember { mutableFloatStateOf(0f) }
+    val scrollState = rememberScrollState()
+
     CompositionLocalProvider(
         LocalSpacing provides Spacing(rowSpacing = 5.dp, columnSpacing = 5.dp)
     ) {
         val rowSpacing = LocalSpacing.current.rowSpacing
-        Column(
-            modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.columnSpacing),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(rowSpacing)) {
-                TextButton(text = "Pick Camera App", onClick = { startCameraApp() })
-                TextButton(text = "Launch Activity", onClick = { launchActivity() })
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(rowSpacing)) {
-                if (launchSelfInSplitScreen != null) {
-                    TextButton(
-                        text = "Launch Self in Split-Screen",
-                        onClick = { launchSelfInSplitScreen() },
-                    )
+        Box(modifier = modifier.fillMaxSize()) {
+            val isChooserActive = isChooserRunning && previewWindowBottom.offset >= 0
+            val maxHeightPx =
+                if (isChooserActive) {
+                    previewWindowBottom.offset.toFloat() - containerTopInWindow
+                } else {
+                    -1f
                 }
-                TextButton(text = "Launch Dialog", onClick = { launchDialog() })
-            }
-            ShareText(
-                initialText = "A text to share",
-                shareText = shareText,
-                modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(rowSpacing)) {
-                if (previewCount > 0) {
-                    TextButton(text = "Share One Image", onClick = { shareImages(1) })
-                    if (previewCount > 1) {
-                        TextButton(text = "Share Two Images", onClick = { shareImages(2) })
-                    }
-                }
-            }
-            LabeledCheckbox(
-                isChecked = useRefinement,
-                label = "Use Refinement",
-                onCheckedChange = { updateRefinement() },
-            )
-            if (isChooserRunning) {
-                ChooserActions(closeChooser = closeChooser, setTargetsEnabled = setTargetsEnabled)
-            }
-        }
 
-        var windowTop by remember { mutableFloatStateOf(0f) }
-        Spacer(
-            modifier =
-                Modifier.fillMaxSize()
-                    .onGloballyPositioned { coords ->
-                        windowTop = coords.localToWindow(Offset.Zero).y
+            val maxHeightModifier =
+                if (maxHeightPx > 0f) {
+                    val maxHeightDp = with(density) { maxHeightPx.toDp() }
+                    Modifier.heightIn(max = maxHeightDp)
+                } else if (isChooserActive) {
+                    Modifier.height(0.dp)
+                } else {
+                    Modifier
+                }
+
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .then(maxHeightModifier)
+                        .onGloballyPositioned { coords ->
+                            containerTopInWindow = coords.localToWindow(Offset.Zero).y
+                        }
+                        .verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.columnSpacing),
+            ) {
+                val rowArrangement = Arrangement.spacedBy(rowSpacing)
+                Row(horizontalArrangement = rowArrangement) {
+                    TextButton(text = "Pick Camera App", onClick = { startCameraApp() })
+                    TextButton(text = "Launch Activity", onClick = { launchActivity() })
+                }
+                Row(horizontalArrangement = rowArrangement) {
+                    if (launchSelfInSplitScreen != null) {
+                        TextButton(
+                            text = "Launch Self in Split-Screen",
+                            onClick = { launchSelfInSplitScreen() },
+                        )
                     }
-                    .drawBehind {
-                        if (previewWindowBottom.offset >= 0 && isChooserRunning) {
-                            val top = previewWindowBottom.offset.toFloat() - windowTop
-                            if (brush.value != previewWindowBottom.color) {
-                                brush = SolidColor(previewWindowBottom.color)
-                            }
-                            drawLine(
-                                brush = brush,
-                                start = Offset(0f, top),
-                                end = Offset(size.width, top),
-                                strokeWidth = 2.dp.toPx(),
-                            )
+                    TextButton(text = "Launch Dialog", onClick = { launchDialog() })
+                }
+                ShareText(
+                    initialText = "A text to share",
+                    shareText = shareText,
+                    modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                )
+                Row(horizontalArrangement = rowArrangement) {
+                    if (previewCount > 0) {
+                        TextButton(text = "Share One Image", onClick = { shareImages(1) })
+                        if (previewCount > 1) {
+                            TextButton(text = "Share Two Images", onClick = { shareImages(2) })
                         }
                     }
-        )
+                }
+                Row(horizontalArrangement = rowArrangement) {
+                    LabeledCheckbox(
+                        isChecked = useRefinement,
+                        label = "Use Refinement",
+                        onCheckedChange = { updateRefinement() },
+                    )
+                    LabeledCheckbox(
+                        isChecked = addCallerTarget,
+                        label = "Add caller target",
+                        onCheckedChange = { updateCallerTarget() },
+                    )
+                }
+                if (isChooserRunning) {
+                    ChooserActions(
+                        closeChooser = closeChooser,
+                        setTargetsEnabled = setTargetsEnabled,
+                    )
+                }
+            }
+
+            var windowTop by remember { mutableFloatStateOf(0f) }
+            Spacer(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .onGloballyPositioned { coords ->
+                            windowTop = coords.localToWindow(Offset.Zero).y
+                        }
+                        .drawBehind {
+                            if (isChooserActive) {
+                                val top = previewWindowBottom.offset.toFloat() - windowTop
+                                if (brush.value != previewWindowBottom.color) {
+                                    brush = SolidColor(previewWindowBottom.color)
+                                }
+                                drawLine(
+                                    brush = brush,
+                                    start = Offset(0f, top),
+                                    end = Offset(size.width, top),
+                                    strokeWidth = 2.dp.toPx(),
+                                )
+                            }
+                        }
+            )
+        }
     }
 }
 
