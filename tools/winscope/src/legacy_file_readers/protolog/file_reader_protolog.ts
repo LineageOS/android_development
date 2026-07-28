@@ -29,7 +29,6 @@ import {
   PerfettoTracePacket,
   ProtoLogFileProtoUdc,
   ProtoLogMessageUdc,
-  setRepeatedExtension,
 } from '@compat/protobuf';
 import {ProtologJson32, ProtologJson64} from '@compat/protolog';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
@@ -254,8 +253,7 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
     internedString.setStr(utf8Encode(str));
 
     const internedData = new PerfettoInternedData();
-    setRepeatedExtension(
-      internedData,
+    internedData.setExtension(
       FrameworksNativeInternedData.protologStringArgs,
       [internedString],
     );
