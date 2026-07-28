@@ -41,7 +41,10 @@ import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 
-/** Privileged service providing cross-device token validation and delegated token generation. */
+/**
+ * A fake "Protected service" that integrates with AuthenticationManager to guard access to itself
+ * using the cross-device authentication framework.
+ */
 @AndroidEntryPoint(value = Service::class)
 class ProtectedService : Hilt_ProtectedService() {
     private val TAG = "ProtectedService"
@@ -53,7 +56,9 @@ class ProtectedService : Hilt_ProtectedService() {
 
     override fun onCreate() {
         super.onCreate()
+
         authPolicyManager = getSystemService(AuthenticationPolicyManager::class.java)
+
         ensureDeviceIds()
     }
 
@@ -69,6 +74,7 @@ class ProtectedService : Hilt_ProtectedService() {
                 }
                 return
             }
+
             val callingPackage = callingPackages[0]
 
             Log.i(TAG, "useProtectedService called by package: $callingPackage")
@@ -81,6 +87,7 @@ class ProtectedService : Hilt_ProtectedService() {
                 "Unknown"
             }
 
+            // Verify the token using the AuthenticationPolicyManager
             authPolicyManager.parseCrossDeviceAuthenticationRequest(
                 token,
                 callingPackage,
@@ -88,6 +95,12 @@ class ProtectedService : Hilt_ProtectedService() {
                 object : OutcomeReceiver<CrossDeviceAuthenticatedMessage, CrossDeviceAuthenticationException> {
                     override fun onResult(result: CrossDeviceAuthenticatedMessage) {
                         Log.i(TAG, "Verification success for $callingPackage")
+
+                        // In a real service, you may want to perform additional checks on the
+                        // CrossDeviceAuthenticatedMessage, before granting access to the caller.
+                        // In this example, the "protected service" doesn't do anything other
+                        // than show the result to the user via the UI.
+
                         logStore.addLog(formatLog("SUCCESS: Access granted."))
                         logStore.setAuthResult(true, requestUuid)
                         try {
@@ -99,6 +112,10 @@ class ProtectedService : Hilt_ProtectedService() {
 
                     override fun onError(error: CrossDeviceAuthenticationException) {
                         Log.e(TAG, "Verification failed: ${error.message}")
+
+                        // In a real service, stop here and prvent the caller from using your
+                        // service and handle the error appropriately.
+
                         logStore.addLog(formatLog("FAILURE: Access denied (${error.message})"))
                         logStore.setAuthResult(false, requestUuid)
                         try {
@@ -111,6 +128,7 @@ class ProtectedService : Hilt_ProtectedService() {
             )
         }
 
+        // Do not do this in a real implementation. This is for demo purposes only using the "masquerade" feature.
         override fun requestRemoteProtectedServiceAccess(deviceId: DeviceId, callback: IProtectedServiceRequestCallback) {
             val callingUid = Binder.getCallingUid()
             val callingPackages = packageManager.getPackagesForUid(callingUid)
@@ -122,11 +140,13 @@ class ProtectedService : Hilt_ProtectedService() {
                 }
                 return
             }
+
             val callingPackage = callingPackages[0]
 
             Log.i(TAG, "requestRemoteProtectedServiceAccess called by package: $callingPackage for device: $deviceId")
 
             val config = masqueradeRepository.getMasqueradeConfig()
+            Log.i(TAG, "requestRemoteProtectedServiceAccess: isEnabled=${config.isEnabled}, deviceType=${config.deviceType}")
             if (config.isEnabled) {
                 val targetPkg = config.packageName.ifEmpty { callingPackage }
                 val uuid = UUID.randomUUID()
@@ -143,9 +163,6 @@ class ProtectedService : Hilt_ProtectedService() {
                     .setCurrentSignatures(getAppSignatures(this@ProtectedService, targetPkg))
                     .build()
 
-                // COMMENT: We are using createTestCrossDeviceAuthenticationRequest here to support
-                // masquerading features in the demo. Real production implementations should use
-                // createCrossDeviceAuthenticationRequest instead, which uses the actual device properties.
                 authPolicyManager.createTestCrossDeviceAuthenticationRequest(
                     deviceProps,
                     deviceId,
@@ -154,6 +171,7 @@ class ProtectedService : Hilt_ProtectedService() {
                     object : OutcomeReceiver<ByteArray, CrossDeviceAuthenticationException> {
                         override fun onResult(token: ByteArray) {
                             Log.i(TAG, "Test token generated successfully")
+
                             try {
                                 callback.onTokenReceived(token)
                             } catch (e: RemoteException) {
@@ -163,6 +181,7 @@ class ProtectedService : Hilt_ProtectedService() {
 
                         override fun onError(error: CrossDeviceAuthenticationException) {
                             Log.e(TAG, "Failed to generate test token: ${error.message}")
+
                             try {
                                 callback.onError(error.errorCode, error.message ?: "Unknown error")
                             } catch (e: RemoteException) {
@@ -172,12 +191,17 @@ class ProtectedService : Hilt_ProtectedService() {
                     }
                 )
             } else {
+                Log.i(TAG, "Masquerade is OFF: returning error so client falls back to real API")
                 try {
                     callback.onError(0, "Masquerade not enabled")
                 } catch (e: RemoteException) {
                     Log.e(TAG, "Failed to call callback", e)
                 }
             }
+        }
+
+        override fun isMasqueradingEnabled(): Boolean {
+            return masqueradeRepository.getMasqueradeConfig().isEnabled
         }
     }
 

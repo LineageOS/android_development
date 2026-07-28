@@ -19,6 +19,6 @@ package com.android.development.apps.crossdevice.demo.agentsource
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 
-/** Application class for SendingAgentAppDemo initializing Hilt dependency injection. */
+/** Application class for SendingAgentAppDemo. */
 @HiltAndroidApp(value = Application::class)
 class SendingAgentApp : Hilt_SendingAgentApp()

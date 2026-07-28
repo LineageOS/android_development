@@ -50,8 +50,13 @@ class CompanionRepository @Inject constructor(
         refreshAssociations()
     }
 
+    /**
+     * Starts the SimpleCompanionService, responsible for handling system data transport and
+     * observing device presence.
+     */
     fun startCompanionService() {
         Log.i(TAG, "Starting SimpleCompanionService")
+
         try {
             val intent = Intent(context, SimpleCompanionService::class.java)
             context.startService(intent)
@@ -60,12 +65,17 @@ class CompanionRepository @Inject constructor(
         }
     }
 
+    /**
+     * Refreshes the list of active CDM associations and registers DeviceIds for associations that
+     * are missing them.
+     */
     fun refreshAssociations() {
         if (companionDeviceManager == null) {
             Log.e(TAG, "CompanionDeviceManager is null")
             _associations.value = emptyList()
             return
         }
+
         try {
             val list = companionDeviceManager?.myAssociations ?: emptyList()
             for (assoc in list) {
@@ -82,6 +92,7 @@ class CompanionRepository @Inject constructor(
                     }
                 }
             }
+
             _associations.value = companionDeviceManager?.myAssociations ?: emptyList()
             Log.i(TAG, "Loaded associations count: ${_associations.value.size}")
         } catch (e: Exception) {
@@ -90,6 +101,9 @@ class CompanionRepository @Inject constructor(
         }
     }
 
+    /**
+     * Notifies the SimpleCompanionService to refresh its list of active CDM associations.
+     */
     fun notifyServiceRefreshAssociations() {
         try {
             val intent = Intent(context, SimpleCompanionService::class.java).apply {
@@ -101,6 +115,9 @@ class CompanionRepository @Inject constructor(
         }
     }
 
+    /**
+     * Initiates a CDM association request.
+     */
     fun associate(
         executor: Executor,
         onIntentSender: (IntentSender) -> Unit,
@@ -134,8 +151,15 @@ class CompanionRepository @Inject constructor(
         )
     }
 
+    /**
+     * Disassociates the given association by [associationId] and refreshes the list
+     * of associations.
+     */
     fun disassociate(associationId: Int) {
-        if (companionDeviceManager == null) return
+        if (companionDeviceManager == null) {
+            return
+        }
+
         try {
             Log.i(TAG, "Disassociating associationId=$associationId")
             companionDeviceManager!!.disassociate(associationId)
@@ -145,8 +169,14 @@ class CompanionRepository @Inject constructor(
         }
     }
 
+    /**
+     * Disassociates all active CDM associations and refreshes the list of associations.
+     */
     fun disassociateAll() {
-        if (companionDeviceManager == null) return
+        if (companionDeviceManager == null) {
+            return
+        }
+
         val list = companionDeviceManager?.myAssociations ?: emptyList()
         for (assoc in list) {
             try {

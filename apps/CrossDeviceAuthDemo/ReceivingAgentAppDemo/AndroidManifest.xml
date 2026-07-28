@@ -25,6 +25,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <queries>
         <package android:name="com.android.development.apps.crossdevice.demo.protectedservice" />
+        <package android:name="com.android.development.apps.crossdevice.demo.samplecompanion" />
     </queries>
 
     <application
@@ -34,6 +35,7 @@
         <activity
             android:name=".MainActivity"
             android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

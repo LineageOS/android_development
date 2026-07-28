@@ -24,9 +24,16 @@ import android.companion.CompanionDeviceManager
 import android.companion.AssociationInfo
 import android.util.Log
 
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
 /** Bound service exposing active CDM associations to other demo applications via AIDL. */
-class CompanionStatusService : Service() {
+@AndroidEntryPoint(value = Service::class)
+class CompanionStatusService : Hilt_CompanionStatusService() {
     private val TAG = "CompanionStatusService"
+
+    @Inject
+    lateinit var agentBoundRepository: AgentBoundRepository
 
     private val companionDeviceManager by lazy {
         getSystemService(CompanionDeviceManager::class.java)
@@ -49,15 +56,27 @@ class CompanionStatusService : Service() {
             }
             return emptyList()
         }
+
+        override fun setAgentRole(role: Int) {
+            Log.i(TAG, "setAgentRole called with role=$role")
+            agentBoundRepository.setAgentRole(role)
+        }
     }
 
     override fun onBind(intent: Intent): IBinder {
         Log.i(TAG, "onBind")
+        agentBoundRepository.setAgentBound(true)
         try {
             startService(Intent(this, SimpleCompanionService::class.java))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start SimpleCompanionService on bind", e)
         }
         return binder
+    }
+
+    override fun onUnbind(intent: Intent): Boolean {
+        Log.i(TAG, "onUnbind")
+        agentBoundRepository.setAgentBound(false)
+        return super.onUnbind(intent)
     }
 }

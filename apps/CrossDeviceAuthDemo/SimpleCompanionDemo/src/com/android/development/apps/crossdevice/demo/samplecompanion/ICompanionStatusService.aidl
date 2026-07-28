@@ -18,7 +18,24 @@ package com.android.development.apps.crossdevice.demo.samplecompanion;
 
 import android.companion.AssociationInfo;
 
-/** AIDL interface for querying active Companion Device Manager associations. */
+/**
+ * AIDL interface for querying active Companion Device Manager associations.
+ *
+ * Note: In a real implementation, this AIDL API or an equivalent would be used by the sending or
+ * receiving agent app to query the companion app for information about the connected devices and
+ * their associations. Only shared what is necessary for the agent app to function. For example,
+ * things like the DeviceId should not be shared.
+ */
 interface ICompanionStatusService {
+    // Unknown role
+    const int ROLE_UNKNOWN = 0;
+    // Initiator role (i.e. remote agent requesting authentication)
+    const int ROLE_INITIATOR = 1;
+    // Responder role (i.e. local agent responding to authentication request)
+    const int ROLE_RESPONDER = 2;
+
+    // Returns the list of active CompanionDeviceManager associations
     List<AssociationInfo> getAssociations();
+    // Sets the role of the agent app.
+    void setAgentRole(int role);
 }

@@ -49,7 +49,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
 
-/** Main activity for SimpleCompanionDemo managing companion pairing and association UI. */
+/** Main activity for SimpleCompanionDemo.
+ *
+ * Provides a minimal UI to manage companion pairing and associations.
+ *
+ * Note: You must manually bond the two devices via Bluetooth Settings before using this app and
+ * creating the first association.
+ */
 @AndroidEntryPoint(value = ComponentActivity::class)
 class MainActivity : Hilt_MainActivity() {
     private val TAG = "SimpleCompanionMainActivity"
@@ -70,8 +76,6 @@ class MainActivity : Hilt_MainActivity() {
             }
         }
     }
-
-
 
     private fun enableDiscoverability() {
         try {
@@ -119,7 +123,8 @@ class MainActivity : Hilt_MainActivity() {
                         enableDiscoverability()
                         viewModel.startAssociation(mainExecutor) { intentSender ->
                             associationLauncher.launch(
-                                IntentSenderRequest.Builder(intentSender).build()
+                                IntentSenderRequest.Builder(intentSender)
+                                    .build()
                             )
                         }
                     },

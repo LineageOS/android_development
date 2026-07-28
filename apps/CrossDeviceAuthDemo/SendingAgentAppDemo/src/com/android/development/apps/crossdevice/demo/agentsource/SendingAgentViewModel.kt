@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -37,7 +39,9 @@ data class SendingAgentUiState(
     val qrBitmap: ImageBitmap? = null,
     val status: String = "Idle",
     val error: String? = null,
-    val isProtectedServiceBound: Boolean = false
+    val isProtectedServiceBound: Boolean = false,
+    val isMasqueradeEnabled: Boolean = true,
+    val ttlRemainingSeconds: Int = 0
 )
 
 /** ViewModel managing UI state for generating cross-device auth tokens. */
@@ -48,6 +52,7 @@ class SendingAgentViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(SendingAgentUiState())
     val uiState: StateFlow<SendingAgentUiState> = _uiState.asStateFlow()
+    private var ttlJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -55,27 +60,64 @@ class SendingAgentViewModel @Inject constructor(
                 _uiState.update { it.copy(associations = assocList) }
             }
         }
+
         viewModelScope.launch {
             repository.isProtectedServiceBound.collect { isBound ->
                 _uiState.update { it.copy(isProtectedServiceBound = isBound) }
+                if (isBound) {
+                    checkMasqueradeState()
+                }
             }
         }
+
+        checkMasqueradeState()
     }
 
     fun refreshAssociations() {
         repository.loadAssociations()
+        checkMasqueradeState()
     }
 
+    fun checkMasqueradeState() {
+        val enabled = repository.isMasqueradeEnabled()
+        _uiState.update { it.copy(isMasqueradeEnabled = enabled) }
+    }
+
+    /**
+     * Resets the token and TTL to the default state.
+     */
+    fun resetToken() {
+        ttlJob?.cancel()
+        ttlJob = null
+        _uiState.update {
+            it.copy(
+                token = null,
+                qrBitmap = null,
+                ttlRemainingSeconds = 0,
+                status = "Idle",
+                error = null
+            )
+        }
+    }
+
+    /**
+     * Generates an authentication token for the given [obfuscatedDeviceId] and [deviceId].
+     *
+     * [deviceId] is used to force masquerade mode if provided.
+     */
     fun generateAuthToken(obfuscatedDeviceId: String, deviceId: DeviceId?, executor: Executor) {
         _uiState.update { it.copy(status = "Generating token...", error = null) }
+
         repository.generateAuthToken(obfuscatedDeviceId, deviceId, executor) { tokenResult, err ->
             if (err != null) {
+                ttlJob?.cancel()
                 _uiState.update {
                     it.copy(
                         status = "Failed",
                         error = err,
                         token = null,
-                        qrBitmap = null
+                        qrBitmap = null,
+                        ttlRemainingSeconds = 0
                     )
                 }
             } else {
@@ -88,6 +130,28 @@ class SendingAgentViewModel @Inject constructor(
                         error = null
                     )
                 }
+                startTtlCountdown(300)
+            }
+        }
+    }
+
+    private fun startTtlCountdown(initialSeconds: Int = 300) {
+        ttlJob?.cancel()
+
+        ttlJob = viewModelScope.launch {
+            var remaining = initialSeconds
+            while (remaining > 0) {
+                _uiState.update { it.copy(ttlRemainingSeconds = remaining) }
+                delay(1000)
+                remaining--
+            }
+            _uiState.update {
+                it.copy(
+                    ttlRemainingSeconds = 0,
+                    status = "Token Expired",
+                    token = null,
+                    qrBitmap = null
+                )
             }
         }
     }
