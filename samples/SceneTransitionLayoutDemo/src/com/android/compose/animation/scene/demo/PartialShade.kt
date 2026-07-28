@@ -26,8 +26,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
@@ -35,6 +40,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.mechanics.behavior.verticalExpandContainerBackground
 import com.android.mechanics.compose.modifier.motionDriver
+import com.android.mechanics.compose.modifier.rememberMotionDriverState
 
 object PartialShade {
     object Colors {
@@ -47,7 +53,6 @@ object PartialShade {
 fun ContentScope.PartialShade(
     rootElement: ElementKey,
     modifier: Modifier = Modifier,
-    revealEffect: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isSplitShade = shouldUseSplitScenes(calculateWindowSizeClass())
@@ -59,6 +64,11 @@ fun ContentScope.PartialShade(
         remember(isSplitShade) { VerticalExpandContainerSpec(isFloating = isSplitShade) }
 
     val contentOverscrollEffect = checkNotNull(rememberOverscrollEffect())
+
+    var containerHeight by remember { mutableFloatStateOf(Float.NaN) }
+    val density = LocalDensity.current
+    val bottomMargin = with(density) { QuickSettingsGrid.Dimensions.Spacing.toPx() }
+
     Box(
         modifier
             .fillMaxWidth(if (isSplitShade) 0.5f else 1f)
@@ -66,9 +76,12 @@ fun ContentScope.PartialShade(
             .overscroll(contentOverscrollEffect)
             .thenIf(isSplitShade) { Modifier.padding(16.dp) }
             .element(rootElement)
-            .thenIf(revealEffect) {
-                Modifier.motionDriver(contentScope = this, label = "PartialShade")
-            }
+            .onSizeChanged { containerHeight = it.height.toFloat() }
+            .motionDriver(
+                // Float.NaN is a supported value ONLY during the initialization of a MotionDriver.
+                state = rememberMotionDriverState(input = { containerHeight - bottomMargin }),
+                label = "PartialShade",
+            )
             .verticalExpandContainerBackground(
                 backgroundColor = PartialShade.Colors.Background,
                 spec = shadeMotionSpec,

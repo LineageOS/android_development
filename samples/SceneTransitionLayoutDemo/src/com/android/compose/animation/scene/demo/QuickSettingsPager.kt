@@ -87,10 +87,10 @@ fun ContentScope.QuickSettingsPager(
                     ),
                     nColumns,
                     isExpanded = true,
-                    revealEffect = revealEffect,
                     expansionProgress = { expansionProgress },
                     modifier = QuickSettings.Modifiers.HorizontalPadding,
                     nRowsTarget = nRowsTarget,
+                    revealEffect = revealEffect,
                 )
             }
         }
