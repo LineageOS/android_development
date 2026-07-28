@@ -64,7 +64,7 @@ export class ParserKeyEvent extends AbstractInputEventParser {
     return TraceType.INPUT_KEY_EVENT;
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return AbstractInputEventParser.KEY_EVENT_TABLE;
   }
 }

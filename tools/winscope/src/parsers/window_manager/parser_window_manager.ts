@@ -142,7 +142,7 @@ export class ParserWindowManager extends AbstractParser<HierarchyTreeNode> {
       .getResult();
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'android_windowmanager';
   }
 

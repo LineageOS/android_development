@@ -72,6 +72,10 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
     // do nothing
   }
 
+  getEntryIndexToRowIdMap(): number[] {
+    return this.entryIndexToRowIdMap;
+  }
+
   getFiles(): TraceFile[] {
     return [this.traceFile];
   }
@@ -254,7 +258,7 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
     });
   }
 
-  protected abstract getTableName(): string;
+  abstract getTableName(): string;
   abstract getEntry(index: AbsoluteEntryIndex): Promise<T>;
   abstract getTraceType(): TraceType;
 }

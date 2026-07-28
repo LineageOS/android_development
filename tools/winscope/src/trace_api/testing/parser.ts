@@ -75,6 +75,14 @@ export class ParserMock<T> implements Parser<T> {
     return this.timestamps;
   }
 
+  getEntryIndexToRowIdMap(): number[] {
+    return [];
+  }
+
+  getTableName(): string {
+    return 'mocked_table';
+  }
+
   getEntry(index: AbsoluteEntryIndex): Promise<T> {
     if (this.isCorrupted) throw new Error('Corrupted trace');
     return Promise.resolve(this.entries[index]);

@@ -120,7 +120,7 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
     return this.makeHierarchyTrees(sql);
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'android_jank_cuj_with_index';
   }
 

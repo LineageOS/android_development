@@ -15,6 +15,8 @@
  */
 
 import {Timestamp} from '@common/time/time';
+import {Trace} from '@trace_api/trace';
+import {TraceProcessor} from '@trace_processor/trace_processor';
 import {ColumnType} from './column_type';
 
 import {
@@ -22,6 +24,13 @@ import {
   FramesRange,
   RelativeEntryIndex,
 } from './index_types';
+
+/**
+ * Interface for custom queries.
+ */
+export interface CustomQuery<T> {
+  execute(traceProcessor: TraceProcessor, trace: Trace<unknown>): Promise<T>;
+}
 
 /**
  * Enum representing the different types of custom queries available.
@@ -53,7 +62,7 @@ export enum CustomQueryType {
  * Represents a single entry within a custom query result.
  * @template U The type of the value contained in the entry.
  */
-interface CustomQueryTraceEntry<U> {
+export interface CustomQueryTraceEntry<U> {
   getValue(): U;
   getFramesRange(): FramesRange | undefined;
   getIndex(): AbsoluteEntryIndex;

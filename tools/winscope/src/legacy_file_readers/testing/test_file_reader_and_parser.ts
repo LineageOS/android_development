@@ -85,4 +85,12 @@ export class TestFileReaderAndParser
   isPerfetto(): boolean {
     return this.isPerfettoTrace;
   }
+
+  getTableName(): string {
+    throw new Error('Not implemented');
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    throw new Error('Not implemented');
+  }
 }

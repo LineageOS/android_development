@@ -131,7 +131,7 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
       .getResult();
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'protolog';
   }
 

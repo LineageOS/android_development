@@ -62,4 +62,6 @@ export interface Parser<T> {
   isPerfetto(): boolean;
   getRectsMap?(): Promise<RectsForTrace | undefined>;
   onDestroy(): void;
+  getTableName(): string;
+  getEntryIndexToRowIdMap(): number[];
 }

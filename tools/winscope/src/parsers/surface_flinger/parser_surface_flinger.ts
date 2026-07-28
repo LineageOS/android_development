@@ -174,7 +174,7 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
       .getResult();
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'surfaceflinger_layers_snapshot';
   }
 

@@ -96,6 +96,14 @@ export abstract class AbstractParser<T, U> implements Parser<U>, FileReader {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
+  getTableName(): string {
+    throw NOT_IMPLEMENTED_ERROR;
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    throw NOT_IMPLEMENTED_ERROR;
+  }
+
   async getEntry(index: number): Promise<U> {
     return this.processDecodedEntry(index);
   }

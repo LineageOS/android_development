@@ -64,7 +64,7 @@ export class ParserMotionEvent extends AbstractInputEventParser {
     return TraceType.INPUT_MOTION_EVENT;
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return AbstractInputEventParser.MOTION_EVENT_TABLE;
   }
 }

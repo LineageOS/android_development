@@ -246,6 +246,14 @@ export class Trace<T> {
     return this.frameMap !== undefined;
   }
 
+  getTableName(): string {
+    return this.parser.getTableName();
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    return this.parser.getEntryIndexToRowIdMap();
+  }
+
   getTimestampRange(): TimeRange | undefined {
     if (this.lengthEntries === 0) {
       return undefined;

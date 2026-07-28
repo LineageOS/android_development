@@ -125,6 +125,14 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
     return TraceType.INPUT_EVENT_MERGED;
   }
 
+  getTableName(): string {
+    throw new Error('Not implemented');
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    throw new Error('Not implemented');
+  }
+
   getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return undefined;
   }

@@ -140,7 +140,7 @@ export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
     return 'android.winscope.viewcapture';
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'android_viewcapture';
   }
 

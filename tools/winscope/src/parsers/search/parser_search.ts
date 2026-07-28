@@ -104,6 +104,14 @@ export class ParserSearch implements Parser<QueryResult> {
     return [this.query];
   }
 
+  getTableName(): string {
+    throw new Error('Not implemented');
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    throw new Error('Not implemented');
+  }
+
   getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return undefined;
   }

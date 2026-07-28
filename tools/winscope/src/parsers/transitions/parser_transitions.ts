@@ -172,7 +172,7 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
     return this.makeHierarchyTrees(sql);
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'window_manager_shell_transitions';
   }
 

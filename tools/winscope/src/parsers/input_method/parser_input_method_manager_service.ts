@@ -89,7 +89,7 @@ export class ParserInputMethodManagerService extends AbstractParser<HierarchyTre
     return 'android.winscope.inputmethod';
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'android_inputmethod_manager_service';
   }
 }

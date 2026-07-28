@@ -304,7 +304,7 @@ LEFT JOIN ranked_process_matches AS rpm
     );
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'surfaceflinger_transactions';
   }
 
