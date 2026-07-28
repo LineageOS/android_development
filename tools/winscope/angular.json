@@ -94,6 +94,8 @@
               "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/server/windowmanagerservice_pb",
               "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/shell_transition_pb",
               "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/windowmanager_pb",
+              "@protos/protos/third_party/android/frameworks/base/proto/tracing/frameworks_base_interned_data_pb",
+              "@protos/protos/third_party/android/frameworks/native/tracing/frameworks_native_interned_data_pb",
               "@protos/protos/third_party/android/android_extensions_pb",
               "@protos/protos/third_party/android/frameworks/native/tracing/winscope/android_input_event_pb",
               "@protos/protos/third_party/android/frameworks/native/tracing/winscope/common/typedef_pb",

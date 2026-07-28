@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import * as originAllowList from './origin_allow_list';
 import {fetchRemoteTraces} from './remote_trace_fetcher';
 
 describe('remote_trace_fetcher', () => {
@@ -39,7 +38,7 @@ describe('remote_trace_fetcher', () => {
   });
 
   it('fetches and loads trace from trace_url if requested from allowlisted origin', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+    const isAllowed = jasmine.createSpy('isAllowed').and.returnValue(true);
     const mockResponse = new Response(
       new Blob([''], {type: 'application/zip'}),
       {
@@ -49,11 +48,12 @@ describe('remote_trace_fetcher', () => {
     );
     spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
-    const files = await fetchRemoteTraces([
-      {url: 'https://ui.perfetto.dev/trace.zip'},
-    ]);
+    const files = await fetchRemoteTraces(
+      [{url: 'https://ui.perfetto.dev/trace.zip'}],
+      isAllowed,
+    );
 
-    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
+    expect(isAllowed).toHaveBeenCalledWith(
       'https://ui.perfetto.dev',
       undefined,
       {allowLocalhost: true, allowExtension: true},
@@ -66,7 +66,7 @@ describe('remote_trace_fetcher', () => {
   });
 
   it('fetches and loads trace from trace_url if requested with custom filename', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+    const isAllowed = jasmine.createSpy('isAllowed').and.returnValue(true);
     const mockResponse = new Response(
       new Blob([''], {type: 'application/zip'}),
       {
@@ -76,14 +76,17 @@ describe('remote_trace_fetcher', () => {
     );
     spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
-    const files = await fetchRemoteTraces([
-      {
-        url: 'https://ui.perfetto.dev/trace.zip',
-        name: 'custom_name.zip',
-      },
-    ]);
+    const files = await fetchRemoteTraces(
+      [
+        {
+          url: 'https://ui.perfetto.dev/trace.zip',
+          name: 'custom_name.zip',
+        },
+      ],
+      isAllowed,
+    );
 
-    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
+    expect(isAllowed).toHaveBeenCalledWith(
       'https://ui.perfetto.dev',
       undefined,
       {allowLocalhost: true, allowExtension: true},
@@ -92,21 +95,24 @@ describe('remote_trace_fetcher', () => {
   });
 
   it('fetches and loads trace from a blob URL from extension origin and strips image/png type', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+    const isAllowed = jasmine.createSpy('isAllowed').and.returnValue(true);
     const mockResponse = new Response(new Blob([''], {type: 'image/png'}), {
       status: 200,
       headers: {'Content-Type': 'image/png'},
     });
     spyOn(window, 'fetch').and.resolveTo(mockResponse);
 
-    const files = await fetchRemoteTraces([
-      {
-        url: 'blob:chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj/uuid-1234',
-        name: 'extension_trace.zip',
-      },
-    ]);
+    const files = await fetchRemoteTraces(
+      [
+        {
+          url: 'blob:chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj/uuid-1234',
+          name: 'extension_trace.zip',
+        },
+      ],
+      isAllowed,
+    );
 
-    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
+    expect(isAllowed).toHaveBeenCalledWith(
       'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj',
       undefined,
       {allowLocalhost: true, allowExtension: true},
@@ -116,14 +122,15 @@ describe('remote_trace_fetcher', () => {
   });
 
   it('does not fetch trace if trace_url is from an unauthorized origin', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(false);
+    const isAllowed = jasmine.createSpy('isAllowed').and.returnValue(false);
     spyOn(window, 'fetch').and.resolveTo(new Response(null, {status: 200}));
 
-    const files = await fetchRemoteTraces([
-      {url: 'http://unauthorized.com/trace.zip'},
-    ]);
+    const files = await fetchRemoteTraces(
+      [{url: 'http://unauthorized.com/trace.zip'}],
+      isAllowed,
+    );
 
-    expect(originAllowList.isAllowed).toHaveBeenCalledWith(
+    expect(isAllowed).toHaveBeenCalledWith(
       'http://unauthorized.com',
       undefined,
       {allowLocalhost: true, allowExtension: true},
@@ -133,7 +140,7 @@ describe('remote_trace_fetcher', () => {
   });
 
   it('fetches multiple traces', async () => {
-    spyOn(originAllowList, 'isAllowed').and.returnValue(true);
+    const isAllowed = jasmine.createSpy('isAllowed').and.returnValue(true);
     spyOn(window, 'fetch').and.callFake((url) => {
       return Promise.resolve(
         new Response(new Blob([''], {type: 'application/zip'}), {
@@ -143,10 +150,13 @@ describe('remote_trace_fetcher', () => {
       );
     });
 
-    const files = await fetchRemoteTraces([
-      {url: 'http://localhost/trace1.zip'},
-      {url: 'http://localhost/trace2.zip'},
-    ]);
+    const files = await fetchRemoteTraces(
+      [
+        {url: 'http://localhost/trace1.zip'},
+        {url: 'http://localhost/trace2.zip'},
+      ],
+      isAllowed,
+    );
 
     expect(window.fetch).toHaveBeenCalledWith('http://localhost/trace1.zip');
     expect(window.fetch).toHaveBeenCalledWith('http://localhost/trace2.zip');

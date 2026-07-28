@@ -77,10 +77,10 @@ describe('FileReaderTransactions', () => {
       expect(packets.length).toBe(712);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-        packets[0].hasExtension(
+        packets[0].getExtension(
           FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
         ),
-      ).toBeTrue();
+      ).toBeDefined();
       expect(
         (
           packets[0].getExtension(
@@ -188,10 +188,10 @@ describe('FileReaderTransactions', () => {
       expect(packets.length).toBe(4997);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-        packets[0].hasExtension(
+        packets[0].getExtension(
           FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
         ),
-      ).toBeTrue();
+      ).toBeDefined();
       expect(
         (
           packets[0].getExtension(

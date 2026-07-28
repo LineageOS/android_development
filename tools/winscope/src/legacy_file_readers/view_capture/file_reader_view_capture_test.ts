@@ -25,6 +25,7 @@ import {
   FrameworksBaseInternedData,
   FrameworksNativeWinscopeTracePacket,
   getPerfettoTraceDescriptors,
+  getRepeatedExtension,
   PerfettoClockSnapshot,
   PerfettoTracePacket,
   WinscopeExtensionsImpl,
@@ -109,8 +110,9 @@ describe('FileReaderViewCapture', () => {
     expect(vcData.getViewsList().length).toBe(17);
 
     const internedData = assertDefined(packets[0].getInternedData());
-    const packageNameList = internedData.getExtension(
-      FrameworksBaseInternedData.viewcapturePackageNameList,
+    const packageNameList = getRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcapturePackageName,
     );
 
     expect(packageNameList.length).toBe(1);
@@ -119,8 +121,9 @@ describe('FileReaderViewCapture', () => {
       utf8Encode('com.google.android.apps.nexuslauncher'),
     );
 
-    const windowNameList = internedData.getExtension(
-      FrameworksBaseInternedData.viewcaptureWindowNameList,
+    const windowNameList = getRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureWindowName,
     );
     expect(windowNameList.length).toBe(1);
     expect(windowNameList[0].getIid()?.toString()).toEqual('1');
@@ -128,8 +131,9 @@ describe('FileReaderViewCapture', () => {
       utf8Encode('.Taskbar'),
     );
 
-    const classNameList = internedData.getExtension(
-      FrameworksBaseInternedData.viewcaptureClassNameList,
+    const classNameList = getRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureClassName,
     );
     expect(classNameList.length).toBe(68);
     expect(classNameList[3].getIid()?.toString()).toEqual('3');
@@ -137,8 +141,9 @@ describe('FileReaderViewCapture', () => {
       utf8Encode('com.android.launcher3.views.DoubleShadowBubbleTextView'),
     );
 
-    const viewIdList = internedData.getExtension(
-      FrameworksBaseInternedData.viewcaptureViewIdList,
+    const viewIdList = getRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureViewId,
     );
     expect(viewIdList.length).toBe(11);
     expect(viewIdList[1].getIid()?.toString()).toEqual('2');

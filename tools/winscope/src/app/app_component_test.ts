@@ -70,7 +70,7 @@ import {
 } from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {getRootUrl} from '@common/window';
-import * as protobuf from '@compat/protobuf';
+import {FileDescriptorSet} from '@compat/protobuf';
 import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_file_reader_and_parser_builder';
 import {TestFileReaderBuilder} from '@legacy_file_readers/testing/test_file_reader_builder';
 import {WinscopeEvent} from '@messaging/winscope_event';
@@ -86,7 +86,6 @@ import {
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {RemoteTraceBootstrapper} from '@ui/remote_trace_bootstrapper';
 import {ShareLinkBuilder} from '@ui/share_link_builder';
 import {
   AppLoadExternalTracesRequest,
@@ -341,11 +340,8 @@ describe('AppComponent', () => {
       })
       .compileComponents();
 
-    spyOn(protobuf, 'getPerfettoTraceDescriptors').and.returnValue(
-      Promise.resolve({
-        name: 'perfetto_descriptors',
-        descriptors: new protobuf.FileDescriptorSet(),
-      }),
+    spyOn(FileDescriptorSet, 'deserializeBinary').and.returnValue(
+      new FileDescriptorSet(),
     );
     UserNotifier.clear();
     const fixture = TestBed.createComponent(AppComponent);

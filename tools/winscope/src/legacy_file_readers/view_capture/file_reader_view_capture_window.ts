@@ -28,6 +28,7 @@ import {
   PerfettoInternedString,
   PerfettoTracePacket,
   PerfettoViewCapture,
+  setRepeatedExtension,
   ViewNodeUdc,
   WinscopeExtensions,
   WinscopeExtensionsImpl,
@@ -230,23 +231,26 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
     });
 
     const internedData = new PerfettoInternedData();
-    internedData.setExtension(
-      FrameworksBaseInternedData.viewcaptureWindowNameList,
+    setRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureWindowName,
       internedWindowNames,
     );
-    internedData.setExtension(
-      FrameworksBaseInternedData.viewcaptureClassNameList,
+    setRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureClassName,
       internedClassNames,
     );
-    internedData.setExtension(
-      FrameworksBaseInternedData.viewcapturePackageNameList,
+    setRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcapturePackageName,
       internedPackageNames,
     );
-    internedData.setExtension(
-      FrameworksBaseInternedData.viewcaptureViewIdList,
+    setRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureViewId,
       internedViewIds,
     );
-
     return internedData;
   }
 }

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {GlobalConfig} from '@compat/global_config';
 import {getLogger} from '@compat/logging';
 
 import {isAllowed, IsAllowedOptions} from './origin_allow_list';
@@ -24,9 +25,10 @@ import {RemoteTraceUrl} from './remote_trace_url';
  */
 export async function fetchRemoteTraces(
   rTraces: RemoteTraceUrl[],
+  isAllowedPredicate = isAllowed,
 ): Promise<File[]> {
   const filesBlobPromises = rTraces.map(async (rTrace) => {
-    return await fetchTrace(rTrace.url, rTrace.name);
+    return await fetchTrace(rTrace.url, rTrace.name, isAllowedPredicate);
   });
   const files = (await Promise.all(filesBlobPromises)).filter(
     (file): file is File => file !== undefined,
@@ -36,11 +38,12 @@ export async function fetchRemoteTraces(
 
 async function fetchTrace(
   traceUrl: string,
-  filename?: string,
+  filename: string | undefined,
+  isAllowedPredicate: IsAllowedType,
 ): Promise<File | undefined> {
   try {
     const url = new URL(traceUrl);
-    if (!isAllowedTraceUrl(url)) {
+    if (!isAllowedTraceUrl(url, isAllowedPredicate)) {
       getLogger('remote_trace_fetcher').error(
         'trace_url origin is not allowed',
       );
@@ -70,7 +73,16 @@ async function fetchTrace(
   }
 }
 
-function isAllowedTraceUrl(url: URL): boolean {
+type IsAllowedType = (
+  originUrl: string,
+  config?: GlobalConfig,
+  options?: IsAllowedOptions,
+) => boolean;
+
+function isAllowedTraceUrl(
+  url: URL,
+  isAllowedPredicate: IsAllowedType,
+): boolean {
   if (
     url.protocol !== 'http:' &&
     url.protocol !== 'https:' &&
@@ -91,5 +103,5 @@ function isAllowedTraceUrl(url: URL): boolean {
     allowLocalhost: true,
     allowExtension: true,
   };
-  return isAllowed(origin, undefined, options);
+  return isAllowedPredicate(origin, undefined, options);
 }

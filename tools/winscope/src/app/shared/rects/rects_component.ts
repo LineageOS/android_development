@@ -177,7 +177,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   private changeDetectorRef = inject(ChangeDetectorRef);
 
   constructor() {
-    this.matIconRegistry.addSvgIcon('cube_full_shade', getFullShadeIconUrl());
+    this.matIconRegistry.addSvgIcon('cube_full_shade', this.domSanitizer.bypassSecurityTrustResourceUrl(getFullShadeIconUrl()));
     this.matIconRegistry.addSvgIcon(
       'cube_partial_shade',
       this.domSanitizer.bypassSecurityTrustResourceUrl(getPartialShadeIconUrl()),
