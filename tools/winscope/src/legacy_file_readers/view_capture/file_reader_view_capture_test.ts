@@ -25,6 +25,7 @@ import {
   FrameworksBaseInternedData,
   FrameworksNativeWinscopeTracePacket,
   getPerfettoTraceDescriptors,
+  getRepeatedExtension,
   PerfettoClockSnapshot,
   PerfettoTracePacket,
   WinscopeExtensionsImpl,
@@ -109,7 +110,8 @@ describe('FileReaderViewCapture', () => {
     expect(vcData.getViewsList().length).toBe(17);
 
     const internedData = assertDefined(packets[0].getInternedData());
-    const packageNameList = internedData.getExtension(
+    const packageNameList = getRepeatedExtension(
+      internedData,
       FrameworksBaseInternedData.viewcapturePackageName,
     );
 
@@ -119,7 +121,8 @@ describe('FileReaderViewCapture', () => {
       utf8Encode('com.google.android.apps.nexuslauncher'),
     );
 
-    const windowNameList = internedData.getExtension(
+    const windowNameList = getRepeatedExtension(
+      internedData,
       FrameworksBaseInternedData.viewcaptureWindowName,
     );
     expect(windowNameList.length).toBe(1);
@@ -128,7 +131,8 @@ describe('FileReaderViewCapture', () => {
       utf8Encode('.Taskbar'),
     );
 
-    const classNameList = internedData.getExtension(
+    const classNameList = getRepeatedExtension(
+      internedData,
       FrameworksBaseInternedData.viewcaptureClassName,
     );
     expect(classNameList.length).toBe(68);
@@ -137,7 +141,8 @@ describe('FileReaderViewCapture', () => {
       utf8Encode('com.android.launcher3.views.DoubleShadowBubbleTextView'),
     );
 
-    const viewIdList = internedData.getExtension(
+    const viewIdList = getRepeatedExtension(
+      internedData,
       FrameworksBaseInternedData.viewcaptureViewId,
     );
     expect(viewIdList.length).toBe(11);
