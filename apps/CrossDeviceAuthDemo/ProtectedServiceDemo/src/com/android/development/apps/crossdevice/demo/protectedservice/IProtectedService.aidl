@@ -20,11 +20,25 @@ import com.android.development.apps.crossdevice.demo.protectedservice.IProtected
 import com.android.development.apps.crossdevice.demo.protectedservice.IProtectedServiceRequestCallback;
 import android.companion.DeviceId;
 
-/** AIDL interface for accessing the Protected Service and requesting authentication tokens. */
+/** AIDL interface for accessing this fake "Protected Service". */
 interface IProtectedService {
-    /** Called by ReceivingAgentAppDemo to use the protected service. */
+    /**
+     * Called by ReceivingAgentAppDemo to use the fake "protected service" given a cross-device
+     * token.
+     *
+     * In a real implementation, this would be some system service that uses the token to determine
+     * whether to grant access to the calling app via APIs like
+     * {@code AuthenticationManager#parseCrossDeviceAuthenticationRequest(...)}.
+     */
     void useProtectedService(in byte[] token, IProtectedServiceCallback callback);
 
-    /** Called by SendingAgentAppDemo to request a token (Delegated Flow). */
+    /** Called by SendingAgentAppDemo to request a token using the `@TestApi`.
+     *
+     * This cannot be used in a real implementation. It exists here to enable the masquerading
+     * feature in this demo.
+     */
     void requestRemoteProtectedServiceAccess(in DeviceId deviceId, IProtectedServiceRequestCallback callback);
+
+    /** Returns whether masquerade mode is currently enabled. */
+    boolean isMasqueradingEnabled();
 }

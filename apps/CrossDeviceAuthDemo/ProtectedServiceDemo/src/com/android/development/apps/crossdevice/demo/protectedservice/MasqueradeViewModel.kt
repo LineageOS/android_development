@@ -29,8 +29,10 @@ class MasqueradeViewModel @Inject constructor(
     private val masqueradeRepository: MasqueradeRepository
 ) : ViewModel() {
 
+    /** Exposes the current masquerade configuration. */
     val masqueradeConfig: StateFlow<MasqueradeConfig> = masqueradeRepository.masqueradeConfigFlow
 
+    /** Sets whether masquerade mode is enabled. */
     fun setMasqueradeEnabled(enabled: Boolean) {
         viewModelScope.launch {
             val current = masqueradeRepository.getMasqueradeConfig()
@@ -38,6 +40,7 @@ class MasqueradeViewModel @Inject constructor(
         }
     }
 
+    /** Updates the masquerade configuration with the new [config]. */
     fun updateConfig(config: MasqueradeConfig) {
         viewModelScope.launch {
             masqueradeRepository.saveMasqueradeConfig(config)

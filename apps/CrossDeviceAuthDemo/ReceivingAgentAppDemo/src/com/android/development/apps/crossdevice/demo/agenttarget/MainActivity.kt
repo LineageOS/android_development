@@ -70,6 +70,12 @@ class MainActivity : Hilt_MainActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+
+        viewModel.resetState()
+    }
+
     @Composable
     fun ReceivingAgentScreen(viewModel: ReceivingAgentViewModel) {
         val uiState by viewModel.uiState.collectAsState()
@@ -89,7 +95,7 @@ class MainActivity : Hilt_MainActivity() {
             Box(modifier = Modifier.fillMaxSize()) {
                 QrScannerView(
                     onQrCodeScanned = { uuid ->
-                        viewModel.onQrCodeScanned(uuid)
+                        viewModel.onTokenChanged(uuid)
                         isScanning = false
                     },
                     onClose = { isScanning = false }
@@ -109,15 +115,6 @@ class MainActivity : Hilt_MainActivity() {
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(bottom = 24.dp)
                 )
-
-                // BT Status
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Bluetooth Channel Status", fontSize = 12.sp, color = Color.Gray)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = uiState.btStatus, fontSize = 16.sp)
-                    }
-                }
 
                 // Token Input Section
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -167,7 +164,7 @@ class MainActivity : Hilt_MainActivity() {
                         viewModel.verifyActiveToken()
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    enabled = uiState.token != null && uiState.isProtectedServiceBound
+                    enabled = !uiState.token.isNullOrBlank()
                 ) {
                     Text("Request Access to Protected Service", fontSize = 16.sp)
                 }
@@ -177,7 +174,12 @@ class MainActivity : Hilt_MainActivity() {
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (result == "Access Granted!") Color.Green.copy(alpha = 0.1f) else Color.Red.copy(alpha = 0.1f)
+                            containerColor =
+                                if (result == "Access Granted!") {
+                                    Color.Green.copy(alpha = 0.1f)
+                                } else {
+                                    Color.Red.copy(alpha = 0.1f)
+                                }
                         )
                     ) {
                         Column(
@@ -277,7 +279,6 @@ class MainActivity : Hilt_MainActivity() {
                 }
             )
 
-            // Close button
             Button(
                 onClick = onClose,
                 modifier = Modifier

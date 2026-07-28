@@ -19,6 +19,6 @@ package com.android.development.apps.crossdevice.demo.samplecompanion
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 
-/** Application class for SimpleCompanionDemo initializing Hilt dependency injection. */
+/** Application class for SimpleCompanionDemo. */
 @HiltAndroidApp(value = Application::class)
 class SimpleCompanionApp : Hilt_SimpleCompanionApp()

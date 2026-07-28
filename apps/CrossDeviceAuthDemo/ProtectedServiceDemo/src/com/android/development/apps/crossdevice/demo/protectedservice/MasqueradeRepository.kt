@@ -70,7 +70,7 @@ class MasqueradeRepository @Inject constructor(
             putBoolean("in_foreground", config.isPackageInForeground)
             putBoolean("secure", config.isDeviceSecure)
             putBoolean("locked", config.isDeviceLocked)
-            apply()
+            commit()
         }
 
         _masqueradeConfigFlow.value = config

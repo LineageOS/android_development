@@ -21,27 +21,33 @@ import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** In-memory singleton store for verification log messages and authentication results. */
+/** In-memory store for verification log messages and authentication results. */
 @Singleton
 class VerificationLogStore @Inject constructor() {
     private val _logs = MutableStateFlow<List<String>>(emptyList())
+    /** Exposes the list of log messages. */
     val logs: StateFlow<List<String>> = _logs
 
     private val _lastAuthResult = MutableStateFlow<Boolean?>(null)
+    /** Exposes the last authentication result. */
     val lastAuthResult: StateFlow<Boolean?> = _lastAuthResult
 
     private val _lastRequestUuid = MutableStateFlow<String?>(null)
+    /** Exposes the last authentication request UUID. */
     val lastRequestUuid: StateFlow<String?> = _lastRequestUuid
 
+    /** Adds a log message to the log store. */
     fun addLog(log: String) {
         _logs.value = _logs.value + log
     }
 
+    /** Sets the last authentication result and request UUID. */
     fun setAuthResult(success: Boolean, uuid: String) {
         _lastAuthResult.value = success
         _lastRequestUuid.value = uuid
     }
 
+    /** Clears all logs from the log store. */
     fun clearLogs() {
         _logs.value = emptyList()
     }

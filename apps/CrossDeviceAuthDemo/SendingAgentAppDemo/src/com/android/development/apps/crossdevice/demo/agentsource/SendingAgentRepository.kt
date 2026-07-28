@@ -49,14 +49,15 @@ import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val TAG = "SendingAgentRepository"
-private val APP_TRANSPORT_UUID = UUID.fromString("7b5f9a06-a67b-4861-a1e6-42d76f08147d")
-
 /** Repository encapsulating AuthenticationPolicyManager requests, IPC services, and Bluetooth transport. */
 @Singleton
 class SendingAgentRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    private val TAG = "SendingAgentRepository"
+
+    private val APP_TRANSPORT_UUID = UUID.fromString("7b5f9a06-a67b-4861-a1e6-42d76f08147d")
+
     private val authPolicyManager: AuthenticationPolicyManager? by lazy {
         context.getSystemService(AuthenticationPolicyManager::class.java)
     }
@@ -77,12 +78,14 @@ class SendingAgentRepository @Inject constructor(
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             protectedService = IProtectedService.Stub.asInterface(service)
             _isProtectedServiceBound.value = true
+
             Log.i(TAG, "Bound to ProtectedService")
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             protectedService = null
             _isProtectedServiceBound.value = false
+
             Log.i(TAG, "Unbound from ProtectedService")
         }
     }
@@ -91,6 +94,12 @@ class SendingAgentRepository @Inject constructor(
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             companionStatusService = ICompanionStatusService.Stub.asInterface(service)
             isCompanionBound = true
+            try {
+                companionStatusService?.setAgentRole(ICompanionStatusService.ROLE_INITIATOR)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to setAgentRole on CompanionStatusService", e)
+            }
+
             Log.i(TAG, "Bound to CompanionStatusService")
             loadAssociations()
         }
@@ -98,6 +107,7 @@ class SendingAgentRepository @Inject constructor(
         override fun onServiceDisconnected(name: ComponentName?) {
             companionStatusService = null
             isCompanionBound = false
+
             Log.i(TAG, "Unbound from CompanionStatusService")
         }
     }
@@ -106,7 +116,7 @@ class SendingAgentRepository @Inject constructor(
         bindServices()
     }
 
-    fun bindServices() {
+    private fun bindServices() {
         val protectedIntent = Intent().apply {
             component = ComponentName(
                 "com.android.development.apps.crossdevice.demo.protectedservice",
@@ -134,6 +144,9 @@ class SendingAgentRepository @Inject constructor(
         }
     }
 
+    /**
+     * Loads associations from the CompanionStatusService.
+     */
     fun loadAssociations() {
         if (isCompanionBound && companionStatusService != null) {
             try {
@@ -145,6 +158,11 @@ class SendingAgentRepository @Inject constructor(
         }
     }
 
+    /**
+     * Generates an authentication token for the given [obfuscatedDeviceId].
+     *
+     * Using [deviceId] will force masquerade mode to be used instead of the public API.
+     */
     fun generateAuthToken(
         obfuscatedDeviceId: String,
         deviceId: DeviceId?,
@@ -213,37 +231,9 @@ class SendingAgentRepository @Inject constructor(
         }
     }
 
-    fun sendTokenViaBluetooth(
-        macAddress: String,
-        token: ByteArray,
-        callback: (Boolean, String?) -> Unit
-    ) {
-        Thread {
-            var socket: BluetoothSocket? = null
-            try {
-                val device = bluetoothAdapter?.getRemoteDevice(macAddress.uppercase())
-                if (device == null) {
-                    callback(false, "Device not found")
-                    return@Thread
-                }
-                Log.i(TAG, "Connecting to target agent: ${device.address}")
-                socket = device.createRfcommSocketToServiceRecord(APP_TRANSPORT_UUID)
-                socket.connect()
-                Log.i(TAG, "Connected to target agent. Sending token...")
-                socket.outputStream.write(token)
-                socket.outputStream.flush()
-                Log.i(TAG, "Token sent successfully")
-                try { Thread.sleep(1000) } catch (e: InterruptedException) {}
-                callback(true, null)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to send token via BT", e)
-                callback(false, e.message ?: "Unknown error")
-            } finally {
-                try { socket?.close() } catch (e: IOException) {}
-            }
-        }.start()
-    }
-
+    /**
+     * Generates a QR code bitmap for the given [text] with the specified [size].
+     */
     fun generateQrCodeBitmap(text: String, size: Int): ImageBitmap? {
         try {
             val writer = QRCodeWriter()
@@ -263,8 +253,25 @@ class SendingAgentRepository @Inject constructor(
         }
     }
 
+    /**
+     * Converts a byte array to a UUID.
+     */
     fun bytesToUuid(bytes: ByteArray): UUID {
         val byteBuffer = ByteBuffer.wrap(bytes)
         return UUID(byteBuffer.long, byteBuffer.long)
+    }
+
+    /**
+     * Returns whether masquerade mode is enabled in the ProtectedService app.
+     */
+    fun isMasqueradeEnabled(): Boolean {
+        if (protectedService != null) {
+            try {
+                return protectedService!!.isMasqueradingEnabled
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to query isMasqueradingEnabled over AIDL", e)
+            }
+        }
+        return false
     }
 }

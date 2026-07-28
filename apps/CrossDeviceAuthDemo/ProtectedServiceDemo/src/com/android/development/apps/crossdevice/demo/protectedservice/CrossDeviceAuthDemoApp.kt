@@ -19,10 +19,6 @@ package com.android.development.apps.crossdevice.demo.protectedservice
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 
-/** Application class for ProtectedServiceDemo initializing Hilt dependency injection. */
+/** Application class for ProtectedServiceDemo. */
 @HiltAndroidApp(value = Application::class)
-class CrossDeviceAuthDemoApp : Hilt_CrossDeviceAuthDemoApp() {
-    override fun onCreate() {
-        super.onCreate()
-    }
-}
+class CrossDeviceAuthDemoApp : Hilt_CrossDeviceAuthDemoApp()

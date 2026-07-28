@@ -40,7 +40,9 @@ class MainActivity : Hilt_MainActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         startTab.value = intent.getIntExtra("START_TAB", 0)
+
         val recipientViewModel = ViewModelProvider(this).get(RecipientViewModel::class.java)
         val masqueradeViewModel = ViewModelProvider(this).get(MasqueradeViewModel::class.java)
 
@@ -58,6 +60,7 @@ class MainActivity : Hilt_MainActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+
         setIntent(intent)
         startTab.value = intent.getIntExtra("START_TAB", 0)
     }

@@ -30,6 +30,7 @@ class RecipientViewModel @Inject constructor(
     val lastAuthResult: StateFlow<Boolean?> = logStore.lastAuthResult
     val lastRequestUuid: StateFlow<String?> = logStore.lastRequestUuid
 
+    /** Clears all logs from the log store. */
     fun clearLogs() {
         logStore.clearLogs()
     }

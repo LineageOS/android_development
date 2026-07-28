@@ -3,6 +3,11 @@
 This directory contains a set of demo apps to showcase the system-level
 cross-device authentication APIs in `AuthenticationPolicyManager`.
 
+> [!NOTE] For a high-level conceptual overview and security policy description
+> of the framework, read the
+> [**Cross-Device Authentication Developer Guide**](../../frameworks/base/core/java/android/security/authenticationpolicy/CrossDeviceAuthentication.md)
+> first.
+
 Each app plays a distinct role. The cross-device authentication framework is
 meant to guard some **Protected Service** that runs on a target device. The
 protected service is typically an Android service that is called by a **3P Agent
@@ -13,12 +18,12 @@ Companion** app (i.e. a watch companion app that manages a watch/phone pairing).
 For example, this service is used by the ComputerControl API to allow a 3P app
 running on a peripheral (watch, car, etc.) to automate a request on the user's
 connected phone. The agent app must first create a request on the peripheral,
-via AuthenticationPolicyManager, and then transfer the returned token to the
+via `AuthenticationPolicyManager`, and then transfer the returned token to the
 agent app on the phone. The app on the phone can then use this token to call the
-ComputerControl API, which will check with AuthenticationPolicyManager to ensure
-the request is authorized before proceeding. The devices must be connected via a
-companion app of some kind to manage the secure communication channels between
-the devices.
+ComputerControl API, which will check with `AuthenticationPolicyManager` to
+ensure the request is authorized before proceeding. The devices must be
+connected via a companion app of some kind to manage the secure communication
+channels between the devices.
 
 --------------------------------------------------------------------------------
 
@@ -42,19 +47,53 @@ APK Name                    | Package Name                                      
 
 --------------------------------------------------------------------------------
 
-## 2. Architecture & Flows
+## 2. Architecture & Masquerade Mode
 
 ### The Role of SimpleCompanionDemo (System Transport Layer)
-Before any cross-device authentication can occur, `SimpleCompanionDemo` on both devices establishes the companion association and underlying system transport:
-1. **CDM Association**: Pairs the devices via `CompanionDeviceManager.associate(...)` with `remoteAiAgentSupported=true`.
-2. **DeviceId Registration**: Registers the associated device ID via `CompanionDeviceManager.createAndSetDeviceId(...)`.
-3. **System Transport Attachment**: Binds a secure system-level RFCOMM Bluetooth socket and attaches it to CDM via `attachSystemDataTransport(...)`.
 
-This system transport channel is used under the hood by `AuthenticationPolicyManager` to validate device identity and exchange cryptographic verification tokens between the two devices.
+Before any cross-device authentication can occur, `SimpleCompanionDemo` on both
+devices establishes the companion association and underlying system transport:
 
-### Cross-Device Authentication Flow (3P App Direct)
+1.  **CDM Association**: Pairs the devices via
+    `CompanionDeviceManager.associate(...)` with `remoteAiAgentSupported=true`.
+2.  **DeviceId Registration**: Registers the associated device ID via
+    `CompanionDeviceManager.createAndSetDeviceId(...)`.
+3.  **System Transport Attachment**: Binds a secure system-level RFCOMM
+    Bluetooth socket and attaches it to CDM via
+    `attachSystemDataTransport(...)`.
+4.  **Device Presence**: Invokes
+    `CompanionDeviceManager.startObservingDevicePresence(...)` when needed to
+    ensure that the presence status of the devices they are managing is
+    published to the all relevant system services.
 
-The 3P App interacts directly with `AuthenticationPolicyManager` on the source device.
+This system transport channel is used under the hood by
+`AuthenticationPolicyManager` to validate device identity and exchange
+cryptographic verification tokens between the two devices.
+
+### Masquerade Mode vs. Real Production API
+
+Android's platform security policy restricts cross-device authentication token
+generation to supported source device form factors: **Watch**, **PC**, and
+**Automotive**. Standard phone hardware (such as Pixel phones) is not yet a
+supported source device type under production security policy.
+
+These demo apps implement a "Masquerade" mode to enable developers to build and
+test cross-device authentication flows using standard phone hardware:
+
+-   **Masquerade Mode ON (Default)**: `SendingAgentAppDemo` queries
+    `ProtectedServiceDemo` over AIDL and invokes
+    `createTestCrossDeviceAuthenticationRequest(...)`. This generates a test
+    token masquerading as a Watch (or PC / Automotive as configured in
+    `ProtectedServiceDemo` settings), allowing full end-to-end verification to
+    succeed on phone hardware. This uses a `@TestApi` and cannot be used in a
+    real implementation.
+-   **Masquerade Mode OFF**: `SendingAgentAppDemo` bypasses test properties and
+    calls the public API `createCrossDeviceAuthenticationRequest(...)`. When
+    running this demo on an unsupported form factor with masquerade mode off, it
+    will always fail verification with `"Unsupported device type"`. Use this API
+    only in a real implementation.
+
+### Sequence Diagram
 
 ```mermaid
 sequenceDiagram
@@ -76,19 +115,25 @@ sequenceDiagram
     end
 
     User->>SourceAgent: Tap "Generate Auth QR Code"
-    SourceAgent->>SourceAPM: createCrossDeviceAuthenticationRequest(obfuscatedDeviceId, ...)
+    alt Masquerade Mode ON
+        SourceAgent->>TargetService: requestRemoteProtectedServiceAccess(deviceId)
+        TargetService->>SourceAPM: createTestCrossDeviceAuthenticationRequest(deviceProps, ...)
+    else Masquerade Mode OFF
+        SourceAgent->>SourceAPM: createCrossDeviceAuthenticationRequest(obfuscatedDeviceId, ...)
+    end
     SourceAPM-->>SourceAgent: Return Token (UUID)
-    SourceAgent->>User: Display QR Code (UUID)
+    SourceAgent->>User: Display QR Code (UUID) & TTL Countdown Timer
 
     User->>TargetAgent: Scan QR Code (or input UUID)
-    Note over TargetAgent: ReceivingAgentApp now has the UUID
+    Note over TargetAgent: ReceivingAgentApp receives UUID
 
+    User->>TargetAgent: Tap "Request Access to Protected Service"
     TargetAgent->>TargetService: Bind & call useProtectedService(tokenBytes)
     TargetService->>TargetAPM: parseCrossDeviceAuthenticationRequest(token, callingPackage, ...)
     TargetAPM<<-->>SourceAPM: Validate Token over CDM System Transport
     TargetAPM-->>TargetService: Return Verification Result
     TargetService-->>TargetAgent: Return onVerificationResult(success)
-    TargetService->>User: Show "SUCCESS" or "FAILURE" on UI
+    TargetAgent->>User: Display "Access Granted!" or error message
 ```
 
 --------------------------------------------------------------------------------
@@ -130,11 +175,11 @@ pairings and CDM associations before installing.*
 Before starting, set the bluetooth names and pair the two devices via Bluetooth
 Settings:
 
-1.  Open Settings -> Connected devices -> Connection preferences -> Bluetooth ->
-    Device name. Set the name to anything with "cross" in the name, such as
-    "Cross Source" and "Cross Target".
-2.  Open Settings -> Connected devices on both devices and then click "Pair new
-    device" on one of them and accept the pairing on both devices when prompted.
+1.  Open **Settings -> Connected devices -> Connection preferences -> Bluetooth
+    -> Device name**. Set the name on both devices to include `"cross"` (e.g.,
+    `"Cross Source"` and `"Cross Target"`).
+2.  Open **Settings -> Connected devices** on both devices, tap **Pair new
+    device** on one device, and accept the pairing prompt on both devices.
 
 ### Step 1: Establish CDM Association
 
@@ -143,18 +188,29 @@ Settings:
     B** from the chooser.
 3.  On **Device B**, tap **Associate with Remote Device** and select **Device
     A** from the chooser.
-4.  *(Ensure the devices are also paired in Android Bluetooth settings).*
 
 ### Step 2: Run the Cross-Device Auth Flow
 
 1.  Launch **Sending Agent App** on **Device A**.
-2.  Tap **Generate Auth QR Code**. A QR code and UUID will be displayed.
-    *(Optional: Tap **Configure Masquerade** to test simulated source device profiles in ProtectedServiceDemo).*
-3.  Launch **Receiving Agent App** on **Device B**.
-4.  Tap **Scan** and scan the QR code from Device A (or manually enter the
-    UUID).
-5.  Launch **Protected Service Demo** on **Device B** (to observe the status).
-6.  On **Receiving Agent App** (Device B), tap **Request Access to Protected
+2.  *(Optional)* Toggle **Masquerade Mode**:
+    -   **ON (Default)**: Generates test tokens masquerading as a
+        Watch/PC/Automotive form factor. Tap the card to open **Protected
+        Service Demo** and configure device parameters.
+    -   **OFF**: Uses the real system API
+        `createCrossDeviceAuthenticationRequest(...)`. Verification will fail
+        with `"Unsupported device type"` when tested on standard phone hardware.
+3.  Tap **Generate Auth QR Code**. A QR code, UUID token, and 5-minute TTL
+    countdown timer will be displayed.
+4.  Launch **Receiving Agent App** on **Device B**.
+5.  Tap **Scan** and scan the QR code from Device A (or enter the UUID
+    manually).
+6.  *(Optional)* Launch **Protected Service Demo** on **Device B** to view
+    real-time verification logs.
+7.  On **Receiving Agent App** (Device B), tap **Request Access to Protected
     Service**.
-7.  Observe the status change to **SUCCESS** on **Protected Service Demo**
-    (Device B) and the **Access Granted!** message on the agent app.
+8.  Observe the status change to **Access Granted!** on **Receiving Agent App**
+    and **SUCCESS** in **Protected Service Demo** logs.
+
+*Note: Stopping or backgrounding `SendingAgentAppDemo` or
+`ReceivingAgentAppDemo` automatically resets their UI state to clear expired
+tokens.*
