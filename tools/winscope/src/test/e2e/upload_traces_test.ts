@@ -22,10 +22,6 @@ describe('Upload traces', () => {
   const DEFAULT_TIMEOUT_MS = 40000;
   let driver: WebDriver;
 
-  beforeAll(async () => {
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = DEFAULT_TIMEOUT_MS;
-  });
-
   beforeEach(async () => {
     await setTimeouts(DEFAULT_TIMEOUT_MS);
     driver = await getDriver();
