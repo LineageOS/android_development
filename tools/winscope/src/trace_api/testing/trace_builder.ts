@@ -15,11 +15,6 @@
  */
 
 import {Timestamp} from '@common/time/time';
-import {
-  CustomQueryParamTypeMap,
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-} from '@trace_api/custom_query';
 import {FrameMap} from '@trace_api/frame_map';
 import {FrameMapBuilder} from '@trace_api/frame_map_builder';
 import {
@@ -36,20 +31,12 @@ import {ParserBuilder} from './parser_builder';
 /**
  * A builder class for creating `Trace` instances in tests.
  * This allows for easy and flexible construction of `Trace` objects
- * with custom properties like entries, timestamps, frame maps, and parser
- * results, without needing to interact directly with the `Trace` or `Parser`
+ * with custom properties like entries, timestamps, and frame maps without needing to interact directly with the `Trace` or `Parser`
  * constructors.
  */
 export class TraceBuilder<T> {
   private type = TraceType.SURFACE_FLINGER;
   private parser?: Parser<T>;
-  private readonly parserCustomQueryResult = new Map<
-    CustomQueryType,
-    Map<
-      CustomQueryParamTypeMap[CustomQueryType] | undefined,
-      CustomQueryParserResultTypeMap[CustomQueryType]
-    >
-  >();
   private entries?: T[];
   private timestamps?: Timestamp[];
   private frameMap?: FrameMap;
@@ -90,20 +77,6 @@ export class TraceBuilder<T> {
       this.frameMapBuilder = new FrameMapBuilder(this.entries.length, 1000);
     }
     this.frameMapBuilder.setFrames(entry, {start: frame, end: frame + 1});
-    return this;
-  }
-
-  setParserCustomQueryResult<Q extends CustomQueryType>(
-    type: Q,
-    result: CustomQueryParserResultTypeMap[Q],
-    param?: CustomQueryParamTypeMap[Q],
-  ): TraceBuilder<T> {
-    const existingResult = this.parserCustomQueryResult.get(type);
-    if (existingResult) {
-      existingResult.set(param, result);
-    } else {
-      this.parserCustomQueryResult.set(type, new Map([[param, result]]));
-    }
     return this;
   }
 
@@ -158,8 +131,6 @@ export class TraceBuilder<T> {
     if (this.descriptors.length > 0) {
       builder.setDescriptors(this.descriptors);
     }
-
-    builder.setCustomQueryResult(this.parserCustomQueryResult);
 
     return builder.build();
   }

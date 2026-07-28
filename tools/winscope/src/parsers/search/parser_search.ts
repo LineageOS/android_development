@@ -22,10 +22,7 @@ import {Analytics} from '@logging/analytics';
 import {makeWarningTraceSearchQueryFailed} from '@parsers/helpers/warnings';
 import {UserNotifier} from '@services/user_notifier';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-} from '@trace_api/custom_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {AbsoluteEntryIndex, EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
@@ -38,12 +35,12 @@ import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
  */
 export class ParserSearch implements Parser<QueryResult> {
   private queryResult?: QueryResult;
-  private timestamps: Timestamp[] = [];
+  private readonly timestamps: Timestamp[] = [];
   private hasValidTimestamps = false;
 
   constructor(
     private readonly query: string,
-    private timestampConverter: TimestampConverter,
+    private readonly timestampConverter: TimestampConverter,
     private readonly tsColumn = 'ts',
   ) {}
 
@@ -80,6 +77,14 @@ export class ParserSearch implements Parser<QueryResult> {
     return this.validateQueryResult();
   }
 
+  getEntryIndexToRowIdMap(): number[] {
+    throw NOT_IMPLEMENTED_ERROR;
+  }
+
+  getTableName(): string {
+    throw NOT_IMPLEMENTED_ERROR;
+  }
+
   getAllEntries(): Promise<QueryResult[]> {
     throw NOT_IMPLEMENTED_ERROR;
   }
@@ -94,22 +99,12 @@ export class ParserSearch implements Parser<QueryResult> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  customQuery<Q extends CustomQueryType>(
-    _: Q,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+  customQuery<Q>(query: CustomQuery<Q>): Promise<Q> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
   getDescriptors(): string[] {
     return [this.query];
-  }
-
-  getTableName(): string {
-    throw new Error('Not implemented');
-  }
-
-  getEntryIndexToRowIdMap(): number[] {
-    throw new Error('Not implemented');
   }
 
   getRealToMonotonicTimeOffsetNs(): bigint | undefined {

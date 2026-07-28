@@ -22,7 +22,6 @@ import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
@@ -129,14 +128,5 @@ describe('PerfettoParserWindowManager', () => {
     expect(rect.w).toBe(276);
     expect(rect.h).toBe(704);
     expect(rect.isVisible).toBeFalse();
-  });
-
-  it('supports WM_WINDOWS_TOKEN_AND_TITLE custom query', async () => {
-    const tokenAndTitles = await parser.customQuery(
-      CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE,
-      {start: 0, end: 1},
-    );
-    expect(tokenAndTitles.length).toBe(70);
-    expect(tokenAndTitles).toContain({token: 141511715, title: 'Leaf:36:36'});
   });
 });

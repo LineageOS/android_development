@@ -17,11 +17,11 @@
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
-import {buildTraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {ParserConstructor} from '@parsers/perfetto/parser_constructor';
 import {UserNotifier} from '@services/user_notifier';
+import {TraceGeometryDataQuery} from '@trace_api/custom_queries/trace_geometry_data_query';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceProcessor} from '@trace_processor/trace_processor';
@@ -74,7 +74,8 @@ export class PerfettoParserFactory {
     this.logger.info(`[Trace Discovery] Starting trace parser creation...`);
 
     await this.processGeometryTables(traceProcessor);
-    const traceGeometryData = await buildTraceGeometryData(traceProcessor);
+    const traceGeometryData =
+        await new TraceGeometryDataQuery().execute(traceProcessor);
 
     const dummyFile = new File([], 'external_trace_processor');
     const traceFile = new TraceFile(dummyFile);
@@ -112,7 +113,8 @@ export class PerfettoParserFactory {
     });
 
     await this.processGeometryTables(traceProcessor);
-    const traceGeometryData = await buildTraceGeometryData(traceProcessor);
+    const traceGeometryData =
+        await new TraceGeometryDataQuery().execute(traceProcessor);
 
     const parsers = await this.createParsers(
       traceFile,

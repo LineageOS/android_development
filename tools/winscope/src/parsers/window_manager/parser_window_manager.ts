@@ -14,14 +14,8 @@
  * limitations under the License.
  */
 
-import {assertBigIntOrUndefined, assertStringOrUndefined} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-  VisitableParserCustomQuery,
-} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
@@ -118,28 +112,6 @@ export class ParserWindowManager extends AbstractParser<HierarchyTreeNode> {
       allVisibleRects: visibleRects,
       allSnapshots: undefined,
     };
-  }
-
-  override customQuery<Q extends CustomQueryType>(
-    type: Q,
-    _: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE, async () => {
-        const sql = `SELECT DISTINCT token, title FROM android_windowmanager_windowcontainer;`;
-        const queryResult = await this.traceProcessor.query(sql);
-        const result: CustomQueryParserResultTypeMap[CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE] =
-          [];
-        for (const it = queryResult.iter({}); it.valid(); it.next()) {
-          const token = assertBigIntOrUndefined(it.get('token') ?? undefined);
-          const title = assertStringOrUndefined(it.get('title') ?? undefined);
-          if (token !== undefined && title !== undefined) {
-            result.push({token: Number(token), title});
-          }
-        }
-        return result;
-      })
-      .getResult();
   }
 
   override getTableName(): string {

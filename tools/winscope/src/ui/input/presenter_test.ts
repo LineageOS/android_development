@@ -25,7 +25,8 @@ import {FixedStringFormatter} from '@trace/formatters';
 import {InputColumnType} from '@trace/input/input_column_type';
 import {InputEventType} from '@trace/input/input_event_type';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
@@ -154,7 +155,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   private trace: Trace<HierarchyTreeNode> | undefined;
   private surfaceFlingerTrace: Trace<HierarchyTreeNode> | undefined;
   private positionUpdate: TracePositionUpdate | undefined;
-  private layerIdToName: Array<{id: number; name: string}> = [
+  private readonly layerIdToName: Array<{id: number; name: string}> = [
     {id: 0, name: 'win-zero-not-98'},
     {id: 212, name: 'win-212'},
     {id: 82, name: 'win-82'},
@@ -185,11 +186,10 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
     this.surfaceFlingerTrace = new TraceBuilder<HierarchyTreeNode>()
       .setType(TraceType.SURFACE_FLINGER)
       .setEntries([])
-      .setParserCustomQueryResult(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
-        this.layerIdToName,
-      )
       .build();
+    spyOn(this.surfaceFlingerTrace, 'customQuery').and.returnValue(
+      Promise.resolve(this.layerIdToName),
+    );
 
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(
       this.trace.getEntry(0),
@@ -725,12 +725,12 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
       it('filters rects by having content or visibility', async () => {
         const userOptions: UserOptions = {
-          showOnlyVisible: {
+          'showOnlyVisible': {
             name: 'Show only',
             chip: VISIBLE_CHIP,
             enabled: false,
           },
-          showOnlyWithContent: {
+          'showOnlyWithContent': {
             name: 'Has input',
             icon: 'pan_tool_alt',
             enabled: true,
@@ -898,8 +898,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         >;
         const clickable = detailsValue.find(
           (v) =>
-            typeof v !== 'string' &&
-            v.propertyValue === windowId.toString(),
+            typeof v !== 'string' && v.propertyValue === windowId.toString(),
         ) as ClickableProperty | undefined;
         expect(clickable?.propertyValue).toEqual(windowId.toString());
         await clickable?.onClick();
@@ -937,11 +936,10 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
           .setFrame(0, 1)
           .setFrame(1, 2)
           .setFrame(2, 3)
-          .setParserCustomQueryResult(
-            CustomQueryType.SF_LAYERS_ID_AND_NAME,
-            layerIdToName,
-          )
           .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(
+          Promise.resolve(layerIdToName),
+        );
         traces.addTrace(sfTrace);
         return traces;
       }

@@ -26,9 +26,11 @@ import {SetFormatters} from '@parsers/operations/set_formatters';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {EMPTY_OBJ_STRING} from '@trace/formatters';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {ViewCaptureMetadataQuery} from '@trace_api/custom_queries/view_capture_metadata_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace} from '@trace_api/trace';
 import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
@@ -196,8 +198,7 @@ the default for its data type.`,
     );
 
     const sfLayersIdAndName = await parser.customQuery(
-      CustomQueryType.SF_LAYERS_ID_AND_NAME,
-      {start: 0, end: parser.getLengthEntries()},
+      new SfLayersIdAndNameQuery()
     );
 
     this.traceSf = new TraceBuilder<HierarchyTreeNode>()
@@ -207,11 +208,8 @@ the default for its data type.`,
         await parser.getEntry(1),
         await parser.getEntry(2),
       ])
-      .setParserCustomQueryResult(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
-        sfLayersIdAndName,
-      )
       .build();
+    spyOn(this.traceSf, 'customQuery').and.returnValue(Promise.resolve(sfLayersIdAndName));
 
     const firstEntry = this.traceSf.getEntry(0);
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(firstEntry);
@@ -661,13 +659,13 @@ the default for its data type.`,
         const traceSf = new TraceBuilder<HierarchyTreeNode>()
           .setType(TraceType.SURFACE_FLINGER)
           .setEntries([tree])
-          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [
+          .build();
+        spyOn(traceSf, 'customQuery').and.returnValue(Promise.resolve([
             {id: 0, name: 'layer0'},
             {id: 1, name: 'layer1'},
             {id: 2, name: 'layer2'},
             {id: 3, name: 'layer3'},
-          ])
-          .build();
+        ]));
         const cornerRadii = (await traceSf.getEntry(0).getValue())
           .getChildByName('layer2')
           ?.getEagerPropertyByName('cornerRadii');
@@ -848,15 +846,22 @@ the default for its data type.`,
               .setId('vc id 2')
               .setName('vc node')
               .build(),
-          ])
-          .setParserCustomQueryResult(CustomQueryType.VIEW_CAPTURE_METADATA, {
-            packageName: 'com.android.car.carlauncher',
-            windowName: 'not_used',
-          });
+          ]);
         if (timestamp) {
           builder.setTimestamps([timestamp, timestamp]);
         }
         const traceVc = builder.build();
+        spyOn(traceVc, 'customQuery').and.callFake(
+          async <Q>(query: CustomQuery<Q>) => {
+            if (query instanceof ViewCaptureMetadataQuery) {
+              return {
+                packageName: 'com.android.car.carlauncher',
+                windowName: 'not_used',
+              } as unknown as Q;
+            }
+            return undefined as unknown as Q;
+          },
+        );
         const traces = new Traces();
 
         traces.addTrace(traceSf);

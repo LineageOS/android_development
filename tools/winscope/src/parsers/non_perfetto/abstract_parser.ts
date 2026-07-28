@@ -20,14 +20,11 @@ import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {
-  CustomQueryParamTypeMap,
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-} from '@trace_api/custom_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {FileReader} from '@trace_api/file_reader';
 import {EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
+import {Trace} from '@trace_api/trace';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
@@ -121,14 +118,7 @@ export abstract class AbstractParser<T, U> implements Parser<U>, FileReader {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  customQuery<Q extends CustomQueryType>(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    type: Q,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    entriesRange: EntriesRange,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+  customQuery<Q>(query: CustomQuery<Q>): Promise<Q> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 

@@ -20,11 +20,10 @@ import {
 } from '@common/time/testing/test_helpers';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getParserInput} from '@parsers/testing/fixture_utils';
-import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
+import {VsyncIdQuery} from '@trace_api/custom_queries/vsync_id_query';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
@@ -98,28 +97,10 @@ describe('ParserInput', () => {
       );
     });
 
-    it('supports VSYNCID custom query', async () => {
-      const userNotifierChecker = new UserNotifierChecker();
-      const entries = await parser.customQuery(CustomQueryType.VSYNCID, {
-        start: 4,
-        end: 7,
-      });
-      expect(entries).toEqual([89113n, 89113n, 89114n]);
-      userNotifierChecker.expectNone();
-    });
-
-    it('supports VSYNCID custom query with missing vsync_ids', async () => {
-      const missingVsyncIdsParser = await getParserInput(
-        'traces/perfetto/input-missing-vsync-ids.perfetto-trace',
-      );
-      const entries = await missingVsyncIdsParser.customQuery(
-        CustomQueryType.VSYNCID,
-        {
-          start: 0,
-          end: missingVsyncIdsParser.getLengthEntries(),
-        },
-      );
-      expect(entries).toHaveSize(missingVsyncIdsParser.getLengthEntries());
+    it('supports VsyncId custom query', async () => {
+      const entries = await parser.customQuery(new VsyncIdQuery());
+      expect(entries.length).toBe(8);
+      expect(entries.every((entry) => typeof entry === 'bigint')).toBeTrue();
     });
   });
 
@@ -163,6 +144,12 @@ describe('ParserInput', () => {
           );
         }),
       ).toBeTrue();
+    });
+
+    it('supports VsyncId custom query', async () => {
+      const entries = await parser.customQuery(new VsyncIdQuery());
+      expect(entries.length).toBe(2);
+      expect(entries.every((entry) => typeof entry === 'bigint')).toBeTrue();
     });
   });
 
@@ -210,6 +197,12 @@ describe('ParserInput', () => {
           );
         }),
       ).toBeTrue();
+    });
+
+    it('supports VsyncId custom query', async () => {
+      const entries = await parser.customQuery(new VsyncIdQuery());
+      expect(entries.length).toBe(6);
+      expect(entries.every((entry) => typeof entry === 'bigint')).toBeTrue();
     });
   });
 });

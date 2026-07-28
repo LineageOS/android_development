@@ -25,10 +25,8 @@ import {FileReaderTransactions} from '@legacy_file_readers/transactions/file_rea
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
-import {
-  CustomQueryResultTypeMap,
-  CustomQueryType,
-} from '@trace_api/custom_query';
+import {DistinctValuesQuery} from '@trace_api/custom_queries/distinct_values_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -258,10 +256,10 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
           .setType(TraceType.SURFACE_FLINGER)
           .setTimestamps([timestamp100])
           .setEntries([jasmine.createSpyObj('HierarchyTreeNode', ['isRoot'])])
-          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [
-            {id: 3, name: 'MockLayer'},
-          ])
           .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(Promise.resolve([
+            {id: 3, name: 'MockLayer'}
+        ]));
         const presenter = makePresenterWithTraces(txTrace, sfTrace);
 
         await sendPositionUpdate(txTrace, presenter);
@@ -280,8 +278,8 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
           .setType(TraceType.SURFACE_FLINGER)
           .setTimestamps([timestamp100])
           .setEntries([jasmine.createSpyObj('HierarchyTreeNode', ['isRoot'])])
-          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [])
           .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(Promise.resolve([]));
         const presenter = makePresenterWithTraces(txTrace, sfTrace);
 
         let eventFired = false;
@@ -312,8 +310,8 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
             jasmine.createSpyObj('HierarchyTreeNode', ['isRoot']),
             jasmine.createSpyObj('HierarchyTreeNode', ['isRoot']),
           ])
-          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [])
           .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(Promise.resolve([]));
         const presenter = makePresenterWithTraces(txTrace, sfTrace);
 
         let eventFired = false;
@@ -339,8 +337,8 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
           .setType(TraceType.SURFACE_FLINGER)
           .setTimestamps([timestamp100])
           .setEntries([jasmine.createSpyObj('HierarchyTreeNode', ['isRoot'])])
-          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [])
           .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(Promise.resolve([]));
         const presenter = makePresenterWithTraces(txTrace, sfTrace);
 
         let eventFired = false;
@@ -366,10 +364,10 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
           .setType(TraceType.SURFACE_FLINGER)
           .setTimestamps([timestamp100])
           .setEntries([jasmine.createSpyObj('HierarchyTreeNode', ['isRoot'])])
-          .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [
-            {id: 1, name: 'MockLayer1'},
-          ])
           .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(Promise.resolve([
+            {id: 1, name: 'MockLayer1'},
+        ]));
         const presenter = makePresenterWithTraces(txTrace, sfTrace);
 
         await sendPositionUpdate(txTrace, presenter);
@@ -382,13 +380,9 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
       });
 
       function makeTransactionsTrace(layerId: number, timestamp: Timestamp) {
-        return new TraceBuilder<HierarchyTreeNode>()
+        const trace = new TraceBuilder<HierarchyTreeNode>()
           .setType(TraceType.TRANSACTIONS)
           .setTimestamps([timestamp])
-          .setParserCustomQueryResult(
-            CustomQueryType.LOG_TABLE_FILTER_VALUES,
-            [],
-          )
           .setEntries([
             new HierarchyTreeBuilder()
               .setId('entry')
@@ -409,6 +403,10 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
               .build(),
           ])
           .build();
+        spyOn(trace, 'customQuery').and.callFake(
+          async <Q>(query: CustomQuery<Q>) => [] as unknown as Q,
+        );
+        return trace;
       }
 
       function makePresenterWithTraces(
@@ -462,15 +460,9 @@ class PresenterTransactionsTest extends AbstractLogViewerPresenterTest<UiData> {
   override async createPresenterWithEmptyTrace(
     callback: NotifyLogViewCallbackType<UiData>,
   ): Promise<Presenter> {
-    const trace = makeEmptyTrace<HierarchyTreeNode>(
-      TraceType.TRANSACTIONS,
-      [],
-      [
-        {
-          queryType: CustomQueryType.LOG_TABLE_FILTER_VALUES,
-          result: [],
-        },
-      ],
+    const trace = makeEmptyTrace<HierarchyTreeNode>(TraceType.TRANSACTIONS);
+    spyOn(trace, 'customQuery').and.callFake(
+      async <Q>(query: CustomQuery<Q>) => [] as unknown as Q,
     );
     const traces = new Traces();
     traces.addTrace(trace);

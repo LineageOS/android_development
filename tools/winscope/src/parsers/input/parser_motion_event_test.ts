@@ -24,7 +24,6 @@ import {setupJspbTesting} from '@compat/test/protobuf';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -240,13 +239,5 @@ describe('PerfettoParserMotionEvent', () => {
         ?.getChildByName('windowId')
         ?.getValue<number>(),
     ).toBe(0);
-  });
-
-  it('supports VSYNCID custom query', async () => {
-    const entries = await parser.customQuery(CustomQueryType.VSYNCID, {
-      start: 1,
-      end: 4,
-    });
-    expect(entries).toEqual([89110n, 89111n, 89112n]);
   });
 });

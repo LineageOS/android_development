@@ -15,7 +15,7 @@
  */
 
 import {ViewCaptureMetadataQuery} from '@trace_api/custom_queries/view_capture_metadata_query';
-import {Trace} from '@trace_api/trace';
+import {Parser} from '@trace_api/parser';
 import {Row} from '@trace_processor/query_result';
 import {
   makeSpyQueryResult,
@@ -26,20 +26,20 @@ import {TraceProcessor} from '@trace_processor/trace_processor';
 
 describe('ViewCaptureMetadataQuery', () => {
   let mockTraceProcessor: jasmine.SpyObj<TraceProcessor>;
-  let mockTrace: jasmine.SpyObj<Trace<unknown>>;
+  let mockParser: jasmine.SpyObj<Parser<unknown>>;
 
   beforeEach(() => {
     mockTraceProcessor = jasmine.createSpyObj<TraceProcessor>(
       'MockTraceProcessor',
       ['query'],
     );
-    mockTrace = jasmine.createSpyObj<Trace<unknown>>('MockTrace', [
+    mockParser = jasmine.createSpyObj<Parser<unknown>>('MockParser', [
       'getDescriptors',
     ]);
   });
 
   it('should extract metadata from trace descriptors and processor', async () => {
-    mockTrace.getDescriptors.and.returnValue(['com.example.app@MyWindow']);
+    mockParser.getDescriptors.and.returnValue(['com.example.app@MyWindow']);
 
     const mockRows: Row[] = [{'package_name': 'com.example.app'}];
 
@@ -50,7 +50,7 @@ describe('ViewCaptureMetadataQuery', () => {
     mockTraceProcessor.query.and.resolveTo(mockQueryResult);
 
     const query = new ViewCaptureMetadataQuery();
-    const result = await query.execute(mockTraceProcessor, mockTrace);
+    const result = await query.execute(mockTraceProcessor, mockParser);
 
     expect(mockTraceProcessor.query).toHaveBeenCalledTimes(1);
     expect(mockTraceProcessor.query).toHaveBeenCalledWith(
@@ -67,7 +67,7 @@ describe('ViewCaptureMetadataQuery', () => {
   });
 
   it('should return empty package name if query result is empty', async () => {
-    mockTrace.getDescriptors.and.returnValue(['window123']);
+    mockParser.getDescriptors.and.returnValue(['window123']);
 
     const mockRows: Row[] = [];
     const rowIterator = makeSpyRowIterator();
@@ -77,7 +77,7 @@ describe('ViewCaptureMetadataQuery', () => {
     mockTraceProcessor.query.and.resolveTo(mockQueryResult);
 
     const query = new ViewCaptureMetadataQuery();
-    const result = await query.execute(mockTraceProcessor, mockTrace);
+    const result = await query.execute(mockTraceProcessor, mockParser);
 
     expect(result).toEqual({
       packageName: '',

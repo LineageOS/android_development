@@ -20,14 +20,11 @@ import {INVALID_TIME_NS, Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {
-  CustomQueryParamTypeMap,
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-} from '@trace_api/custom_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {FileReader} from '@trace_api/file_reader';
 import {AbsoluteEntryIndex, EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
+import {Trace} from '@trace_api/trace';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TRACE_INFO} from '@trace_api/trace_info';
@@ -68,12 +65,16 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
     this.traceGeometryData = traceGeometryData;
   }
 
-  onDestroy() {
-    // do nothing
+  query(sql: string): Promise<QueryResult> {
+    return this.traceProcessor.query(sql);
   }
 
   getEntryIndexToRowIdMap(): number[] {
     return this.entryIndexToRowIdMap;
+  }
+
+  onDestroy() {
+    // do nothing
   }
 
   getFiles(): TraceFile[] {
@@ -153,15 +154,8 @@ export abstract class AbstractParser<T> implements Parser<T>, FileReader {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  customQuery<Q extends CustomQueryType>(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    type: Q,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    entriesRange: EntriesRange,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    throw NOT_IMPLEMENTED_ERROR;
+  async customQuery<Q>(query: CustomQuery<Q>): Promise<Q> {
+    return query.execute(this.traceProcessor, this);
   }
 
   async getRectsMap(): Promise<RectsForTrace | undefined> {

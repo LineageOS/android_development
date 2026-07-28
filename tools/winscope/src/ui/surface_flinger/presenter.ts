@@ -25,7 +25,8 @@ import {Store} from '@common/store/store';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EMPTY_OBJ_STRING, FixedStringFormatter} from '@trace/formatters';
 import {LayerFlag} from '@trace/surface_flinger/layer_flag';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {ViewCaptureMetadataQuery} from '@trace_api/custom_queries/view_capture_metadata_query';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {
@@ -326,7 +327,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
       const tracesVc = this.traces.getTraces(TraceType.VIEW_CAPTURE);
       const promisesPackageName = tracesVc.map(async (trace) => {
         const packageAndWindow = await trace.customQuery(
-          CustomQueryType.VIEW_CAPTURE_METADATA,
+          new ViewCaptureMetadataQuery(),
         );
         return packageAndWindow.packageName;
       });
@@ -339,7 +340,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
         this.traces.getTrace(TraceType.SURFACE_FLINGER),
       );
       const layersIdAndName = await sfTrace.customQuery(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+        new SfLayersIdAndNameQuery()
       );
       layersIdAndName.forEach((value) => {
         this.layerIdToName.set(value.id, value.name);

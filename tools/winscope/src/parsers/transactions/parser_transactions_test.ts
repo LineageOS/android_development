@@ -22,10 +22,8 @@ import {
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {TransactionType} from '@trace/transactions/transaction_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -302,35 +300,5 @@ describe('PerfettoParserTransactions', () => {
         'eLayerStackChanged | eDisplayProjectionChanged | eFlagsChanged',
       );
     });
-  });
-
-  describe('custom queries', () => {
-    const range = {start: 0, end: 3};
-
-    it('supports VSYNCID custom query', async () => {
-      const entries = await parser.customQuery(CustomQueryType.VSYNCID, range);
-      expect(entries).toEqual([1n, 2n, 3n]);
-    });
-
-    it('supports LOG_TABLE_FILTER_VALUES custom query', async () => {
-      await checkFilterQuery(TransactionColumnType.TRANSACTION_ID, 1295);
-      await checkFilterQuery(TransactionColumnType.VSYNC_ID, 712);
-      await checkFilterQuery(TransactionColumnType.PID, 8);
-      await checkFilterQuery(TransactionColumnType.UID, 7);
-      await checkFilterQuery(TransactionColumnType.PROCESS, 4);
-      await checkFilterQuery(TransactionColumnType.TRANSACTION_TYPE, 6);
-      await checkFilterQuery(TransactionColumnType.LAYER_OR_DISPLAY_ID, 116);
-      await checkFilterQuery(TransactionColumnType.FLAGS, 29);
-    });
-
-    async function checkFilterQuery(col: TransactionColumnType, size: number) {
-      const values = await parser.customQuery(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        range,
-        col,
-      );
-      expect(values.length).toEqual(size);
-      expect(new Set(values).size).toEqual(values.length);
-    }
   });
 });

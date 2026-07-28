@@ -21,7 +21,7 @@ import {WinscopeEvent} from '@messaging/winscope_event';
 import {FLAG_SEPARATOR} from '@trace/formatters';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {TransactionType} from '@trace/transactions/transaction_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {
   ActiveTraceChanged,
@@ -321,7 +321,19 @@ export class Presenter extends AbstractLogViewerPresenter<
 
   protected override async updateFiltersInHeaders(headers: LogHeader[]) {
     await Promise.all(
-      headers.map((header) => this.updateFilterByCustomQuery(header)),
+      headers.map(async (header) => {
+        if (header.filter instanceof LogSelectFilter) {
+          const query = header.spec.columnType?.customQuery?.(this.trace);
+          if (query) {
+            const options = (await this.trace.customQuery(query)) as string[];
+            const sorter = this.filterOptionSorters[header.spec.name];
+            if (sorter) {
+              options.sort(sorter);
+            }
+            header.filter.options = options;
+          }
+        }
+      }),
     );
   }
 
@@ -329,7 +341,7 @@ export class Presenter extends AbstractLogViewerPresenter<
     const surfaceFlingerTrace = this.traces.getTrace(TraceType.SURFACE_FLINGER);
     if (surfaceFlingerTrace) {
       const layersIdAndName = await surfaceFlingerTrace.customQuery(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+        new SfLayersIdAndNameQuery()
       );
       layersIdAndName.forEach((value) => {
         this.layerIdToName.set(value.id, value.name);

@@ -21,16 +21,7 @@ import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_bu
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TransformToTimestamp} from '@parsers/operations/transform_to_timestamp';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {getDistinctValues} from '@parsers/perfetto/query_helpers';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
-import {ColumnType} from '@trace_api/column_type';
-import {
-  CustomQueryParamTypeMap,
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-  VisitableParserCustomQuery,
-} from '@trace_api/custom_query';
-import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
@@ -64,7 +55,7 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
 
   override async getEntry(index: number): Promise<HierarchyTreeNode> {
     const sql = `SELECT
-        ${ProtologColumnType.COLUMNS.map((c) => c.name).join(', ')}
+        ${ProtologColumnType.COLUMNS.map((col) => col.name).join(', ')}
       FROM
         ${this.getTableName()} AS tbl
       WHERE tbl.id = ${this.entryIndexToRowIdMap[index]};`;
@@ -74,61 +65,12 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
 
   override async getAllEntries(): Promise<HierarchyTreeNode[]> {
     const sql = `SELECT
-        ${ProtologColumnType.COLUMNS.map((c) => c.name).join(', ')}
+        ${ProtologColumnType.COLUMNS.map((col) => col.name).join(', ')}
       FROM
         ${this.getTableName()} AS tbl
       ORDER BY tbl.id`;
 
     return this.makeHierarchyTrees(sql);
-  }
-
-  override async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.LOG_TABLE_FILTER_VALUES, async () => {
-        let column: string;
-        switch (param) {
-          case ProtologColumnType.TAG:
-            column = 'tag';
-            break;
-
-          case ProtologColumnType.LEVEL:
-            column = 'level';
-            break;
-
-          case ProtologColumnType.LOCATION:
-            column = 'location';
-            break;
-
-          default:
-            throw new Error('unexpected protolog column type requested');
-        }
-        const values = await getDistinctValues(
-          this.traceProcessor,
-          this.getTableName(),
-          [column],
-          param === ProtologColumnType.LOCATION ? '<NO_LOC>' : undefined,
-        );
-
-        if (param !== ProtologColumnType.LOCATION) {
-          return values;
-        }
-
-        return Array.from(
-          new Set(
-            values.map((value) => {
-              const startOfLineNumber = value.lastIndexOf(':');
-              return startOfLineNumber === -1
-                ? value
-                : value.slice(0, startOfLineNumber);
-            }),
-          ),
-        );
-      })
-      .getResult();
   }
 
   override getTableName(): string {

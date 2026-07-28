@@ -15,7 +15,7 @@
  */
 
 import {CustomQuery} from '@trace_api/custom_query';
-import {Trace} from '@trace_api/trace';
+import {Parser} from '@trace_api/parser';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 
 /**
@@ -27,9 +27,9 @@ export class ViewCaptureMetadataQuery
 {
   async execute(
     traceProcessor: TraceProcessor,
-    trace: Trace<unknown>,
+    parser: Parser<unknown>,
   ): Promise<{packageName: string; windowName: string}> {
-    const windowName = trace.getDescriptors()[0];
+    const windowName = parser.getDescriptors()[0];
     const sql = `SELECT DISTINCT package_name
         FROM android_viewcapture
         WHERE window_name = '${windowName}'`;

@@ -18,7 +18,7 @@ import {assertDefined} from '@common/assert';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace} from '@trace_api/trace';
 import {
   ActiveTraceChanged,
@@ -262,7 +262,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     const sfTrace = this.traces.getTrace(TraceType.SURFACE_FLINGER);
     if (sfTrace) {
       const idAndNames = await sfTrace.customQuery(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+        new SfLayersIdAndNameQuery(),
       );
       for (const entry of idAndNames) {
         this.layerIdToName.set(entry.id, entry.name);

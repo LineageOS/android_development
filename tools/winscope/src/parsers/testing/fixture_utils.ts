@@ -24,7 +24,6 @@ import {
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {ParserCujs as NonPerfettoParserCujs} from '@parsers/cujs/non_perfetto/parser_cujs';
 import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
-import {buildTraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {ParserInput} from '@parsers/input/parser_input';
 import {ParserKeyEvent} from '@parsers/input/parser_key_event';
 import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
@@ -40,6 +39,7 @@ import {ParserTransactions} from '@parsers/transactions/parser_transactions';
 import {ParserTransitions} from '@parsers/transitions/parser_transitions';
 import {ParserViewCapture} from '@parsers/view_capture/parser_view_capture';
 import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager';
+import {TraceGeometryDataQuery} from '@trace_api/custom_queries/trace_geometry_data_query';
 import {FileReader} from '@trace_api/file_reader';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
@@ -339,7 +339,8 @@ export async function getPerfettoParsers(
         ON tr.rect_id = rr.id`);
   }
 
-  const traceGeometryData = await buildTraceGeometryData(traceProcessor);
+  const traceGeometryData =
+      await new TraceGeometryDataQuery().execute(traceProcessor);
 
   const parsers: Array<Parser<HierarchyTreeNode> & FileReader> = [];
   for (const ParserType of PERFETTO_PARSERS) {

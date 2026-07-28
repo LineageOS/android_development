@@ -21,7 +21,7 @@ import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderWindowManager} from '@legacy_file_readers/window_manager/file_reader_window_manager';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -164,10 +164,10 @@ the default for its data type.`,
       .setEntries([
         new HierarchyTreeBuilder().setId('entry').setName('entry').build(),
       ])
-      .setParserCustomQueryResult(CustomQueryType.SF_LAYERS_ID_AND_NAME, [
-        {id: 94, name: 'test-layer-name'},
-      ])
       .build();
+    spyOn(this.sfTrace, 'customQuery').and.returnValue(Promise.resolve([
+      {id: 94, name: 'test-layer-name'},
+    ]));
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(firstEntry);
     this.secondPositionUpdate = TracePositionUpdate.fromTraceEntry(
       this.trace.getEntry(1),

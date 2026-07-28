@@ -16,11 +16,6 @@
 
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-  VisitableParserCustomQuery,
-} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
@@ -46,8 +41,8 @@ import {extractAllRects} from './rect_extractor';
  */
 export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
   private visibleRects: RectsForTrace | undefined;
-  private readonly packageName: string;
-  private readonly windowName: string;
+  readonly packageName: string;
+  readonly windowName: string;
 
   constructor(
     traceFile: TraceFile,
@@ -119,21 +114,6 @@ export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
       allVisibleRects: visibleRects,
       allSnapshots: undefined,
     };
-  }
-
-  override customQuery<Q extends CustomQueryType>(
-    type: Q,
-    _: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VIEW_CAPTURE_METADATA, async () => {
-        const metadata = {
-          packageName: this.packageName,
-          windowName: this.windowName,
-        };
-        return Promise.resolve(metadata);
-      })
-      .getResult();
   }
 
   protected override getStdLibModuleName(): string | undefined {

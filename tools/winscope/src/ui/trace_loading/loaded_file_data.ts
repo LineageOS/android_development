@@ -44,6 +44,7 @@ import {ParserInput} from '@parsers/input/parser_input';
 import {ParserSearch} from '@parsers/search/parser_search';
 import {UserNotifier} from '@services/user_notifier';
 import {CoarseVersion} from '@trace_api/coarse_version';
+import {VsyncIdQuery} from '@trace_api/custom_queries/vsync_id_query';
 import {FileReader} from '@trace_api/file_reader';
 import {FilesSource} from '@trace_api/files_source';
 import {FrameMapper} from '@trace_api/frame_mapper';
@@ -78,7 +79,8 @@ export class LoadedFileData {
   static readonly WINSCOPE_DOWNLOAD_SUFFIX = '_winscope';
 
   private readonly timestampConverter = new TimestampConverter();
-  private loadedFileReaders = new LoadedFileReaders<FileReaderAndParser>();
+  private readonly loadedFileReaders =
+    new LoadedFileReaders<FileReaderAndParser>();
   private downloadArchiveFilename =
     LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
   private lostPerfettoPackets = 0;
@@ -434,7 +436,9 @@ export class LoadedFileData {
       this.timestampConverter.setRealToBootTimeOffsetNs(realToBootTimeOffset);
     }
 
-    perfettoReaders.forEach((r) => r.createTimestamps());
+    perfettoReaders.forEach((r) => {
+      r.createTimestamps();
+    });
     const tryCreateTimestamps = (fileParser: FileReader) => {
       try {
         fileParser.createTimestamps();
@@ -538,7 +542,10 @@ export class LoadedFileData {
         break;
       }
     }
-    await new FrameMapper(traces).computeMapping();
+    await new FrameMapper(
+      traces,
+      (trace) => new VsyncIdQuery(),
+    ).computeMapping();
   }
 
   /**
@@ -562,6 +569,7 @@ export class LoadedFileData {
 
     if (result && result.numRows() > 0) {
       const timezoneOffsetMinutes = Number(
+        // tslint:disable-next-line:no-dict-access-on-struct-type
         result.firstRow({'int_value': 0n})['int_value'],
       );
       return BigInt(timezoneOffsetMinutes) * TIME_UNIT_TO_NANO.m;

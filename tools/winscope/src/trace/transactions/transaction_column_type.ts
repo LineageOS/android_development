@@ -15,6 +15,9 @@
  */
 
 import {ColumnType} from '@trace_api/column_type';
+import {DistinctValuesQuery} from '@trace_api/custom_queries/distinct_values_query';
+import {CustomQuery} from '@trace_api/custom_query';
+import {Trace} from '@trace_api/trace';
 
 /**
  * Represents the different types of columns available when displaying
@@ -37,4 +40,17 @@ export class TransactionColumnType implements ColumnType {
   static readonly FLAGS = new TransactionColumnType('flag');
 
   constructor(readonly name: string) {}
+
+  customQuery(trace: Trace<unknown>): CustomQuery<string[]> {
+    let tableName: string;
+    if (this === TransactionColumnType.VSYNC_ID) {
+      tableName = trace.getTableName();
+    } else if (this === TransactionColumnType.FLAGS) {
+      tableName = 'android_surfaceflinger_transaction_flag';
+    } else {
+      tableName = '__transaction_with_process';
+    }
+
+    return new DistinctValuesQuery(tableName, [this.name], undefined);
+  }
 }

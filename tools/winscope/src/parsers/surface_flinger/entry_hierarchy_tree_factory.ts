@@ -34,7 +34,6 @@ import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TranslateFlags} from '@parsers/operations/translate_flags';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
-import {queryArgs} from '@parsers/perfetto/query_helpers';
 import {ZOrderPathsComputation} from '@parsers/surface_flinger/computations/z_order_paths_computation';
 import {AddCompositionType} from '@parsers/surface_flinger/operations/add_composition_type';
 import {AddDisplayProperties} from '@parsers/surface_flinger/operations/add_display_properties';
@@ -46,6 +45,7 @@ import {
   TamperedProtoField,
 } from '@trace/proto_utils/tampered_message_type';
 import {LayerFlag} from '@trace/surface_flinger/layer_flag';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
@@ -382,9 +382,8 @@ function makeLayerLazyPropertiesStrategy(
   duplicateCount: number,
 ): LazyPropertiesStrategyType {
   return async (traceProcessor?: TraceProcessor, argSetId?: bigint) => {
-    const argsData = await queryArgs(
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
       assertDefined(traceProcessor),
-      Number(argSetId),
     );
 
     return new PropertyTreeBuilderFromArgs()
@@ -400,9 +399,8 @@ function makeLayerLazyPropertiesStrategy(
 
 function makeEntryLazyPropertiesStrategy(): LazyPropertiesStrategyType {
   return async (traceProcessor?: TraceProcessor, argSetId?: bigint) => {
-    const argsData = await queryArgs(
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
       assertDefined(traceProcessor),
-      Number(argSetId),
     );
     return new PropertyTreeBuilderFromArgs()
       .setData(argsData.iter({}))
@@ -425,16 +423,16 @@ function getLayerField(): TamperedProtoField {
     .fields['layers'];
 }
 
-const HWC_COMPOSITION_TYPE_INVERTED = Object.entries(
-  PerfettoHwcCompositionType,
-).reduce<{[key: number]: string}>(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (acc, [key, value]: [string, any]) => {
-    acc[value] = key;
-    return acc;
-  },
-  {},
-);
+const HWC_COMPOSITION_TYPE_INVERTED =
+  // tslint:disable-next-line:ban-unsafe-reflection
+  Object.entries(PerfettoHwcCompositionType).reduce<{[key: number]: string}>(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (acc, [key, value]: [string, any]) => {
+      acc[value] = key;
+      return acc;
+    },
+    {},
+  );
 
 const LAYER_FLAGS = convertEnumToStringMap(LayerFlag);
 

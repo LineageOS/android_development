@@ -14,19 +14,9 @@
  * limitations under the License.
  */
 
-import {
-  assertBigIntOrUndefined,
-  assertDefined,
-  assertStringOrUndefined,
-} from '@common/assert';
+import {assertDefined} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {queryVsyncId} from '@parsers/perfetto/query_helpers';
-import {
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-  VisitableParserCustomQuery,
-} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
@@ -138,40 +128,6 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
       allVisibleRects: this.allVisibleRects,
       allSnapshots: this.allSnapshots,
     };
-  }
-
-  override async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VSYNCID, async () => {
-        return queryVsyncId(
-          this.traceProcessor,
-          this.getTableName(),
-          this.entryIndexToRowIdMap,
-          entriesRange,
-        );
-      })
-      .visit(CustomQueryType.SF_LAYERS_ID_AND_NAME, async () => {
-        const sql = `
-        SELECT DISTINCT layer_id, layer_name FROM surfaceflinger_layer;
-      `;
-        const queryResult = await this.traceProcessor.query(sql);
-        const result: CustomQueryParserResultTypeMap[CustomQueryType.SF_LAYERS_ID_AND_NAME] =
-          [];
-        for (const it = queryResult.iter({}); it.valid(); it.next()) {
-          const id = assertBigIntOrUndefined(it.get('layer_id') ?? undefined);
-          const name = assertStringOrUndefined(
-            it.get('layer_name') ?? undefined,
-          );
-          if (id !== undefined && name !== undefined) {
-            result.push({id: Number(id), name});
-          }
-        }
-        return result;
-      })
-      .getResult();
   }
 
   override getTableName(): string {

@@ -15,6 +15,38 @@
  */
 
 import {ColumnType} from '@trace_api/column_type';
+import {DistinctValuesQuery} from '@trace_api/custom_queries/distinct_values_query';
+import {CustomQuery} from '@trace_api/custom_query';
+import {Trace} from '@trace_api/trace';
+import {TraceProcessor} from '@trace_processor/trace_processor';
+
+export class ProtologLocationFilterValuesQuery
+  implements CustomQuery<string[]>
+{
+  constructor(
+    private readonly columnName: string,
+    private readonly tableName: string,
+  ) {}
+
+  async execute(traceProcessor: TraceProcessor): Promise<string[]> {
+    const values = await new DistinctValuesQuery(
+      this.tableName,
+      [this.columnName],
+      '<NO_LOC>',
+    ).execute(traceProcessor);
+
+    return Array.from(
+      new Set(
+        values.map((value) => {
+          const startOfLineNumber = value.lastIndexOf(':');
+          return startOfLineNumber === -1
+            ? value
+            : value.slice(0, startOfLineNumber);
+        }),
+      ),
+    );
+  }
+}
 
 /**
  * Represents the different types of columns available in a ProtoLog table.
@@ -59,5 +91,16 @@ export class ProtologColumnType implements ColumnType {
 
   get fieldName(): string {
     return this.name;
+  }
+
+  customQuery(trace: Trace<unknown>): CustomQuery<string[]> | undefined {
+    if (this === ProtologColumnType.TS || this === ProtologColumnType.MESSAGE) {
+      return undefined;
+    }
+    const tableName = trace.getTableName();
+    if (this === ProtologColumnType.LOCATION) {
+      return new ProtologLocationFilterValuesQuery(this.name, tableName);
+    }
+    return new DistinctValuesQuery(tableName, [this.name]);
   }
 }

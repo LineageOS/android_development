@@ -24,7 +24,8 @@ import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixtu
 import {FileReaderViewCapture} from '@legacy_file_readers/view_capture/file_reader_view_capture';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {ViewCaptureMetadataQuery} from '@trace_api/custom_queries/view_capture_metadata_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -180,11 +181,18 @@ the default for its data type.`,
     const trace = new TraceBuilder<HierarchyTreeNode>()
       .setType(TraceType.VIEW_CAPTURE)
       .setEntries([])
-      .setParserCustomQueryResult(CustomQueryType.VIEW_CAPTURE_METADATA, {
-        packageName: 'the_package_name',
-        windowName: 'the_window_name',
-      })
       .build();
+    spyOn(trace, 'customQuery').and.callFake(
+      async <Q>(query: CustomQuery<Q>) => {
+        if (query instanceof ViewCaptureMetadataQuery) {
+          return {
+            packageName: 'the_package_name',
+            windowName: 'the_window_name',
+          } as unknown as Q;
+        }
+        return undefined as unknown as Q;
+      },
+    );
     const traces = new Traces();
     traces.addTrace(trace);
     return new Presenter(traces, new InMemoryStorage(), callback);
@@ -288,7 +296,9 @@ the default for its data type.`,
           makeEmptyTrace(TraceType.VIEW_CAPTURE),
           makeEmptyTrace(TraceType.VIEW_CAPTURE),
         ];
-        vcTraces.forEach((trace) => traces.addTrace(trace));
+        vcTraces.forEach((trace) => {
+          traces.addTrace(trace);
+        });
         const notifyViewCallback = (newData: UiData) => {
           uiData = newData;
         };
@@ -395,7 +405,9 @@ the default for its data type.`,
         sfTrace: Trace<HierarchyTreeNode>,
       ): Presenter {
         const traces = new Traces();
-        vcTraces.forEachTrace((trace) => traces.addTrace(trace));
+        vcTraces.forEachTrace((trace) => {
+          traces.addTrace(trace);
+        });
         traces.addTrace(sfTrace);
 
         const notifyViewCallback = (newData: UiData) => {

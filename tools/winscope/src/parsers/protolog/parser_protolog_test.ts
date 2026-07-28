@@ -19,8 +19,6 @@ import {
   timestampEqualityTester,
 } from '@common/time/testing/test_helpers';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
-import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -107,28 +105,5 @@ describe('PerfettoParserProtolog', () => {
       expect(ts.getValueNs() >= prevEntryTs).toBeTrue();
       prevEntryTs = ts.getValueNs();
     }
-  });
-
-  it('supports LOG_TABLE_FILTER_VALUES custom query', async () => {
-    const tags = await parser.customQuery(
-      CustomQueryType.LOG_TABLE_FILTER_VALUES,
-      {start: 0, end: 3},
-      ProtologColumnType.TAG,
-    );
-    expect(tags).toEqual(['MyFirstGroup', 'MySecondGroup', 'MyThirdGroup']);
-
-    const levels = await parser.customQuery(
-      CustomQueryType.LOG_TABLE_FILTER_VALUES,
-      {start: 0, end: 3},
-      ProtologColumnType.LEVEL,
-    );
-    expect(levels).toEqual(['DEBUG', 'ERROR', 'WARN']);
-
-    const locations = await parser.customQuery(
-      CustomQueryType.LOG_TABLE_FILTER_VALUES,
-      {start: 0, end: 3},
-      ProtologColumnType.LOCATION,
-    );
-    expect(locations).toEqual(['<NO_LOC>', 'file1']);
   });
 });

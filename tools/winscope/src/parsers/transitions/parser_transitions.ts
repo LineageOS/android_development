@@ -31,7 +31,6 @@ import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TransformToTimestamp} from '@parsers/operations/transform_to_timestamp';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {queryArgs} from '@parsers/perfetto/query_helpers';
 import {TransformDuration} from '@parsers/transitions/operations/transform_duration';
 import {
   EnumFormatter,
@@ -40,6 +39,7 @@ import {
   UPPER_CASE_FORMATTER,
 } from '@trace/formatters';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
@@ -357,7 +357,7 @@ export class ParserTransitions extends AbstractParser<HierarchyTreeNode> {
 
   private makeLazyPropertiesStrategy(argSetId: ColumnType | null) {
     return async () => {
-      const argsData = await queryArgs(this.traceProcessor, Number(argSetId));
+      const argsData = await this.customQuery(new ArgsQuery(Number(argSetId)));
 
       return new PropertyTreeBuilderFromArgs()
         .setData(argsData.iter({}))

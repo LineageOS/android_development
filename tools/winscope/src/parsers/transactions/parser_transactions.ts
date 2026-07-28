@@ -30,11 +30,6 @@ import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TranslateFlags} from '@parsers/operations/translate_flags';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {
-  getDistinctValues,
-  queryArgs,
-  queryVsyncId,
-} from '@parsers/perfetto/query_helpers';
 import {EnumFormatter, FixedStringFormatter} from '@trace/formatters';
 import {
   Registry,
@@ -43,16 +38,8 @@ import {
 } from '@trace/proto_utils/tampered_message_type';
 import {LayerFlag} from '@trace/surface_flinger/layer_flag';
 import {SurfaceComposerClientFlag} from '@trace/transactions/surface_composer_client_flag';
-import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {TransactionType} from '@trace/transactions/transaction_type';
-import {ColumnType} from '@trace_api/column_type';
-import {
-  CustomQueryParamTypeMap,
-  CustomQueryParserResultTypeMap,
-  CustomQueryType,
-  VisitableParserCustomQuery,
-} from '@trace_api/custom_query';
-import {EntriesRange} from '@trace_api/index_types';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
@@ -174,60 +161,6 @@ export class ParserTransactions extends AbstractParser<HierarchyTreeNode> {
     return this.makeHierarchyTrees(sql);
   }
 
-  override async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VSYNCID, async () => {
-        return queryVsyncId(
-          this.traceProcessor,
-          this.getTableName(),
-          this.entryIndexToRowIdMap,
-          entriesRange,
-          ParserTransactions.createVsyncIdQuery,
-        );
-      })
-      .visit(CustomQueryType.LOG_TABLE_FILTER_VALUES, async () => {
-        let tableName = this.getProcessedTransactionTableName();
-        let column: string;
-        switch (param) {
-          case TransactionColumnType.TRANSACTION_ID:
-            column = 'transaction_id';
-            break;
-          case TransactionColumnType.VSYNC_ID:
-            tableName = this.getTableName();
-            column = 'vsync_id';
-            break;
-          case TransactionColumnType.PID:
-            column = 'pid';
-            break;
-          case TransactionColumnType.UID:
-            column = 'uid';
-            break;
-          case TransactionColumnType.PROCESS:
-            column = 'process_name';
-            break;
-          case TransactionColumnType.TRANSACTION_TYPE:
-            column = 'transaction_type';
-            break;
-          case TransactionColumnType.LAYER_OR_DISPLAY_ID:
-            column = 'layer_or_display_id';
-            break;
-          case TransactionColumnType.FLAGS:
-            tableName = this.getFlagTableName();
-            column = 'flag';
-            break;
-
-          default:
-            throw new Error('unexpected transaction column type requested');
-        }
-        return getDistinctValues(this.traceProcessor, tableName, [column]);
-      })
-      .getResult();
-  }
-
   protected override async preProcessTrace(): Promise<void> {
     const transactionTable = this.getTransactionTableName();
     const sql = `
@@ -312,11 +245,11 @@ LEFT JOIN ranked_process_matches AS rpm
     return 'android.winscope.surfaceflinger';
   }
 
-  private getProcessedTransactionTableName(): string {
+  getProcessedTransactionTableName(): string {
     return '__transaction_with_process';
   }
 
-  private getFlagTableName(): string {
+  getFlagTableName(): string {
     return 'android_surfaceflinger_transaction_flag';
   }
 
@@ -459,7 +392,9 @@ LEFT JOIN ranked_process_matches AS rpm
       ];
 
       const lazyPropertiesStrategy = async () => {
-        const argsData = await queryArgs(this.traceProcessor, Number(argSetId));
+        const argsData = await this.customQuery(
+          new ArgsQuery(Number(argSetId)),
+        );
 
         return new PropertyTreeBuilderFromArgs()
           .setData(argsData.iter({}))
@@ -506,26 +441,6 @@ LEFT JOIN ranked_process_matches AS rpm
         }
     }
     return field;
-  }
-
-  // Use a custom sql query to get the vsync_id of the first dispatch
-  // entry associated with an input event, if any.
-  private static createVsyncIdQuery(
-    tableName: string,
-    minRowId: number,
-    maxRowId: number,
-  ): string {
-    return `
-      SELECT
-        tbl.id AS id,
-        vsync_id as int_value,
-        'uint' as value_type
-      FROM ${tableName} AS tbl
-      WHERE
-        tbl.id BETWEEN ${minRowId} AND ${maxRowId}
-      GROUP BY tbl.id
-      ORDER BY tbl.id;
-    `;
   }
 }
 

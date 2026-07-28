@@ -25,13 +25,7 @@ import {
 import {getLogger, Logger} from '@compat/logging';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
-import {
-  CustomQueryParamTypeMap,
-  CustomQueryParserResultTypeMap,
-  CustomQueryResultTypeMap,
-  CustomQueryType,
-  PROCESS_CUSTOM_QUERY_PARSER_RESULT,
-} from './custom_query';
+import {CustomQuery} from './custom_query';
 import {FrameMap} from './frame_map';
 import {
   AbsoluteEntryIndex,
@@ -59,7 +53,6 @@ export abstract class TraceEntry<T, U = Promise<T>> {
     protected readonly timestamp: Timestamp,
     protected readonly framesRange: FramesRange | undefined,
   ) {}
-
   getFullTrace(): Trace<T> {
     return this.fullTrace;
   }
@@ -350,29 +343,8 @@ export class Trace<T> {
     return await this.parser.getQueryResults(entriesRange, queryRawData);
   }
 
-  async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryResultTypeMap[Q]> {
-    const makeTraceEntry = <U>(
-      index: RelativeEntryIndex,
-      value: U,
-    ): TraceEntryEager<T, U> => {
-      return this.createEagerEntry(index, value);
-    };
-
-    const processParserResult = PROCESS_CUSTOM_QUERY_PARSER_RESULT[type] as (
-      parserResult: CustomQueryParserResultTypeMap[Q],
-      make: typeof makeTraceEntry,
-    ) => CustomQueryResultTypeMap[Q];
-
-    const parserResult = await this.parser.customQuery<Q>(
-      type,
-      this.entriesRange,
-      param,
-    );
-    const finalResult = processParserResult(parserResult, makeTraceEntry);
-    return Promise.resolve(finalResult);
+  async customQuery<Q>(query: CustomQuery<Q>): Promise<Q> {
+    return this.parser.customQuery(query);
   }
 
   getFrame(frame: AbsoluteFrameIndex): Trace<T> {

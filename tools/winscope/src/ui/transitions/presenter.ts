@@ -21,7 +21,8 @@ import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {TransitionStatus} from '@trace/transitions/status';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
+import {WmWindowsTokenAndTitleQuery} from '@trace_api/custom_queries/wm_windows_token_and_title_query';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
@@ -155,7 +156,7 @@ export class Presenter extends AbstractLogViewerPresenter<
   protected override async initializeTraceSpecificData() {
     if (this.surfaceFlingerTrace) {
       const layersIdAndName = await this.surfaceFlingerTrace.customQuery(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+        new SfLayersIdAndNameQuery(),
       );
       layersIdAndName.forEach((value) => {
         this.layerIdToName.set(value.id, value.name);
@@ -164,7 +165,7 @@ export class Presenter extends AbstractLogViewerPresenter<
 
     if (this.windowManagerTrace) {
       const windowsTokenAndTitle = await this.windowManagerTrace.customQuery(
-        CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE,
+        new WmWindowsTokenAndTitleQuery(),
       );
       windowsTokenAndTitle.forEach((value) => {
         this.windowTokenToTitle.set(value.token, value.title);

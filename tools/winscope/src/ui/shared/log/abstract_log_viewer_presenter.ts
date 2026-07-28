@@ -23,7 +23,6 @@ import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {
@@ -536,21 +535,6 @@ export abstract class AbstractLogViewerPresenter<
       false,
       assertDefined(this.propertiesPresenter).getHighlightedProperty(),
     );
-  }
-
-  protected async updateFilterByCustomQuery(header: LogHeader) {
-    const filterValues = await this.trace.customQuery(
-      CustomQueryType.LOG_TABLE_FILTER_VALUES,
-      assertDefined(header.spec.columnType),
-    );
-    if (header.spec) {
-      const sorter = this.filterOptionSorters[header.spec.name];
-      if (sorter) {
-        filterValues.sort(sorter);
-      }
-    }
-    (header.filter as LogSelectFilter).options = filterValues;
-    return;
   }
 
   protected findLogEntryIndexByColumnValue(

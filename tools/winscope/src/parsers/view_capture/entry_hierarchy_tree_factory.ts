@@ -20,11 +20,11 @@ import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builde
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
-import {queryArgs} from '@parsers/perfetto/query_helpers';
 import {
   Registry,
   TamperedProtoField,
 } from '@trace/proto_utils/tampered_message_type';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
@@ -46,7 +46,7 @@ import {extractRect} from './rect_extractor';
  * in separate operations.
  */
 export function makeTreeNodeId(row: RowIterator, windowName: string) {
-  return windowName + 'ViewNode' + assertBigInt(row.get('node_id'));
+  return `${windowName}ViewNode${assertBigInt(row.get('node_id'))}`;
 }
 
 /**
@@ -215,9 +215,8 @@ function makeViewLazyPropertiesStrategy(
   traceProcessor: TraceProcessor,
 ): LazyPropertiesStrategyType {
   return async () => {
-    const argsData = await queryArgs(
-      assertDefined(traceProcessor),
-      Number(argSetId),
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
+      traceProcessor,
     );
 
     return new PropertyTreeBuilderFromArgs()

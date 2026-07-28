@@ -32,7 +32,6 @@ import {
   LegacyFileReaderProvider,
 } from '@legacy_file_readers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -82,11 +81,11 @@ describe('FileReaderTransactions', () => {
         ),
       ).toBeDefined();
       expect(
-        (
-          packets[0].getExtension(
+        packets[0]
+          .getExtension(
             FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
-          ) as PerfettoTransactionTraceEntry
-        )?.getTransactionsList()?.length,
+          )
+          ?.getTransactionsList()?.length,
       ).toBe(2);
       expect(packets[0].getTimestamp()?.toString()).toEqual('2450981445');
       expect(packets[0].getTimestampClockId()).toEqual(
@@ -144,14 +143,6 @@ describe('FileReaderTransactions', () => {
           );
         }
       });
-
-      it('supports VSYNCID custom query', async () => {
-        const entries = await perfettoParser.customQuery(
-          CustomQueryType.VSYNCID,
-          {start: 0, end: 3},
-        );
-        expect(entries).toEqual([1n, 2n, 3n]);
-      });
     });
   });
 
@@ -193,11 +184,11 @@ describe('FileReaderTransactions', () => {
         ),
       ).toBeDefined();
       expect(
-        (
-          packets[0].getExtension(
+        packets[0]
+          .getExtension(
             FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
-          ) as PerfettoTransactionTraceEntry
-        )?.getTransactionsList()?.length,
+          )
+          ?.getTransactionsList()?.length,
       ).toBe(1);
       expect(packets[0].getTimestamp()?.toString()).toEqual('14862317023');
       expect(packets[0].getTimestampClockId()).toEqual(

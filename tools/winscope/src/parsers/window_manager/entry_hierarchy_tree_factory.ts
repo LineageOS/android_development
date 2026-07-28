@@ -17,7 +17,7 @@
 import {assertBigInt, assertDefined, assertString} from '@common/assert';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {queryArgs} from '@parsers/perfetto/query_helpers';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
@@ -153,7 +153,7 @@ function makeEntryLazyPropertiesStrategy(
   traceProcessor: TraceProcessor,
 ): LazyPropertiesStrategyType {
   return async () => {
-    const argsData = await queryArgs(traceProcessor, argSetId);
+    const argsData = await new ArgsQuery(argSetId).execute(traceProcessor);
 
     return new PropertyTreeBuilderFromArgs()
       .setData(argsData.iter({}))
@@ -248,7 +248,7 @@ function makeContainerLazyPropertiesStrategy(
   traceProcessor: TraceProcessor,
 ): LazyPropertiesStrategyType {
   return async () => {
-    const argsData = await queryArgs(traceProcessor, argSetId);
+    const argsData = await new ArgsQuery(argSetId).execute(traceProcessor);
     return new PropertyTreeBuilderFromArgs()
       .setData(argsData.iter({}))
       .setRootId(rootId)

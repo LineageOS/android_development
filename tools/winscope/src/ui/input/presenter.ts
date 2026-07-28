@@ -23,7 +23,7 @@ import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {InputColumnType} from '@trace/input/input_column_type';
 import {InputEventType} from '@trace/input/input_event_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace, TraceEntry, TraceEntryLazy} from '@trace_api/trace';
 import {
   ActiveTraceChanged,
@@ -167,6 +167,7 @@ export class Presenter extends AbstractLogViewerPresenter<
       icon: TRACE_INFO[TraceType.INPUT_EVENT_MERGED].icon,
       legend: RectLegendFactory.makeLegendForInputWindowRects(false),
     };
+
     super(
       mergedInputEventTrace,
       store,
@@ -301,9 +302,11 @@ export class Presenter extends AbstractLogViewerPresenter<
   protected override async initializeTraceSpecificData() {
     if (this.surfaceFlingerTrace !== undefined) {
       const layerMappings = await this.surfaceFlingerTrace.customQuery(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
+        new SfLayersIdAndNameQuery()
       );
-      layerMappings.forEach(({id, name}) => this.layerIdToName.set(id, name));
+      layerMappings.forEach(({id, name}) => {
+        this.layerIdToName.set(id, name);
+      });
     }
   }
 

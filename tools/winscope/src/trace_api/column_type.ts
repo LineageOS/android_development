@@ -14,11 +14,16 @@
  * limitations under the License.
  */
 
+import {CustomQuery} from '@trace_api/custom_query';
+import {Trace} from '@trace_api/trace';
+
 /**
  * Interface for representing a column type in a trace table.
  *
  * @property name The name of the column type.
+ * @property customQuery A custom query to execute for the column type.
  */
 export declare interface ColumnType {
   readonly name: string;
+  customQuery(trace: Trace<unknown>): CustomQuery<string[]>|undefined;
 }

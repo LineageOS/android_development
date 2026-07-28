@@ -98,16 +98,6 @@ export function makeWarningMissingLayerIds() {
 }
 
 /**
- * A warning for a missing vsync ID.
- */
-export function makeWarningMissingVsyncId(tableName: string) {
-  return new UserWarning(
-    'missing vsync id',
-    `missing vsync_id value for one or more entries in ${tableName}`,
-  );
-}
-
-/**
  * A warning for legacy monotonic screen recordings being loaded.
  */
 export function makeWarningMonotonicScreenRecording() {

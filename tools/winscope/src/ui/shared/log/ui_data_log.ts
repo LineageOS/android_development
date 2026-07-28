@@ -52,6 +52,8 @@ export declare interface ColumnSpec {
   columnType?: ColumnType;
   canCopy?: boolean;
   canFilterBySingleOption?: boolean;
+
+  makeLogFilter?(): LogFilter|undefined;
 }
 
 /**

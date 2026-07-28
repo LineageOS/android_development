@@ -18,7 +18,7 @@ import {assertDefined, assertTrue} from '@common/assert';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {ViewCaptureMetadataQuery} from '@trace_api/custom_queries/view_capture_metadata_query';
 import {Trace} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
@@ -144,7 +144,8 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   protected override async onViewerSpecificWinscopeEvent(event: WinscopeEvent) {
     switch (event.constructor) {
       case ActiveTraceChanged:
-        return await this.onActiveTraceChanged(event as ActiveTraceChanged);
+        await this.onActiveTraceChanged(event as ActiveTraceChanged);
+        return;
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
@@ -220,7 +221,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
 
     const promisesPackageName = this.viewCaptureTraces.map(async (trace) => {
       const packageAndWindow = await trace.customQuery(
-        CustomQueryType.VIEW_CAPTURE_METADATA,
+        new ViewCaptureMetadataQuery(),
       );
       return packageAndWindow.packageName;
     });
@@ -246,7 +247,7 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
 
     const promisesWindowName = this.viewCaptureTraces.map(async (trace) => {
       const packageAndWindow = await trace.customQuery(
-        CustomQueryType.VIEW_CAPTURE_METADATA,
+        new ViewCaptureMetadataQuery(),
       );
       return shortenAndCapitalizeWindowName(packageAndWindow.windowName);
     });

@@ -158,7 +158,17 @@ export class Presenter extends AbstractLogViewerPresenter<
     await Promise.all(
       headers
         .filter((header) => header.filter instanceof LogSelectFilter)
-        .map((header) => this.updateFilterByCustomQuery(header)),
+        .map(async (header) => {
+          const query = header.spec.columnType?.customQuery?.(this.trace);
+          if (query) {
+            const options = (await this.trace.customQuery(query)) as string[];
+            const sorter = this.filterOptionSorters[header.spec.name];
+            if (sorter) {
+              options.sort(sorter);
+            }
+            (header.filter as LogSelectFilter).options = options;
+          }
+        }),
     );
   }
 }

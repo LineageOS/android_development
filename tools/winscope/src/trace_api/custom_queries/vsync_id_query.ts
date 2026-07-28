@@ -22,46 +22,32 @@ import {
 } from '@common/assert';
 import {UserWarning} from '@messaging/user_warning';
 import {UserNotifier} from '@services/user_notifier';
-import {CustomQuery, CustomQueryTraceEntry} from '@trace_api/custom_query';
+import {CustomQuery} from '@trace_api/custom_query';
+import {Parser} from '@trace_api/parser';
 import {EntriesRange} from '@trace_api/index_types';
-import {Trace} from '@trace_api/trace';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 
 /**
  * Custom query for getting the vsync id of all entries in the trace.
  */
-export class VsyncIdQuery
-  implements CustomQuery<Array<CustomQueryTraceEntry<bigint>>>
-{
+export class VsyncIdQuery implements CustomQuery<bigint[]> {
   async execute(
     traceProcessor: TraceProcessor,
-    trace: Trace<unknown>,
-  ): Promise<Array<CustomQueryTraceEntry<bigint>>> {
-    const tableName = trace.getTableName();
-    const entryIndexToRowIdMap = trace.getEntryIndexToRowIdMap();
-    const startIndex =
-      trace.lengthEntries > 0 ? trace.getEntry(0).getIndex() : 0;
+    parser: Parser<unknown>,
+  ): Promise<bigint[]> {
+    const tableName = parser.getTableName();
+    const entryIndexToRowIdMap = parser.getEntryIndexToRowIdMap();
     const entriesRange = {
-      start: startIndex,
-      end: startIndex + trace.lengthEntries,
+      start: 0,
+      end: parser.getLengthEntries(),
     };
 
-    const vsyncIds = await queryVsyncId(
+    return queryVsyncId(
       traceProcessor,
       tableName,
       entryIndexToRowIdMap,
       entriesRange,
     );
-
-    return vsyncIds.map((vsyncId, index) => {
-      const traceEntry = trace.getEntry(index);
-      return {
-        getValue: () => vsyncId,
-        getFramesRange: () => traceEntry.getFramesRange(),
-        getIndex: () => traceEntry.getIndex(),
-        getTimestamp: () => traceEntry.getTimestamp(),
-      };
-    });
   }
 }
 

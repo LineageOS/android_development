@@ -15,6 +15,8 @@
  */
 
 import {ColumnType} from '@trace_api/column_type';
+import {CustomQuery} from '@trace_api/custom_query';
+import {Trace} from '@trace_api/trace';
 
 /**
  * Represents the different types of columns available in an input trace table.
@@ -32,4 +34,8 @@ export class InputColumnType implements ColumnType {
   static readonly WINDOWS = new InputColumnType('windows');
 
   private constructor(readonly name: string) {}
+
+  customQuery(trace: Trace<unknown>): CustomQuery<string[]>|undefined {
+    return undefined;
+  }
 }

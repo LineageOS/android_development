@@ -41,10 +41,14 @@ describe('UiDataLog', () => {
     const clickablePropertyField = new LogField(testSpec, clickableProperties);
     const stringField = new LogField(testSpec, 'normal value\nwith newline');
     const tsField = new LogField(testSpec, traceEntry.getTimestamp());
-    const mockColumnType: ColumnType = {name: 'test_column'};
+    const mockColumnType = {name: 'test', customQuery: () => undefined};
 
     const ignoreField = new LogField(
-      {name: 'Test Column', cssClass: 'test-class', columnType: mockColumnType},
+      {
+        name: 'Test Column',
+        cssClass: 'test-class',
+        columnType: mockColumnType,
+      },
       'ignore me',
     );
 

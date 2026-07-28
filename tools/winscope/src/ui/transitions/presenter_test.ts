@@ -23,7 +23,7 @@ import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+
 import {ParserBuilder} from '@trace_api/testing/parser_builder';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
@@ -505,33 +505,33 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
       function makeWindowManagerTrace(
         tokensAndTitles: Array<{token: number; title: string}>,
       ): Trace<HierarchyTreeNode> {
-        return new TraceBuilder<HierarchyTreeNode>()
+        const trace = new TraceBuilder<HierarchyTreeNode>()
           .setType(TraceType.WINDOW_MANAGER)
           .setTimestamps([timestamp100])
           .setEntries([
             new HierarchyTreeBuilder().setId('entry').setName('entry').build(),
           ])
-          .setParserCustomQueryResult(
-            CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE,
-            tokensAndTitles,
-          )
           .build();
+        spyOn(trace, 'customQuery').and.returnValue(
+          Promise.resolve(tokensAndTitles),
+        );
+        return trace;
       }
 
       function makeSurfaceFlingerTrace(
         layersAndNames: Array<{id: number; name: string}>,
       ): Trace<HierarchyTreeNode> {
-        return new TraceBuilder<HierarchyTreeNode>()
+        const trace = new TraceBuilder<HierarchyTreeNode>()
           .setType(TraceType.SURFACE_FLINGER)
           .setTimestamps([timestamp100])
           .setEntries([
             new HierarchyTreeBuilder().setId('entry').setName('entry').build(),
           ])
-          .setParserCustomQueryResult(
-            CustomQueryType.SF_LAYERS_ID_AND_NAME,
-            layersAndNames,
-          )
           .build();
+        spyOn(trace, 'customQuery').and.returnValue(
+          Promise.resolve(layersAndNames),
+        );
+        return trace;
       }
 
       function makePresenterWithTraces(
