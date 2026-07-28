@@ -163,6 +163,24 @@ fun AgentTaskDashboard(
                 selectedTextColor = Color.White,
             ),
             BackgroundOption(
+                R.drawable.ic_material_theme_background,
+                "Theme Colors v1",
+                isAnimated = false,
+                selectedTextColor = Color.White,
+            ),
+            BackgroundOption(
+                R.drawable.ic_material_theme_attr_tokens,
+                "Theme Colors v2",
+                isAnimated = false,
+                selectedTextColor = Color.White,
+            ),
+            BackgroundOption(
+                R.drawable.ic_material_theme_animated_background,
+                "Theme Colors (Anim)",
+                isAnimated = true,
+                selectedTextColor = Color.White,
+            ),
+            BackgroundOption(
                 R.drawable.ic_tall_striped_background,
                 "Tall Stripes",
                 isAnimated = false,
