@@ -265,8 +265,7 @@ std::string
 ABIWrapper::GetAnonymousRecordUniqueId(std::string_view mangled_name,
                                        const clang::RecordDecl *record_decl) {
   if (ast_contextp_->getLangOpts().CPlusPlus) {
-    llvm::errs() << "GetAnonymousRecordUniqueId must be called in C context.\n";
-    ::exit(1);
+    return std::string(mangled_name);
   }
   // Extract the qualified name (<prefix> <unqualified-name>) from the mangled
   // name by the rules in Itanium ABI spec. Since the code is in C, this
@@ -435,6 +434,9 @@ ABIWrapper::GetRecordUniqueQualifiedName(std::string_view qual_name,
 // A mangled anonymous enum name ends with $_<number> or Ut<number>_ where the
 // number may be inconsistent between translation units. This function replaces
 // the name with $ followed by the lexicographically smallest field name.
+// The mangled_name argument represents a type. The name starts with _ZTI and
+// may be a pointer, a reference, an array, or a type with qualifiers. Its
+// underlying type is the enum_decl.
 static std::string GetAnonymousEnumUniqueId(llvm::StringRef mangled_name,
                                             const clang::EnumDecl *enum_decl) {
   // Get the type name from the mangled name.
@@ -483,10 +485,14 @@ std::string ABIWrapper::GetTypeUniqueId(clang::QualType qual_type) {
   llvm::raw_svector_ostream out(uid);
   mangle_contextp_->mangleCXXRTTI(canonical_type, out);
 
-  // The mangled names of anonymous structs are not unique in C.
-  if (!keep_anonymous_record_id_ && !ast_contextp_->getLangOpts().CPlusPlus) {
-    // Dereference multi-level qualifiers, pointers, and arrays.
-    clang::QualType referenced_type = canonical_type;
+  // If qual_type is an anonymous record, enum, or references an anonymous type,
+  // this function rewrites the mangled name. It handles pointers, references,
+  // arrays, and type qualifiers. It does not handle complex and rare cases such
+  // as decltype and template type deduction.
+  // TODO(b/322942398): Remove keep_anonymous_record_id_ after validation in
+  // production.
+  clang::QualType referenced_type = canonical_type;
+  if (!keep_anonymous_record_id_) {
     while (IsReferencingType(referenced_type)) {
       referenced_type = GetReferencedType(referenced_type).getCanonicalType();
     }
@@ -496,7 +502,7 @@ std::string ABIWrapper::GetTypeUniqueId(clang::QualType qual_type) {
     }
   }
 
-  if (const clang::EnumDecl *enum_decl = GetAnonymousEnum(canonical_type)) {
+  if (const clang::EnumDecl *enum_decl = GetAnonymousEnum(referenced_type)) {
     return GetAnonymousEnumUniqueId(uid.str(), enum_decl);
   }
 
