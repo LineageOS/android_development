@@ -16,7 +16,11 @@
 
 import {createZipArchive} from '@common/io';
 import {getFixtureFile} from '@common/testing/io_helpers';
-import {ASIA_TIMEZONE_INFO, makeConverterNoRteOffsets, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  ASIA_TIMEZONE_INFO,
+  makeConverterNoRteOffsets,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {TimezoneInfo} from '@common/time/time';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {UserWarning} from '@messaging/user_warning';
@@ -27,7 +31,10 @@ import {FileReader} from '@trace_api/file_reader';
 import {FilesSource} from '@trace_api/files_source';
 import {ScreenRecordingOffsets} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
-import {makeSpyQueryResult, makeSpyRowIterator,} from '@trace_processor/testing/test_utils';
+import {
+  makeSpyQueryResult,
+  makeSpyRowIterator,
+} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
 import {BugreportFileSelected} from '@ui/shared/events/misc_events';
 import {ProgressUpdate} from '@ui/shared/progress_update';
@@ -37,7 +44,12 @@ import {FileLoader, FileLoaderResult} from './file_loader';
 import {ParsingErrorType} from './parsing_error_type';
 import {ProtologStatName} from './protolog_stat_name';
 import {TraceFileIdentifier} from './trace_file_identifier';
-import {makeWarningCorruptedArchive, makeWarningNoValidFiles, makeWarningTraceProcessorError, makeWarningUnsupportedFileFormat,} from './warnings';
+import {
+  makeWarningCorruptedArchive,
+  makeWarningNoValidFiles,
+  makeWarningTraceProcessorError,
+  makeWarningUnsupportedFileFormat,
+} from './warnings';
 
 describe('FileLoader', () => {
   let legacySfFile: File;
@@ -58,29 +70,29 @@ describe('FileLoader', () => {
     Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
     legacySfFile = await getFixtureFile(
-        'traces/elapsed_and_real_timestamp/SurfaceFlinger.pb',
+      'traces/elapsed_and_real_timestamp/SurfaceFlinger.pb',
     );
     legacyWmFile = await getFixtureFile(
-        'traces/elapsed_and_real_timestamp/WindowManager.pb',
+      'traces/elapsed_and_real_timestamp/WindowManager.pb',
     );
     brMainEntryFile = await getFixtureFile(
-        'bugreports/main_entry.txt',
-        'main_entry.txt',
+      'bugreports/main_entry.txt',
+      'main_entry.txt',
     );
     brCodenameFile = await getFixtureFile(
-        'bugreports/bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
-        'bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
+      'bugreports/bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
+      'bugreport-codename_beta-UPB2.230407.019-2023-05-30-14-33-48.txt',
     );
     brSfFile = await getFixtureFile(
-        'traces/perfetto/layers_trace.perfetto-trace',
-        'FS/data/misc/wmtrace/surface_flinger.bp',
+      'traces/perfetto/layers_trace.perfetto-trace',
+      'FS/data/misc/wmtrace/surface_flinger.bp',
     );
     jpgFile = await getFixtureFile('invalid_files/winscope_homepage.jpg');
     perfettoFileProtolog = await getFixtureFile(
-        'traces/perfetto/protolog.perfetto-trace',
+      'traces/perfetto/protolog.perfetto-trace',
     );
     elapsedFile = await getFixtureFile(
-        'traces/elapsed_timestamp/SurfaceFlinger.pb',
+      'traces/elapsed_timestamp/SurfaceFlinger.pb',
     );
   });
 
@@ -99,86 +111,84 @@ describe('FileLoader', () => {
 
   it('can load valid trace files', async () => {
     const result = await loadFiles(
-        [legacySfFile, legacyWmFile],
-        FilesSource.TEST,
+      [legacySfFile, legacyWmFile],
+      FilesSource.TEST,
     );
     expectLoadResult(result, 2, []);
     const fileReaders = getAllReaders(result);
     expect(
-        fileReaders.find((r) => r.getTraceType() === TraceType.WINDOW_MANAGER)
-            ?.getLengthEntries(),
-        )
-        .toBeGreaterThan(0);
+      fileReaders
+        .find((r) => r.getTraceType() === TraceType.WINDOW_MANAGER)
+        ?.getLengthEntries(),
+    ).toBeGreaterThan(0);
     expect(
-        fileReaders.find((r) => r.getTraceType() === TraceType.SURFACE_FLINGER)
-            ?.getLengthEntries(),
-        )
-        .toBeGreaterThan(0);
+      fileReaders
+        .find((r) => r.getTraceType() === TraceType.SURFACE_FLINGER)
+        ?.getLengthEntries(),
+    ).toBeGreaterThan(0);
   });
 
   it('can load valid gzipped file and archive', async () => {
     const gzippedFile = await getFixtureFile('archives/WindowManager.pb.gz');
     const gzippedArchive = await getFixtureFile(
-        'archives/WindowManager.zip.gz',
+      'archives/WindowManager.zip.gz',
     );
     const result = await loadFiles(
-        [gzippedFile, gzippedArchive],
-        FilesSource.TEST,
+      [gzippedFile, gzippedArchive],
+      FilesSource.TEST,
     );
 
     expectLoadResult(result, 2, []);
     const fileReaders = getAllReaders(result);
     expect(
-        fileReaders.every(
-            (reader) => reader.getTraceType() === TraceType.WINDOW_MANAGER,
-            ),
-        )
-        .toBeTrue();
+      fileReaders.every(
+        (reader) => reader.getTraceType() === TraceType.WINDOW_MANAGER,
+      ),
+    ).toBeTrue();
   });
 
-  it('detects bugreports and filters out files based on their directory',
-     async () => {
-       const bugreportFiles = [
-         brMainEntryFile,
-         brCodenameFile,
-         brSfFile,
-         await getFixtureFile(
-             'traces/elapsed_and_real_timestamp/WindowManager.pb',
-             'FS/data/misc/ignored-dir/window_manager.pb',
-             ),
-       ];
+  it('detects bugreports and filters out files based on their directory', async () => {
+    const bugreportFiles = [
+      brMainEntryFile,
+      brCodenameFile,
+      brSfFile,
+      await getFixtureFile(
+        'traces/elapsed_and_real_timestamp/WindowManager.pb',
+        'FS/data/misc/ignored-dir/window_manager.pb',
+      ),
+    ];
 
-       const bugreportArchive = new File(
-           [await createZipArchive(bugreportFiles)],
-           'bugreport.zip',
-       );
+    const bugreportArchive = new File(
+      [await createZipArchive(bugreportFiles)],
+      'bugreport.zip',
+    );
 
-       // Corner case:
-       // Another file is loaded along the bugreport -> the file must not be
-       // ignored
-       //
-       // Note:
-       // The even weirder corner case where two bugreports are loaded at the
-       // same time is currently not properly handled.
-       const otherFile = await getFixtureFile(
-           'traces/elapsed_and_real_timestamp/InputMethodClients.pb',
-           'would-be-ignored-if-was-in-bugreport-archive/input_method_clients.pb',
-       );
+    // Corner case:
+    // Another file is loaded along the bugreport -> the file must not be
+    // ignored
+    //
+    // Note:
+    // The even weirder corner case where two bugreports are loaded at the
+    // same time is currently not properly handled.
+    const otherFile = await getFixtureFile(
+      'traces/elapsed_and_real_timestamp/InputMethodClients.pb',
+      'would-be-ignored-if-was-in-bugreport-archive/input_method_clients.pb',
+    );
 
-       const result = await loadFiles([bugreportArchive, otherFile]);
+    const result = await loadFiles([bugreportArchive, otherFile]);
 
-       expectLoadResult(result, 2, [], ASIA_TIMEZONE_INFO);
-       checkLoadedFileReaders(result, [
-         TraceType.INPUT_METHOD_CLIENTS,
-         TraceType.SURFACE_FLINGER,
-       ]);
-     });
+    expectLoadResult(result, 2, [], ASIA_TIMEZONE_INFO);
+    checkLoadedFileReaders(result, [
+      TraceType.INPUT_METHOD_CLIENTS,
+      TraceType.SURFACE_FLINGER,
+    ]);
+  });
 
   it('detects bugreports and extracts timezone info', async () => {
     const bugreportFiles = [brMainEntryFile, brCodenameFile, brSfFile];
     const bugreportArchive = new File(
-        [await createZipArchive(bugreportFiles)],
-        'bugreport.zip',
+      [await createZipArchive(bugreportFiles)],
+      'bugreport.zip',
     );
 
     const result = await loadFiles([bugreportArchive]);
@@ -187,8 +197,8 @@ describe('FileLoader', () => {
 
   it('forwards winscope events to file identifier', async () => {
     const setEmitEventSpy = spyOn(
-        TraceFileIdentifier.prototype,
-        'setEmitEvent',
+      TraceFileIdentifier.prototype,
+      'setEmitEvent',
     );
     const emitEventSpy = jasmine.createSpy();
     fileLoader.setEmitEvent(emitEventSpy);
@@ -202,7 +212,7 @@ describe('FileLoader', () => {
 
   it('is robust to corrupted archive', async () => {
     const corruptedArchive = await getFixtureFile(
-        'invalid_files/corrupted_archive.zip',
+      'invalid_files/corrupted_archive.zip',
     );
     const result = await loadFiles([corruptedArchive]);
     expectLoadResult(result, 0, [
@@ -232,11 +242,9 @@ describe('FileLoader', () => {
     ];
     const result = await loadFiles(invalidFiles);
     expectLoadResult(result, 0, [
-      makeWarningInvalidPerfettoTrace(
-          'invalid_protolog.perfetto-trace',
-          [
-            'Perfetto trace has no Winscope trace entries',
-          ]),
+      makeWarningInvalidPerfettoTrace('invalid_protolog.perfetto-trace', [
+        'Perfetto trace has no Winscope trace entries',
+      ]),
     ]);
   });
 
@@ -250,18 +258,17 @@ describe('FileLoader', () => {
     queryResultObj.numRows.and.returnValue(1);
 
     const spy = spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
-    spy.withArgs(
-           'SELECT name, value FROM stats ' +
-               'WHERE name = \'traced_buf_trace_writer_packet_loss\'',
-           )
-        .and.returnValue(Promise.resolve(queryResultObj));
+    spy
+      .withArgs(
+        'SELECT name, value FROM stats ' +
+          "WHERE name = 'traced_buf_trace_writer_packet_loss'",
+      )
+      .and.returnValue(Promise.resolve(queryResultObj));
     result = await loadFiles([perfettoFileProtolog]);
     expect(result.lostPerfettoPackets).toBe(2);
 
     queryResultObj.numRows.and.returnValue(0);
-    result = await loadFiles([
-      perfettoFileProtolog
-    ]);  // clears lost packets from previous load on overwrite
+    result = await loadFiles([perfettoFileProtolog]); // clears lost packets from previous load on overwrite
     expect(result.lostPerfettoPackets).toBe(0);
 
     queryResultObj.numRows.and.returnValue(1);
@@ -269,157 +276,146 @@ describe('FileLoader', () => {
     expect(result.lostPerfettoPackets).toBe(2);
   });
 
-  it('surfaces information about trace processor errors for incomplete data',
-     async () => {
-       let result = await loadFiles([perfettoFileProtolog]);
-       expect(result.traceTypesWithParsingErrors).toEqual(new Map());
+  it('surfaces information about trace processor errors for incomplete data', async () => {
+    let result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(new Map());
 
-       const spyIter = makeSpyRowIterator();
-       spyIter.get.withArgs('name').and.returnValue('inputmethod_clients');
-       const queryResultObj = makeSpyQueryResult(spyIter);
-       queryResultObj.numRows.and.returnValue(1);
+    const spyIter = makeSpyRowIterator();
+    spyIter.get.withArgs('name').and.returnValue('inputmethod_clients');
+    const queryResultObj = makeSpyQueryResult(spyIter);
+    queryResultObj.numRows.and.returnValue(1);
 
-       const spy =
-           spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
-       spy.withArgs(
-              'SELECT name FROM stats ' +
-                  'WHERE (name LIKE \'%winscope%\' OR name = \'android_input_event_parse_errors\') AND value > 0',
-              )
-           .and.returnValue(Promise.resolve(queryResultObj));
-       result = await loadFiles([perfettoFileProtolog]);
-       expect(result.traceTypesWithParsingErrors)
-           .toEqual(
-               new Map([
-                 [
-                   TraceType.INPUT_METHOD_CLIENTS,
-                   [ParsingErrorType.DATA_INCOMPLETE]
-                 ],
-               ]),
-           );
+    const spy = spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
+    spy
+      .withArgs(
+        'SELECT name FROM stats ' +
+          "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0",
+      )
+      .and.returnValue(Promise.resolve(queryResultObj));
+    result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(
+      new Map([
+        [TraceType.INPUT_METHOD_CLIENTS, [ParsingErrorType.DATA_INCOMPLETE]],
+      ]),
+    );
 
-       userNotifierChecker.expectAdded([
-         makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
-       ]);
+    userNotifierChecker.expectAdded([
+      makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
+    ]);
 
-       userNotifierChecker.reset();
-     });
+    userNotifierChecker.reset();
+  });
 
-  it('surfaces information about trace processor errors for decoding hash collision',
-     async () => {
-       let result = await loadFiles([perfettoFileProtolog]);
-       expect(result.traceTypesWithParsingErrors).toEqual(new Map());
+  it('surfaces information about trace processor errors for decoding hash collision', async () => {
+    let result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(new Map());
 
-       const spyIter = makeSpyRowIterator();
-       spyIter.get.withArgs('name').and.returnValue(
-           ProtologStatName.MESSAGE_COLLISION);
-       const queryResultObj = makeSpyQueryResult(spyIter);
-       queryResultObj.numRows.and.returnValue(1);
+    const spyIter = makeSpyRowIterator();
+    spyIter.get
+      .withArgs('name')
+      .and.returnValue(ProtologStatName.MESSAGE_COLLISION);
+    const queryResultObj = makeSpyQueryResult(spyIter);
+    queryResultObj.numRows.and.returnValue(1);
 
-       const spy =
-           spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
-       spy.withArgs(
-              'SELECT name FROM stats ' +
-                  'WHERE (name LIKE \'%winscope%\' OR name = \'android_input_event_parse_errors\') AND value > 0',
-              )
-           .and.returnValue(Promise.resolve(queryResultObj));
-       result = await loadFiles([perfettoFileProtolog]);
-       expect(result.traceTypesWithParsingErrors)
-           .toEqual(
-               new Map([
-                 [
-                   TraceType.PROTO_LOG,
-                   [ParsingErrorType.DECODING_HASH_COLLISION]
-                 ],
-               ]),
-           );
+    const spy = spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
+    spy
+      .withArgs(
+        'SELECT name FROM stats ' +
+          "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0",
+      )
+      .and.returnValue(Promise.resolve(queryResultObj));
+    result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(
+      new Map([
+        [TraceType.PROTO_LOG, [ParsingErrorType.DECODING_HASH_COLLISION]],
+      ]),
+    );
 
-       userNotifierChecker.expectAdded([
-         makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
-       ]);
+    userNotifierChecker.expectAdded([
+      makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
+    ]);
 
-       userNotifierChecker.reset();
-     });
+    userNotifierChecker.reset();
+  });
 
-  it('surfaces information about both decoding hash collision and incomplete data',
-     async () => {
-       let result = await loadFiles([perfettoFileProtolog]);
-       expect(result.traceTypesWithParsingErrors).toEqual(new Map());
+  it('surfaces information about both decoding hash collision and incomplete data', async () => {
+    let result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(new Map());
 
-       const spyIter = makeSpyRowIterator();
+    const spyIter = makeSpyRowIterator();
 
-       const names = [
-         ProtologStatName.MESSAGE_DECODING_FAILED,
-         ProtologStatName.MESSAGE_COLLISION_RESOLVED,
-         ProtologStatName.GROUP_TAG_COLLISION,
-         ProtologStatName.MESSAGE_COLLISION,
-       ];
+    const names = [
+      ProtologStatName.MESSAGE_DECODING_FAILED,
+      ProtologStatName.MESSAGE_COLLISION_RESOLVED,
+      ProtologStatName.GROUP_TAG_COLLISION,
+      ProtologStatName.MESSAGE_COLLISION,
+    ];
 
-       spyIter.get.withArgs('name').and.returnValues(...names);
+    spyIter.get.withArgs('name').and.returnValues(...names);
 
-       let iterationCount = 0;
-       spyIter.valid.and.callFake(() => iterationCount < 4);
-       spyIter.next.and.callFake(() => {
-         iterationCount++;
-       });
+    let iterationCount = 0;
+    spyIter.valid.and.callFake(() => iterationCount < 4);
+    spyIter.next.and.callFake(() => {
+      iterationCount++;
+    });
 
-       const queryResultObj = makeSpyQueryResult(spyIter);
-       queryResultObj.numRows.and.returnValue(4);
+    const queryResultObj = makeSpyQueryResult(spyIter);
+    queryResultObj.numRows.and.returnValue(4);
 
-       const spy =
-           spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
-       spy.withArgs(
-              'SELECT name FROM stats ' +
-                  'WHERE (name LIKE \'%winscope%\' OR name = \'android_input_event_parse_errors\') AND value > 0',
-              )
-           .and.returnValue(Promise.resolve(queryResultObj));
-       result = await loadFiles([perfettoFileProtolog]);
-       expect(result.traceTypesWithParsingErrors)
-           .toEqual(
-               new Map([
-                 [
-                   TraceType.PROTO_LOG,
-                   [
-                     ParsingErrorType.DATA_INCOMPLETE,
-                     ParsingErrorType.DECODING_HASH_COLLISION,
-                   ],
-                 ],
-               ]),
-           );
+    const spy = spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
+    spy
+      .withArgs(
+        'SELECT name FROM stats ' +
+          "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0",
+      )
+      .and.returnValue(Promise.resolve(queryResultObj));
+    result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(
+      new Map([
+        [
+          TraceType.PROTO_LOG,
+          [
+            ParsingErrorType.DATA_INCOMPLETE,
+            ParsingErrorType.DECODING_HASH_COLLISION,
+          ],
+        ],
+      ]),
+    );
 
-       userNotifierChecker.expectAdded([
-         makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
-       ]);
+    userNotifierChecker.expectAdded([
+      makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
+    ]);
 
-       userNotifierChecker.reset();
-     });
+    userNotifierChecker.reset();
+  });
 
-  it('does not surface information about trace processor errors for resolved hash collision',
-     async () => {
-       let result = await loadFiles([perfettoFileProtolog]);
-       expect(result.traceTypesWithParsingErrors).toEqual(new Map());
+  it('does not surface information about trace processor errors for resolved hash collision', async () => {
+    let result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors).toEqual(new Map());
 
-       const spyIter = makeSpyRowIterator();
-       spyIter.get.withArgs('name').and.returnValue(
-           ProtologStatName.MESSAGE_COLLISION_RESOLVED);
-       const queryResultObj = makeSpyQueryResult(spyIter);
-       queryResultObj.numRows.and.returnValue(1);
+    const spyIter = makeSpyRowIterator();
+    spyIter.get
+      .withArgs('name')
+      .and.returnValue(ProtologStatName.MESSAGE_COLLISION_RESOLVED);
+    const queryResultObj = makeSpyQueryResult(spyIter);
+    queryResultObj.numRows.and.returnValue(1);
 
-       const spy =
-           spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
-       spy.withArgs(
-              'SELECT name FROM stats ' +
-                  'WHERE (name LIKE \'%winscope%\' OR name = \'android_input_event_parse_errors\') AND value > 0',
-              )
-           .and.returnValue(Promise.resolve(queryResultObj));
-       result = await loadFiles([perfettoFileProtolog]);
-       expect(result.traceTypesWithParsingErrors.size).toBe(0);
+    const spy = spyOn(TraceProcessorProxy.prototype, 'query').and.callThrough();
+    spy
+      .withArgs(
+        'SELECT name FROM stats ' +
+          "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0",
+      )
+      .and.returnValue(Promise.resolve(queryResultObj));
+    result = await loadFiles([perfettoFileProtolog]);
+    expect(result.traceTypesWithParsingErrors.size).toBe(0);
 
-       userNotifierChecker.expectAdded([
-         makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
-       ]);
+    userNotifierChecker.expectAdded([
+      makeWarningTraceProcessorError(result.traceTypesWithParsingErrors),
+    ]);
 
-       userNotifierChecker.reset();
-     });
+    userNotifierChecker.reset();
+  });
 
   it('is robust to mixed valid and invalid trace files', async () => {
     const files = [jpgFile, elapsedFile];
@@ -440,10 +436,10 @@ describe('FileLoader', () => {
 
   it('creates screen recording using metadata', async () => {
     const screenRecording = await getFixtureFile(
-        'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
+      'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
     );
     const metadata = await getFixtureFile(
-        'traces/elapsed_and_real_timestamp/screen_recording_metadata.json',
+      'traces/elapsed_and_real_timestamp/screen_recording_metadata.json',
     );
     const result = await loadFiles([screenRecording, metadata]);
     const offsets: ScreenRecordingOffsets = {
@@ -454,9 +450,9 @@ describe('FileLoader', () => {
   });
 
   async function loadFiles(
-      files: File[],
-      source: FilesSource = FilesSource.TEST,
-      ): Promise<FileLoaderResult> {
+    files: File[],
+    source: FilesSource = FilesSource.TEST,
+  ): Promise<FileLoaderResult> {
     return await fileLoader.load(files, source, progressSubject);
   }
 
@@ -465,11 +461,11 @@ describe('FileLoader', () => {
   }
 
   function expectLoadResult(
-      result: FileLoaderResult,
-      numberOfFileReaders: number,
-      expectedWarnings: UserWarning[],
-      timezoneInfo?: TimezoneInfo,
-      offsets?: ScreenRecordingOffsets,
+    result: FileLoaderResult,
+    numberOfFileReaders: number,
+    expectedWarnings: UserWarning[],
+    timezoneInfo?: TimezoneInfo,
+    offsets?: ScreenRecordingOffsets,
   ) {
     userNotifierChecker.expectAdded(expectedWarnings);
     userNotifierChecker.reset();
@@ -483,8 +479,8 @@ describe('FileLoader', () => {
   }
 
   function checkLoadedFileReaders(
-      result: FileLoaderResult,
-      types: TraceType[],
+    result: FileLoaderResult,
+    types: TraceType[],
   ) {
     expect(getAllReaders(result).map((r) => r.getTraceType())).toEqual(types);
   }

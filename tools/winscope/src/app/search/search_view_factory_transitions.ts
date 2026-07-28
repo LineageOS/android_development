@@ -15,7 +15,10 @@
  */
 
 import {TraceType} from '@trace_api/trace_type';
-import {initializeTableIfNotExists, initializeViewIfNotExists,} from '@trace_processor/trace_processor';
+import {
+  initializeTableIfNotExists,
+  initializeViewIfNotExists,
+} from '@trace_processor/trace_processor';
 
 import {AbstractSearchViewFactory} from './abstract_search_view_factory';
 import {SearchView} from './search_view';
@@ -29,31 +32,28 @@ export class SearchViewFactoryTransitions extends AbstractSearchViewFactory {
     name: 'transitions_search',
     dataType: 'Transitions',
     docsUrl: AbstractSearchViewFactory.BASE_DOCS_URL + 'transitions-sql-view',
-    columns:
-        [
-          {
-            name: 'ts',
-            desc:
-                'Dispatch time - falls back to send time if available, else 0',
-          },
-          {
-            name: 'transition_id',
-            desc: 'Transition id',
-          },
-          {
-            name: 'property',
-            desc: 'Property name accounting for repeated fields',
-          },
-          {
-            name: 'flat_property',
-            desc: 'Property name not accounting for repeated fields',
-          },
-          {name: 'value', desc: 'Property value in string format'},
-        ],
-    examples:
-        [
-          {
-            query: `SELECT
+    columns: [
+      {
+        name: 'ts',
+        desc: 'Dispatch time - falls back to send time if available, else 0',
+      },
+      {
+        name: 'transition_id',
+        desc: 'Transition id',
+      },
+      {
+        name: 'property',
+        desc: 'Property name accounting for repeated fields',
+      },
+      {
+        name: 'flat_property',
+        desc: 'Property name not accounting for repeated fields',
+      },
+      {name: 'value', desc: 'Property value in string format'},
+    ],
+    examples: [
+      {
+        query: `SELECT
 PROPS.ts,
 PROPS.transition_id,
 PROPS.property,
@@ -63,10 +63,9 @@ INNER JOIN transitions_search PROPS
 ON HANDLER_MATCH.transition_id = PROPS.transition_id
 WHERE HANDLER_MATCH.property = 'handler' AND HANDLER_MATCH.value LIKE "%DefaultMixedHandler"
 ORDER BY PROPS.transition_id, PROPS.property`,
-            desc:
-                'returns properties of transitions handled by DefaultMixedHandler',
-          },
-        ],
+        desc: 'returns properties of transitions handled by DefaultMixedHandler',
+      },
+    ],
   };
 
   static getPossibleSearchViews(): SearchView[] {
@@ -75,7 +74,7 @@ ORDER BY PROPS.transition_id, PROPS.property`,
 
   override async createSearchViews(): Promise<string[]> {
     const dataTable = await this.createSqlTableWithDefaults(
-        '__intrinsic_window_manager_shell_transition_protos',
+      '__intrinsic_window_manager_shell_transition_protos',
     );
 
     const sqlCreateTableWithTimestamps = `
@@ -89,9 +88,9 @@ ORDER BY PROPS.transition_id, PROPS.property`,
           ON TRANS.transition_id = PROTOS.transition_id;
     `;
     await initializeTableIfNotExists(
-        this.traceProcessor,
-        'transition_protos_with_timestamps',
-        sqlCreateTableWithTimestamps,
+      this.traceProcessor,
+      'transition_protos_with_timestamps',
+      sqlCreateTableWithTimestamps,
     );
 
     const sqlCreateViewTransitionsSearch = `
@@ -113,9 +112,9 @@ ORDER BY PROPS.transition_id, PROPS.property`,
         ORDER BY STATE.transition_id, PROPERTY.key;
     `;
     await initializeViewIfNotExists(
-        this.traceProcessor,
-        SearchViewFactoryTransitions.VIEW.name,
-        sqlCreateViewTransitionsSearch,
+      this.traceProcessor,
+      SearchViewFactoryTransitions.VIEW.name,
+      sqlCreateViewTransitionsSearch,
     );
 
     return [SearchViewFactoryTransitions.VIEW.name];

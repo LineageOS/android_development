@@ -44,22 +44,20 @@ describe('AbstractHierarchyViewer', () => {
 
   beforeAll(async () => {
     trace = new TraceBuilder<HierarchyTreeNode>()
-                .setType(TraceType.SURFACE_FLINGER)
-                .setEntries([
-                  new HierarchyTreeBuilder()
-                      .setId('Test Trace')
-                      .setName('entry 1')
-                      .build(),
-                ])
-                .build();
+      .setType(TraceType.SURFACE_FLINGER)
+      .setEntries([
+        new HierarchyTreeBuilder()
+          .setId('Test Trace')
+          .setName('entry 1')
+          .build(),
+      ])
+      .build();
   });
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [HierarchyViewerComponentStub],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [HierarchyViewerComponentStub],
+    }).compileComponents();
     const fixture = TestBed.createComponent(HierarchyViewerComponentStub);
     componentRef = fixture.componentRef;
     viewer = new MockViewer(trace, new Traces(), new InMemoryStorage());
@@ -87,20 +85,18 @@ describe('AbstractHierarchyViewer', () => {
     expect(spy).toHaveBeenCalledOnceWith('test');
   });
 
-  it('adds component output listener for onHighlightedPropertyChange',
-     async () => {
-       const spy = spyOn(presenter, 'onHighlightedPropertyChange');
-       componentRef.instance.onHighlightedPropertyChange.emit('test');
-       expect(spy).toHaveBeenCalledOnceWith('test');
-     });
+  it('adds component output listener for onHighlightedPropertyChange', async () => {
+    const spy = spyOn(presenter, 'onHighlightedPropertyChange');
+    componentRef.instance.onHighlightedPropertyChange.emit('test');
+    expect(spy).toHaveBeenCalledOnceWith('test');
+  });
 
-  it('adds component output listener for onHierarchyUserOptionsChange',
-     async () => {
-       const spy = spyOn(presenter, 'onHierarchyUserOptionsChange');
-       const options = {opt1: {name: 'opt1', enabled: true}};
-       componentRef.instance.onHierarchyUserOptionsChange.emit(options);
-       expect(spy).toHaveBeenCalledOnceWith(options);
-     });
+  it('adds component output listener for onHierarchyUserOptionsChange', async () => {
+    const spy = spyOn(presenter, 'onHierarchyUserOptionsChange');
+    const options = {opt1: {name: 'opt1', enabled: true}};
+    componentRef.instance.onHierarchyUserOptionsChange.emit(options);
+    expect(spy).toHaveBeenCalledOnceWith(options);
+  });
 
   it('adds component output listener for onHierarchyFilterChange', async () => {
     const spy = spyOn(presenter, 'onHierarchyFilterChange');
@@ -109,21 +105,19 @@ describe('AbstractHierarchyViewer', () => {
     expect(spy).toHaveBeenCalledOnceWith(filter);
   });
 
-  it('adds component output listener for onPropertiesUserOptionsChange',
-     async () => {
-       const spy = spyOn(presenter, 'onPropertiesUserOptionsChange');
-       const options = {opt1: {name: 'opt1', enabled: true}};
-       componentRef.instance.onPropertiesUserOptionsChange.emit(options);
-       expect(spy).toHaveBeenCalledOnceWith(options);
-     });
+  it('adds component output listener for onPropertiesUserOptionsChange', async () => {
+    const spy = spyOn(presenter, 'onPropertiesUserOptionsChange');
+    const options = {opt1: {name: 'opt1', enabled: true}};
+    componentRef.instance.onPropertiesUserOptionsChange.emit(options);
+    expect(spy).toHaveBeenCalledOnceWith(options);
+  });
 
-  it('adds component output listener for onPropertiesFilterChange',
-     async () => {
-       const spy = spyOn(presenter, 'onPropertiesFilterChange');
-       const filter = new TextFilter();
-       componentRef.instance.onPropertiesFilterChange.emit(filter);
-       expect(spy).toHaveBeenCalledOnceWith(filter);
-     });
+  it('adds component output listener for onPropertiesFilterChange', async () => {
+    const spy = spyOn(presenter, 'onPropertiesFilterChange');
+    const filter = new TextFilter();
+    componentRef.instance.onPropertiesFilterChange.emit(filter);
+    expect(spy).toHaveBeenCalledOnceWith(filter);
+  });
 
   it('adds component output listener for onHighlightedNodeChange', async () => {
     const spy = spyOn(presenter, 'onHighlightedNodeChange');
@@ -132,13 +126,12 @@ describe('AbstractHierarchyViewer', () => {
     expect(spy).toHaveBeenCalledOnceWith(node);
   });
 
-  it('adds component output listener for onRectsUserOptionsChange',
-     async () => {
-       const spy = spyOn(presenter, 'onRectsUserOptionsChange');
-       const options = {opt1: {name: 'opt1', enabled: true}};
-       componentRef.instance.onRectsUserOptionsChange.emit(options);
-       expect(spy).toHaveBeenCalledOnceWith(options);
-     });
+  it('adds component output listener for onRectsUserOptionsChange', async () => {
+    const spy = spyOn(presenter, 'onRectsUserOptionsChange');
+    const options = {opt1: {name: 'opt1', enabled: true}};
+    componentRef.instance.onRectsUserOptionsChange.emit(options);
+    expect(spy).toHaveBeenCalledOnceWith(options);
+  });
 
   it('adds component output listener for onRectShowStateChange', async () => {
     const spy = spyOn(presenter, 'onRectShowStateChange');

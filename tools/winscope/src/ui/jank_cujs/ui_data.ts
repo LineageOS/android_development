@@ -14,20 +14,18 @@
  * limitations under the License.
  */
 
-import {TraceEntry} from '@trace_api/trace';
-import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {LogEntry, LogField, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogHeader, UiDataLog} from '@ui/shared/log/ui_data_log';
 
 /**
  * A class that stores the UI data for the Jank CUJs module.
  */
 export class UiData implements UiDataLog {
   constructor(
-      public headers: LogHeader[],
-      public entries: LogEntry[],
-      public selectedIndex: undefined|number,
-      public currentIndex: undefined|number,
-      public scrollToIndex: undefined|number,
+    public headers: LogHeader[],
+    public entries: LogEntry[],
+    public selectedIndex: undefined | number,
+    public currentIndex: undefined | number,
+    public scrollToIndex: undefined | number,
   ) {}
 
   isFetchingData = false;
@@ -36,18 +34,6 @@ export class UiData implements UiDataLog {
   static createEmpty() {
     return new UiData([], [], undefined, undefined, undefined);
   }
-}
-
-/**
- * A class that stores a CUJ entry.
- */
-export class CujEntry implements LogEntry {
-  readonly getPropertiesTree = undefined;
-
-  constructor(
-      public traceEntry: TraceEntry<HierarchyTreeNode>,
-      public fields: LogField[],
-  ) {}
 }
 
 /**

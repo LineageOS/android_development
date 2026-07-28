@@ -29,17 +29,17 @@ import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_
  */
 export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
   protected override buildIdentifierToChildrenMap(
-      layers: PropertiesProvider[],
-      ): Map<bigint, readonly HierarchyTreeNode[]> {
+    layers: PropertiesProvider[],
+  ): Map<bigint, readonly HierarchyTreeNode[]> {
     const map = layers.reduce((map, layer) => {
       const layerProperties = layer.getEagerProperties();
       const layerNode = this.makeNode(
-          layerProperties.id,
-          layerProperties.name,
-          layer,
+        layerProperties.id,
+        layerProperties.name,
+        layer,
       );
       const layerId = this.getIdentifierValue(
-          assertDefined(layerProperties.getChildByName('layerId')),
+        assertDefined(layerProperties.getChildByName('layerId')),
       );
 
       const curr = map.get(layerId);
@@ -47,11 +47,11 @@ export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
         curr.push(layerNode);
         const formatter = new SetFormatters();
         const property =
-            DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
-                layerProperties.id,
-                'isDuplicate',
-                true,
-            );
+          DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
+            layerProperties.id,
+            'isDuplicate',
+            true,
+          );
         formatter.apply(property);
         layer.addEagerProperty(property);
       } else {
@@ -63,17 +63,17 @@ export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
   }
 
   protected override assignParentChildRelationships(
-      root: HierarchyTreeNode,
-      identifierToChildren: Map<bigint, HierarchyTreeNode[]>,
-      ): void {
-    let recurLayerRoot: HierarchyTreeNode|undefined;
+    root: HierarchyTreeNode,
+    identifierToChildren: Map<bigint, HierarchyTreeNode[]>,
+  ): void {
+    let recurLayerRoot: HierarchyTreeNode | undefined;
 
     for (const [identifier, children] of identifierToChildren) {
       children.forEach((child) => {
         const parentIdNode = child.getEagerPropertyByName('parent');
         const isDefault = parentIdNode?.source === PropertySource.DEFAULT;
 
-        let parent: HierarchyTreeNode|undefined;
+        let parent: HierarchyTreeNode | undefined;
         if (parentIdNode) {
           const parentId = this.getIdentifierValue(parentIdNode);
           if (parentId === identifier) {
@@ -104,8 +104,8 @@ export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
   }
 
   private makeRecurParentRoot(
-      identifierToChildren: Map<bigint, HierarchyTreeNode[]>,
-      ): HierarchyTreeNode {
+    identifierToChildren: Map<bigint, HierarchyTreeNode[]>,
+  ): HierarchyTreeNode {
     let uniqueLayerId = 1n;
     const layerIds = Array.from(identifierToChildren.keys()).sort();
     for (const id of layerIds) {
@@ -119,17 +119,17 @@ export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
     const rootProps: RecursiveRootProperties = {
       layerId: uniqueLayerId,
       detail:
-          'This node was artificially created by Winscope as a parent for all recursive layers',
+        'This node was artificially created by Winscope as a parent for all recursive layers',
     };
     const props = new PropertyTreeBuilderFromProto()
-                      .setData(rootProps)
-                      .setRootId(uniqueLayerId.toString())
-                      .setRootName('WinscopeRecursiveLayerRoot')
-                      .build();
+      .setData(rootProps)
+      .setRootId(uniqueLayerId.toString())
+      .setRootName('WinscopeRecursiveLayerRoot')
+      .build();
     const provider = new PropertiesProviderBuilder()
-                         .setEagerProperties(props)
-                         .setEagerOperations([new SetFormatters()])
-                         .build();
+      .setEagerProperties(props)
+      .setEagerOperations([new SetFormatters()])
+      .build();
 
     return this.makeNode(props.id, props.name, provider);
   }

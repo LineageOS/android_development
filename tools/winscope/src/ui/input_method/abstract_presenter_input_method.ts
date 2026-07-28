@@ -21,33 +21,52 @@ import {Timestamp} from '@common/time/time';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {ImeTraceType, TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {DataHierarchyTreeNode, HierarchyTreeNode,} from '@tree_node/hierarchy_tree_node';
+import {
+  DataHierarchyTreeNode,
+  HierarchyTreeNode,
+} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {HierarchyPresenter, HierarchyTraceEntry,} from '@ui/shared/hierarchy/hierarchy_presenter';
+import {
+  AbstractHierarchyViewerPresenter,
+  NotifyHierarchyViewCallbackType,
+} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
+import {
+  HierarchyPresenter,
+  HierarchyTraceEntry,
+} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {TableProperties} from '@ui/shared/hierarchy/table_properties';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {UpdateSfSubtreeDisplayNames} from '@ui/shared/hierarchy/update_sf_subtree_display_names';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {isHighlighted} from '@ui/shared/tree/ui_tree_node_helpers';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeFlatOption,
+  makeKeyNavigationOption,
+  makeShowDefaultsOption,
+  makeShowOnlyVisibleOption,
+  makeSimplifyNamesOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {ImeAdditionalProperties} from './ime_additional_properties';
 import {ImeUiData} from './ime_ui_data';
-import {getImeLayers, ImeLayers, ProcessedWindowManagerState, processWindowManagerTraceEntry,} from './ime_utils';
+import {
+  getImeLayers,
+  ImeLayers,
+  ProcessedWindowManagerState,
+  processWindowManagerTraceEntry,
+} from './ime_utils';
 
 /**
  * The abstract presenter for the IME tab.
  */
-export abstract class AbstractPresenterInputMethod extends
-    AbstractHierarchyViewerPresenter<ImeUiData> {
+export abstract class AbstractPresenterInputMethod extends AbstractHierarchyViewerPresenter<ImeUiData> {
   protected getHierarchyTreeNameStrategy = (
-      entry: HierarchyTraceEntry,
-      tree: DataHierarchyTreeNode,
-      ) => {
+    entry: HierarchyTraceEntry,
+    tree: DataHierarchyTreeNode,
+  ) => {
     const where = tree.getEagerPropertyByName('where')?.formattedValue();
     return this.getEntryFormattedTimestamp(entry) + ' - ' + where;
   };
@@ -59,68 +78,53 @@ export abstract class AbstractPresenterInputMethod extends
   private readonly wmTrace?: Trace<HierarchyTreeNode>;
   private readonly sfTrace?: Trace<HierarchyTreeNode>;
 
-  private hierarchyTableProperties: TableProperties|undefined;
-  private additionalProperties: ImeAdditionalProperties|undefined;
+  private hierarchyTableProperties: TableProperties | undefined;
+  private additionalProperties: ImeAdditionalProperties | undefined;
 
   constructor(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
     super(
-        trace,
-        traces,
-        store,
-        notifyViewCallback,
-        new ImeUiData(trace.type as ImeTraceType),
+      trace,
+      traces,
+      store,
+      notifyViewCallback,
+      new ImeUiData(trace.type as ImeTraceType),
     );
     this.imeTrace = trace;
     this.sfTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
     this.wmTrace = traces.getTrace(TraceType.WINDOW_MANAGER);
     this.hierarchyPresenter = new HierarchyPresenter(
-        createPersistentStoreProxy<UserOptions>(
-            'ImeHierarchyOptions',
-            {
-              'simplifyNames': {
-                name: 'Simplify names',
-                enabled: true,
-              },
-              'showOnlyVisible': {
-                name: 'Show only',
-                chip: VISIBLE_CHIP,
-                enabled: false,
-              },
-              'flat': {
-                name: 'Flat',
-                enabled: false,
-              },
-            },
-            store,
-            ),
-        new TextFilter(),
-        [],
-        true,
-        false,
-        this.getHierarchyTreeNameStrategy,
-        [[TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]]],
+      createPersistentStoreProxy<UserOptions>(
+        'ImeHierarchyOptions',
+        {
+          'simplifyNames': makeSimplifyNamesOption(),
+          'showOnlyVisible': makeShowOnlyVisibleOption(),
+          'flat': makeFlatOption(),
+          'keyNavigation': makeKeyNavigationOption(),
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
+      true,
+      false,
+      this.getHierarchyTreeNameStrategy,
+      [[TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]]],
     );
     this.propertiesPresenter = new PropertiesPresenter(
-        createPersistentStoreProxy<UserOptions>(
-            'ImePropertiesOptions',
-            {
-              'showDefaults': {
-                name: 'Show defaults',
-                enabled: false,
-                tooltip: `If checked, shows the value of all properties.
-Otherwise, hides all properties whose value is
-the default for its data type.`,
-              },
-            },
-            store,
-            ),
-        new TextFilter(),
-        [],
+      createPersistentStoreProxy<UserOptions>(
+        'ImePropertiesOptions',
+        {
+          'showDefaults': makeShowDefaultsOption(),
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
     );
   }
 
@@ -140,7 +144,7 @@ the default for its data type.`,
   }
 
   async onAdditionalPropertySelected(
-      selectedItem: AdditionalPropertySelectedDetail,
+    selectedItem: AdditionalPropertySelectedDetail,
   ) {
     this.updateHighlightedItem(selectedItem.treeNode.id);
     if (selectedItem.treeNode instanceof DataHierarchyTreeNode) {
@@ -161,25 +165,25 @@ the default for its data type.`,
   }
 
   protected async getAdditionalProperties(
-      wmEntry: HierarchyTreeNode|undefined,
-      sfEntry: HierarchyTreeNode|undefined,
-      wmEntryTimestamp: Timestamp|undefined,
-      sfEntryTimestamp: Timestamp|undefined,
-      ): Promise<ImeAdditionalProperties> {
-    let wmProperties: ProcessedWindowManagerState|undefined;
-    let sfProperties: ImeLayers|undefined;
+    wmEntry: HierarchyTreeNode | undefined,
+    sfEntry: HierarchyTreeNode | undefined,
+    wmEntryTimestamp: Timestamp | undefined,
+    sfEntryTimestamp: Timestamp | undefined,
+  ): Promise<ImeAdditionalProperties> {
+    let wmProperties: ProcessedWindowManagerState | undefined;
+    let sfProperties: ImeLayers | undefined;
 
     if (wmEntry) {
       wmProperties = await processWindowManagerTraceEntry(
-          wmEntry,
-          wmEntryTimestamp,
+        wmEntry,
+        wmEntryTimestamp,
       );
 
       if (sfEntry) {
         sfProperties = await getImeLayers(
-            sfEntry,
-            wmProperties,
-            sfEntryTimestamp,
+          sfEntry,
+          wmProperties,
+          sfEntryTimestamp,
         );
 
         if (sfProperties) {
@@ -195,7 +199,7 @@ the default for its data type.`,
     return false;
   }
 
-  protected override getOverrideDisplayName(): string|undefined {
+  protected override getOverrideDisplayName(): string | undefined {
     return this.overridePropertiesTreeName;
   }
 
@@ -205,16 +209,16 @@ the default for its data type.`,
 
   protected override async processDataAfterPositionUpdate(): Promise<void> {
     const imeEntry = this.hierarchyPresenter.getCurrentEntryForTrace(
-        this.imeTrace,
+      this.imeTrace,
     );
     const [sfEntry, wmEntry] = this.findSfWmTraceEntries(imeEntry);
 
     if (imeEntry) {
       this.additionalProperties = await this.getAdditionalProperties(
-          await wmEntry?.getValue(),
-          await sfEntry?.getValue(),
-          wmEntry?.getTimestamp(),
-          sfEntry?.getTimestamp(),
+        await wmEntry?.getValue(),
+        await sfEntry?.getValue(),
+        wmEntry?.getTimestamp(),
+        sfEntry?.getTimestamp(),
       );
       this.hierarchyTableProperties = this.getHierarchyTableProperties();
 
@@ -225,16 +229,16 @@ the default for its data type.`,
 
       if (!selected && highlightedItem !== undefined) {
         const isHighlightedFilter = (node: HierarchyTreeNode) =>
-            isHighlighted(node, highlightedItem);
+          isHighlighted(node, highlightedItem);
         let selectedTree =
-            this.additionalProperties?.sf?.taskLayerOfImeContainer?.findDfs(
-                isHighlightedFilter,
-            );
+          this.additionalProperties?.sf?.taskLayerOfImeContainer?.findDfs(
+            isHighlightedFilter,
+          );
         if (!selectedTree) {
           selectedTree =
-              this.additionalProperties?.sf?.taskLayerOfImeSnapshot?.findDfs(
-                  isHighlightedFilter,
-              );
+            this.additionalProperties?.sf?.taskLayerOfImeSnapshot?.findDfs(
+              isHighlightedFilter,
+            );
         }
 
         if (selectedTree) {
@@ -250,8 +254,8 @@ the default for its data type.`,
   }
 
   private async makeSfSubtrees(
-      sfProperties: ImeLayers,
-      ): Promise<UiHierarchyTreeNode[]> {
+    sfProperties: ImeLayers,
+  ): Promise<UiHierarchyTreeNode[]> {
     const sfHierarchyTrees = [];
     const sfTrace = assertDefined(this.sfTrace);
     if (sfProperties.taskLayerOfImeContainer) {
@@ -262,15 +266,15 @@ the default for its data type.`,
     }
     if (sfHierarchyTrees.length > 0) {
       await this.hierarchyPresenter.addCurrentHierarchyTrees(
-          {trace: sfTrace, trees: sfHierarchyTrees},
-          this.getHighlightedItem(),
+        {trace: sfTrace, trees: sfHierarchyTrees},
+        this.getHighlightedItem(),
       );
     }
     const sfSubtrees = assertDefined(
-        this.hierarchyPresenter.getFormattedTreesByTrace(sfTrace),
+      this.hierarchyPresenter.getFormattedTreesByTrace(sfTrace),
     );
-    sfSubtrees.forEach(
-        (subtree) => subtree.setDisplayName('SfSubtree - ' + subtree.name),
+    sfSubtrees.forEach((subtree) =>
+      subtree.setDisplayName('SfSubtree - ' + subtree.name),
     );
     return sfSubtrees;
   }
@@ -281,12 +285,11 @@ the default for its data type.`,
   }
 
   private findSfWmTraceEntries(
-      imeEntry: HierarchyTraceEntry|undefined,
-      ):
-      [
-        TraceEntry<HierarchyTreeNode>|undefined,
-        TraceEntry<HierarchyTreeNode>|undefined,
-      ] {
+    imeEntry: HierarchyTraceEntry | undefined,
+  ): [
+    TraceEntry<HierarchyTreeNode> | undefined,
+    TraceEntry<HierarchyTreeNode> | undefined,
+  ] {
     if (!imeEntry || !this.imeTrace.hasFrameInfo()) {
       return [undefined, undefined];
     }
@@ -297,16 +300,18 @@ the default for its data type.`,
     }
 
     const frame = frames.start;
-    const sfEntry = this.sfTrace?.getFrame(frame)?.findClosestEntry(
-        imeEntry.getTimestamp());
-    const wmEntry = this.wmTrace?.getFrame(frame)?.findClosestEntry(
-        imeEntry.getTimestamp());
+    const sfEntry = this.sfTrace
+      ?.getFrame(frame)
+      ?.findClosestEntry(imeEntry.getTimestamp());
+    const wmEntry = this.wmTrace
+      ?.getFrame(frame)
+      ?.findClosestEntry(imeEntry.getTimestamp());
 
     return [sfEntry, wmEntry];
   }
 
   private async updateOverridePropertiesTree(
-      additionalProperties: ImeAdditionalProperties,
+    additionalProperties: ImeAdditionalProperties,
   ) {
     const highlightedItem = this.getHighlightedItem();
     if (!highlightedItem) {
@@ -317,43 +322,49 @@ the default for its data type.`,
       this.overridePropertiesTree = undefined;
       const wmHierarchyTree = additionalProperties.wm?.hierarchyTree;
       this.hierarchyPresenter.setSelectedTree(
-          wmHierarchyTree ? {
-            trace: assertDefined(this.wmTrace),
-            tree: wmHierarchyTree,
-            index: 0,
-          } :
-                            undefined,
+        wmHierarchyTree
+          ? {
+              trace: assertDefined(this.wmTrace),
+              tree: wmHierarchyTree,
+              index: 0,
+            }
+          : undefined,
       );
-      this.overridePropertiesTreeName =
-          wmHierarchyTree ? 'Window Manager State' : undefined;
+      this.overridePropertiesTreeName = wmHierarchyTree
+        ? 'Window Manager State'
+        : undefined;
     } else if (highlightedItem.includes('imeInsetsSourceProvider')) {
       this.hierarchyPresenter.setSelectedTree(undefined);
       const imeInsetsSourceProvider =
-          additionalProperties.wm?.wmStateProperties?.imeInsetsSourceProvider;
+        additionalProperties.wm?.wmStateProperties?.imeInsetsSourceProvider;
       this.overridePropertiesTree = imeInsetsSourceProvider;
-      this.overridePropertiesTreeName =
-          imeInsetsSourceProvider ? 'Ime Insets Source Provider' : undefined;
+      this.overridePropertiesTreeName = imeInsetsSourceProvider
+        ? 'Ime Insets Source Provider'
+        : undefined;
     } else if (highlightedItem.includes('inputMethodControlTarget')) {
       this.hierarchyPresenter.setSelectedTree(undefined);
       const imeControlTarget =
-          additionalProperties.wm?.wmStateProperties?.imeControlTarget;
+        additionalProperties.wm?.wmStateProperties?.imeControlTarget;
       this.overridePropertiesTree = imeControlTarget;
-      this.overridePropertiesTreeName =
-          imeControlTarget ? 'Ime Control Target' : undefined;
+      this.overridePropertiesTreeName = imeControlTarget
+        ? 'Ime Control Target'
+        : undefined;
     } else if (highlightedItem.includes('inputMethodInputTarget')) {
       this.hierarchyPresenter.setSelectedTree(undefined);
       const imeInputTarget =
-          additionalProperties.wm?.wmStateProperties?.imeInputTarget;
+        additionalProperties.wm?.wmStateProperties?.imeInputTarget;
       this.overridePropertiesTree = imeInputTarget;
-      this.overridePropertiesTreeName =
-          imeInputTarget ? 'Ime Input Target' : undefined;
+      this.overridePropertiesTreeName = imeInputTarget
+        ? 'Ime Input Target'
+        : undefined;
     } else if (highlightedItem.includes('inputMethodTarget')) {
       this.hierarchyPresenter.setSelectedTree(undefined);
       const imeLayeringTarget =
-          additionalProperties.wm?.wmStateProperties?.imeLayeringTarget;
+        additionalProperties.wm?.wmStateProperties?.imeLayeringTarget;
       this.overridePropertiesTree = imeLayeringTarget;
-      this.overridePropertiesTreeName =
-          imeLayeringTarget ? 'Ime Layering Target' : undefined;
+      this.overridePropertiesTreeName = imeLayeringTarget
+        ? 'Ime Layering Target'
+        : undefined;
     }
 
     await this.updatePropertiesTree();

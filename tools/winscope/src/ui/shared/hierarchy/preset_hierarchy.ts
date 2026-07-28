@@ -27,5 +27,5 @@ export declare interface PresetHierarchy {
   propertiesUserOptions: UserOptions;
   propertiesFilter: TextFilterValues;
   rectsUserOptions?: UserOptions;
-  rectIdToShowState?: Map<string, RectShowState>|undefined;
+  rectIdToShowState?: Map<string, RectShowState> | undefined;
 }

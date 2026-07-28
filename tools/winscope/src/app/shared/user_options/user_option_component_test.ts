@@ -33,11 +33,9 @@ describe('UserOptionComponent', () => {
   let dom: DOMTestHelper<UserOptionComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [UserOptionComponent, MatButtonModule, MatIconModule],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [UserOptionComponent, MatButtonModule, MatIconModule],
+    }).compileComponents();
     const fixture = TestBed.createComponent(UserOptionComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -75,6 +73,17 @@ describe('UserOptionComponent', () => {
     option.checkText('option with icon');
     expect(option.find('.user-option-chip')).toBeUndefined();
     option.get('.mat-icon').checkTextExact('visibility');
+  });
+
+  it('displays option with tooltip', () => {
+    dom.setComponentInput('name', 'option with tooltip');
+    dom.setComponentInput('enabled', false);
+    dom.setComponentInput('isUnavailable', false);
+    dom.setComponentInput('tooltip', 'This is a tooltip');
+    dom.detectChanges();
+
+    const option = dom.get('.user-option');
+    option.checkTooltip('This is a tooltip');
   });
 
   it('disables option if unavailable', () => {

@@ -30,8 +30,8 @@
  * @template U The type of the children used to build the tree.
  */
 export abstract class AbstractTreeBuilder<T, U> {
-  protected id: string|number|undefined;
-  protected name: string|undefined;
+  protected id: string | number | undefined;
+  protected name: string | undefined;
   protected children: U[] = [];
 
   setName(value: string): this {

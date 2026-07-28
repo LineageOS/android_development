@@ -19,24 +19,28 @@ import {Registry} from '@trace/proto_utils/tampered_message_type';
 
 function getEntryField() {
   return assertDefined(
-      Registry.getInstance().getWinscopeExtensionsType().fields
-          ['.com.android.internal.FrameworksBaseWinscopeExtensions.windowmanager'],
+    Registry.getInstance().getWinscopeExtensionsType().fields[
+      '.com.android.internal.FrameworksBaseWinscopeExtensions.windowmanager'
+    ],
   );
 }
 
 function getWindowManagerServiceField() {
-  return assertDefined(getEntryField().resolve())
-      .fields['windowManagerService'];
+  return assertDefined(getEntryField().resolve()).fields[
+    'windowManagerService'
+  ];
 }
 
 function getRootWindowContainerField() {
-  return assertDefined(getWindowManagerServiceField().resolve())
-      .fields['rootWindowContainer'];
+  return assertDefined(getWindowManagerServiceField().resolve()).fields[
+    'rootWindowContainer'
+  ];
 }
 
 function getWindowContainerField() {
-  return assertDefined(getRootWindowContainerField().resolve())
-      .fields['windowContainer'];
+  return assertDefined(getRootWindowContainerField().resolve()).fields[
+    'windowContainer'
+  ];
 }
 
 function getWindowContainerChildField() {

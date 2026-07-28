@@ -33,9 +33,9 @@ import {compareByUiPipelineOrder} from './trace_type';
  *     found.
  */
 export function findCorrespondingEntry<T>(
-    trace: Trace<T>,
-    position: TracePosition,
-    ): TraceEntry<T>|undefined {
+  trace: Trace<T>,
+  position: TracePosition,
+): TraceEntry<T> | undefined {
   if (trace.lengthEntries === 0) {
     return undefined;
   }
@@ -57,10 +57,9 @@ export function findCorrespondingEntry<T>(
       }
     } catch (e) {
       const message = (e as Error).message;
-      getLogger('trace_entry_finder')
-          .warn(
-              `Could not retrieve frame: ${message}`,
-          );
+      getLogger('trace_entry_finder').warn(
+        `Could not retrieve frame: ${message}`,
+      );
       analyticsLogEvent('frame_map_error', {
         message,
       });
@@ -72,12 +71,14 @@ export function findCorrespondingEntry<T>(
     const timestamp = position.entry.getTimestamp();
     if (compareByUiPipelineOrder(entryTraceType, trace.type)) {
       return (
-          trace.findFirstGreaterEntry(timestamp) ??
-          trace.findFirstGreaterOrEqualEntry(timestamp));
+        trace.findFirstGreaterEntry(timestamp) ??
+        trace.findFirstGreaterOrEqualEntry(timestamp)
+      );
     } else {
       return (
-          trace.findLastLowerEntry(timestamp) ??
-          trace.findLastLowerOrEqualEntry(timestamp));
+        trace.findLastLowerEntry(timestamp) ??
+        trace.findLastLowerOrEqualEntry(timestamp)
+      );
     }
   }
 

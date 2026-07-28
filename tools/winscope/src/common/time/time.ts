@@ -35,8 +35,8 @@ export class TimeRange {
    * @param to The end of the time range.
    */
   constructor(
-      readonly from: Timestamp,
-      readonly to: Timestamp,
+    readonly from: Timestamp,
+    readonly to: Timestamp,
   ) {}
 
   /**
@@ -134,7 +134,8 @@ export class Timestamp {
    */
   in(range: TimeRange): boolean {
     return (
-        range.startNs <= this.getValueNs() && this.getValueNs() <= range.endNs);
+      range.startNs <= this.getValueNs() && this.getValueNs() <= range.endNs
+    );
   }
 
   /**
@@ -143,7 +144,7 @@ export class Timestamp {
    * @param other The value to add.
    * @return A new timestamp with the added value.
    */
-  add(other: bigint|Timestamp): Timestamp {
+  add(other: bigint | Timestamp): Timestamp {
     let n: bigint;
     if (other instanceof Timestamp) {
       n = other.getValueNs();
@@ -160,7 +161,7 @@ export class Timestamp {
    * @param other The value to subtract.
    * @return A new timestamp with the subtracted value.
    */
-  minus(other: bigint|Timestamp): Timestamp {
+  minus(other: bigint | Timestamp): Timestamp {
     let n: bigint;
     if (other instanceof Timestamp) {
       n = other.getValueNs();

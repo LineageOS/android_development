@@ -1,0 +1,275 @@
+{
+ "array_types" :
+ [
+  {
+   "alignment" : 4,
+   "linker_set_key" : "_ZTIA2_7$GLOBAL",
+   "name" : "(unnamed)[2]",
+   "referenced_type" : "_ZTI7$GLOBAL",
+   "size" : 8,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  }
+ ],
+ "builtin_types" :
+ [
+  {
+   "alignment" : 4,
+   "is_integral" : true,
+   "linker_set_key" : "_ZTIi",
+   "name" : "int",
+   "size" : 4
+  },
+  {
+   "alignment" : 4,
+   "is_integral" : true,
+   "is_unsigned" : true,
+   "linker_set_key" : "_ZTIj",
+   "name" : "unsigned int",
+   "size" : 4
+  },
+  {
+   "linker_set_key" : "_ZTIv",
+   "name" : "void"
+  }
+ ],
+ "elf_functions" :
+ [
+  {
+   "name" : "_ZN2Ns12cpp_functionEPNS_8TemplateIiEE"
+  },
+  {
+   "name" : "c_function"
+  },
+  {
+   "name" : "return_anonymous"
+  }
+ ],
+ "elf_objects" :
+ [
+  {
+   "name" : "global_array"
+  },
+  {
+   "name" : "global_ptr"
+  },
+  {
+   "name" : "global_ptr_2"
+  },
+  {
+   "name" : "global_variable"
+  },
+  {
+   "name" : "template_var"
+  }
+ ],
+ "enum_types" :
+ [
+  {
+   "alignment" : 4,
+   "enum_fields" :
+   [
+    {
+     "enum_field_value" : 21,
+     "name" : "GLOBAL"
+    }
+   ],
+   "linker_set_key" : "_ZTI7$GLOBAL",
+   "name" : "(unnamed)",
+   "size" : 4,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h",
+   "underlying_type" : "_ZTIj"
+  },
+  {
+   "alignment" : 4,
+   "enum_fields" :
+   [
+    {
+     "enum_field_value" : 1,
+     "name" : "RETURN"
+    }
+   ],
+   "linker_set_key" : "_ZTI7$RETURN",
+   "name" : "(unnamed)",
+   "size" : 4,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c.h",
+   "underlying_type" : "_ZTIi"
+  },
+  {
+   "alignment" : 4,
+   "enum_fields" :
+   [
+    {
+     "enum_field_value" : 10,
+     "name" : "GLOBAL_2"
+    }
+   ],
+   "linker_set_key" : "_ZTI9$GLOBAL_2",
+   "name" : "(unnamed)",
+   "size" : 4,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/cpp.h",
+   "underlying_type" : "_ZTIj"
+  },
+  {
+   "alignment" : 4,
+   "enum_fields" :
+   [
+    {
+     "enum_field_value" : 11,
+     "name" : "Ns::Template<int>::TEMPLATE"
+    }
+   ],
+   "linker_set_key" : "_ZTIN2Ns8TemplateIiE9$TEMPLATEE",
+   "name" : "Ns::Template<int>::(unnamed)",
+   "size" : 4,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/cpp.h",
+   "underlying_type" : "_ZTIi"
+  },
+  {
+   "alignment" : 4,
+   "enum_fields" :
+   [
+    {
+     "enum_field_value" : 20,
+     "name" : "(anonymous struct)::NESTED"
+    }
+   ],
+   "linker_set_key" : "_ZTIN6Struct7$NESTEDE",
+   "name" : "Struct::(unnamed)",
+   "size" : 4,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h",
+   "underlying_type" : "_ZTIj"
+  }
+ ],
+ "function_types" : [],
+ "functions" :
+ [
+  {
+   "function_name" : "c_function",
+   "linker_set_key" : "c_function",
+   "parameters" :
+   [
+    {
+     "referenced_type" : "_ZTIP6Struct"
+    }
+   ],
+   "return_type" : "_ZTIv",
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  },
+  {
+   "function_name" : "return_anonymous",
+   "linker_set_key" : "return_anonymous",
+   "return_type" : "_ZTIP7$RETURN",
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c.h"
+  }
+ ],
+ "global_vars" :
+ [
+  {
+   "linker_set_key" : "global_array",
+   "name" : "global_array",
+   "referenced_type" : "_ZTIA2_7$GLOBAL",
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  },
+  {
+   "linker_set_key" : "global_ptr",
+   "name" : "global_ptr",
+   "referenced_type" : "_ZTIP7$GLOBAL",
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  },
+  {
+   "linker_set_key" : "global_ptr_2",
+   "name" : "global_ptr_2",
+   "referenced_type" : "_ZTIP9$GLOBAL_2",
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/cpp.h"
+  },
+  {
+   "linker_set_key" : "global_variable",
+   "name" : "global_variable",
+   "referenced_type" : "_ZTI7$GLOBAL",
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  },
+  {
+   "linker_set_key" : "template_var",
+   "name" : "template_var",
+   "referenced_type" : "_ZTIN2Ns8TemplateIiEE",
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/cpp.h"
+  }
+ ],
+ "lvalue_reference_types" : [],
+ "pointer_types" :
+ [
+  {
+   "alignment" : 8,
+   "linker_set_key" : "_ZTIP6Struct",
+   "name" : "Struct *",
+   "referenced_type" : "_ZTI6Struct",
+   "size" : 8,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  },
+  {
+   "alignment" : 8,
+   "linker_set_key" : "_ZTIP7$GLOBAL",
+   "name" : "(unnamed) *",
+   "referenced_type" : "_ZTI7$GLOBAL",
+   "size" : 8,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  },
+  {
+   "alignment" : 8,
+   "linker_set_key" : "_ZTIP7$RETURN",
+   "name" : "(unnamed) *",
+   "referenced_type" : "_ZTI7$RETURN",
+   "size" : 8,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c.h"
+  },
+  {
+   "alignment" : 8,
+   "linker_set_key" : "_ZTIP9$GLOBAL_2",
+   "name" : "(unnamed) *",
+   "referenced_type" : "_ZTI9$GLOBAL_2",
+   "size" : 8,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/cpp.h"
+  }
+ ],
+ "qualified_types" :
+ [
+  {
+   "alignment" : 4,
+   "is_volatile" : true,
+   "linker_set_key" : "_ZTIVN6Struct7$NESTEDE",
+   "name" : "volatile Struct::(unnamed)",
+   "referenced_type" : "_ZTIN6Struct7$NESTEDE",
+   "size" : 4,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  }
+ ],
+ "record_types" :
+ [
+  {
+   "alignment" : 4,
+   "fields" :
+   [
+    {
+     "field_name" : "field1",
+     "referenced_type" : "_ZTIVN6Struct7$NESTEDE"
+    }
+   ],
+   "linker_set_key" : "_ZTI6Struct",
+   "name" : "Struct",
+   "size" : 4,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/c_and_cpp.h"
+  },
+  {
+   "alignment" : 1,
+   "linker_set_key" : "_ZTIN2Ns8TemplateIiEE",
+   "name" : "Ns::Template<int>",
+   "size" : 1,
+   "source_file" : "development/vndk/tools/header-checker/tests/integration/anonymous_enum/include/cpp.h",
+   "template_args" :
+   [
+    "_ZTIi"
+   ]
+  }
+ ],
+ "rvalue_reference_types" : []
+}

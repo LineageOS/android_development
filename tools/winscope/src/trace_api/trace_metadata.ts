@@ -52,17 +52,17 @@ export declare interface ScreenRecordingOffsets<T = bigint> {
   realToElapsedTimeOffsetNanos: T;
 }
 
-export function toJSON(metadata: TraceMetadata): string|undefined {
+export function toJSON(metadata: TraceMetadata): string | undefined {
   if (!hasMetadata(metadata)) return undefined;
   const obj: TraceMetadata<string> = {
-    screenRecordingOffsets: metadata.screenRecordingOffsets ? {
-      elapsedRealTimeNanos:
-          metadata.screenRecordingOffsets.elapsedRealTimeNanos.toString(),
-      realToElapsedTimeOffsetNanos:
-          metadata.screenRecordingOffsets.realToElapsedTimeOffsetNanos
-              .toString(),
-    } :
-                                                              undefined,
+    screenRecordingOffsets: metadata.screenRecordingOffsets
+      ? {
+          elapsedRealTimeNanos:
+            metadata.screenRecordingOffsets.elapsedRealTimeNanos.toString(),
+          realToElapsedTimeOffsetNanos:
+            metadata.screenRecordingOffsets.realToElapsedTimeOffsetNanos.toString(),
+        }
+      : undefined,
     timezoneInfo: metadata.timezoneInfo,
   };
   const json = JSON.stringify(obj);

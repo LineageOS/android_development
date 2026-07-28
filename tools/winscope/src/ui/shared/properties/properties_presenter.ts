@@ -14,10 +14,18 @@
  * limitations under the License.
  */
 
+import {
+  PersistentStoreProxy,
+  UPDATE_STORE_STATE,
+} from '@common/store/persistent_store_proxy';
 import {Analytics} from '@logging/analytics';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
-import {makeDenyListFilterByName, makeIdMatchFilter, makeNodeFilter,} from '@tree_node/helpers';
+import {
+  makeDenyListFilterByName,
+  makeIdMatchFilter,
+  makeNodeFilter,
+} from '@tree_node/helpers';
 import {DataHierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
@@ -31,7 +39,11 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {AddDiffsPropertiesTree} from './add_diffs_properties_tree';
 import {UiPropertyTreeNode} from './ui_property_tree_node';
-import {isNotCalculated, isNotFromTP, makeIsNotDefaultFilter,} from './ui_property_tree_node_helpers';
+import {
+  isNotCalculated,
+  isNotFromTP,
+  makeIsNotDefaultFilter,
+} from './ui_property_tree_node_helpers';
 
 /**
  * A presenter for properties.
@@ -39,18 +51,18 @@ import {isNotCalculated, isNotFromTP, makeIsNotDefaultFilter,} from './ui_proper
 export class PropertiesPresenter {
   private propertiesFilter: TreeNodeFilter;
   private highlightedProperty = '';
-  private propertiesTree: PropertyTreeNode|undefined;
-  private formattedTree: UiPropertyTreeNode|undefined;
+  private propertiesTree: PropertyTreeNode | undefined;
+  private formattedTree: UiPropertyTreeNode | undefined;
 
   constructor(
-      private userOptions: UserOptions,
-      private textFilter: TextFilter,
-      private propertiesDenylist: string[],
-      private customOperations?: Array<Operation<UiPropertyTreeNode>>,
-      private defaultAllowlist: string[] = [],
+    private userOptions: PersistentStoreProxy<UserOptions>,
+    private textFilter: TextFilter,
+    private propertiesDenylist: string[],
+    private customOperations?: Array<Operation<UiPropertyTreeNode>>,
+    private defaultAllowlist: string[] = [],
   ) {
     this.propertiesFilter = makeNodeFilter(
-        this.textFilter.getFilterPredicate(),
+      this.textFilter.getFilterPredicate(),
     );
   }
 
@@ -58,15 +70,15 @@ export class PropertiesPresenter {
     return this.userOptions;
   }
 
-  setPropertiesTree(tree: PropertyTreeNode|undefined) {
+  setPropertiesTree(tree: PropertyTreeNode | undefined) {
     this.propertiesTree = tree;
   }
 
-  getPropertiesTree(): PropertyTreeNode|undefined {
+  getPropertiesTree(): PropertyTreeNode | undefined {
     return this.propertiesTree;
   }
 
-  getFormattedTree(): UiPropertyTreeNode|undefined {
+  getFormattedTree(): UiPropertyTreeNode | undefined {
     return this.formattedTree;
   }
 
@@ -82,7 +94,7 @@ export class PropertiesPresenter {
     }
   }
 
-  getTextFilter(): TextFilter|undefined {
+  getTextFilter(): TextFilter | undefined {
     return this.textFilter;
   }
 
@@ -92,7 +104,7 @@ export class PropertiesPresenter {
   }
 
   applyPropertiesUserOptionsChange(userOptions: UserOptions) {
-    this.userOptions = userOptions;
+    this.userOptions[UPDATE_STORE_STATE](userOptions);
   }
 
   updateDefaultAllowList(value: string[]) {
@@ -100,36 +112,37 @@ export class PropertiesPresenter {
   }
 
   async formatPropertiesTree(
-      previousHierarchyTree: DataHierarchyTreeNode|undefined,
-      displayName: string|undefined,
-      keepCalculated: boolean,
-      traceType?: TraceType,
-      ): Promise<void> {
+    previousHierarchyTree: DataHierarchyTreeNode | undefined,
+    displayName: string | undefined,
+    keepCalculated: boolean,
+    traceType?: TraceType,
+  ): Promise<void> {
     if (!this.propertiesTree) {
       this.formattedTree = undefined;
       return;
     }
     const uiTree = UiPropertyTreeNode.from(this.propertiesTree);
 
-    if (this.userOptions['showDiff']?.enabled &&
-        !this.userOptions['showDiff']?.isUnavailable) {
+    if (
+      this.userOptions['showDiff']?.enabled &&
+      !this.userOptions['showDiff']?.isUnavailable
+    ) {
       const prevEntryNode = previousHierarchyTree?.findDfs(
-          makeIdMatchFilter(this.propertiesTree.id),
+        makeIdMatchFilter(this.propertiesTree.id),
       );
-      const prevEntryUiTree = prevEntryNode ?
-          UiPropertyTreeNode.from(await prevEntryNode.getAllProperties()) :
-          undefined;
+      const prevEntryUiTree = prevEntryNode
+        ? UiPropertyTreeNode.from(await prevEntryNode.getAllProperties())
+        : undefined;
 
       const startTimeMs = Date.now();
       await new AddDiffsPropertiesTree(
-          PropertiesPresenter.isPropertyNodeModified,
-          this.propertiesDenylist,
-          )
-          .executeInPlace(uiTree, prevEntryUiTree);
+        PropertiesPresenter.isPropertyNodeModified,
+        this.propertiesDenylist,
+      ).executeInPlace(uiTree, prevEntryUiTree);
       Analytics.Navigation.logDiffComputationTime(
-          'properties',
-          traceType ? TRACE_INFO[traceType].name : 'Unknown',
-          Date.now() - startTimeMs,
+        'properties',
+        traceType ? TRACE_INFO[traceType].name : 'Unknown',
+        Date.now() - startTimeMs,
       );
     }
 
@@ -142,13 +155,13 @@ export class PropertiesPresenter {
 
     if (this.propertiesDenylist) {
       predicatesDiscardingChildren.push(
-          makeDenyListFilterByName(this.propertiesDenylist),
+        makeDenyListFilterByName(this.propertiesDenylist),
       );
     }
 
     if (!this.userOptions['showDefaults']?.enabled) {
       predicatesDiscardingChildren.push(
-          makeIsNotDefaultFilter(this.defaultAllowlist),
+        makeIsNotDefaultFilter(this.defaultAllowlist),
       );
     }
 
@@ -156,7 +169,7 @@ export class PropertiesPresenter {
       predicatesDiscardingChildren.push(isNotCalculated);
     }
     const formatter = new UiTreeFormatter<UiPropertyTreeNode>().setUiTree(
-        uiTree,
+      uiTree,
     );
 
     this.customOperations?.forEach((op) => formatter.addOperation(op));
@@ -175,9 +188,9 @@ export class PropertiesPresenter {
   }
 
   static isPropertyNodeModified: IsModifiedCallbackType = async (
-      newTree: TreeNode,
-      oldTree: TreeNode,
-      ) => {
+    newTree: TreeNode,
+    oldTree: TreeNode,
+  ) => {
     const newValue = (newTree as UiPropertyTreeNode).formattedValue();
     const oldValue = (oldTree as UiPropertyTreeNode).formattedValue();
 

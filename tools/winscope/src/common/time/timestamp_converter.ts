@@ -18,7 +18,12 @@ import {assertDefined, assertTrue} from '@common/assert';
 
 import {INVALID_TIME_NS, Timestamp} from './time';
 import {TIME_UNIT_TO_NANO, TIME_UNITS} from './time_units';
-import {ELAPSED_TIMESTAMP_FORMATTER, REAL_TIMESTAMP_FORMATTER_UTC, RealTimestampFormatter, TimestampType,} from './timestamp_formatter';
+import {
+  ELAPSED_TIMESTAMP_FORMATTER,
+  REAL_TIMESTAMP_FORMATTER_UTC,
+  RealTimestampFormatter,
+  TimestampType,
+} from './timestamp_formatter';
 import {UserTimestamp} from './user_timestamp';
 import {UTCOffset} from './utc_offset';
 
@@ -36,7 +41,7 @@ export declare interface ParserTimestampConverter {
  * An interface for converting timestamps for UI components.
  */
 export declare interface ComponentTimestampConverter {
-  makeTimestampFromHuman(timestampHuman: string|UserTimestamp): Timestamp;
+  makeTimestampFromHuman(timestampHuman: string | UserTimestamp): Timestamp;
   getUTCOffset(): string;
   makeTimestampFromNs(valueNs: bigint): Timestamp;
   makeTimestampFromBootTimeNs(valueNs: bigint): Timestamp;
@@ -51,20 +56,23 @@ export declare interface ComponentTimestampConverter {
 export declare interface RemoteToolTimestampConverter {
   makeTimestampFromBootTimeNs(valueNs: bigint): Timestamp;
   makeTimestampFromRealNs(valueNs: bigint): Timestamp;
-  tryGetBootTimeNs(timestamp: Timestamp): bigint|undefined;
-  tryGetRealTimeNs(timestamp: Timestamp): bigint|undefined;
+  tryGetBootTimeNs(timestamp: Timestamp): bigint | undefined;
+  tryGetRealTimeNs(timestamp: Timestamp): bigint | undefined;
 }
 
 /**
  * A class for converting timestamps between different formats.
  */
-export class TimestampConverter implements ParserTimestampConverter,
-                                           ComponentTimestampConverter,
-                                           RemoteToolTimestampConverter {
-  private createdTimestampType: TimestampType|undefined;
+export class TimestampConverter
+  implements
+    ParserTimestampConverter,
+    ComponentTimestampConverter,
+    RemoteToolTimestampConverter
+{
+  private createdTimestampType: TimestampType | undefined;
   private utcOffset = new UTCOffset();
   private readonly realTimestampFormatter = new RealTimestampFormatter(
-      this.utcOffset,
+    this.utcOffset,
   );
 
   /**
@@ -73,8 +81,8 @@ export class TimestampConverter implements ParserTimestampConverter,
    * @param realToBootTimeOffsetNs The offset between real and boottime.
    */
   constructor(
-      private realToMonotonicTimeOffsetNs?: bigint,
-      private realToBootTimeOffsetNs?: bigint,
+    private realToMonotonicTimeOffsetNs?: bigint,
+    private realToBootTimeOffsetNs?: bigint,
   ) {}
 
   /**
@@ -163,7 +171,7 @@ export class TimestampConverter implements ParserTimestampConverter,
    * @param timestampHuman The human-readable string.
    * @return The timestamp.
    */
-  makeTimestampFromHuman(timestampHuman: string|UserTimestamp): Timestamp {
+  makeTimestampFromHuman(timestampHuman: string | UserTimestamp): Timestamp {
     let ts: UserTimestamp;
     if (timestampHuman instanceof UserTimestamp) {
       ts = timestampHuman;
@@ -189,9 +197,10 @@ export class TimestampConverter implements ParserTimestampConverter,
    */
   makeTimestampFromNs(valueNs: bigint): Timestamp {
     return new Timestamp(
-        valueNs,
-        this.canMakeRealTimestamps() ? this.realTimestampFormatter :
-                                       ELAPSED_TIMESTAMP_FORMATTER,
+      valueNs,
+      this.canMakeRealTimestamps()
+        ? this.realTimestampFormatter
+        : ELAPSED_TIMESTAMP_FORMATTER,
     );
   }
 
@@ -215,9 +224,11 @@ export class TimestampConverter implements ParserTimestampConverter,
    * @return The boottime in nanoseconds, or undefined if it cannot be
    *     determined.
    */
-  tryGetBootTimeNs(timestamp: Timestamp): bigint|undefined {
-    if (this.createdTimestampType !== TimestampType.REAL ||
-        this.realToBootTimeOffsetNs === undefined) {
+  tryGetBootTimeNs(timestamp: Timestamp): bigint | undefined {
+    if (
+      this.createdTimestampType !== TimestampType.REAL ||
+      this.realToBootTimeOffsetNs === undefined
+    ) {
       return undefined;
     }
     return timestamp.getValueNs() - this.realToBootTimeOffsetNs;
@@ -230,7 +241,7 @@ export class TimestampConverter implements ParserTimestampConverter,
    * @return The real time in nanoseconds, or undefined if it cannot be
    *     determined.
    */
-  tryGetRealTimeNs(timestamp: Timestamp): bigint|undefined {
+  tryGetRealTimeNs(timestamp: Timestamp): bigint | undefined {
     if (this.createdTimestampType !== TimestampType.REAL) {
       return undefined;
     }
@@ -268,8 +279,8 @@ export class TimestampConverter implements ParserTimestampConverter,
 
   private makeRealTimestamp(valueNs: bigint): Timestamp {
     assertTrue(
-        this.createdTimestampType === undefined ||
-            this.createdTimestampType === TimestampType.REAL,
+      this.createdTimestampType === undefined ||
+        this.createdTimestampType === TimestampType.REAL,
     );
     this.createdTimestampType = TimestampType.REAL;
     return new Timestamp(valueNs, this.realTimestampFormatter);
@@ -277,8 +288,8 @@ export class TimestampConverter implements ParserTimestampConverter,
 
   private makeElapsedTimestamp(valueNs: bigint): Timestamp {
     assertTrue(
-        this.createdTimestampType === undefined ||
-            this.createdTimestampType === TimestampType.ELAPSED,
+      this.createdTimestampType === undefined ||
+        this.createdTimestampType === TimestampType.ELAPSED,
     );
     this.createdTimestampType = TimestampType.ELAPSED;
     return new Timestamp(valueNs, ELAPSED_TIMESTAMP_FORMATTER);
@@ -306,15 +317,16 @@ export class TimestampConverter implements ParserTimestampConverter,
     timestampHuman += this.utcOffset.format().slice(3);
 
     return this.makeTimestampFromRealNs(
-        BigInt(Date.parse(timestampHuman)) * TIME_UNIT_TO_NANO.ms + nanos,
+      BigInt(Date.parse(timestampHuman)) * TIME_UNIT_TO_NANO.ms + nanos,
     );
   }
 
   private makeTimestampfromHumanElapsed(timestampHuman: string): Timestamp {
     const usedUnits = timestampHuman.split(/[0-9]+/).filter((it) => it !== '');
-    const usedValues = timestampHuman.split(/[a-z]+/)
-                           .filter((it) => it !== '')
-                           .map((it) => Math.floor(Number(it)));
+    const usedValues = timestampHuman
+      .split(/[a-z]+/)
+      .filter((it) => it !== '')
+      .map((it) => Math.floor(Number(it)));
 
     let ns = 0n;
 

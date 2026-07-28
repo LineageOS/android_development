@@ -14,15 +14,17 @@
  * limitations under the License.
  */
 
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {UiData} from '@ui/window_manager/ui_data';
 
 import {ViewerWindowManagerComponent} from './viewer_window_manager_component';
 
-class ViewerWindowManagerComponentTest extends
-    AbstractHierarchyViewerComponentTest<UiData, ViewerWindowManagerComponent> {
+class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentTester<
+  UiData,
+  ViewerWindowManagerComponent
+> {
   protected override readonly testRects = true;
   protected override readonly canPropagateProperties = true;
   protected override readonly supportsPlayback = true;
@@ -31,13 +33,13 @@ class ViewerWindowManagerComponentTest extends
   protected override readonly rectsTitle = 'WINDOWS';
   protected override readonly propertiesSelector = '.properties';
 
-  protected override async setUpTestEnvironment(): Promise<[
-    DOMTestHelper<ViewerWindowManagerComponent>, ViewerWindowManagerComponent
-  ]> {
+  protected override async setUpTestEnvironment(): Promise<
+    [DOMTestHelper<ViewerWindowManagerComponent>, ViewerWindowManagerComponent]
+  > {
     return this.initializeTestEnvironment(ViewerWindowManagerComponent);
   }
 
-  protected override getUiDataForPlaybackTests(): UiData {
+  protected override getUiData(): UiData {
     return new UiData();
   }
 }

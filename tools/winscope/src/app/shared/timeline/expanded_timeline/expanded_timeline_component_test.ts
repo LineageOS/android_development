@@ -56,60 +56,55 @@ describe('ExpandedTimelineComponent', () => {
   let timelineData: TimelineData;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            NoopAnimationsModule,
-            FormsModule,
-            MatButtonModule,
-            MatFormFieldModule,
-            MatInputModule,
-            MatIconModule,
-            MatSelectModule,
-            MatTooltipModule,
-            ReactiveFormsModule,
-            DragDropModule,
-            ExpandedTimelineComponent,
-            TransitionTimelineComponent,
-            DefaultTimelineRowComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        NoopAnimationsModule,
+        FormsModule,
+        MatButtonModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatIconModule,
+        MatSelectModule,
+        MatTooltipModule,
+        ReactiveFormsModule,
+        DragDropModule,
+        ExpandedTimelineComponent,
+        TransitionTimelineComponent,
+        DefaultTimelineRowComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ExpandedTimelineComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     timelineData = new TimelineData();
-    const traces =
-        new TracesBuilder()
-            .setEntries(TraceType.SURFACE_FLINGER, [{}, {}])
-            .setTimestamps(TraceType.SURFACE_FLINGER, [time10, time10])
-            .setEntries(TraceType.WINDOW_MANAGER, [{}, {}])
-            .setTimestamps(TraceType.WINDOW_MANAGER, [time11, time11])
-            .setEntries(TraceType.TRANSACTIONS, [{}, {}])
-            .setTimestamps(TraceType.TRANSACTIONS, [time12, time12])
-            .setEntries(
-                TraceType.TRANSITION,
-                [
-                  new HierarchyTreeBuilder()
-                      .setId('TransitionsTraceEntry')
-                      .setName('transition')
-                      .setProperties({
-                        finishTimeNs: time30,
-                        dispatchTimeNs: time10,
-                      })
-                      .build(),
-                  new HierarchyTreeBuilder()
-                      .setId('TransitionsTraceEntry')
-                      .setName('transition')
-                      .setProperties({
-                        finishTimeNs: time110,
-                        dispatchTimeNs: time60,
-                      })
-                      .build(),
-                ])
-            .setTimestamps(TraceType.TRANSITION, [time10, time60])
-            .setTimestamps(TraceType.PROTO_LOG, [time12, time12])
-            .build();
+    const traces = new TracesBuilder()
+      .setEntries(TraceType.SURFACE_FLINGER, [{}, {}])
+      .setTimestamps(TraceType.SURFACE_FLINGER, [time10, time10])
+      .setEntries(TraceType.WINDOW_MANAGER, [{}, {}])
+      .setTimestamps(TraceType.WINDOW_MANAGER, [time11, time11])
+      .setEntries(TraceType.TRANSACTIONS, [{}, {}])
+      .setTimestamps(TraceType.TRANSACTIONS, [time12, time12])
+      .setEntries(TraceType.TRANSITION, [
+        new HierarchyTreeBuilder()
+          .setId('TransitionsTraceEntry')
+          .setName('transition')
+          .setProperties({
+            finishTimeNs: time30,
+            dispatchTimeNs: time10,
+          })
+          .build(),
+        new HierarchyTreeBuilder()
+          .setId('TransitionsTraceEntry')
+          .setName('transition')
+          .setProperties({
+            finishTimeNs: time110,
+            dispatchTimeNs: time60,
+          })
+          .build(),
+      ])
+      .setTimestamps(TraceType.TRANSITION, [time10, time60])
+      .setTimestamps(TraceType.PROTO_LOG, [time12, time12])
+      .build();
     await timelineData.initialize(traces, undefined, converter);
     dom.setComponentInput('timelineData', timelineData);
   });
@@ -128,81 +123,80 @@ describe('ExpandedTimelineComponent', () => {
     expect(transitionElement.length).toBe(1);
   });
 
-  it('passes initial selectedEntry of correct type into each timeline',
-     async () => {
-       await dom.whenStable();
+  it('passes initial selectedEntry of correct type into each timeline', async () => {
+    await dom.whenStable();
 
-       const singleTimelines = component.singleTimelines();
-       expect(singleTimelines.length).toBe(4);
+    const singleTimelines = component.singleTimelines();
+    expect(singleTimelines.length).toBe(4);
 
-       // initially only first entry of SF is set
-       singleTimelines.forEach((timeline) => {
-         if (timeline.trace().type === TraceType.SURFACE_FLINGER) {
-           const entry = assertDefined(timeline.selectedEntry());
-           expect(entry.getFullTrace().type).toEqual(TraceType.SURFACE_FLINGER);
-         } else {
-           expect(timeline.selectedEntry()).toBeUndefined();
-         }
-       });
+    // initially only first entry of SF is set
+    singleTimelines.forEach((timeline) => {
+      if (timeline.trace().type === TraceType.SURFACE_FLINGER) {
+        const entry = assertDefined(timeline.selectedEntry());
+        expect(entry.getFullTrace().type).toEqual(TraceType.SURFACE_FLINGER);
+      } else {
+        expect(timeline.selectedEntry()).toBeUndefined();
+      }
+    });
 
-       const transitionTimeline = component.transitionTimelines()[0];
-       assertDefined(transitionTimeline.selectedEntry());
-     });
+    const transitionTimeline = component.transitionTimelines()[0];
+    assertDefined(transitionTimeline.selectedEntry());
+  });
 
-  it('passes selectedEntry of correct type into each timeline on position change',
-     async () => {
-       // 3 out of the 5 traces have timestamps before or at 11n
-       component.timelineData().setPosition(
-           TracePosition.fromTimestamp(time11));
-       await dom.whenStable();
+  it('passes selectedEntry of correct type into each timeline on position change', async () => {
+    // 3 out of the 5 traces have timestamps before or at 11n
+    component.timelineData().setPosition(TracePosition.fromTimestamp(time11));
+    await dom.whenStable();
 
-       const singleTimelines = component.singleTimelines();
-       expect(singleTimelines.length).toBe(4);
+    const singleTimelines = component.singleTimelines();
+    expect(singleTimelines.length).toBe(4);
 
-       singleTimelines.forEach((timeline) => {
-         // protolog and transactions traces have no timestamps before current
-         // position
-         const trace = timeline.trace();
-         if (trace.type === TraceType.PROTO_LOG ||
-             trace.type === TraceType.TRANSACTIONS) {
-           expect(timeline.selectedEntry()).toBeUndefined();
-         } else {
-           const selectedEntry = assertDefined(timeline.selectedEntry());
-           expect(selectedEntry.getFullTrace().type).toEqual(trace.type);
-         }
-       });
+    singleTimelines.forEach((timeline) => {
+      // protolog and transactions traces have no timestamps before current
+      // position
+      const trace = timeline.trace();
+      if (
+        trace.type === TraceType.PROTO_LOG ||
+        trace.type === TraceType.TRANSACTIONS
+      ) {
+        expect(timeline.selectedEntry()).toBeUndefined();
+      } else {
+        const selectedEntry = assertDefined(timeline.selectedEntry());
+        expect(selectedEntry.getFullTrace().type).toEqual(trace.type);
+      }
+    });
 
-       const transitionTimeline = component.transitionTimelines()[0];
-       const selectedEntry = assertDefined(transitionTimeline.selectedEntry());
-       expect(selectedEntry.getFullTrace().type)
-           .toEqual(
-               transitionTimeline.trace().type,
-           );
-     });
+    const transitionTimeline = component.transitionTimelines()[0];
+    const selectedEntry = assertDefined(transitionTimeline.selectedEntry());
+    expect(selectedEntry.getFullTrace().type).toEqual(
+      transitionTimeline.trace().type,
+    );
+  });
 
   it('getAllLoadedTraces causes timelines to render in correct order', () => {
     // traces in timelineData are in order of being set in Traces API
     expect(
-        component.timelineData().getTraces().map((trace) => trace.type),
-        )
-        .toEqual([
-          TraceType.SURFACE_FLINGER,
-          TraceType.WINDOW_MANAGER,
-          TraceType.TRANSACTIONS,
-          TraceType.TRANSITION,
-          TraceType.PROTO_LOG,
-        ]);
+      component
+        .timelineData()
+        .getTraces()
+        .map((trace) => trace.type),
+    ).toEqual([
+      TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
+      TraceType.TRANSACTIONS,
+      TraceType.TRANSITION,
+      TraceType.PROTO_LOG,
+    ]);
 
     // getAllLoadedTraces returns traces in enum order
     expect(
-        component.getTracesSortedByDisplayOrder().map((trace) => trace.type),
-        )
-        .toEqual([
-          TraceType.SURFACE_FLINGER,
-          TraceType.WINDOW_MANAGER,
-          TraceType.TRANSACTIONS,
-          TraceType.PROTO_LOG,
-          TraceType.TRANSITION,
-        ]);
+      component.getTracesSortedByDisplayOrder().map((trace) => trace.type),
+    ).toEqual([
+      TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
+      TraceType.TRANSACTIONS,
+      TraceType.PROTO_LOG,
+      TraceType.TRANSITION,
+    ]);
   });
 });

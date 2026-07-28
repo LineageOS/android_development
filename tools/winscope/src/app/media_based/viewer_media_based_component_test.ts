@@ -22,12 +22,17 @@ import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
+import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {waitToBeCalled} from '@common/testing/spy_utils';
 import {Timer} from '@common/time/timer';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
-import {CanvasEntry, MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
+import {
+  CanvasEntry,
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {Parser} from '@trace_api/parser';
 
 import {ViewerMediaBasedComponent} from './viewer_media_based_component';
@@ -44,33 +49,30 @@ describe('ViewerMediaBasedComponent', () => {
   let srFrame: MediaBasedTraceEntry;
 
   beforeAll(async () => {
-    screenRecordingParser =
-        (await new NonPerfettoParserProvider()
-             .addFile(
-                 'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
-                 )
-             .get()) as Parser<MediaBasedTraceEntry>;
+    screenRecordingParser = (await new NonPerfettoParserProvider()
+      .addFile(
+        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+      )
+      .get()) as Parser<MediaBasedTraceEntry>;
     const screenshotFile = await getFixtureFile(
-        'traces/screenshot/screenshot_2.png',
+      'traces/screenshot/screenshot_2.png',
     );
     screenshotImage = await createImageBitmap(screenshotFile);
     srFrame = await screenRecordingParser.getEntry(1);
   });
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            MatCardModule,
-            MatTooltipModule,
-            MatButtonModule,
-            MatIconModule,
-            MatSelectModule,
-            NoopAnimationsModule,
-            ViewerMediaBasedComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        MatCardModule,
+        MatTooltipModule,
+        MatButtonModule,
+        MatIconModule,
+        MatSelectModule,
+        NoopAnimationsModule,
+        ViewerMediaBasedComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewerMediaBasedComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -130,13 +132,94 @@ describe('ViewerMediaBasedComponent', () => {
     buttonMinimize.checkDisabled(false);
   });
 
+  it('can toggle maximize overlay size', async () => {
+    const container = dom.get('.container');
+    const containerEl = container.getHTMLElement();
+    container.checkClassName('maximized', false);
+    expect(containerEl.style.width).toEqual('');
+
+    const buttonMaximize = await dom.findAndClick('.button-maximize');
+    container.checkClassName('maximized', true);
+    expect(containerEl.style.width).toEqual(containerEl.style.maxWidth);
+
+    await buttonMaximize.click();
+    expect(component.isMaximized()).toBeFalse();
+    container.checkClassName('maximized', false);
+    expect(containerEl.style.width).toEqual('');
+  });
+
+  it('resets drag position when maximizing and restores it when un-maximizing', async () => {
+    const cdkDrag = assertDefined(component.cdkDrag());
+    const fakePosition = {x: 10, y: 20};
+    spyOn(cdkDrag, 'getFreeDragPosition').and.returnValue(fakePosition);
+    const positionSpy = spyOn(cdkDrag, 'setFreeDragPosition').and.callThrough();
+
+    const buttonMaximize = await dom.findAndClick('.button-maximize');
+    const windowWidth = window.innerWidth;
+    const windowHeight = window.innerHeight;
+    const maxWidth = getContainerMaxWidth();
+    const L0 = windowWidth * 0.8;
+    const T0 = windowHeight * 0.2;
+    const expectedX = (windowWidth - maxWidth) / 2 - L0;
+    const expectedY = 0 - T0;
+    expect(positionSpy).toHaveBeenCalledOnceWith({x: expectedX, y: expectedY});
+
+    positionSpy.calls.reset();
+    await buttonMaximize.click();
+    expect(positionSpy).toHaveBeenCalledOnceWith(fakePosition);
+  });
+
+  it('un-maximizes when container is resized smaller than max width', async () => {
+    const container = dom.get('.container');
+    const containerEl = container.getHTMLElement();
+
+    const buttonMaximize = await dom.findAndClick('.button-maximize');
+    container.checkClassName('maximized', true);
+    const maxWidth = getContainerMaxWidth();
+    expect(maxWidth).toBeGreaterThan(0);
+
+    containerEl.style.width = `${maxWidth - 10}px`;
+    await new Timer(500, 50).wait(() => {
+      return !component.isMaximized();
+    });
+    await dom.whenStable();
+    container.checkClassName('maximized', false);
+  });
+
+  it('disables maximize button when forceMinimize is true', async () => {
+    dom.setComponentInput('forceMinimize', true);
+    await dom.whenStable();
+
+    const buttonMaximize = dom.get('.button-maximize');
+    buttonMaximize.checkDisabled(true);
+
+    dom.setComponentInput('forceMinimize', false);
+    await dom.whenStable();
+    buttonMaximize.checkDisabled(false);
+  });
+
+  it('un-minimizes when maximize button is clicked', async () => {
+    const container = dom.get('.container');
+    const buttonMaximize = dom.get('.button-maximize');
+
+    const buttonMinimize = await dom.findAndClick('.button-minimize');
+    buttonMinimize.checkTextExact('maximize');
+    buttonMaximize.checkTextExact('fullscreen');
+    container.checkClassName('maximized', false);
+
+    await buttonMaximize.click();
+    buttonMinimize.checkTextExact('minimize');
+    buttonMaximize.checkTextExact('fullscreen_exit');
+    container.checkClassName('maximized', true);
+  });
+
   it('shows video', async () => {
     const initialMaxWidth = getContainerMaxWidth();
     dom.setComponentInput('currentTraceEntries', [srFrame]);
     await dom.whenStable();
 
     await new Timer(5000, 50).wait(() => {
-      return (component.videoElement()?.nativeElement.readyState ?? 0) > 0;
+      return getContainerMaxWidth() !== initialMaxWidth;
     });
 
     const videoContainer = dom.get('.video-container');
@@ -346,26 +429,25 @@ describe('ViewerMediaBasedComponent', () => {
     expect(dom.isMatSelectOpen()).toBeFalse();
   });
 
-  it('keeps canvas alive when switching to video until video seek time reached',
-     async () => {
-       dom.setComponentInput('currentTraceEntries', [
-         new CanvasEntry(screenshotImage),
-       ]);
-       await dom.whenStable();
-       expect(dom.find('canvas')).toBeDefined();
+  it('keeps canvas alive when switching to video until video seek time reached', async () => {
+    dom.setComponentInput('currentTraceEntries', [
+      new CanvasEntry(screenshotImage),
+    ]);
+    await dom.whenStable();
+    expect(dom.find('canvas')).toBeDefined();
 
-       const seekSpy = spyOn(component, 'onVideoSeeked');
-       dom.setComponentInput('currentTraceEntries', [srFrame]);
-       dom.detectChanges();
-       await dom.whenStable();
-       expect(dom.find('canvas')).toBeDefined();
-       expect(dom.find('video')).toBeDefined();
+    const seekSpy = spyOn(component, 'onVideoSeeked');
+    dom.setComponentInput('currentTraceEntries', [srFrame]);
+    dom.detectChanges();
+    await dom.whenStable();
+    expect(dom.find('canvas')).toBeDefined();
+    expect(dom.find('video')).toBeDefined();
 
-       await waitToBeCalled(seekSpy, 1);
-       seekSpy.and.callThrough();
-       component.onVideoSeeked();
-       expect(dom.find('canvas')).toBeUndefined();
-     });
+    await waitToBeCalled(seekSpy, 1);
+    seekSpy.and.callThrough();
+    component.onVideoSeeked();
+    expect(dom.find('canvas')).toBeUndefined();
+  });
 
   it('does not keep canvas alive if no entries with frames alive', async () => {
     dom.setComponentInput('currentTraceEntries', [

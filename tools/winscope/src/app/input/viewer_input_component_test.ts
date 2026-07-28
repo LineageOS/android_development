@@ -17,7 +17,7 @@
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
 import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
 import {assertDefined} from '@common/assert';
@@ -36,9 +36,12 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {ViewerInputComponent} from './viewer_input_component';
 
-class ViewerInputComponentTest extends
-    AbstractLogViewerComponentTest<ViewerInputComponent, UiData> {
+class ViewerInputComponentTest extends AbstractLogViewerComponentTester<
+  ViewerInputComponent,
+  UiData
+> {
   protected override readonly testProperties = true;
+  protected override readonly canPropagateProperties = false;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 10;
   protected override readonly hasTimeControls = true;
@@ -46,24 +49,24 @@ class ViewerInputComponentTest extends
   protected override readonly propertiesPlaceholder = 'No selected entry.';
 
   private hTree = new HierarchyTreeBuilder()
-                      .setId('AndroidMotionEvent')
-                      .setName('entry')
-                      .build();
+    .setId('AndroidMotionEvent')
+    .setName('entry')
+    .build();
   private pTree = new PropertyTreeBuilder()
-                      .setIsRoot(true)
-                      .setRootId('AndroidMotionEvent')
-                      .setName('entry')
-                      .build();
+    .setIsRoot(true)
+    .setRootId('AndroidMotionEvent')
+    .setName('entry')
+    .build();
   private trace = new TraceBuilder<HierarchyTreeNode>()
-                      .setType(TraceType.INPUT_EVENT_MERGED)
-                      .setEntries([this.hTree])
-                      .setTimestamps([makeElapsedTimestamp(BigInt(20))])
-                      .build();
+    .setType(TraceType.INPUT_EVENT_MERGED)
+    .setEntries([this.hTree])
+    .setTimestamps([makeElapsedTimestamp(BigInt(20))])
+    .build();
   private entry = this.trace.getEntry(0);
 
   protected override checkTimestampInTable(
-      dom: DOMTestHelper<ViewerInputComponent>,
-      ): void {
+    dom: DOMTestHelper<ViewerInputComponent>,
+  ): void {
     const entryTimestamp = dom.get('.scroll .entry .time');
     entryTimestamp.checkTextExact('20ns');
   }
@@ -84,12 +87,12 @@ class ViewerInputComponentTest extends
       it('handles collapse/expand', async () => {
         await dom.checkSectionCollapseAndExpand('.rects-view', 'INPUT WINDOWS');
         await dom.checkSectionCollapseAndExpand(
-            '.event-properties',
-            'EVENT DETAILS',
+          '.event-properties',
+          'EVENT DETAILS',
         );
         await dom.checkSectionCollapseAndExpand(
-            '.dispatch-properties',
-            'DISPATCH DETAILS',
+          '.dispatch-properties',
+          'DISPATCH DETAILS',
         );
         await dom.checkSectionCollapseAndExpand('.log-view', 'EVENT LOG');
       });
@@ -117,10 +120,12 @@ class ViewerInputComponentTest extends
         inputData.propertyNodes = undefined;
         inputData.dispatchPropertyNodes = undefined;
         await dom.markForCheckAndWaitStable();
-        dom.get('.event-properties .placeholder-text')
-            .checkTextExact('No selected entry.');
-        dom.get('.dispatch-properties .placeholder-text')
-            .checkTextExact('No selected entry.');
+        dom
+          .get('.event-properties .placeholder-text')
+          .checkTextExact('No selected entry.');
+        dom
+          .get('.dispatch-properties .placeholder-text')
+          .checkTextExact('No selected entry.');
       });
 
       it('binds rect view events to output signals', () => {
@@ -141,22 +146,21 @@ class ViewerInputComponentTest extends
         expect(dblClickSpy).toHaveBeenCalledTimes(1);
       });
 
-      it('binds input event properties highlighted property event to output signal',
-         () => {
-           const properties = dom.findAllByDirective(PropertiesComponent)[0];
-           const spy = spyOn(component.onHighlightedPropertyChange, 'emit');
-           const id = 'test';
-           properties.highlightedPropertyChange.emit(id);
-           expect(spy).toHaveBeenCalledOnceWith(id);
-         });
+      it('binds input event properties highlighted property event to output signal', () => {
+        const properties = dom.findAllByDirective(PropertiesComponent)[0];
+        const spy = spyOn(component.onHighlightedPropertyChange, 'emit');
+        const id = 'test';
+        properties.highlightedPropertyChange.emit(id);
+        expect(spy).toHaveBeenCalledOnceWith(id);
+      });
 
       it('binds dispatched properties events to output signals', () => {
         const dispatchProperties =
-            dom.findAllByDirective(PropertiesComponent)[1];
+          dom.findAllByDirective(PropertiesComponent)[1];
 
         const filterSpy = spyOn(
-            component.onDispatchPropertiesFilterChange,
-            'emit',
+          component.onDispatchPropertiesFilterChange,
+          'emit',
         );
         const filter = new TextFilter();
         dispatchProperties.filterChange.emit(filter);
@@ -170,11 +174,13 @@ class ViewerInputComponentTest extends
     });
   }
 
-  protected async setUpTestEnvironment(): Promise<[
-    DOMTestHelper<ViewerInputComponent>,
-    VirtualScrollViewportComponent,
-    ViewerInputComponent,
-  ]> {
+  protected async setUpTestEnvironment(): Promise<
+    [
+      DOMTestHelper<ViewerInputComponent>,
+      VirtualScrollViewportComponent,
+      ViewerInputComponent,
+    ]
+  > {
     const entries = [
       this.createInputEntry(),
       this.createInputEntry(),
@@ -193,11 +199,13 @@ class ViewerInputComponentTest extends
     ]);
   }
 
-  protected override async setUpTestEnvironmentForScroll(): Promise<[
-    DOMTestHelper<ViewerInputComponent>,
-    VirtualScrollViewportComponent,
-    ViewerInputComponent,
-  ]> {
+  protected override async setUpTestEnvironmentForScroll(): Promise<
+    [
+      DOMTestHelper<ViewerInputComponent>,
+      VirtualScrollViewportComponent,
+      ViewerInputComponent,
+    ]
+  > {
     const uiData = UiData.createEmpty();
     uiData.headers = [new LogHeader(this.testSpec, new LogSelectFilter([]))];
     uiData.selectedIndex = 0;
@@ -212,26 +220,26 @@ class ViewerInputComponentTest extends
 
   private createInputEntry(): InputEntry {
     return new InputEntry(
-        this.entry,
-        [
-          new LogField(this.testSpec, 'VALUE', undefined, undefined, true),
-          this.testField,
-          this.testField,
-          new LogField(
-              {
-                name: 'Test Column Source',
-                cssClass: 'test-class-source',
-                columnType: InputColumnType.SOURCE,
-              },
-              'VALUE',
-              ),
-          this.testField,
-          this.testField,
-          this.testField,
-        ],
-        async () => this.pTree,
-        async () => this.pTree,
-        undefined,
+      this.entry,
+      [
+        new LogField(this.testSpec, 'VALUE', undefined, undefined, true),
+        this.testField,
+        this.testField,
+        new LogField(
+          {
+            name: 'Test Column Source',
+            cssClass: 'test-class-source',
+            columnType: InputColumnType.SOURCE,
+          },
+          'VALUE',
+        ),
+        this.testField,
+        this.testField,
+        this.testField,
+      ],
+      async () => this.pTree,
+      async () => this.pTree,
+      undefined,
     );
   }
 }

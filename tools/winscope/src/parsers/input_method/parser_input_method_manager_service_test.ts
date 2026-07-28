@@ -13,7 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
@@ -29,18 +32,18 @@ describe('PerfettoParserInputMethodManagerService', () => {
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    parser = (await getPerfettoParser(
-                  TraceType.INPUT_METHOD_MANAGER_SERVICE,
-                  'traces/perfetto/ime.perfetto-trace',
-                  ))
-                 .parser;
+    parser = (
+      await getPerfettoParser(
+        TraceType.INPUT_METHOD_MANAGER_SERVICE,
+        'traces/perfetto/ime.perfetto-trace',
+      )
+    ).parser;
   });
 
   it('has expected trace type', () => {
-    expect(parser.getTraceType())
-        .toEqual(
-            TraceType.INPUT_METHOD_MANAGER_SERVICE,
-        );
+    expect(parser.getTraceType()).toEqual(
+      TraceType.INPUT_METHOD_MANAGER_SERVICE,
+    );
   });
 
   it('has expected coarse version', () => {

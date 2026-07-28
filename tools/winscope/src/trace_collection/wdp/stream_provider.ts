@@ -25,29 +25,29 @@ import {ErrorListener} from './websocket_stream';
  */
 export class StreamProvider {
   private streams: AdbWebSocketStream[] = [];
-  private devicesStream: DevicesStream|undefined;
+  private devicesStream: DevicesStream | undefined;
 
   createSyncStream(
-      deviceSerialNumber: string,
-      sock: WebSocket,
-      errorListener: ErrorListener,
-      ): SyncStream {
+    deviceSerialNumber: string,
+    sock: WebSocket,
+    errorListener: ErrorListener,
+  ): SyncStream {
     const stream = new SyncStream(sock, deviceSerialNumber, errorListener);
     this.streams.push(stream);
     return stream;
   }
 
   createShellStream(
-      deviceSerialNumber: string,
-      sock: WebSocket,
-      dataListener: DataListener,
-      errorListener: ErrorListener,
-      ): ShellStream {
+    deviceSerialNumber: string,
+    sock: WebSocket,
+    dataListener: DataListener,
+    errorListener: ErrorListener,
+  ): ShellStream {
     const stream = new ShellStream(
-        sock,
-        deviceSerialNumber,
-        dataListener,
-        errorListener,
+      sock,
+      deviceSerialNumber,
+      dataListener,
+      errorListener,
     );
     this.streams.push(stream);
     return stream;
@@ -58,10 +58,10 @@ export class StreamProvider {
   }
 
   createDevicesStream(
-      sock: WebSocket,
-      msgListener: DevicesMsgListener,
-      errorListener: () => void,
-      ): DevicesStream {
+    sock: WebSocket,
+    msgListener: DevicesMsgListener,
+    errorListener: () => void,
+  ): DevicesStream {
     if (this.devicesStream) {
       this.devicesStream.close();
       this.devicesStream = undefined;

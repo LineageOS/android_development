@@ -25,8 +25,8 @@ export class Timer {
    *     milliseconds.
    */
   constructor(
-      private readonly timeoutMs = 5000,
-      private readonly intervalMs = 100,
+    private readonly timeoutMs = 5000,
+    private readonly intervalMs = 100,
   ) {}
 
   /**

@@ -41,16 +41,16 @@ export interface SfSummaryProperty {
 export interface SfCuratedProperties {
   summary: SfSummaryProperty[];
   flags: string;
-  calcTransform: PropertyTreeNode|undefined;
+  calcTransform: PropertyTreeNode | undefined;
   calcCrop: string;
   finalBounds: string;
-  reqTransform: PropertyTreeNode|undefined;
+  reqTransform: PropertyTreeNode | undefined;
   bufferSize: string;
   frameNumber: string;
   bufferTransformType: string;
   destinationFrame: string;
   z: string;
-  relativeParent: string|SfLayerSummary;
+  relativeParent: string | SfLayerSummary;
   relativeChildren: SfLayerSummary[];
   calcColor: string;
   calcShadowRadius: string;
@@ -60,8 +60,8 @@ export interface SfCuratedProperties {
   reqColor: string;
   reqCornerRadii: string;
   reqCrop: string;
-  inputTransform: PropertyTreeNode|undefined;
-  inputRegion: string|undefined;
+  inputTransform: PropertyTreeNode | undefined;
+  inputRegion: string | undefined;
   focusable: string;
   cropTouchRegionWithItem: string;
   replaceTouchRegionWithCrop: string;
@@ -77,8 +77,8 @@ export interface VcCuratedProperties {
   className: string;
   viewId: string;
   hashcode: string;
-  contentDescription: string|undefined;
-  text: string|undefined;
+  contentDescription: string | undefined;
+  text: string | undefined;
   left: string;
   top: string;
   elevation: string;
@@ -96,4 +96,4 @@ export interface VcCuratedProperties {
   clipChildren: string;
 }
 
-export type CuratedProperties = SfCuratedProperties|VcCuratedProperties;
+export type CuratedProperties = SfCuratedProperties | VcCuratedProperties;

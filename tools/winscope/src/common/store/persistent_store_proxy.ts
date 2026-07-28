@@ -17,48 +17,113 @@
 import {Store} from './store';
 
 /**
+ * Symbol for updating the store state. Required to avoid clashes with a string
+ * key for the store object.
+ */
+export const UPDATE_STORE_STATE = Symbol('updateStoreState');
+
+/**
+ * A proxy class that allows you to create objects that are backed by a
+ * persistent store. The proxy will automatically save changes made to the
+ * object to the store. It can be updated at the root level using the
+ * UPDATE_STORE_STATE function.
+ */
+export type PersistentStoreProxy<T extends object> = T & {
+  [UPDATE_STORE_STATE](newState: T): void;
+};
+
+class PersistentStoreProxyObject<T extends object> {
+  private state: T;
+
+  constructor(
+    readonly key: string,
+    defaultState: T,
+    readonly storage: Store,
+  ) {
+    const storedState = JSON.parse(storage.get(key) ?? '{}', parseMap);
+    this.state = mergeDeep({}, clone(defaultState)) as T;
+    mergeDeepKeepingStructure(this.state, storedState);
+  }
+
+  get(): T {
+    return this.state;
+  }
+
+  update(newState: T) {
+    this.state = mergeDeep({}, clone(newState)) as T;
+    this.storage.add(this.key, JSON.stringify(this.state, stringifyMap));
+  }
+}
+
+/**
  * A proxy class that allows you to create objects that are backed by a
  * persistent store. The proxy will automatically save changes made to the
  * object to the store.
  */
 export function createPersistentStoreProxy<T extends object>(
-    key: string,
-    defaultState: T,
-    storage: Store,
-    ): T {
-  const storedState = JSON.parse(storage.get(key) ?? '{}', parseMap);
-  const currentState = mergeDeep({}, structuredClone(defaultState)) as T;
-  mergeDeepKeepingStructure(currentState, storedState);
-  return wrapWithPersistentStoreProxy(key, currentState, storage);
+  key: string,
+  defaultState: T,
+  storage: Store,
+): PersistentStoreProxy<T> {
+  const storeObject = new PersistentStoreProxyObject<T>(
+    key,
+    defaultState,
+    storage,
+  );
+  return wrapWithPersistentStoreProxy(
+    key,
+    storeObject.get(),
+    storage,
+    storeObject as unknown as PersistentStoreProxyObject<object>,
+  ) as unknown as PersistentStoreProxy<T>;
 }
 
 function wrapWithPersistentStoreProxy<T extends object>(
-    storeKey: string,
-    object: T,
-    storage: Store,
-    baseObject: object = object,
-    ): T {
+  storeKey: string,
+  object: T,
+  storage: Store,
+  storeObject: PersistentStoreProxyObject<object>,
+  baseObject: object = object,
+): T {
   const updatableProps: string[] = [];
 
   for (const [key, value] of Object.entries(object)) {
-    if (typeof value === 'string' || typeof value === 'boolean' ||
-        typeof value === 'number' || value === undefined) {
+    if (
+      typeof value === 'string' ||
+      typeof value === 'boolean' ||
+      typeof value === 'number' ||
+      value === undefined
+    ) {
       if (!Array.isArray(object)) {
         updatableProps.push(key);
       }
     } else if (value !== null && typeof value === 'object') {
       (object as Record<string, unknown>)[key] = wrapWithPersistentStoreProxy(
-          storeKey,
-          value,
-          storage,
-          baseObject,
+        storeKey,
+        value,
+        storage,
+        storeObject as unknown as PersistentStoreProxyObject<object>,
+        baseObject,
       );
     }
   }
   const proxyObj = new Proxy(object, {
-    set: (target: T, prop: string|symbol, newValue: unknown): boolean => {
+    get: (target: T, prop: string | symbol): unknown => {
+      if (prop === UPDATE_STORE_STATE) {
+        return (newState: object) => {
+          storeObject.update(newState);
+          const targetObj = baseObject as Record<string, unknown>;
+          for (const key of Object.keys(targetObj)) {
+            delete targetObj[key];
+          }
+          mergeDeep(targetObj, clone(newState));
+        };
+      }
+      return (target as Record<string | symbol, unknown>)[prop];
+    },
+    set: (target: T, prop: string | symbol, newValue: unknown): boolean => {
       if (typeof prop === 'symbol') {
-        throw new Error('Can\'t use symbol keys only strings');
+        throw new Error("Can't use symbol keys only strings");
       }
       if (Array.isArray(target) && !Number.isNaN(Number(prop))) {
         target[Number(prop)] = newValue;
@@ -67,8 +132,13 @@ function wrapWithPersistentStoreProxy<T extends object>(
       }
       if (!Array.isArray(target) && Array.isArray(newValue)) {
         (target as Record<string, unknown>)[prop] =
-            wrapWithPersistentStoreProxy(
-                storeKey, newValue, storage, baseObject);
+          wrapWithPersistentStoreProxy(
+            storeKey,
+            newValue,
+            storage,
+            storeObject,
+            baseObject,
+          );
         storage.add(storeKey, JSON.stringify(baseObject, stringifyMap));
         return true;
       }
@@ -78,9 +148,9 @@ function wrapWithPersistentStoreProxy<T extends object>(
         return true;
       }
       throw new Error(
-          `Object property '${
-              prop.toString()}' is not updatable. Can only update leaf keys: [${
-              updatableProps}]`,
+        `Object property '${prop.toString()}' is not updatable. Can only update leaf keys: [${
+          updatableProps
+        }]`,
       );
     },
   });
@@ -179,4 +249,8 @@ export function parseMap(key: string, value: unknown) {
 export declare interface SerializedMap {
   type: string;
   value: Array<[unknown, unknown]>;
+}
+
+function clone<T>(obj: T): T {
+  return JSON.parse(JSON.stringify(obj, stringifyMap), parseMap) as T;
 }

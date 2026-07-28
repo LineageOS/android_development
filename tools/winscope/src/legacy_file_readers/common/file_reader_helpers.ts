@@ -25,17 +25,17 @@ import {FileReader} from '@trace_api/file_reader';
  *     no such reader exists.
  */
 export function getReaderWithLatestRealToBootTimeOffset(
-    readers: FileReader[],
-    ): FileReader|undefined {
+  readers: FileReader[],
+): FileReader | undefined {
   return readers
-      .filter((reader) => reader.getRealToBootTimeOffsetNs() !== undefined)
-      .sort((a, b) => {
-        return Number(
-            assertDefined(a.getRealToBootTimeOffsetNs()) -
-                assertDefined(b.getRealToBootTimeOffsetNs()),
-        );
-      })
-      .at(-1);
+    .filter((reader) => reader.getRealToBootTimeOffsetNs() !== undefined)
+    .sort((a, b) => {
+      return Number(
+        assertDefined(a.getRealToBootTimeOffsetNs()) -
+          assertDefined(b.getRealToBootTimeOffsetNs()),
+      );
+    })
+    .at(-1);
 }
 
 /**
@@ -46,15 +46,15 @@ export function getReaderWithLatestRealToBootTimeOffset(
  *     no such reader exists.
  */
 export function getReaderWithLatestRealToMonotonicTimeOffset(
-    readers: FileReader[],
-    ): FileReader|undefined {
+  readers: FileReader[],
+): FileReader | undefined {
   return readers
-      .filter((reader) => reader.getRealToMonotonicTimeOffsetNs() !== undefined)
-      .sort((a, b) => {
-        return Number(
-            assertDefined(a.getRealToMonotonicTimeOffsetNs()) -
-                assertDefined(b.getRealToMonotonicTimeOffsetNs()),
-        );
-      })
-      .at(-1);
+    .filter((reader) => reader.getRealToMonotonicTimeOffsetNs() !== undefined)
+    .sort((a, b) => {
+      return Number(
+        assertDefined(a.getRealToMonotonicTimeOffsetNs()) -
+          assertDefined(b.getRealToMonotonicTimeOffsetNs()),
+      );
+    })
+    .at(-1);
 }

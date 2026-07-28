@@ -35,14 +35,14 @@ export interface MiniTimelineDrawer {
    *
    * @param mousePoint The current mouse position.
    */
-  updateHover(mousePoint: Point|undefined): Promise<void>;
+  updateHover(mousePoint: Point | undefined): Promise<void>;
 
   /**
    * Gets the trace that was clicked on.
    *
    * @param mousePoint The position of the mouse click.
    */
-  getTraceClicked(mousePoint: Point): Promise<Trace<unknown>|undefined>;
+  getTraceClicked(mousePoint: Point): Promise<Trace<unknown> | undefined>;
 
   /**
    * Gets the horizontal scale of the canvas.

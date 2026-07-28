@@ -21,16 +21,16 @@ import {assertTrue} from '@common/assert';
  */
 // (?=.) checks there is at least one character with a lookahead match
 const REAL_TIME_ONLY_REGEX =
-    /^(0[0-9]|1[0-9]|2[0-3]):(0[0-9]|[1-5][0-9]):(0[0-9]|[1-5][0-9])(\.[0-9]{1,9})?Z?$/;
+  /^(0[0-9]|1[0-9]|2[0-3]):(0[0-9]|[1-5][0-9]):(0[0-9]|[1-5][0-9])(\.[0-9]{1,9})?Z?$/;
 const REAL_DATE_TIME_REGEX =
-    /^[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9])),\s(0[0-9]|1[0-9]|2[0-3]):(0[0-9]|[1-5][0-9]):(0[0-9]|[1-5][0-9])(\.[0-9]{1,9})?Z?$/;
+  /^[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9])),\s(0[0-9]|1[0-9]|2[0-3]):(0[0-9]|[1-5][0-9]):(0[0-9]|[1-5][0-9])(\.[0-9]{1,9})?Z?$/;
 const ISO_TIMESTAMP_REGEX =
-    /^[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))T(0[0-9]|1[0-9]|2[0-3]):(0[0-9]|[1-5][0-9]):(0[0-9]|[1-5][0-9])(\.[0-9]{1,9})?Z?$/;
+  /^[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))T(0[0-9]|1[0-9]|2[0-3]):(0[0-9]|[1-5][0-9]):(0[0-9]|[1-5][0-9])(\.[0-9]{1,9})?Z?$/;
 const ELAPSED_TIME_REGEX =
-    /^(?=.)([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?([0-9]+ns)?$/;
+  /^(?=.)([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?([0-9]+ns)?$/;
 const NS_TIME_REGEX = /^\s*[0-9]+(\s?ns)?\s*$/;
 const FILENAME_TIME_REGEX =
-    /_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$/;
+  /_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$/;
 
 /**
  * Represents a timestamp string provided by a user.
@@ -111,8 +111,10 @@ export class UserTimestamp {
    */
   isHumanRealTimestampFormat(): boolean {
     return (
-        this.isISOFormat() || this.isRealDateTimeFormat() ||
-        this.isRealTimeOnlyFormat());
+      this.isISOFormat() ||
+      this.isRealDateTimeFormat() ||
+      this.isRealTimeOnlyFormat()
+    );
   }
 
   /**
@@ -120,7 +122,7 @@ export class UserTimestamp {
    *
    * @return The date string, or undefined if the format is not supported.
    */
-  extractDate(): string|undefined {
+  extractDate(): string | undefined {
     if (!this.isRealDateTimeFormat() && !this.isISOFormat()) {
       return undefined;
     }
@@ -132,7 +134,7 @@ export class UserTimestamp {
    *
    * @return The time string, or undefined if the format is not supported.
    */
-  extractTime(): string|undefined {
+  extractTime(): string | undefined {
     if (this.isRealDateTimeFormat()) {
       return this.timestampHuman.slice(12);
     }

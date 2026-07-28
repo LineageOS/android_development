@@ -103,7 +103,7 @@ body.dark-mode
 .menu-item {
   cursor: pointer;
   font:
-    14px "Roboto",
+    14px 'Roboto',
     sans-serif;
   min-width: 64px;
   line-height: 36px;
@@ -133,7 +133,8 @@ body.dark-mode
 }
 
 .applied-field.highlighted:not(.mat-focused) .mdc-line-ripple,
-.no-ripple-field .mdc-line-ripple:not(.no-ripple-field .inner-field .mdc-line-ripple) {
+.no-ripple-field
+  .mdc-line-ripple:not(.no-ripple-field .inner-field .mdc-line-ripple) {
   display: none;
 }
 
@@ -229,8 +230,8 @@ log-view .headers .mat-mdc-form-field-infix {
   line-height: 24px;
 }
 
-.mat-button-toggle-standalone:not([class*="mat-elevation-z"]),
-.mat-button-toggle-group:not([class*="mat-elevation-z"]) {
+.mat-button-toggle-standalone:not([class*='mat-elevation-z']),
+.mat-button-toggle-group:not([class*='mat-elevation-z']) {
   box-shadow: none !important;
 }
 

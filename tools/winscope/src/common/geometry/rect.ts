@@ -37,22 +37,25 @@ export class Rect implements RectDto {
   }
 
   constructor(
-      readonly x: number,
-      readonly y: number,
-      readonly w: number,
-      readonly h: number,
+    readonly x: number,
+    readonly y: number,
+    readonly w: number,
+    readonly h: number,
   ) {}
 
   containsPoint(point: Point): boolean {
     return (
-        this.x <= point.x && point.x <= this.x + this.w && this.y <= point.y &&
-        point.y <= this.y + this.h);
+      this.x <= point.x &&
+      point.x <= this.x + this.w &&
+      this.y <= point.y &&
+      point.y <= this.y + this.h
+    );
   }
 
   isEmpty(): boolean {
     const [x, y, w, h] = [this.x, this.y, this.w, this.h];
     const nullValuePresent =
-        x === -1 || y === -1 || x + w === -1 || y + h === -1;
+      x === -1 || y === -1 || x + w === -1 || y + h === -1;
     const nullHeightOrWidth = w <= 0 || h <= 0;
     return nullValuePresent || nullHeightOrWidth;
   }

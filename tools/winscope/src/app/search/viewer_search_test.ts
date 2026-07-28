@@ -23,7 +23,10 @@ import {Traces} from '@trace_api/traces';
 import {Presenter} from '@ui/search/presenter';
 import {ListedSearch} from '@ui/search/ui_data';
 import {LogHeader} from '@ui/shared/log/ui_data_log';
-import {SaveQueryClickDetail, SearchQueryClickDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {
+  SaveQueryClickDetail,
+  SearchQueryClickDetail,
+} from '@ui/shared/viewers/viewer_event_details';
 
 import {ViewerSearch} from './viewer_search';
 import {ViewerSearchComponent} from './viewer_search_component';
@@ -38,11 +41,9 @@ describe('ViewerSearch', () => {
   let componentRef: ComponentRef<ViewerSearchComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [ViewerSearchComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [ViewerSearchComponent],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewerSearchComponent);
     componentRef = fixture.componentRef;
     traces = new Traces();
@@ -51,12 +52,11 @@ describe('ViewerSearch', () => {
     viewer.setComponentRef(componentRef);
   });
 
-  it('adds component output listener for onGlobalSearchSectionClick',
-     async () => {
-       const spy = spyOn(Presenter.prototype, 'onGlobalSearchSectionClick');
-       componentRef.instance.globalSearchSectionClick.emit();
-       expect(spy).toHaveBeenCalledTimes(1);
-     });
+  it('adds component output listener for onGlobalSearchSectionClick', async () => {
+    const spy = spyOn(Presenter.prototype, 'onGlobalSearchSectionClick');
+    componentRef.instance.globalSearchSectionClick.emit();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
 
   it('adds component output listener for onSearchQueryClick', async () => {
     const spy = spyOn(Presenter.prototype, 'onSearchQueryClick');
@@ -91,26 +91,23 @@ describe('ViewerSearch', () => {
     expect(spy).toHaveBeenCalledOnceWith(1);
   });
 
-  it('adds component output listener for onToggleValuesAsTimestamps',
-     async () => {
-       const spy = spyOn(Presenter.prototype, 'onToggleValuesAsTimestamps');
-       const header = new LogHeader({name: 'column', cssClass: 'css'});
-       componentRef.instance.onToggleValuesAsTimestamps.emit({
-         uid: 1,
-         detail: header,
-       });
-       expect(spy).toHaveBeenCalledOnceWith(1, header);
-     });
+  it('adds component output listener for onToggleValuesAsTimestamps', async () => {
+    const spy = spyOn(Presenter.prototype, 'onToggleValuesAsTimestamps');
+    const header = new LogHeader({name: 'column', cssClass: 'css'});
+    componentRef.instance.onToggleValuesAsTimestamps.emit({
+      uid: 1,
+      detail: header,
+    });
+    expect(spy).toHaveBeenCalledOnceWith(1, header);
+  });
 
-  it('adds component output listener for onToggleValuesAsTraceTimestamps',
-     async () => {
-       const spy =
-           spyOn(Presenter.prototype, 'onToggleValuesAsTraceTimestamps');
-       const header = new LogHeader({name: 'column', cssClass: 'css'});
-       componentRef.instance.onToggleValuesAsTraceTimestamps.emit({
-         uid: 1,
-         detail: header,
-       });
-       expect(spy).toHaveBeenCalledOnceWith(1, header);
-     });
+  it('adds component output listener for onToggleValuesAsTraceTimestamps', async () => {
+    const spy = spyOn(Presenter.prototype, 'onToggleValuesAsTraceTimestamps');
+    const header = new LogHeader({name: 'column', cssClass: 'css'});
+    componentRef.instance.onToggleValuesAsTraceTimestamps.emit({
+      uid: 1,
+      detail: header,
+    });
+    expect(spy).toHaveBeenCalledOnceWith(1, header);
+  });
 });

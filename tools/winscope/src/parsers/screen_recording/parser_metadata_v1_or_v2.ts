@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import {parseIntFromBuffer, parseLongFromBuffer, ParserResult, ScreenRecordingParser,} from './helpers';
+import {
+  parseIntFromBuffer,
+  parseLongFromBuffer,
+  ParserResult,
+  ScreenRecordingParser,
+} from './helpers';
 
 /**
  * A parser for screen recordings that uses the metadata v1 or v2 to determine
@@ -36,13 +41,13 @@ export class ParserMetadataV1Or2 implements ScreenRecordingParser {
 
   async parse(videoData: Uint8Array): Promise<ParserResult> {
     const [posCount, realToBootTimeOffsetNs] = parseLongFromBuffer(
-        videoData,
-        this.posTimeOffset,
+      videoData,
+      this.posTimeOffset,
     );
     const [posTimestamps, count] = parseIntFromBuffer(videoData, posCount);
     if (posTimestamps + count * 8 > videoData.length) {
       throw new TypeError(
-          'Failed to parse timestamps. Video data is too short.',
+        'Failed to parse timestamps. Video data is too short.',
       );
     }
     const timestamps: bigint[] = [];

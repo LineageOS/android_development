@@ -16,8 +16,12 @@
 
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  makeZeroTimestamp,
+} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
+import {Timer} from '@common/time/timer';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -30,10 +34,9 @@ import {AbstractLogViewerPresenterTest} from '@ui/shared/log/testing/abstract_lo
 import {LogField, LogFieldValue, LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {SearchResultPresenter} from './search_result_presenter';
-import {SearchResult} from './ui_data';
+import {SearchResult, SearchResultEntry} from './ui_data';
 
-class SearchResultPresenterTest extends
-    AbstractLogViewerPresenterTest<SearchResult> {
+class SearchResultPresenterTest extends AbstractLogViewerPresenterTest<SearchResult> {
   override readonly expectedHeaders = [
     {
       header: new LogHeader({
@@ -66,20 +69,20 @@ class SearchResultPresenterTest extends
       }),
     },
   ];
-  private trace: Trace<QueryResult>|undefined;
-  private positionUpdate: TracePositionUpdate|undefined;
-  private spyIter: jasmine.SpyObj<RowIterator>|undefined;
+  private trace: Trace<QueryResult> | undefined;
+  private positionUpdate: TracePositionUpdate | undefined;
+  private spyIter: jasmine.SpyObj<RowIterator> | undefined;
 
   override async setUpTestEnvironment(): Promise<void> {
     const time100 = makeRealTimestamp(100n);
     const queryResult = this.setQuerySpiesAndGetQueryResult(time100);
     this.trace = new TraceBuilder<QueryResult>()
-                     .setEntries([queryResult])
-                     .setTimestamps([time100])
-                     .setType(TraceType.SEARCH)
-                     .build();
+      .setEntries([queryResult])
+      .setTimestamps([time100])
+      .setType(TraceType.SEARCH)
+      .build();
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(
-        this.trace.getEntry(0),
+      this.trace.getEntry(0),
     );
   }
 
@@ -88,37 +91,40 @@ class SearchResultPresenterTest extends
   }
 
   override async createPresenterWithEmptyTrace(
-      callback: NotifyLogViewCallbackType<SearchResult>,
-      ): Promise<SearchResultPresenter> {
+    callback: NotifyLogViewCallbackType<SearchResult>,
+  ): Promise<SearchResultPresenter> {
     const time100 = makeRealTimestamp(100n);
-    const queryResult = this.setQuerySpiesAndGetQueryResult(time100);
+    const [queryResult] = makeSearchTraceSpies(time100, {
+      value: 123,
+      some_time_ns: 321n,
+    });
     const trace = makeEmptyTrace<QueryResult>(TraceType.SEARCH);
     return new SearchResultPresenter(
-        trace,
-        new InMemoryStorage(),
-        callback,
-        (valueNs: bigint) => makeRealTimestamp(valueNs),
-        queryResult,
-        'ts',
+      trace,
+      new InMemoryStorage(),
+      callback,
+      (valueNs: bigint) => makeRealTimestamp(valueNs),
+      queryResult,
+      'ts',
     );
   }
 
   override async createPresenter(
-      callback: NotifyLogViewCallbackType<SearchResult>,
-      trace = assertDefined(this.trace),
-      positionUpdate?: TracePositionUpdate,
-      tsColumn = 'ts',
-      ): Promise<SearchResultPresenter> {
+    callback: NotifyLogViewCallbackType<SearchResult>,
+    trace = assertDefined(this.trace),
+    positionUpdate?: TracePositionUpdate,
+    tsColumn = 'ts',
+  ): Promise<SearchResultPresenter> {
     const presenter = new SearchResultPresenter(
-        trace,
-        new InMemoryStorage(),
-        callback,
-        (valueNs: bigint) => makeRealTimestamp(valueNs),
-        await trace.getEntry(0).getValue(),
-        tsColumn,
+      trace,
+      new InMemoryStorage(),
+      callback,
+      (valueNs: bigint) => makeRealTimestamp(valueNs),
+      await trace.getEntry(0).getValue(),
+      tsColumn,
     );
     if (positionUpdate) {
-      await presenter.onAppEvent(positionUpdate);  // trigger initialization
+      await presenter.onAppEvent(positionUpdate); // trigger initialization
     }
     return presenter;
   }
@@ -130,29 +136,24 @@ class SearchResultPresenterTest extends
   override executePropertiesChecksAfterPositionUpdate(result: SearchResult) {
     const firstEntry = assertDefined(this.trace).getEntry(0);
     expect(result.entries).toEqual([
-      {
-        traceEntry: firstEntry,
-        fields: [
-          new LogField(
-              this.expectedHeaders[0].header.spec,
-              firstEntry.getTimestamp(),
-              ),
-          new LogField(
-              this.expectedHeaders[1].header.spec,
-              makeRealTimestamp(
-                  200n),  // converts column that starts with 'ts' to Timestamp
-              ),
-          new LogField(this.expectedHeaders[2].header.spec, 'test_property'),
-          new LogField(this.expectedHeaders[3].header.spec, 123),
-          new LogField(
-              this.expectedHeaders[4].header.spec,
-              makeRealTimestamp(321n),  // converts column that ends with
-                                        // 'time_ns' to Timestamp
-              ),
-        ],
-        getPropertiesTree: undefined,
-        formatForClipboard: jasmine.any(Function),
-      },
+      new SearchResultEntry(firstEntry, [
+        new LogField(
+          this.expectedHeaders[0].header.spec,
+          firstEntry.getTimestamp(),
+        ),
+        new LogField(
+          this.expectedHeaders[1].header.spec,
+          makeRealTimestamp(200n), // converts column that starts with
+          // 'ts' to Timestamp
+        ),
+        new LogField(this.expectedHeaders[2].header.spec, 'test_property'),
+        new LogField(this.expectedHeaders[3].header.spec, 123),
+        new LogField(
+          this.expectedHeaders[4].header.spec,
+          makeRealTimestamp(321n), // converts column that ends with
+          // 'time_ns' to Timestamp
+        ),
+      ]),
     ]);
   }
 
@@ -160,60 +161,58 @@ class SearchResultPresenterTest extends
     describe('Specialized tests', () => {
       let result: SearchResult;
 
-      it('does not convert \'ts\' column value to timestamp if entry timestamp is not valid',
-         async () => {
-           const time0 = makeZeroTimestamp();
-           const [spyQueryResult, _] = makeSearchTraceSpies(time0);
-           const trace = new TraceBuilder<QueryResult>()
-                             .setEntries([spyQueryResult])
-                             .setTimestamps([time0])
-                             .setType(TraceType.SEARCH)
-                             .build();
-           await this.createPresenter(
-               (newResult) => {
-                 result = newResult;
-               },
-               trace,
-               TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
-           );
-           expect(getColumnValue(getHeader('ts'))).toBe(0);
-         });
+      it("does not convert 'ts' column value to timestamp if entry timestamp is not valid", async () => {
+        const time0 = makeZeroTimestamp();
+        const [spyQueryResult, _] = makeSearchTraceSpies(time0);
+        const trace = new TraceBuilder<QueryResult>()
+          .setEntries([spyQueryResult])
+          .setTimestamps([time0])
+          .setType(TraceType.SEARCH)
+          .build();
+        await this.createPresenter(
+          (newResult) => {
+            result = newResult;
+          },
+          trace,
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+        );
+        expect(getColumnValue(getHeader('ts'))).toBe(0);
+      });
 
-      it('converts columns that match custom timestamp column to timestamps',
-         async () => {
-           const time123 = makeRealTimestamp(123n);
-           const queryResult = this.setQuerySpiesAndGetQueryResult(time123);
-           const {trace} = makeTrace(
-               queryResult,
-               assertDefined(this.spyIter),
-               time123,
-           );
-           await this.createPresenter(
-               (newResult) => {
-                 result = newResult;
-               },
-               trace,
-               TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
-               'value',
-           );
-           expect(getColumnValue(getHeader('value'))).toEqual(time123);
-         });
+      it('converts columns that match custom timestamp column to timestamps', async () => {
+        const time123 = makeRealTimestamp(123n);
+        const queryResult = this.setQuerySpiesAndGetQueryResult(time123);
+        const {trace} = makeTrace(
+          queryResult,
+          assertDefined(this.spyIter),
+          time123,
+        );
+        await this.createPresenter(
+          (newResult) => {
+            result = newResult;
+          },
+          trace,
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+          'value',
+        );
+        expect(getColumnValue(getHeader('value'))).toEqual(time123);
+      });
 
       it('toggles values as timestamps', async () => {
         const time100 = makeRealTimestamp(100n);
         const queryResult = this.setQuerySpiesAndGetQueryResult(time100);
         const {trace, setIsValid} = makeTrace(
-            queryResult,
-            assertDefined(this.spyIter),
-            time100,
+          queryResult,
+          assertDefined(this.spyIter),
+          time100,
         );
         const presenter = await this.createPresenter(
-            (newResult) => {
-              result = newResult;
-            },
-            trace,
-            TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
-            'ts',
+          (newResult) => {
+            result = newResult;
+          },
+          trace,
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+          'ts',
         );
         expect(getColumnValue(getHeader('value'))).toEqual(123);
 
@@ -229,20 +228,20 @@ class SearchResultPresenterTest extends
       });
 
       function makeTrace(
-          queryResult: QueryResult,
-          spyIter: jasmine.SpyObj<RowIterator>,
-          time: Timestamp,
-          ): {trace: Trace<QueryResult>; setIsValid: (v: boolean) => void} {
+        queryResult: QueryResult,
+        spyIter: jasmine.SpyObj<RowIterator>,
+        time: Timestamp,
+      ): {trace: Trace<QueryResult>; setIsValid: (v: boolean) => void} {
         let isValid = true;
         spyIter.valid.and.callFake(() => isValid);
         spyIter.next.and.callFake(() => {
           isValid = false;
         });
         const trace = new TraceBuilder<QueryResult>()
-                          .setEntries([queryResult])
-                          .setTimestamps([time])
-                          .setType(TraceType.SEARCH)
-                          .build();
+          .setEntries([queryResult])
+          .setTimestamps([time])
+          .setType(TraceType.SEARCH)
+          .build();
         const setIsValid = (v: boolean) => {
           isValid = v;
         };
@@ -253,7 +252,7 @@ class SearchResultPresenterTest extends
         return assertDefined(result.headers.find((h) => h.spec.name === name));
       }
 
-      function getColumnValue(header: LogHeader): LogFieldValue|undefined {
+      function getColumnValue(header: LogHeader): LogFieldValue | undefined {
         const fields = result.entries[0].fields;
         return fields.find((f) => f.spec.name === header.spec.name)?.value;
       }
@@ -272,35 +271,34 @@ class SearchResultPresenterTest extends
           this.resetTestEnvironment();
         });
 
-        it('converts \'value\' column string value to timestamp if \'property\' value ends in \'time_ns\'',
-           async () => {
-             this.spyIter?.get.withArgs('property')
-                 .and.returnValue('test_time_ns');
-             this.spyIter?.get.withArgs('value').and.returnValue('123');
-             await presenter.onAppEvent(
-                 assertDefined(this.getPositionUpdate()));
-             expect(result.entries[0].fields[2].value).toBe('test_time_ns');
-             expect(result.entries[0].fields[3].value)
-                 .toEqual(
-                     makeRealTimestamp(123n),
-                 );
-           });
+        it("converts 'value' column string value to timestamp if 'property' value ends in 'time_ns'", async () => {
+          this.spyIter?.get
+            .withArgs('property')
+            .and.returnValue('test_time_ns');
+          this.spyIter?.get.withArgs('value').and.returnValue('123');
+          await presenter.onAppEvent(assertDefined(this.getPositionUpdate()));
+          expect(result.entries[0].fields[2].value).toBe('test_time_ns');
+          expect(result.entries[0].fields[3].value).toEqual(
+            makeRealTimestamp(123n),
+          );
+        });
 
-        it('converts value to \'NULL\' if null', async () => {
+        it("converts value to 'NULL' if null", async () => {
           this.spyIter?.get.withArgs('value').and.returnValue(null);
           await presenter.onAppEvent(assertDefined(this.getPositionUpdate()));
           expect(result.entries[0].fields[3].value).toBe('NULL');
         });
 
         it('converts value to number if bigint', async () => {
-          this.spyIter?.get.withArgs('property')
-              .and.returnValue('test_property');
+          this.spyIter?.get
+            .withArgs('property')
+            .and.returnValue('test_property');
           this.spyIter?.get.withArgs('value').and.returnValue(321n);
           await presenter.onAppEvent(assertDefined(this.getPositionUpdate()));
           expect(result.entries[0].fields[3].value).toBe(321);
         });
 
-        it('converts value to \'[]\' if Uint8Array', async () => {
+        it("converts value to '[]' if Uint8Array", async () => {
           this.spyIter?.get.withArgs('value').and.returnValue(new Uint8Array());
           await presenter.onAppEvent(assertDefined(this.getPositionUpdate()));
           expect(result.entries[0].fields[3].value).toBe('[]');
@@ -349,33 +347,34 @@ class SearchResultPresenterTest extends
             };
 
             const mockQueryResult = {
-              columns: () =>
-                  ['ts',
-                   'ts_other',
-                   'property',
-                   'value',
-                   'some_time_ns',
-            ],
+              columns: () => [
+                'ts',
+                'ts_other',
+                'property',
+                'value',
+                'some_time_ns',
+              ],
               iter: () => mockIter,
             } as unknown as QueryResult;
 
-            let result: SearchResult|undefined;
+            let result: SearchResult | undefined;
             const localPresenter = new SearchResultPresenter(
-                assertDefined(this.trace),
-                new InMemoryStorage(),
-                (newResult) => {
-                  result = newResult;
-                },
-                (valueNs: bigint) => makeRealTimestamp(valueNs),
-                mockQueryResult,
-                'ts',
+              assertDefined(this.trace),
+              new InMemoryStorage(),
+              (newResult) => {
+                result = newResult;
+              },
+              (valueNs: bigint) => makeRealTimestamp(valueNs),
+              mockQueryResult,
+              'ts',
             );
 
             await localPresenter.onAppEvent(
-                assertDefined(this.getPositionUpdate()),
+              assertDefined(this.getPositionUpdate()),
             );
+            await new Timer().wait(() => !assertDefined(result).isFetchingData);
             const entry = assertDefined(result).entries[0];
-            const formatted = assertDefined(entry.formatForClipboard)(false);
+            const formatted = entry.formatForClipboard(false);
 
             const tsPart = entry.fields[0].format(false);
             const expected = expectedOutputs[i](tsPart);

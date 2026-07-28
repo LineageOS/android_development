@@ -15,6 +15,8 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -35,96 +37,94 @@ import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 describe('HierarchyPresenter', () => {
   const timestamp1 = makeElapsedTimestamp(1n);
   const timestamp2 = makeElapsedTimestamp(2n);
-  const tree1 =
-      new HierarchyTreeBuilder()
-          .setRootNodeFormatter(new SetFormatters())
-          .setId('Test Trace')
-          .setName('entry')
-          .addChildProperty({name: 'setProp', value: true})
-          .addChildProperty({
-            name: 'defProp',
-            value: false,
-            source: PropertySource.DEFAULT,
-          })
-          .setChildren([
-            {
-              id: '1',
-              name: 'Parent1',
-              properties: {isComputedVisible: true, testProp: true},
-              children: [
-                {
-                  id: '3',
-                  name: 'Child3',
-                  properties: {isComputedVisible: true}
-                },
-              ],
-            },
-            {
-              id: '2',
-              name: 'Parent2',
-              properties: {isComputedVisible: false, nested: {innerProp: 1}},
-            },
-          ])
-          .build();
-  const tree2 =
-      new HierarchyTreeBuilder()
-          .setRootNodeFormatter(new SetFormatters())
-          .setId('Test Trace')
-          .setName('entry')
-          .setChildren([
-            {
-              id: '1',
-              name: 'Parent1',
-              properties: {
-                isComputedVisible: true,
-                testProp: false,
-                newProp: true,
-              },
-            },
-            {
-              id: '2',
-              name: 'Parent2',
-              properties: {isComputedVisible: false, nested: {innerProp: 2}},
-            },
-          ])
-          .build();
+  const tree1 = new HierarchyTreeBuilder()
+    .setRootNodeFormatter(new SetFormatters())
+    .setId('Test Trace')
+    .setName('entry')
+    .addChildProperty({name: 'setProp', value: true})
+    .addChildProperty({
+      name: 'defProp',
+      value: false,
+      source: PropertySource.DEFAULT,
+    })
+    .setChildren([
+      {
+        id: '1',
+        name: 'Parent1',
+        properties: {isComputedVisible: true, testProp: true},
+        children: [
+          {
+            id: '3',
+            name: 'Child3',
+            properties: {isComputedVisible: true},
+          },
+        ],
+      },
+      {
+        id: '2',
+        name: 'Parent2',
+        properties: {isComputedVisible: false, nested: {innerProp: 1}},
+      },
+    ])
+    .build();
+  const tree2 = new HierarchyTreeBuilder()
+    .setRootNodeFormatter(new SetFormatters())
+    .setId('Test Trace')
+    .setName('entry')
+    .setChildren([
+      {
+        id: '1',
+        name: 'Parent1',
+        properties: {
+          isComputedVisible: true,
+          testProp: false,
+          newProp: true,
+        },
+      },
+      {
+        id: '2',
+        name: 'Parent2',
+        properties: {isComputedVisible: false, nested: {innerProp: 2}},
+      },
+    ])
+    .build();
   const trace = new TraceBuilder<HierarchyTreeNode>()
-                    .setType(TraceType.SURFACE_FLINGER)
-                    .setEntries([tree1, tree2])
-                    .setTimestamps([timestamp1, timestamp2])
-                    .build();
+    .setType(TraceType.SURFACE_FLINGER)
+    .setEntries([tree1, tree2])
+    .setTimestamps([timestamp1, timestamp2])
+    .build();
 
   const tree3 = new HierarchyTreeBuilder()
-                    .setRootNodeFormatter(new SetFormatters())
-                    .setId('Test Trace 2')
-                    .setName('entry')
-                    .setChildren([
-                      {
-                        id: '2',
-                        name: 'Parent2',
-                        properties: {isComputedVisible: false},
-                        children: [
-                          {
-                            id: '3',
-                            name: 'Child3',
-                            properties: {isComputedVisible: true},
-                            children: [
-                              {
-                                id: '4',
-                                name: 'Child4',
-                                properties: {isComputedVisible: false}
-                              },
-                            ],
-                          },
-                        ],
-                      },
-                    ])
-                    .build();
+    .setRootNodeFormatter(new SetFormatters())
+    .setId('Test Trace 2')
+    .setName('entry')
+    .setChildren([
+      {
+        id: '2',
+        name: 'Parent2',
+        properties: {isComputedVisible: false},
+        children: [
+          {
+            id: '3',
+            name: 'Child3',
+            properties: {isComputedVisible: true},
+            children: [
+              {
+                id: '4',
+                name: 'Child4',
+                properties: {isComputedVisible: false},
+              },
+            ],
+          },
+        ],
+      },
+    ])
+    .build();
   const secondTrace = new TraceBuilder<HierarchyTreeNode>()
-                          .setType(TraceType.SURFACE_FLINGER)
-                          .setEntries([tree3])
-                          .setTimestamps([timestamp1])
-                          .build();
+    .setType(TraceType.SURFACE_FLINGER)
+    .setEntries([tree3])
+    .setTimestamps([timestamp1])
+    .build();
 
   let presenter: HierarchyPresenter;
 
@@ -133,7 +133,13 @@ describe('HierarchyPresenter', () => {
   });
 
   beforeEach(() => {
-    presenter = new HierarchyPresenter({}, new TextFilter(), [], false, false);
+    presenter = new HierarchyPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      false,
+      false,
+    );
   });
 
   it('exposes user options', async () => {
@@ -148,32 +154,29 @@ describe('HierarchyPresenter', () => {
     expect(presenter.getAllFormattedTrees()?.length).toBe(0);
 
     await presenter.applyTracePositionUpdate(
-        [trace.getEntry(1), secondTrace.getEntry(0)],
-        '',
+      [trace.getEntry(1), secondTrace.getEntry(0)],
+      '',
     );
     expect(presenter.getCurrentEntryForTrace(trace)).toEqual(trace.getEntry(1));
-    expect(presenter.getCurrentEntryForTrace(secondTrace))
-        .toEqual(
-            secondTrace.getEntry(0),
-        );
+    expect(presenter.getCurrentEntryForTrace(secondTrace)).toEqual(
+      secondTrace.getEntry(0),
+    );
     expect(presenter.getCurrentHierarchyTreesForTrace(trace)?.length).toBe(1);
     expect(presenter.getAllCurrentHierarchyTrees()?.length).toBe(2);
     expect(presenter.getAllFormattedTrees()?.length).toBe(2);
     expect(presenter.getFormattedTreesByTrace(trace)?.length).toBe(1);
     expect(presenter.getPreviousHierarchyTreeForTrace(trace)).toBeUndefined();
     expect(
-        presenter.getPreviousHierarchyTreeForTrace(secondTrace),
-        )
-        .toBeUndefined();
+      presenter.getPreviousHierarchyTreeForTrace(secondTrace),
+    ).toBeUndefined();
 
     await presenter.applyHierarchyUserOptionsChange({
       showDiff: {name: '', enabled: true, isUnavailable: false},
     });
     expect(presenter.getPreviousHierarchyTreeForTrace(trace)).toBeDefined();
     expect(
-        presenter.getPreviousHierarchyTreeForTrace(secondTrace),
-        )
-        .toBeUndefined();
+      presenter.getPreviousHierarchyTreeForTrace(secondTrace),
+    ).toBeUndefined();
   });
 
   it('explicitly sets selected tree', async () => {
@@ -187,8 +190,8 @@ describe('HierarchyPresenter', () => {
 
   it('adds current hierarchy trees', async () => {
     await presenter.addCurrentHierarchyTrees(
-        {trace, trees: [tree1]},
-        undefined,
+      {trace, trees: [tree1]},
+      undefined,
     );
     expect(presenter.getCurrentEntryForTrace(trace)).toBeUndefined();
     expect(presenter.getCurrentHierarchyTreesForTrace(trace)?.length).toBe(1);
@@ -198,8 +201,8 @@ describe('HierarchyPresenter', () => {
 
     const entry = secondTrace.getEntry(0);
     await presenter.addCurrentHierarchyTrees(
-        {trace: secondTrace, trees: [tree3], entry},
-        tree3.id,
+      {trace: secondTrace, trees: [tree3], entry},
+      tree3.id,
     );
     expect(presenter.getSelectedTree()).toEqual({
       trace: secondTrace,
@@ -208,8 +211,8 @@ describe('HierarchyPresenter', () => {
     });
 
     await presenter.addCurrentHierarchyTrees(
-        {trace, trees: [tree2]},
-        undefined,
+      {trace, trees: [tree2]},
+      undefined,
     );
     expect(presenter.getCurrentHierarchyTreesForTrace(trace)?.length).toBe(2);
     const formattedTrees = assertDefined(presenter.getAllFormattedTrees());
@@ -245,7 +248,7 @@ describe('HierarchyPresenter', () => {
   it('robust to empty trace position update', async () => {
     await applyTracePositionUpdate();
     presenter.applyPinnedItemChange(
-        assertDefined(presenter.getAllFormattedTrees()?.at(0)),
+      assertDefined(presenter.getAllFormattedTrees()?.at(0)),
     );
 
     expect(presenter.getCurrentEntryForTrace(trace)).toEqual(trace.getEntry(0));
@@ -261,82 +264,90 @@ describe('HierarchyPresenter', () => {
   it('adds diffs to hierarchy tree based on user option', async () => {
     await applyTracePositionUpdate(1);
     expect(
-        getFormattedTree().findDfs((node) => node.name === 'Child3'),
-        )
-        .toBeUndefined();
+      getFormattedTree().findDfs((node) => node.name === 'Child3'),
+    ).toBeUndefined();
     await presenter.applyHierarchyUserOptionsChange({
       showDiff: {name: '', enabled: true, isUnavailable: false},
     });
     expect(
-        getFormattedTree().findDfs((node) => node.name === 'Child3')?.getDiff(),
-        )
-        .toEqual(DiffType.DELETED);
+      getFormattedTree()
+        .findDfs((node) => node.name === 'Child3')
+        ?.getDiff(),
+    ).toEqual(DiffType.DELETED);
   });
 
   it('adds diffs based on modified properties', async () => {
     presenter = new HierarchyPresenter(
+      createPersistentStoreProxy(
+        'key',
         {showDiff: {name: '', enabled: true, isUnavailable: false}},
-        new TextFilter(),
-        [],
-        false,
-        false,
+        new InMemoryStorage(),
+      ),
+      new TextFilter(),
+      [],
+      false,
+      false,
     );
     await applyTracePositionUpdate(1);
     const tree = getFormattedTree();
-    expect(tree.findDfs((node) => node.name === 'Parent1')?.getDiff())
-        .toEqual(
-            DiffType.MODIFIED,
-        );
-    expect(tree.findDfs((node) => node.name === 'Parent2')?.getDiff())
-        .toEqual(
-            DiffType.MODIFIED,
-        );
+    expect(tree.findDfs((node) => node.name === 'Parent1')?.getDiff()).toEqual(
+      DiffType.MODIFIED,
+    );
+    expect(tree.findDfs((node) => node.name === 'Parent2')?.getDiff()).toEqual(
+      DiffType.MODIFIED,
+    );
   });
 
   it('applies deny list in add diffs operation', async () => {
     presenter = new HierarchyPresenter(
+      createPersistentStoreProxy(
+        'key',
         {showDiff: {name: '', enabled: true, isUnavailable: false}},
-        new TextFilter(),
-        ['newProp', 'testProp'],
-        false,
-        false,
+        new InMemoryStorage(),
+      ),
+      new TextFilter(),
+      ['newProp', 'testProp'],
+      false,
+      false,
     );
     await applyTracePositionUpdate(1);
     expect(
-        getFormattedTree()
-            .findDfs((node) => node.name === 'Parent1')
-            ?.getDiff(),
-        )
-        .toEqual(DiffType.NONE);
+      getFormattedTree()
+        .findDfs((node) => node.name === 'Parent1')
+        ?.getDiff(),
+    ).toEqual(DiffType.NONE);
   });
 
-  it('disables show diff and generates non-diff tree if no prev entry available',
-     async () => {
-       const opts = {
-         showDiff: {name: '', enabled: false, isUnavailable: false}
-       };
-       await presenter.applyHierarchyUserOptionsChange(opts);
-       await applyTracePositionUpdate();
-       expect(opts['showDiff'].isUnavailable).toBeTrue();
-       const trees = assertDefined(presenter.getAllFormattedTrees());
-       expect(trees.length).toBeGreaterThan(0);
-       trees.forEach((tree) => {
-         expect(tree.getAllChildren().length > 0).toBeTrue();
-         tree.forEachNodeDfs(
-             (node) => expect(node.getDiff()).toEqual(DiffType.NONE),
-         );
-       });
-     });
+  it('disables show diff and generates non-diff tree if no prev entry available', async () => {
+    const opts = createPersistentStoreProxy(
+      'key',
+      {
+        showDiff: {name: '', enabled: false, isUnavailable: false},
+      },
+      new InMemoryStorage(),
+    );
+    await presenter.applyHierarchyUserOptionsChange(opts);
+    await applyTracePositionUpdate();
+    expect(presenter.getUserOptions()['showDiff'].isUnavailable).toBeTrue();
+    const trees = assertDefined(presenter.getAllFormattedTrees());
+    expect(trees.length).toBeGreaterThan(0);
+    trees.forEach((tree) => {
+      expect(tree.getAllChildren().length > 0).toBeTrue();
+      tree.forEachNodeDfs((node) =>
+        expect(node.getDiff()).toEqual(DiffType.NONE),
+      );
+    });
+  });
 
   it('makes node display name by strategy', async () => {
     const testName = 'Test Name';
     presenter = new HierarchyPresenter(
-        {},
-        new TextFilter(),
-        [],
-        false,
-        false,
-        () => testName,
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      false,
+      false,
+      () => testName,
     );
     expect(presenter.getCurrentHierarchyTreeNames(trace)).toBeUndefined();
     await applyTracePositionUpdate();
@@ -352,7 +363,13 @@ describe('HierarchyPresenter', () => {
     expect(node.name).toBe('entry');
     expect(node.heading()).toBeUndefined();
 
-    presenter = new HierarchyPresenter({}, new TextFilter(), [], true, false);
+    presenter = new HierarchyPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      true,
+      false,
+    );
     await applyTracePositionUpdate();
     node = assertDefined(presenter.getAllFormattedTrees()?.at(0));
     expect(node.name).toBe('entry');
@@ -363,7 +380,13 @@ describe('HierarchyPresenter', () => {
     await applyTracePositionUpdate();
     expect(presenter.getSelectedTree()).toBeUndefined();
 
-    presenter = new HierarchyPresenter({}, new TextFilter(), [], false, true);
+    presenter = new HierarchyPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      false,
+      true,
+    );
     await applyTracePositionUpdate();
     expect(presenter.getSelectedTree()).toBeDefined();
   });
@@ -371,13 +394,13 @@ describe('HierarchyPresenter', () => {
   it('applies custom operations', async () => {
     const operation = jasmine.createSpyObj('operation', ['apply']);
     presenter = new HierarchyPresenter(
-        {},
-        new TextFilter(),
-        [],
-        false,
-        false,
-        undefined,
-        [[TraceType.SURFACE_FLINGER, [operation]]],
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      false,
+      false,
+      undefined,
+      [[TraceType.SURFACE_FLINGER, [operation]]],
     );
     await applyTracePositionUpdate();
     expect(operation.apply).toHaveBeenCalledTimes(1);
@@ -395,11 +418,11 @@ describe('HierarchyPresenter', () => {
   it('handles pinned item change', () => {
     expect(presenter.getPinnedItems()).toEqual([]);
     const item = UiHierarchyTreeNode.from(
-        new HierarchyTreeBuilder()
-            .setRootNodeFormatter(new SetFormatters())
-            .setId('')
-            .setName('')
-            .build(),
+      new HierarchyTreeBuilder()
+        .setRootNodeFormatter(new SetFormatters())
+        .setId('')
+        .setName('')
+        .build(),
     );
     presenter.applyPinnedItemChange(item);
     expect(presenter.getPinnedItems()).toEqual([item]);
@@ -426,21 +449,20 @@ describe('HierarchyPresenter', () => {
     expect(getTotalHierarchyChildren()).toBe(3);
 
     const nonVisibleNode = assertDefined(
-        getFormattedTree()?.findDfs(
-            (node) => !node.isRoot() &&
-                !node.getEagerPropertyByName('isComputedVisible')?.getValue(),
-            ),
+      getFormattedTree()?.findDfs(
+        (node) =>
+          !node.isRoot() &&
+          !node.getEagerPropertyByName('isComputedVisible')?.getValue(),
+      ),
     );
     presenter.applyPinnedItemChange(nonVisibleNode);
 
     userOptions['showOnlyVisible'].enabled = true;
     await presenter.applyHierarchyUserOptionsChange(userOptions);
     expect(getTotalHierarchyChildren()).toBe(2);
-    expect(presenter.getPinnedItems()).toEqual([
-      nonVisibleNode
-    ]);  // keeps pinned node
+    expect(presenter.getPinnedItems()).toEqual([nonVisibleNode]); // keeps pinned node
 
-    presenter.clear();  // robust to no current entries
+    presenter.clear(); // robust to no current entries
     await presenter.applyHierarchyUserOptionsChange(userOptions);
   });
 
@@ -452,9 +474,9 @@ describe('HierarchyPresenter', () => {
 
     const filterString = 'Parent';
     const nonMatchNode = assertDefined(
-        getFormattedTree()?.findDfs(
-            (node) => !node.isRoot() && !node.id.includes(filterString),
-            ),
+      getFormattedTree()?.findDfs(
+        (node) => !node.isRoot() && !node.id.includes(filterString),
+      ),
     );
     presenter.applyPinnedItemChange(nonMatchNode);
 
@@ -462,11 +484,9 @@ describe('HierarchyPresenter', () => {
     await presenter.applyHierarchyFilterChange(filter);
     expect(presenter.getTextFilter()).toEqual(filter);
     expect(getTotalHierarchyChildren()).toBe(2);
-    expect(presenter.getPinnedItems()).toEqual([
-      nonMatchNode
-    ]);  // keeps pinned node
+    expect(presenter.getPinnedItems()).toEqual([nonMatchNode]); // keeps pinned node
 
-    presenter.clear();  // robust to no current entries
+    presenter.clear(); // robust to no current entries
     await presenter.applyHierarchyFilterChange(filter);
   });
 
@@ -483,23 +503,22 @@ describe('HierarchyPresenter', () => {
 
   it('applies custom simplify names operation', async () => {
     const defaultOperationSpy = spyOn(
-                                    SimplifyNames.prototype,
-                                    'apply',
-                                    )
-                                    .and.callThrough();
-    const customOperationSpy =
-        jasmine.createSpyObj<Operation<UiHierarchyTreeNode>>(
-            'operation', ['apply']);
+      SimplifyNames.prototype,
+      'apply',
+    ).and.callThrough();
+    const customOperationSpy = jasmine.createSpyObj<
+      Operation<UiHierarchyTreeNode>
+    >('operation', ['apply']);
 
     presenter = new HierarchyPresenter(
-        {},
-        new TextFilter(),
-        [],
-        false,
-        false,
-        undefined,
-        undefined,
-        customOperationSpy,
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      false,
+      false,
+      undefined,
+      undefined,
+      customOperationSpy,
     );
     await applyTracePositionUpdate();
     expect(customOperationSpy.apply).not.toHaveBeenCalled();
@@ -518,7 +537,7 @@ describe('HierarchyPresenter', () => {
     expect(presenter.getSelectedTree()).toBeUndefined();
     presenter.applyHighlightedIdChange('1 Parent1');
     expect(presenter.getSelectedTree()).toBeDefined();
-    presenter.clear();  // robust to no current entries
+    presenter.clear(); // robust to no current entries
     presenter.applyHighlightedIdChange('1 Parent1');
   });
 
@@ -541,19 +560,23 @@ describe('HierarchyPresenter', () => {
       index: 0,
     });
 
-    presenter.clear();  // robust to no current entries
+    presenter.clear(); // robust to no current entries
     presenter.applyHighlightedNodeChange(tree);
   });
 
   it('can be cleared and re-populated', async () => {
     const testName = 'Test Name';
     presenter = new HierarchyPresenter(
+      createPersistentStoreProxy(
+        'key',
         {showDiff: {name: 'Show diff', enabled: true}},
-        new TextFilter(),
-        [],
-        false,
-        false,
-        () => testName,
+        new InMemoryStorage(),
+      ),
+      new TextFilter(),
+      [],
+      false,
+      false,
+      () => testName,
     );
     await applyTracePositionUpdate(1, '1 Parent1');
     expect(presenter.getAllCurrentHierarchyTrees()).toBeDefined();
@@ -572,8 +595,8 @@ describe('HierarchyPresenter', () => {
     expect(presenter.getCurrentHierarchyTreeNames(trace)).toBeUndefined();
 
     await presenter.addCurrentHierarchyTrees(
-        {trace, trees: [tree1]},
-        '1 Parent1',
+      {trace, trees: [tree1]},
+      '1 Parent1',
     );
     expect(presenter.getAllCurrentHierarchyTrees()).toBeDefined();
     expect(presenter.getAllFormattedTrees()).toBeDefined();
@@ -592,10 +615,9 @@ describe('HierarchyPresenter', () => {
   }
 
   function getTotalHierarchyChildren() {
-    return assertDefined(presenter.getAllFormattedTrees())
-        .reduce(
-            (tot, tree) => (tot += tree.getAllChildren().length),
-            0,
-        );
+    return assertDefined(presenter.getAllFormattedTrees()).reduce(
+      (tot, tree) => (tot += tree.getAllChildren().length),
+      0,
+    );
   }
 });

@@ -14,14 +14,12 @@
  * limitations under the License.
  */
 
-import {assertBigIntOrUndefined, assertDefined, assertStringOrUndefined,} from '@common/assert';
+import {assertDefined} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {queryVsyncId} from '@parsers/perfetto/query_helpers';
-import {CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {QueryResult, QueryResults} from '@trace_processor/query_result';
 import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
@@ -37,23 +35,23 @@ import {RectExtractor} from './rect_extractor';
  */
 export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
   protected override readonly checkInvalidTs = true;
-  private visibleAndDisplayRects: RectsForTrace|undefined;
-  private allVisibleRects: QueryResult|undefined;
-  private allSnapshots: QueryResult|undefined;
+  private visibleAndDisplayRects: RectsForTrace | undefined;
+  private allVisibleRects: QueryResult | undefined;
+  private allSnapshots: QueryResult | undefined;
 
   static async createInstance(
-      traceFile: TraceFile,
-      traceProcessor: TraceProcessor,
-      timestampConverter: ParserTimestampConverter,
-      traceGeometryData: TraceGeometryData,
-      ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
+    traceFile: TraceFile,
+    traceProcessor: TraceProcessor,
+    timestampConverter: ParserTimestampConverter,
+    traceGeometryData: TraceGeometryData,
+  ): Promise<Array<AbstractParser<HierarchyTreeNode>>> {
     return [
       new ParserSurfaceFlinger(
-          traceFile,
-          traceProcessor,
-          timestampConverter,
-          traceGeometryData,
-          ),
+        traceFile,
+        traceProcessor,
+        timestampConverter,
+        traceGeometryData,
+      ),
     ];
   }
 
@@ -73,47 +71,49 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
   }
 
   override async getRangeOfEntries(
-      entriesRange: EntriesRange,
-      precomputedQuery?: QueryResults<QueryResult>,
-      ): Promise<HierarchyTreeNode[]> {
+    entriesRange: EntriesRange,
+    precomputedQuery?: QueryResults<QueryResult>,
+  ): Promise<HierarchyTreeNode[]> {
     const queryResults =
-        precomputedQuery ?? (await this.getQueryResults(entriesRange, false));
+      precomputedQuery ?? (await this.getQueryResults(entriesRange, false));
     const {snapshotRange: snapshotResult, nodeRange: layersResult} =
-        queryResults;
-    if (snapshotResult instanceof RawDataQueryResult ||
-        layersResult instanceof RawDataQueryResult) {
+      queryResults;
+    if (
+      snapshotResult instanceof RawDataQueryResult ||
+      layersResult instanceof RawDataQueryResult
+    ) {
       return [];
     }
     const visibleAndDisplayRects = assertDefined(
-        await this.fetchAllVisibleAndDisplayRects(),
+      await this.fetchAllVisibleAndDisplayRects(),
     );
     return makeEntryHierarchyTrees(
-        assertDefined(snapshotResult),
-        layersResult,
-        visibleAndDisplayRects,
-        this.traceProcessor,
-        this.traceGeometryData,
+      assertDefined(snapshotResult),
+      layersResult,
+      visibleAndDisplayRects,
+      this.traceProcessor,
+      this.traceGeometryData,
     );
   }
 
   override async getQueryResults(
-      entriesRange: EntriesRange,
-      queryRawData: boolean,
-      ): Promise<QueryResults<QueryResult>> {
+    entriesRange: EntriesRange,
+    queryRawData: boolean,
+  ): Promise<QueryResults<QueryResult>> {
     const entriesSnapshotRangeStart =
-        this.entryIndexToRowIdMap[entriesRange.start];
+      this.entryIndexToRowIdMap[entriesRange.start];
     const entriesSnapshotRangeEnd =
-        entriesSnapshotRangeStart + entriesRange.end - entriesRange.start;
+      entriesSnapshotRangeStart + entriesRange.end - entriesRange.start;
 
     const snapshotResult = await this.queryRangeSnapshots(
-        entriesSnapshotRangeStart,
-        entriesSnapshotRangeEnd,
-        queryRawData,
+      entriesSnapshotRangeStart,
+      entriesSnapshotRangeEnd,
+      queryRawData,
     );
     const layersResult = await this.queryRangeLayersAndRects(
-        entriesSnapshotRangeStart,
-        entriesRange.end,
-        queryRawData,
+      entriesSnapshotRangeStart,
+      entriesSnapshotRangeEnd,
+      queryRawData,
     );
 
     if (this.visibleAndDisplayRects === undefined) {
@@ -130,48 +130,7 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
     };
   }
 
-  override async customQuery<Q extends CustomQueryType>(
-      type: Q,
-      entriesRange: EntriesRange,
-      ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-        .visit(
-            CustomQueryType.VSYNCID,
-            async () => {
-              return queryVsyncId(
-                  this.traceProcessor,
-                  this.getTableName(),
-                  this.entryIndexToRowIdMap,
-                  entriesRange,
-              );
-            })
-        .visit(
-            CustomQueryType.SF_LAYERS_ID_AND_NAME,
-            async () => {
-              const sql = `
-        SELECT DISTINCT layer_id, layer_name FROM surfaceflinger_layer;
-      `;
-              const queryResult = await this.traceProcessor.query(sql);
-              const result:
-                  CustomQueryParserResultTypeMap[CustomQueryType
-                                                     .SF_LAYERS_ID_AND_NAME] =
-                      [];
-              for (const it = queryResult.iter({}); it.valid(); it.next()) {
-                const id =
-                    assertBigIntOrUndefined(it.get('layer_id') ?? undefined);
-                const name = assertStringOrUndefined(
-                    it.get('layer_name') ?? undefined,
-                );
-                if (id !== undefined && name !== undefined) {
-                  result.push({id: Number(id), name});
-                }
-              }
-              return result;
-            })
-        .getResult();
-  }
-
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'surfaceflinger_layers_snapshot';
   }
 
@@ -179,14 +138,16 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
     return 'android.winscope.surfaceflinger';
   }
 
-  private async queryRectsAndSnapshots():
-      Promise<{allVisibleRects: QueryResult; allSnapshots: QueryResult;}> {
+  private async queryRectsAndSnapshots(): Promise<{
+    allVisibleRects: QueryResult;
+    allSnapshots: QueryResult;
+  }> {
     const allVisibleRects = await this.queryAllVisibleAndDisplayRects();
     const allSnapshots = (await this.queryRangeSnapshots(
-                             0,
-                             this.getLengthEntries(),
-                             false,
-                             )) as QueryResult;
+      0,
+      this.getLengthEntries(),
+      false,
+    )) as QueryResult;
     return {
       allVisibleRects,
       allSnapshots,
@@ -197,25 +158,27 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
     if (this.visibleAndDisplayRects === undefined) {
       const visibleRectsResult = this.allVisibleRects;
       const allSnapshotsResults = this.allSnapshots;
-      if (visibleRectsResult === undefined ||
-          allSnapshotsResults === undefined) {
+      if (
+        visibleRectsResult === undefined ||
+        allSnapshotsResults === undefined
+      ) {
         return;
       }
       this.visibleAndDisplayRects =
-          RectExtractor.extractAllVisibleAndDisplayRects(
-              assertDefined(allSnapshotsResults),
-              assertDefined(visibleRectsResult),
-              this.traceGeometryData,
-          );
+        RectExtractor.extractAllVisibleAndDisplayRects(
+          assertDefined(allSnapshotsResults),
+          assertDefined(visibleRectsResult),
+          this.traceGeometryData,
+        );
     }
     return this.visibleAndDisplayRects;
   }
 
   private async queryRangeSnapshots(
-      start: number,
-      end: number,
-      queryRawData: boolean,
-      ): Promise<QueryResult> {
+    start: number,
+    end: number,
+    queryRawData: boolean,
+  ): Promise<QueryResult> {
     const snapshotQuery = `
     SELECT
           sfs.id,
@@ -243,10 +206,10 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
   }
 
   private async queryRangeLayersAndRects(
-      start: number,
-      end: number,
-      queryRawData: boolean,
-      ): Promise<QueryResult> {
+    start: number,
+    end: number,
+    queryRawData: boolean,
+  ): Promise<QueryResult> {
     const layersQuery = `
     SELECT
           sfl.snapshot_id,

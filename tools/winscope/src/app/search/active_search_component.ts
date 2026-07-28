@@ -15,7 +15,18 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {Component, computed, effect, ElementRef, inject, input, output, TemplateRef, viewChild,} from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  Signal,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -34,6 +45,8 @@ import {KeyboardEventKey} from '@common/dom';
 import {SQL_SCHEMA} from '@compat/autocomplete';
 import {Analytics} from '@logging/analytics';
 import {map} from 'rxjs/operators';
+
+const EDITOR_CONTAINER: string = 'editorContainer';
 
 /**
  * Component for the active search.
@@ -74,18 +87,18 @@ export class ActiveSearchComponent {
   searchQueryControl = new FormControl('', Validators.required);
 
   readonly searchQueryInvalid = toSignal(
-      this.searchQueryControl.statusChanges.pipe(
-          map((status) => status === 'INVALID'),
-          ),
-      {initialValue: this.searchQueryControl.invalid},
+    this.searchQueryControl.statusChanges.pipe(
+      map((status) => status === 'INVALID'),
+    ),
+    {initialValue: this.searchQueryControl.invalid},
   );
 
   readonly searchQueryValue = toSignal(this.searchQueryControl.valueChanges, {
     initialValue: this.searchQueryControl.value,
   });
 
-  readonly editorContainer =
-      viewChild<ElementRef<HTMLElement>>('editorContainer');
+  readonly editorContainer: Signal<ElementRef<HTMLElement> | undefined> =
+    viewChild<ElementRef<HTMLElement>>(EDITOR_CONTAINER);
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private editorView?: EditorView;
   private themeCompartment = new Compartment();
@@ -158,8 +171,8 @@ export class ActiveSearchComponent {
       const isRunning = !!this.runningQuery();
       this.editorView?.dispatch({
         effects: this.readOnlyCompartment.reconfigure(
-            EditorView.editable.of(!isRunning),
-            ),
+          EditorView.editable.of(!isRunning),
+        ),
       });
     });
   }
@@ -176,14 +189,19 @@ export class ActiveSearchComponent {
 
   readonly searchQueryDisabled = computed(() => {
     return (
-        this.searchQueryInvalid() || this.runningQuery() ||
-        !this.isSearchInitialized());
+      this.searchQueryInvalid() ||
+      this.runningQuery() ||
+      !this.isSearchInitialized()
+    );
   });
 
   onTextAreaKeydown(event: KeyboardEvent) {
     event.stopPropagation();
-    if (event.key === KeyboardEventKey.ENTER && event.ctrlKey &&
-        !this.searchQueryDisabled()) {
+    if (
+      event.key === KeyboardEventKey.ENTER &&
+      event.ctrlKey &&
+      !this.searchQueryDisabled()
+    ) {
       event.preventDefault();
       this.onSearchQueryClick();
     }
@@ -199,10 +217,14 @@ export class ActiveSearchComponent {
   }
 
   private getThemeExtensions() {
+    const baseTheme = EditorView.theme({
+      '&': {height: '100%'},
+      '.cm-scroller': {overflow: 'auto'},
+    });
     if (this.isDarkMode()) {
-      return [oneDark];
+      return [baseTheme, oneDark];
     } else {
-      return [syntaxHighlighting(defaultHighlightStyle)];
+      return [baseTheme, syntaxHighlighting(defaultHighlightStyle)];
     }
   }
 }

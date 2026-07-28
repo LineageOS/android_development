@@ -16,7 +16,15 @@
 
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoTracePacket, PerfettoWindowManagerServiceDumpProto, PerfettoWindowManagerTraceEntry, WinscopeExtensions, WinscopeExtensionsImpl} from '@compat/protobuf';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoTracePacket,
+  PerfettoWindowManagerServiceDumpProto,
+  PerfettoWindowManagerTraceEntry,
+  WinscopeExtensions,
+  WinscopeExtensionsImpl,
+} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
@@ -25,12 +33,11 @@ import {TraceType} from '@trace_api/trace_type';
 /**
  * Parser for WindowManager dump files.
  */
-export class FileReaderWindowManagerDump extends
-    AbstractFileReader<PerfettoWindowManagerServiceDumpProto> {
+export class FileReaderWindowManagerDump extends AbstractFileReader<PerfettoWindowManagerServiceDumpProto> {
   static async createInstance(
-      trace: TraceFile,
-      timestampConverter: ParserTimestampConverter,
-      ): Promise<LegacyFileReader[]> {
+    trace: TraceFile,
+    timestampConverter: ParserTimestampConverter,
+  ): Promise<LegacyFileReader[]> {
     return new FileReaderWindowManagerDump(trace, timestampConverter).read();
   }
 
@@ -42,22 +49,22 @@ export class FileReaderWindowManagerDump extends
     return [];
   }
 
-  override getRealToBootTimeOffsetNs(): bigint|undefined {
+  override getRealToBootTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
 
   override decodeTrace(
-      buffer: Uint8Array,
-      ): readonly PerfettoWindowManagerServiceDumpProto[] {
+    buffer: Uint8Array,
+  ): readonly PerfettoWindowManagerServiceDumpProto[] {
     if (buffer.length === 0) {
       throw new TypeError('Empty buffer');
     }
     const decoded =
-        PerfettoWindowManagerServiceDumpProto.deserializeBinary(buffer);
+      PerfettoWindowManagerServiceDumpProto.deserializeBinary(buffer);
 
     // This parser is prone to accepting invalid inputs because it lacks a magic
     // number. Reduce the chances of accepting invalid inputs by ensuring that
@@ -70,8 +77,8 @@ export class FileReaderWindowManagerDump extends
   }
 
   protected override getTimestamp(
-      _: PerfettoWindowManagerServiceDumpProto,
-      ): Timestamp {
+    _: PerfettoWindowManagerServiceDumpProto,
+  ): Timestamp {
     return this.timestampConverter.makeZeroTimestamp();
   }
 
@@ -81,7 +88,7 @@ export class FileReaderWindowManagerDump extends
       const packet = new PerfettoTracePacket();
       packet.setTimestamp('0');
       packet.setTimestampClockId(
-          PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.BOOTTIME,
       );
       packet.setTrustedPacketSequenceId(sequenceId);
 
@@ -94,7 +101,9 @@ export class FileReaderWindowManagerDump extends
       extensions.setExtension(WinscopeExtensionsImpl.windowmanager, wmEntry);
 
       packet.setExtension(
-          FrameworksNativeWinscopeTracePacket.winscopeExtensions, extensions);
+        FrameworksNativeWinscopeTracePacket.winscopeExtensions,
+        extensions,
+      );
       packets.push(packet);
     }
     return packets;

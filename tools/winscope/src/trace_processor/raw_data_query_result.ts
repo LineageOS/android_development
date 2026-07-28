@@ -17,7 +17,12 @@
 import {assertTrue} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {ProtoReader} from '@trace_processor/perfetto/proto_reader';
-import {QueryResult, Row, RowIterator, WritableQueryResult,} from '@trace_processor/perfetto/query_result';
+import {
+  QueryResult,
+  Row,
+  RowIterator,
+  WritableQueryResult,
+} from '@trace_processor/perfetto/query_result';
 
 /**
  * Represents a query result where the raw data is received in multiple batches.
@@ -70,7 +75,7 @@ export class RawDataQueryResult implements WritableQueryResult, QueryResult {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  error(): string|undefined {
+  error(): string | undefined {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
@@ -117,7 +122,7 @@ export class RawDataQueryResult implements WritableQueryResult, QueryResult {
     }
   }
 
-  reject(error: Error|string): void {
+  reject(error: Error | string): void {
     if (this.rejectAllBatches) {
       this.rejectAllBatches(error);
     }

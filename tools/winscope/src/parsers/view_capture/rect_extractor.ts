@@ -15,50 +15,54 @@
  */
 
 import {assertBigInt, assertDefined} from '@common/assert';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {TraceRectBuilderFromQueryRow} from '@parsers/helpers/trace_rect_builder_from_query_row';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {RowIterator} from '@trace_processor/query_result';
-import {NodeRects, RectsForTrace, SnapshotRects,} from '@tree_node/rect_extractor_result';
+import {
+  NodeRects,
+  RectsForTrace,
+  SnapshotRects,
+} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
 
 /**
  * Extracts VC rect from a trace processor query result row.
  */
 export function extractRect(
-    viewRow: RowIterator,
-    rectId: string,
-    rectName: string,
-    traceGeometryData: TraceGeometryData,
-    ): TraceRect {
+  viewRow: RowIterator,
+  rectId: string,
+  rectName: string,
+  traceGeometryData: TraceGeometryData,
+): TraceRect {
   const preprocessedRectId = assertBigInt(viewRow.get('rect_id'));
   const rect = assertDefined(traceGeometryData.getRect(preprocessedRectId));
   return new TraceRectBuilderFromQueryRow()
-      .setRect(rect)
-      .setRow(viewRow)
-      .setId(rectId)
-      .setName(rectName)
-      .setExtractOpacity(true)
-      .build();
+    .setRect(rect)
+    .setRow(viewRow)
+    .setId(rectId)
+    .setName(rectName)
+    .setExtractOpacity(true)
+    .build();
 }
 
 /**
  * Extracts all VC rects from a trace processor query result.
  */
 export function extractAllRects(
-    rowIterator: RowIterator,
-    traceGeometryData: TraceGeometryData,
-    makeRectId: (row: RowIterator) => string,
-    makeRectName: (row: RowIterator) => string,
-    ): RectsForTrace {
+  rowIterator: RowIterator,
+  traceGeometryData: TraceGeometryData,
+  makeRectId: (row: RowIterator) => string,
+  makeRectName: (row: RowIterator) => string,
+): RectsForTrace {
   const allRects: RectsForTrace = new Map();
 
   for (const it = rowIterator; it.valid(); it.next()) {
     const name = makeRectName(it);
     const rect = extractRect(
-        it,
-        makeRectId(it) + ' ' + name,
-        name,
-        traceGeometryData,
+      it,
+      makeRectId(it) + ' ' + name,
+      name,
+      traceGeometryData,
     );
 
     const snapshotId = assertBigInt(it.get('snapshot_id'));

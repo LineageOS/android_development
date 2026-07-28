@@ -33,6 +33,12 @@ export class SnackBarOpener implements UserNotificationListener {
   private isOpen = false;
   private queue: Messages[] = [];
 
+  clear() {
+    this.isOpen = false;
+    this.queue = [];
+    this.snackBar.dismiss();
+  }
+
   private ngZone = inject(NgZone);
   private snackBar = inject(MatSnackBar);
 
@@ -52,19 +58,19 @@ export class SnackBarOpener implements UserNotificationListener {
   }
 
   private convertNotificationsToMessages(
-      notifications: UserNotification[],
-      ): Messages {
+    notifications: UserNotification[],
+  ): Messages {
     const messages: Messages = [];
 
     const warnings = notifications.filter(
-        (n) => n.getNotificationType() === NotificationType.WARNING,
+      (n) => n.getNotificationType() === NotificationType.WARNING,
     );
     const groups = this.groupNotificationsByDescriptor(warnings);
 
     for (const groupedWarnings of groups) {
       const countUsed = Math.min(
-          groupedWarnings.length,
-          SnackBarOpener.CROP_THRESHOLD,
+        groupedWarnings.length,
+        SnackBarOpener.CROP_THRESHOLD,
       );
       const countCropped = groupedWarnings.length - countUsed;
 
@@ -74,9 +80,9 @@ export class SnackBarOpener implements UserNotificationListener {
 
       if (countCropped > 0) {
         messages.push(
-            `... (cropped ${countCropped} '${
-                groupedWarnings[0].descriptor}' message${
-                countCropped > 1 ? 's' : ''})`,
+          `... (cropped ${countCropped} '${
+            groupedWarnings[0].descriptor
+          }' message${countCropped > 1 ? 's' : ''})`,
         );
       }
     }
@@ -85,8 +91,8 @@ export class SnackBarOpener implements UserNotificationListener {
   }
 
   private groupNotificationsByDescriptor(
-      warnings: UserNotification[],
-      ): Set<UserNotification[]> {
+    warnings: UserNotification[],
+  ): Set<UserNotification[]> {
     const groups = new Map<string, UserNotification[]>();
 
     warnings.forEach((warning) => {

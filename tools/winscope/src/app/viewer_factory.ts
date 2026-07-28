@@ -39,10 +39,10 @@ import {ViewType} from '@ui/shared/viewers/viewer';
 
 export class ViewerFactory {
   createViewers(
-      traces: Traces,
-      store: Store,
-      timestampConverter: TimestampConverter,
-      ): AngularViewer[] {
+    traces: Traces,
+    store: Store,
+    timestampConverter: TimestampConverter,
+  ): AngularViewer[] {
     const viewers: AngularViewer[] = [];
 
     for (const trace of traces) {
@@ -61,19 +61,23 @@ export class ViewerFactory {
     return viewers.sort((a, b) => {
       const aViewType = a.getViewType();
       const bViewType = b.getViewType();
-      if (aViewType === ViewType.TRACE_TAB &&
-          bViewType === ViewType.TRACE_TAB) {
+      if (
+        aViewType === ViewType.TRACE_TAB &&
+        bViewType === ViewType.TRACE_TAB
+      ) {
         return compareByDisplayOrder(
-            a.getTraces()[0].type,
-            b.getTraces()[0].type,
+          a.getTraces()[0].type,
+          b.getTraces()[0].type,
         );
       } else if (
-          aViewType === ViewType.GLOBAL_SEARCH &&
-          bViewType !== ViewType.GLOBAL_SEARCH) {
+        aViewType === ViewType.GLOBAL_SEARCH &&
+        bViewType !== ViewType.GLOBAL_SEARCH
+      ) {
         return -1;
       } else if (
-          aViewType !== ViewType.GLOBAL_SEARCH &&
-          bViewType === ViewType.GLOBAL_SEARCH) {
+        aViewType !== ViewType.GLOBAL_SEARCH &&
+        bViewType === ViewType.GLOBAL_SEARCH
+      ) {
         return 1;
       } else {
         return a.getTitle() < b.getTitle() ? -1 : 1;
@@ -82,9 +86,9 @@ export class ViewerFactory {
   }
 
   private createSingleTraceViewers(
-      traces: Traces,
-      store: Store,
-      ): AngularViewer[] {
+    traces: Traces,
+    store: Store,
+  ): AngularViewer[] {
     const viewers: AngularViewer[] = [];
 
     // instantiate one viewer for one trace
@@ -102,7 +106,7 @@ export class ViewerFactory {
           break;
         case TraceType.INPUT_METHOD_MANAGER_SERVICE:
           viewers.push(
-              new ViewerInputMethodManagerService(nodeTrace, traces, store),
+            new ViewerInputMethodManagerService(nodeTrace, traces, store),
           );
           break;
         case TraceType.INPUT_METHOD_SERVICE:
@@ -128,9 +132,9 @@ export class ViewerFactory {
   }
 
   private createMultiTraceViewers(
-      traces: Traces,
-      store: Store,
-      ): AngularViewer[] {
+    traces: Traces,
+    store: Store,
+  ): AngularViewer[] {
     const viewers: AngularViewer[] = [];
 
     // instantiate one viewer for N traces

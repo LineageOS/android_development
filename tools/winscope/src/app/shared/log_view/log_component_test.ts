@@ -16,7 +16,10 @@
 
 import {Clipboard, ClipboardModule} from '@angular/cdk/clipboard';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
+import {
+  CdkVirtualScrollViewport,
+  ScrollingModule,
+} from '@angular/cdk/scrolling';
 import {TestBed} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -32,18 +35,31 @@ import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
-import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
+import {
+  VirtualRow,
+  VirtualScrollViewportComponent,
+} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
-import {makeElapsedTimestamp, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
-import {ColumnSpec, LogEntry, LogField, LogFilterChangeDetail, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
+import {
+  ColumnSpec,
+  LogEntry,
+  LogField,
+  LogFilterChangeDetail,
+  LogHeader,
+  LogTextFilterChangeDetail,
+} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
@@ -80,36 +96,34 @@ describe('LogComponent', () => {
 
   beforeEach(async () => {
     mockCopyText = jasmine.createSpy();
-    await TestBed
-        .configureTestingModule({
-          providers: [{provide: Clipboard, useValue: {copy: mockCopyText}}],
-          imports: [
-            ScrollingModule,
-            MatFormFieldModule,
-            FormsModule,
-            MatInputModule,
-            NoopAnimationsModule,
-            MatSelectModule,
-            MatDividerModule,
-            MatButtonModule,
-            MatIconModule,
-            MatPseudoCheckboxModule,
-            MatProgressSpinnerModule,
-            MatTooltipModule,
-            ClipboardModule,
-            CdkMenuModule,
-            LogComponent,
-            SelectWithFilterComponent,
-            CollapsedSectionsComponent,
-            CollapsibleSectionTitleComponent,
-            PropertiesComponent,
-            SearchBoxComponent,
-            VirtualScrollViewportComponent,
-            VirtualRow,
-            CdkVirtualScrollViewport,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      providers: [{provide: Clipboard, useValue: {copy: mockCopyText}}],
+      imports: [
+        ScrollingModule,
+        MatFormFieldModule,
+        FormsModule,
+        MatInputModule,
+        NoopAnimationsModule,
+        MatSelectModule,
+        MatDividerModule,
+        MatButtonModule,
+        MatIconModule,
+        MatPseudoCheckboxModule,
+        MatProgressSpinnerModule,
+        MatTooltipModule,
+        ClipboardModule,
+        CdkMenuModule,
+        LogComponent,
+        SelectWithFilterComponent,
+        CollapsedSectionsComponent,
+        CollapsibleSectionTitleComponent,
+        PropertiesComponent,
+        SearchBoxComponent,
+        VirtualScrollViewportComponent,
+        VirtualRow,
+        CdkVirtualScrollViewport,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(LogComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -137,10 +151,9 @@ describe('LogComponent', () => {
     const timestampSpy = spyOn(component.timestampClick, 'emit');
     await dom.findAndClick('.go-to-first-entry');
     expect(spy).toHaveBeenCalledOnceWith(0);
-    expect(timestampSpy)
-        .toHaveBeenCalledOnceWith(
-            new TimestampClickDetail(component.entries()[0].traceEntry),
-        );
+    expect(timestampSpy).toHaveBeenCalledOnceWith(
+      new TimestampClickDetail(component.entries()[0].traceEntry),
+    );
 
     // still scrolls when auto scroll is off
     spy.calls.reset();
@@ -148,10 +161,9 @@ describe('LogComponent', () => {
     await toggleAutoScroll();
     await dom.findAndClick('.go-to-first-entry');
     expect(spy).toHaveBeenCalledOnceWith(0);
-    expect(timestampSpy)
-        .toHaveBeenCalledOnceWith(
-            new TimestampClickDetail(component.entries()[0].traceEntry),
-        );
+    expect(timestampSpy).toHaveBeenCalledOnceWith(
+      new TimestampClickDetail(component.entries()[0].traceEntry),
+    );
   });
 
   it('scrolls to current entry on button click', async () => {
@@ -173,10 +185,9 @@ describe('LogComponent', () => {
     const timestampSpy = spyOn(component.timestampClick, 'emit');
     await dom.findAndClick('.go-to-last-entry');
     expect(spy).toHaveBeenCalledOnceWith(1);
-    expect(timestampSpy)
-        .toHaveBeenCalledOnceWith(
-            new TimestampClickDetail(component.entries()[1].traceEntry),
-        );
+    expect(timestampSpy).toHaveBeenCalledOnceWith(
+      new TimestampClickDetail(component.entries()[1].traceEntry),
+    );
 
     // still scrolls when auto scroll is off
     spy.calls.reset();
@@ -184,10 +195,9 @@ describe('LogComponent', () => {
     await toggleAutoScroll();
     await dom.findAndClick('.go-to-last-entry');
     expect(spy).toHaveBeenCalledOnceWith(1);
-    expect(timestampSpy)
-        .toHaveBeenCalledOnceWith(
-            new TimestampClickDetail(component.entries()[1].traceEntry),
-        );
+    expect(timestampSpy).toHaveBeenCalledOnceWith(
+      new TimestampClickDetail(component.entries()[1].traceEntry),
+    );
   });
 
   it('does not show time controls if flags not set', async () => {
@@ -230,30 +240,26 @@ describe('LogComponent', () => {
 
   it('applies select filter correctly', async () => {
     const allEntries = component.entries().slice();
-    spyOn(component.logFilterChange, 'emit')
-        .and.callFake(
-            (detail: LogFilterChangeDetail) => {
-              if (detail.value.length === 0) {
-                dom.setComponentInput('entries', allEntries);
-                return;
-              }
-              dom.setComponentInput(
-                  'entries',
-                  allEntries.filter((entry) => {
-                    const entryValue =
-                        assertDefined(
-                            entry.fields.find(
-                                (f) => f.spec === detail.header.spec),
-                            )
-                            .value.toString();
-                    if (Array.isArray(detail.value)) {
-                      return detail.value.includes(entryValue);
-                    }
-                    return entryValue.includes(detail.value);
-                  }),
-              );
-            },
+    spyOn(component.logFilterChange, 'emit').and.callFake(
+      (detail: LogFilterChangeDetail) => {
+        if (detail.value.length === 0) {
+          dom.setComponentInput('entries', allEntries);
+          return;
+        }
+        dom.setComponentInput(
+          'entries',
+          allEntries.filter((entry) => {
+            const entryValue = assertDefined(
+              entry.fields.find((f) => f.spec === detail.header.spec),
+            ).value.toString();
+            if (Array.isArray(detail.value)) {
+              return detail.value.includes(entryValue);
+            }
+            return entryValue.includes(detail.value);
+          }),
         );
+      },
+    );
     expect(dom.findAll('.entry').length).toBe(2);
     await dom.openMatSelect();
 
@@ -267,27 +273,23 @@ describe('LogComponent', () => {
 
   it('applies text filter correctly', async () => {
     const allEntries = component.entries().slice();
-    spyOn(component.logTextFilterChange, 'emit')
-        .and.callFake(
-            (detail: LogTextFilterChangeDetail) => {
-              if (detail.filter.filterString.length === 0) {
-                dom.setComponentInput('entries', allEntries);
-                return;
-              }
-              dom.setComponentInput(
-                  'entries',
-                  allEntries.filter((entry) => {
-                    const entryValue =
-                        assertDefined(
-                            entry.fields.find(
-                                (f) => f.spec === detail.header.spec),
-                            )
-                            .value.toString();
-                    return entryValue.includes(detail.filter.filterString);
-                  }),
-              );
-            },
+    spyOn(component.logTextFilterChange, 'emit').and.callFake(
+      (detail: LogTextFilterChangeDetail) => {
+        if (detail.filter.filterString.length === 0) {
+          dom.setComponentInput('entries', allEntries);
+          return;
+        }
+        dom.setComponentInput(
+          'entries',
+          allEntries.filter((entry) => {
+            const entryValue = assertDefined(
+              entry.fields.find((f) => f.spec === detail.header.spec),
+            ).value.toString();
+            return entryValue.includes(detail.filter.filterString);
+          }),
         );
+      },
+    );
     expect(dom.findAll('.entry').length).toBe(2);
 
     const inputEl = dom.get('.headers input');
@@ -322,57 +324,55 @@ describe('LogComponent', () => {
     expect(arrowDownSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('propagates entry on trace entry timestamp click and does not scroll to same index',
-     async () => {
-       const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
-       const logTimestampButton =
-           dom.findAll('.entry .time.cell .time-button')[1];
-       await checkEntryPropagatedOnTimestampClick(logTimestampButton);
+  it('propagates entry on trace entry timestamp click and does not scroll to same index', async () => {
+    const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
+    const logTimestampButton = dom.findAll('.entry .time.cell .time-button')[1];
+    await checkEntryPropagatedOnTimestampClick(logTimestampButton);
 
-       dom.setComponentInput('scrollToIndex', 1);
-       await dom.whenStable();
-       expect(spy).not.toHaveBeenCalled();
-     });
+    dom.setComponentInput('scrollToIndex', 1);
+    await dom.whenStable();
+    expect(spy).not.toHaveBeenCalled();
+  });
 
-  it('propagates entry on timestamp click with propagateEntryTimestamp set and does not scroll to same index',
-     async () => {
-       const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
-       const logTimestampButton = dom.findAll(
-           `.${testColumn3.cssClass} button`,
-           )[1];
-       await checkEntryPropagatedOnTimestampClick(logTimestampButton);
+  it('propagates entry on timestamp click with propagateEntryTimestamp set and does not scroll to same index', async () => {
+    const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
+    const logTimestampButton = dom.findAll(
+      `.${testColumn3.cssClass} button`,
+    )[1];
+    await checkEntryPropagatedOnTimestampClick(logTimestampButton);
 
-       dom.setComponentInput('scrollToIndex', 1);
-       await dom.whenStable();
-       expect(spy).not.toHaveBeenCalled();
-     });
+    dom.setComponentInput('scrollToIndex', 1);
+    await dom.whenStable();
+    expect(spy).not.toHaveBeenCalled();
+  });
 
   it('propagates timestamp on raw timestamp click', async () => {
     const spy = spyOn(component.timestampClick, 'emit');
     await dom.findAndClick(`.${testColumn3.cssClass} button`);
     expect(spy).toHaveBeenCalledOnceWith(
-        new TimestampClickDetail(undefined, makeElapsedTimestamp(BigInt(2))),
+      new TimestampClickDetail(undefined, makeElapsedTimestamp(BigInt(2))),
     );
   });
 
-  it('does not show button for propagateEntryTimestamp field if entry timestamp invalid',
-     async () => {
-       expect(dom.findAll(`.${testColumn3.cssClass} .time-button`).length)
-           .toEqual(
-               2,
-           );
-       const entries = [...component.entries()];
-       const entryCopy = {...entries[1]};
-       spyOn(entryCopy.traceEntry, 'hasValidTimestamp').and.returnValue(false);
-       entries[1] = entryCopy;
-       dom.setComponentInput('entries', entries);
-       await dom.whenStable();
-       await dom.whenRenderingDone();
-       expect(dom.findAll(`.${testColumn3.cssClass} .time-button`).length)
-           .toEqual(
-               1,
-           );
-     });
+  it('does not show button for propagateEntryTimestamp field if entry timestamp invalid', async () => {
+    expect(dom.findAll(`.${testColumn3.cssClass} .time-button`).length).toEqual(
+      2,
+    );
+    const entries = [...component.entries()];
+    const entryCopy = new LogEntry(
+      entries[1].traceEntry,
+      entries[1].fields,
+      entries[1].getPropertiesTree,
+    );
+    spyOn(entryCopy.traceEntry, 'hasValidTimestamp').and.returnValue(false);
+    entries[1] = entryCopy;
+    dom.setComponentInput('entries', entries);
+    await dom.whenStable();
+    await dom.whenRenderingDone();
+    expect(dom.findAll(`.${testColumn3.cssClass} .time-button`).length).toEqual(
+      1,
+    );
+  });
 
   it('changes css class on entry click and does not scroll', async () => {
     spyOn(component.logEntryClick, 'emit').and.callFake((index: number) => {
@@ -403,45 +403,46 @@ describe('LogComponent', () => {
     expect(dom.find('.fetching-data')).toBeDefined();
   });
 
-  it('formats timestamp without date unless multiple dates present',
-     async () => {
-       const spy = spyOn(component, 'areMultipleDatesPresent')
-                       .and.returnValue(
-                           true,
-                       );
-       await dom.markForCheckAndWaitStable();
-       const entry = dom.get('.scroll .entry');
-       entry.get('.time').checkTextExact('1ns');
-       entry.get('.test-3').checkTextExact('2ns');
+  it('formats timestamp without date unless multiple dates present', async () => {
+    const spy = spyOn(component, 'areMultipleDatesPresent').and.returnValue(
+      true,
+    );
+    await dom.markForCheckAndWaitStable();
+    const entry = dom.get('.scroll .entry');
+    entry.get('.time').checkTextExact('1ns');
+    entry.get('.test-3').checkTextExact('2ns');
 
-       await setComponentInputData(false);
-       entry.get('.time').checkTextExact('1970-01-01, 00:00:00.000');
-       entry.get('.test-3').checkTextExact('1970-01-01, 00:00:00.000');
+    await setComponentInputData(false);
+    entry.get('.time').checkTextExact('1970-01-01, 00:00:00.000');
+    entry.get('.test-3').checkTextExact('1970-01-01, 00:00:00.000');
 
-       spy.and.returnValue(false);
-       await setComponentInputData(false);
-       entry.get('.time').checkTextExact('00:00:00.000');
-       entry.get('.test-3').checkTextExact('00:00:00.000');
-     });
+    spy.and.returnValue(false);
+    await setComponentInputData(false);
+    entry.get('.time').checkTextExact('00:00:00.000');
+    entry.get('.test-3').checkTextExact('00:00:00.000');
+  });
 
   it('shows copy button for spec that can be copied', async () => {
     const entry = dom.get('.scroll .entry .test-2');
     expect(entry.find('.copy-button')).toBeUndefined();
     const entries = [...component.entries()];
-    const entryCopy = {...entries[0]};
-    const fieldsCopy: LogField[] = [...entryCopy.fields];
+    const fieldsCopy: LogField[] = [...entries[0].fields];
     fieldsCopy[1] = new LogField(
-        {
-          ...fieldsCopy[1].spec,
-          canCopy: true,
-        },
-        fieldsCopy[1].value,
-        fieldsCopy[1].icon,
-        fieldsCopy[1].iconColor,
-        fieldsCopy[1].propagateEntryTimestamp,
-        fieldsCopy[1].tooltip,
+      {
+        ...fieldsCopy[1].spec,
+        canCopy: true,
+      },
+      fieldsCopy[1].value,
+      fieldsCopy[1].icon,
+      fieldsCopy[1].iconColor,
+      fieldsCopy[1].propagateEntryTimestamp,
+      fieldsCopy[1].tooltip,
     );
-    entryCopy.fields = fieldsCopy;
+    const entryCopy = new LogEntry(
+      entries[0].traceEntry,
+      fieldsCopy,
+      entries[0].getPropertiesTree,
+    );
     entries[0] = entryCopy;
 
     dom.setComponentInput('entries', entries);
@@ -466,7 +467,7 @@ describe('LogComponent', () => {
     await dom.whenStable();
     await dom.dispatchEventInDocument(keydownEnter);
     expect(spy).toHaveBeenCalledOnceWith(
-        new TimestampClickDetail(component.entries()[1].traceEntry),
+      new TimestampClickDetail(component.entries()[1].traceEntry),
     );
   });
 
@@ -506,11 +507,10 @@ describe('LogComponent', () => {
     await checkCopy(0, 0, '');
   });
 
-  it('falls back to browser copy on text selection not intersecting cells',
-     async () => {
-       spyOnBrowserSelection(0);
-       await checkCopy(0, 0, '');
-     });
+  it('falls back to browser copy on text selection not intersecting cells', async () => {
+    spyOnBrowserSelection(0);
+    await checkCopy(0, 0, '');
+  });
 
   it('copies formatted log on multi-cell selection', async () => {
     spyOnBrowserSelection(2);
@@ -534,12 +534,11 @@ describe('LogComponent', () => {
     await entry.checkTooltip(undefined);
   });
 
-  it('only shows context menu for field in column that can be filtered by single option',
-     async () => {
-       const contextMenuTrigger = dom.get('.entry .test-3');
-       await contextMenuTrigger.openContextMenu();
-       expect(dom.findInDocument('.context-menu')).toBeUndefined();
-     });
+  it('only shows context menu for field in column that can be filtered by single option', async () => {
+    const contextMenuTrigger = dom.get('.entry .test-3');
+    await contextMenuTrigger.openContextMenu();
+    expect(dom.findInDocument('.context-menu')).toBeUndefined();
+  });
 
   it('shows disabled message in context menu if filter not found', async () => {
     const options = await openContextMenuAndGetOptions('.entry .test-2');
@@ -549,7 +548,7 @@ describe('LogComponent', () => {
 
   it('shows disabled message in context menu if filter disabled', async () => {
     const filter = assertDefined(
-        dom.findByDirective(SelectWithFilterComponent),
+      dom.findByDirective(SelectWithFilterComponent),
     );
     spyOn(filter, 'disabled').and.returnValue(true);
     const options = await openContextMenuAndGetOptions('.entry .test-1');
@@ -559,7 +558,7 @@ describe('LogComponent', () => {
 
   it('shows correct options for setting filter values', async () => {
     const options = await openContextMenuAndGetOptions(
-        '.entry[item-id="1"] .test-1',
+      '.entry[item-id="1"] .test-1',
     );
     expect(options.length).toBe(2);
     expect(options[0].getText()).toBe('Exclude all "filterMatch" entries');
@@ -576,8 +575,9 @@ describe('LogComponent', () => {
 
   it('sets filter match value from context menu', async () => {
     const filter = dom.findByDirective(SelectWithFilterComponent);
-    const option =
-        (await openContextMenuAndGetOptions('.entry[item-id="1"] .test-1'))[1];
+    const option = (
+      await openContextMenuAndGetOptions('.entry[item-id="1"] .test-1')
+    )[1];
     expect(option.getText()).toBe('Show only "filterMatch" entries');
     await option.click();
     expect(filter?.value()).toEqual(['filterMatch']);
@@ -620,19 +620,18 @@ describe('LogComponent', () => {
     expect(arrowDownSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('only shows column header context menu if showColumnOptions is set',
-     async () => {
-       dom.setComponentInput('showColumnOptions', false);
-       await dom.whenStable();
-       const header = dom.get('.headers .test-1');
-       await header.openContextMenu();
-       expect(dom.findInDocument('.context-menu')).toBeUndefined();
+  it('only shows column header context menu if showColumnOptions is set', async () => {
+    dom.setComponentInput('showColumnOptions', false);
+    await dom.whenStable();
+    const header = dom.get('.headers .test-1');
+    await header.openContextMenu();
+    expect(dom.findInDocument('.context-menu')).toBeUndefined();
 
-       dom.setComponentInput('showColumnOptions', true);
-       await dom.whenStable();
-       await header.openContextMenu();
-       expect(dom.findInDocument('.context-menu')).toBeDefined();
-     });
+    dom.setComponentInput('showColumnOptions', true);
+    await dom.whenStable();
+    await header.openContextMenu();
+    expect(dom.findInDocument('.context-menu')).toBeDefined();
+  });
 
   it('emits outputs when context menu options are clicked', async () => {
     dom.setComponentInput('showColumnOptions', true);
@@ -649,35 +648,31 @@ describe('LogComponent', () => {
     expect(traceTsSpy).toHaveBeenCalledOnceWith(component.headers()[0]);
   });
 
-  async function setTooltipInputData(message: string|undefined) {
+  async function setTooltipInputData(message: string | undefined) {
     const entryTime = makeElapsedTimestamp(BigInt(1));
 
     const fields: LogField[] = [
       new LogField(
-          testColumn1,
-          'Test tag 1',
-          undefined,
-          undefined,
-          undefined,
-          message,
-          ),
+        testColumn1,
+        'Test tag 1',
+        undefined,
+        undefined,
+        undefined,
+        message,
+      ),
     ];
 
     const trace = new TraceBuilder<PropertyTreeNode>()
-                      .setTimestamps([entryTime, entryTime])
-                      .build();
+      .setTimestamps([entryTime, entryTime])
+      .build();
 
-    const entry: LogEntry = {
-      traceEntry: trace.getEntry(0),
-      fields,
-      getPropertiesTree: undefined,
-    };
+    const entry = new LogEntry(trace.getEntry(0), fields);
 
     const headers = [
       new LogHeader(
-          testColumn1,
-          new LogSelectFilter(['Test tag 1', 'Test tag 2']),
-          ),
+        testColumn1,
+        new LogSelectFilter(['Test tag 1', 'Test tag 2']),
+      ),
     ];
 
     dom.setComponentInput('entries', [entry]);
@@ -711,33 +706,25 @@ describe('LogComponent', () => {
     ];
 
     const trace = new TraceBuilder<PropertyTreeNode>()
-                      .setTimestamps([entryTime, entryTime])
-                      .build();
+      .setTimestamps([entryTime, entryTime])
+      .build();
 
-    const entry1: LogEntry = {
-      traceEntry: trace.getEntry(0),
-      fields: fields1,
-      getPropertiesTree: undefined,
-    };
-    const entry2: LogEntry = {
-      traceEntry: trace.getEntry(1),
-      fields: fields2,
-      getPropertiesTree: undefined,
-    };
+    const entry1 = new LogEntry(trace.getEntry(0), fields1);
+    const entry2 = new LogEntry(trace.getEntry(1), fields2);
 
     const entries = [entry1, entry2];
 
     const headers = [
       new LogHeader(
-          testColumn1,
-          new LogSelectFilter(['Test tag 1', 'Test tag 2']),
-          ),
+        testColumn1,
+        new LogSelectFilter(['Test tag 1', 'Test tag 2']),
+      ),
       new LogHeader(testColumn2, new LogTextFilter(new TextFilter())),
       new LogHeader(testColumn3),
       new LogHeader(
-          testColumn4,
-          new LogSelectFilter(['Test prop 1', 'Test prop 2']),
-          ),
+        testColumn4,
+        new LogSelectFilter(['Test prop 1', 'Test prop 2']),
+      ),
     ];
 
     dom.setComponentInput('entries', entries);
@@ -747,7 +734,7 @@ describe('LogComponent', () => {
   }
 
   async function checkEntryPropagatedOnTimestampClick(
-      button: DOMTestHelper<LogComponent>,
+    button: DOMTestHelper<LogComponent>,
   ) {
     const spy = spyOn(component.timestampClick, 'emit');
     await button.click();
@@ -765,16 +752,15 @@ describe('LogComponent', () => {
   }
 
   async function checkCopy(
-      preventDefaultCalls: number,
-      stopPropagationCalls: number,
-      expectedText: string,
-      selectedIndex?: number,
+    preventDefaultCalls: number,
+    stopPropagationCalls: number,
+    expectedText: string,
+    selectedIndex?: number,
   ) {
     const onDocumentCopySpy = spyOn(
-                                  component,
-                                  'onDocumentCopy',
-                                  )
-                                  .and.callThrough();
+      component,
+      'onDocumentCopy',
+    ).and.callThrough();
 
     const entries = component.entries().map((e) => {
       return {
@@ -805,10 +791,9 @@ describe('LogComponent', () => {
     expect(preventDefaultSpy).toHaveBeenCalledTimes(preventDefaultCalls);
     expect(stopPropagationSpy).toHaveBeenCalledTimes(stopPropagationCalls);
 
-    expect(copyEvent.clipboardData?.getData('text/plain'))
-        .toEqual(
-            expectedText,
-        );
+    expect(copyEvent.clipboardData?.getData('text/plain')).toEqual(
+      expectedText,
+    );
   }
 
   async function checkTimeControlsMenu() {

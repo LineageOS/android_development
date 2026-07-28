@@ -22,8 +22,8 @@
  */
 export class MockLong {
   constructor(
-      public low: number,
-      public high: number,
+    public low: number,
+    public high: number,
   ) {}
 
   toString() {

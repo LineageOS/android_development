@@ -15,11 +15,20 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {createZipArchive, getFileExtension, OnProgressUpdateType, removeDirFromFileName, removeExtensionFromFilename,} from '@common/io';
+import {
+  createZipArchive,
+  getFileExtension,
+  OnProgressUpdateType,
+  removeDirFromFileName,
+  removeExtensionFromFilename,
+} from '@common/io';
 import {utf8Encode} from '@common/string_helpers';
 import {INVALID_TIME_NS, TimeRange, Timestamp} from '@common/time/time';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
-import {getReaderWithLatestRealToBootTimeOffset, getReaderWithLatestRealToMonotonicTimeOffset,} from '@legacy_file_readers/common/file_reader_helpers';
+import {
+  getReaderWithLatestRealToBootTimeOffset,
+  getReaderWithLatestRealToMonotonicTimeOffset,
+} from '@legacy_file_readers/common/file_reader_helpers';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {UserNotifier} from '@services/user_notifier';
 import {FileReader} from '@trace_api/file_reader';
@@ -28,7 +37,11 @@ import {TRACE_INFO} from '@trace_api/trace_info';
 import {toJSON, TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 
-import {makeWarningTraceHasElapsedTimestamps, makeWarningTraceHasOldData, makeWarningTraceOverridden,} from './warnings';
+import {
+  makeWarningTraceHasElapsedTimestamps,
+  makeWarningTraceHasOldData,
+  makeWarningTraceOverridden,
+} from './warnings';
 
 /**
  * A collection of file readers loaded from user-provided files.
@@ -39,9 +52,9 @@ import {makeWarningTraceHasElapsedTimestamps, makeWarningTraceHasOldData, makeWa
  */
 export class LoadedFileReaders<T extends FileReader> {
   static readonly MAX_ALLOWED_TIME_GAP_BETWEEN_TRACES_NS =
-      5n * TIME_UNIT_TO_NANO.m;  // 5m
+    5n * TIME_UNIT_TO_NANO.m; // 5m
   static readonly MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET =
-      5n * TIME_UNIT_TO_NANO.s;  // 5s
+    5n * TIME_UNIT_TO_NANO.s; // 5s
   static readonly REAL_TIME_TRACES_WITHOUT_RTE_OFFSET = [TraceType.CUJS];
 
   private legacyReaders = new Array<LegacyFileReader>();
@@ -49,10 +62,10 @@ export class LoadedFileReaders<T extends FileReader> {
   private perfettoReaders = new Array<T>();
 
   addFiles(
-      legacyFileReaders: LegacyFileReader[],
-      nonPerfettoFileReaders: T[],
-      perfettoFileReaders: T[],
-      clearExistingPerfetto = true,
+    legacyFileReaders: LegacyFileReader[],
+    nonPerfettoFileReaders: T[],
+    perfettoFileReaders: T[],
+    clearExistingPerfetto = true,
   ) {
     if (perfettoFileReaders.length > 0) {
       this.addPerfettoFileReaders(perfettoFileReaders, clearExistingPerfetto);
@@ -68,12 +81,12 @@ export class LoadedFileReaders<T extends FileReader> {
     // and without offsets, the ones without must be dangling trace files
     // with old data, and should be filtered out.
     let {newLegacyReaders, newNonPerfettoReaders} =
-        this.filterOutReadersWithOldData(
-            legacyFileReaders,
-            nonPerfettoFileReaders,
-        );
+      this.filterOutReadersWithOldData(
+        legacyFileReaders,
+        nonPerfettoFileReaders,
+      );
     newNonPerfettoReaders = this.filterScreenshotReadersIfRequired(
-        newNonPerfettoReaders,
+      newNonPerfettoReaders,
     );
     this.addLegacyReaders(newLegacyReaders);
     this.addNonPerfettoReaders(newNonPerfettoReaders);
@@ -91,7 +104,7 @@ export class LoadedFileReaders<T extends FileReader> {
     return this.perfettoReaders;
   }
 
-  getPerfettoFile(): TraceFile|undefined {
+  getPerfettoFile(): TraceFile | undefined {
     return this.perfettoReaders.at(0)?.getFiles()[0];
   }
 
@@ -103,15 +116,17 @@ export class LoadedFileReaders<T extends FileReader> {
   }
 
   async makeZipArchive(
-      metadata: TraceMetadata,
-      onProgressUpdate?: OnProgressUpdateType,
-      ): Promise<Blob> {
+    metadata: TraceMetadata,
+    onProgressUpdate?: OnProgressUpdateType,
+  ): Promise<Blob> {
     const outputFilesSoFar = new Set<File>();
     const outputFilenameToFiles = new Map<string, File[]>();
 
     if (onProgressUpdate) onProgressUpdate(0);
-    const totalReaders = this.perfettoReaders.length +
-        this.legacyReaders.length + this.nonPerfettoReaders.length;
+    const totalReaders =
+      this.perfettoReaders.length +
+      this.legacyReaders.length +
+      this.nonPerfettoReaders.length;
     let progress = 0;
 
     const tryPushOutputFile = (file: File, filename: string) => {
@@ -129,10 +144,10 @@ export class LoadedFileReaders<T extends FileReader> {
     };
 
     const makeArchiveFile = (
-        filename: string,
-        file: File,
-        clashCount: number,
-        ): File => {
+      filename: string,
+      file: File,
+      clashCount: number,
+    ): File => {
       if (clashCount === 0) {
         return new File([file], filename);
       }
@@ -145,8 +160,8 @@ export class LoadedFileReaders<T extends FileReader> {
       }
 
       return new File(
-          [file],
-          `${filenameWithoutExt} (${clashCount}).${extension}`,
+        [file],
+        `${filenameWithoutExt} (${clashCount}).${extension}`,
       );
     };
 
@@ -167,12 +182,13 @@ export class LoadedFileReaders<T extends FileReader> {
     const tryPushOutputLegacyFile = (reader: FileReader) => {
       const traceFiles = reader.getFiles();
       const traceType = reader.getTraceType();
-      const archiveDir = TRACE_INFO[traceType].downloadArchiveDir.length > 0 ?
-          TRACE_INFO[traceType].downloadArchiveDir + '/' :
-          '';
+      const archiveDir =
+        TRACE_INFO[traceType].downloadArchiveDir.length > 0
+          ? TRACE_INFO[traceType].downloadArchiveDir + '/'
+          : '';
       traceFiles.forEach((traceFile) => {
         let outputFilename =
-            archiveDir + removeDirFromFileName(traceFile.file.name);
+          archiveDir + removeDirFromFileName(traceFile.file.name);
         if (getFileExtension(traceFile.file.name) === undefined) {
           outputFilename += TRACE_INFO[traceType].legacyExt;
         }
@@ -191,25 +207,25 @@ export class LoadedFileReaders<T extends FileReader> {
     if (metadataToSave !== undefined) {
       const metadataBuffer = utf8Encode(metadataToSave);
       const metadataFile = new File(
-          [metadataBuffer as unknown as ArrayBuffer],
-          'winscope_metadata.json',
+        [metadataBuffer as unknown as ArrayBuffer],
+        'winscope_metadata.json',
       );
       tryPushOutputFile(metadataFile, metadataFile.name);
     }
 
     const archiveFiles = [...outputFilenameToFiles.entries()].flatMap(
-        ([filename, files]) => {
-          return files.map(
-              (file, clashCount) => makeArchiveFile(filename, file, clashCount),
-          );
-        },
+      ([filename, files]) => {
+        return files.map((file, clashCount) =>
+          makeArchiveFile(filename, file, clashCount),
+        );
+      },
     );
 
     return await createZipArchive(
-        archiveFiles,
-        onProgressUpdate ?
-            (perc: number) => onProgressUpdate(0.5 * (1 + perc)) :
-            undefined,
+      archiveFiles,
+      onProgressUpdate
+        ? (perc: number) => onProgressUpdate(0.5 * (1 + perc))
+        : undefined,
     );
   }
 
@@ -248,11 +264,11 @@ export class LoadedFileReaders<T extends FileReader> {
         return legacyReader.getTraceType() !== perfettoReader.getTraceType();
       });
       this.nonPerfettoReaders = this.nonPerfettoReaders.filter(
-          (nonPerfettoReader) => {
-            return (
-                nonPerfettoReader.getTraceType() !==
-                perfettoReader.getTraceType());
-          },
+        (nonPerfettoReader) => {
+          return (
+            nonPerfettoReader.getTraceType() !== perfettoReader.getTraceType()
+          );
+        },
       );
     });
   }
@@ -263,14 +279,14 @@ export class LoadedFileReaders<T extends FileReader> {
     // into bugreports. Hence, Perfetto readers must always override legacy ones
     // so that dangling legacy files are ignored.
     return !this.perfettoReaders.some(
-        (reader) => reader.getTraceType() === newReader.getTraceType(),
+      (reader) => reader.getTraceType() === newReader.getTraceType(),
     );
   }
 
   private filterOutReadersWithOldData<T extends FileReader>(
-      newLegacyReaders: LegacyFileReader[],
-      newNonPerfettoReaders: T[],
-      ): {newLegacyReaders: LegacyFileReader[]; newNonPerfettoReaders: T[];} {
+    newLegacyReaders: LegacyFileReader[],
+    newNonPerfettoReaders: T[],
+  ): {newLegacyReaders: LegacyFileReader[]; newNonPerfettoReaders: T[]} {
     let allReaders = [
       ...newLegacyReaders,
       ...newNonPerfettoReaders,
@@ -279,21 +295,21 @@ export class LoadedFileReaders<T extends FileReader> {
       ...this.perfettoReaders,
     ];
 
-    const latestMonotonicOffset = getReaderWithLatestRealToMonotonicTimeOffset(
-                                      allReaders,
-                                      )
-                                      ?.getRealToMonotonicTimeOffsetNs();
-    const latestBootTimeOffset = getReaderWithLatestRealToBootTimeOffset(
-                                     allReaders,
-                                     )
-                                     ?.getRealToBootTimeOffsetNs();
+    const latestMonotonicOffset =
+      getReaderWithLatestRealToMonotonicTimeOffset(
+        allReaders,
+      )?.getRealToMonotonicTimeOffsetNs();
+    const latestBootTimeOffset =
+      getReaderWithLatestRealToBootTimeOffset(
+        allReaders,
+      )?.getRealToBootTimeOffsetNs();
 
     const predicate = (reader: FileReader) => {
       const monotonicOffset = reader.getRealToMonotonicTimeOffsetNs();
       if (monotonicOffset && latestMonotonicOffset) {
         const isOldData =
-            Math.abs(Number(monotonicOffset - latestMonotonicOffset)) >
-            LoadedFileReaders.MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET;
+          Math.abs(Number(monotonicOffset - latestMonotonicOffset)) >
+          LoadedFileReaders.MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET;
         if (isOldData) {
           UserNotifier.add(makeWarningTraceHasOldData(reader.getDescriptors()));
           return false;
@@ -303,8 +319,8 @@ export class LoadedFileReaders<T extends FileReader> {
       const bootTimeOffset = reader.getRealToBootTimeOffsetNs();
       if (bootTimeOffset && latestBootTimeOffset) {
         const isOldData =
-            Math.abs(Number(bootTimeOffset - latestBootTimeOffset)) >
-            LoadedFileReaders.MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET;
+          Math.abs(Number(bootTimeOffset - latestBootTimeOffset)) >
+          LoadedFileReaders.MAX_ALLOWED_TIME_GAP_BETWEEN_RTE_OFFSET;
         if (isOldData) {
           UserNotifier.add(makeWarningTraceHasOldData(reader.getDescriptors()));
           return false;
@@ -326,17 +342,17 @@ export class LoadedFileReaders<T extends FileReader> {
     ];
 
     const timeRanges = allReaders
-                           .map((reader) => {
-                             const timestamps = reader.getTimestamps();
-                             if (timestamps.length === 0) {
-                               return undefined;
-                             }
-                             return new TimeRange(
-                                 this.getSmallestNonZeroTimestamp(timestamps),
-                                 this.getLargestNonZeroTimestamp(timestamps),
-                             );
-                           })
-                           .filter((range) => range !== undefined);
+      .map((reader) => {
+        const timestamps = reader.getTimestamps();
+        if (timestamps.length === 0) {
+          return undefined;
+        }
+        return new TimeRange(
+          this.getSmallestNonZeroTimestamp(timestamps),
+          this.getLargestNonZeroTimestamp(timestamps),
+        );
+      })
+      .filter((range) => range !== undefined);
 
     const timeGap = this.findLastTimeGapAboveThreshold(timeRanges);
     if (!timeGap) {
@@ -352,7 +368,7 @@ export class LoadedFileReaders<T extends FileReader> {
       const isOldData = endTimestamp.getValueNs() <= timeGap.startNs;
       if (isOldData) {
         UserNotifier.add(
-            makeWarningTraceHasOldData(reader.getDescriptors(), timeGap),
+          makeWarningTraceHasOldData(reader.getDescriptors(), timeGap),
         );
         return false;
       }
@@ -375,82 +391,87 @@ export class LoadedFileReaders<T extends FileReader> {
 
   private filterScreenshotReadersIfRequired(newNonPerfettoReaders: T[]): T[] {
     const hasOldScreenRecordingReaders = this.nonPerfettoReaders.some(
-        (reader) => reader.getTraceType() === TraceType.SCREEN_RECORDING,
+      (reader) => reader.getTraceType() === TraceType.SCREEN_RECORDING,
     );
     const hasNewScreenRecordingReaders = newNonPerfettoReaders.some(
-        (reader) => reader.getTraceType() === TraceType.SCREEN_RECORDING,
+      (reader) => reader.getTraceType() === TraceType.SCREEN_RECORDING,
     );
     const hasScreenRecordingReaders =
-        hasOldScreenRecordingReaders || hasNewScreenRecordingReaders;
+      hasOldScreenRecordingReaders || hasNewScreenRecordingReaders;
 
     if (!hasScreenRecordingReaders) {
       return newNonPerfettoReaders;
     }
 
     const oldScreenshotReaders = this.nonPerfettoReaders.filter(
-        (reader) => reader.getTraceType() === TraceType.SCREENSHOT,
+      (reader) => reader.getTraceType() === TraceType.SCREENSHOT,
     );
     const newScreenshotReaders = newNonPerfettoReaders.filter(
-        (reader) => reader.getTraceType() === TraceType.SCREENSHOT,
+      (reader) => reader.getTraceType() === TraceType.SCREENSHOT,
     );
 
     oldScreenshotReaders.forEach((reader) => {
       UserNotifier.add(
-          makeWarningTraceOverridden(
-              reader.getDescriptors().join(),
-              TraceType.SCREEN_RECORDING,
-              ),
+        makeWarningTraceOverridden(
+          reader.getDescriptors().join(),
+          TraceType.SCREEN_RECORDING,
+        ),
       );
       this.remove(reader);
     });
 
     newScreenshotReaders.forEach((reader) => {
       UserNotifier.add(
-          makeWarningTraceOverridden(
-              reader.getDescriptors().join(),
-              TraceType.SCREEN_RECORDING,
-              ),
+        makeWarningTraceOverridden(
+          reader.getDescriptors().join(),
+          TraceType.SCREEN_RECORDING,
+        ),
       );
     });
 
     return newNonPerfettoReaders.filter(
-        (reader) => reader.getTraceType() !== TraceType.SCREENSHOT,
+      (reader) => reader.getTraceType() !== TraceType.SCREENSHOT,
     );
   }
 
   private checkIfMixedTimestampType(
-      newNonPerfettoReaders: FileReader[],
-      perfettoReaders: FileReader[],
-      ): void {
+    newNonPerfettoReaders: FileReader[],
+    perfettoReaders: FileReader[],
+  ): void {
     const hasReaderWithOffset =
-        perfettoReaders.length > 0 || newNonPerfettoReaders.some((reader) => {
-          return (
-              reader.getRealToBootTimeOffsetNs() !== undefined ||
-              reader.getRealToMonotonicTimeOffsetNs() !== undefined);
-        });
+      perfettoReaders.length > 0 ||
+      newNonPerfettoReaders.some((reader) => {
+        return (
+          reader.getRealToBootTimeOffsetNs() !== undefined ||
+          reader.getRealToMonotonicTimeOffsetNs() !== undefined
+        );
+      });
     const hasReaderWithoutOffset = newNonPerfettoReaders.some((reader) => {
       const timestamps = reader.getTimestamps();
       return (
-          this.hasValidTimestamps(timestamps) &&
-          reader.getRealToBootTimeOffsetNs() === undefined &&
-          reader.getRealToMonotonicTimeOffsetNs() === undefined);
+        this.hasValidTimestamps(timestamps) &&
+        reader.getRealToBootTimeOffsetNs() === undefined &&
+        reader.getRealToMonotonicTimeOffsetNs() === undefined
+      );
     });
 
     if (hasReaderWithOffset && hasReaderWithoutOffset) {
       newNonPerfettoReaders.forEach((reader) => {
-        if (LoadedFileReaders.REAL_TIME_TRACES_WITHOUT_RTE_OFFSET.some(
-                (traceType) => reader.getTraceType() === traceType,
-                )) {
+        if (
+          LoadedFileReaders.REAL_TIME_TRACES_WITHOUT_RTE_OFFSET.some(
+            (traceType) => reader.getTraceType() === traceType,
+          )
+        ) {
           return;
         }
         const hasOffset =
-            reader.getRealToMonotonicTimeOffsetNs() !== undefined ||
-            reader.getRealToBootTimeOffsetNs() !== undefined;
+          reader.getRealToMonotonicTimeOffsetNs() !== undefined ||
+          reader.getRealToBootTimeOffsetNs() !== undefined;
         if (!hasOffset) {
           UserNotifier.add(
-              makeWarningTraceHasElapsedTimestamps(
-                  reader.getDescriptors().join(),
-                  ),
+            makeWarningTraceHasElapsedTimestamps(
+              reader.getDescriptors().join(),
+            ),
           );
         }
       });
@@ -458,10 +479,11 @@ export class LoadedFileReaders<T extends FileReader> {
   }
 
   private findLastTimeGapAboveThreshold(
-      ranges: readonly TimeRange[],
-      ): TimeRange|undefined {
-    const rangesSortedByEnd =
-        ranges.slice().sort((a, b) => (a.endNs < b.endNs ? -1 : +1));
+    ranges: readonly TimeRange[],
+  ): TimeRange | undefined {
+    const rangesSortedByEnd = ranges
+      .slice()
+      .sort((a, b) => (a.endNs < b.endNs ? -1 : +1));
 
     for (let i = rangesSortedByEnd.length - 2; i >= 0; --i) {
       const curr = rangesSortedByEnd[i];
@@ -486,8 +508,8 @@ export class LoadedFileReaders<T extends FileReader> {
       return false;
     }
 
-    const isDump = timestamps.length === 1 &&
-        timestamps[0].getValueNs() === INVALID_TIME_NS;
+    const isDump =
+      timestamps.length === 1 && timestamps[0].getValueNs() === INVALID_TIME_NS;
     if (isDump) {
       return false;
     }
@@ -500,8 +522,9 @@ export class LoadedFileReaders<T extends FileReader> {
   // Search from the start for the first non-zero timestamp to get the smallest.
   private getSmallestNonZeroTimestamp(timestamps: Timestamp[]): Timestamp {
     return (
-        timestamps.find((ts) => ts.getValueNs() !== INVALID_TIME_NS) ??
-        timestamps[0]);
+      timestamps.find((ts) => ts.getValueNs() !== INVALID_TIME_NS) ??
+      timestamps[0]
+    );
   }
 
   // Search from the end for the first non-zero timestamp to get the largest.

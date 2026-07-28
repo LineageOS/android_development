@@ -31,11 +31,9 @@ describe('CoordinatesTableComponent', () => {
   let component: CoordinatesTableComponent;
 
   beforeAll(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [CoordinatesTableComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [CoordinatesTableComponent],
+    }).compileComponents();
   });
 
   beforeEach(() => {
@@ -54,25 +52,29 @@ describe('CoordinatesTableComponent', () => {
   });
 
   it('shows coordinates', async () => {
-    const coordinates =
-        new PropertyTreeBuilder()
-            .setRootId('')
-            .setName('coordinates')
-            .setFormatter(DEFAULT_PROPERTY_FORMATTER)
-            .setChildren([
-              {name: 'left', value: 1, formatter: DEFAULT_PROPERTY_FORMATTER},
-              {name: 'top', value: 2, formatter: DEFAULT_PROPERTY_FORMATTER},
-              {name: 'right', value: 3, formatter: DEFAULT_PROPERTY_FORMATTER},
-              {name: 'bottom', value: 4, formatter: DEFAULT_PROPERTY_FORMATTER},
-            ])
-            .build();
+    const coordinates = new PropertyTreeBuilder()
+      .setRootId('')
+      .setName('coordinates')
+      .setFormatter(DEFAULT_PROPERTY_FORMATTER)
+      .setChildren([
+        {name: 'left', value: 1, formatter: DEFAULT_PROPERTY_FORMATTER},
+        {name: 'top', value: 2, formatter: DEFAULT_PROPERTY_FORMATTER},
+        {name: 'right', value: 3, formatter: DEFAULT_PROPERTY_FORMATTER},
+        {name: 'bottom', value: 4, formatter: DEFAULT_PROPERTY_FORMATTER},
+      ])
+      .build();
     dom.setComponentInput('coordinates', coordinates);
     await dom.whenStable();
-    const headers =
-        dom.get('.header-row').findAll('td').map((h) => h.getText());
+    const headers = dom
+      .get('.header-row')
+      .findAll('td')
+      .map((h) => h.getText());
     expect(headers).toEqual(['Left', 'Top', 'Right', 'Bottom']);
 
-    const values = dom.get('.values-row').findAll('td').map((v) => v.getText());
+    const values = dom
+      .get('.values-row')
+      .findAll('td')
+      .map((v) => v.getText());
     expect(values).toEqual(['1', '2', '3', '4']);
   });
 });

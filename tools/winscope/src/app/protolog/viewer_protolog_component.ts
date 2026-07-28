@@ -34,7 +34,7 @@ import {ProtologHeightPredictor} from './protolog_height_predictor';
 })
 export class ViewerProtologComponent extends LogViewerComponent<UiData> {
   readonly heightPredictor = new ProtologHeightPredictor(
-      this.elementRef,
-      (index: number) => this.inputData()?.entries[index],
+    this.elementRef,
+    (index: number) => this.inputData()?.entries[index],
   );
 }

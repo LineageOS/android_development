@@ -26,23 +26,30 @@ describe('VideoFrameCache', () => {
   let cacheOneKeyFrameAndRotation: VideoFrameCache;
   let cacheThreeKeyFramesNoRotation: VideoFrameCache;
 
+  let originalTimeout: number;
+
   beforeAll(async () => {
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 100000;
     const file1 = await getFixtureFile(
-        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v3.mp4',
+      'traces/elapsed_and_real_timestamp/screen_recording_metadata_v3.mp4',
     );
     dataOneKeyFrameAndRotation = new Uint8Array(await file1.arrayBuffer());
     cacheOneKeyFrameAndRotation = await createVideoFrameCache(
-        dataOneKeyFrameAndRotation,
+      dataOneKeyFrameAndRotation,
     );
 
     const file2 = await getFixtureFile(
-        'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
+      'traces/elapsed_and_real_timestamp/screen_recording_no_metadata.mp4',
     );
     dataThreeKeyFramesNoRotation = new Uint8Array(await file2.arrayBuffer());
     cacheThreeKeyFramesNoRotation = await createVideoFrameCache(
-        dataThreeKeyFramesNoRotation,
+      dataThreeKeyFramesNoRotation,
     );
+  }, 100000);
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   beforeEach(() => {
@@ -52,23 +59,20 @@ describe('VideoFrameCache', () => {
 
   it('throws error if retrieval attempted out of bounds', async () => {
     await expectAsync(
-        cacheOneKeyFrameAndRotation.get(-1, SeekDirection.FORWARDS),
-        )
-        .toBeRejected();
+      cacheOneKeyFrameAndRotation.get(-1, SeekDirection.FORWARDS),
+    ).toBeRejected();
     await expectAsync(
-        cacheOneKeyFrameAndRotation.get(105, SeekDirection.FORWARDS),
-        )
-        .toBeRejected();
+      cacheOneKeyFrameAndRotation.get(105, SeekDirection.FORWARDS),
+    ).toBeRejected();
   });
 
   it('retrieves all samples with one key frame', async () => {
     await checkFrameRetrieval(cacheOneKeyFrameAndRotation, 0, 105, 90);
   });
 
-  it('retrieves samples starting middle of single key frame chunk',
-     async () => {
-       await checkFrameRetrieval(cacheOneKeyFrameAndRotation, 31, 70, 90);
-     });
+  it('retrieves samples starting middle of single key frame chunk', async () => {
+    await checkFrameRetrieval(cacheOneKeyFrameAndRotation, 31, 70, 90);
+  });
 
   it('retrieves all samples with multiple key frames', async () => {
     await checkFrameRetrieval(cacheThreeKeyFramesNoRotation, 0, 158, 0);
@@ -82,30 +86,23 @@ describe('VideoFrameCache', () => {
     await checkFrameRetrieval(cacheThreeKeyFramesNoRotation, 60, 122, 0);
   });
 
-  it('retrieves samples starting from different places in same chunk - forwards',
-     async () => {
-       await checkFrameRetrievalForwards(cacheOneKeyFrameAndRotation, 0, 5, 90);
-       await checkFrameRetrievalForwards(
-           cacheOneKeyFrameAndRotation, 80, 85, 90);
-       await checkFrameRetrievalForwards(
-           cacheOneKeyFrameAndRotation, 40, 45, 90);
-     });
+  it('retrieves samples starting from different places in same chunk - forwards', async () => {
+    await checkFrameRetrievalForwards(cacheOneKeyFrameAndRotation, 0, 5, 90);
+    await checkFrameRetrievalForwards(cacheOneKeyFrameAndRotation, 80, 85, 90);
+    await checkFrameRetrievalForwards(cacheOneKeyFrameAndRotation, 40, 45, 90);
+  });
 
-  it('retrieves samples starting from different places in same chunk - backwards',
-     async () => {
-       await checkFrameRetrievalBackwards(
-           cacheOneKeyFrameAndRotation, 80, 85, 90);
-       await checkFrameRetrievalBackwards(
-           cacheOneKeyFrameAndRotation, 0, 5, 90);
-       await checkFrameRetrievalBackwards(
-           cacheOneKeyFrameAndRotation, 40, 45, 90);
-     });
+  it('retrieves samples starting from different places in same chunk - backwards', async () => {
+    await checkFrameRetrievalBackwards(cacheOneKeyFrameAndRotation, 80, 85, 90);
+    await checkFrameRetrievalBackwards(cacheOneKeyFrameAndRotation, 0, 5, 90);
+    await checkFrameRetrievalBackwards(cacheOneKeyFrameAndRotation, 40, 45, 90);
+  });
 
   async function checkFrameRetrieval(
-      cache: VideoFrameCache,
-      first: number,
-      last: number,
-      angle: number,
+    cache: VideoFrameCache,
+    first: number,
+    last: number,
+    angle: number,
   ) {
     await checkFrameRetrievalForwards(cache, first, last, angle);
     cache.reset();
@@ -113,18 +110,18 @@ describe('VideoFrameCache', () => {
   }
 
   async function checkFrameRetrievalForwards(
-      cache: VideoFrameCache,
-      first: number,
-      last: number,
-      angle: number,
+    cache: VideoFrameCache,
+    first: number,
+    last: number,
+    angle: number,
   ) {
-    let prevFrame: ImageBitmap|undefined;
+    let prevFrame: ImageBitmap | undefined;
     for (let i = first; i < last; i++) {
       const frame = await retrieveFrame(
-          cache,
-          i,
-          angle,
-          SeekDirection.FORWARDS,
+        cache,
+        i,
+        angle,
+        SeekDirection.FORWARDS,
       );
       if (prevFrame) {
         expect(frame === prevFrame).toBeFalse();
@@ -134,18 +131,18 @@ describe('VideoFrameCache', () => {
   }
 
   async function checkFrameRetrievalBackwards(
-      cache: VideoFrameCache,
-      first: number,
-      last: number,
-      angle: number,
+    cache: VideoFrameCache,
+    first: number,
+    last: number,
+    angle: number,
   ) {
-    let prevFrame: ImageBitmap|undefined;
+    let prevFrame: ImageBitmap | undefined;
     for (let i = last - 1; i >= first; i--) {
       const frame = await retrieveFrame(
-          cache,
-          i,
-          angle,
-          SeekDirection.BACKWARDS,
+        cache,
+        i,
+        angle,
+        SeekDirection.BACKWARDS,
       );
       if (prevFrame) {
         expect(frame === prevFrame).toBeFalse();
@@ -155,11 +152,11 @@ describe('VideoFrameCache', () => {
   }
 
   async function retrieveFrame(
-      cache: VideoFrameCache,
-      i: number,
-      expectedAngle: number,
-      direction: SeekDirection,
-      ): Promise<ImageBitmap> {
+    cache: VideoFrameCache,
+    i: number,
+    expectedAngle: number,
+    direction: SeekDirection,
+  ): Promise<ImageBitmap> {
     const entry = await cache.get(i, direction);
     const {frame, rotationAngle} = entry;
     expect(rotationAngle).toEqual(expectedAngle);

@@ -21,18 +21,34 @@ import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
-import {ScreenRecordingChange, TracePositionUpdate,} from '@trace_api/trace_events';
+import {
+  ScreenRecordingChange,
+  TraceEntryMetadata,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TRACE_INFO} from '@trace_api/trace_info';
+import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {DataHierarchyTreeNode, HierarchyTreeNode,} from '@tree_node/hierarchy_tree_node';
+import {
+  DataHierarchyTreeNode,
+  HierarchyTreeNode,
+} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
-import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
+import {
+  DarkModeToggled,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+} from '@ui/shared/events/misc_events';
+import {
+  PlaybackSpeedChange,
+  PlaybackStateChangeHandled,
+  PlaybackStateChangeRequest,
+} from '@ui/shared/playback/events';
 import {PlaybackPresenter} from '@ui/shared/playback/playback_presenter';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
@@ -43,9 +59,15 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
 import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOption, UserOptions} from '@ui/shared/user_input/user_options';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 
-import {HierarchyPresenter, HierarchyTraceEntry, SelectedTree,} from './hierarchy_presenter';
+import {
+  HierarchyPresenter,
+  HierarchyTraceEntry,
+  SelectedTree,
+} from './hierarchy_presenter';
 import {PresetHierarchy} from './preset_hierarchy';
 import {UiDataHierarchy} from './ui_data_hierarchy';
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
@@ -65,10 +87,12 @@ export abstract class AbstractHierarchyViewerPresenter<
   UiData extends UiDataHierarchy,
 > {
   protected emitWinscopeEvent: EmitEvent = () => Promise.resolve();
-  protected overridePropertiesTree: PropertyTreeNode|undefined;
-  protected overridePropertiesTreeName: string|undefined;
+  protected overridePropertiesTree: PropertyTreeNode | undefined;
+  protected overridePropertiesTreeName: string | undefined;
   protected playbackPresenter?: PlaybackPresenter;
   protected rectsPresenter?: RectsPresenter;
+  protected currentPosition?: TracePosition;
+  protected readonly crossTraceLinkResolver?: CrossTraceLinkResolver;
   protected abstract hierarchyPresenter: HierarchyPresenter;
   protected abstract propertiesPresenter: PropertiesPresenter;
   protected abstract readonly multiTraceType?: TraceType;
@@ -77,12 +101,11 @@ export abstract class AbstractHierarchyViewerPresenter<
   protected readonly logger: Logger;
 
   constructor(
-      private readonly trace: Trace<HierarchyTreeNode>|undefined,
-      protected readonly traces: Traces,
-      protected readonly store: Readonly<Store>,
-      private readonly notifyViewCallback:
-          NotifyHierarchyViewCallbackType<UiData>,
-      protected readonly uiData: UiData,
+    protected readonly trace: Trace<HierarchyTreeNode> | undefined,
+    protected readonly traces: Traces,
+    protected readonly store: Readonly<Store>,
+    private readonly notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
+    protected readonly uiData: UiData,
   ) {
     this.logger = getLogger('AbstractHierarchyViewerPresenter');
     uiData.isDarkMode = store.get('dark-mode') === 'true';
@@ -122,7 +145,8 @@ export abstract class AbstractHierarchyViewerPresenter<
   onHighlightedPropertyChange(id: string) {
     this.propertiesPresenter.applyHighlightedPropertyChange(id);
     this.uiData.highlightedProperty =
-        this.propertiesPresenter.getHighlightedProperty();
+      this.propertiesPresenter.getHighlightedProperty();
+    this.uiData.propertyNodes = this.flattenProperties();
     this.notifyViewChanged();
   }
 
@@ -158,7 +182,7 @@ export abstract class AbstractHierarchyViewerPresenter<
     this.propertiesPresenter.applyPropertiesUserOptionsChange(userOptions);
     await this.updatePropertiesTree();
     this.uiData.propertiesUserOptions =
-        this.propertiesPresenter.getUserOptions();
+      this.propertiesPresenter.getUserOptions();
     this.uiData.propertyNodes = this.flattenProperties();
     this.notifyViewChanged();
   }
@@ -181,7 +205,36 @@ export abstract class AbstractHierarchyViewerPresenter<
     this.notifyViewChanged();
   }
 
+  async onPropagatePropertyClick(node: UiPropertyTreeNode) {
+    const link = this.crossTraceLinkResolver?.resolveLink(
+      node.name,
+      node.getValue(),
+      node,
+    );
+    if (!link) {
+      return;
+    }
+    const events = link.emitEvents(this.traces);
+    for (const event of events) {
+      if (
+        event instanceof TabbedViewSwitchRequest &&
+        event.newActiveTrace === this.trace
+      ) {
+        await this.handleNavigationMetadata(event.metadata);
+      } else {
+        await this.emitWinscopeEvent(event);
+      }
+    }
+  }
+
+  protected async handleNavigationMetadata(
+    metadata: TraceEntryMetadata | undefined,
+  ) {
+    // do nothing
+  }
+
   private async onTracePositionUpdate(event: TracePositionUpdate) {
+    this.currentPosition = event.position;
     if (this.initializeIfNeeded) await this.initializeIfNeeded(event);
     await this.applyTracePositionUpdate(event);
     if (this.processDataAfterPositionUpdate) {
@@ -205,14 +258,14 @@ export abstract class AbstractHierarchyViewerPresenter<
   }
 
   private async onPlaybackStateChangeRequest(
-      event: PlaybackStateChangeRequest,
+    event: PlaybackStateChangeRequest,
   ) {
     if (!this.trace) {
       return;
     }
     if (!this.screenRecordingTrace) {
       this.screenRecordingTrace = this.traces.getTrace(
-          TraceType.SCREEN_RECORDING,
+        TraceType.SCREEN_RECORDING,
       );
     }
 
@@ -228,28 +281,28 @@ export abstract class AbstractHierarchyViewerPresenter<
   }
 
   private async onPlaybackStateChangePropagate(
-      event: PlaybackStateChangePropagate,
+    event: PlaybackStateChangePropagate,
   ) {
     if (!this.trace || !this.playbackPresenter) {
       return;
     }
     if (!this.screenRecordingTrace) {
       this.screenRecordingTrace = this.traces.getTrace(
-          TraceType.SCREEN_RECORDING,
+        TraceType.SCREEN_RECORDING,
       );
     }
     this.uiData.isPlaybackInitializing = true;
     this.refreshHierarchyViewerUiData();
     await this.playPlayback(
-        assertDefined(event.currentTraceIndex),
-        event.state,
-        event.traceGeometryData,
-        this.screenRecordingTrace,
+      assertDefined(event.currentTraceIndex),
+      event.state,
+      event.traceGeometryData,
+      this.screenRecordingTrace,
     );
   }
 
   private async onPlaybackStateChangeHandled(
-      event: PlaybackStateChangeHandled,
+    event: PlaybackStateChangeHandled,
   ) {
     if (event.stateToReflect === PlaybackState.PAUSED) {
       this.uiData.isPlaybackPlaying = false;
@@ -273,36 +326,50 @@ export abstract class AbstractHierarchyViewerPresenter<
 
   async onAppEvent(event: WinscopeEvent) {
     switch (event.constructor) {
-      case TracePositionUpdate:
-        return await this.onTracePositionUpdate(event as TracePositionUpdate);
-      case FilterPresetSaveRequest:
-        return await this.onFilterPresetSaveRequest(
-            event as FilterPresetSaveRequest,
+      case TracePositionUpdate: {
+        await this.onTracePositionUpdate(event as TracePositionUpdate);
+        return;
+      }
+      case FilterPresetSaveRequest: {
+        await this.onFilterPresetSaveRequest(event as FilterPresetSaveRequest);
+        return;
+      }
+      case DarkModeToggled: {
+        await this.onDarkModeToggled(event as DarkModeToggled);
+        return;
+      }
+      case FilterPresetApplyRequest: {
+        await this.onFilterPresetApplyRequest(
+          event as FilterPresetApplyRequest,
         );
-      case DarkModeToggled:
-        return await this.onDarkModeToggled(event as DarkModeToggled);
-      case FilterPresetApplyRequest:
-        return await this.onFilterPresetApplyRequest(
-            event as FilterPresetApplyRequest,
+        return;
+      }
+      case PlaybackStateChangeRequest: {
+        await this.onPlaybackStateChangeRequest(
+          event as PlaybackStateChangeRequest,
         );
-      case PlaybackStateChangeRequest:
-        return await this.onPlaybackStateChangeRequest(
-            event as PlaybackStateChangeRequest,
+        return;
+      }
+      case PlaybackStateChangePropagate: {
+        await this.onPlaybackStateChangePropagate(
+          event as PlaybackStateChangePropagate,
         );
-      case PlaybackStateChangePropagate:
-        return await this.onPlaybackStateChangePropagate(
-            event as PlaybackStateChangePropagate,
+        return;
+      }
+      case PlaybackStateChangeHandled: {
+        await this.onPlaybackStateChangeHandled(
+          event as PlaybackStateChangeHandled,
         );
-      case PlaybackStateChangeHandled:
-        return await this.onPlaybackStateChangeHandled(
-            event as PlaybackStateChangeHandled,
-        );
-      case PlaybackSpeedChange:
-        return await this.onPlaybackSpeedChange(event as PlaybackSpeedChange);
-      case ScreenRecordingChange:
-        return await this.onScreenRecordingChange(
-            event as ScreenRecordingChange,
-        );
+        return;
+      }
+      case PlaybackSpeedChange: {
+        await this.onPlaybackSpeedChange(event as PlaybackSpeedChange);
+        return;
+      }
+      case ScreenRecordingChange: {
+        await this.onScreenRecordingChange(event as ScreenRecordingChange);
+        return;
+      }
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
@@ -318,12 +385,12 @@ export abstract class AbstractHierarchyViewerPresenter<
     const preset: PresetHierarchy = {
       hierarchyUserOptions: this.uiData.hierarchyUserOptions,
       hierarchyFilter: TextFilterValues.fromTextFilter(
-          this.uiData.hierarchyFilter,
-          ),
+        this.uiData.hierarchyFilter,
+      ),
       propertiesUserOptions: this.uiData.propertiesUserOptions,
       propertiesFilter: TextFilterValues.fromTextFilter(
-          this.uiData.propertiesFilter,
-          ),
+        this.uiData.propertiesFilter,
+      ),
       rectsUserOptions: this.uiData.rectsUserOptions,
       rectIdToShowState: this.uiData.rectIdToShowState,
     };
@@ -334,36 +401,36 @@ export abstract class AbstractHierarchyViewerPresenter<
     const preset = this.store.get(storeKey);
     if (preset) {
       const parsedPreset: PresetHierarchy = JSON.parse(
-                                                preset,
-                                                parseMap,
-                                                ) as PresetHierarchy;
+        preset,
+        parseMap,
+      ) as PresetHierarchy;
       await this.hierarchyPresenter.applyHierarchyUserOptionsChange(
-          parsedPreset.hierarchyUserOptions,
+        parsedPreset.hierarchyUserOptions,
       );
       await this.hierarchyPresenter.applyHierarchyFilterChange(
-          new TextFilter(
-              parsedPreset.hierarchyFilter.filterString,
-              parsedPreset.hierarchyFilter.flags,
-              ),
+        new TextFilter(
+          parsedPreset.hierarchyFilter.filterString,
+          parsedPreset.hierarchyFilter.flags,
+        ),
       );
 
       this.propertiesPresenter.applyPropertiesUserOptionsChange(
-          parsedPreset.propertiesUserOptions,
+        parsedPreset.propertiesUserOptions,
       );
       this.propertiesPresenter.applyPropertiesFilterChange(
-          new TextFilter(
-              parsedPreset.propertiesFilter.filterString,
-              parsedPreset.propertiesFilter.flags,
-              ),
+        new TextFilter(
+          parsedPreset.propertiesFilter.filterString,
+          parsedPreset.propertiesFilter.flags,
+        ),
       );
       await this.updatePropertiesTree();
 
       if (this.rectsPresenter) {
         this.rectsPresenter?.applyRectsUserOptionsChange(
-            assertDefined(parsedPreset.rectsUserOptions),
+          assertDefined(parsedPreset.rectsUserOptions),
         );
         this.rectsPresenter?.updateRectShowStates(
-            parsedPreset.rectIdToShowState,
+          parsedPreset.rectIdToShowState,
         );
       }
     }
@@ -377,24 +444,26 @@ export abstract class AbstractHierarchyViewerPresenter<
     if (event.prefetchedEntries?.trace) {
       entries = [event.prefetchedEntries.trace];
     } else if (this.multiTraceType !== undefined) {
-      entries = this.traces.getTraces(this.multiTraceType)
-                    .map((trace) => {
-                      return findCorrespondingEntry(trace, event.position) as |
-                          TraceEntry<HierarchyTreeNode>| undefined;
-                    })
-                    .filter((entry) => entry !== undefined);
+      entries = this.traces
+        .getTraces(this.multiTraceType)
+        .map((trace) => {
+          return findCorrespondingEntry(trace, event.position) as
+            | TraceEntry<HierarchyTreeNode>
+            | undefined;
+        })
+        .filter((entry) => entry !== undefined);
     } else {
       const entry = findCorrespondingEntry(
-          assertDefined(this.trace),
-          event.position,
+        assertDefined(this.trace),
+        event.position,
       );
       if (entry) entries.push(entry);
     }
 
     try {
       await this.hierarchyPresenter.applyTracePositionUpdate(
-          entries,
-          this.highlightedItem,
+        entries,
+        this.highlightedItem,
       );
       const showDiff = this.hierarchyPresenter.getUserOptions()['showDiff'];
       this.logFetchComponentData(hierarchyStartTime, 'hierarchy', showDiff);
@@ -408,13 +477,15 @@ export abstract class AbstractHierarchyViewerPresenter<
 
     const propertiesOpts = this.propertiesPresenter.getUserOptions();
     const hasPreviousEntry = entries.some((e) => e.getIndex() > 0);
-    if (propertiesOpts['showDiff']?.isUnavailable !== undefined &&
-        !this.playbackPresenter?.isPlaying()) {
+    if (
+      propertiesOpts['showDiff']?.isUnavailable !== undefined &&
+      !this.playbackPresenter?.isPlaying()
+    ) {
       propertiesOpts['showDiff'].isUnavailable = !hasPreviousEntry;
     }
 
     const currentHierarchyTrees =
-        this.hierarchyPresenter.getAllCurrentHierarchyTrees();
+      this.hierarchyPresenter.getAllCurrentHierarchyTrees();
 
     const rectStartTime = Date.now();
     this.rectsPresenter?.applyHierarchyTreesChange(currentHierarchyTrees ?? []);
@@ -445,9 +516,9 @@ export abstract class AbstractHierarchyViewerPresenter<
     if (this.overridePropertiesTree) {
       this.propertiesPresenter.setPropertiesTree(this.overridePropertiesTree);
       await this.propertiesPresenter.formatPropertiesTree(
-          undefined,
-          this.overridePropertiesTreeName,
-          false,
+        undefined,
+        this.overridePropertiesTreeName,
+        false,
       );
       this.logFetchComponentData(propertiesStartTime, 'properties', showDiff);
       return;
@@ -456,18 +527,20 @@ export abstract class AbstractHierarchyViewerPresenter<
     if (selected) {
       const {trace, tree: selectedTree} = selected;
       const propertiesTree = await selectedTree.getAllProperties();
-      if (showDiff?.enabled &&
-          !this.hierarchyPresenter.getPreviousHierarchyTreeForTrace(trace)) {
+      if (
+        showDiff?.enabled &&
+        !this.hierarchyPresenter.getPreviousHierarchyTreeForTrace(trace)
+      ) {
         await this.hierarchyPresenter.updatePreviousHierarchyTrees();
       }
       const previousTree =
-          this.hierarchyPresenter.getPreviousHierarchyTreeForTrace(trace);
+        this.hierarchyPresenter.getPreviousHierarchyTreeForTrace(trace);
       this.propertiesPresenter.setPropertiesTree(propertiesTree);
       await this.propertiesPresenter.formatPropertiesTree(
-          previousTree,
-          this.getOverrideDisplayName(selected),
-          this.keepCalculated(selectedTree),
-          trace.type,
+        previousTree,
+        this.getOverrideDisplayName(selected),
+        this.keepCalculated(selectedTree),
+        trace.type,
       );
       this.logFetchComponentData(propertiesStartTime, 'properties', showDiff);
     } else {
@@ -492,19 +565,19 @@ export abstract class AbstractHierarchyViewerPresenter<
 
     if (!this.playbackPresenter || !this.playbackPresenter.isPlaying()) {
       this.uiData.propertiesUserOptions =
-          this.propertiesPresenter.getUserOptions();
+        this.propertiesPresenter.getUserOptions();
       this.uiData.propertyNodes = this.flattenProperties();
       this.uiData.highlightedProperty =
-          this.propertiesPresenter.getHighlightedProperty();
+        this.propertiesPresenter.getHighlightedProperty();
       this.uiData.propertiesFilter = assertDefined(
-          this.propertiesPresenter.getTextFilter(),
+        this.propertiesPresenter.getTextFilter(),
       );
     }
 
     if (this.rectsPresenter) {
       this.uiData.rectsToDraw = this.rectsPresenter?.getRectsToDraw();
       this.uiData.rectIdToShowState =
-          this.rectsPresenter.getRectIdToShowState();
+        this.rectsPresenter.getRectIdToShowState();
       this.uiData.displays = this.rectsPresenter.getDisplays();
       this.uiData.rectsUserOptions = this.rectsPresenter.getUserOptions();
     }
@@ -512,7 +585,7 @@ export abstract class AbstractHierarchyViewerPresenter<
     this.notifyViewChanged();
   }
 
-  protected getHighlightedItem(): string|undefined {
+  protected getHighlightedItem(): string | undefined {
     return this.highlightedItem;
   }
 
@@ -524,35 +597,34 @@ export abstract class AbstractHierarchyViewerPresenter<
   }
 
   private logFetchComponentData(
-      startTimeMs: number,
-      component: 'hierarchy'|'properties'|'rects',
-      showDiffs?: UserOption,
+    startTimeMs: number,
+    component: 'hierarchy' | 'properties' | 'rects',
+    showDiffs?: UserOption,
   ) {
     const traceName =
-        TRACE_INFO[this.trace?.type ?? assertDefined(this.multiTraceType)].name;
+      TRACE_INFO[this.trace?.type ?? assertDefined(this.multiTraceType)].name;
     Analytics.Navigation.logFetchComponentDataTime(
-        component,
-        traceName,
-        showDiffs !== undefined && showDiffs.enabled &&
-            !showDiffs.isUnavailable,
-        Date.now() - startTimeMs,
+      component,
+      traceName,
+      showDiffs !== undefined && showDiffs.enabled && !showDiffs.isUnavailable,
+      Date.now() - startTimeMs,
     );
   }
 
   private async playPlayback(
-      currentPosition: number,
-      requestedState: PlaybackState,
-      traceGeometryData: TraceGeometryData,
-      screenRecordingTrace: Trace<MediaBasedTraceEntry>|undefined,
+    currentPosition: number,
+    requestedState: PlaybackState,
+    traceGeometryData: TraceGeometryData,
+    screenRecordingTrace: Trace<MediaBasedTraceEntry> | undefined,
   ) {
     this.hierarchyPresenter.setShowDiffAvailability(false);
     const playbackPresenter = assertDefined(this.playbackPresenter);
     playbackPresenter.setTraceGeometryData(traceGeometryData);
     void playbackPresenter
-        .play(currentPosition, requestedState, screenRecordingTrace)
-        .catch((error) => {
-          Analytics.Error.logPlaybackError(error.message);
-        });
+      .play(currentPosition, requestedState, screenRecordingTrace)
+      .catch((error) => {
+        Analytics.Error.logPlaybackError(error.message);
+      });
   }
 
   private async pausePlayback(): Promise<void> {
@@ -561,33 +633,35 @@ export abstract class AbstractHierarchyViewerPresenter<
   }
 
   private flattenHierarchies():
-      |Array<FlattenedTreeRow<UiHierarchyTreeNode>>|undefined {
+    | Array<FlattenedTreeRow<UiHierarchyTreeNode>>
+    | undefined {
     const trees = this.hierarchyPresenter.getAllFormattedTrees();
     if (!trees) {
       return undefined;
     }
 
     const addGutter =
-        (this.rectsPresenter?.getRectIdToShowState()?.size ?? 0) > 0;
+      (this.rectsPresenter?.getRectIdToShowState()?.size ?? 0) > 0;
     return flattenNodesToRows(
-        trees,
-        !this.uiData.hierarchyUserOptions['flat']?.enabled,
-        addGutter,
-        this.highlightedItem,
+      trees,
+      !this.uiData.hierarchyUserOptions['flat']?.enabled,
+      addGutter,
+      this.highlightedItem,
     );
   }
 
   private flattenProperties():
-      |Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined {
+    | Array<FlattenedTreeRow<UiPropertyTreeNode>>
+    | undefined {
     const tree = this.propertiesPresenter.getFormattedTree();
     if (!tree) {
       return undefined;
     }
     return flattenNodesToRows(
-        [tree],
-        true,
-        false,
-        this.propertiesPresenter.getHighlightedProperty(),
+      [tree],
+      true,
+      false,
+      this.propertiesPresenter.getHighlightedProperty(),
     );
   }
 
@@ -595,11 +669,11 @@ export abstract class AbstractHierarchyViewerPresenter<
   abstract onHighlightedIdChange(id: string): Promise<void>;
   protected abstract keepCalculated(tree: DataHierarchyTreeNode): boolean;
   protected abstract getOverrideDisplayName(
-      selected: SelectedTree,
-      ): string|undefined;
+    selected: SelectedTree,
+  ): string | undefined;
   protected abstract refreshUIData(): void;
   protected initializeIfNeeded?(event: TracePositionUpdate): Promise<void>;
   protected processDataAfterPositionUpdate?(
-      event: TracePositionUpdate,
-      ): Promise<void>;
+    event: TracePositionUpdate,
+  ): Promise<void>;
 }

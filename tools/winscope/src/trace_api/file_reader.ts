@@ -34,6 +34,6 @@ export interface FileReader {
 
   createTimestamps(): void;
   getTimestamps(): Timestamp[];
-  getRealToMonotonicTimeOffsetNs(): bigint|undefined;
-  getRealToBootTimeOffsetNs(): bigint|undefined;
+  getRealToMonotonicTimeOffsetNs(): bigint | undefined;
+  getRealToBootTimeOffsetNs(): bigint | undefined;
 }

@@ -15,8 +15,8 @@
  */
 
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
@@ -28,8 +28,8 @@ import {AbstractParser} from './abstract_parser';
  * parsing a specific {@link TraceFile}.
  */
 export type ParserConstructor = (
-    traceFile: TraceFile,
-    traceProcessor: TraceProcessor,
-    timestampConverter: ParserTimestampConverter,
-    traceGeometryData: TraceGeometryData,
-    ) => Promise<Array<AbstractParser<HierarchyTreeNode>>>;
+  traceFile: TraceFile,
+  traceProcessor: TraceProcessor,
+  timestampConverter: ParserTimestampConverter,
+  traceGeometryData: TraceGeometryData,
+) => Promise<Array<AbstractParser<HierarchyTreeNode>>>;

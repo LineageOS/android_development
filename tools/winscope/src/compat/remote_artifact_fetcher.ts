@@ -15,18 +15,46 @@
  */
 
 import {NOT_IMPLEMENTED_ERROR} from "@common/errors";
-import {RemoteArtifactSource} from "./remote_artifact";
+import {
+  RemoteArtifactSource,
+} from './remote_artifact';
 
-export type ApiClient = unknown;
+/**
+ * Error thrown when fetching an artifact. Exposes error
+ * status to handle some errors by informing the user in the UI.
+ */
+export class FetchError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'FetchError';
+  }
+}
 
+/**
+ * Fetches an artifact from IssueTracker.
+ */
+export class IssueTrackerArtifactFetcher {
+  async resolve(
+    issueId: string,
+    attachmentId: string,
+    forceInteractive = false,
+  ): Promise<{url: string; name: string}> {
+    throw NOT_IMPLEMENTED_ERROR;
+  }
+}
+
+/**
+ * Fetches a remote artifact.
+ */
 export class RemoteArtifactFetcher {
-  constructor(apiClient?: ApiClient) {}
-
   async resolveArtifactUrl(
-      name: string,
-      source?: RemoteArtifactSource,
-      invocationId?: string,
-      ): Promise<string> {
+    name: string,
+    source?: RemoteArtifactSource,
+    invocationId?: string,
+  ): Promise<{url: string; name: string}> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 }

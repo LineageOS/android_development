@@ -88,43 +88,34 @@ describe('TransformMatrix', () => {
   it('should return correct rotation angles', () => {
     expect(TransformMatrix.IDENTITY.getRotationAngle()).toBe(0);
     expect(
-        TransformMatrix
-            .from({
-              dsdx: 0,
-              dtdx: -1,
-              dtdy: 1,
-              dsdy: 0,
-              tx: 0,
-              ty: 0,
-            })
-            .getRotationAngle(),
-        )
-        .toBe(90);
+      TransformMatrix.from({
+        dsdx: 0,
+        dtdx: -1,
+        dtdy: 1,
+        dsdy: 0,
+        tx: 0,
+        ty: 0,
+      }).getRotationAngle(),
+    ).toBe(90);
     expect(
-        TransformMatrix
-            .from({
-              dsdx: -1,
-              dtdx: 0,
-              tx: 0,
-              dtdy: 0,
-              dsdy: -1,
-              ty: 0,
-            })
-            .getRotationAngle(),
-        )
-        .toBe(180);
+      TransformMatrix.from({
+        dsdx: -1,
+        dtdx: 0,
+        tx: 0,
+        dtdy: 0,
+        dsdy: -1,
+        ty: 0,
+      }).getRotationAngle(),
+    ).toBe(180);
     expect(
-        TransformMatrix
-            .from({
-              dsdx: 0,
-              dtdx: 1,
-              dtdy: -1,
-              dsdy: 0,
-              tx: 0,
-              ty: 0,
-            })
-            .getRotationAngle(),
-        )
-        .toBe(270);
+      TransformMatrix.from({
+        dsdx: 0,
+        dtdx: 1,
+        dtdy: -1,
+        dsdy: 0,
+        tx: 0,
+        ty: 0,
+      }).getRotationAngle(),
+    ).toBe(270);
   });
 });

@@ -18,15 +18,21 @@ import {assertBigInt, assertDefined, assertString} from '@common/assert';
 import {UINT32_MAX} from '@common/math';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
-import {queryArgs} from '@parsers/perfetto/query_helpers';
-import {Registry, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {
+  Registry,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {LazyPropertiesStrategyType, PropertiesProvider,} from '@tree_node/properties_provider';
+import {
+  LazyPropertiesStrategyType,
+  PropertiesProvider,
+} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
@@ -40,7 +46,7 @@ import {extractRect} from './rect_extractor';
  * in separate operations.
  */
 export function makeTreeNodeId(row: RowIterator, windowName: string) {
-  return windowName + 'ViewNode' + assertBigInt(row.get('node_id'));
+  return `${windowName}ViewNode${assertBigInt(row.get('node_id'))}`;
 }
 
 /**
@@ -57,15 +63,15 @@ export function makeTreeNodeName(row: RowIterator) {
  * Creates HierarchyTreeNode objects for a WM trace.
  */
 export function makeEntryHierarchyTrees(
-    viewsResult: QueryResult,
-    visibleRects: RectsForTrace,
-    traceProcessor: TraceProcessor|undefined,
-    traceGeometryData: TraceGeometryData,
-    windowName: string,
-    ): HierarchyTreeNode[] {
+  viewsResult: QueryResult,
+  visibleRects: RectsForTrace,
+  traceProcessor: TraceProcessor | undefined,
+  traceGeometryData: TraceGeometryData,
+  windowName: string,
+): HierarchyTreeNode[] {
   const trees: HierarchyTreeNode[] = [];
 
-  let currSnapshotId: bigint|undefined;
+  let currSnapshotId: bigint | undefined;
   let currViews: PropertiesProvider[] = [];
   const currRects = new Map<bigint, TraceRect>();
 
@@ -83,11 +89,11 @@ export function makeEntryHierarchyTrees(
     const visibleRect = nodeRect?.primaryRects[0];
 
     const viewAndRect = makeViewAndRect(
-        it,
-        visibleRect,
-        traceProcessor,
-        traceGeometryData,
-        windowName,
+      it,
+      visibleRect,
+      traceProcessor,
+      traceGeometryData,
+      windowName,
     );
     currViews.push(viewAndRect.view);
     currRects.set(nodeId, viewAndRect.rect);
@@ -101,52 +107,51 @@ export function makeEntryHierarchyTrees(
 }
 
 function makeViewAndRect(
-    viewRow: RowIterator,
-    visibleRect: TraceRect|undefined,
-    traceProcessor: TraceProcessor|undefined,
-    traceGeometryData: TraceGeometryData,
-    windowName: string,
-    ): {view: PropertiesProvider; rect: TraceRect} {
+  viewRow: RowIterator,
+  visibleRect: TraceRect | undefined,
+  traceProcessor: TraceProcessor | undefined,
+  traceGeometryData: TraceGeometryData,
+  windowName: string,
+): {view: PropertiesProvider; rect: TraceRect} {
   const view = makeViewPropertyProvider(viewRow, windowName, traceProcessor);
   const viewProperties = view.getEagerProperties();
-  const rect = visibleRect ??
-      extractRect(
-                   viewRow,
-                   viewProperties.id,
-                   viewProperties.name,
-                   traceGeometryData,
-      );
+  const rect =
+    visibleRect ??
+    extractRect(
+      viewRow,
+      viewProperties.id,
+      viewProperties.name,
+      traceGeometryData,
+    );
   return {view, rect};
 }
 
 function buildHierarchyTree(
-    views: PropertiesProvider[],
-    rects: Map<bigint, TraceRect>,
-    ): HierarchyTreeNode {
+  views: PropertiesProvider[],
+  rects: Map<bigint, TraceRect>,
+): HierarchyTreeNode {
   const rootView = assertDefined(
-      views.find((view) => {
-        const parentId = Number(
-            assertDefined(
-                view.getEagerProperties().getChildByName('parentId'),
-                )
-                .getValue<bigint>(),
-        );
-        return parentId === UINT32_MAX;
-      }),
+    views.find((view) => {
+      const parentId = Number(
+        assertDefined(
+          view.getEagerProperties().getChildByName('parentId'),
+        ).getValue<bigint>(),
+      );
+      return parentId === UINT32_MAX;
+    }),
   );
   const childrenViews = views.filter((view) => view !== rootView);
 
   const tree = new HierarchyTreeBuilderVc()
-                   .setRoot(rootView)
-                   .setChildren(childrenViews)
-                   .build();
+    .setRoot(rootView)
+    .setChildren(childrenViews)
+    .build();
 
   tree.forEachNodeDfs((node) => {
     const rect = assertDefined(
-        rects.get(
-            assertBigInt(
-                node.getEagerPropertyByName('nodeId')?.getValue<bigint>()),
-            ),
+      rects.get(
+        assertBigInt(node.getEagerPropertyByName('nodeId')?.getValue<bigint>()),
+      ),
     );
     node.setRects([rect]);
   });
@@ -154,10 +159,10 @@ function buildHierarchyTree(
 }
 
 function makeViewPropertyProvider(
-    row: RowIterator,
-    windowName: string,
-    traceProcessor: TraceProcessor|undefined,
-    ): PropertiesProvider {
+  row: RowIterator,
+  windowName: string,
+  traceProcessor: TraceProcessor | undefined,
+): PropertiesProvider {
   const rootId = makeTreeNodeId(row, windowName);
   const rootName = makeTreeNodeName(row);
 
@@ -165,71 +170,70 @@ function makeViewPropertyProvider(
 
   const argSetId = assertBigInt(row.get('arg_set_id'));
   const propertiesBuilder = new PropertiesProviderBuilder()
-                                .setEagerProperties(eagerProperties)
-                                .setCommonOperations([OPERATIONS.SetFormatters])
-                                .setLazyOperations([OPERATIONS.AddDefaults]);
+    .setEagerProperties(eagerProperties)
+    .setCommonOperations([OPERATIONS.SetFormatters])
+    .setLazyOperations([OPERATIONS.AddDefaults]);
   if (traceProcessor) {
     const lazyPropertiesStrategy = makeViewLazyPropertiesStrategy(
-        Number(argSetId),
-        rootId,
-        rootName,
-        traceProcessor,
+      Number(argSetId),
+      rootId,
+      rootName,
+      traceProcessor,
     );
-    propertiesBuilder.setLazyPropertiesStrategy(lazyPropertiesStrategy)
-        .setTraceProcessor(traceProcessor);
+    propertiesBuilder
+      .setLazyPropertiesStrategy(lazyPropertiesStrategy)
+      .setTraceProcessor(traceProcessor);
   }
   return propertiesBuilder.build();
 }
 
 function makeViewEagerPropertiesTree(
-    row: RowIterator,
-    rootId: string,
-    rootName: string,
-    ): PropertyTreeNode {
+  row: RowIterator,
+  rootId: string,
+  rootName: string,
+): PropertyTreeNode {
   return new PropertyTreeBuilderFromQueryRow()
-      .setData(row)
-      .setRootId(rootId)
-      .setRootName(rootName)
-      .setColumns([
-        'node_id',
-        'class_name',
-        'hashcode',
-        'is_visible',
-        'parent_id',
-        'view_id',
-      ])
-      .setConvertColumnToBoolean('is_visible')
-      .build();
+    .setData(row)
+    .setRootId(rootId)
+    .setRootName(rootName)
+    .setColumns([
+      'node_id',
+      'class_name',
+      'hashcode',
+      'is_visible',
+      'parent_id',
+      'view_id',
+    ])
+    .setConvertColumnToBoolean('is_visible')
+    .build();
 }
 
 function makeViewLazyPropertiesStrategy(
-    argSetId: number,
-    rootId: string,
-    rootName: string,
-    traceProcessor: TraceProcessor,
-    ): LazyPropertiesStrategyType {
+  argSetId: number,
+  rootId: string,
+  rootName: string,
+  traceProcessor: TraceProcessor,
+): LazyPropertiesStrategyType {
   return async () => {
-    const argsData = await queryArgs(
-        assertDefined(traceProcessor),
-        Number(argSetId),
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
+      traceProcessor,
     );
 
     return new PropertyTreeBuilderFromArgs()
-        .setData(argsData.iter({}))
-        .setRootId(rootId)
-        .setRootName(rootName)
-        .setRootMessageType(assertDefined(getProtoViewField()?.resolve()))
-        .build();
+      .setData(argsData.iter({}))
+      .setRootId(rootId)
+      .setRootName(rootName)
+      .setRootMessageType(assertDefined(getProtoViewField()?.resolve()))
+      .build();
   };
 }
 
 function getProtoViewField(): TamperedProtoField {
   const winscopeExtensions = Registry.getInstance().getWinscopeExtensionsType();
   const viewcapture = assertDefined(
-      winscopeExtensions
-          .fields
-              ['.com.android.internal.FrameworksBaseWinscopeExtensions.viewcapture']
-          ?.resolve(),
+    winscopeExtensions.fields[
+      '.com.android.internal.FrameworksBaseWinscopeExtensions.viewcapture'
+    ]?.resolve(),
   );
   return assertDefined(viewcapture.fields['views']);
 }

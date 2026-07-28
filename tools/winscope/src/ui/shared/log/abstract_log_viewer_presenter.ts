@@ -23,22 +23,33 @@ import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
-import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  TraceEntryMetadata,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
+import {Traces} from '@trace_api/traces';
+import {PropertyTreeNode, PropertyValue} from '@tree_node/property_tree_node';
+import {
+  DarkModeToggled,
+  ExportToCsvRequest,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+} from '@ui/shared/events/misc_events';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
 import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
+import {exportToCsv} from './export_to_csv';
 import {LogSelectFilter, LogTextFilter} from './log_filters';
 import {LogPresenter} from './log_presenter';
 import {PresetLog} from './preset_log';
@@ -65,17 +76,19 @@ export abstract class AbstractLogViewerPresenter<
   protected emitAppEvent: EmitEvent = () => Promise.resolve();
   protected abstract logPresenter: LogPresenter<LogEntry>;
   protected propertiesPresenter?: PropertiesPresenter;
+  protected crossTraceResolver?: CrossTraceLinkResolver;
   protected keepCalculated?: boolean;
-  protected filterOptionSorters: {[key: string]: FilterOptionSorter;} = {};
+  protected filterOptionSorters: {[key: string]: FilterOptionSorter} = {};
   private activeTrace?: Trace<unknown>;
   private isInitialized = false;
   protected readonly logger: Logger;
 
   protected constructor(
-      protected readonly trace: Trace<TraceEntryType>,
-      private readonly store: Readonly<Store>,
-      private readonly notifyViewCallback: NotifyLogViewCallbackType<UiData>,
-      protected readonly uiData: UiData,
+    protected readonly trace: Trace<TraceEntryType>,
+    private readonly store: Readonly<Store>,
+    private readonly notifyViewCallback: NotifyLogViewCallbackType<UiData>,
+    protected readonly uiData: UiData,
+    protected readonly traces: Traces = new Traces(),
   ) {
     this.logger = getLogger('AbstractLogViewerPresenter');
     this.notifyViewChanged();
@@ -102,20 +115,32 @@ export abstract class AbstractLogViewerPresenter<
 
   async onAppEvent(event: WinscopeEvent) {
     switch (event.constructor) {
-      case TracePositionUpdate:
-        return await this.onTracePositionUpdate(event as TracePositionUpdate);
-      case FilterPresetSaveRequest:
-        return await this.onFilterPresetSaveRequest(
-            event as FilterPresetSaveRequest,
+      case TracePositionUpdate: {
+        await this.onTracePositionUpdate(event as TracePositionUpdate);
+        return;
+      }
+      case FilterPresetSaveRequest: {
+        await this.onFilterPresetSaveRequest(event as FilterPresetSaveRequest);
+        return;
+      }
+      case FilterPresetApplyRequest: {
+        await this.onFilterPresetApplyRequest(
+          event as FilterPresetApplyRequest,
         );
-      case FilterPresetApplyRequest:
-        return await this.onFilterPresetApplyRequest(
-            event as FilterPresetApplyRequest,
-        );
-      case DarkModeToggled:
-        return await this.onDarkModeToggled(event as DarkModeToggled);
-      case ActiveTraceChanged:
-        return await this.onActiveTraceChanged(event as ActiveTraceChanged);
+        return;
+      }
+      case DarkModeToggled: {
+        await this.onDarkModeToggled(event as DarkModeToggled);
+        return;
+      }
+      case ActiveTraceChanged: {
+        await this.onActiveTraceChanged(event as ActiveTraceChanged);
+        return;
+      }
+      case ExportToCsvRequest: {
+        await this.onExportToCsvRequest(event as ExportToCsvRequest);
+        return;
+      }
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
@@ -143,7 +168,7 @@ export abstract class AbstractLogViewerPresenter<
     }
     this.propertiesPresenter.applyPropertiesUserOptionsChange(userOptions);
     this.uiData.propertiesUserOptions =
-        this.propertiesPresenter.getUserOptions();
+      this.propertiesPresenter.getUserOptions();
     await this.updatePropertiesTree(false);
     this.notifyViewChanged();
   }
@@ -199,17 +224,16 @@ export abstract class AbstractLogViewerPresenter<
       event.stopImmediatePropagation();
       if (currIndex < this.uiData.entries.length - 1) {
         const currTimestamp =
-            this.uiData.entries[currIndex].traceEntry.getTimestamp();
-        const nextEntry =
-            this.uiData.entries.slice(currIndex + 1)
-                .find(
-                    (entry) => entry.traceEntry.getTimestamp() > currTimestamp);
+          this.uiData.entries[currIndex].traceEntry.getTimestamp();
+        const nextEntry = this.uiData.entries
+          .slice(currIndex + 1)
+          .find((entry) => entry.traceEntry.getTimestamp() > currTimestamp);
         if (nextEntry) {
           return this.emitAppEvent(
-              new TracePositionUpdate(
-                  TracePosition.fromTraceEntry(nextEntry.traceEntry),
-                  true,
-                  ),
+            new TracePositionUpdate(
+              TracePosition.fromTraceEntry(nextEntry.traceEntry),
+              true,
+            ),
           );
         }
       }
@@ -221,16 +245,56 @@ export abstract class AbstractLogViewerPresenter<
           const prevEntry = this.uiData.entries[prev].traceEntry;
           if (prevEntry.hasValidTimestamp()) {
             return this.emitAppEvent(
-                new TracePositionUpdate(
-                    TracePosition.fromTraceEntry(prevEntry),
-                    true,
-                    ),
+              new TracePositionUpdate(
+                TracePosition.fromTraceEntry(prevEntry),
+                true,
+              ),
             );
           }
           prev--;
         }
       }
     }
+  }
+
+  async onPropagatePropertyClick(node: UiPropertyTreeNode) {
+    if (!this.crossTraceResolver || !node.canPropagate()) {
+      return;
+    }
+    const value = node.getValue();
+    if (value === undefined) {
+      return;
+    }
+    const link = this.crossTraceResolver.resolveLink(node.name, value);
+    if (!link) {
+      return;
+    }
+
+    let position: TracePosition | undefined;
+    const activeIndex = this.uiData.selectedIndex ?? this.uiData.currentIndex;
+    if (activeIndex !== undefined) {
+      const activeEntry = this.uiData.entries[activeIndex];
+      if (activeEntry?.traceEntry) {
+        position = TracePosition.fromTraceEntry(activeEntry.traceEntry);
+      }
+    }
+    const events = link.emitEvents(this.traces, position);
+    for (const event of events) {
+      await this.emitAppEvent(event);
+    }
+  }
+
+  private async onExportToCsvRequest(event: ExportToCsvRequest) {
+    const traceName = TRACE_INFO[this.trace.type].name
+      .toLowerCase()
+      .replace(/\s+/g, '_');
+    const descriptor = this.trace.getDescriptors()[0] ?? 'log';
+    await exportToCsv(
+      this.uiData.headers,
+      this.uiData.entries,
+      `${traceName}_${descriptor}.csv`,
+      this.trace.type,
+    );
   }
 
   protected refreshUiData() {
@@ -240,10 +304,10 @@ export abstract class AbstractLogViewerPresenter<
 
     if (this.propertiesPresenter) {
       this.uiData.propertyNodes = this.flattenProperties(
-          this.propertiesPresenter?.getFormattedTree(),
+        this.propertiesPresenter?.getFormattedTree(),
       );
       this.uiData.propertiesUserOptions =
-          this.propertiesPresenter.getUserOptions();
+        this.propertiesPresenter.getUserOptions();
       this.uiData.propertiesFilter = this.propertiesPresenter.getTextFilter();
     }
   }
@@ -291,9 +355,9 @@ export abstract class AbstractLogViewerPresenter<
       selectFilters,
       textFilters,
       propertiesUserOptions: this.uiData.propertiesUserOptions,
-      propertiesFilter: this.uiData.propertiesFilter ?
-          TextFilterValues.fromTextFilter(this.uiData.propertiesFilter) :
-          undefined,
+      propertiesFilter: this.uiData.propertiesFilter
+        ? TextFilterValues.fromTextFilter(this.uiData.propertiesFilter)
+        : undefined,
     };
     const jsonPreset = JSON.stringify(preset, stringifyMap);
     this.store.add(event.name, jsonPreset);
@@ -309,8 +373,8 @@ export abstract class AbstractLogViewerPresenter<
       const header = this.uiData.headers.find((h) => h.spec.name === spec.name);
       if (header) {
         const logFilter = header.filter as LogSelectFilter;
-        const actualValues = values.filter(
-            (v) => logFilter.options.includes(v),
+        const actualValues = values.filter((v) =>
+          logFilter.options.includes(v),
         );
         logFilter.updateFilterValue(actualValues);
         await this.onSelectFilterChange(header, actualValues);
@@ -322,23 +386,23 @@ export abstract class AbstractLogViewerPresenter<
       if (header) {
         const logFilter = header.filter as LogTextFilter;
         logFilter.textFilter = new TextFilter(
-            filter.filterString,
-            filter.flags,
+          filter.filterString,
+          filter.flags,
         );
         await this.onTextFilterChange(header, logFilter.textFilter);
       }
     }
     if (parsedPreset.propertiesUserOptions) {
       await this.onPropertiesUserOptionsChange(
-          parsedPreset.propertiesUserOptions,
+        parsedPreset.propertiesUserOptions,
       );
     }
     if (parsedPreset.propertiesFilter) {
       await this.onPropertiesFilterChange(
-          new TextFilter(
-              parsedPreset.propertiesFilter.filterString,
-              parsedPreset.propertiesFilter.flags,
-              ),
+        new TextFilter(
+          parsedPreset.propertiesFilter.filterString,
+          parsedPreset.propertiesFilter.flags,
+        ),
       );
     }
     this.refreshUiData();
@@ -354,11 +418,18 @@ export abstract class AbstractLogViewerPresenter<
     if (this.activeTrace === this.trace) {
       this.uiData.checkScrollViewportCount++;
       this.notifyViewChanged();
+      await this.processActiveTraceChangedMetadata(event.metadata);
     }
   }
 
+  protected async processActiveTraceChangedMetadata(
+    metadata?: TraceEntryMetadata,
+  ) {
+    // no-op by default
+  }
+
   private async applyTracePositionUpdate(event: TracePositionUpdate) {
-    let entry: TraceEntry<TraceEntryType>|undefined;
+    let entry: TraceEntry<TraceEntryType> | undefined;
     if (event.position.entry?.getFullTrace() === this.trace) {
       entry = event.position.entry as TraceEntry<TraceEntryType>;
     } else {
@@ -370,7 +441,7 @@ export abstract class AbstractLogViewerPresenter<
     if (this.propertiesPresenter) {
       await this.updatePropertiesTree();
       this.uiData.propertyNodes = this.flattenProperties(
-          this.propertiesPresenter?.getFormattedTree(),
+        this.propertiesPresenter?.getFormattedTree(),
       );
     }
 
@@ -388,19 +459,19 @@ export abstract class AbstractLogViewerPresenter<
         this.updateDefaultAllowlist(tree);
       }
       await this.propertiesPresenter.formatPropertiesTree(
-          undefined,
-          undefined,
-          this.keepCalculated ?? false,
-          this.trace.type,
+        undefined,
+        undefined,
+        this.keepCalculated ?? false,
+        this.trace.type,
       );
       this.uiData.propertyNodes = this.flattenProperties(
-          this.propertiesPresenter?.getFormattedTree(),
+        this.propertiesPresenter?.getFormattedTree(),
       );
       Analytics.Navigation.logFetchComponentDataTime(
-          'properties',
-          traceName,
-          false,
-          Date.now() - propertiesStartTime,
+        'properties',
+        traceName,
+        false,
+        Date.now() - propertiesStartTime,
       );
     }
   }
@@ -423,26 +494,28 @@ export abstract class AbstractLogViewerPresenter<
     this.uiData.searchMatches = this.logPresenter.getSearchMatches();
   }
 
-  private async getPropertiesTree(): Promise<PropertyTreeNode|undefined> {
+  private async getPropertiesTree(): Promise<PropertyTreeNode | undefined> {
     const entries = this.logPresenter.getFilteredEntries();
     const selectedIndex = this.logPresenter.getSelectedIndex();
     const currentIndex = this.logPresenter.getCurrentIndex();
     if (selectedIndex !== undefined) {
       const entry = entries.at(selectedIndex);
-      return entry?.getPropertiesTree ? await entry.getPropertiesTree() :
-                                        undefined;
+      return entry?.getPropertiesTree
+        ? await entry.getPropertiesTree()
+        : undefined;
     }
     if (currentIndex !== undefined) {
       const entry = entries.at(currentIndex);
-      return entry?.getPropertiesTree ? await entry.getPropertiesTree() :
-                                        undefined;
+      return entry?.getPropertiesTree
+        ? await entry.getPropertiesTree()
+        : undefined;
     }
     return undefined;
   }
 
   private async onLogTimestampClick(traceEntry: TraceEntry<unknown>) {
     await this.emitAppEvent(
-        TracePositionUpdate.fromTraceEntry(traceEntry, true),
+      TracePositionUpdate.fromTraceEntry(traceEntry, true),
     );
   }
 
@@ -451,43 +524,44 @@ export abstract class AbstractLogViewerPresenter<
   }
 
   protected flattenProperties(
-      tree: UiPropertyTreeNode|undefined,
-      ): Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined {
+    tree: UiPropertyTreeNode | undefined,
+  ): Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined {
     if (!tree) {
       return undefined;
     }
     return flattenNodesToRows(
-        [tree],
-        true,
-        false,
-        assertDefined(this.propertiesPresenter).getHighlightedProperty(),
+      [tree],
+      true,
+      false,
+      assertDefined(this.propertiesPresenter).getHighlightedProperty(),
     );
   }
 
-  protected async updateFilterByCustomQuery(header: LogHeader) {
-    const filterValues = await this.trace.customQuery(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        assertDefined(header.spec.columnType),
-    );
-    if (header.spec) {
-      const sorter = this.filterOptionSorters[header.spec.name];
-      if (sorter) {
-        filterValues.sort(sorter);
+  protected findLogEntryIndexByColumnValue(
+    spec: ColumnSpec,
+    targetValue: string,
+  ): number {
+    return this.uiData.entries.findIndex((entry) => {
+      const field = entry.fields.find((f) => f.spec.name === spec.name);
+      if (!field) {
+        return false;
       }
-    }
-    (header.filter as LogSelectFilter).options = filterValues;
-    return;
+      if (Array.isArray(field.value)) {
+        return false;
+      }
+      return field.value.toString() === targetValue;
+    });
   }
 
   protected abstract makeHeaders(): LogHeader[];
   protected abstract makeUiDataEntries(
-      headers: LogHeader[],
-      ): Promise<LogEntry[]>;
+    headers: LogHeader[],
+  ): Promise<LogEntry[]>;
   protected initializeTraceSpecificData?(): Promise<void>;
   protected async handleSpecificEntryClicks?(): Promise<void>;
   protected async updateFiltersInHeaders?(
-      headers: LogHeader[],
-      allEntries: LogEntry[],
-      ): Promise<void>;
-  protected updateDefaultAllowlist?(tree: PropertyTreeNode|undefined): void;
+    headers: LogHeader[],
+    allEntries: LogEntry[],
+  ): Promise<void>;
+  protected updateDefaultAllowlist?(tree: PropertyTreeNode | undefined): void;
 }

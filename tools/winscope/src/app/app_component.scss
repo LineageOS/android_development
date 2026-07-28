@@ -41,10 +41,20 @@
 .download-file-info {
   padding-top: 3px;
   max-width: 650px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .download-files-section {
-  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .file-descriptor {
@@ -52,6 +62,10 @@
   padding-left: 10px;
   max-width: 750px;
   height: 100%;
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .file-descriptor .warning-icon {
@@ -91,6 +105,11 @@
 
 .icon-actions {
   height: 100%;
+  display: flex;
+  flex-shrink: 1;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  min-width: 0;
 }
 
 .info-icon {
@@ -150,6 +169,7 @@ mat-toolbar.toolbar {
   justify-content: space-between;
   overflow: hidden;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .toolbar-icon-divider {
@@ -464,7 +484,6 @@ mat-toolbar.toolbar {
 }
 
 @keyframes status-pulse-glow-animation {
-
   0%,
   100% {
     transform: scale(0.8);

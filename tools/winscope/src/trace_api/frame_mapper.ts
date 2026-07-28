@@ -16,7 +16,7 @@
 
 import {assertDefined} from '@common/assert';
 
-import {CustomQueryType} from './custom_query';
+import {CustomQuery, CustomQueryTraceEntry} from './custom_query';
 import {FrameMapBuilder} from './frame_map_builder';
 import {FramesRange} from './index_types';
 import {Trace, TraceEntry} from './trace';
@@ -33,10 +33,14 @@ import {Traces} from './traces';
  */
 export class FrameMapper {
   /** Value used to narrow time-based searches of corresponding trace entries */
-  private static readonly MAX_UI_PIPELINE_LATENCY_NS =
-      2000000000n;  // 2 seconds
+  private static readonly MAX_UI_PIPELINE_LATENCY_NS = 2000000000n; // 2 seconds
 
-  constructor(private readonly traces: Traces) {}
+  constructor(
+    private readonly traces: Traces,
+    private readonly vsyncIdQueryFactory?: (
+      trace: Trace<unknown>,
+    ) => CustomQuery<bigint[]>,
+  ) {}
 
   async computeMapping() {
     this.pickMostReliableTraceAndSetInitialFrameInfo();
@@ -51,7 +55,7 @@ export class FrameMapper {
     ];
 
     const type = TRACES_IN_PREFERENCE_ORDER.find(
-        (type) => this.traces.getTrace(type) !== undefined,
+      (type) => this.traces.getTrace(type) !== undefined,
     );
     if (type === undefined) {
       return;
@@ -59,8 +63,8 @@ export class FrameMapper {
 
     const trace = assertDefined(this.traces.getTrace(type));
     const frameMapBuilder = new FrameMapBuilder(
-        trace.lengthEntries,
-        trace.lengthEntries,
+      trace.lengthEntries,
+      trace.lengthEntries,
     );
 
     for (let i = 0; i < trace.lengthEntries; ++i) {
@@ -73,89 +77,92 @@ export class FrameMapper {
 
   private async propagateFrameInfoToOtherTraces() {
     await this.tryPropagateMapping(
-        TraceType.SCREEN_RECORDING,
-        TraceType.SURFACE_FLINGER,
-        this.propagateFromScreenRecordingToSurfaceFlinger,
+      TraceType.SCREEN_RECORDING,
+      TraceType.SURFACE_FLINGER,
+      this.propagateFromScreenRecordingToSurfaceFlinger.bind(this),
     );
     await this.tryPropagateMapping(
-        TraceType.SURFACE_FLINGER,
-        TraceType.TRANSACTIONS,
-        this.propagateFromSurfaceFlingerToTraceWithVsyncIds,
+      TraceType.SURFACE_FLINGER,
+      TraceType.TRANSACTIONS,
+      this.propagateFromSurfaceFlingerToTraceWithVsyncIds.bind(this),
     );
     await this.tryPropagateMapping(
-        TraceType.SURFACE_FLINGER,
-        TraceType.VIEW_CAPTURE,
-        this.propagateFromSurfaceFlingerToViewCapture,
+      TraceType.SURFACE_FLINGER,
+      TraceType.VIEW_CAPTURE,
+      this.propagateFromSurfaceFlingerToViewCapture.bind(this),
     );
     await this.tryPropagateMapping(
-        TraceType.SURFACE_FLINGER,
-        TraceType.INPUT_EVENT_MERGED,
-        this.propagateFromSurfaceFlingerToTraceWithVsyncIds,
+      TraceType.SURFACE_FLINGER,
+      TraceType.INPUT_EVENT_MERGED,
+      this.propagateFromSurfaceFlingerToTraceWithVsyncIds.bind(this),
     );
     await this.tryPropagateMapping(
-        TraceType.TRANSACTIONS,
-        TraceType.WINDOW_MANAGER,
-        this.propagateFromTransactionsToWindowManager,
+      TraceType.TRANSACTIONS,
+      TraceType.WINDOW_MANAGER,
+      this.propagateFromTransactionsToWindowManager.bind(this),
     );
     await this.tryPropagateMapping(
-        TraceType.WINDOW_MANAGER,
-        TraceType.PROTO_LOG,
-        this.propagateFromWindowManagerToProtoLog,
+      TraceType.WINDOW_MANAGER,
+      TraceType.PROTO_LOG,
+      this.propagateFromWindowManagerToProtoLog.bind(this),
     );
     await this.tryPropagateMapping(
-        TraceType.WINDOW_MANAGER,
-        TraceType.INPUT_METHOD_CLIENTS,
-        this.propagateFromWindowManagerToIme,
+      TraceType.WINDOW_MANAGER,
+      TraceType.INPUT_METHOD_CLIENTS,
+      this.propagateFromWindowManagerToIme.bind(this),
     );
     await this.tryPropagateMapping(
-        TraceType.WINDOW_MANAGER,
-        TraceType.INPUT_METHOD_MANAGER_SERVICE,
-        this.propagateFromWindowManagerToIme,
+      TraceType.WINDOW_MANAGER,
+      TraceType.INPUT_METHOD_MANAGER_SERVICE,
+      this.propagateFromWindowManagerToIme.bind(this),
     );
     await this.tryPropagateMapping(
-        TraceType.WINDOW_MANAGER,
-        TraceType.INPUT_METHOD_SERVICE,
-        this.propagateFromWindowManagerToIme,
+      TraceType.WINDOW_MANAGER,
+      TraceType.INPUT_METHOD_SERVICE,
+      this.propagateFromWindowManagerToIme.bind(this),
     );
   }
 
   private async propagateFromScreenRecordingToSurfaceFlinger(
-      screenRecording: Trace<unknown>,
-      surfaceFlinger: Trace<unknown>,
-      frameMapBuilder: FrameMapBuilder,
+    screenRecording: Trace<unknown>,
+    surfaceFlinger: Trace<unknown>,
+    frameMapBuilder: FrameMapBuilder,
   ) {
     screenRecording.forEachEntry((srcEntry) => {
-      const startSearchTime =
-          srcEntry.getTimestamp().add(-FrameMapper.MAX_UI_PIPELINE_LATENCY_NS);
+      const startSearchTime = srcEntry
+        .getTimestamp()
+        .add(-FrameMapper.MAX_UI_PIPELINE_LATENCY_NS);
       const endSearchTime = srcEntry.getTimestamp();
       const matches = surfaceFlinger.sliceTime(startSearchTime, endSearchTime);
       if (matches.lengthEntries > 0) {
         const dstEntry = matches.getEntry(matches.lengthEntries - 1);
         frameMapBuilder.setFrames(
-            dstEntry.getIndex(),
-            srcEntry.getFramesRange(),
+          dstEntry.getIndex(),
+          srcEntry.getFramesRange(),
         );
       }
     });
   }
 
   private async propagateFromSurfaceFlingerToTraceWithVsyncIds(
-      surfaceFlinger: Trace<unknown>,
-      traceWithVsyncIds: Trace<unknown>,
-      frameMapBuilder: FrameMapBuilder,
+    surfaceFlinger: Trace<unknown>,
+    traceWithVsyncIds: Trace<unknown>,
+    frameMapBuilder: FrameMapBuilder,
   ) {
+    if (!this.vsyncIdQueryFactory) return;
+
     const entries = await traceWithVsyncIds.customQuery(
-        CustomQueryType.VSYNCID,
+      this.vsyncIdQueryFactory(traceWithVsyncIds),
     );
 
     const surfaceFlingerEntries = await surfaceFlinger.customQuery(
-        CustomQueryType.VSYNCID,
+      this.vsyncIdQueryFactory(surfaceFlinger),
     );
 
     const vsyncIdToFrames = new Map<bigint, FramesRange>();
 
-    surfaceFlingerEntries.forEach((srcEntry) => {
-      const vsyncId = srcEntry.getValue();
+    surfaceFlingerEntries.forEach((vsyncId, index) => {
+      const srcEntry = surfaceFlinger.getEntry(index);
       const srcFrames = srcEntry.getFramesRange();
       if (!srcFrames || vsyncId === -1n || vsyncId === 0n) {
         return;
@@ -169,8 +176,8 @@ export class FrameMapper {
       vsyncIdToFrames.set(vsyncId, frames);
     });
 
-    entries.forEach((dstEntry) => {
-      const vsyncId = dstEntry.getValue();
+    entries.forEach((vsyncId, index) => {
+      const dstEntry = traceWithVsyncIds.getEntry(index);
       const frames = vsyncIdToFrames.get(vsyncId);
       if (frames === undefined) {
         return;
@@ -180,9 +187,9 @@ export class FrameMapper {
   }
 
   private async propagateFromSurfaceFlingerToViewCapture(
-      surfaceFlinger: Trace<unknown>,
-      viewCapture: Trace<unknown>,
-      frameMapBuilder: FrameMapBuilder,
+    surfaceFlinger: Trace<unknown>,
+    viewCapture: Trace<unknown>,
+    frameMapBuilder: FrameMapBuilder,
   ) {
     surfaceFlinger.forEachEntry((srcEntry) => {
       const dstEntry = viewCapture.findLastLowerEntry(srcEntry.getTimestamp());
@@ -194,20 +201,20 @@ export class FrameMapper {
   }
 
   private async propagateFromTransactionsToWindowManager(
-      transactions: Trace<unknown>,
-      windowManager: Trace<unknown>,
-      frameMapBuilder: FrameMapBuilder,
+    transactions: Trace<unknown>,
+    windowManager: Trace<unknown>,
+    frameMapBuilder: FrameMapBuilder,
   ) {
-    let prevWindowManagerEntry: TraceEntry<unknown>|undefined;
+    let prevWindowManagerEntry: TraceEntry<unknown> | undefined;
     windowManager.forEachEntry((windowManagerEntry) => {
       if (prevWindowManagerEntry) {
         const matches = transactions.sliceTime(
-            prevWindowManagerEntry.getTimestamp(),
-            windowManagerEntry.getTimestamp(),
+          prevWindowManagerEntry.getTimestamp(),
+          windowManagerEntry.getTimestamp(),
         );
         frameMapBuilder.setFrames(
-            prevWindowManagerEntry.getIndex(),
-            matches.getFramesRange(),
+          prevWindowManagerEntry.getIndex(),
+          matches.getFramesRange(),
         );
       }
       prevWindowManagerEntry = windowManagerEntry;
@@ -217,26 +224,27 @@ export class FrameMapper {
       const lastWindowManagerEntry = windowManager.getEntry(-1);
       const startSearchTime = lastWindowManagerEntry.getTimestamp();
       const endSearchTime = startSearchTime.add(
-          FrameMapper.MAX_UI_PIPELINE_LATENCY_NS,
+        FrameMapper.MAX_UI_PIPELINE_LATENCY_NS,
       );
       const matches = transactions.sliceTime(startSearchTime, endSearchTime);
       frameMapBuilder.setFrames(
-          lastWindowManagerEntry.getIndex(),
-          matches.getFramesRange(),
+        lastWindowManagerEntry.getIndex(),
+        matches.getFramesRange(),
       );
     }
   }
 
   private async propagateFromWindowManagerToProtoLog(
-      windowManager: Trace<unknown>,
-      protoLog: Trace<unknown>,
-      frameMapBuilder: FrameMapBuilder,
+    windowManager: Trace<unknown>,
+    protoLog: Trace<unknown>,
+    frameMapBuilder: FrameMapBuilder,
   ) {
     windowManager.forEachEntry((prevSrcEntry) => {
       const srcEntryIndex = prevSrcEntry.getIndex() + 1;
-      const srcEntry = srcEntryIndex < windowManager.lengthEntries ?
-          windowManager.getEntry(srcEntryIndex) :
-          undefined;
+      const srcEntry =
+        srcEntryIndex < windowManager.lengthEntries
+          ? windowManager.getEntry(srcEntryIndex)
+          : undefined;
       if (srcEntry === undefined) {
         return;
       }
@@ -245,35 +253,36 @@ export class FrameMapper {
       const matches = protoLog.sliceTime(startSearchTime, endSearchTime);
       matches.forEachEntry((dstEntry) => {
         frameMapBuilder.setFrames(
-            dstEntry.getIndex(),
-            srcEntry.getFramesRange(),
+          dstEntry.getIndex(),
+          srcEntry.getFramesRange(),
         );
       });
     });
 
     if (windowManager.lengthEntries > 0) {
       const firstEntry = windowManager.getEntry(0);
-      const startSearchTime = firstEntry.getTimestamp().add(
-          -FrameMapper.MAX_UI_PIPELINE_LATENCY_NS);
+      const startSearchTime = firstEntry
+        .getTimestamp()
+        .add(-FrameMapper.MAX_UI_PIPELINE_LATENCY_NS);
       const endSearchTime = firstEntry.getTimestamp().add(1n);
       const matches = protoLog.sliceTime(startSearchTime, endSearchTime);
       matches.forEachEntry((dstEntry) => {
         frameMapBuilder.setFrames(
-            dstEntry.getIndex(),
-            firstEntry.getFramesRange(),
+          dstEntry.getIndex(),
+          firstEntry.getFramesRange(),
         );
       });
     }
   }
 
   private async propagateFromWindowManagerToIme(
-      windowManager: Trace<unknown>,
-      ime: Trace<unknown>,
-      frameMapBuilder: FrameMapBuilder,
+    windowManager: Trace<unknown>,
+    ime: Trace<unknown>,
+    frameMapBuilder: FrameMapBuilder,
   ) {
     // Value used to narrow time-based searches of corresponding WindowManager
     // entries
-    const MAX_TIME_DIFFERENCE_NS = 200000000n;  // 200 ms
+    const MAX_TIME_DIFFERENCE_NS = 200000000n; // 200 ms
 
     const abs = (n: bigint): bigint => (n < 0n ? -n : n);
 
@@ -283,8 +292,8 @@ export class FrameMapper {
         return;
       }
       const timeDifferenceNs = abs(
-          srcEntry.getTimestamp().getValueNs() -
-              dstEntry.getTimestamp().getValueNs(),
+        srcEntry.getTimestamp().getValueNs() -
+          dstEntry.getTimestamp().getValueNs(),
       );
       if (timeDifferenceNs > MAX_TIME_DIFFERENCE_NS) {
         return;
@@ -294,41 +303,42 @@ export class FrameMapper {
   }
 
   private async tryPropagateMapping(
-      srcTraceType: TraceType,
-      dstTraceType: TraceType,
-      mappingLogic: (
-          srcTrace: Trace<unknown>,
-          dstTrace: Trace<unknown>,
-          frameMapBuilder: FrameMapBuilder,
-          ) => Promise<void>,
+    srcTraceType: TraceType,
+    dstTraceType: TraceType,
+    mappingLogic: (
+      srcTrace: Trace<unknown>,
+      dstTrace: Trace<unknown>,
+      frameMapBuilder: FrameMapBuilder,
+    ) => Promise<void>,
   ) {
     const srcTrace = this.traces.getTrace(srcTraceType);
     if (!srcTrace || !srcTrace.hasFrameInfo()) {
       return;
     }
 
-    const promises =
-        this.traces.getTraces(dstTraceType).map(async (dstTrace) => {
-          const srcRange = srcTrace.getFramesRange();
-          if (srcRange === undefined) {
-            // only propagate valid mapping from source
-            return;
-          }
-          const frameMapBuilder = new FrameMapBuilder(
-              dstTrace.lengthEntries,
-              srcRange.end,
-          );
+    const promises = this.traces
+      .getTraces(dstTraceType)
+      .map(async (dstTrace) => {
+        const srcRange = srcTrace.getFramesRange();
+        if (srcRange === undefined) {
+          // only propagate valid mapping from source
+          return;
+        }
+        const frameMapBuilder = new FrameMapBuilder(
+          dstTrace.lengthEntries,
+          srcRange.end,
+        );
 
-          await mappingLogic(srcTrace, dstTrace, frameMapBuilder);
+        await mappingLogic(srcTrace, dstTrace, frameMapBuilder);
 
-          const frameMap = frameMapBuilder.build();
-          const range = frameMap.getFullTraceFramesRange();
-          if (range === undefined) {
-            // only propagate valid mapping after custom mapping logic
-            return;
-          }
-          dstTrace.setFrameInfo(frameMap, range);
-        });
+        const frameMap = frameMapBuilder.build();
+        const range = frameMap.getFullTraceFramesRange();
+        if (range === undefined) {
+          // only propagate valid mapping after custom mapping logic
+          return;
+        }
+        dstTrace.setFrameInfo(frameMap, range);
+      });
 
     await Promise.all(promises);
   }

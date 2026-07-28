@@ -14,12 +14,17 @@
  * limitations under the License.
  */
 
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
+import {
+  AbstractHierarchyViewerPresenter,
+  NotifyHierarchyViewCallbackType,
+} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
 import {HierarchyPresenter} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
@@ -36,40 +41,50 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 /**
  * Mock implementation of AbstractHierarchyViewerPresenter for tests.
  */
-export class MockPresenter extends
-    AbstractHierarchyViewerPresenter<UiDataHierarchy> {
+export class MockPresenter extends AbstractHierarchyViewerPresenter<UiDataHierarchy> {
   protected override hierarchyPresenter = new HierarchyPresenter(
-      {opt: {name: '', enabled: false}},
-      new TextFilter(),
-      [],
-      true,
-      false,
-      this.getEntryFormattedTimestamp,
+    createPersistentStoreProxy(
+      'hierarchy',
+      {opt: {name: '', enabled: false}} as UserOptions,
+      new InMemoryStorage(),
+    ),
+    new TextFilter(),
+    [],
+    true,
+    false,
+    this.getEntryFormattedTimestamp,
   );
   protected override propertiesPresenter = new PropertiesPresenter(
-      {opt: {name: '', enabled: false}},
-      new TextFilter(),
-      [],
+    createPersistentStoreProxy(
+      'properties',
+      {opt: {name: '', enabled: false}} as UserOptions,
+      new InMemoryStorage(),
+    ),
+    new TextFilter(),
+    [],
   );
   uiRects: UiRect[] = [];
   displays: DisplayIdentifier[] = [];
 
   constructor(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: NotifyHierarchyViewCallbackType<UiDataHierarchy>,
-      protected readonly multiTraceType: TraceType|undefined,
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: NotifyHierarchyViewCallbackType<UiDataHierarchy>,
+    protected readonly multiTraceType: TraceType | undefined,
   ) {
     super(trace, traces, store, notifyViewCallback, new MockData());
   }
 
   initializeRectsPresenter() {
     this.rectsPresenter = new RectsPresenter(
-        {opt: {name: 'Test opt', enabled: false}},
-        () => this.uiRects,
-        (rectsToDraw: UiRect[]) =>
-            (rectsToDraw.length > 0 ? this.displays : []),
+      createPersistentStoreProxy(
+        'rects',
+        {opt: {name: 'Test opt', enabled: false}} as UserOptions,
+        new InMemoryStorage(),
+      ),
+      () => this.uiRects,
+      (rectsToDraw: UiRect[]) => (rectsToDraw.length > 0 ? this.displays : []),
     );
   }
 
@@ -87,7 +102,7 @@ export class MockPresenter extends
     return false;
   }
 
-  protected override getOverrideDisplayName(): string|undefined {
+  protected override getOverrideDisplayName(): string | undefined {
     return undefined;
   }
 
@@ -103,9 +118,9 @@ export class MockData implements UiDataHierarchy {
   highlightedItem = '';
   pinnedItems: UiHierarchyTreeNode[] = [];
   hierarchyUserOptions: UserOptions = {};
-  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>>|undefined;
+  hierarchyNodes: Array<FlattenedTreeRow<UiHierarchyTreeNode>> | undefined;
   propertiesUserOptions: UserOptions = {};
-  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>>|undefined;
+  propertyNodes: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
   highlightedProperty = '';
   hierarchyFilter = new TextFilter();
   propertiesFilter = new TextFilter();

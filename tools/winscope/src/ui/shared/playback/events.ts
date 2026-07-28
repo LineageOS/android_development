@@ -24,9 +24,9 @@ import {PlaybackState} from './playback_state';
  */
 export class PlaybackStateChangeRequest implements WinscopeEvent {
   constructor(
-      readonly traceType: TraceType,
-      readonly state: PlaybackState,
-      readonly currentTraceIndex?: number,
+    readonly traceType: TraceType,
+    readonly state: PlaybackState,
+    readonly currentTraceIndex?: number,
   ) {}
 }
 
@@ -35,8 +35,8 @@ export class PlaybackStateChangeRequest implements WinscopeEvent {
  */
 export class PlaybackStateChangeHandled implements WinscopeEvent {
   constructor(
-      readonly stateToReflect: PlaybackState,
-      readonly traceType?: TraceType,
+    readonly stateToReflect: PlaybackState,
+    readonly traceType?: TraceType,
   ) {
     this.stateToReflect = stateToReflect;
     this.traceType = traceType;
@@ -48,7 +48,7 @@ export class PlaybackStateChangeHandled implements WinscopeEvent {
  */
 export class PlaybackSpeedChange implements WinscopeEvent {
   constructor(
-      readonly traceType: TraceType,
-      readonly speedValue: number,
+    readonly traceType: TraceType,
+    readonly speedValue: number,
   ) {}
 }

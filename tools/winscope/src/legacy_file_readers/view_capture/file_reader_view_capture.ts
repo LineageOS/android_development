@@ -31,8 +31,8 @@ export class FileReaderViewCapture {
   private readonly windowParsers: FileReaderViewCaptureWindow[] = [];
 
   constructor(
-      private readonly traceFile: TraceFile,
-      private readonly timestampConverter: ParserTimestampConverter,
+    private readonly traceFile: TraceFile,
+    private readonly timestampConverter: ParserTimestampConverter,
   ) {}
 
   /**
@@ -44,38 +44,38 @@ export class FileReaderViewCapture {
    *     one for each window in the trace.
    */
   static async createInstance(
-      trace: TraceFile,
-      timestampConverter: ParserTimestampConverter,
-      ): Promise<LegacyFileReader[]> {
+    trace: TraceFile,
+    timestampConverter: ParserTimestampConverter,
+  ): Promise<LegacyFileReader[]> {
     return new FileReaderViewCapture(trace, timestampConverter)
-        .read()
-        .then((reader) => reader.getWindowParsers());
+      .read()
+      .then((reader) => reader.getWindowParsers());
   }
 
   async read(): Promise<FileReaderViewCapture> {
     const traceBuffer = new Uint8Array(await this.traceFile.file.arrayBuffer());
     throwIfMagicNumberDoesNotMatch(
-        traceBuffer,
-        FileReaderViewCapture.MAGIC_NUMBER,
+      traceBuffer,
+      FileReaderViewCapture.MAGIC_NUMBER,
     );
 
     const exportedData = ExportedDataUdc.deserializeBinary(traceBuffer);
 
     const realToBootTimeOffsetNs = BigInt(
-        assertDefined(exportedData.getRealToElapsedTimeOffsetNanos()),
+      assertDefined(exportedData.getRealToElapsedTimeOffsetNanos()),
     );
 
     exportedData.getWindowdataList().forEach((windowData: WindowDataUdc) => {
       this.windowParsers.push(
-          new FileReaderViewCaptureWindow(
-              this.traceFile,
-              windowData.getFramedataList(),
-              realToBootTimeOffsetNs,
-              assertDefined(exportedData.getPackage()),
-              assertDefined(windowData.getTitle()),
-              exportedData.getClassnameList(),
-              this.timestampConverter,
-              ),
+        new FileReaderViewCaptureWindow(
+          this.traceFile,
+          windowData.getFramedataList(),
+          realToBootTimeOffsetNs,
+          assertDefined(exportedData.getPackage()),
+          assertDefined(windowData.getTitle()),
+          exportedData.getClassnameList(),
+          this.timestampConverter,
+        ),
       );
     });
     return this;
@@ -90,14 +90,6 @@ export class FileReaderViewCapture {
   }
 
   private static readonly MAGIC_NUMBER = [
-    0x9,
-    0x78,
-    0x65,
-    0x90,
-    0x65,
-    0x73,
-    0x82,
-    0x65,
-    0x68,
+    0x9, 0x78, 0x65, 0x90, 0x65, 0x73, 0x82, 0x65, 0x68,
   ];
 }

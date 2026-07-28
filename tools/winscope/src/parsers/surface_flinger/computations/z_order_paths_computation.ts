@@ -22,7 +22,7 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
  * A computation for z-order paths.
  */
 export class ZOrderPathsComputation implements Computation {
-  private root: HierarchyTreeNode|undefined;
+  private root: HierarchyTreeNode | undefined;
 
   setRoot(value: HierarchyTreeNode): ZOrderPathsComputation {
     this.root = value;
@@ -42,21 +42,22 @@ export class ZOrderPathsComputation implements Computation {
     assertDefined(this.root).forEachNodeDfs((node) => {
       if (node.isRoot()) return;
       layerIdToTreeNode.set(
-          assertDefined(
-              node.getEagerPropertyByName('layerId')?.getValue<number>(),
-              ),
-          node,
+        assertDefined(
+          node.getEagerPropertyByName('layerId')?.getValue<number>(),
+        ),
+        node,
       );
     });
     return layerIdToTreeNode;
   }
 
   private updateZOrderParents(
-      layerIdToTreeNode: Map<number, HierarchyTreeNode>,
+    layerIdToTreeNode: Map<number, HierarchyTreeNode>,
   ) {
     assertDefined(this.root).forEachNodeDfs((node) => {
-      const zOrderRelativeOf =
-          node.getEagerPropertyByName('zOrderRelativeOf')?.getValue<number>();
+      const zOrderRelativeOf = node
+        .getEagerPropertyByName('zOrderRelativeOf')
+        ?.getValue<number>();
       if (zOrderRelativeOf && zOrderRelativeOf > 0) {
         const zParent = layerIdToTreeNode.get(zOrderRelativeOf);
         if (!zParent) {

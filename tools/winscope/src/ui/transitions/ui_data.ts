@@ -14,23 +14,21 @@
  * limitations under the License.
  */
 
-import {TraceEntry} from '@trace_api/trace';
-import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {LazyPropertiesStrategyType} from '@tree_node/properties_provider';
-import {LogEntry, LogField, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogHeader, UiDataLog} from '@ui/shared/log/ui_data_log';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 export class UiData implements UiDataLog {
   constructor(
-      public headers: LogHeader[],
-      public entries: LogEntry[],
-      public currentIndex: undefined|number,
-      public selectedIndex: undefined|number,
-      public scrollToIndex: undefined|number,
-      public propertyNodes:|undefined|
-      Array<FlattenedTreeRow<UiPropertyTreeNode>>,
+    public headers: LogHeader[],
+    public entries: LogEntry[],
+    public currentIndex: undefined | number,
+    public selectedIndex: undefined | number,
+    public scrollToIndex: undefined | number,
+    public propertyNodes:
+      | undefined
+      | Array<FlattenedTreeRow<UiPropertyTreeNode>>,
   ) {}
 
   isFetchingData = false;
@@ -40,12 +38,4 @@ export class UiData implements UiDataLog {
   static createEmpty(): UiData {
     return new UiData([], [], undefined, undefined, undefined, undefined);
   }
-}
-
-export class TransitionsEntry implements LogEntry {
-  constructor(
-      public traceEntry: TraceEntry<HierarchyTreeNode>,
-      public fields: LogField[],
-      public getPropertiesTree: LazyPropertiesStrategyType|undefined,
-  ) {}
 }

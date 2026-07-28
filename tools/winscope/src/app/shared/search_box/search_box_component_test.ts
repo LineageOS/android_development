@@ -38,20 +38,18 @@ describe('SearchBoxComponent', () => {
   let dom: DOMTestHelper<SearchBoxComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            MatFormFieldModule,
-            MatInputModule,
-            FormsModule,
-            MatButtonModule,
-            NoopAnimationsModule,
-            MatIconModule,
-            MatTooltipModule,
-            SearchBoxComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        MatFormFieldModule,
+        MatInputModule,
+        FormsModule,
+        MatButtonModule,
+        NoopAnimationsModule,
+        MatIconModule,
+        MatTooltipModule,
+        SearchBoxComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(SearchBoxComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -87,7 +85,7 @@ describe('SearchBoxComponent', () => {
 
     await buttons[0].click();
     expect(spy).toHaveBeenCalledWith(
-        new TextFilter('', [FilterFlag.MATCH_CASE]),
+      new TextFilter('', [FilterFlag.MATCH_CASE]),
     );
 
     await buttons[0].click();
@@ -95,12 +93,12 @@ describe('SearchBoxComponent', () => {
 
     await buttons[2].click();
     expect(spy).toHaveBeenCalledWith(
-        new TextFilter('', [FilterFlag.USE_REGEX]),
+      new TextFilter('', [FilterFlag.USE_REGEX]),
     );
 
     await buttons[1].click();
     expect(spy).toHaveBeenCalledWith(
-        new TextFilter('', [FilterFlag.USE_REGEX, FilterFlag.MATCH_WORD]),
+      new TextFilter('', [FilterFlag.USE_REGEX, FilterFlag.MATCH_WORD]),
     );
   });
 

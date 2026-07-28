@@ -31,23 +31,25 @@ import {ChildProperty, PropertyTreeBuilder} from './property_tree_builder';
  *
  * The builder is not reusable, it should only be used to build one tree.
  */
-export class HierarchyTreeBuilder extends
-    AbstractTreeBuilder<HierarchyTreeNode, ChildHierarchy> {
-  private properties: object|undefined;
+export class HierarchyTreeBuilder extends AbstractTreeBuilder<
+  HierarchyTreeNode,
+  ChildHierarchy
+> {
+  private properties: object | undefined;
   private readonly additionalProperties: ChildProperty[] = [];
   private rootNodeFormatter?: Operation<PropertyTreeNode>;
 
-  setId(value: string|number|undefined): this {
+  setId(value: string | number | undefined): this {
     this.id = value;
     return this;
   }
 
-  setProperties(value: object|undefined): this {
+  setProperties(value: object | undefined): this {
     this.properties = value;
     return this;
   }
 
-  setRootNodeFormatter(value: Operation<PropertyTreeNode>|undefined): this {
+  setRootNodeFormatter(value: Operation<PropertyTreeNode> | undefined): this {
     this.rootNodeFormatter = value;
     return this;
   }
@@ -61,18 +63,18 @@ export class HierarchyTreeBuilder extends
     const rootId = this.makeHierarchyNodeId();
 
     const propertiesTree = new PropertyTreeNodeFactory().makeProtoProperty(
-        rootId,
-        '',
-        this.properties,
+      rootId,
+      '',
+      this.properties,
     );
     this.additionalProperties.forEach((property) => {
       const childNode = new PropertyTreeBuilder()
-                            .setRootId(propertiesTree.id)
-                            .setName(property.name)
-                            .setSource(property.source ?? propertiesTree.source)
-                            .setValue(property.value)
-                            .setChildren(property.children ?? [])
-                            .build();
+        .setRootId(propertiesTree.id)
+        .setName(property.name)
+        .setSource(property.source ?? propertiesTree.source)
+        .setValue(property.value)
+        .setChildren(property.children ?? [])
+        .build();
       propertiesTree.addOrReplaceChild(childNode);
     });
 
@@ -80,28 +82,28 @@ export class HierarchyTreeBuilder extends
       this.rootNodeFormatter.apply(propertiesTree);
     }
     const provider = new PropertiesProvider(
-        propertiesTree,
-        async () => propertiesTree,
-        undefined,
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
-        OperationChain.emptyChain<PropertyTreeNode>(),
+      propertiesTree,
+      async () => propertiesTree,
+      undefined,
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
+      OperationChain.emptyChain<PropertyTreeNode>(),
     );
 
     return new HierarchyTreeNode(rootId, assertDefined(this.name), provider);
   }
 
   protected override addOrReplaceChildNode(
-      rootNode: HierarchyTreeNode,
-      child: ChildHierarchy,
-      ): void {
+    rootNode: HierarchyTreeNode,
+    child: ChildHierarchy,
+  ): void {
     const childNode = new HierarchyTreeBuilder()
-                          .setId(child.id)
-                          .setName(child.name)
-                          .setProperties(child.properties)
-                          .setChildren(child.children ?? [])
-                          .setRootNodeFormatter(this.rootNodeFormatter)
-                          .build();
+      .setId(child.id)
+      .setName(child.name)
+      .setProperties(child.properties)
+      .setChildren(child.children ?? [])
+      .setRootNodeFormatter(this.rootNodeFormatter)
+      .build();
     rootNode.addOrReplaceChild(childNode);
     childNode.setParent(rootNode);
     if (child.rects !== undefined) {
@@ -121,7 +123,7 @@ export class HierarchyTreeBuilder extends
  * A child in a hierarchy tree.
  */
 export declare interface ChildHierarchy {
-  id: string|number;
+  id: string | number;
   name: string;
   properties?: object;
   children?: ChildHierarchy[];

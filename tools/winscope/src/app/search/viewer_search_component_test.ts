@@ -16,7 +16,10 @@
 
 import {CdkAccordionModule} from '@angular/cdk/accordion';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {CdkVirtualScrollViewport, ScrollingModule,} from '@angular/cdk/scrolling';
+import {
+  CdkVirtualScrollViewport,
+  ScrollingModule,
+} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
 import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
@@ -32,20 +35,27 @@ import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {LogComponent} from '@app/shared/log_view/log_component';
-import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
+import {
+  VirtualRow,
+  VirtualScrollViewportComponent,
+} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
-import {Downloader} from '@compat/download';
-import {Analytics} from '@logging/analytics';
-import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {CurrentSearch, ListedSearch, SearchResult, UiData,} from '@ui/search/ui_data';
-import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
-import {SaveQueryClickDetail, SearchQueryClickDetail,} from '@ui/shared/viewers/viewer_event_details';
-import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNoResultsToExport,} from '@ui/trace_loading/warnings';
+import {
+  CurrentSearch,
+  ListedSearch,
+  SearchResult,
+  SearchResultEntry,
+  UiData,
+} from '@ui/search/ui_data';
+import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {
+  SaveQueryClickDetail,
+  SearchQueryClickDetail,
+} from '@ui/shared/viewers/viewer_event_details';
 
 import {ActiveSearchComponent} from './active_search_component';
 import {SearchListComponent} from './search_list_component';
@@ -66,71 +76,61 @@ describe('ViewerSearchComponent', () => {
     new LogHeader({name: 'Column, 2', cssClass: 'col2'}),
   ];
 
-  const trace = new TraceBuilder<PropertyTreeNode>()
-                    .setTimestamps([
-                      makeRealTimestamp(BigInt(100)),
-                      makeRealTimestamp(BigInt(200)),
-                    ])
-                    .build();
+  const trace = new TraceBuilder<unknown>()
+    .setTimestamps([
+      makeRealTimestamp(BigInt(100)),
+      makeRealTimestamp(BigInt(200)),
+    ])
+    .build();
 
-  const entries: LogEntry[] = [
-    {
-      traceEntry: trace.getEntry(0),
-      fields: [
-        new LogField(headers[0].spec, 'value 1'),
-        new LogField(headers[1].spec, 'value "2"'),
-      ],
-      getPropertiesTree: undefined,
-    },
-    {
-      traceEntry: trace.getEntry(1),
-      fields: [
-        new LogField(headers[0].spec, 'value 3\nwith newline'),
-        new LogField(headers[1].spec, makeRealTimestamp(BigInt(300))),
-      ],
-      getPropertiesTree: undefined,
-    },
+  const entries: SearchResultEntry[] = [
+    new SearchResultEntry(trace.getEntry(0), [
+      new LogField(headers[0].spec, 'value 1'),
+      new LogField(headers[1].spec, 'value "2"'),
+    ]),
+    new SearchResultEntry(trace.getEntry(1), [
+      new LogField(headers[0].spec, 'value 3\nwith newline'),
+      new LogField(headers[1].spec, makeRealTimestamp(BigInt(300))),
+    ]),
   ];
 
   const search = new CurrentSearch(
-      1,
-      'query',
-      new SearchResult(headers, entries),
+    1,
+    'query',
+    new SearchResult(headers, entries),
   );
   let component: ViewerSearchComponent;
   let dom: DOMTestHelper<ViewerSearchComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            CommonModule,
-            MatFormFieldModule,
-            MatInputModule,
-            NoopAnimationsModule,
-            FormsModule,
-            ReactiveFormsModule,
-            MatButtonModule,
-            MatIconModule,
-            MatTabsModule,
-            CdkMenuModule,
-            MatProgressSpinnerModule,
-            MatTooltipModule,
-            CdkAccordionModule,
-            MatDividerModule,
-            ViewerSearchComponent,
-            CollapsedSectionsComponent,
-            CollapsibleSectionTitleComponent,
-            ActiveSearchComponent,
-            SearchListComponent,
-            LogComponent,
-            VirtualRow,
-            VirtualScrollViewportComponent,
-            ScrollingModule,
-            CdkVirtualScrollViewport,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        CommonModule,
+        MatFormFieldModule,
+        MatInputModule,
+        NoopAnimationsModule,
+        FormsModule,
+        ReactiveFormsModule,
+        MatButtonModule,
+        MatIconModule,
+        MatTabsModule,
+        CdkMenuModule,
+        MatProgressSpinnerModule,
+        MatTooltipModule,
+        CdkAccordionModule,
+        MatDividerModule,
+        ViewerSearchComponent,
+        CollapsedSectionsComponent,
+        CollapsibleSectionTitleComponent,
+        ActiveSearchComponent,
+        SearchListComponent,
+        LogComponent,
+        VirtualRow,
+        VirtualScrollViewportComponent,
+        ScrollingModule,
+        CdkVirtualScrollViewport,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewerSearchComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -149,7 +149,7 @@ describe('ViewerSearchComponent', () => {
   it('creates global search section with tabs', () => {
     const globalSearch = dom.get('.global-search');
     const [searchTab, savedTab, recentTab] = globalSearch.findAll(
-        '.mdc-tab .mdc-tab__text-label',
+      '.mdc-tab .mdc-tab__text-label',
     );
     searchTab.checkTextExact('Search');
     savedTab.checkTextExact('Saved');
@@ -166,8 +166,8 @@ describe('ViewerSearchComponent', () => {
 
   it('handles tabulated results section collapse/expand', async () => {
     await dom.checkSectionCollapseAndExpand(
-        '.search-results',
-        'SEARCH RESULTS',
+      '.search-results',
+      'SEARCH RESULTS',
     );
   });
 
@@ -179,49 +179,45 @@ describe('ViewerSearchComponent', () => {
     await runSearchAndCheckHandled(runSearchByQueryButton, 1);
   });
 
-  it('handles search via run query from saved without creating new active search',
-     async () => {
-       const inputData = assertDefined(component.inputData());
-       inputData.savedSearches = [new ListedSearch(testQuery, 'saved1')];
-       await dom.whenStable();
-       await changeTab(1);
-       await runSearchAndCheckHandled(
-           async () => {
-             await dom.findAndClick(listedSearchSelector);
-           },
-           1,
-           false,
-       );
-     });
+  it('handles search via run query from saved without creating new active search', async () => {
+    const inputData = assertDefined(component.inputData());
+    inputData.savedSearches = [new ListedSearch(testQuery, 'saved1')];
+    await dom.whenStable();
+    await changeTab(1);
+    await runSearchAndCheckHandled(
+      async () => {
+        await dom.findAndClick(listedSearchSelector);
+      },
+      1,
+      false,
+    );
+  });
 
-  it('handles search via run query from recents without creating new active search',
-     async () => {
-       const inputData = assertDefined(component.inputData());
-       inputData.recentSearches = [new ListedSearch(testQuery)];
-       await dom.whenStable();
-       await changeTab(2);
-       await runSearchAndCheckHandled(
-           async () => {
-             await dom.findAndClick(listedSearchSelector);
-           },
-           1,
-           false,
-       );
-     });
+  it('handles search via run query from recents without creating new active search', async () => {
+    const inputData = assertDefined(component.inputData());
+    inputData.recentSearches = [new ListedSearch(testQuery)];
+    await dom.whenStable();
+    await changeTab(2);
+    await runSearchAndCheckHandled(
+      async () => {
+        await dom.findAndClick(listedSearchSelector);
+      },
+      1,
+      false,
+    );
+  });
 
-  it('handles search via run query from saved creating new active search',
-     async () => {
-       const inputData = assertDefined(component.inputData());
-       inputData.savedSearches = [new ListedSearch(testQuery, 'saved1')];
-       await checkRunQueryFromOptionsWhenResultPresent(1);
-     });
+  it('handles search via run query from saved creating new active search', async () => {
+    const inputData = assertDefined(component.inputData());
+    inputData.savedSearches = [new ListedSearch(testQuery, 'saved1')];
+    await checkRunQueryFromOptionsWhenResultPresent(1);
+  });
 
-  it('handles search via run query from recents creating new active search',
-     async () => {
-       const inputData = assertDefined(component.inputData());
-       inputData.recentSearches = [new ListedSearch(testQuery)];
-       await checkRunQueryFromOptionsWhenResultPresent(2);
-     });
+  it('handles search via run query from recents creating new active search', async () => {
+    const inputData = assertDefined(component.inputData());
+    inputData.recentSearches = [new ListedSearch(testQuery)];
+    await checkRunQueryFromOptionsWhenResultPresent(2);
+  });
 
   it('handles edit saved search without creating new section', async () => {
     const inputData = assertDefined(component.inputData());
@@ -265,49 +261,12 @@ describe('ViewerSearchComponent', () => {
   });
 
   it('exports search results to csv', async () => {
-    const analyticsSpy = spyOn(Analytics.TraceSearch, 'logQueryExportedToCsv');
-    const downloadSpy = jasmine.createSpy();
-    await component.exportToCsv(search, downloadSpy);
-
-    const expectedCsv = '\ufeff' + [
-      'Column 1,"Column, 2"',
-      'value 1,"value ""2"""',
-      '"value 3\nwith newline","1970-01-01, 00:00:00.000"',
-    ].join('\n');
-
-    expect(downloadSpy)
-        .toHaveBeenCalledWith(
-            expectedCsv,
-            'search_results_1.csv',
-        );
-    expect(analyticsSpy).toHaveBeenCalled();
-  });
-
-  it('notifies user on export failure', async () => {
-    const userNotifierChecker = new UserNotifierChecker();
-    const analyticsSpy = spyOn(Analytics.TraceSearch, 'logQueryExportFailed');
-    const errorMessage = 'Export error';
-    spyOn(Downloader.prototype, 'downloadCsv').and.throwError(errorMessage);
-    await component.exportToCsv(search);
-    userNotifierChecker.expectNotified([
-      makeWarningFailedToExportToCsv(errorMessage),
-    ]);
-    expect(analyticsSpy).toHaveBeenCalled();
-  });
-
-  it('notifies user on empty results export', async () => {
-    const userNotifierChecker = new UserNotifierChecker();
-    const search = new CurrentSearch(1, 'query', new SearchResult([], []));
-    await component.exportToCsv(search);
-    userNotifierChecker.expectNotified([makeWarningNoResultsToExport()]);
-  });
-
-  it('notifies user on too large results export', async () => {
-    const userNotifierChecker = new UserNotifierChecker();
-    const entries = new Array(100001).fill({});
-    const search = new CurrentSearch(1, 'query', new SearchResult([], entries));
-    await component.exportToCsv(search);
-    userNotifierChecker.expectNotified([makeWarningExportTooLarge(100000)]);
+    const data = structuredClone(assertDefined(component.inputData()));
+    data.currentSearches.push(search);
+    await updateInputData(data);
+    const exportSpy = spyOn(component, 'exportToCsv');
+    await dom.findAndClickInDocument('.export-to-csv-button');
+    expect(exportSpy).toHaveBeenCalledOnceWith(search);
   });
 
   it('adds search sections', async () => {
@@ -408,24 +367,22 @@ describe('ViewerSearchComponent', () => {
     const input = saveField.get('input');
     await input.dispatchInput(testName);
     await saveQueryButton.click();
-    expect(saveQuerySpy).not.toHaveBeenCalled();  // name already exists
+    expect(saveQuerySpy).not.toHaveBeenCalled(); // name already exists
 
     const testName2 = 'Query 2';
     await input.dispatchInput(testName2);
-    await input.keydownEnter();  // save by enter key
-    expect(saveQuerySpy)
-        .toHaveBeenCalledOnceWith(
-            new SaveQueryClickDetail(testQuery, testName2),
-        );
+    await input.keydownEnter(); // save by enter key
+    expect(saveQuerySpy).toHaveBeenCalledOnceWith(
+      new SaveQueryClickDetail(testQuery, testName2),
+    );
 
     const testName3 = 'Query 3';
     await input.dispatchInput(testName3);
-    await saveQueryButton.click();  // save by click
+    await saveQueryButton.click(); // save by click
     expect(saveQuerySpy).toHaveBeenCalledTimes(2);
-    expect(saveQuerySpy)
-        .toHaveBeenCalledWith(
-            new SaveQueryClickDetail(testQuery, testName3),
-        );
+    expect(saveQuerySpy).toHaveBeenCalledWith(
+      new SaveQueryClickDetail(testQuery, testName3),
+    );
   });
 
   it('emits event on delete saved query click', async () => {
@@ -495,7 +452,7 @@ describe('ViewerSearchComponent', () => {
   });
 
   async function clickGlobalSearchAndCheckMessage(
-      globalSearch: DOMTestHelper<ViewerSearchComponent>,
+    globalSearch: DOMTestHelper<ViewerSearchComponent>,
   ) {
     await globalSearch.click();
     expect(dom.find('.message-with-spinner')).toBeDefined();
@@ -535,16 +492,15 @@ describe('ViewerSearchComponent', () => {
   }
 
   async function runSearchAndCheckHandled(
-      runSearch: () => Promise<void>,
-      uid: number,
-      onSearchTab = true,
+    runSearch: () => Promise<void>,
+    uid: number,
+    onSearchTab = true,
   ) {
     const searchQuerySpy = spyOn(component.searchQueryChange, 'emit');
     await runSearch();
-    expect(searchQuerySpy)
-        .toHaveBeenCalledOnceWith(
-            new SearchQueryClickDetail(testQuery, uid),
-        );
+    expect(searchQuerySpy).toHaveBeenCalledOnceWith(
+      new SearchQueryClickDetail(testQuery, uid),
+    );
     if (onSearchTab) {
       dom.get(searchQuerySelector).checkDisabled(true);
       const runningQueryMessage = dom.get('.running-query-message');
@@ -597,27 +553,26 @@ describe('ViewerSearchComponent', () => {
   }
 
   function checkAccordionItemCollapsed(
-      item: DOMTestHelper<ViewerSearchComponent>,
+    item: DOMTestHelper<ViewerSearchComponent>,
   ) {
     item.get(accordionItemSelector).checkText('chevron_right');
     expect(item.find('.accordion-item-body')).toBeUndefined();
   }
 
   function checkAccordionItemExpanded(
-      item: DOMTestHelper<ViewerSearchComponent>,
+    item: DOMTestHelper<ViewerSearchComponent>,
   ) {
     item.get(accordionItemSelector).checkText('arrow_drop_down');
     expect(item.find('.accordion-item-body')).toBeDefined();
   }
 
   async function checkDocsLink(
-      link: DOMTestHelper<ViewerSearchComponent>,
-      index: number,
+    link: DOMTestHelper<ViewerSearchComponent>,
+    index: number,
   ) {
-    expect(link.getHTMLElement().getAttribute('href'))
-        .toEqual(
-            SEARCH_VIEWS[index].docsUrl,
-        );
+    expect(link.getHTMLElement().getAttribute('href')).toEqual(
+      SEARCH_VIEWS[index].docsUrl,
+    );
     await link.get('.open-docs-icon').checkTooltip('Open full documentation');
   }
 

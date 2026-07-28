@@ -24,8 +24,11 @@ import {UiData} from '@ui/jank_cujs/ui_data';
 
 import {ViewerJankCujsComponent} from './viewer_jank_cujs_component';
 
-export class ViewerJankCujs extends
-    AbstractLogViewer<HierarchyTreeNode, UiData, Presenter> {
+export class ViewerJankCujs extends AbstractLogViewer<
+  HierarchyTreeNode,
+  UiData,
+  Presenter
+> {
   protected override readonly hasProperties = false;
 
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
@@ -33,11 +36,11 @@ export class ViewerJankCujs extends
   }
 
   protected override createPresenter(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: (uiData: UiData) => void,
-      ): Presenter {
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: (uiData: UiData) => void,
+  ): Presenter {
     return new Presenter(trace, store, notifyViewCallback);
   }
 }

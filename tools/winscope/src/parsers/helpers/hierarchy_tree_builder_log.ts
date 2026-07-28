@@ -24,8 +24,8 @@ import {HierarchyTreeBuilder} from './hierarchy_tree_builder';
  */
 export class HierarchyTreeBuilderLog extends HierarchyTreeBuilder<number> {
   protected override buildIdentifierToChildrenMap(
-      traceLogEntries: PropertiesProvider[],
-      ): Map<number, readonly HierarchyTreeNode[]> {
+    traceLogEntries: PropertiesProvider[],
+  ): Map<number, readonly HierarchyTreeNode[]> {
     const nodes = traceLogEntries.map((entry) => {
       const properties = entry.getEagerProperties();
       return this.makeNode(properties.id, properties.name, entry);
@@ -34,9 +34,9 @@ export class HierarchyTreeBuilderLog extends HierarchyTreeBuilder<number> {
   }
 
   protected override assignParentChildRelationships(
-      root: HierarchyTreeNode,
-      identifierToChildren: Map<number, HierarchyTreeNode[]>,
-      ): void {
+    root: HierarchyTreeNode,
+    identifierToChildren: Map<number, HierarchyTreeNode[]>,
+  ): void {
     for (const nodes of identifierToChildren.values()) {
       nodes.forEach((node) => {
         this.setParentChildRelationship(root, node);

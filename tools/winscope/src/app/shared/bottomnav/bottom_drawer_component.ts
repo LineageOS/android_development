@@ -14,69 +14,58 @@
  * limitations under the License.
  */
 
-import {animate, AnimationTriggerMetadata, state, style, transition, trigger,} from '@angular/animations';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, contentChild, ElementRef, forwardRef, inject, Injectable, input, NgZone, ViewEncapsulation,} from '@angular/core';
-import {assertDefined} from '@common/assert';
-import {Subject} from 'rxjs';
-import {debounceTime, takeUntil} from 'rxjs/operators';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  contentChild,
+  effect,
+  ElementRef,
+  forwardRef,
+  inject,
+  input,
+  Signal,
+  signal,
+  ViewEncapsulation,
+  WritableSignal,
+} from '@angular/core';
 
-/**
- * Animation used by the Material drawers.
- * @docs-private
- */
-const transformDrawer: AnimationTriggerMetadata =
-    /** Animation that slides a drawer in and out. */
-    trigger('transform', [
-      // We remove the `transform` here completely, rather than setting it to
-      // zero, because:
-      // 1. Having a transform can cause elements with ripples or an animated
-      //    transform to shift around in Chrome with an RTL layout (see #10023).
-      // 2. 3d transforms causes text to appear blurry on IE and Edge.
-      state(
-          'open, open-instant',
-          style({
-            transform: 'none',
-            visibility: 'visible',
-          }),
-          ),
-      state(
-          'void',
-          style({
-            // Avoids the shadow showing up when closed in SSR.
-            'box-shadow': 'none',
-            'visibility': 'hidden',
-          }),
-          ),
-      transition('void => open-instant', animate('0ms')),
-      transition(
-          'void <=> open, open-instant => void',
-          animate('400ms cubic-bezier(0.25, 0.8, 0.25, 1)'),
-          ),
-    ]);
+interface Margins {
+  top: number | undefined;
+  bottom: number | undefined;
+}
 
 /**
  * This component corresponds to a drawer that can be opened on the drawer
  * container.
  */
-@Injectable()
 @Component({
   selector: 'mat-drawer',
   exportAs: 'matDrawer',
   standalone: true,
   templateUrl: './bottom_drawer_component.ng.html',
   styleUrls: ['bottom_drawer_component.scss'],
-  animations: [transformDrawer],
   host: {
     'class': 'mat-drawer mat-drawer-bottom',
-    // must prevent the browser from aligning text based on value
     '[attr.align]': 'null',
+    '[style.transform]': 'isOpen() ? "none" : "translate3d(0, 100%, 0)"',
+    '[style.visibility]': 'isOpen() ? "visible" : "hidden"',
+    '[style.box-shadow]': 'isOpen() ? "" : "none"',
+    '[style.transition]':
+      '"transform 400ms cubic-bezier(0.25, 0.8, 0.25, 1), visibility 400ms cubic-bezier(0.25, 0.8, 0.25, 1)"',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
 export class MatDrawer {
-  readonly mode = input<'push'|'overlay'>('overlay');
+  readonly mode = input<'push' | 'overlay'>('overlay');
   readonly baseHeight = input(0);
+  readonly isOpen = signal(false);
+
+  ngAfterViewInit() {
+    requestAnimationFrame(() => {
+      this.isOpen.set(true);
+    });
+  }
 }
 
 /**
@@ -89,35 +78,18 @@ export class MatDrawer {
   styleUrls: ['bottom_drawer_component_mat_drawer_content.scss'],
   host: {
     'class': 'mat-drawer-content',
-    '[style.margin-top.px]': 'contentMargins.top',
-    '[style.margin-bottom.px]': 'contentMargins.bottom',
+    '[style.margin-top.px]': 'container.contentMargins().top',
+    '[style.margin-bottom.px]': 'container.contentMargins().bottom',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-export class MatDrawerContent /*extends MatDrawerContentBase*/ {
-  contentMargins: Margins = {
-    top: undefined,
-    bottom: undefined,
-  };
-
-  private changeDetectorRef = inject(ChangeDetectorRef);
+export class MatDrawerContent {
   container: MatDrawerContainer = inject(forwardRef(() => MatDrawerContainer));
-
-  ngAfterContentInit() {
-    this.container.contentMarginChanges.subscribe(() => {
-      this.changeDetectorRef.markForCheck();
-    });
-  }
-
-  setMargins(margins: Margins) {
-    this.contentMargins = margins;
-  }
 }
 
 /**
  * Container for Material drawers
- * @docs-private
  */
 @Component({
   selector: 'mat-drawer-container',
@@ -131,109 +103,81 @@ export class MatDrawerContent /*extends MatDrawerContentBase*/ {
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-@Injectable()
-export class MatDrawerContainer /*extends MatDrawerContainerBase*/ {
+export class MatDrawerContainer {
   /** Drawer that belong to this container. */
-  readonly drawer = contentChild(MatDrawer);
-  readonly drawerView = contentChild(MatDrawer, {read: ElementRef});
+  readonly drawer: Signal<MatDrawer | undefined> = contentChild(MatDrawer);
+  readonly drawerView: Signal<ElementRef | undefined> = contentChild(
+    MatDrawer,
+    {read: ElementRef},
+  );
 
-  readonly content = contentChild(MatDrawerContent);
+  readonly content: Signal<MatDrawerContent | undefined> =
+    contentChild(MatDrawerContent);
 
-  readonly contentMarginChanges = new Subject<Margins>();
-
-  /**
-   * Margins to be applied to the content. These are used to push / shrink the
-   * drawer content when a drawer is open. We use margin rather than transform
-   * even for push mode because transform breaks fixed position elements inside
-   * of the transformed element.
-   */
-  private contentMargins: Margins = {
+  readonly contentMargins: WritableSignal<Margins> = signal<Margins>({
     top: undefined,
     bottom: undefined,
-  };
+  });
 
-  /** Emits on every ngDoCheck. Used for debouncing reflows. */
-  private readonly doCheckSubject = new Subject<void>();
+  private readonly ro: ResizeObserver;
 
-  /** Emits when the component is destroyed. */
-  private readonly destroyed = new Subject<void>();
-
-  private ngZone = inject(NgZone);
-
-  ngAfterContentInit() {
-    this.updateContentMargins();
-    // Avoid hitting the NgZone through the debounce timeout.
-    this.ngZone.runOutsideAngular(() => {
-      this.doCheckSubject
-          .pipe(
-              debounceTime(
-                  10),  // Arbitrary debounce time, less than a frame at 60fps
-              takeUntil(this.destroyed),
-              )
-          .subscribe(() => this.updateContentMargins());
+  constructor() {
+    this.ro = new ResizeObserver(() => {
+      this.updateContentMargins();
     });
-  }
 
-  ngOnDestroy() {
-    this.doCheckSubject.complete();
-    this.destroyed.next();
-    this.destroyed.complete();
-  }
+    effect(() => {
+      this.drawer()?.mode();
+      this.drawer()?.baseHeight();
+      this.updateContentMargins();
+    });
 
-  ngDoCheck() {
-    this.ngZone.runOutsideAngular(() => this.doCheckSubject.next());
-  }
-
-  /**
-   * Recalculates and updates the inline styles for the content. Note that this
-   * should be used sparingly, because it causes a reflow.
-   */
-  updateContentMargins() {
-    // If shift is enabled want to shift the content without resizing it. We do
-    // this by adding to the top or bottom margin and simultaneously subtracting
-    // the same amount of margin from the other side.
-    let top: number|undefined = 0;
-    let bottom: number|undefined = 0;
-
-    const drawer = assertDefined(this.drawer());
-    const baseHeight = drawer.baseHeight();
-    const height = this.getDrawerHeight();
-    const shiftAmount =
-        drawer.mode() === 'push' ? Math.max(0, height - baseHeight) : 0;
-
-    top -= shiftAmount;
-    bottom += baseHeight + shiftAmount;
-
-    // If either `top` or `bottom` is zero, don't set a style to the element.
-    // This allows users to specify a custom size via CSS class in SSR scenarios
-    // where the measured widths will always be zero. Note that we reset to
-    // `null` here, rather than below, in order to ensure that the types in the
-    // `if` below are consistent.
-    top = top || undefined;
-    bottom = bottom || undefined;
-
-    // Pull back into the NgZone since in some cases we could be outside. We
-    // need to be careful to do it only when something changed, otherwise we can
-    // end up hitting the zone too often.
-    this.ngZone.run(() => {
-      if (top !== this.contentMargins.top ||
-          bottom !== this.contentMargins.bottom) {
-        this.contentMargins = {top, bottom};
-        assertDefined(this.content()).setMargins({top, bottom});
-        this.contentMarginChanges.next({top, bottom});
+    effect((onCleanup) => {
+      const el = this.drawerView()?.nativeElement;
+      if (el) {
+        this.ro.observe(el);
+        onCleanup(() => this.ro.unobserve(el));
       }
     });
   }
 
-  getDrawerHeight(): number {
-    const drawerView = this.drawerView();
-    return drawerView?.nativeElement ?
-        drawerView.nativeElement.offsetHeight || 0 :
-        0;
+  ngAfterViewInit() {
+    this.updateContentMargins();
   }
-}
 
-interface Margins {
-  top: number|undefined;
-  bottom: number|undefined;
+  ngOnDestroy() {
+    this.ro.disconnect();
+  }
+
+  private updateContentMargins() {
+    let top: number | undefined = 0;
+    let bottom: number | undefined = 0;
+
+    const drawer = this.drawer();
+    if (!drawer) {
+      return;
+    }
+    const baseHeight = drawer.baseHeight();
+    const height = this.getDrawerHeight();
+    const shiftAmount =
+      drawer.mode() === 'push' ? Math.max(0, height - baseHeight) : 0;
+
+    top -= shiftAmount;
+    bottom += baseHeight + shiftAmount;
+
+    top = top || undefined;
+    bottom = bottom || undefined;
+
+    const curr = this.contentMargins();
+    if (top !== curr.top || bottom !== curr.bottom) {
+      this.contentMargins.set({top, bottom});
+    }
+  }
+
+  private getDrawerHeight(): number {
+    const drawerView = this.drawerView();
+    return drawerView?.nativeElement
+      ? drawerView.nativeElement.offsetHeight || 0
+      : 0;
+  }
 }

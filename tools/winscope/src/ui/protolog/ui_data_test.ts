@@ -14,14 +14,9 @@
  * limitations under the License.
  */
 
-import {makeRealTimestamp} from '@common/time/testing/test_helpers';
-import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {TraceType} from '@trace_api/trace_type';
-import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {ColumnSpec, LogField} from '@ui/shared/log/ui_data_log';
+import {ColumnSpec} from '@ui/shared/log/ui_data_log';
 
-import {LocationField, ProtologEntry, UiData} from './ui_data';
+import {LocationField, UiData} from './ui_data';
 
 describe('UiData Protolog', () => {
   const testSpec: ColumnSpec = {name: 'test-spec', cssClass: 'test-class'};
@@ -36,40 +31,6 @@ describe('UiData Protolog', () => {
     expect(uiData.searchMatches).toEqual([]);
     expect(uiData.isFetchingData).toBe(false);
     expect(uiData.checkScrollViewportCount).toBe(0);
-  });
-
-  it('ProtologEntry formats for clipboard correctly', () => {
-    const tree = new HierarchyTreeBuilder().setId('').setName('').build();
-    const trace = new TraceBuilder<HierarchyTreeNode>()
-                      .setType(TraceType.PROTO_LOG)
-                      .setEntries([tree])
-                      .setTimestamps([makeRealTimestamp(10000000000n)])
-                      .build();
-    const traceEntry = trace.getEntry(0);
-
-    const clickableProperties = [
-      'prop1',
-      {propertyValue: 'prop2', tooltip: 't2', onClick: () => {}},
-    ];
-    const clickablePropertyField = new LogField(testSpec, clickableProperties);
-    const stringField = new LogField(testSpec, 'normal value\nwith newline');
-    const tsField = new LogField(testSpec, traceEntry.getTimestamp());
-
-    const entry = new ProtologEntry(traceEntry, [
-      clickablePropertyField,
-      stringField,
-      tsField,
-    ]);
-
-    const res = entry.formatForClipboard(false);
-    const expected =
-        '1970-01-01, 00:00:10.000\tprop1, prop2\tnormal value\twith newline\t1970-01-01, 00:00:10.000';
-    expect(res).toEqual(expected);
-
-    const resTimeOnly = entry.formatForClipboard(true);
-    const expectedTimeOnly =
-        '00:00:10.000\tprop1, prop2\tnormal value\twith newline\t00:00:10.000';
-    expect(resTimeOnly).toEqual(expectedTimeOnly);
   });
 
   it('LocationField returns correct filter matches', () => {

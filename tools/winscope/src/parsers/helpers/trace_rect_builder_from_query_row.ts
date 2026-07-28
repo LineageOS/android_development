@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertNumber, assertNumberOrUndefined,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertNumber,
+  assertNumberOrUndefined,
+} from '@common/assert';
 import {CornerRadii} from '@common/geometry/corner_radii';
 import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
@@ -27,13 +32,13 @@ import {TraceRectBuilder} from '@tree_node/trace_rect_builder';
  * A builder for creating a trace rect from a query row.
  */
 export class TraceRectBuilderFromQueryRow {
-  private row: RowIterator|undefined;
-  private id: string|undefined;
-  private name: string|undefined;
+  private row: RowIterator | undefined;
+  private id: string | undefined;
+  private name: string | undefined;
   private isDisplay = false;
   private isActiveDisplay = false;
-  private rect: Rect|undefined;
-  private transformMatrix: TransformMatrix|undefined;
+  private rect: Rect | undefined;
+  private transformMatrix: TransformMatrix | undefined;
   private xCol = 'x';
   private yCol = 'y';
   private wCol = 'w';
@@ -44,19 +49,19 @@ export class TraceRectBuilderFromQueryRow {
   private extractOpacity = false;
   private extractCornerRadii = false;
   private extractIsSpy = false;
-  private fillRegion: Region|undefined;
+  private fillRegion: Region | undefined;
 
-  setRect(value: Rect|undefined): this {
+  setRect(value: Rect | undefined): this {
     this.rect = value;
     return this;
   }
 
-  setTransformMatrix(value: TransformMatrix|undefined): this {
+  setTransformMatrix(value: TransformMatrix | undefined): this {
     this.transformMatrix = value;
     return this;
   }
 
-  setRow(value: RowIterator|undefined): this {
+  setRow(value: RowIterator | undefined): this {
     this.row = value;
     return this;
   }
@@ -151,36 +156,37 @@ export class TraceRectBuilderFromQueryRow {
       h = assertNumber(this.row.get(this.hCol));
     }
 
-    const isVisible = this.isDisplay ?
-        0n :
-        assertBigInt(this.row.get(this.isVisibleCol) ?? 0n);
+    const isVisible = this.isDisplay
+      ? 0n
+      : assertBigInt(this.row.get(this.isVisibleCol) ?? 0n);
     const groupId = assertBigInt(this.row.get(this.groupIdCol));
     const depth = assertBigIntOrUndefined(
-        this.row.get(this.depthCol) ?? undefined,
+      this.row.get(this.depthCol) ?? undefined,
     );
-    const isSpy =
-        this.extractIsSpy ? assertBigInt(this.row.get('is_spy') ?? 0n) : 0n;
+    const isSpy = this.extractIsSpy
+      ? assertBigInt(this.row.get('is_spy') ?? 0n)
+      : 0n;
 
     const matrix = this.transformMatrix ?? TransformMatrix.IDENTITY;
 
     const builder = new TraceRectBuilder()
-                        .setX(x)
-                        .setY(y)
-                        .setWidth(w)
-                        .setHeight(h)
-                        .setId(this.id)
-                        .setName(this.name)
-                        .setTransform(matrix)
-                        .setGroupId(Number(groupId))
-                        .setIsVisible(isVisible !== 0n)
-                        .setIsDisplay(this.isDisplay)
-                        .setIsActiveDisplay(this.isActiveDisplay)
-                        .setDepth(Number(depth))
-                        .setIsSpy(isSpy !== 0n);
+      .setX(x)
+      .setY(y)
+      .setWidth(w)
+      .setHeight(h)
+      .setId(this.id)
+      .setName(this.name)
+      .setTransform(matrix)
+      .setGroupId(Number(groupId))
+      .setIsVisible(isVisible !== 0n)
+      .setIsDisplay(this.isDisplay)
+      .setIsActiveDisplay(this.isActiveDisplay)
+      .setDepth(Number(depth))
+      .setIsSpy(isSpy !== 0n);
 
     if (this.extractOpacity) {
       const opacity = assertNumberOrUndefined(
-          this.row.get('opacity') ?? undefined,
+        this.row.get('opacity') ?? undefined,
       );
       if (opacity !== undefined) {
         builder.setOpacity(opacity);
@@ -193,10 +199,10 @@ export class TraceRectBuilderFromQueryRow {
 
     if (this.extractCornerRadii) {
       const cornerRadii = new CornerRadii(
-          assertNumber(this.row.get('corner_radius_tl') ?? 0),
-          assertNumber(this.row.get('corner_radius_tr') ?? 0),
-          assertNumber(this.row.get('corner_radius_bl') ?? 0),
-          assertNumber(this.row.get('corner_radius_br') ?? 0),
+        assertNumber(this.row.get('corner_radius_tl') ?? 0),
+        assertNumber(this.row.get('corner_radius_tr') ?? 0),
+        assertNumber(this.row.get('corner_radius_bl') ?? 0),
+        assertNumber(this.row.get('corner_radius_br') ?? 0),
       );
       builder.setCornerRadii(cornerRadii);
     }

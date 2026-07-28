@@ -23,17 +23,17 @@ import {ProgressListener, ProgressUpdateListener} from './progress_listener';
  * A stub implementation of the ProgressUpdateListener interface.
  */
 export class ProgressListenerStub implements ProgressListener {
-  onProgressUpdate(_: string, _percentage: number|undefined) {
+  onProgressUpdate(_: string, _percentage: number | undefined) {
     // do nothing
   }
 
-  onOperationFinished(_: boolean = true) {
+  onOperationFinished(_ = true) {
     // do nothing
   }
 }
 
 export class ProgressUpdateListenerStub implements ProgressUpdateListener {
-  setProgressObservable(_: Observable<ProgressUpdate>|undefined): void {
+  setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {
     // do nothing
   }
 }

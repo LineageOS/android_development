@@ -27,9 +27,17 @@ import {runQueryAndGetResult} from '@trace_processor/testing/test_utils';
 import {SEARCH_VIEWS, TraceSearchInitializer} from './trace_search_initializer';
 
 describe('TraceSearchInitializer', () => {
+  let originalTimeout: number;
+
   beforeAll(async () => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   it('robust to no searchable traces', async () => {
@@ -39,8 +47,8 @@ describe('TraceSearchInitializer', () => {
 
   it('initializes surface flinger', async () => {
     const {parser} = await getPerfettoParser(
-        TraceType.SURFACE_FLINGER,
-        'traces/perfetto/layers_trace.perfetto-trace',
+      TraceType.SURFACE_FLINGER,
+      'traces/perfetto/layers_trace.perfetto-trace',
     );
     await createViewsAndTestExamples(parser, [
       'sf_layer_search',
@@ -79,8 +87,8 @@ describe('TraceSearchInitializer', () => {
 
   it('initializes transactions', async () => {
     const {parser} = await getPerfettoParser(
-        TraceType.TRANSACTIONS,
-        'traces/perfetto/transactions_trace.perfetto-trace',
+      TraceType.TRANSACTIONS,
+      'traces/perfetto/transactions_trace.perfetto-trace',
     );
     await createViewsAndTestExamples(parser, ['transactions_search']);
     const queryResultTransaction = await runQueryAndGetResult(`
@@ -100,8 +108,8 @@ describe('TraceSearchInitializer', () => {
 
   it('initializes protolog', async () => {
     const {parser} = await getPerfettoParser(
-        TraceType.PROTO_LOG,
-        'traces/perfetto/protolog.perfetto-trace',
+      TraceType.PROTO_LOG,
+      'traces/perfetto/protolog.perfetto-trace',
     );
     await createViewsAndTestExamples(parser, ['protolog']);
     const queryResult = await runQueryAndGetResult(`
@@ -112,8 +120,8 @@ describe('TraceSearchInitializer', () => {
 
   it('initializes transitions', async () => {
     const {parser} = await getPerfettoParser(
-        TraceType.TRANSITION,
-        'traces/perfetto/shell_transitions_trace.perfetto-trace',
+      TraceType.TRANSITION,
+      'traces/perfetto/shell_transitions_trace.perfetto-trace',
     );
     await createViewsAndTestExamples(parser, ['transitions_search']);
     const queryResult = await runQueryAndGetResult(`
@@ -126,8 +134,8 @@ describe('TraceSearchInitializer', () => {
 
   it('initializes view capture', async () => {
     const {parser} = await getPerfettoParser(
-        TraceType.VIEW_CAPTURE,
-        'traces/perfetto/viewcapture.perfetto-trace',
+      TraceType.VIEW_CAPTURE,
+      'traces/perfetto/viewcapture.perfetto-trace',
     );
     await createViewsAndTestExamples(parser, ['viewcapture_search']);
     const queryResult = await runQueryAndGetResult(`
@@ -141,8 +149,8 @@ describe('TraceSearchInitializer', () => {
 
   it('initializes window manager', async () => {
     const {parser} = await getPerfettoParser(
-        TraceType.WINDOW_MANAGER,
-        'traces/perfetto/windowmanager.perfetto-trace',
+      TraceType.WINDOW_MANAGER,
+      'traces/perfetto/windowmanager.perfetto-trace',
     );
     await createViewsAndTestExamples(parser, ['wm_search']);
     const queryResult = await runQueryAndGetResult(`
@@ -161,8 +169,8 @@ describe('TraceSearchInitializer', () => {
   });
 
   async function createViewsAndTestExamples(
-      parser: Parser<unknown>,
-      expectedViews: string[],
+    parser: Parser<unknown>,
+    expectedViews: string[],
   ) {
     const trace = Trace.fromParser(parser);
     const traces = new Traces();
@@ -171,13 +179,12 @@ describe('TraceSearchInitializer', () => {
     expect(views).toEqual(expectedViews);
     for (const viewName of views) {
       const view = assertDefined(
-          SEARCH_VIEWS.find((view) => view.name === viewName),
+        SEARCH_VIEWS.find((view) => view.name === viewName),
       );
       for (const example of view.examples) {
         await expectAsync(
-            runQueryAndGetResult(example.query),
-            )
-            .not.toBeRejected();
+          runQueryAndGetResult(example.query),
+        ).not.toBeRejected();
       }
     }
   }

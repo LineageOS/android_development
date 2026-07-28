@@ -23,9 +23,9 @@ import {RectShowState} from './rect_show_state';
 describe('RectFilter', () => {
   let rectFilter: RectFilter;
   const nonVisibleNoContentRect = makeRect(
-      'nonVisibleNoContentRect',
-      false,
-      false,
+    'nonVisibleNoContentRect',
+    false,
+    false,
   );
   const nonVisibleContentRect = makeRect('nonVisibleContentRect', false, true);
   const visibleContentRect = makeRect('visibleContentRect', true, true);
@@ -58,25 +58,22 @@ describe('RectFilter', () => {
   });
 
   it('creates rect id to show state map', () => {
-    expect(rectFilter.getRectIdToShowState(allRects, allRects))
-        .toEqual(
-            expectedRectIdToShowState,
-        );
+    expect(rectFilter.getRectIdToShowState(allRects, allRects)).toEqual(
+      expectedRectIdToShowState,
+    );
 
     // sets hide state for rect that is not present in filtered rects
     expectedRectIdToShowState.set(displayRect.id, RectShowState.HIDE);
-    expect(rectFilter.getRectIdToShowState(allRects, preFilteredRects))
-        .toEqual(
-            expectedRectIdToShowState,
-        );
+    expect(rectFilter.getRectIdToShowState(allRects, preFilteredRects)).toEqual(
+      expectedRectIdToShowState,
+    );
 
     // keeps rect that is not present in drawn rects but has force-show state
     rectFilter.updateRectShowState(displayRect.id, RectShowState.SHOW);
     expectedRectIdToShowState.set(displayRect.id, RectShowState.SHOW);
-    expect(rectFilter.getRectIdToShowState(allRects, preFilteredRects))
-        .toEqual(
-            expectedRectIdToShowState,
-        );
+    expect(rectFilter.getRectIdToShowState(allRects, preFilteredRects)).toEqual(
+      expectedRectIdToShowState,
+    );
   });
 
   it('updates rect forced show state', () => {
@@ -102,10 +99,9 @@ describe('RectFilter', () => {
   });
 
   it('does not filter rects if applicable', () => {
-    expect(rectFilter.filterRects(allRects, false, true, false))
-        .toEqual(
-            allRects,
-        );
+    expect(rectFilter.filterRects(allRects, false, true, false)).toEqual(
+      allRects,
+    );
   });
 
   it('filters non visible rects', () => {
@@ -117,27 +113,24 @@ describe('RectFilter', () => {
     ]);
 
     // robust to all visible rects
-    expect(rectFilter.filterRects(filteredRects, true, true, false))
-        .toEqual(
-            filteredRects,
-        );
+    expect(rectFilter.filterRects(filteredRects, true, true, false)).toEqual(
+      filteredRects,
+    );
 
     // does not apply force-hide state
     rectFilter.updateRectShowState(visibleContentRect.id, RectShowState.HIDE);
-    expect(rectFilter.filterRects(allRects, true, true, false))
-        .toEqual(
-            filteredRects,
-        );
+    expect(rectFilter.filterRects(allRects, true, true, false)).toEqual(
+      filteredRects,
+    );
 
     // does not apply force-show state
     rectFilter.updateRectShowState(
-        nonVisibleContentRect.id,
-        RectShowState.SHOW,
+      nonVisibleContentRect.id,
+      RectShowState.SHOW,
     );
-    expect(rectFilter.filterRects(allRects, true, true, false))
-        .toEqual(
-            filteredRects,
-        );
+    expect(rectFilter.filterRects(allRects, true, true, false)).toEqual(
+      filteredRects,
+    );
   });
 
   it('applies show/hide states', () => {
@@ -151,32 +144,29 @@ describe('RectFilter', () => {
     ]);
 
     // robust to no change in show/hide states
-    expect(rectFilter.filterRects(filteredRects, false, false, false))
-        .toEqual(
-            filteredRects,
-        );
+    expect(rectFilter.filterRects(filteredRects, false, false, false)).toEqual(
+      filteredRects,
+    );
 
     rectFilter.updateRectShowState(visibleContentRect.id, RectShowState.SHOW);
-    expect(rectFilter.filterRects(allRects, false, false, false))
-        .toEqual(
-            allRects,
-        );
+    expect(rectFilter.filterRects(allRects, false, false, false)).toEqual(
+      allRects,
+    );
   });
 
   it('filters non visible rects and applies show/hide states', () => {
     // does not remove force-shown non-visible rect
     rectFilter.updateRectShowState(
-        nonVisibleContentRect.id,
-        RectShowState.SHOW,
+      nonVisibleContentRect.id,
+      RectShowState.SHOW,
     );
     rectFilter.updateRectShowState(
-        nonVisibleNoContentRect.id,
-        RectShowState.SHOW,
+      nonVisibleNoContentRect.id,
+      RectShowState.SHOW,
     );
-    expect(rectFilter.filterRects(allRects, true, false, false))
-        .toEqual(
-            allRects,
-        );
+    expect(rectFilter.filterRects(allRects, true, false, false)).toEqual(
+      allRects,
+    );
 
     // removes force-hidden visible rect
     rectFilter.updateRectShowState(visibleContentRect.id, RectShowState.HIDE);
@@ -191,8 +181,8 @@ describe('RectFilter', () => {
     // removes non-visible rect but keeps visible rect that has not had
     // hide/show state applied
     rectFilter.updateRectShowState(
-        nonVisibleNoContentRect.id,
-        RectShowState.HIDE,
+      nonVisibleNoContentRect.id,
+      RectShowState.HIDE,
     );
     expect(rectFilter.filterRects(allRects, true, false, false)).toEqual([
       visibleNoContentRect,
@@ -210,10 +200,9 @@ describe('RectFilter', () => {
     ]);
 
     // robust to all rects with content
-    expect(rectFilter.filterRects(filteredRects, false, true, true))
-        .toEqual(
-            filteredRects,
-        );
+    expect(rectFilter.filterRects(filteredRects, false, true, true)).toEqual(
+      filteredRects,
+    );
   });
 
   it('filters rects without content by show state and visibility', () => {
@@ -222,72 +211,69 @@ describe('RectFilter', () => {
 
     // does not apply force-hide state
     rectFilter.updateRectShowState(visibleContentRect.id, RectShowState.HIDE);
-    expect(rectFilter.filterRects(allRects, true, true, true))
-        .toEqual(
-            filteredRects,
-        );
+    expect(rectFilter.filterRects(allRects, true, true, true)).toEqual(
+      filteredRects,
+    );
 
     // does not apply force-show state
     rectFilter.updateRectShowState(
-        nonVisibleNoContentRect.id,
-        RectShowState.SHOW,
+      nonVisibleNoContentRect.id,
+      RectShowState.SHOW,
     );
-    expect(rectFilter.filterRects(allRects, true, true, true))
-        .toEqual(
-            filteredRects,
-        );
+    expect(rectFilter.filterRects(allRects, true, true, true)).toEqual(
+      filteredRects,
+    );
   });
 
   it('applies forced state key callback', () => {
-    const relaxedRectFilter = new RectFilter(
-        (id) => id.slice(id.length - 5, id.length - 1),
+    const relaxedRectFilter = new RectFilter((id) =>
+      id.slice(id.length - 5, id.length - 1),
     );
     relaxedRectFilter.updateRectShowState('TestRect', RectShowState.HIDE);
     expect(
-        relaxedRectFilter.filterRects(allRects, false, false, false),
-        )
-        .toEqual([displayRect]);
+      relaxedRectFilter.filterRects(allRects, false, false, false),
+    ).toEqual([displayRect]);
   });
 
   function isShown(rectId: string) {
     const nonHiddenRectIds = rectFilter.getRectIdToShowState(
-        allRects,
-        preFilteredRects,
+      allRects,
+      preFilteredRects,
     );
     return nonHiddenRectIds.get(rectId) === RectShowState.SHOW;
   }
 
   function makeRect(
-      id: string,
-      isVisible: boolean,
-      hasContent: boolean,
-      isDisplay = false,
+    id: string,
+    isVisible: boolean,
+    hasContent: boolean,
+    isDisplay = false,
   ) {
     return new UiRectBuilder()
-        .setX(0)
-        .setY(0)
-        .setWidth(1)
-        .setHeight(1)
-        .setLabel(id)
-        .setTransform(
-            TransformMatrix.from({
-              dsdx: 1,
-              dsdy: 0,
-              dtdx: 0,
-              dtdy: 1,
-              tx: 0,
-              ty: 0,
-            }),
-            )
-        .setIsVisible(isVisible)
-        .setIsDisplay(isDisplay)
-        .setIsActiveDisplay(false)
-        .setId(id)
-        .setGroupId(0)
-        .setIsClickable(false)
-        .setDepth(0)
-        .setOpacity(0.5)
-        .setHasContent(hasContent)
-        .build();
+      .setX(0)
+      .setY(0)
+      .setWidth(1)
+      .setHeight(1)
+      .setLabel(id)
+      .setTransform(
+        TransformMatrix.from({
+          dsdx: 1,
+          dsdy: 0,
+          dtdx: 0,
+          dtdy: 1,
+          tx: 0,
+          ty: 0,
+        }),
+      )
+      .setIsVisible(isVisible)
+      .setIsDisplay(isDisplay)
+      .setIsActiveDisplay(false)
+      .setId(id)
+      .setGroupId(0)
+      .setIsClickable(false)
+      .setDepth(0)
+      .setOpacity(0.5)
+      .setHasContent(hasContent)
+      .build();
   }
 });

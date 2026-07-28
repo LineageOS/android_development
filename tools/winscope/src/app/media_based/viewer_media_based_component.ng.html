@@ -17,6 +17,7 @@ limitations under the License.
 <div class="overlay">
   <mat-card
     class="container"
+    [class.maximized]="isMaximized()"
     cdkDrag
     cdkDragBoundary=".overlay"
     (dblclick)="onOverlayDoubleClicked()"
@@ -32,16 +33,24 @@ limitations under the License.
         </div>
       </div>
     </ng-template>
-    <mat-card-title class="header">
-      <button mat-button class="button-drag draggable" cdkDragHandle>
-        <mat-icon class="drag-icon">drag_indicator</mat-icon>
-      </button>
+    <mat-card-title class="header draggable" cdkDragHandle>
+      <span class="header-block">
+        <mat-icon class="drag-icon icon-small">drag_indicator</mat-icon>
+        @if (enableDoubleClick()) {
+          <mat-icon
+            class="info-icon material-symbols-outlined icon-small"
+            matTooltip="Double click overlay when not in playback mode to change active trace to this screen recording"
+            matTooltipPosition="above"
+          >
+            info
+          </mat-icon>
+        }
+      </span>
       @let currTitles = titles();
       @if (hasOneOrLessTitles()) {
         <span
           #titleText
-          cdkDragHandle
-          class="mat-body-2 overlay-title text-no-overflow draggable"
+          class="mat-body-2 overlay-title text-no-overflow"
           [matTooltip]="currTitles.at(index)"
           matTooltipPosition="above"
           [matTooltipShowDelay]="300"
@@ -64,24 +73,23 @@ limitations under the License.
         </mat-select>
       }
 
-      <span class="header-end">
-        @if (enableDoubleClick()) {
-          <mat-icon
-            class="info-icon material-symbols-outlined"
-            matTooltip="Double click overlay when not in playback mode to change active trace to this screen recording"
-            matTooltipPosition="above"
-          >
-            info
-          </mat-icon>
-        }
-
+      <span class="header-block">
         <button
-          mat-button
-          class="button-minimize"
+          mat-icon-button
+          class="button-minimize icon-button-small no-touch-target-button"
           [disabled]="forceMinimize()"
           (click)="onMinimizeButtonClick()"
         >
           <mat-icon> {{ isMinimized() ? 'maximize' : 'minimize' }} </mat-icon>
+        </button>
+
+        <button
+          mat-icon-button
+          class="button-maximize icon-button-small no-touch-target-button"
+          [disabled]="forceMinimize()"
+          (click)="onMaximizeButtonClick()"
+        >
+          <mat-icon> {{ isMaximized() ? 'fullscreen_exit' : 'fullscreen' }} </mat-icon>
         </button>
       </span>
     </mat-card-title>

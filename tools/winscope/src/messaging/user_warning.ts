@@ -15,7 +15,6 @@
  */
 
 import {Warning} from '@common/warning';
-
 import {NotificationType, UserNotification} from './user_notification';
 
 /**
@@ -23,8 +22,8 @@ import {NotificationType, UserNotification} from './user_notification';
  */
 export class UserWarning implements UserNotification, Warning {
   constructor(
-      readonly descriptor: string,
-      readonly message: string,
+    readonly descriptor: string,
+    readonly message: string,
   ) {}
 
   getNotificationType(): NotificationType {

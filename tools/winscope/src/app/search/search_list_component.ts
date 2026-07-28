@@ -16,7 +16,13 @@
 
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, Component, input, signal, TemplateRef,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  signal,
+  TemplateRef,
+} from '@angular/core';
 import {FormControl} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
@@ -47,7 +53,7 @@ export class SearchListComponent {
   readonly placeholderText = input('');
   readonly control = input(new FormControl(''));
 
-  readonly searchOptionsTarget = signal<ListedSearch|undefined>(undefined);
+  readonly searchOptionsTarget = signal<ListedSearch | undefined>(undefined);
 
   showTooltip(search: ListedSearch, el: HTMLElement) {
     return search.name !== search.query || isElementOverflowing(el);
@@ -64,9 +70,9 @@ export class SearchListComponent {
   }
 
   onListItemOptionClick(
-      tooltip: MatTooltip,
-      option: ListItemOption,
-      search: ListedSearch,
+    tooltip: MatTooltip,
+    option: ListItemOption,
+    search: ListedSearch,
   ) {
     tooltip.hide();
     option.onClickCallback?.(search);

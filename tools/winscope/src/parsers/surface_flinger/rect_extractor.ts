@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString, assertStringOrUndefined,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertDefined,
+  assertString,
+  assertStringOrUndefined,
+} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {TraceRectBuilderFromQueryRow} from '@parsers/helpers/trace_rect_builder_from_query_row';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
@@ -27,10 +33,10 @@ import {TraceRect} from '@tree_node/trace_rect';
  */
 export class RectExtractor {
   static extractAllVisibleAndDisplayRects(
-      snapshotResult: QueryResult,
-      rectsResult: QueryResult,
-      traceGeometryData: TraceGeometryData,
-      ): RectsForTrace {
+    snapshotResult: QueryResult,
+    rectsResult: QueryResult,
+    traceGeometryData: TraceGeometryData,
+  ): RectsForTrace {
     const allRectsMap: RectsForTrace = new Map();
     const currRect = rectsResult.iter({});
     const currSnapshot = snapshotResult.iter({});
@@ -39,16 +45,16 @@ export class RectExtractor {
 
       // currSnapshot is iterated in extractDisplayRectsForSnapshot
       const {displayRects} = RectExtractor.extractDisplayRectsForSnapshot(
-          currSnapshot,
-          currentId,
-          traceGeometryData,
+        currSnapshot,
+        currentId,
+        traceGeometryData,
       );
 
       // currRect is iterated in extractLayerRectsForSnapshot
       const {rects: layerRects} = RectExtractor.extractLayerRectsForSnapshot(
-          currRect,
-          currentId,
-          traceGeometryData,
+        currRect,
+        currentId,
+        traceGeometryData,
       );
 
       const snapshotRect: SnapshotRects = layerRects;
@@ -65,16 +71,16 @@ export class RectExtractor {
   }
 
   static extractLayerRectsForSnapshot(
-      rectIter: RowIterator,
-      currSnapshotId: bigint,
-      traceGeometryData: TraceGeometryData,
-      ): {rects: SnapshotRects} {
+    rectIter: RowIterator,
+    currSnapshotId: bigint,
+    traceGeometryData: TraceGeometryData,
+  ): {rects: SnapshotRects} {
     const rects: SnapshotRects = new Map();
-    let prevUniqueRowId: bigint|undefined;
+    let prevUniqueRowId: bigint | undefined;
 
     while (rectIter.valid()) {
       const snapshotId = assertBigIntOrUndefined(
-          rectIter.get('snapshot_id') ?? undefined,
+        rectIter.get('snapshot_id') ?? undefined,
       );
 
       if (snapshotId !== currSnapshotId) {
@@ -82,7 +88,7 @@ export class RectExtractor {
       }
 
       const layerIdBigint = assertBigIntOrUndefined(
-          rectIter.get('layer_id') ?? undefined,
+        rectIter.get('layer_id') ?? undefined,
       );
       if (layerIdBigint === undefined) {
         rectIter.next();
@@ -97,8 +103,8 @@ export class RectExtractor {
         const inputRect = layerEntry?.secondaryRects?.[0];
         if (inputRect?.fillRegion) {
           const fillRegionRect = RectExtractor.extractFillRegionRect(
-              rectIter,
-              traceGeometryData,
+            rectIter,
+            traceGeometryData,
           );
           if (fillRegionRect) {
             inputRect.fillRegion.rects.push(fillRegionRect);
@@ -110,10 +116,10 @@ export class RectExtractor {
         const nodeId = `${layerId} ${layerName}`;
 
         const layerRects = RectExtractor.extractLayerRects(
-            rectIter,
-            nodeId,
-            layerName,
-            traceGeometryData,
+          rectIter,
+          nodeId,
+          layerName,
+          traceGeometryData,
         );
         if (layerRects) {
           rects.set(layerIdBigint, layerRects);
@@ -125,15 +131,15 @@ export class RectExtractor {
   }
 
   static extractDisplayRectsForSnapshot(
-      snapshotIter: RowIterator,
-      targetSnapshotId: bigint|undefined,
-      traceGeometryData: TraceGeometryData,
-      ): {displayRects: TraceRect[]} {
+    snapshotIter: RowIterator,
+    targetSnapshotId: bigint | undefined,
+    traceGeometryData: TraceGeometryData,
+  ): {displayRects: TraceRect[]} {
     const displayRects: TraceRect[] = [];
 
     for (snapshotIter; snapshotIter.valid(); snapshotIter.next()) {
       const snapshotId = assertBigIntOrUndefined(
-          snapshotIter.get('id') ?? undefined,
+        snapshotIter.get('id') ?? undefined,
       );
 
       if (snapshotId !== targetSnapshotId) {
@@ -141,22 +147,22 @@ export class RectExtractor {
       }
 
       const displayId = assertBigIntOrUndefined(
-          snapshotIter.get('display_id') ?? undefined,
+        snapshotIter.get('display_id') ?? undefined,
       );
       if (displayId === undefined) {
         continue;
       }
       const displayIdString = displayId.toString();
       const isActiveDisplay =
-          snapshotIter.get('is_on') && !snapshotIter.get('is_virtual');
+        snapshotIter.get('is_on') && !snapshotIter.get('is_virtual');
       let name = assertStringOrUndefined(
-          snapshotIter.get('display_name') ?? undefined,
+        snapshotIter.get('display_name') ?? undefined,
       );
       if (name?.length === 0) {
         name = undefined;
       }
       const rectId = assertBigIntOrUndefined(
-          snapshotIter.get('rect_id') ?? undefined,
+        snapshotIter.get('rect_id') ?? undefined,
       );
       if (rectId === undefined) {
         continue;
@@ -164,22 +170,22 @@ export class RectExtractor {
       const preprocessedRect = assertDefined(traceGeometryData.getRect(rectId));
 
       const rect = new TraceRectBuilderFromQueryRow()
-                       .setRect(preprocessedRect)
-                       .setRow(snapshotIter)
-                       .setId('Display - ' + displayIdString)
-                       .setName(name ?? 'Unknown Display')
-                       .setIsDisplay(true)
-                       .setIsActiveDisplay(!!isActiveDisplay)
-                       .build();
+        .setRect(preprocessedRect)
+        .setRow(snapshotIter)
+        .setId('Display - ' + displayIdString)
+        .setName(name ?? 'Unknown Display')
+        .setIsDisplay(true)
+        .setIsActiveDisplay(!!isActiveDisplay)
+        .build();
       displayRects.push(rect);
     }
     return {displayRects};
   }
 
   static extractFillRegionRect(
-      row: RowIterator,
-      traceGeometryData: TraceGeometryData,
-      ): Rect|undefined {
+    row: RowIterator,
+    traceGeometryData: TraceGeometryData,
+  ): Rect | undefined {
     const fillRegionId = assertBigIntOrUndefined(row.get('fr_id') ?? undefined);
     if (fillRegionId === undefined) {
       return undefined;
@@ -192,26 +198,27 @@ export class RectExtractor {
   }
 
   static extractLayerRects(
-      row: RowIterator,
-      rectId: string,
-      layerName: string,
-      traceGeometryData: TraceGeometryData,
-      ):|{
-    primaryRects: TraceRect[];
-    secondaryRects: TraceRect[]|undefined
-  }
-  |undefined {
+    row: RowIterator,
+    rectId: string,
+    layerName: string,
+    traceGeometryData: TraceGeometryData,
+  ):
+    | {
+        primaryRects: TraceRect[];
+        secondaryRects: TraceRect[] | undefined;
+      }
+    | undefined {
     const bounds = RectExtractor.extractBoundsRect(
-        row,
-        rectId,
-        layerName,
-        traceGeometryData,
+      row,
+      rectId,
+      layerName,
+      traceGeometryData,
     );
     const input = RectExtractor.extractInputRect(
-        row,
-        rectId,
-        layerName,
-        traceGeometryData,
+      row,
+      rectId,
+      layerName,
+      traceGeometryData,
     );
     if (!bounds && !input) {
       return undefined;
@@ -223,23 +230,25 @@ export class RectExtractor {
   }
 
   private static extractBoundsRect(
-      row: RowIterator,
-      rectId: string,
-      layerName: string,
-      traceGeometryData: TraceGeometryData,
-      ): TraceRect|undefined {
+    row: RowIterator,
+    rectId: string,
+    layerName: string,
+    traceGeometryData: TraceGeometryData,
+  ): TraceRect | undefined {
     const groupId = assertBigIntOrUndefined(row.get('group_id') ?? undefined);
     if (groupId === undefined) {
       return undefined;
     }
     const preprocessedRectId = assertBigIntOrUndefined(
-        row.get('rect_id') ?? undefined,
+      row.get('rect_id') ?? undefined,
     );
     const preprocessedTransformId = assertBigIntOrUndefined(
-        row.get('transform_id') ?? undefined,
+      row.get('transform_id') ?? undefined,
     );
-    if (preprocessedRectId === undefined ||
-        preprocessedTransformId === undefined) {
+    if (
+      preprocessedRectId === undefined ||
+      preprocessedTransformId === undefined
+    ) {
       return undefined;
     }
     const rect = traceGeometryData.getRect(preprocessedRectId);
@@ -249,38 +258,40 @@ export class RectExtractor {
     }
 
     return new TraceRectBuilderFromQueryRow()
-        .setRect(rect)
-        .setTransformMatrix(transform)
-        .setRow(row)
-        .setId(rectId)
-        .setName(layerName)
-        .setExtractCornerRadii(true)
-        .setExtractOpacity(true)
-        .build();
+      .setRect(rect)
+      .setTransformMatrix(transform)
+      .setRow(row)
+      .setId(rectId)
+      .setName(layerName)
+      .setExtractCornerRadii(true)
+      .setExtractOpacity(true)
+      .build();
   }
 
   private static extractInputRect(
-      row: RowIterator,
-      rectId: string,
-      layerName: string,
-      traceGeometryData: TraceGeometryData,
-      ): TraceRect|undefined {
+    row: RowIterator,
+    rectId: string,
+    layerName: string,
+    traceGeometryData: TraceGeometryData,
+  ): TraceRect | undefined {
     const groupId = assertBigIntOrUndefined(
-        row.get('input_group_id') ?? undefined,
+      row.get('input_group_id') ?? undefined,
     );
     if (groupId === undefined) {
       return undefined;
     }
     const preprocessedRectId = assertBigIntOrUndefined(
-        row.get('input_trace_rect_id') ?? undefined,
+      row.get('input_trace_rect_id') ?? undefined,
     );
     const preprocessedTransformId = assertBigIntOrUndefined(
-        row.get('input_transform_id') ?? undefined,
+      row.get('input_transform_id') ?? undefined,
     );
 
-    if (preprocessedRectId === undefined ||
-        preprocessedTransformId === undefined ||
-        traceGeometryData === undefined) {
+    if (
+      preprocessedRectId === undefined ||
+      preprocessedTransformId === undefined ||
+      traceGeometryData === undefined
+    ) {
       return undefined;
     }
     const rect = traceGeometryData.getRect(preprocessedRectId);
@@ -288,22 +299,21 @@ export class RectExtractor {
     if (rect === undefined || transform === undefined) {
       return undefined;
     }
-    const builder =
-        new TraceRectBuilderFromQueryRow()
-            .setRect(rect)
-            .setTransformMatrix(transform)
-            .setRow(row)
-            .setId(rectId)
-            .setName(layerName)
-            .setRectColumns(['input_x', 'input_y', 'input_w', 'input_h'])
-            .setGroupIdColumn('input_group_id')
-            .setDepthColumn('input_depth')
-            .setIsVisibleColumn('input_is_visible')
-            .setExtractIsSpy(true);
+    const builder = new TraceRectBuilderFromQueryRow()
+      .setRect(rect)
+      .setTransformMatrix(transform)
+      .setRow(row)
+      .setId(rectId)
+      .setName(layerName)
+      .setRectColumns(['input_x', 'input_y', 'input_w', 'input_h'])
+      .setGroupIdColumn('input_group_id')
+      .setDepthColumn('input_depth')
+      .setIsVisibleColumn('input_is_visible')
+      .setExtractIsSpy(true);
 
     const fillRegionRect = RectExtractor.extractFillRegionRect(
-        row,
-        traceGeometryData,
+      row,
+      traceGeometryData,
     );
     if (fillRegionRect) {
       builder.addFillRegionRect(fillRegionRect);

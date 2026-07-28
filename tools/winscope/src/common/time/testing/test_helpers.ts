@@ -48,12 +48,11 @@ export function makeConverterNoRteOffsets(): TimestampConverter {
  * real-to-elapsed offsets, so the converter can make real timestamps that are
  * formatted to a non-UTC timezone.
  */
-export async function makeConverterWithUtcOffset():
-    Promise<TimestampConverter> {
+export async function makeConverterWithUtcOffset(): Promise<TimestampConverter> {
   const converter = new TimestampConverter();
   const utcOffset = await getResolvedUTCOffset(
-      ASIA_TIMEZONE_INFO,
-      makeRealTimestamp(0n),
+    ASIA_TIMEZONE_INFO,
+    makeRealTimestamp(0n),
   );
   converter.setUTCOffset(utcOffset);
   return converter;
@@ -99,13 +98,14 @@ export function makeZeroTimestamp(): Timestamp {
  * @return True if the objects are equal, false otherwise.
  */
 export function timestampEqualityTester(
-    first: unknown,
-    second: unknown,
-    ): boolean|undefined {
+  first: unknown,
+  second: unknown,
+): boolean | undefined {
   if (first instanceof Timestamp && second instanceof Timestamp) {
     return (
-        first.format() === second.format() &&
-        first.getValueNs() === second.getValueNs());
+      first.format() === second.format() &&
+      first.getValueNs() === second.getValueNs()
+    );
   }
   return undefined;
 }

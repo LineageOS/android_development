@@ -22,8 +22,7 @@ import {AbstractPropertyTreeBuilder} from './abstract_property_tree_builder';
 /**
  * A builder for creating a property tree from a proto object.
  */
-export class PropertyTreeBuilderFromProto extends
-    AbstractPropertyTreeBuilder<object> {
+export class PropertyTreeBuilderFromProto extends AbstractPropertyTreeBuilder<object> {
   private denylistProperties: string[] = [];
 
   setDenyList(value: string[]): this {

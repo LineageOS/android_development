@@ -15,7 +15,13 @@
  */
 
 import {getFixtureFile} from '@common/testing/io_helpers';
-import {makeConverterNoRteOffsets, makeConverterWithUtcOffset, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeConverterNoRteOffsets,
+  makeConverterWithUtcOffset,
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {CanvasEntry} from '@trace/media_based/media_based_trace_entry';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {TraceFile} from '@trace_api/trace_file';
@@ -31,8 +37,8 @@ describe('ParserScreenshot', () => {
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     file = await getFixtureFile('traces/screenshot/screenshot.png');
     parser = new ParserScreenshot(
-        new TraceFile(file),
-        makeConverterNoRteOffsets(),
+      new TraceFile(file),
+      makeConverterNoRteOffsets(),
     );
     await parser.parse();
     parser.createTimestamps();
@@ -54,8 +60,8 @@ describe('ParserScreenshot', () => {
 
   it('does not apply timezone info', async () => {
     const parserWithTimezoneInfo = new ParserScreenshot(
-        new TraceFile(file),
-        await makeConverterWithUtcOffset(),
+      new TraceFile(file),
+      await makeConverterWithUtcOffset(),
     );
     await parserWithTimezoneInfo.parse();
     parserWithTimezoneInfo.createTimestamps();

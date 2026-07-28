@@ -133,7 +133,7 @@ class ProtectedService : Hilt_ProtectedService() {
                 val deviceProps = CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
                     .setPackageName(targetPkg)
                     .setCallingPackageAliases(listOf("com.android.development.apps.crossdevice.demo.agenttarget"))
-                    .setWasCallingPackageInForeground(config.isPackageInForeground)
+                    .setCallingPackageInForeground(config.isPackageInForeground)
                     .setDeviceSecure(config.isDeviceSecure)
                     .setDeviceLocked(config.isDeviceLocked)
                     .setDeviceWatch(config.deviceType == DeviceType.WATCH)

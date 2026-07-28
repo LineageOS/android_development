@@ -35,10 +35,10 @@ export class CornerRadii implements CornerRadiiDto {
   }
 
   constructor(
-      public tl: number,
-      public tr: number,
-      public bl: number,
-      public br: number,
+    public tl: number,
+    public tr: number,
+    public bl: number,
+    public br: number,
   ) {}
 
   isEmpty(): boolean {
@@ -47,7 +47,10 @@ export class CornerRadii implements CornerRadiiDto {
 
   isEqual(other: CornerRadii): boolean {
     return (
-        this.tl === other.tl && this.tr === other.tr && this.bl === other.bl &&
-        this.br === other.br);
+      this.tl === other.tl &&
+      this.tr === other.tr &&
+      this.bl === other.bl &&
+      this.br === other.br
+    );
   }
 }

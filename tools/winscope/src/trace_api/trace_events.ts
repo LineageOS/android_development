@@ -17,10 +17,19 @@
 import {Timestamp} from '@common/time/time';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
+import {PropertyValue} from '@tree_node/property_tree_node';
 
 import {PlaybackPrefetchedEntries} from './playback_prefetched_entries';
 import {Trace, TraceEntry} from './trace';
 import {TracePosition} from './trace_position';
+
+/**
+ * Represents metadata for a trace entry, used to pass information between
+ * viewers.
+ */
+export interface TraceEntryMetadata {
+  [key: string]: PropertyValue | undefined;
+}
 
 /**
  * Represents an event that updates the current position within a trace.
@@ -30,23 +39,23 @@ import {TracePosition} from './trace_position';
  */
 export class TracePositionUpdate implements WinscopeEvent {
   constructor(
-      readonly position: TracePosition,
-      readonly updateTimeline = false,
-      readonly prefetchedEntries?: PlaybackPrefetchedEntries,
+    readonly position: TracePosition,
+    readonly updateTimeline = false,
+    readonly prefetchedEntries?: PlaybackPrefetchedEntries,
   ) {}
 
   static fromTimestamp(
-      timestamp: Timestamp,
-      updateTimeline = false,
-      ): TracePositionUpdate {
+    timestamp: Timestamp,
+    updateTimeline = false,
+  ): TracePositionUpdate {
     const position = TracePosition.fromTimestamp(timestamp);
     return new TracePositionUpdate(position, updateTimeline);
   }
 
   static fromTraceEntry(
-      entry: TraceEntry<unknown>,
-      updateTimeline = false,
-      ): TracePositionUpdate {
+    entry: TraceEntry<unknown>,
+    updateTimeline = false,
+  ): TracePositionUpdate {
     const position = TracePosition.fromTraceEntry(entry);
     return new TracePositionUpdate(position, updateTimeline);
   }
@@ -80,8 +89,8 @@ export class ShowTraceUploadWarning implements WinscopeEvent {
 
 export class ActiveTraceChanged implements WinscopeEvent {
   constructor(
-      readonly trace: Trace<unknown>,
-      readonly metadata?: unknown,
+    readonly trace: Trace<unknown>,
+    readonly metadata?: TraceEntryMetadata,
   ) {}
 }
 
@@ -91,7 +100,7 @@ export class ScreenRecordingChange implements WinscopeEvent {
 
 export class UpdateSearchTraceRequest implements WinscopeEvent {
   constructor(
-      readonly trace: Trace<unknown>,
-      readonly tsColumn: string|undefined,
+    readonly trace: Trace<unknown>,
+    readonly tsColumn: string | undefined,
   ) {}
 }

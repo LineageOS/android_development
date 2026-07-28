@@ -15,9 +15,17 @@
  */
 
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
-import {CanvasEntry, MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
+import {
+  CanvasEntry,
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {ActiveTraceChanged, ScreenRecordingChange, TracePositionUpdate,} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  ScreenRecordingChange,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {PlaybackStateChangeHandled} from '@ui/shared/playback/events';
@@ -34,29 +42,29 @@ describe('PresenterMediaBased', () => {
   ];
   const timestamps = [makeRealTimestamp(10n), makeRealTimestamp(15n)];
   const trace1 = new TraceBuilder<MediaBasedTraceEntry>()
-                     .setType(TraceType.SCREEN_RECORDING)
-                     .setDescriptors(['recording 1'])
-                     .setEntries(entries)
-                     .setTimestamps(timestamps)
-                     .build();
+    .setType(TraceType.SCREEN_RECORDING)
+    .setDescriptors(['recording 1'])
+    .setEntries(entries)
+    .setTimestamps(timestamps)
+    .build();
   const trace2 = new TraceBuilder<MediaBasedTraceEntry>()
-                     .setType(TraceType.SCREEN_RECORDING)
-                     .setDescriptors(['recording 2'])
-                     .setEntries(entries)
-                     .setTimestamps(timestamps)
-                     .build();
+    .setType(TraceType.SCREEN_RECORDING)
+    .setDescriptors(['recording 2'])
+    .setEntries(entries)
+    .setTimestamps(timestamps)
+    .build();
   const canvasEntry = new CanvasEntry(
-      jasmine.createSpyObj<ImageBitmap>('image', ['close']),
+    jasmine.createSpyObj<ImageBitmap>('image', ['close']),
   );
   const prefetchedSrEntry = trace1.createLazyEntry(0, async () => canvasEntry);
   const positionUpdateWithPrefetchedEntry = new TracePositionUpdate(
-      TracePosition.fromTimestamp(timestamps[0]),
-      undefined,
-      {
-        screenRecording: prefetchedSrEntry,
-        trace: undefined,
-        seek: prefetchedSrEntry.getTimestamp(),
-      },
+    TracePosition.fromTimestamp(timestamps[0]),
+    undefined,
+    {
+      screenRecording: prefetchedSrEntry,
+      trace: undefined,
+      seek: prefetchedSrEntry.getTimestamp(),
+    },
   );
   const positionUpdate1 = TracePositionUpdate.fromTimestamp(timestamps[1]);
 
@@ -92,22 +100,21 @@ describe('PresenterMediaBased', () => {
     expect(uiData.currentTraceEntries).toEqual([canvasEntry, entries[0]]);
   });
 
-  it('updates isInPlaybackMode on PlaybackStateChangeHandled event',
-     async () => {
-       expect(uiData.isInPlaybackMode).toBeFalse();
-       await presenter.onAppEvent(
-           new PlaybackStateChangeHandled(PlaybackState.FORWARDS),
-       );
-       expect(uiData.isInPlaybackMode).toBeTrue();
-       await presenter.onAppEvent(
-           new PlaybackStateChangeHandled(PlaybackState.BACKWARDS),
-       );
-       expect(uiData.isInPlaybackMode).toBeTrue();
-       await presenter.onAppEvent(
-           new PlaybackStateChangeHandled(PlaybackState.PAUSED),
-       );
-       expect(uiData.isInPlaybackMode).toBeFalse();
-     });
+  it('updates isInPlaybackMode on PlaybackStateChangeHandled event', async () => {
+    expect(uiData.isInPlaybackMode).toBeFalse();
+    await presenter.onAppEvent(
+      new PlaybackStateChangeHandled(PlaybackState.FORWARDS),
+    );
+    expect(uiData.isInPlaybackMode).toBeTrue();
+    await presenter.onAppEvent(
+      new PlaybackStateChangeHandled(PlaybackState.BACKWARDS),
+    );
+    expect(uiData.isInPlaybackMode).toBeTrue();
+    await presenter.onAppEvent(
+      new PlaybackStateChangeHandled(PlaybackState.PAUSED),
+    );
+    expect(uiData.isInPlaybackMode).toBeFalse();
+  });
 
   it('updates force minimize state on expanded timeline toggle', async () => {
     expect(uiData.forceMinimize).toBeFalse();
@@ -117,36 +124,33 @@ describe('PresenterMediaBased', () => {
     expect(uiData.forceMinimize).toBeFalse();
   });
 
-  it('does not process trace position update if force minimize set',
-     async () => {
-       await presenter.onAppEvent(new ExpandedTimelineToggled(true));
-       await presenter.onAppEvent(positionUpdate1);
-       expect(uiData.currentTraceEntries).toEqual([]);
-     });
+  it('does not process trace position update if force minimize set', async () => {
+    await presenter.onAppEvent(new ExpandedTimelineToggled(true));
+    await presenter.onAppEvent(positionUpdate1);
+    expect(uiData.currentTraceEntries).toEqual([]);
+  });
 
-  it('does not update uiData entries in playback mode if no CanvasEntries present',
-     async () => {
-       await presenter.onAppEvent(
-           new PlaybackStateChangeHandled(PlaybackState.FORWARDS),
-       );
-       await presenter.onAppEvent(positionUpdate1);
-       expect(uiData.currentTraceEntries).toEqual([]);
-     });
+  it('does not update uiData entries in playback mode if no CanvasEntries present', async () => {
+    await presenter.onAppEvent(
+      new PlaybackStateChangeHandled(PlaybackState.FORWARDS),
+    );
+    await presenter.onAppEvent(positionUpdate1);
+    expect(uiData.currentTraceEntries).toEqual([]);
+  });
 
-  it('updates uiData entries in playback mode if no entries at all present',
-     async () => {
-       await presenter.onAppEvent(
-           new PlaybackStateChangeHandled(PlaybackState.FORWARDS),
-       );
-       await presenter.onAppEvent(positionUpdateWithPrefetchedEntry);
-       expect(uiData.currentTraceEntries.length).toEqual(2);
-       await presenter.onAppEvent(
-           new TracePositionUpdate(
-               TracePosition.fromTimestamp(makeRealTimestamp(5n)),
-               ),
-       );
-       expect(uiData.currentTraceEntries).toEqual([]);
-     });
+  it('updates uiData entries in playback mode if no entries at all present', async () => {
+    await presenter.onAppEvent(
+      new PlaybackStateChangeHandled(PlaybackState.FORWARDS),
+    );
+    await presenter.onAppEvent(positionUpdateWithPrefetchedEntry);
+    expect(uiData.currentTraceEntries.length).toEqual(2);
+    await presenter.onAppEvent(
+      new TracePositionUpdate(
+        TracePosition.fromTimestamp(makeRealTimestamp(5n)),
+      ),
+    );
+    expect(uiData.currentTraceEntries).toEqual([]);
+  });
 
   it('handles overlay double click', () => {
     const spy = jasmine.createSpy();

@@ -15,7 +15,11 @@
  */
 
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
-import {isElementVisible, isInputTextField, KeyboardEventKey,} from '@common/dom';
+import {
+  isElementVisible,
+  isInputTextField,
+  KeyboardEventKey,
+} from '@common/dom';
 import {AbstractLogViewerPresenter} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {UiDataLog} from '@ui/shared/log/ui_data_log';
 
@@ -27,10 +31,10 @@ export abstract class AbstractLogViewer<
   PresenterType extends AbstractLogViewerPresenter<UiDataType, TraceEntryType>,
 > extends AbstractViewer<TraceEntryType, UiDataType, PresenterType> {
   protected readonly hasProperties: boolean = true;
-  private handleKeyDown: undefined|((event: KeyboardEvent) => Promise<void>);
+  private handleKeyDown: undefined | ((event: KeyboardEvent) => Promise<void>);
 
   protected override addOutputListeners(
-      component: LogViewerComponent<UiDataType>,
+    component: LogViewerComponent<UiDataType>,
   ) {
     component.onLogFilterChange.subscribe(async (detail) => {
       await this.presenter.onSelectFilterChange(detail.header, detail.value);
@@ -55,9 +59,10 @@ export abstract class AbstractLogViewer<
     this.handleKeyDown = async (event: KeyboardEvent) => {
       const isViewerVisible = isElementVisible(htmlElement);
       const keydownOnInputField =
-          event.target instanceof HTMLElement && isInputTextField(event.target);
-      const isPositionChange = event.key === KeyboardEventKey.ARROW_RIGHT ||
-          event.key === KeyboardEventKey.ARROW_LEFT;
+        event.target instanceof HTMLElement && isInputTextField(event.target);
+      const isPositionChange =
+        event.key === KeyboardEventKey.ARROW_RIGHT ||
+        event.key === KeyboardEventKey.ARROW_LEFT;
       if (!isViewerVisible || keydownOnInputField || !isPositionChange) {
         return;
       }
@@ -72,6 +77,9 @@ export abstract class AbstractLogViewer<
       });
       component.onPropertiesUserOptionsChange.subscribe(async (detail) => {
         await this.presenter.onPropertiesUserOptionsChange(detail);
+      });
+      component.onPropagatePropertyClick.subscribe(async (node) => {
+        await this.presenter.onPropagatePropertyClick(node);
       });
     }
 

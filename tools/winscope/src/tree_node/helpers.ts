@@ -27,12 +27,13 @@ import {TreeNode} from './tree_node';
  * @return A filter function.
  */
 export function makeNodeFilter(
-    predicate: StringFilterPredicate,
-    ): (node: TreeNode) => boolean {
+  predicate: StringFilterPredicate,
+): (node: TreeNode) => boolean {
   return (node: TreeNode) => {
     return (
-        predicate(node.id) ||
-        (node instanceof PropertyTreeNode && predicate(node.formattedValue())));
+      predicate(node.id) ||
+      (node instanceof PropertyTreeNode && predicate(node.formattedValue()))
+    );
   };
 }
 
@@ -43,8 +44,8 @@ export function makeNodeFilter(
  * @return A filter function.
  */
 export function makeIdMatchFilter(
-    targetId: string,
-    ): (node: TreeNode) => boolean {
+  targetId: string,
+): (node: TreeNode) => boolean {
   return (node: TreeNode) => node.id === targetId;
 }
 
@@ -55,7 +56,7 @@ export function makeIdMatchFilter(
  * @return A filter function.
  */
 export function makeDenyListFilterByName(
-    denylist: string[],
-    ): (node: TreeNode) => boolean {
+  denylist: string[],
+): (node: TreeNode) => boolean {
   return (node: TreeNode) => !denylist.includes(node.name);
 }

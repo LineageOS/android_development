@@ -41,63 +41,63 @@ describe('ZOrderPathsComputation', () => {
 
   it('does not affect tree without rel z parents set', () => {
     const hierarchyRoot = new HierarchyTreeBuilder()
-                              .setId('LayerTraceEntry')
-                              .setName('root')
-                              .setChildren([
-                                {
-                                  id: 1,
-                                  name: 'layer1',
-                                  properties: {
-                                    layerId: 1,
-                                    name: 'layer1',
-                                    parent: -1,
-                                    children: [2, 4],
-                                    z: 0,
-                                    zOrderRelativeOf: -1,
-                                  } as MockLayerProperties,
-                                  children: [
-                                    {
-                                      id: 2,
-                                      name: 'layer2',
-                                      properties: {
-                                        layerId: 2,
-                                        name: 'layer2',
-                                        parent: 1,
-                                        children: [3],
-                                        z: 1,
-                                        zOrderRelativeOf: -1,
-                                      } as MockLayerProperties,
-                                      children: [
-                                        {
-                                          id: 3,
-                                          name: 'layer3',
-                                          properties: {
-                                            layerId: 3,
-                                            name: 'layer3',
-                                            parent: 2,
-                                            children: [],
-                                            z: 1,
-                                            zOrderRelativeOf: -1,
-                                          } as MockLayerProperties,
-                                        },
-                                      ],
-                                    },
-                                    {
-                                      id: 4,
-                                      name: 'layer4',
-                                      properties: {
-                                        layerId: 4,
-                                        name: 'layer4',
-                                        parent: 1,
-                                        children: [],
-                                        z: 2,
-                                        zOrderRelativeOf: -1,
-                                      } as MockLayerProperties,
-                                    },
-                                  ],
-                                },
-                              ])
-                              .build();
+      .setId('LayerTraceEntry')
+      .setName('root')
+      .setChildren([
+        {
+          id: 1,
+          name: 'layer1',
+          properties: {
+            layerId: 1,
+            name: 'layer1',
+            parent: -1,
+            children: [2, 4],
+            z: 0,
+            zOrderRelativeOf: -1,
+          } as MockLayerProperties,
+          children: [
+            {
+              id: 2,
+              name: 'layer2',
+              properties: {
+                layerId: 2,
+                name: 'layer2',
+                parent: 1,
+                children: [3],
+                z: 1,
+                zOrderRelativeOf: -1,
+              } as MockLayerProperties,
+              children: [
+                {
+                  id: 3,
+                  name: 'layer3',
+                  properties: {
+                    layerId: 3,
+                    name: 'layer3',
+                    parent: 2,
+                    children: [],
+                    z: 1,
+                    zOrderRelativeOf: -1,
+                  } as MockLayerProperties,
+                },
+              ],
+            },
+            {
+              id: 4,
+              name: 'layer4',
+              properties: {
+                layerId: 4,
+                name: 'layer4',
+                parent: 1,
+                children: [],
+                z: 2,
+                zOrderRelativeOf: -1,
+              } as MockLayerProperties,
+            },
+          ],
+        },
+      ])
+      .build();
 
     computation.setRoot(hierarchyRoot).executeInPlace();
     const layer1 = assertDefined(hierarchyRoot.getChildByName('layer1'));
@@ -118,73 +118,73 @@ describe('ZOrderPathsComputation', () => {
 
   it('updates tree with rel z parents', () => {
     const hierarchyRoot = new HierarchyTreeBuilder()
-                              .setId('LayerTraceEntry')
-                              .setName('root')
-                              .setChildren([
-                                {
-                                  id: 1,
-                                  name: 'layer1',
-                                  properties: {
-                                    layerId: 1,
-                                    name: 'layer1',
-                                    parent: -1,
-                                    children: [2, 4],
-                                    z: 0,
-                                    zOrderRelativeOf: -1,
-                                  } as MockLayerProperties,
-                                  children: [
-                                    {
-                                      id: 2,
-                                      name: 'layer2',
-                                      properties: {
-                                        layerId: 2,
-                                        name: 'layer2',
-                                        parent: 1,
-                                        children: [3],
-                                        z: 1,
-                                        zOrderRelativeOf: -1,
-                                      } as MockLayerProperties,
-                                    },
-                                    {
-                                      id: 4,
-                                      name: 'layer4',
-                                      properties: {
-                                        layerId: 4,
-                                        name: 'layer4',
-                                        parent: 1,
-                                        children: [],
-                                        z: 2,
-                                        zOrderRelativeOf: 2,
-                                      } as MockLayerProperties,
-                                    },
-                                    {
-                                      id: 5,
-                                      name: 'layer5',
-                                      properties: {
-                                        layerId: 5,
-                                        name: 'layer5',
-                                        parent: 1,
-                                        children: [],
-                                        z: 2,
-                                        zOrderRelativeOf: 2,
-                                      } as MockLayerProperties,
-                                    },
-                                    {
-                                      id: 6,
-                                      name: 'layer6',
-                                      properties: {
-                                        layerId: 6,
-                                        name: 'layer6',
-                                        parent: 1,
-                                        children: [],
-                                        z: 2,
-                                        zOrderRelativeOf: 7,
-                                      } as MockLayerProperties,
-                                    },
-                                  ],
-                                },
-                              ])
-                              .build();
+      .setId('LayerTraceEntry')
+      .setName('root')
+      .setChildren([
+        {
+          id: 1,
+          name: 'layer1',
+          properties: {
+            layerId: 1,
+            name: 'layer1',
+            parent: -1,
+            children: [2, 4],
+            z: 0,
+            zOrderRelativeOf: -1,
+          } as MockLayerProperties,
+          children: [
+            {
+              id: 2,
+              name: 'layer2',
+              properties: {
+                layerId: 2,
+                name: 'layer2',
+                parent: 1,
+                children: [3],
+                z: 1,
+                zOrderRelativeOf: -1,
+              } as MockLayerProperties,
+            },
+            {
+              id: 4,
+              name: 'layer4',
+              properties: {
+                layerId: 4,
+                name: 'layer4',
+                parent: 1,
+                children: [],
+                z: 2,
+                zOrderRelativeOf: 2,
+              } as MockLayerProperties,
+            },
+            {
+              id: 5,
+              name: 'layer5',
+              properties: {
+                layerId: 5,
+                name: 'layer5',
+                parent: 1,
+                children: [],
+                z: 2,
+                zOrderRelativeOf: 2,
+              } as MockLayerProperties,
+            },
+            {
+              id: 6,
+              name: 'layer6',
+              properties: {
+                layerId: 6,
+                name: 'layer6',
+                parent: 1,
+                children: [],
+                z: 2,
+                zOrderRelativeOf: 7,
+              } as MockLayerProperties,
+            },
+          ],
+        },
+      ])
+      .build();
 
     computation.setRoot(hierarchyRoot).executeInPlace();
     const layer1 = assertDefined(hierarchyRoot.getChildByName('layer1'));

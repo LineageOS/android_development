@@ -21,7 +21,13 @@ import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {getLogger, Logger} from '@compat/logging';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
-import {RemoteToolDownloadStart, RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
+import {
+  RemoteToolDownloadStart,
+  RemoteToolFilesReceived,
+  RemoteToolInitialized,
+  RemoteToolTimestampReceived,
+  RemoteToolWaitingForFiles,
+} from '@cross_tool/remote_tool_events';
 import {Analytics} from '@logging/analytics';
 import {ProgressUpdateListener} from '@messaging/progress_listener';
 import {UserWarning} from '@messaging/user_warning';
@@ -34,29 +40,75 @@ import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {FilesSource} from '@trace_api/files_source';
 import {PlaybackPrefetchedEntries} from '@trace_api/playback_prefetched_entries';
 import {Trace, TraceEntry} from '@trace_api/trace';
-import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange, ShowTraceUploadWarning, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest, UpdateSearchTraceRequest,} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  InitializeTraceSearchRequest,
+  ScreenRecordingChange,
+  ShowTraceUploadWarning,
+  TraceAddRequest,
+  TracePositionUpdate,
+  TraceRemoveRequest,
+  TraceSearchCompleted,
+  TraceSearchFailed,
+  TraceSearchInitialized,
+  TraceSearchRequest,
+  UpdateSearchTraceRequest,
+} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {RequestedTraceTypes} from '@trace_collection/adb_files';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
-import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppLoadExternalTracesRequest, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
-import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
-import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
+import {
+  AppFilesCollected,
+  AppFilesUploaded,
+  AppInitialized,
+  AppLoadExternalTracesRequest,
+  AppRefreshDumpsRequest,
+  AppResetRequest,
+  AppTraceViewRequest,
+  AppTraceViewRequestHandled,
+} from '@ui/shared/events/app_events';
+import {
+  ActiveSearchQueriesUpdate,
+  BookmarksChanged,
+  BugreportFileSelected,
+  BugreportFileSelectionRequest,
+  DarkModeToggled,
+  ExportToCsvRequest,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+  NoTraceTargetsSelectedEvent,
+} from '@ui/shared/events/misc_events';
+import {
+  PlaybackSpeedChange,
+  PlaybackStateChangeHandled,
+  PlaybackStateChangeRequest,
+} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {ProgressUpdate} from '@ui/shared/progress_update';
-import {GlobalTabSwitchRequest, TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/viewers/tabbed_view_events';
+import {
+  GlobalTabSwitchRequest,
+  TabbedViewSwitched,
+  TabbedViewSwitchRequest,
+} from '@ui/shared/viewers/tabbed_view_events';
 import {Viewer, ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader, FileLoaderResult} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
-import {makeWarningCannotVisualizeTraceEntry, makeWarningFailedToConnectToExternalProcessor, makeWarningFailedToInitializeTimelineData, makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {
+  makeWarningCannotVisualizeTraceEntry,
+  makeWarningFailedToConnectToExternalProcessor,
+  makeWarningFailedToInitializeTimelineData,
+  makeWarningFailedToLoadViewers,
+  makeWarningNoTraceTargetsSelected,
+  makeWarningNoValidFiles,
+} from '@ui/trace_loading/warnings';
 import {of, Subject} from 'rxjs';
 import {concatMap, delay} from 'rxjs/operators';
 
-import {RemoteTraceLoader} from './remote_trace_loader';
 import {AngularViewer} from './shared/angular_viewer';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
 
@@ -64,21 +116,22 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
  * Mediator class for communication between components
  */
 export class Mediator {
-  private abtChromeExtensionProtocol: WinscopeEventEmitter&
-      WinscopeEventListener;
+  private remoteTraceBootstrapper: WinscopeEventEmitter & WinscopeEventListener;
   private crossToolProtocol: CrossToolProtocol;
-  private uploadTracesComponent?: WinscopeEventListener&ProgressUpdateListener;
-  private collectTracesComponent?: ProgressUpdateListener&WinscopeEventEmitter&
-      WinscopeEventListener;
-  private traceViewComponent?: WinscopeEventEmitter&WinscopeEventListener;
-  private timelineComponent?: WinscopeEventEmitter&WinscopeEventListener;
+  private uploadTracesComponent?: WinscopeEventListener &
+    ProgressUpdateListener;
+  private collectTracesComponent?: ProgressUpdateListener &
+    WinscopeEventEmitter &
+    WinscopeEventListener;
+  private traceViewComponent?: WinscopeEventEmitter & WinscopeEventListener;
+  private timelineComponent?: WinscopeEventEmitter & WinscopeEventListener;
   private appComponent: WinscopeEventListener;
   private storage: Store;
   private loadedFileData: LoadedFileData;
-  private activeFileLoader: FileLoader|undefined;
+  private activeFileLoader: FileLoader | undefined;
   private timelineData: TimelineData;
   private viewers: AngularViewer[] = [];
-  private focusedTabView: undefined|Viewer;
+  private focusedTabView: undefined | Viewer;
   private areViewersLoaded = false;
   private lastRemoteToolDeferredTimestampReceived?: () => Timestamp | undefined;
   private screenRecordingTrace?: Trace<MediaBasedTraceEntry>;
@@ -86,22 +139,23 @@ export class Mediator {
 
   private progressSubject = new Subject<ProgressUpdate>();
   private readonly progress$ = this.progressSubject.asObservable().pipe(
-      concatMap((v) => {
-        if (v.forceRender) {
-          return of(v).pipe(delay(100));
-        }
-        return of(v);
-      }),
+    concatMap((v) => {
+      if (v.forceRender) {
+        return of(v).pipe(delay(100));
+      }
+      return of(v);
+    }),
   );
 
   constructor(
-      loadedFileData: LoadedFileData,
-      timelineData: TimelineData,
-      abtChromeExtensionProtocol: WinscopeEventEmitter&WinscopeEventListener,
-      crossToolProtocol: CrossToolProtocol,
-      appComponent: WinscopeEventListener,
-      storage: Store,
-      private readonly logger: Logger = getLogger('Mediator'),
+    loadedFileData: LoadedFileData,
+    timelineData: TimelineData,
+    remoteTraceBootstrapper: WinscopeEventEmitter & WinscopeEventListener,
+    crossToolProtocol: CrossToolProtocol,
+    appComponent: WinscopeEventListener,
+    storage: Store,
+    assistantService?: WinscopeEventEmitter,
+    private readonly logger: Logger = getLogger('Mediator'),
   ) {
     this.timelineData = timelineData;
     this.appComponent = appComponent;
@@ -112,8 +166,12 @@ export class Mediator {
     this.crossToolProtocol = crossToolProtocol;
     this.setEmitEvent(this.crossToolProtocol);
 
-    this.abtChromeExtensionProtocol = abtChromeExtensionProtocol;
-    this.setEmitEvent(this.abtChromeExtensionProtocol);
+    this.remoteTraceBootstrapper = remoteTraceBootstrapper;
+    this.setEmitEvent(this.remoteTraceBootstrapper);
+
+    if (assistantService) {
+      this.setEmitEvent(assistantService);
+    }
   }
 
   setLoadedFileData(value: LoadedFileData) {
@@ -121,14 +179,15 @@ export class Mediator {
   }
 
   setUploadTracesComponent(
-      component: (WinscopeEventListener&ProgressUpdateListener)|undefined,
+    component: (WinscopeEventListener & ProgressUpdateListener) | undefined,
   ) {
     this.uploadTracesComponent = component;
   }
 
   setCollectTracesComponent(
-      component:|(ProgressUpdateListener&WinscopeEventEmitter&
-                  WinscopeEventListener)|undefined,
+    component:
+      | (ProgressUpdateListener & WinscopeEventEmitter & WinscopeEventListener)
+      | undefined,
   ) {
     this.collectTracesComponent = component;
     if (this.collectTracesComponent) {
@@ -137,7 +196,7 @@ export class Mediator {
   }
 
   setTraceViewComponent(
-      component: (WinscopeEventEmitter&WinscopeEventListener)|undefined,
+    component: (WinscopeEventEmitter & WinscopeEventListener) | undefined,
   ) {
     this.traceViewComponent = component;
     if (this.traceViewComponent) {
@@ -146,7 +205,7 @@ export class Mediator {
   }
 
   setTimelineComponent(
-      component: (WinscopeEventEmitter&WinscopeEventListener)|undefined,
+    component: (WinscopeEventEmitter & WinscopeEventListener) | undefined,
   ) {
     this.timelineComponent = component;
     if (this.timelineComponent) {
@@ -156,14 +215,14 @@ export class Mediator {
 
   private createFileLoader() {
     const fileLoader = new FileLoader(
-        this.loadedFileData.getTimestampConverter(),
+      this.loadedFileData.getTimestampConverter(),
     );
     this.setEmitEvent(fileLoader);
     return fileLoader;
   }
 
   private async onAppInitialized(event: WinscopeEvent) {
-    void this.abtChromeExtensionProtocol.onWinscopeEvent(event);
+    await this.remoteTraceBootstrapper.onWinscopeEvent(event);
   }
 
   private async onAppFilesUploaded(event: AppFilesUploaded) {
@@ -214,11 +273,11 @@ export class Mediator {
       UserNotifier.add(makeWarningNoValidFiles(failedTraces));
     }
     await this.uploadTracesComponent?.onWinscopeEvent(
-        new AppTraceViewRequest(),
+      new AppTraceViewRequest(),
     );
-    await this.loadViewers(FilesSource.COLLECTED, false);
+    await this.loadViewers(FilesSource.COLLECTED, true);
     await this.uploadTracesComponent?.onWinscopeEvent(
-        new AppTraceViewRequestHandled(),
+      new AppTraceViewRequestHandled(),
     );
     UserNotifier.notify();
   }
@@ -242,18 +301,18 @@ export class Mediator {
       });
       this.uploadTracesComponent?.setProgressObservable(undefined);
       UserNotifier.notify();
+      await this.remoteTraceBootstrapper.onWinscopeEvent(
+        new AppLoadExternalTracesRequest(),
+      );
     } catch (e) {
       this.progressSubject.next({
         message: '',
         success: false,
       });
       this.uploadTracesComponent?.setProgressObservable(undefined);
-      UserNotifier
-          .add(
-              makeWarningFailedToConnectToExternalProcessor(
-                  (e as Error).message),
-              )
-          .notify();
+      UserNotifier.add(
+        makeWarningFailedToConnectToExternalProcessor((e as Error).message),
+      ).notify();
     }
   }
 
@@ -261,10 +320,7 @@ export class Mediator {
     this.collectTracesComponent?.setProgressObservable(undefined);
     this.uploadTracesComponent?.setProgressObservable(this.progress$);
     try {
-      if (event.loadExternalTraces) {
-        await this.loadExternalTraces();
-      }
-      await this.loadViewers(FilesSource.UPLOADED, event.discardLegacyFiles);
+      await this.loadViewers(FilesSource.UPLOADED, event.keepLegacyFiles);
       UserNotifier.notify();
     } catch (e) {
       this.progressSubject.next({
@@ -272,13 +328,9 @@ export class Mediator {
         success: false,
       });
       this.uploadTracesComponent?.setProgressObservable(undefined);
-      await this.resetAppToInitialState();
-      UserNotifier
-          .add(
-              makeWarningFailedToConnectToExternalProcessor(
-                  (e as Error).message),
-              )
-          .notify();
+      UserNotifier.add(
+        makeWarningFailedToLoadViewers((e as Error).message),
+      ).notify();
     }
   }
 
@@ -292,10 +344,10 @@ export class Mediator {
 
     const timestampConverter = this.loadedFileData.getTimestampConverter();
     const {parsers, traceGeometryData} =
-        await parserFactory.createParsersForAvailableTraces(
-            traceProcessor,
-            timestampConverter,
-        );
+      await parserFactory.createParsersForAvailableTraces(
+        traceProcessor,
+        timestampConverter,
+      );
 
     const fileLoaderResult: FileLoaderResult = {
       legacy: [],
@@ -327,59 +379,36 @@ export class Mediator {
     this.collectTracesComponent?.setProgressObservable(undefined);
     this.uploadTracesComponent?.setProgressObservable(this.progress$);
     this.progressSubject.next({
-      message: 'Downloading files...',
+      message: event.message,
     });
-
-    if (event.rTraces.length === 0) {
-      return;
-    }
-
-    const traceLoader = new RemoteTraceLoader();
-    const filesBlobPromises = event.rTraces.map(async (rTrace) => {
-      return await traceLoader.fetchTrace(rTrace.url, rTrace.name);
-    });
-    const files = (await Promise.all(filesBlobPromises))
-                      .filter((file) => file !== undefined);
-
-    const hasInvalidFile = event.rTraces.length !== files.length;
-    if (hasInvalidFile) {
-      UserNotifier
-          .add(
-              new UserWarning(
-                  'failed to load remote trace',
-                  `Failed to load some remote traces.`,
-                  ),
-              )
-          .notify();
-    }
-
-    const loadedSomeFiles = files.length > 0;
-    this.progressSubject.next({
-      message: '',
-      success: loadedSomeFiles,
-    });
-    if (!loadedSomeFiles) {
-      this.uploadTracesComponent?.setProgressObservable(undefined);
-      return;
-    }
-    await this.onWinscopeEvent(new RemoteToolFilesReceived(files));
   }
 
   private async onRemoteToolFilesReceived(event: RemoteToolFilesReceived) {
     this.logger.info('Files received from external tool.');
+    const loadedSomeFiles = event.files.length > 0;
+    if (!loadedSomeFiles) {
+      this.collectTracesComponent?.setProgressObservable(undefined);
+      this.uploadTracesComponent?.setProgressObservable(this.progress$);
+      this.progressSubject.next({
+        message: '',
+        success: false,
+      });
+      this.uploadTracesComponent?.setProgressObservable(undefined);
+      return;
+    }
     await this.processRemoteFilesReceived(event.files, FilesSource.REMOTE_TOOL);
     if (event.deferredTimestamp) {
       await this.processRemoteToolDeferredTimestampReceived(
-          event.deferredTimestamp,
+        event.deferredTimestamp,
       );
     }
   }
 
   private async onRemoteToolTimestampReceived(
-      event: RemoteToolTimestampReceived,
+    event: RemoteToolTimestampReceived,
   ) {
     await this.processRemoteToolDeferredTimestampReceived(
-        event.deferredTimestamp,
+      event.deferredTimestamp,
     );
   }
 
@@ -392,23 +421,30 @@ export class Mediator {
   }
 
   private async onTabbedViewSwitched(event: TabbedViewSwitched) {
+    // update the timeline first, so viewer updates are made based on correct
+    // active trace and position
     const newActiveTrace = event.newFocusedView.getTraces()[0];
-    if (this.timelineData.trySetActiveTrace(newActiveTrace)) {
-      const activeTraceChanged = new ActiveTraceChanged(
-          newActiveTrace,
-          event.metadata,
-      );
-      await this.timelineComponent?.onWinscopeEvent(activeTraceChanged);
-      for (const viewer of this.viewers) {
-        await viewer.onWinscopeEvent(activeTraceChanged);
-      }
-    }
+    const activeTraceChanged =
+      this.timelineData.trySetActiveTrace(newActiveTrace);
+
     await this.timelineComponent?.onWinscopeEvent(event);
     this.focusedTabView = event.newFocusedView;
+
     await this.propagateTracePosition(
-        this.timelineData.getCurrentPosition(),
-        false,
+      this.timelineData.getCurrentPosition(),
+      false,
     );
+
+    if (activeTraceChanged) {
+      const activeTraceChangedEvent = new ActiveTraceChanged(
+        newActiveTrace,
+        event.metadata,
+      );
+      await this.timelineComponent?.onWinscopeEvent(activeTraceChangedEvent);
+      for (const viewer of this.viewers) {
+        await viewer.onWinscopeEvent(activeTraceChangedEvent);
+      }
+    }
     UserNotifier.notify();
   }
 
@@ -417,10 +453,10 @@ export class Mediator {
       this.timelineData.setPosition(event.position);
     }
     await this.propagateTracePosition(
-        event.position,
-        false,
-        undefined,
-        event.prefetchedEntries,
+      event.position,
+      false,
+      undefined,
+      event.prefetchedEntries,
     );
     UserNotifier.notify();
     await this.appComponent.onWinscopeEvent(event);
@@ -441,11 +477,14 @@ export class Mediator {
 
   private async onActiveTraceChanged(event: ActiveTraceChanged) {
     if (this.timelineData.trySetActiveTrace(event.trace)) {
-      for (const viewer of this.viewers) {
-        await viewer.onWinscopeEvent(event);
-      }
-      await this.timelineComponent?.onWinscopeEvent(event);
-      await this.appComponent.onWinscopeEvent(event);
+      await this.propagateActiveTraceChanged(event);
+    }
+  }
+
+  private async propagateActiveTraceChanged(event: ActiveTraceChanged) {
+    await this.timelineComponent?.onWinscopeEvent(event);
+    for (const viewer of this.viewers) {
+      await viewer.onWinscopeEvent(event);
     }
   }
 
@@ -471,7 +510,7 @@ export class Mediator {
   private async onTraceSearchRequest(event: TraceSearchRequest) {
     await this.timelineComponent?.onWinscopeEvent(event);
     const searchViewer = this.viewers.find(
-        (viewer) => viewer.getViewType() === ViewType.GLOBAL_SEARCH,
+      (viewer) => viewer.getViewType() === ViewType.GLOBAL_SEARCH,
     );
     const trace = await this.loadedFileData.tryCreateSearchTrace(event.query);
     await this.timelineComponent?.onWinscopeEvent(new TraceSearchCompleted());
@@ -498,8 +537,8 @@ export class Mediator {
   private async onUpdateSearchTraceRequest(event: UpdateSearchTraceRequest) {
     const query = event.trace.getDescriptors()[0];
     const newTrace = await this.loadedFileData.tryCreateSearchTrace(
-        query,
-        event.tsColumn,
+      query,
+      event.tsColumn,
     );
     if (!newTrace) {
       return;
@@ -507,8 +546,8 @@ export class Mediator {
 
     const newSearchTrace = new TraceAddRequest(newTrace);
     await this.viewers
-        .find((viewer) => viewer.getViewType() === ViewType.GLOBAL_SEARCH)
-        ?.onWinscopeEvent(newSearchTrace);
+      .find((viewer) => viewer.getViewType() === ViewType.GLOBAL_SEARCH)
+      ?.onWinscopeEvent(newSearchTrace);
     if (newTrace.lengthEntries > 0 && !newTrace.isDumpWithoutTimestamp()) {
       this.timelineData.addTrace(newTrace);
       await this.timelineComponent?.onWinscopeEvent(newSearchTrace);
@@ -520,7 +559,7 @@ export class Mediator {
     const traces = this.loadedFileData.getTraces();
     const views = await TraceSearchInitializer.createSearchViews(traces);
     const searchViewer = this.viewers.find(
-        (viewer) => viewer.getViewType() === ViewType.GLOBAL_SEARCH,
+      (viewer) => viewer.getViewType() === ViewType.GLOBAL_SEARCH,
     );
     const initializedEvent = new TraceSearchInitialized(views);
     await searchViewer?.onWinscopeEvent(initializedEvent);
@@ -532,13 +571,13 @@ export class Mediator {
   }
 
   private async onBugreportFileSelectionRequest(
-      event: BugreportFileSelectionRequest,
+    event: BugreportFileSelectionRequest,
   ) {
     await this.appComponent.onWinscopeEvent(event);
   }
 
   private async onPlaybackStateChangeRequest(
-      event: PlaybackStateChangeRequest,
+    event: PlaybackStateChangeRequest,
   ) {
     const viewer = this.findViewerByType(event.traceType);
     if (!viewer) {
@@ -569,6 +608,11 @@ export class Mediator {
     await this.appComponent.onWinscopeEvent(event);
   }
 
+  private async onExportToCsvRequest(event: ExportToCsvRequest) {
+    const viewer = this.findViewerByType(event.traceType);
+    await viewer?.onWinscopeEvent(event);
+  }
+
   async onWinscopeEvent(event: WinscopeEvent) {
     switch (event.constructor) {
       case AppInitialized:
@@ -581,7 +625,7 @@ export class Mediator {
         return await this.onAppResetRequest();
       case AppRefreshDumpsRequest:
         return await this.onAppRefreshDumpsRequest(
-            event as AppRefreshDumpsRequest,
+          event as AppRefreshDumpsRequest,
         );
       case AppTraceViewRequest:
         return await this.onAppTraceViewRequest(event as AppTraceViewRequest);
@@ -593,23 +637,23 @@ export class Mediator {
         return await this.onRemoteToolWaitingForFiles();
       case RemoteToolDownloadStart:
         return await this.onRemoteToolDownloadStart(
-            event as RemoteToolDownloadStart,
+          event as RemoteToolDownloadStart,
         );
       case RemoteToolFilesReceived:
         return await this.onRemoteToolFilesReceived(
-            event as RemoteToolFilesReceived,
+          event as RemoteToolFilesReceived,
         );
       case RemoteToolTimestampReceived:
         return await this.onRemoteToolTimestampReceived(
-            event as RemoteToolTimestampReceived,
+          event as RemoteToolTimestampReceived,
         );
       case TabbedViewSwitchRequest:
         return await this.onTabbedViewSwitchRequest(
-            event as TabbedViewSwitchRequest,
+          event as TabbedViewSwitchRequest,
         );
       case GlobalTabSwitchRequest:
         return await this.onGlobalTabSwitchRequest(
-            event as GlobalTabSwitchRequest,
+          event as GlobalTabSwitchRequest,
         );
       case TabbedViewSwitched:
         return await this.onTabbedViewSwitched(event as TabbedViewSwitched);
@@ -617,11 +661,11 @@ export class Mediator {
         return await this.onTracePositionUpdate(event as TracePositionUpdate);
       case ExpandedTimelineToggled:
         return await this.onExpandedTimelineToggled(
-            event as ExpandedTimelineToggled,
+          event as ExpandedTimelineToggled,
         );
       case ScreenRecordingChange:
         return await this.onScreenRecordingChange(
-            event as ScreenRecordingChange,
+          event as ScreenRecordingChange,
         );
       case ActiveTraceChanged:
         return await this.onActiveTraceChanged(event as ActiveTraceChanged);
@@ -631,11 +675,11 @@ export class Mediator {
         return await this.onNoTraceTargetsSelected();
       case FilterPresetSaveRequest:
         return await this.onFilterPresetSaveRequest(
-            event as FilterPresetSaveRequest,
+          event as FilterPresetSaveRequest,
         );
       case FilterPresetApplyRequest:
         return await this.onFilterPresetApplyRequest(
-            event as FilterPresetApplyRequest,
+          event as FilterPresetApplyRequest,
         );
       case TraceSearchRequest:
         return await this.onTraceSearchRequest(event as TraceSearchRequest);
@@ -645,23 +689,23 @@ export class Mediator {
         return await this.onInitializeTraceSearchRequest(event);
       case UpdateSearchTraceRequest:
         return await this.onUpdateSearchTraceRequest(
-            event as UpdateSearchTraceRequest,
+          event as UpdateSearchTraceRequest,
         );
       case BugreportFileSelected:
         return await this.onBugreportFileSelected(
-            event as BugreportFileSelected,
+          event as BugreportFileSelected,
         );
       case BugreportFileSelectionRequest:
         return await this.onBugreportFileSelectionRequest(
-            event as BugreportFileSelectionRequest,
+          event as BugreportFileSelectionRequest,
         );
       case PlaybackStateChangeRequest:
         return await this.onPlaybackStateChangeRequest(
-            event as PlaybackStateChangeRequest,
+          event as PlaybackStateChangeRequest,
         );
       case PlaybackStateChangeHandled:
         return await this.onPlaybackStateChangeHandled(
-            event as PlaybackStateChangeHandled,
+          event as PlaybackStateChangeHandled,
         );
       case PlaybackSpeedChange:
         return await this.onPlaybackSpeedChange(event as PlaybackSpeedChange);
@@ -669,8 +713,10 @@ export class Mediator {
         return await this.onBookmarksChanged(event as BookmarksChanged);
       case ActiveSearchQueriesUpdate:
         return await this.onActiveSearchQueriesUpdate(
-            event as ActiveSearchQueriesUpdate,
+          event as ActiveSearchQueriesUpdate,
         );
+      case ExportToCsvRequest:
+        return await this.onExportToCsvRequest(event as ExportToCsvRequest);
       default:
         throw new Error('Unsupported event type ' + event);
     }
@@ -680,11 +726,11 @@ export class Mediator {
     return this.activeSearchQueries;
   }
 
-  getActiveTraceType(): TraceType|undefined {
+  getActiveTraceType(): TraceType | undefined {
     return this.focusedTabView?.getTraces()[0]?.type;
   }
 
-  getCurrentTimestamp(): Timestamp|undefined {
+  getCurrentTimestamp(): Timestamp | undefined {
     return this.timelineData.getCurrentPosition()?.timestamp;
   }
 
@@ -692,38 +738,38 @@ export class Mediator {
     const startTimeMs = Date.now();
     this.activeFileLoader = this.createFileLoader();
     const result = await this.activeFileLoader.load(
-        files,
-        source,
-        this.progressSubject,
+      files,
+      source,
+      this.progressSubject,
     );
     this.activeFileLoader = undefined;
     Analytics.Loading.logLoadFilesTime(Date.now() - startTimeMs, source);
 
     for (const warning of result.warnings) {
       await this.uploadTracesComponent?.onWinscopeEvent(
-          new ShowTraceUploadWarning(warning.message),
+        new ShowTraceUploadWarning(warning.message),
       );
     }
     await this.loadedFileData.addFiles(result, source);
   }
 
   private async propagateTracePosition(
-      position: TracePosition|undefined,
-      omitCrossToolProtocol: boolean,
-      source?: FilesSource,
-      prefetchedEntries?: PlaybackPrefetchedEntries,
+    position: TracePosition | undefined,
+    omitCrossToolProtocol: boolean,
+    source?: FilesSource,
+    prefetchedEntries?: PlaybackPrefetchedEntries,
   ) {
     if (!position) {
       return;
     }
 
     const event = new TracePositionUpdate(
-        position,
-        undefined,
-        prefetchedEntries,
+      position,
+      undefined,
+      prefetchedEntries,
     );
-    const viewers: Viewer[] = [...this.viewers].filter(
-        (viewer) => this.isViewerVisible(viewer),
+    const viewers: Viewer[] = [...this.viewers].filter((viewer) =>
+      this.isViewerVisible(viewer),
     );
 
     const warnings: UserWarning[] = [];
@@ -736,23 +782,24 @@ export class Mediator {
         await viewer.onWinscopeEvent(event);
         if (source !== undefined) {
           Analytics.Loading.logViewerInitializationTime(
-              traceType,
-              source,
-              Date.now() - startTimeMs,
+            traceType,
+            source,
+            Date.now() - startTimeMs,
           );
           Analytics.Memory.logUsage('viewer_initialized', {traceType});
         }
         Analytics.Navigation.logTimePropagated(
-            traceType,
-            Date.now() - startTimeMs,
+          traceType,
+          Date.now() - startTimeMs,
         );
       } catch (e) {
         this.logger.error((e as Error).message);
         warnings.push(
-            makeWarningCannotVisualizeTraceEntry(
-                `Cannot parse entry for ${
-                    traceType} trace: Trace may be corrupted.`,
-                ),
+          makeWarningCannotVisualizeTraceEntry(
+            `Cannot parse entry for ${
+              traceType
+            } trace: Trace may be corrupted.`,
+          ),
         );
       }
     }
@@ -761,8 +808,8 @@ export class Mediator {
       const startTimeMs = Date.now();
       await this.timelineComponent.onWinscopeEvent(event);
       Analytics.Navigation.logTimePropagated(
-          'Timeline',
-          Date.now() - startTimeMs,
+        'Timeline',
+        Date.now() - startTimeMs,
       );
     }
 
@@ -770,8 +817,8 @@ export class Mediator {
       const startTimeMs = Date.now();
       await this.crossToolProtocol.onWinscopeEvent(event);
       Analytics.Navigation.logTimePropagated(
-          'CrossToolProtocol',
-          Date.now() - startTimeMs,
+        'CrossToolProtocol',
+        Date.now() - startTimeMs,
       );
     }
 
@@ -800,12 +847,12 @@ export class Mediator {
   }
 
   private async processRemoteToolDeferredTimestampReceived(
-      deferredTimestamp: () => Timestamp | undefined,
+    deferredTimestamp: () => Timestamp | undefined,
   ) {
     this.lastRemoteToolDeferredTimestampReceived = deferredTimestamp;
 
     if (!this.areViewersLoaded) {
-      return;  // apply timestamp later when traces are visualized
+      return; // apply timestamp later when traces are visualized
     }
 
     const timestamp = deferredTimestamp();
@@ -817,8 +864,8 @@ export class Mediator {
     this.timelineData.setPosition(position);
 
     await this.propagateTracePosition(
-        this.timelineData.getCurrentPosition(),
-        true,
+      this.timelineData.getCurrentPosition(),
+      true,
     );
     UserNotifier.notify();
   }
@@ -835,12 +882,12 @@ export class Mediator {
     UserNotifier.notify();
   }
 
-  private async loadViewers(source: FilesSource, discardLegacyFiles: boolean) {
+  private async loadViewers(source: FilesSource, keepLegacyFiles: boolean) {
     const e2eStartTimeMs = Date.now();
 
     const success = await this.loadedFileData.buildTraces(
-        discardLegacyFiles,
-        this.progressSubject,
+      keepLegacyFiles,
+      this.progressSubject,
     );
     if (!success) {
       this.progressSubject.next({
@@ -857,15 +904,15 @@ export class Mediator {
 
     const traces = this.loadedFileData.getTraces();
     const screenRecordingTrace = traces.getTrace<MediaBasedTraceEntry>(
-        TraceType.SCREEN_RECORDING,
+      TraceType.SCREEN_RECORDING,
     );
     const timestampConverter = this.loadedFileData.getTimestampConverter();
 
     try {
       await this.timelineData.initialize(
-          traces,
-          screenRecordingTrace,
-          timestampConverter,
+        traces,
+        screenRecordingTrace,
+        timestampConverter,
       );
     } catch {
       this.progressSubject.next({
@@ -877,9 +924,9 @@ export class Mediator {
     }
 
     this.viewers = new ViewerFactory().createViewers(
-        traces,
-        this.storage,
-        timestampConverter,
+      traces,
+      this.storage,
+      timestampConverter,
     );
     this.viewers.forEach((viewer) => {
       this.setEmitEvent(viewer);
@@ -896,8 +943,15 @@ export class Mediator {
     await this.propagateTracePosition(initialPosition, true, source);
     Analytics.Memory.logUsage('viewers_initialized');
 
+    const activeTrace = this.timelineData.getActiveTrace();
+    if (activeTrace) {
+      await this.propagateActiveTraceChanged(
+        new ActiveTraceChanged(activeTrace),
+      );
+    }
+
     this.focusedTabView = this.viewers.find(
-        (v) => v.getViewType() === ViewType.TRACE_TAB,
+      (v) => v.getViewType() === ViewType.TRACE_TAB,
     );
     this.areViewersLoaded = true;
 
@@ -919,16 +973,16 @@ export class Mediator {
     // twice the initial heavy pre-processing, thus increasing UI initialization
     // times.
     const initialTimelineTabTraceType =
-        this.focusedTabView?.getTraces()[0]?.type;
+      this.focusedTabView?.getTraces()[0]?.type;
     await this.appComponent.onWinscopeEvent(
-        new ViewersLoaded(this.viewers, initialTimelineTabTraceType),
+      new ViewersLoaded(this.viewers, initialTimelineTabTraceType),
     );
     Analytics.Loading.logLoadViewersTime(Date.now() - e2eStartTimeMs);
   }
 
   private async handlePlaybackPlayRequest(
-      viewer: Viewer,
-      event: PlaybackStateChangeRequest,
+    viewer: Viewer,
+    event: PlaybackStateChangeRequest,
   ) {
     const visible = this.isViewerVisible(viewer);
     if (!visible) {
@@ -956,23 +1010,23 @@ export class Mediator {
     }
 
     const playbackStatePropagate = new PlaybackStateChangePropagate(
-        event.state,
-        assertDefined(event.currentTraceIndex),
-        traceGeometryData,
+      event.state,
+      assertDefined(event.currentTraceIndex),
+      traceGeometryData,
     );
     this.timelineData.trySetActiveTrace(trace);
     await viewer.onWinscopeEvent(playbackStatePropagate);
   }
 
   private async handlePlaybackPauseRequest(
-      viewer: Viewer,
-      event: PlaybackStateChangeRequest,
+    viewer: Viewer,
+    event: PlaybackStateChangeRequest,
   ) {
     await viewer.onWinscopeEvent(event);
   }
 
   private async onPlaybackStateChangeHandled(
-      event: PlaybackStateChangeHandled,
+    event: PlaybackStateChangeHandled,
   ) {
     if (event.traceType !== undefined) {
       const viewer = this.findViewerByType(event.traceType);
@@ -992,13 +1046,13 @@ export class Mediator {
     }
   }
 
-  private getInitialTracePosition(): TracePosition|undefined {
+  private getInitialTracePosition(): TracePosition | undefined {
     if (this.lastRemoteToolDeferredTimestampReceived) {
       const lastRemoteToolTimestamp =
-          this.lastRemoteToolDeferredTimestampReceived();
+        this.lastRemoteToolDeferredTimestampReceived();
       if (lastRemoteToolTimestamp) {
         return this.timelineData.makePositionFromActiveTrace(
-            lastRemoteToolTimestamp,
+          lastRemoteToolTimestamp,
         );
       }
     }
@@ -1012,21 +1066,21 @@ export class Mediator {
     // traces are dumps with invalid timestamps (value zero). In this case let's
     // create a TracePosition out of any entry from the loaded traces (if
     // available).
-    const firstEntries = this.loadedFileData.getTraces()
-                             .mapTrace((trace: Trace<unknown>) => {
-                               if (trace.lengthEntries > 0) {
-                                 return trace.getEntry(0);
-                               }
-                               return undefined;
-                             })
-                             .filter(
-                                 (
-                                     entry: TraceEntry<unknown>|undefined,
-                                     ):
-                                     entry is TraceEntry<unknown> => {
-                                       return entry !== undefined;
-                                     },
-                             );
+    const firstEntries = this.loadedFileData
+      .getTraces()
+      .mapTrace((trace: Trace<unknown>) => {
+        if (trace.lengthEntries > 0) {
+          return trace.getEntry(0);
+        }
+        return undefined;
+      })
+      .filter(
+        (
+          entry: TraceEntry<unknown> | undefined,
+        ): entry is TraceEntry<unknown> => {
+          return entry !== undefined;
+        },
+      );
 
     if (firstEntries.length > 0) {
       return TracePosition.fromTraceEntry(firstEntries[0]);
@@ -1044,16 +1098,16 @@ export class Mediator {
 
   private async propagateToOverlays(event: WinscopeEvent) {
     const overlayViewers = this.viewers.filter(
-        (viewer) => viewer.getViewType() === ViewType.OVERLAY,
+      (viewer) => viewer.getViewType() === ViewType.OVERLAY,
     );
     for (const overlay of overlayViewers) {
       await overlay.onWinscopeEvent(event);
     }
   }
 
-  private findViewerByType(type: TraceType): Viewer|undefined {
+  private findViewerByType(type: TraceType): Viewer | undefined {
     return this.viewers.find(
-        (viewer) => viewer.getTraces().at(0)?.type === type,
+      (viewer) => viewer.getTraces().at(0)?.type === type,
     );
   }
 

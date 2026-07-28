@@ -14,32 +14,53 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertDefined,
+  assertString,
+} from '@common/assert';
+import {convertEnumToStringMap} from '@common/enum';
 import {PerfettoHwcCompositionType} from '@compat/protobuf';
 import {UserWarning} from '@messaging/user_warning';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {makeWarningDuplicateLayerIds, makeWarningMissingLayerIds, makeWarningRecursiveLayerIds,} from '@parsers/helpers/warnings';
+import {
+  makeWarningDuplicateLayerIds,
+  makeWarningMissingLayerIds,
+  makeWarningRecursiveLayerIds,
+} from '@parsers/helpers/warnings';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
+import {TranslateFlags} from '@parsers/operations/translate_flags';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
-import {queryArgs} from '@parsers/perfetto/query_helpers';
 import {ZOrderPathsComputation} from '@parsers/surface_flinger/computations/z_order_paths_computation';
 import {AddCompositionType} from '@parsers/surface_flinger/operations/add_composition_type';
 import {AddDisplayProperties} from '@parsers/surface_flinger/operations/add_display_properties';
-import {TranslateFlags} from '@parsers/surface_flinger/operations/translate_flags';
 import {UpdateCornerRadii} from '@parsers/surface_flinger/operations/update_corner_radii';
 import {UpdateTransforms} from '@parsers/surface_flinger/operations/update_transforms';
 import {EnumFormatter, LAYER_ID_FORMATTER} from '@trace/formatters';
-import {Registry, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {
+  Registry,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
+import {LayerFlag} from '@trace/surface_flinger/layer_flag';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {LazyPropertiesStrategyType, PropertiesProvider,} from '@tree_node/properties_provider';
+import {
+  LazyPropertiesStrategyType,
+  PropertiesProvider,
+} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {NodeRects, RectsForTrace, SnapshotRects,} from '@tree_node/rect_extractor_result';
+import {
+  NodeRects,
+  RectsForTrace,
+  SnapshotRects,
+} from '@tree_node/rect_extractor_result';
 
 import {DENYLIST_PROPERTIES} from './denylist_properties';
 import {HierarchyTreeBuilderSf} from './hierarchy_tree_builder_sf';
@@ -57,12 +78,12 @@ import {RectExtractor} from './rect_extractor';
  * @throws Error if the trace processor is undefined.
  */
 export function makeEntryHierarchyTrees(
-    snapshotResults: QueryResult,
-    layersResults: QueryResult,
-    visibleRectsResults: RectsForTrace,
-    traceProcessor: TraceProcessor|undefined,
-    traceGeometryData: TraceGeometryData,
-    ): HierarchyTreeNode[] {
+  snapshotResults: QueryResult,
+  layersResults: QueryResult,
+  visibleRectsResults: RectsForTrace,
+  traceProcessor: TraceProcessor | undefined,
+  traceGeometryData: TraceGeometryData,
+): HierarchyTreeNode[] {
   const currLayer = layersResults.iter({});
   const currSnapshot = snapshotResults.iter({});
   const trees: HierarchyTreeNode[] = [];
@@ -70,30 +91,32 @@ export function makeEntryHierarchyTrees(
     const currentId = assertBigInt(currSnapshot.get('id'));
 
     const currSnapshotProperties = makeEntryProperties(
-        currSnapshot,
-        traceProcessor,
+      currSnapshot,
+      traceProcessor,
     );
     const snapshotRect = assertDefined(visibleRectsResults.get(currentId));
 
     const {layers, rects, warnings} = makeLayersAndNonvisibleRects(
-        currLayer,
-        traceProcessor,
-        currentId,
-        snapshotRect,
-        traceGeometryData,
+      currLayer,
+      traceProcessor,
+      currentId,
+      snapshotRect,
+      traceGeometryData,
     );
 
     const tree = buildHierarchyTree(
-        currSnapshotProperties,
-        layers,
-        warnings,
-        rects,
+      currSnapshotProperties,
+      layers,
+      warnings,
+      rects,
     );
     // Since the query uses left joins there might be multiple rows for the
     // same snapshot ID. We've already processed the unique information for
     // the currentId, so skip any remaining rows for this ID.
-    while (currSnapshot.valid() &&
-           assertBigInt(currSnapshot.get('id')) === currentId) {
+    while (
+      currSnapshot.valid() &&
+      assertBigInt(currSnapshot.get('id')) === currentId
+    ) {
       currSnapshot.next();
     }
     trees.push(tree);
@@ -103,16 +126,16 @@ export function makeEntryHierarchyTrees(
 }
 
 function buildHierarchyTree(
-    root: PropertiesProvider,
-    layers: PropertiesProvider[],
-    warnings: UserWarning[],
-    snapshotRect: SnapshotRects,
-    ): HierarchyTreeNode {
+  root: PropertiesProvider,
+  layers: PropertiesProvider[],
+  warnings: UserWarning[],
+  snapshotRect: SnapshotRects,
+): HierarchyTreeNode {
   const tree = new HierarchyTreeBuilderSf()
-                   .setRoot(root)
-                   .setChildren(layers)
-                   .setComputations([new ZOrderPathsComputation()])
-                   .build();
+    .setRoot(root)
+    .setChildren(layers)
+    .setComputations([new ZOrderPathsComputation()])
+    .build();
 
   warnings.forEach((warning) => tree.addWarning(warning));
 
@@ -122,7 +145,7 @@ function buildHierarchyTree(
       return;
     }
     const layerId = assertBigInt(
-        node.getEagerPropertyByName('layerId')?.getValue(),
+      node.getEagerPropertyByName('layerId')?.getValue(),
     );
     const layerRects = snapshotRect.get(layerId);
     node.setRects(layerRects?.primaryRects ?? []);
@@ -132,38 +155,41 @@ function buildHierarchyTree(
 }
 
 function makeEntryProperties(
-    snapshotResult: RowIterator,
-    traceProcessor: TraceProcessor|undefined,
-    ): PropertiesProvider {
+  snapshotResult: RowIterator,
+  traceProcessor: TraceProcessor | undefined,
+): PropertiesProvider {
   const eagerProperties = new PropertyTreeBuilderFromQueryRow()
-                              .setData(snapshotResult)
-                              .setRootId('LayerTraceEntry')
-                              .setRootName('root')
-                              .setColumns(['arg_set_id'])
-                              .build();
+    .setData(snapshotResult)
+    .setRootId('LayerTraceEntry')
+    .setRootName('root')
+    .setColumns(['arg_set_id'])
+    .build();
   const entryProps = new PropertiesProviderBuilder()
-                         .setEagerProperties(eagerProperties)
-                         .setLazyOperations([
-                           Operations.AddDisplayProperties,
-                           Operations.AddDefaultsEntry,
-                           Operations.SetFormattersEntry,
-                           Operations.TranslateIntDefEntry,
-                         ]);
+    .setEagerProperties(eagerProperties)
+    .setLazyOperations([
+      Operations.AddDisplayProperties,
+      Operations.AddDefaultsEntry,
+      Operations.SetFormattersEntry,
+      Operations.TranslateIntDefEntry,
+    ]);
   if (traceProcessor) {
-    entryProps.setTraceProcessor(traceProcessor)
-        .setLazyPropertiesStrategy(makeEntryLazyPropertiesStrategy());
+    entryProps
+      .setTraceProcessor(traceProcessor)
+      .setLazyPropertiesStrategy(makeEntryLazyPropertiesStrategy());
   }
   return entryProps.build();
 }
 
 function makeLayersAndNonvisibleRects(
-    layersIter: RowIterator,
-    traceProcessor: TraceProcessor|undefined,
-    currSnapshotId: bigint|undefined,
-    visibleRects: SnapshotRects,
-    traceGeometryData: TraceGeometryData,
-    ): {
-  layers: PropertiesProvider[]; rects: SnapshotRects; warnings: UserWarning[];
+  layersIter: RowIterator,
+  traceProcessor: TraceProcessor | undefined,
+  currSnapshotId: bigint | undefined,
+  visibleRects: SnapshotRects,
+  traceGeometryData: TraceGeometryData,
+): {
+  layers: PropertiesProvider[];
+  rects: SnapshotRects;
+  warnings: UserWarning[];
 } {
   let missingLayerIds = false;
   const rects: SnapshotRects = new Map();
@@ -175,7 +201,7 @@ function makeLayersAndNonvisibleRects(
   for (const it = layersIter; it.valid(); it.next()) {
     if (currSnapshotId !== undefined) {
       const snapshotId = assertBigIntOrUndefined(
-          it.get('snapshot_id') ?? undefined,
+        it.get('snapshot_id') ?? undefined,
       );
       if (snapshotId !== currSnapshotId) {
         break;
@@ -196,7 +222,7 @@ function makeLayersAndNonvisibleRects(
 
     processedUniqueRowIds.add(uniqueRowId);
     const layerIdBigint = assertBigIntOrUndefined(
-        it.get('layer_id') ?? undefined,
+      it.get('layer_id') ?? undefined,
     );
 
     if (layerIdBigint === undefined) {
@@ -214,11 +240,11 @@ function makeLayersAndNonvisibleRects(
 
     const layerName = assertString(it.get('layer_name'));
     const layerProps = makeLayerPropertiesProvider(
-        it,
-        layerId,
-        layerName,
-        duplicateCount,
-        traceProcessor,
+      it,
+      layerId,
+      layerName,
+      duplicateCount,
+      traceProcessor,
     );
     layers.push(layerProps);
     const uniqueNodeId = layerProps.getEagerProperties().id;
@@ -228,10 +254,10 @@ function makeLayersAndNonvisibleRects(
       rects.set(layerIdBigint, precomputedRects);
     } else {
       const layerRects = RectExtractor.extractLayerRects(
-          it,
-          uniqueNodeId,
-          layerName,
-          traceGeometryData,
+        it,
+        uniqueNodeId,
+        layerName,
+        traceGeometryData,
       );
       if (layerRects) {
         rects.set(layerIdBigint, layerRects);
@@ -243,12 +269,9 @@ function makeLayersAndNonvisibleRects(
   if (missingLayerIds) {
     warnings.push(makeWarningMissingLayerIds());
   }
-  const duplicateIds =
-      Array.from(processedLayerIdCounts.keys())
-          .filter(
-              (layerId) =>
-                  assertDefined(processedLayerIdCounts.get(layerId)) > 1,
-          );
+  const duplicateIds = Array.from(processedLayerIdCounts.keys()).filter(
+    (layerId) => assertDefined(processedLayerIdCounts.get(layerId)) > 1,
+  );
   if (duplicateIds.length > 0) {
     warnings.push(makeWarningDuplicateLayerIds(duplicateIds));
   }
@@ -269,15 +292,15 @@ function makeLayersAndNonvisibleRects(
 }
 
 function tryUpdateFillRegion(
-    layerRects: NodeRects,
-    row: RowIterator,
-    traceGeometryData: TraceGeometryData,
+  layerRects: NodeRects,
+  row: RowIterator,
+  traceGeometryData: TraceGeometryData,
 ) {
   const inputRect = layerRects?.secondaryRects?.[0];
   if (inputRect?.fillRegion) {
     const fillRegionRect = RectExtractor.extractFillRegionRect(
-        row,
-        traceGeometryData,
+      row,
+      traceGeometryData,
     );
     if (fillRegionRect) {
       assertDefined(inputRect.fillRegion).rects.push(fillRegionRect);
@@ -286,134 +309,132 @@ function tryUpdateFillRegion(
 }
 
 function makeLayerPropertiesProvider(
-    row: RowIterator,
-    layerId: number,
-    layerName: string,
-    duplicateCount: number,
-    traceProcessor: TraceProcessor|undefined,
-    ): PropertiesProvider {
+  row: RowIterator,
+  layerId: number,
+  layerName: string,
+  duplicateCount: number,
+  traceProcessor: TraceProcessor | undefined,
+): PropertiesProvider {
   const eagerProperties = makeLayerEagerPropertiesTree(
-      row,
-      layerId,
-      layerName,
-      duplicateCount,
+    row,
+    layerId,
+    layerName,
+    duplicateCount,
   );
 
   const builder = new PropertiesProviderBuilder()
-                      .setEagerProperties(eagerProperties)
-                      .setCommonOperations([Operations.AddCompositionType])
-                      .setLazyOperations([
-                        Operations.AddDefaultsLayer,
-                        Operations.UpdateTransforms,
-                        Operations.UpdateCornerRadii,
-                        Operations.SetFormattersLayer,
-                        Operations.TranslateIntDefLayer,
-                        Operations.TranslateFlags,
-                      ]);
+    .setEagerProperties(eagerProperties)
+    .setCommonOperations([Operations.AddCompositionType])
+    .setLazyOperations([
+      Operations.AddDefaultsLayer,
+      Operations.UpdateTransforms,
+      Operations.UpdateCornerRadii,
+      Operations.SetFormattersLayer,
+      Operations.TranslateIntDefLayer,
+      Operations.TranslateFlags,
+    ]);
 
   if (traceProcessor) {
     const lazyPropertiesStrategy = makeLayerLazyPropertiesStrategy(
-        layerId,
-        layerName,
-        duplicateCount,
+      layerId,
+      layerName,
+      duplicateCount,
     );
-    builder.setLazyPropertiesStrategy(lazyPropertiesStrategy)
-        .setTraceProcessor(traceProcessor);
+    builder
+      .setLazyPropertiesStrategy(lazyPropertiesStrategy)
+      .setTraceProcessor(traceProcessor);
   }
 
   return builder.build();
 }
 
 function makeLayerEagerPropertiesTree(
-    layerRow: RowIterator,
-    layerId: number,
-    layerName: string,
-    duplicateCount: number,
-    ): PropertyTreeNode {
+  layerRow: RowIterator,
+  layerId: number,
+  layerName: string,
+  duplicateCount: number,
+): PropertyTreeNode {
   return new PropertyTreeBuilderFromQueryRow()
-      .setData(layerRow)
-      .setRootId(layerId)
-      .setRootName(layerName)
-      .setDuplicateCount(duplicateCount)
-      .setColumns([
-        'layer_id',
-        'layer_name',
-        'is_visible',
-        'parent',
-        'hwc_composition_type',
-        'is_hidden_by_policy',
-        'z_order_relative_of',
-        'is_missing_z_parent',
-        'arg_set_id',
-      ])
-      .setConvertColumnToBoolean('is_visible')
-      .setConvertColumnToBoolean('is_hidden_by_policy')
-      .setConvertColumnToBoolean('is_missing_z_parent')
-      .build();
+    .setData(layerRow)
+    .setRootId(layerId)
+    .setRootName(layerName)
+    .setDuplicateCount(duplicateCount)
+    .setColumns([
+      'layer_id',
+      'layer_name',
+      'is_visible',
+      'parent',
+      'hwc_composition_type',
+      'is_hidden_by_policy',
+      'z_order_relative_of',
+      'is_missing_z_parent',
+      'arg_set_id',
+    ])
+    .setConvertColumnToBoolean('is_visible')
+    .setConvertColumnToBoolean('is_hidden_by_policy')
+    .setConvertColumnToBoolean('is_missing_z_parent')
+    .build();
 }
 
 function makeLayerLazyPropertiesStrategy(
-    layerId: number,
-    layerName: string,
-    duplicateCount: number,
-    ): LazyPropertiesStrategyType {
+  layerId: number,
+  layerName: string,
+  duplicateCount: number,
+): LazyPropertiesStrategyType {
   return async (traceProcessor?: TraceProcessor, argSetId?: bigint) => {
-    const argsData = await queryArgs(
-        assertDefined(traceProcessor),
-        Number(argSetId),
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
+      assertDefined(traceProcessor),
     );
 
     return new PropertyTreeBuilderFromArgs()
-        .setData(argsData.iter({}))
-        .setRootId(layerId)
-        .setRootName(layerName)
-        .setDenyList(DENYLIST_PROPERTIES)
-        .setDuplicateCount(duplicateCount)
-        .setRootMessageType(assertDefined(getLayerField().resolve()))
-        .build();
+      .setData(argsData.iter({}))
+      .setRootId(layerId)
+      .setRootName(layerName)
+      .setDenyList(DENYLIST_PROPERTIES)
+      .setDuplicateCount(duplicateCount)
+      .setRootMessageType(assertDefined(getLayerField().resolve()))
+      .build();
   };
 }
 
 function makeEntryLazyPropertiesStrategy(): LazyPropertiesStrategyType {
   return async (traceProcessor?: TraceProcessor, argSetId?: bigint) => {
-    const argsData = await queryArgs(
-        assertDefined(traceProcessor),
-        Number(argSetId),
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
+      assertDefined(traceProcessor),
     );
     return new PropertyTreeBuilderFromArgs()
-        .setData(argsData.iter({}))
-        .setRootId('LayerTraceEntry')
-        .setRootName('root')
-        .setDenyList(DENYLIST_PROPERTIES)
-        .setRootMessageType(assertDefined(getEntryField().resolve()))
-        .build();
+      .setData(argsData.iter({}))
+      .setRootId('LayerTraceEntry')
+      .setRootName('root')
+      .setDenyList(DENYLIST_PROPERTIES)
+      .setRootMessageType(assertDefined(getEntryField().resolve()))
+      .build();
   };
 }
 
 function getEntryField(): TamperedProtoField {
-  return Registry.getInstance()
-      .getTracePacketType()
-      .fields['surfaceflingerLayersSnapshot'];
+  return Registry.getInstance().getTracePacketType().fields[
+    'surfaceflingerLayersSnapshot'
+  ];
 }
 
 function getLayerField(): TamperedProtoField {
   return assertDefined(getEntryField().resolve()?.fields['layers']?.resolve())
-      .fields['layers'];
+    .fields['layers'];
 }
 
 const HWC_COMPOSITION_TYPE_INVERTED =
-    Object
-        .entries(
-            PerfettoHwcCompositionType,
-            )
-        .reduce(
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (acc, [key, value]: [string, any]) => {
-              acc[value] = key;
-              return acc;
-            },
-            {} as {[key: number]: string},
-        );
+  // tslint:disable-next-line:ban-unsafe-reflection
+  Object.entries(PerfettoHwcCompositionType).reduce<{[key: number]: string}>(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (acc, [key, value]: [string, any]) => {
+      acc[value] = key;
+      return acc;
+    },
+    {},
+  );
+
+const LAYER_FLAGS = convertEnumToStringMap(LayerFlag);
 
 const CUSTOM_FORMATTERS = new Map([
   ['cropLayerId', LAYER_ID_FORMATTER],
@@ -444,7 +465,7 @@ class Operations {
     return new UpdateTransforms();
   }
   static get TranslateFlags() {
-    return new TranslateFlags();
+    return new TranslateFlags(LAYER_FLAGS);
   }
   static get AddDisplayProperties() {
     return new AddDisplayProperties();

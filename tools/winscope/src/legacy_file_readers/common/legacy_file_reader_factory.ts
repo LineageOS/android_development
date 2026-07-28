@@ -39,10 +39,10 @@ export class LegacyFileReaderFactory {
   }
 
   async processFiles(
-      traceFiles: TraceFile[],
-      timestampConverter: ParserTimestampConverter,
-      progressSubject?: Subject<ProgressUpdate>,
-      ): Promise<ProcessedFiles<LegacyFileReader>> {
+    traceFiles: TraceFile[],
+    timestampConverter: ParserTimestampConverter,
+    progressSubject?: Subject<ProgressUpdate>,
+  ): Promise<ProcessedFiles<LegacyFileReader>> {
     const supportedFiles: LegacyFileReader[] = [];
     const unsupportedFiles: TraceFile[] = [];
 
@@ -60,8 +60,8 @@ export class LegacyFileReaderFactory {
           hasFoundFileReader = true;
           for (const fileReader of fileReaders) {
             assertTrue(
-                fileReader.getLengthEntries() > 0,
-                () => 'Trace is empty',
+              fileReader.getLengthEntries() > 0,
+              () => 'Trace is empty',
             );
             supportedFiles.push(fileReader);
           }
@@ -69,10 +69,10 @@ export class LegacyFileReaderFactory {
         } catch (error) {
           if (hasFoundFileReader) {
             UserNotifier.add(
-                makeWarningInvalidLegacyTrace(
-                    [traceFile.getDescriptor()],
-                    (error as Error).message,
-                    ),
+              makeWarningInvalidLegacyTrace(
+                [traceFile.getDescriptor()],
+                (error as Error).message,
+              ),
             );
             break;
           }

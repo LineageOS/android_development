@@ -35,23 +35,22 @@ describe('ViewerSurfaceFlinger', () => {
     setupTestEnvironment();
   });
 
-  const node =
-      new HierarchyTreeBuilder().setId('Test Trace').setName('entry 1').build();
-  const trace: Trace<HierarchyTreeNode> =
-      new TraceBuilder<HierarchyTreeNode>()
-          .setType(TraceType.SURFACE_FLINGER)
-          .setEntries([node])
-          .build();
+  const node = new HierarchyTreeBuilder()
+    .setId('Test Trace')
+    .setName('entry 1')
+    .build();
+  const trace: Trace<HierarchyTreeNode> = new TraceBuilder<HierarchyTreeNode>()
+    .setType(TraceType.SURFACE_FLINGER)
+    .setEntries([node])
+    .build();
 
   let viewer: ViewerSurfaceFlinger;
   let componentRef: ComponentRef<ViewerSurfaceFlingerComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [ViewerSurfaceFlingerComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [ViewerSurfaceFlingerComponent],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewerSurfaceFlingerComponent);
     componentRef = fixture.componentRef;
     const traces = new Traces();
@@ -71,6 +70,13 @@ describe('ViewerSurfaceFlinger', () => {
     const spy = spyOn(Presenter.prototype, 'onRectTypeButtonClicked');
     const detail = TraceRectType.INPUT_WINDOWS;
     componentRef.instance.onRectTypeButtonClick.emit(detail);
+    expect(spy).toHaveBeenCalledOnceWith(detail);
+  });
+
+  it('adds component output listener for onPropagatePropertyClick', async () => {
+    const spy = spyOn(Presenter.prototype, 'onPropagatePropertyClick');
+    const detail = jasmine.createSpyObj('UiPropertyTreeNode', ['getValue']);
+    componentRef.instance.onPropagatePropertyClick.emit(detail);
     expect(spy).toHaveBeenCalledOnceWith(detail);
   });
 });

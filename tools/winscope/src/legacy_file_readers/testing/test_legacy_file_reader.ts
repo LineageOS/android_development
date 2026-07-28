@@ -35,12 +35,12 @@ export class TestLegacyFileReader extends TestFileReader {
   private tracePackets: PerfettoTracePacket[];
 
   constructor(
-      type: TraceType,
-      timestamps: Timestamp[],
-      descriptors: string[],
-      noOffsets: boolean,
-      traceFile: TraceFile,
-      tracePackets: PerfettoTracePacket[],
+    type: TraceType,
+    timestamps: Timestamp[],
+    descriptors: string[],
+    noOffsets: boolean,
+    traceFile: TraceFile,
+    tracePackets: PerfettoTracePacket[],
   ) {
     super(type, timestamps, descriptors, noOffsets, traceFile);
     this.tracePackets = tracePackets;

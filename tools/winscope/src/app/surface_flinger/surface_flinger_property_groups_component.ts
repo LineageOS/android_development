@@ -21,7 +21,10 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {assertDefined} from '@common/assert';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {SfCuratedProperties, SfLayerSummary,} from '@ui/shared/properties/curated_properties';
+import {
+  SfCuratedProperties,
+  SfLayerSummary,
+} from '@ui/shared/properties/curated_properties';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 
 import {TransformMatrixComponent} from './transform_matrix_component';
@@ -50,16 +53,16 @@ export class SurfaceFlingerPropertyGroupsComponent {
 
   readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
-  getTransformType(transformNode: PropertyTreeNode|undefined): string {
+  getTransformType(transformNode: PropertyTreeNode | undefined): string {
     const typeFlags = transformNode?.formattedValue() ?? 'null';
     return typeFlags !== 'null' ? typeFlags : 'IDENTITY';
   }
 
   getTransformMatrix(
-      transformNode: PropertyTreeNode|undefined,
-      ): UiPropertyTreeNode {
+    transformNode: PropertyTreeNode | undefined,
+  ): UiPropertyTreeNode {
     return UiPropertyTreeNode.from(
-        assertDefined(transformNode?.getChildByName('matrix')),
+      assertDefined(transformNode?.getChildByName('matrix')),
     );
   }
 
@@ -68,8 +71,8 @@ export class SurfaceFlingerPropertyGroupsComponent {
   }
 
   isSfLayerSummary(
-      relativeParent: string|SfLayerSummary,
-      ): relativeParent is SfLayerSummary {
+    relativeParent: string | SfLayerSummary,
+  ): relativeParent is SfLayerSummary {
     return typeof relativeParent !== 'string';
   }
 }

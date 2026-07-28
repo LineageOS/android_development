@@ -38,7 +38,10 @@ const SEARCH_ICON = 'search';
  */
 export declare interface TraceInfoMap {
   [key: number]: {
-    name: string; icon: string; color: string; downloadArchiveDir: string;
+    name: string;
+    icon: string;
+    color: string;
+    downloadArchiveDir: string;
     legacyExt: string;
   };
 }

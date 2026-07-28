@@ -30,14 +30,18 @@ import {ViewerMediaBasedComponent} from './viewer_media_based_component';
 /**
  * Abstract viewer for media based traces.
  */
-export abstract class ViewerMediaBased extends
-    AbstractViewer<MediaBasedTraceEntry, UiData, Presenter> {
-  private traces: Array<Trace<MediaBasedTraceEntry>>|undefined;
+export abstract class ViewerMediaBased extends AbstractViewer<
+  MediaBasedTraceEntry,
+  UiData,
+  Presenter
+> {
+  private traces: Array<Trace<MediaBasedTraceEntry>> | undefined;
 
   constructor(traces: Traces, store: Store) {
     super(undefined, traces, ViewerMediaBasedComponent, store);
-    this.traces = traces.getTraces(this.getTraceTypeForViewTitle()) as
-        Array<Trace<MediaBasedTraceEntry>>;
+    this.traces = traces.getTraces(this.getTraceTypeForViewTitle()) as Array<
+      Trace<MediaBasedTraceEntry>
+    >;
   }
 
   override getTraces(): Array<Trace<MediaBasedTraceEntry>> {
@@ -45,9 +49,9 @@ export abstract class ViewerMediaBased extends
   }
 
   protected override createPresenter(
-      trace: undefined,
-      traces: Traces,
-      ): Presenter {
+    trace: undefined,
+    traces: Traces,
+  ): Presenter {
     const type = this.getTraceTypeForViewTitle();
     this.traces = traces.getTraces(type) as Array<Trace<MediaBasedTraceEntry>>;
     const notifyViewCallback = (uiData: UiData) => {

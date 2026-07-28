@@ -18,7 +18,10 @@ import {MockPresenter} from '@app/shared/testing/mock_hierarchy_viewer_presenter
 import {assertDefined} from '@common/assert';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {makeElapsedTimestamp, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+} from '@common/time/testing/test_helpers';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
@@ -28,15 +31,25 @@ import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
-import {makeUiHierarchyNode, treeNodeEqualityTester,} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
+import {
+  DarkModeToggled,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+} from '@ui/shared/events/misc_events';
+import {
+  makeUiHierarchyNode,
+  treeNodeEqualityTester,
+} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {UiRectBuilder} from '@ui/shared/rects/ui_rect_builder';
 import {DiffType} from '@ui/shared/tree/diff_type';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeShowDiffOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
 
 describe('AbstractHierarchyViewerPresenter', () => {
   const timestamp2 = makeElapsedTimestamp(2n);
@@ -52,57 +65,56 @@ describe('AbstractHierarchyViewerPresenter', () => {
 
   beforeAll(async () => {
     jasmine.addCustomEqualityTester(treeNodeEqualityTester);
-    trace =
-        new TraceBuilder<HierarchyTreeNode>()
-            .setType(TraceType.SURFACE_FLINGER)
-            .setEntries([
-              new HierarchyTreeBuilder()
-                  .setRootNodeFormatter(new SetFormatters())
-                  .setId('Test Trace')
-                  .setName('entry')
-                  .setChildren([
-                    {
-                      id: '1',
-                      name: 'p1',
-                      properties: {isComputedVisible: true, testProp: true},
-                      children: [
-                        {
-                          id: '3',
-                          name: 'c3',
-                          properties: {isComputedVisible: true}
-                        },
-                      ],
-                    },
-                    {
-                      id: '2',
-                      name: 'p2',
-                      properties: {isComputedVisible: false}
-                    },
-                  ])
-                  .build(),
-              new HierarchyTreeBuilder()
-                  .setRootNodeFormatter(new SetFormatters())
-                  .setId('Test Trace')
-                  .setName('entry')
-                  .setChildren([
-                    {
-                      id: '1',
-                      name: 'p1',
-                      properties: {isComputedVisible: true, testProp: false},
-                    },
-                    {id: '2', name: 'p2'},
-                  ])
-                  .build(),
-            ])
-            .setTimestamps([timestamp2, timestamp3])
-            .build();
+    trace = new TraceBuilder<HierarchyTreeNode>()
+      .setType(TraceType.SURFACE_FLINGER)
+      .setEntries([
+        new HierarchyTreeBuilder()
+          .setRootNodeFormatter(new SetFormatters())
+          .setId('Test Trace')
+          .setName('entry')
+          .setChildren([
+            {
+              id: '1',
+              name: 'p1',
+              properties: {isComputedVisible: true, testProp: true},
+              children: [
+                {
+                  id: '3',
+                  name: 'c3',
+                  properties: {isComputedVisible: true},
+                },
+              ],
+            },
+            {
+              id: '2',
+              name: 'p2',
+              properties: {isComputedVisible: false},
+            },
+          ])
+          .build(),
+        new HierarchyTreeBuilder()
+          .setRootNodeFormatter(new SetFormatters())
+          .setId('Test Trace')
+          .setName('entry')
+          .setChildren([
+            {
+              id: '1',
+              name: 'p1',
+              properties: {isComputedVisible: true, testProp: false},
+            },
+            {id: '2', name: 'p2'},
+          ])
+          .build(),
+      ])
+      .setTimestamps([timestamp2, timestamp3])
+      .build();
     const selectedTree = assertDefined(
-        (await trace.getEntry(0).getValue()).getChildByName('p1'),
+      (await trace.getEntry(0).getValue()).getChildByName('p1'),
     );
     selectedUiTree = UiHierarchyTreeNode.from(selectedTree);
     positionUpdate = TracePositionUpdate.fromTraceEntry(trace.getEntry(0));
     secondPositionUpdate = TracePositionUpdate.fromTraceEntry(
-        trace.getEntry(1),
+      trace.getEntry(1),
     );
     traces = new Traces();
     traces.addTrace(trace);
@@ -111,13 +123,13 @@ describe('AbstractHierarchyViewerPresenter', () => {
   beforeEach(() => {
     storage = new InMemoryStorage();
     presenter = new MockPresenter(
-        trace,
-        traces,
-        storage,
-        (newData) => {
-          uiData = newData;
-        },
-        undefined,
+      trace,
+      traces,
+      storage,
+      (newData) => {
+        uiData = newData;
+      },
+      undefined,
     );
   });
 
@@ -126,52 +138,49 @@ describe('AbstractHierarchyViewerPresenter', () => {
       uiData = newData;
     };
     const trace = new TraceBuilder<HierarchyTreeNode>()
-                      .setType(TraceType.SURFACE_FLINGER)
-                      .setEntries([
-                        new HierarchyTreeBuilder()
-                            .setRootNodeFormatter(new SetFormatters())
-                            .setId('Test Trace')
-                            .setName('entry')
-                            .setChildren([])
-                            .build(),
-                      ])
-                      .setTimestamps([timestamp2])
-                      .setIsCorrupted(true)
-                      .build();
+      .setType(TraceType.SURFACE_FLINGER)
+      .setEntries([
+        new HierarchyTreeBuilder()
+          .setRootNodeFormatter(new SetFormatters())
+          .setId('Test Trace')
+          .setName('entry')
+          .setChildren([])
+          .build(),
+      ])
+      .setTimestamps([timestamp2])
+      .setIsCorrupted(true)
+      .build();
     const traces = new Traces();
     traces.addTrace(trace);
     const presenter = new MockPresenter(
-        trace,
-        traces,
-        new InMemoryStorage(),
-        notifyViewCallback,
-        undefined,
+      trace,
+      traces,
+      new InMemoryStorage(),
+      notifyViewCallback,
+      undefined,
     );
     initializeRectsPresenter(presenter);
 
     try {
       await presenter.onAppEvent(
-          TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+        TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
       );
       fail('error should be thrown for corrupted trace');
     } catch (_) {
-      expect(Object.keys(uiData.hierarchyUserOptions).length)
-          .toBeGreaterThan(
-              0,
-          );
-      expect(Object.keys(uiData.propertiesUserOptions).length)
-          .toBeGreaterThan(
-              0,
-          );
+      expect(Object.keys(uiData.hierarchyUserOptions).length).toBeGreaterThan(
+        0,
+      );
+      expect(Object.keys(uiData.propertiesUserOptions).length).toBeGreaterThan(
+        0,
+      );
       expect(uiData.hierarchyNodes).toBeUndefined();
       expect(uiData.propertyNodes).toBeUndefined();
       expect(uiData.highlightedItem).toBe('');
       expect(uiData.highlightedProperty).toBe('');
       expect(uiData.pinnedItems.length).toBe(0);
       expect(
-          Object.keys(assertDefined(uiData?.rectsUserOptions)).length,
-          )
-          .toBeGreaterThan(0);
+        Object.keys(assertDefined(uiData?.rectsUserOptions)).length,
+      ).toBeGreaterThan(0);
       expect(uiData.rectsToDraw).toEqual([]);
     }
   });
@@ -187,9 +196,8 @@ describe('AbstractHierarchyViewerPresenter', () => {
     expect(assertDefined(uiData.hierarchyNodes?.length)).toBe(4);
     expect(uiData.pinnedItems.length).toBeGreaterThan(0);
     expect(
-        Object.keys(assertDefined(uiData.rectsUserOptions)).length,
-        )
-        .toBeGreaterThan(0);
+      Object.keys(assertDefined(uiData.rectsUserOptions)).length,
+    ).toBeGreaterThan(0);
     expect(uiData.rectsToDraw?.length).toBeGreaterThan(0);
     expect(uiData.displays?.length).toBeGreaterThan(0);
 
@@ -197,7 +205,7 @@ describe('AbstractHierarchyViewerPresenter', () => {
     expect(uiData.propertyNodes?.length).toBeGreaterThan(0);
 
     await presenter.onAppEvent(
-        TracePositionUpdate.fromTimestamp(makeElapsedTimestamp(1n)),
+      TracePositionUpdate.fromTimestamp(makeElapsedTimestamp(1n)),
     );
     expect(uiData.hierarchyNodes).toBeUndefined();
     expect(uiData.pinnedItems.length).toBe(0);
@@ -214,16 +222,16 @@ describe('AbstractHierarchyViewerPresenter', () => {
     const traces = new Traces();
     traces.addTrace(trace);
     const presenter = new MockPresenter(
-        trace,
-        traces,
-        new InMemoryStorage(),
-        callback,
-        undefined,
+      trace,
+      traces,
+      new InMemoryStorage(),
+      callback,
+      undefined,
     );
     presenter.initializeRectsPresenter();
 
     const positionUpdateWithoutTraceEntry = TracePositionUpdate.fromTimestamp(
-        makeRealTimestamp(0n),
+      makeRealTimestamp(0n),
     );
     await presenter.onAppEvent(positionUpdateWithoutTraceEntry);
 
@@ -231,17 +239,16 @@ describe('AbstractHierarchyViewerPresenter', () => {
     expect(Object.keys(uiData.propertiesUserOptions).length).toBeGreaterThan(0);
     expect(uiData.hierarchyNodes).toBeUndefined();
     expect(
-        Object.keys(assertDefined(uiData?.rectsUserOptions)).length,
-        )
-        .toBeGreaterThan(0);
+      Object.keys(assertDefined(uiData?.rectsUserOptions)).length,
+    ).toBeGreaterThan(0);
   });
 
   it('handles filter preset requests', async () => {
     initializeRectsPresenter();
     await presenter.onAppEvent(positionUpdate);
     const saveEvent = new FilterPresetSaveRequest(
-        'TestPreset',
-        TraceType.TEST_TRACE_STRING,
+      'TestPreset',
+      TraceType.TEST_TRACE_STRING,
     );
     expect(storage.get(saveEvent.name)).toBeUndefined();
     await presenter.onAppEvent(saveEvent);
@@ -253,14 +260,14 @@ describe('AbstractHierarchyViewerPresenter', () => {
     await presenter.onPropertiesFilterChange(new TextFilter('Test Filter'));
     presenter.onRectsUserOptionsChange({});
     await presenter.onRectShowStateChange(
-        assertDefined(uiData.rectsToDraw)[0].id,
-        RectShowState.HIDE,
+      assertDefined(uiData.rectsToDraw)[0].id,
+      RectShowState.HIDE,
     );
     const currentUiData = uiData;
 
     const applyEvent = new FilterPresetApplyRequest(
-        saveEvent.name,
-        TraceType.TEST_TRACE_STRING,
+      saveEvent.name,
+      TraceType.TEST_TRACE_STRING,
     );
     await presenter.onAppEvent(applyEvent);
     expect(uiData).not.toEqual(currentUiData);
@@ -274,7 +281,7 @@ describe('AbstractHierarchyViewerPresenter', () => {
 
   it('disables show diff if no prev entry available', async () => {
     const userOptions: UserOptions = {
-      showDiff: {name: '', enabled: false, isUnavailable: false},
+      'showDiff': makeShowDiffOption(),
     };
     await presenter.onHierarchyUserOptionsChange(userOptions);
     await presenter.onPropertiesUserOptionsChange(userOptions);
@@ -285,16 +292,15 @@ describe('AbstractHierarchyViewerPresenter', () => {
 
   it('shows correct hierarchy tree name for entry', async () => {
     const spy = spyOn(
-        assertDefined(positionUpdate.position.entry?.getFullTrace()),
-        'isDumpWithoutTimestamp',
+      assertDefined(positionUpdate.position.entry?.getFullTrace()),
+      'isDumpWithoutTimestamp',
     );
     spy.and.returnValue(false);
     await presenter.onAppEvent(positionUpdate);
     const entryNode = assertDefined(uiData.hierarchyNodes?.at(0)).node;
-    expect(entryNode.getDisplayName())
-        .toContain(
-            positionUpdate.position.timestamp.format(),
-        );
+    expect(entryNode.getDisplayName()).toContain(
+      positionUpdate.position.timestamp.format(),
+    );
 
     pinNode(entryNode);
     spy.and.returnValue(true);
@@ -321,12 +327,30 @@ describe('AbstractHierarchyViewerPresenter', () => {
     expect(uiData.hierarchyNodes?.at(0)?.node.getAllChildren().length).toBe(3);
   });
 
-  it('updates highlighted property', () => {
-    const id = '4';
-    presenter.onHighlightedPropertyChange(id);
-    expect(uiData.highlightedProperty).toEqual(id);
-    presenter.onHighlightedPropertyChange(id);
+  it('updates highlighted property and recomputes row highlight depths', async () => {
+    await presenter.onAppEvent(positionUpdate);
+    await presenter.onHighlightedNodeChange(selectedUiTree);
+    const findSiblingRow = () =>
+      uiData.propertyNodes?.find((r) => r.node.name === 'isComputedVisible');
+
+    let siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toBeUndefined();
+    expect(siblingRow.childHighlightDepth).toBeUndefined();
+
+    const targetId = assertDefined(
+      uiData.propertyNodes?.find((r) => r.node.name === 'testProp')?.node.id,
+    );
+    presenter.onHighlightedPropertyChange(targetId);
+    expect(uiData.highlightedProperty).toEqual(targetId);
+
+    siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toEqual(0);
+
+    presenter.onHighlightedPropertyChange(targetId);
     expect(uiData.highlightedProperty).toBe('');
+
+    siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toBeUndefined();
   });
 
   it('sets properties tree and associated ui data from tree node', async () => {
@@ -337,37 +361,28 @@ describe('AbstractHierarchyViewerPresenter', () => {
     expect(propertiesTree.getAllChildren().length).toBe(2);
   });
 
-  it('updates and applies properties user options, calculating diffs from prev hierarchy tree',
-     async () => {
-       await presenter.onAppEvent(positionUpdate);
-       await presenter.onHighlightedIdChange(selectedUiTree.id);
-       await presenter.onAppEvent(secondPositionUpdate);
-       expect(
-           uiData.propertyNodes?.at(0)
-               ?.node?.getChildByName('testProp')
-               ?.getDiff(),
-           )
-           .toEqual(DiffType.NONE);
+  it('updates and applies properties user options, calculating diffs from prev hierarchy tree', async () => {
+    await presenter.onAppEvent(positionUpdate);
+    await presenter.onHighlightedIdChange(selectedUiTree.id);
+    await presenter.onAppEvent(secondPositionUpdate);
+    expect(
+      uiData.propertyNodes?.at(0)?.node?.getChildByName('testProp')?.getDiff(),
+    ).toEqual(DiffType.NONE);
 
-       const userOptions: UserOptions = {showDiff: {name: '', enabled: true}};
-       await presenter.onPropertiesUserOptionsChange(userOptions);
-       expect(uiData.propertiesUserOptions).toEqual(userOptions);
-       expect(
-           uiData.propertyNodes?.at(0)
-               ?.node?.getChildByName('testProp')
-               ?.getDiff(),
-           )
-           .toEqual(DiffType.MODIFIED);
-     });
+    const userOptions: UserOptions = {showDiff: {name: '', enabled: true}};
+    await presenter.onPropertiesUserOptionsChange(userOptions);
+    expect(uiData.propertiesUserOptions).toEqual(userOptions);
+    expect(
+      uiData.propertyNodes?.at(0)?.node?.getChildByName('testProp')?.getDiff(),
+    ).toEqual(DiffType.MODIFIED);
+  });
 
-  it('is robust to attempts to change rect user data if no rects presenter',
-     async () => {
-       expect(() => presenter.onRectsUserOptionsChange({})).not.toThrowError();
-       await expectAsync(
-           presenter.onRectShowStateChange('', RectShowState.SHOW),
-           )
-           .not.toBeRejected();
-     });
+  it('is robust to attempts to change rect user data if no rects presenter', async () => {
+    expect(() => presenter.onRectsUserOptionsChange({})).not.toThrowError();
+    await expectAsync(
+      presenter.onRectShowStateChange('', RectShowState.SHOW),
+    ).not.toBeRejected();
+  });
 
   it('creates input data for rects view', async () => {
     initializeRectsPresenter();
@@ -410,8 +425,8 @@ describe('AbstractHierarchyViewerPresenter', () => {
     checkRectUiData(uiData, 3, 3, 3);
 
     await presenter.onRectShowStateChange(
-        assertDefined(uiData.rectsToDraw)[0].id,
-        RectShowState.HIDE,
+      assertDefined(uiData.rectsToDraw)[0].id,
+      RectShowState.HIDE,
     );
     checkRectUiData(uiData, 3, 3, 2);
 
@@ -431,8 +446,8 @@ describe('AbstractHierarchyViewerPresenter', () => {
     checkRectUiData(uiData, 3, 3, 3);
 
     await presenter.onRectShowStateChange(
-        assertDefined(uiData.rectsToDraw)[0].id,
-        RectShowState.HIDE,
+      assertDefined(uiData.rectsToDraw)[0].id,
+      RectShowState.HIDE,
     );
     checkRectUiData(uiData, 3, 3, 2);
 
@@ -458,68 +473,67 @@ describe('AbstractHierarchyViewerPresenter', () => {
     p.initializeRectsPresenter();
     p.uiRects = [
       new UiRectBuilder()
-          .setX(0)
-          .setY(0)
-          .setWidth(1)
-          .setHeight(1)
-          .setLabel('test rect')
-          .setTransform(TransformMatrix.IDENTITY)
-          .setIsVisible(true)
-          .setIsDisplay(false)
-          .setIsActiveDisplay(true)
-          .setId('1 p1')
-          .setGroupId(0)
-          .setIsClickable(true)
-          .setDepth(0)
-          .build(),
+        .setX(0)
+        .setY(0)
+        .setWidth(1)
+        .setHeight(1)
+        .setLabel('test rect')
+        .setTransform(TransformMatrix.IDENTITY)
+        .setIsVisible(true)
+        .setIsDisplay(false)
+        .setIsActiveDisplay(true)
+        .setId('1 p1')
+        .setGroupId(0)
+        .setIsClickable(true)
+        .setDepth(0)
+        .build(),
       new UiRectBuilder()
-          .setX(0)
-          .setY(0)
-          .setWidth(1)
-          .setHeight(1)
-          .setLabel('test rect 2')
-          .setTransform(TransformMatrix.IDENTITY)
-          .setIsVisible(true)
-          .setIsDisplay(false)
-          .setIsActiveDisplay(true)
-          .setId('3 c3')
-          .setGroupId(0)
-          .setIsClickable(true)
-          .setDepth(1)
-          .build(),
+        .setX(0)
+        .setY(0)
+        .setWidth(1)
+        .setHeight(1)
+        .setLabel('test rect 2')
+        .setTransform(TransformMatrix.IDENTITY)
+        .setIsVisible(true)
+        .setIsDisplay(false)
+        .setIsActiveDisplay(true)
+        .setId('3 c3')
+        .setGroupId(0)
+        .setIsClickable(true)
+        .setDepth(1)
+        .build(),
       new UiRectBuilder()
-          .setX(0)
-          .setY(0)
-          .setWidth(1)
-          .setHeight(1)
-          .setLabel('test rect 3')
-          .setTransform(TransformMatrix.IDENTITY)
-          .setIsVisible(false)
-          .setIsDisplay(false)
-          .setIsActiveDisplay(true)
-          .setId('2 p2')
-          .setGroupId(0)
-          .setIsClickable(true)
-          .setDepth(2)
-          .build(),
+        .setX(0)
+        .setY(0)
+        .setWidth(1)
+        .setHeight(1)
+        .setLabel('test rect 3')
+        .setTransform(TransformMatrix.IDENTITY)
+        .setIsVisible(false)
+        .setIsDisplay(false)
+        .setIsActiveDisplay(true)
+        .setId('2 p2')
+        .setGroupId(0)
+        .setIsClickable(true)
+        .setDepth(2)
+        .build(),
     ];
     p.displays = [{displayId: 0, groupId: 0, name: 'Display', isActive: true}];
   }
 
   function checkRectUiData(
-      uiData: UiDataHierarchy,
-      rectsToDraw: number,
-      allRects: number,
-      shownRects: number,
+    uiData: UiDataHierarchy,
+    rectsToDraw: number,
+    allRects: number,
+    shownRects: number,
   ) {
     expect(assertDefined(uiData.rectsToDraw).length).toEqual(rectsToDraw);
     const showStates = Array.from(
-        assertDefined(uiData.rectIdToShowState).values(),
+      assertDefined(uiData.rectIdToShowState).values(),
     );
     expect(showStates.length).toEqual(allRects);
-    expect(showStates.filter((s) => s === RectShowState.SHOW).length)
-        .toEqual(
-            shownRects,
-        );
+    expect(showStates.filter((s) => s === RectShowState.SHOW).length).toEqual(
+      shownRects,
+    );
   }
 });

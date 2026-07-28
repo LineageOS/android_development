@@ -15,8 +15,16 @@
  */
 
 import {assertUnreachable} from '@common/assert';
-import {HttpRequest, HttpRequestHeaderType, HttpRequestStatus, HttpResponse,} from '@common/http_request';
-import {AdbResponse, OnRequestSuccessCallback,} from '@trace_collection/adb_host_connection';
+import {
+  HttpRequest,
+  HttpRequestHeaderType,
+  HttpRequestStatus,
+  HttpResponse,
+} from '@common/http_request';
+import {
+  AdbResponse,
+  OnRequestSuccessCallback,
+} from '@trace_collection/adb_host_connection';
 import {ConnectionState} from '@trace_collection/connection_state';
 
 /**
@@ -27,21 +35,21 @@ export const WINSCOPE_PROXY_URL = 'http://localhost:5544';
 export const VERSION = '6.0.2';
 
 type StateChangeCallbackType = (
-    newState: ConnectionState,
-    errorText: string,
-    ) => Promise<void>;
+  newState: ConnectionState,
+  errorText: string,
+) => Promise<void>;
 
 export async function getFromProxy(
-    path: string,
-    securityTokenHeader: HttpRequestHeaderType,
-    onSuccess: OnRequestSuccessCallback,
-    onStateChange: StateChangeCallbackType,
-    type?: XMLHttpRequest['responseType'],
-    ): Promise<string> {
+  path: string,
+  securityTokenHeader: HttpRequestHeaderType,
+  onSuccess: OnRequestSuccessCallback,
+  onStateChange: StateChangeCallbackType,
+  type?: XMLHttpRequest['responseType'],
+): Promise<string> {
   const response = await HttpRequest.get(
-      makeRequestPath(path),
-      securityTokenHeader,
-      type,
+    makeRequestPath(path),
+    securityTokenHeader,
+    type,
   );
   return await processProxyResponse(response, onSuccess, onStateChange);
 }
@@ -51,31 +59,33 @@ function makeRequestPath(path: string): string {
 }
 
 export async function postToProxy(
-    path: string,
-    securityTokenHeader: HttpRequestHeaderType,
-    onSuccess: OnRequestSuccessCallback,
-    onStateChange: StateChangeCallbackType,
-    jsonRequest?: object,
-    ): Promise<string> {
+  path: string,
+  securityTokenHeader: HttpRequestHeaderType,
+  onSuccess: OnRequestSuccessCallback,
+  onStateChange: StateChangeCallbackType,
+  jsonRequest?: object,
+): Promise<string> {
   const response = await HttpRequest.post(
-      makeRequestPath(path),
-      securityTokenHeader,
-      jsonRequest,
+    makeRequestPath(path),
+    securityTokenHeader,
+    jsonRequest,
   );
   return await processProxyResponse(response, onSuccess, onStateChange);
 }
 
 async function processProxyResponse(
-    response: HttpResponse|undefined,
-    onSuccess: OnRequestSuccessCallback,
-    onStateChange: StateChangeCallbackType,
-    ): Promise<string> {
+  response: HttpResponse | undefined,
+  onSuccess: OnRequestSuccessCallback,
+  onStateChange: StateChangeCallbackType,
+): Promise<string> {
   if (!response) {
     // response may be empty from device request in test mode
     return '';
   }
-  if (response.status === HttpRequestStatus.SUCCESS &&
-      !isVersionCompatible(response)) {
+  if (
+    response.status === HttpRequestStatus.SUCCESS &&
+    !isVersionCompatible(response)
+  ) {
     await onStateChange(ConnectionState.INVALID_VERSION, '');
     return 'invalid version';
   }
@@ -93,10 +103,11 @@ async function processProxyResponse(
 function isVersionCompatible(req: HttpResponse): boolean {
   const proxyVersion = req.getHeader('Winscope-Proxy-Version');
   if (!proxyVersion) return false;
-  const [proxyMajor, proxyMinor, proxyPatch] =
-      proxyVersion.split('.').map((s) => Number(s));
-  const [clientMajor, clientMinor, clientPatch] = VERSION.split('.').map(
-      (s) => Number(s),
+  const [proxyMajor, proxyMinor, proxyPatch] = proxyVersion
+    .split('.')
+    .map((s) => Number(s));
+  const [clientMajor, clientMinor, clientPatch] = VERSION.split('.').map((s) =>
+    Number(s),
   );
 
   if (proxyMajor !== clientMajor) {
@@ -112,11 +123,11 @@ function isVersionCompatible(req: HttpResponse): boolean {
 }
 
 async function processHttpResponse(
-    resp: HttpResponse,
-    onSuccess: OnRequestSuccessCallback,
-    ): Promise<AdbResponse|undefined> {
-  let errorState: ConnectionState|undefined;
-  let errorMsg: string|undefined;
+  resp: HttpResponse,
+  onSuccess: OnRequestSuccessCallback,
+): Promise<AdbResponse | undefined> {
+  let errorState: ConnectionState | undefined;
+  let errorMsg: string | undefined;
 
   switch (resp.status) {
     case HttpRequestStatus.UNSENT:
@@ -132,9 +143,10 @@ async function processHttpResponse(
         await onSuccess(resp);
       } catch (err) {
         errorState = ConnectionState.ERROR;
-        errorMsg = `Error handling request response: ${err}\n` +
-            `Request text: ${resp.text}\n` +
-            `Request body: ${resp.body}`;
+        errorMsg =
+          `Error handling request response: ${err}\n` +
+          `Request text: ${resp.text}\n` +
+          `Request body: ${resp.body}`;
       }
       break;
 

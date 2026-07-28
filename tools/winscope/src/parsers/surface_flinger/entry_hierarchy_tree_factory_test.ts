@@ -18,11 +18,23 @@ import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {makeWarningDuplicateLayerIds, makeWarningMissingLayerIds, makeWarningRecursiveLayerIds,} from '@parsers/helpers/warnings';
+import {
+  makeWarningDuplicateLayerIds,
+  makeWarningMissingLayerIds,
+  makeWarningRecursiveLayerIds,
+} from '@parsers/helpers/warnings';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
-import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/testing/test_utils';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
+import {
+  ColumnType,
+  QueryResult,
+  RowIterator,
+} from '@trace_processor/query_result';
+import {
+  makeSpyQueryResult,
+  makeSpyRowIterator,
+  setupMockIteratorWithRows,
+} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
@@ -39,8 +51,8 @@ describe('EntryHierarchyTreeFactory', () => {
   });
 
   const traceProcessor = jasmine.createSpyObj<TraceProcessor>(
-      'traceProcessor',
-      ['query'],
+    'traceProcessor',
+    ['query'],
   );
   const createEmptyRectsMap = (snapshotId: bigint): RectsForTrace => {
     return new Map([[snapshotId, new Map()]]);
@@ -67,16 +79,15 @@ describe('EntryHierarchyTreeFactory', () => {
     setColumnValuesForLayer();
     layersResult = makeSpyQueryResult(layersIter);
     mockTraceGeometryData = jasmine.createSpyObj<TraceGeometryData>(
-        'TraceGeometryData',
-        ['getRect', 'getTransform'],
+      'TraceGeometryData',
+      ['getRect', 'getTransform'],
     );
     spyOn(RectExtractor, 'extractDisplayRectsForSnapshot').and.returnValue({
       displayRects: [],
     });
-    layerRectsSpy = spyOn(RectExtractor, 'extractLayerRects')
-                        .and.returnValue(
-                            undefined,
-                        );
+    layerRectsSpy = spyOn(RectExtractor, 'extractLayerRects').and.returnValue(
+      undefined,
+    );
     extractFillRegionRectSpy = spyOn(RectExtractor, 'extractFillRegionRect');
     let layersIterCallCount = 0;
     layersIter.valid.and.callFake(() => layersIterCallCount === 0);
@@ -99,7 +110,7 @@ describe('EntryHierarchyTreeFactory', () => {
         secondaryRects: undefined,
       });
       const tree = makeEntryHierarchyTree(
-          createEmptyRectsMap(defaultSnapshotId),
+        createEmptyRectsMap(defaultSnapshotId),
       );
       const layer = assertDefined(tree.getChildByName(layerName1));
       expect(layer.getRects()).toEqual([spyRect]);
@@ -121,7 +132,7 @@ describe('EntryHierarchyTreeFactory', () => {
       layersResult.iter.and.returnValue(mockLayersIter);
 
       const tree = makeEntryHierarchyTree(
-          createEmptyRectsMap(defaultSnapshotId),
+        createEmptyRectsMap(defaultSnapshotId),
       );
       const layer = assertDefined(tree.getChildByName(layerName1));
       expect(layer.getRects()).toEqual([]);
@@ -143,7 +154,7 @@ describe('EntryHierarchyTreeFactory', () => {
       layersResult.iter.and.returnValue(mockLayersIter);
 
       const tree = makeEntryHierarchyTree(
-          createEmptyRectsMap(defaultSnapshotId),
+        createEmptyRectsMap(defaultSnapshotId),
       );
       const layer = assertDefined(tree.getChildByName(layerName1));
       expect(layer.getRects()).toEqual([spyRect]);
@@ -177,19 +188,19 @@ describe('EntryHierarchyTreeFactory', () => {
       const rect2 = new Rect(2, 4, 6, 8);
 
       const spyInputRect = new TraceRectBuilder()
-                               .setX(0)
-                               .setY(0)
-                               .setWidth(10)
-                               .setHeight(10)
-                               .setId('inputRect')
-                               .setName('input')
-                               .setGroupId(0)
-                               .setIsVisible(true)
-                               .setIsDisplay(false)
-                               .setDepth(0)
-                               .setIsSpy(false)
-                               .setFillRegion(new Region([rect1]))
-                               .build();
+        .setX(0)
+        .setY(0)
+        .setWidth(10)
+        .setHeight(10)
+        .setId('inputRect')
+        .setName('input')
+        .setGroupId(0)
+        .setIsVisible(true)
+        .setIsDisplay(false)
+        .setDepth(0)
+        .setIsSpy(false)
+        .setFillRegion(new Region([rect1]))
+        .build();
 
       layerRectsSpy.and.returnValue({
         primaryRects: [],
@@ -199,7 +210,7 @@ describe('EntryHierarchyTreeFactory', () => {
       extractFillRegionRectSpy.and.returnValue(rect2);
 
       const tree = makeEntryHierarchyTree(
-          createEmptyRectsMap(defaultSnapshotId),
+        createEmptyRectsMap(defaultSnapshotId),
       );
       const layer = assertDefined(tree.getChildByName(currentLayerName));
 
@@ -210,17 +221,15 @@ describe('EntryHierarchyTreeFactory', () => {
 
       expect(outputRect.fillRegion).toBeDefined();
       const expectedFillRegion = new Region([rect1, rect2]);
-      expect(assertDefined(outputRect.fillRegion).rects)
-          .toEqual(
-              expectedFillRegion.rects,
-          );
+      expect(assertDefined(outputRect.fillRegion).rects).toEqual(
+        expectedFillRegion.rects,
+      );
 
       expect(extractFillRegionRectSpy).toHaveBeenCalledTimes(1);
-      expect(extractFillRegionRectSpy)
-          .toHaveBeenCalledWith(
-              mockLayersIter,
-              mockTraceGeometryData,
-          );
+      expect(extractFillRegionRectSpy).toHaveBeenCalledWith(
+        mockLayersIter,
+        mockTraceGeometryData,
+      );
     });
 
     it('sets display rects to root', () => {
@@ -261,7 +270,7 @@ describe('EntryHierarchyTreeFactory', () => {
       layersResult.iter.and.returnValue(mockLayersIter);
 
       const tree = makeEntryHierarchyTree(
-          createEmptyRectsMap(defaultSnapshotId),
+        createEmptyRectsMap(defaultSnapshotId),
       );
 
       expect(tree.getAllChildren().length).toBe(1);
@@ -282,7 +291,7 @@ describe('EntryHierarchyTreeFactory', () => {
       });
 
       const tree = makeEntryHierarchyTree(
-          createEmptyRectsMap(defaultSnapshotId),
+        createEmptyRectsMap(defaultSnapshotId),
       );
       expect(tree.getAllChildren().length).toBe(2);
       expect(tree.getChildByName(layerName1)).toBeDefined();
@@ -305,21 +314,19 @@ describe('EntryHierarchyTreeFactory', () => {
       });
 
       const tree = makeEntryHierarchyTree(
-          createEmptyRectsMap(defaultSnapshotId),
+        createEmptyRectsMap(defaultSnapshotId),
       );
       const recursiveLayers = tree.getAllChildren()[0].getAllChildren();
       expect(
-          recursiveLayers.map(
-              (c) => c.getEagerPropertyByName('layerId')?.getValue(),
-              ),
-          )
-          .toEqual([1n, 7n]);
+        recursiveLayers.map((c) =>
+          c.getEagerPropertyByName('layerId')?.getValue(),
+        ),
+      ).toEqual([1n, 7n]);
       expect(
-          recursiveLayers.map(
-              (c) => c.getEagerPropertyByName('parent')?.getValue(),
-              ),
-          )
-          .toEqual([1n, 7n]);
+        recursiveLayers.map((c) =>
+          c.getEagerPropertyByName('parent')?.getValue(),
+        ),
+      ).toEqual([1n, 7n]);
       expect(tree.getWarnings()).toEqual([
         makeWarningRecursiveLayerIds([1, 7]),
       ]);
@@ -360,16 +367,16 @@ describe('EntryHierarchyTreeFactory', () => {
   });
 
   function setupLayerIterator(
-      rows: Array<{[key: string]: ColumnType | null}>,
-      ): jasmine.SpyObj<RowIterator> {
+    rows: Array<{[key: string]: ColumnType | null}>,
+  ): jasmine.SpyObj<RowIterator> {
     const iter = makeSpyRowIterator();
     setupMockIteratorWithRows(iter, rows);
     return iter;
   }
 
   function defaultLayerData(
-      overrides: {[key: string]: ColumnType|null} = {},
-      ): {[key: string]: ColumnType|null;} {
+    overrides: {[key: string]: ColumnType | null} = {},
+  ): {[key: string]: ColumnType | null} {
     const defaults = {
       snapshot_id: 1n,
       id: 0n,
@@ -388,8 +395,8 @@ describe('EntryHierarchyTreeFactory', () => {
   }
 
   function defaultSnapshotData(
-      overrides: {[key: string]: ColumnType|null} = {},
-      ): {[key: string]: ColumnType|null;} {
+    overrides: {[key: string]: ColumnType | null} = {},
+  ): {[key: string]: ColumnType | null} {
     const defaults = {
       id: 1n,
       arg_set_id: 1n,
@@ -416,27 +423,27 @@ describe('EntryHierarchyTreeFactory', () => {
   }
 
   function makeEntryHierarchyTree(
-      visibleRectsResults?: RectsForTrace,
-      ): HierarchyTreeNode {
+    visibleRectsResults?: RectsForTrace,
+  ): HierarchyTreeNode {
     const trees = sfMakeEntryHierarchyTrees(
-        snapshotResult,
-        layersResult,
-        visibleRectsResults ?? new Map(),
-        traceProcessor,
-        mockTraceGeometryData,
+      snapshotResult,
+      layersResult,
+      visibleRectsResults ?? new Map(),
+      traceProcessor,
+      mockTraceGeometryData,
     );
     return trees[0];
   }
 
   function makeEntryHierarchyTrees(
-      visibleRectsResults?: RectsForTrace,
-      ): HierarchyTreeNode[] {
+    visibleRectsResults?: RectsForTrace,
+  ): HierarchyTreeNode[] {
     return sfMakeEntryHierarchyTrees(
-        snapshotResult,
-        layersResult,
-        visibleRectsResults ?? new Map(),
-        traceProcessor,
-        mockTraceGeometryData,
+      snapshotResult,
+      layersResult,
+      visibleRectsResults ?? new Map(),
+      traceProcessor,
+      mockTraceGeometryData,
     );
   }
 });

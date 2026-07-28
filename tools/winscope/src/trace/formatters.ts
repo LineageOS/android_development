@@ -17,7 +17,10 @@
 import {getTypeFlags} from '@common/geometry/transform';
 import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
-import {PropertyFormatter, PropertyTreeNode,} from '@tree_node/property_tree_node';
+import {
+  PropertyFormatter,
+  PropertyTreeNode,
+} from '@tree_node/property_tree_node';
 
 import {CUJ_TYPE} from './cuj_type';
 
@@ -61,18 +64,46 @@ function formatAsDecimal(value: number): string {
  * @return The hexadecimal string representation of the value.
  */
 export function formatAsHex(
-    value: number,
-    upperCase = false,
-    withPrefix = true,
-    ): string {
+  value: number,
+  upperCase = false,
+  withPrefix = true,
+): string {
   if (value < 0) {
-    value += Math.pow(2, 32);  // convert to 2's complement
+    value += Math.pow(2, 32); // convert to 2's complement
   }
   let hexValue = value.toString(16);
   if (upperCase) {
     hexValue = hexValue.toUpperCase();
   }
   return withPrefix ? '0x' + hexValue : hexValue;
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  if (r < 0 || r > 1 || g < 0 || g > 1 || b < 0 || b > 1) {
+    throw new Error(`(${r}, ${g}, ${b}) is not a valid normalized RGB color`);
+  }
+
+  const rInt = Math.round(r * 255);
+  const gInt = Math.round(g * 255);
+  const bInt = Math.round(b * 255);
+
+  const rgb = (rInt << 16) | (gInt << 8) | bInt;
+  if (rInt < 0x10) {
+    return '#' + (0x1000000 | rgb).toString(16).slice(1);
+  }
+  return '#' + rgb.toString(16);
+}
+
+function rgbaToHex(r: number, g: number, b: number, a: number): string {
+  const intAlpha = Math.floor(a * 255);
+  if (isNaN(intAlpha) || intAlpha < 0 || intAlpha > 255) {
+    throw new Error(`${a} is not a valid alpha value`);
+  }
+  let hexA = intAlpha.toString(16);
+  if (hexA.length === 1) {
+    hexA = '0' + hexA;
+  }
+  return rgbToHex(r, g, b) + hexA;
 }
 
 function formatAsValueOrNull(value: unknown) {
@@ -82,9 +113,10 @@ function formatAsValueOrNull(value: unknown) {
 class BufferFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     return `w: ${node.getChildByName('width')?.getValue() ?? 0}, h: ${
-        node.getChildByName('height')?.getValue() ??
-        0}, stride: ${node.getChildByName('stride')?.getValue()}, format: ${
-        node.getChildByName('format')?.getValue()}`;
+      node.getChildByName('height')?.getValue() ?? 0
+    }, stride: ${node.getChildByName('stride')?.getValue()}, format: ${node
+      .getChildByName('format')
+      ?.getValue()}`;
   }
 }
 
@@ -103,20 +135,24 @@ class ColorFormatter implements PropertyFormatter {
     const bNode = node.getChildByName('b');
     const alphaNode = node.getChildByName('a');
 
-    const r = formatAsDecimal(rNode?.getValue() ?? 0);
-    const g = formatAsDecimal(gNode?.getValue() ?? 0);
-    const b = formatAsDecimal(bNode?.getValue() ?? 0);
-    const rgbString = `(${r}, ${g}, ${b})`;
+    const rN = rNode?.getValue<number>() ?? 0;
+    const gN = gNode?.getValue<number>() ?? 0;
+    const bN = bNode?.getValue<number>() ?? 0;
+
+    const rgbString = `(${formatAsDecimal(rN)}, ${formatAsDecimal(gN)}, ${formatAsDecimal(bN)})`;
+
     if (rNode && gNode && bNode && !alphaNode) {
-      return rgbString;
+      const hexString = rgbToHex(rN, gN, bN);
+      return `${hexString} ${rgbString}`;
     }
 
-    const alpha = formatAsDecimal(alphaNode?.getValue() ?? 0);
-    const alphaString = `alpha: ${alpha}`;
+    const aN = alphaNode?.getValue<number>() ?? 0;
+    const alphaString = `alpha: ${formatAsDecimal(aN)}`;
     if (node.isEmptyObj()) {
       return `${EMPTY_OBJ_STRING}, ${alphaString}`;
     }
-    return `${rgbString}, ${alphaString}`;
+    const hexString = rgbaToHex(rN, gN, bN, aN);
+    return `${hexString} ${rgbString}, ${alphaString}`;
   }
 }
 
@@ -188,8 +224,8 @@ export const DEFAULT_PROPERTY_FORMATTER = new DefaultPropertyFormatter();
  */
 export class EnumFormatter implements PropertyFormatter {
   constructor(
-      private readonly valuesById: {[key: number]: string},
-      private readonly overrideValue?: string,
+    private readonly valuesById: {[key: number]: string},
+    private readonly overrideValue?: string,
   ) {}
 
   format(node: PropertyTreeNode): string {
@@ -263,21 +299,26 @@ class MatrixFormatter implements PropertyFormatter {
     const dsdy = formatAsDecimal(node.getChildByName('dsdy')?.getValue() ?? 0);
     const tx = node.getChildByName('tx');
     const ty = node.getChildByName('ty');
-    if (dsdx === '0' && dtdx === '0' && dsdy === '0' && dtdy === '0' && !tx &&
-        !ty) {
+    if (
+      dsdx === '0' &&
+      dtdx === '0' &&
+      dsdy === '0' &&
+      dtdy === '0' &&
+      !tx &&
+      !ty
+    ) {
       return 'null';
     }
-    const matrix22 =
-        `dsdx: ${dsdx}, dtdx: ${dtdx}, dtdy: ${dtdy}, dsdy: ${dsdy}`;
+    const matrix22 = `dsdx: ${dsdx}, dtdx: ${dtdx}, dtdy: ${dtdy}, dsdy: ${dsdy}`;
     if (!tx && !ty) {
       return matrix22;
     }
     return (
-        matrix22 +
-        `, tx: ${formatAsDecimal(tx?.getValue() ?? 0)}, ty: ${
-            formatAsDecimal(
-                ty?.getValue() ?? 0,
-                )}`);
+      matrix22 +
+      `, tx: ${formatAsDecimal(tx?.getValue() ?? 0)}, ty: ${formatAsDecimal(
+        ty?.getValue() ?? 0,
+      )}`
+    );
   }
 }
 
@@ -311,10 +352,10 @@ class RectFormatter implements PropertyFormatter {
     const left = formatAsDecimal(node.getChildByName('left')?.getValue() ?? 0);
     const top = formatAsDecimal(node.getChildByName('top')?.getValue() ?? 0);
     const right = formatAsDecimal(
-        node.getChildByName('right')?.getValue() ?? 0,
+      node.getChildByName('right')?.getValue() ?? 0,
     );
     const bottom = formatAsDecimal(
-        node.getChildByName('bottom')?.getValue() ?? 0,
+      node.getChildByName('bottom')?.getValue() ?? 0,
     );
 
     return `(${left}, ${top}) - (${right}, ${bottom})`;
@@ -330,13 +371,16 @@ export const RECT_FORMATTER = new RectFormatter();
 class RegionFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     let res = 'SkRegion(';
-    node.getChildByName('rect')?.getAllChildren().forEach(
-        (rectNode: PropertyTreeNode) => {
-          res += `(${rectNode.getChildByName('left')?.getValue() ?? 0}, ${
-              rectNode.getChildByName('top')?.getValue() ??
-              0}, ${rectNode.getChildByName('right')?.getValue() ?? 0}, ${
-              rectNode.getChildByName('bottom')?.getValue() ?? 0})`;
-        });
+    node
+      .getChildByName('rect')
+      ?.getAllChildren()
+      .forEach((rectNode: PropertyTreeNode) => {
+        res += `(${rectNode.getChildByName('left')?.getValue() ?? 0}, ${
+          rectNode.getChildByName('top')?.getValue() ?? 0
+        }, ${rectNode.getChildByName('right')?.getValue() ?? 0}, ${
+          rectNode.getChildByName('bottom')?.getValue() ?? 0
+        })`;
+      });
     return res + ')';
   }
 }
@@ -350,7 +394,8 @@ export const REGION_FORMATTER = new RegionFormatter();
 class SizeFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {
     return `${node.getChildByName('w')?.getValue() ?? 0} x ${
-        node.getChildByName('h')?.getValue() ?? 0}`;
+      node.getChildByName('h')?.getValue() ?? 0
+    }`;
   }
 }
 /**

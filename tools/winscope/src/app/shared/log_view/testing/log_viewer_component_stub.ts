@@ -22,5 +22,4 @@ import {UiDataLog} from '@ui/shared/log/ui_data_log';
   selector: 'log-viewer-stub',
   template: `<div>log viewer</div>`,
 })
-export class LogViewerComponentStub extends LogViewerComponent<UiDataLog> {
-}
+export class LogViewerComponentStub extends LogViewerComponent<UiDataLog> {}

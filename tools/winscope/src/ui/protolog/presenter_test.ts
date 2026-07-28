@@ -17,11 +17,18 @@
 import {assertDefined} from '@common/assert';
 import {FilterFlag} from '@common/filter_flag';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {makeElapsedTimestamp, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
 import {SetFormatters} from '@parsers/operations/set_formatters';
-import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {
+  ProtologColumnType,
+  ProtologLocationFilterValuesQuery,
+} from '@trace/protolog/protolog_column_type';
+import {DistinctValuesQuery} from '@trace_api/custom_queries/distinct_values_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -56,10 +63,9 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
         for (let i = 0; i < 4; i++) {
           const field = uiData.entries[i].fields[2];
           if (i === 1) {
-            expect(field.tooltip)
-                .toBe(
-                    'Location information (file and line) is unavailable. This is because ProtoLog entries are only preprocessed to include source locations when logged from Java files with a configured protologtool genrule. Kotlin files are not currently supported for this preprocessing.',
-                );
+            expect(field.tooltip).toBe(
+              'Location information (file and line) is unavailable. This is because ProtoLog entries are only preprocessed to include source locations when logged from Java files with a configured protologtool genrule. Kotlin files are not currently supported for this preprocessing.',
+            );
           } else {
             expect(field.tooltip).toBeUndefined();
           }
@@ -79,9 +85,9 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
       it('handles change in search matches', async () => {
         expect(uiData.searchMatches).toEqual([]);
         const header = assertDefined(
-            uiData.headers.find(
-                (h) => h.spec.columnType === ProtologColumnType.MESSAGE,
-                ),
+          uiData.headers.find(
+            (h) => h.spec.columnType === ProtologColumnType.MESSAGE,
+          ),
         );
         const filter = (header.filter as LogTextFilter).textFilter;
         filter.filterString = 'text2';
@@ -96,59 +102,59 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
   override readonly expectedHeaders = [
     {
       header: new LogHeader(
-          {
-            name: 'Log Level',
-            cssClass: 'log-level',
-            columnType: ProtologColumnType.LEVEL,
-            canFilterBySingleOption: true,
-          },
-          new LogSelectFilter(Array.from({length: 3}, () => '')),
-          ),
+        {
+          name: 'Log Level',
+          cssClass: 'log-level',
+          columnType: ProtologColumnType.LEVEL,
+          canFilterBySingleOption: true,
+        },
+        new LogSelectFilter(Array.from({length: 3}, () => '')),
+      ),
       options: ['VERBOSE', 'DEBUG', 'INFO'],
     },
     {
       header: new LogHeader(
-          {
-            name: 'Tag',
-            cssClass: 'tag',
-            columnType: ProtologColumnType.TAG,
-            canFilterBySingleOption: true,
-          },
-          new LogSelectFilter(Array.from({length: 3}, () => '')),
-          ),
+        {
+          name: 'Tag',
+          cssClass: 'tag',
+          columnType: ProtologColumnType.TAG,
+          canFilterBySingleOption: true,
+        },
+        new LogSelectFilter(Array.from({length: 3}, () => '')),
+      ),
       options: ['tag0', 'tag1', 'tag2'],
     },
     {
       header: new LogHeader(
-          {
-            name: 'Source files',
-            cssClass: 'source-file',
-            canCopy: true,
-            columnType: ProtologColumnType.LOCATION,
-            canFilterBySingleOption: true,
-          },
-          new LogSelectFilter(
-              Array.from({length: 3}, () => ''),
-              true,
-              ),
-          ),
+        {
+          name: 'Source files',
+          cssClass: 'source-file',
+          canCopy: true,
+          columnType: ProtologColumnType.LOCATION,
+          canFilterBySingleOption: true,
+        },
+        new LogSelectFilter(
+          Array.from({length: 3}, () => ''),
+          true,
+        ),
+      ),
       options: ['sourcefile0', '<NO_LOC>', 'sourcefile2'],
     },
     {
       header: new LogHeader(
-          {
-            name: 'Search or filter text',
-            cssClass: 'text',
-            columnType: ProtologColumnType.MESSAGE,
-          },
-          new LogTextFilter(
-              new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
-              ),
-          ),
+        {
+          name: 'Search or filter text',
+          cssClass: 'text',
+          columnType: ProtologColumnType.MESSAGE,
+        },
+        new LogTextFilter(
+          new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
+        ),
+      ),
     },
   ];
-  private trace: Trace<HierarchyTreeNode>|undefined;
-  private positionUpdate: TracePositionUpdate|undefined;
+  private trace: Trace<HierarchyTreeNode> | undefined;
+  private positionUpdate: TracePositionUpdate | undefined;
 
   override async setUpTestEnvironment(): Promise<void> {
     const time10 = makeRealTimestamp(10n);
@@ -160,108 +166,104 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
 
     const entries = [
       new HierarchyTreeBuilder()
-          .setId('ProtologTrace')
-          .setName('message')
-          .setProperties({
-            message: 'text0',
-            ts: elapsedTime10,
-            tag: 'tag0',
-            level: 'INFO',
-            location: 'sourcefile0',
-          })
-          .setRootNodeFormatter(new SetFormatters())
-          .build(),
+        .setId('ProtologTrace')
+        .setName('message')
+        .setProperties({
+          message: 'text0',
+          ts: elapsedTime10,
+          tag: 'tag0',
+          level: 'INFO',
+          location: 'sourcefile0',
+        })
+        .setRootNodeFormatter(new SetFormatters())
+        .build(),
 
       new HierarchyTreeBuilder()
-          .setId('ProtologTrace')
-          .setName('message')
-          .setProperties({
-            message: 'text1',
-            ts: elapsedTime20,
-            tag: 'tag1',
-            level: 'DEBUG',
-          })
-          .setRootNodeFormatter(new SetFormatters())
-          .build(),
+        .setId('ProtologTrace')
+        .setName('message')
+        .setProperties({
+          message: 'text1',
+          ts: elapsedTime20,
+          tag: 'tag1',
+          level: 'DEBUG',
+        })
+        .setRootNodeFormatter(new SetFormatters())
+        .build(),
 
       new HierarchyTreeBuilder()
-          .setId('ProtologTrace')
-          .setName('message')
-          .setProperties({
-            message: 'text2',
-            ts: elapsedTime30,
-            tag: 'tag2',
-            level: 'VERBOSE',
-            location: 'sourcefile2:321',
-          })
-          .setRootNodeFormatter(new SetFormatters())
-          .build(),
+        .setId('ProtologTrace')
+        .setName('message')
+        .setProperties({
+          message: 'text2',
+          ts: elapsedTime30,
+          tag: 'tag2',
+          level: 'VERBOSE',
+          location: 'sourcefile2:321',
+        })
+        .setRootNodeFormatter(new SetFormatters())
+        .build(),
 
       new HierarchyTreeBuilder()
-          .setId('ProtologTrace')
-          .setName('message')
-          .setProperties({
-            message: 'text2',
-            ts: elapsedTime30,
-            tag: 'tag2',
-            level: 'VERBOSE',
-            location: 'sourcefile2:123',
-          })
-          .setRootNodeFormatter(new SetFormatters())
-          .build(),
+        .setId('ProtologTrace')
+        .setName('message')
+        .setProperties({
+          message: 'text2',
+          ts: elapsedTime30,
+          tag: 'tag2',
+          level: 'VERBOSE',
+          location: 'sourcefile2:123',
+        })
+        .setRootNodeFormatter(new SetFormatters())
+        .build(),
     ];
 
     this.trace = new TraceBuilder<HierarchyTreeNode>()
-                     .setEntries(entries)
-                     .setTimestamps([time10, time11, time12, time12])
-                     .setParserCustomQueryResult(
-                         CustomQueryType.LOG_TABLE_FILTER_VALUES,
-                         ['INFO', 'DEBUG', 'VERBOSE'],
-                         ProtologColumnType.LEVEL,
-                         )
-                     .setParserCustomQueryResult(
-                         CustomQueryType.LOG_TABLE_FILTER_VALUES,
-                         ['tag0', 'tag1', 'tag2'],
-                         ProtologColumnType.TAG,
-                         )
-                     .setParserCustomQueryResult(
-                         CustomQueryType.LOG_TABLE_FILTER_VALUES,
-                         ['sourcefile0', '<NO_LOC>', 'sourcefile2'],
-                         ProtologColumnType.LOCATION,
-                         )
-                     .build();
+      .setEntries(entries)
+      .setTimestamps([time10, time11, time12, time12])
+      .build();
+    spyOn(this.trace, 'customQuery').and.callFake(
+      async <Q>(query: CustomQuery<Q>) => {
+        if (query instanceof DistinctValuesQuery) {
+          const columns = query.columns;
+          if (columns[0] === 'level') {
+            return ['INFO', 'DEBUG', 'VERBOSE'] as unknown as Q;
+          }
+          if (columns[0] === 'tag') {
+            return ['tag0', 'tag1', 'tag2'] as unknown as Q;
+          }
+          return [] as unknown as Q;
+        }
+        if (query instanceof ProtologLocationFilterValuesQuery) {
+          return ['sourcefile0', '<NO_LOC>', 'sourcefile2'] as unknown as Q;
+        }
+        return undefined as unknown as Q;
+      },
+    );
 
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(
-        this.trace.getEntry(0),
+      this.trace.getEntry(0),
     );
   }
 
   override async createPresenterWithEmptyTrace(
-      callback: NotifyLogViewCallbackType<UiData>,
-      ): Promise<Presenter> {
-    const trace = makeEmptyTrace<HierarchyTreeNode>(
-        TraceType.PROTO_LOG,
-        undefined,
-        [
-          {
-            queryType: CustomQueryType.LOG_TABLE_FILTER_VALUES,
-            result: [],
-          },
-        ],
+    callback: NotifyLogViewCallbackType<UiData>,
+  ): Promise<Presenter> {
+    const trace = makeEmptyTrace<HierarchyTreeNode>(TraceType.PROTO_LOG);
+    spyOn(trace, 'customQuery').and.callFake(
+      async <Q>(query: CustomQuery<Q>) => [] as unknown as Q,
     );
     return new Presenter(trace, callback, new InMemoryStorage());
   }
 
   override async createPresenter(
-      callback: NotifyLogViewCallbackType<UiData>,
-      ): Promise<Presenter> {
+    callback: NotifyLogViewCallbackType<UiData>,
+  ): Promise<Presenter> {
     const presenter = new Presenter(
-        assertDefined(this.trace),
-        callback,
-        new InMemoryStorage(),
+      assertDefined(this.trace),
+      callback,
+      new InMemoryStorage(),
     );
-    await presenter.onAppEvent(
-        this.getPositionUpdate());  // trigger initialization
+    await presenter.onAppEvent(this.getPositionUpdate()); // trigger initialization
     return presenter;
   }
 

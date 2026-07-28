@@ -47,8 +47,10 @@ export function isElementOverflowing(element: HTMLElement) {
  */
 export function isInputTextField(element: HTMLElement): boolean {
   return (
-      element instanceof HTMLInputElement && element.tagName === 'INPUT' &&
-      element.type === 'text');
+    element instanceof HTMLInputElement &&
+    element.tagName === 'INPUT' &&
+    element.type === 'text'
+  );
 }
 
 /**

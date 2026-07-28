@@ -14,7 +14,16 @@
  * limitations under the License.
  */
 
-import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, viewChild,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -67,7 +76,8 @@ export class HierarchyComponent {
   Analytics = Analytics;
   readonly treeStorage = new InMemoryStorage();
 
-  readonly nodeRows = input.required<ReadonlyArray<FlattenedTreeRow<UiHierarchyTreeNode>>>();
+  readonly nodeRows =
+    input.required<ReadonlyArray<FlattenedTreeRow<UiHierarchyTreeNode>>>();
   readonly tableProperties = input<TableProperties>();
   readonly dependencies = input<readonly TraceType[]>([]);
   readonly highlightedItem = input('');
@@ -91,12 +101,14 @@ export class HierarchyComponent {
 
   readonly getPlaceholderText = computed(() => {
     return (
-        this.placeholderText() +
-        ` There may be no ${
-            this.dependencies().length > 0 ?
-                TRACE_INFO[this.dependencies()[0]].name + ' state' :
-                'state for this trace'} associated with the current state in the active trace.` +
-        ' Try changing timeline position.');
+      this.placeholderText() +
+      ` There may be no ${
+        this.dependencies().length > 0
+          ? TRACE_INFO[this.dependencies()[0]].name + ' state'
+          : 'state for this trace'
+      } associated with the current state in the active trace.` +
+      ' Try changing timeline position.'
+    );
   });
 
   readonly warnings = computed(() => {
@@ -105,13 +117,19 @@ export class HierarchyComponent {
     });
   });
 
+  readonly isFlattened = computed(() => this.userOptions()['flat']?.enabled);
+
+  readonly enableAccessibilityNav = computed(() => {
+    return this.userOptions()['keyNavigation']?.enabled ?? false;
+  });
+
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
   readonly heightPredictor = new HierarchyNodeHeightPredictor(
-      this.elementRef,
-      (index: number) => {
-        return this.tree()?.filteredRows().at(index);
-      },
+    this.elementRef,
+    (index: number) => {
+      return this.tree()?.filteredRows().at(index);
+    },
   );
 
   private readonly tree = viewChild(TreeComponent<UiHierarchyTreeNode>);
@@ -119,8 +137,6 @@ export class HierarchyComponent {
   trackById(_: number, child: UiHierarchyTreeNode): string {
     return child.id;
   }
-
-  readonly isFlattened = computed(() => this.userOptions()['flat']?.enabled);
 
   disableTooltip(el: HTMLElement): boolean {
     return !isElementOverflowing(el);

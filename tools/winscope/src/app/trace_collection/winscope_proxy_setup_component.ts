@@ -55,7 +55,7 @@ export class WinscopeProxySetupComponent {
 
   readonly downloadProxyUrl: string = getRootUrl() + 'winscope_proxy.py';
   readonly proxyCommand: string =
-      'python3 $ANDROID_BUILD_TOP/development/tools/winscope/src/adb/winscope_proxy.py';
+    'python3 $ANDROID_BUILD_TOP/development/tools/winscope/src/adb/winscope_proxy.py';
   readonly proxyVersion = VERSION;
   readonly proxyToken = signal('');
 

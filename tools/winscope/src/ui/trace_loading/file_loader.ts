@@ -34,15 +34,18 @@ import {FileReaderWindowManagerDump} from '@legacy_file_readers/window_manager/f
 import {Analytics} from '@logging/analytics';
 import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
+import {
+  EmitEvent,
+  WinscopeEventEmitter,
+} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
 import {createStandardPerfettoParserFactory} from '@parsers/standard_perfetto_parser_factory';
 import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
@@ -54,7 +57,12 @@ import {NonPerfettoParserFactory} from './non_perfetto_parser_factory';
 import {ParsingErrorType} from './parsing_error_type';
 import {ProtologStatName} from './protolog_stat_name';
 import {IdentifiedFiles, TraceFileIdentifier} from './trace_file_identifier';
-import {makeWarningCorruptedArchive, makeWarningNoValidFiles, makeWarningTraceProcessorError, makeWarningUnsupportedFileFormat,} from './warnings';
+import {
+  makeWarningCorruptedArchive,
+  makeWarningNoValidFiles,
+  makeWarningTraceProcessorError,
+  makeWarningUnsupportedFileFormat,
+} from './warnings';
 
 /**
  * The result of loading trace files.
@@ -82,7 +90,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   private traceGeometryData = new TraceGeometryData();
   private readonly timestampConverter: TimestampConverter;
   private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]> =
-      new Map();
+    new Map();
 
   constructor(timestampConverter: TimestampConverter) {
     this.timestampConverter = timestampConverter;
@@ -97,10 +105,10 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   }
 
   async load(
-      files: File[],
-      source: FilesSource,
-      progressSubject: Subject<ProgressUpdate>|undefined,
-      ): Promise<FileLoaderResult> {
+    files: File[],
+    source: FilesSource,
+    progressSubject: Subject<ProgressUpdate> | undefined,
+  ): Promise<FileLoaderResult> {
     const unzippedFiles = await this.unzipFiles(files, progressSubject);
     if (unzippedFiles.length === 0) {
       UserNotifier.add(makeWarningNoValidFiles());
@@ -136,10 +144,10 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   }
 
   private async loadUnzippedFiles(
-      unzippedFiles: TraceFile[],
-      source: FilesSource,
-      progressSubject: Subject<ProgressUpdate>|undefined,
-      ): Promise<{
+    unzippedFiles: TraceFile[],
+    source: FilesSource,
+    progressSubject: Subject<ProgressUpdate> | undefined,
+  ): Promise<{
     identifiedFiles: IdentifiedFiles<FileReaderAndParser>;
     lostPerfettoPackets: number;
     traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>;
@@ -152,31 +160,31 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
     };
 
     const tryIdentifyNonPerfetto = (
-        files: TraceFile[],
-        metadata: TraceMetadata,
-        ) => {
+      files: TraceFile[],
+      metadata: TraceMetadata,
+    ) => {
       return this.processNonPerfettoFiles(
-          files,
-          metadata,
-          source,
-          progressSubject,
+        files,
+        metadata,
+        source,
+        progressSubject,
       );
     };
 
     const tryIdentifyPerfetto = (file: TraceFile) => {
       return this.processPerfettoFile(
-          file,
-          source,
-          progressSubject,
-          makeWarningUnsupportedFileFormat(file.getDescriptor()),
+        file,
+        source,
+        progressSubject,
+        makeWarningUnsupportedFileFormat(file.getDescriptor()),
       );
     };
 
     const identifiedFiles = await this.fileIdentifier.identifyFiles(
-        unzippedFiles,
-        tryIdentifyLegacy,
-        tryIdentifyNonPerfetto,
-        tryIdentifyPerfetto,
+      unzippedFiles,
+      tryIdentifyLegacy,
+      tryIdentifyNonPerfetto,
+      tryIdentifyPerfetto,
     );
     warnings.push(...identifiedFiles.criticalWarnings);
 
@@ -190,7 +198,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
     }
     const lostPerfettoPackets = await this.checkForLostPerfettoPackets();
     const traceTypesWithParsingErrors =
-        await this.checkForTraceProcessorErrors();
+      await this.checkForTraceProcessorErrors();
     return {
       lostPerfettoPackets,
       traceTypesWithParsingErrors,
@@ -200,21 +208,21 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   }
 
   private async processLegacyFiles(
-      files: TraceFile[],
-      source: FilesSource,
-      progressSubject: Subject<ProgressUpdate>|undefined,
-      ): Promise<ProcessedFiles<LegacyFileReader>> {
+    files: TraceFile[],
+    source: FilesSource,
+    progressSubject: Subject<ProgressUpdate> | undefined,
+  ): Promise<ProcessedFiles<LegacyFileReader>> {
     const startTimeMs = Date.now();
     const processed = await this.createFileReaderFactory().processFiles(
-        files,
-        assertDefined(this.timestampConverter),
-        progressSubject,
+      files,
+      assertDefined(this.timestampConverter),
+      progressSubject,
     );
 
     Analytics.Loading.logFileParsingTime(
-        'legacy',
-        source,
-        Date.now() - startTimeMs,
+      'legacy',
+      source,
+      Date.now() - startTimeMs,
     );
     Analytics.Memory.logUsage('legacy_files_parsed');
 
@@ -222,23 +230,23 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   }
 
   private async processNonPerfettoFiles(
-      files: TraceFile[],
-      metadata: TraceMetadata,
-      source: FilesSource,
-      progressSubject: Subject<ProgressUpdate>|undefined,
-      ): Promise<ProcessedFiles<FileReaderAndParser>> {
+    files: TraceFile[],
+    metadata: TraceMetadata,
+    source: FilesSource,
+    progressSubject: Subject<ProgressUpdate> | undefined,
+  ): Promise<ProcessedFiles<FileReaderAndParser>> {
     const startTimeMs = Date.now();
     const processed = await new NonPerfettoParserFactory().processFiles(
-        files,
-        assertDefined(this.timestampConverter),
-        metadata,
-        progressSubject,
+      files,
+      assertDefined(this.timestampConverter),
+      metadata,
+      progressSubject,
     );
 
     Analytics.Loading.logFileParsingTime(
-        'non_perfetto',
-        source,
-        Date.now() - startTimeMs,
+      'non_perfetto',
+      source,
+      Date.now() - startTimeMs,
     );
     Analytics.Memory.logUsage('non_perfetto_files_parsed');
 
@@ -246,21 +254,21 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   }
 
   private async processPerfettoFile(
-      file: TraceFile,
-      source: FilesSource,
-      progressSubject: Subject<ProgressUpdate>|undefined,
-      onFailureWarning: UserWarning,
-      ): Promise<Array<FileReaderAndParser<HierarchyTreeNode>>> {
+    file: TraceFile,
+    source: FilesSource,
+    progressSubject: Subject<ProgressUpdate> | undefined,
+    onFailureWarning: UserWarning,
+  ): Promise<Array<FileReaderAndParser<HierarchyTreeNode>>> {
     const startTimeMs = Date.now();
     const processedFile = await this.createPerfettoParserFactory().processFile(
-        file,
-        assertDefined(this.timestampConverter),
-        progressSubject,
+      file,
+      assertDefined(this.timestampConverter),
+      progressSubject,
     );
     Analytics.Loading.logFileParsingTime(
-        'perfetto',
-        source,
-        Date.now() - startTimeMs,
+      'perfetto',
+      source,
+      Date.now() - startTimeMs,
     );
     Analytics.Memory.logUsage('perfetto_files_parsed');
     if (processedFile.parsers.length === 0 && !processedFile.isPerfettoTrace) {
@@ -272,8 +280,9 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
 
   private async checkForLostPerfettoPackets(): Promise<number> {
     const tp = TraceProcessorFactory.getSingleInstance();
-    const packetLossQuery = 'SELECT name, value FROM stats ' +
-        'WHERE name = \'traced_buf_trace_writer_packet_loss\'';
+    const packetLossQuery =
+      'SELECT name, value FROM stats ' +
+      "WHERE name = 'traced_buf_trace_writer_packet_loss'";
     const res = await tp.query(packetLossQuery);
     const value = res.numRows() > 0 ? res.iter({}).get('value') : undefined;
     if (typeof value === 'bigint' && value > 0n) {
@@ -284,9 +293,9 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   }
 
   private async unzipFiles(
-      files: File[],
-      progressSubject: Subject<ProgressUpdate>|undefined,
-      ): Promise<TraceFile[]> {
+    files: File[],
+    progressSubject: Subject<ProgressUpdate> | undefined,
+  ): Promise<TraceFile[]> {
     const unzippedFiles: TraceFile[] = [];
     const progressMessage = 'Unzipping files...';
 
@@ -297,7 +306,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
 
       const onSubProgressUpdate = (subPercentage: number) => {
         const totalPercentage =
-            (100 * i) / files.length + subPercentage / files.length;
+          (100 * i) / files.length + subPercentage / files.length;
         progressSubject?.next({
           message: progressMessage,
           percentage: totalPercentage,
@@ -333,12 +342,14 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
    * @return A map of the traces that have processor errors and the type of
    *     error.
    */
-  private async checkForTraceProcessorErrors():
-      Promise<Map<TraceType, ParsingErrorType[]>> {
+  private async checkForTraceProcessorErrors(): Promise<
+    Map<TraceType, ParsingErrorType[]>
+  > {
     const traceProcessor = TraceProcessorFactory.getSingleInstance();
 
-    const sql = 'SELECT name FROM stats ' +
-        'WHERE (name LIKE \'%winscope%\' OR name = \'android_input_event_parse_errors\') AND value > 0';
+    const sql =
+      'SELECT name FROM stats ' +
+      "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0";
 
     const stats = await traceProcessor.query(sql);
     const errorKeywordsByTraceType = new Map<TraceType, string>([
@@ -374,15 +385,17 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
           if (name.includes(keyword)) {
             let newErrorType: ParsingErrorType;
 
-            if (name === ProtologStatName.MESSAGE_COLLISION ||
-                name === ProtologStatName.GROUP_TAG_COLLISION) {
+            if (
+              name === ProtologStatName.MESSAGE_COLLISION ||
+              name === ProtologStatName.GROUP_TAG_COLLISION
+            ) {
               newErrorType = ParsingErrorType.DECODING_HASH_COLLISION;
             } else {
               newErrorType = ParsingErrorType.DATA_INCOMPLETE;
             }
 
             const existingErrors =
-                this.traceTypesWithParsingErrors.get(traceType) || [];
+              this.traceTypesWithParsingErrors.get(traceType) || [];
 
             if (!existingErrors.includes(newErrorType)) {
               existingErrors.push(newErrorType);
@@ -394,7 +407,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       }
 
       UserNotifier.add(
-          makeWarningTraceProcessorError(this.traceTypesWithParsingErrors),
+        makeWarningTraceProcessorError(this.traceTypesWithParsingErrors),
       );
     }
 
@@ -403,17 +416,17 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
 
   private createFileReaderFactory(): LegacyFileReaderFactory {
     return new LegacyFileReaderFactory()
-        .addConstructor(FileReaderInputMethodClients.createInstance)
-        .addConstructor(FileReaderInputMethodManagerService.createInstance)
-        .addConstructor(FileReaderInputMethodService.createInstance)
-        .addConstructor(FileReaderProtoLog.createInstance)
-        .addConstructor(FileReaderSurfaceFlinger.createInstance)
-        .addConstructor(FileReaderTransactions.createInstance)
-        .addConstructor(FileReaderWindowManager.createInstance)
-        .addConstructor(FileReaderWindowManagerDump.createInstance)
-        .addConstructor(FileReaderTransitionsWm.createInstance)
-        .addConstructor(FileReaderTransitionsShell.createInstance)
-        .addConstructor(FileReaderViewCapture.createInstance);
+      .addConstructor(FileReaderInputMethodClients.createInstance)
+      .addConstructor(FileReaderInputMethodManagerService.createInstance)
+      .addConstructor(FileReaderInputMethodService.createInstance)
+      .addConstructor(FileReaderProtoLog.createInstance)
+      .addConstructor(FileReaderSurfaceFlinger.createInstance)
+      .addConstructor(FileReaderTransactions.createInstance)
+      .addConstructor(FileReaderWindowManager.createInstance)
+      .addConstructor(FileReaderWindowManagerDump.createInstance)
+      .addConstructor(FileReaderTransitionsWm.createInstance)
+      .addConstructor(FileReaderTransitionsShell.createInstance)
+      .addConstructor(FileReaderViewCapture.createInstance);
   }
 
   private createPerfettoParserFactory(): PerfettoParserFactory {

@@ -20,13 +20,13 @@ import {MockAdbHostConnection} from '@trace_collection/mock/mock_adb_host_connec
 
 describe('AdbHostConnection', () => {
   const listener = jasmine.createSpyObj<ConnectionStateListener>(
-      'ConnectionStateListener',
-      [
-        'onAvailableTracesChange',
-        'onDevicesChange',
-        'onError',
-        'onConnectionStateChange',
-      ],
+    'ConnectionStateListener',
+    [
+      'onAvailableTracesChange',
+      'onDevicesChange',
+      'onError',
+      'onConnectionStateChange',
+    ],
   );
 
   let connection: MockAdbHostConnection;
@@ -38,8 +38,8 @@ describe('AdbHostConnection', () => {
 
   it('initializes extra parameters', () => {
     const spy = spyOn(
-        MockAdbHostConnection.prototype,
-        'initializeExtraParameters',
+      MockAdbHostConnection.prototype,
+      'initializeExtraParameters',
     );
     connection = new MockAdbHostConnection(listener);
     expect(spy).toHaveBeenCalledTimes(1);

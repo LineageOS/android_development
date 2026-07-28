@@ -31,11 +31,11 @@ export class TransformDuration extends AddOperation<PropertyTreeNode> {
       return [];
     }
     const transformedDuration =
-        DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeTpProperty(
-            value.id,
-            durationNs.name,
-            new TimeDuration(assertDefined(durationNs.getValue<bigint>())),
-        );
+      DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeTpProperty(
+        value.id,
+        durationNs.name,
+        new TimeDuration(assertDefined(durationNs.getValue<bigint>())),
+      );
     return [transformedDuration];
   }
 }

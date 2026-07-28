@@ -17,10 +17,16 @@
 import {assertDefined} from '@common/assert';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
+import {Downloader} from '@compat/download';
 import {TracePositionUpdate} from '@trace_api/trace_events';
+import {TraceType} from '@trace_api/trace_type';
 import {setNumRowsSpyQueryResult} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
-import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
+import {ExportToCsvRequest} from '@ui/shared/events/misc_events';
+import {
+  AbstractLogViewerPresenter,
+  NotifyLogViewCallbackType,
+} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
 import {LogHeader, UiDataLog} from '@ui/shared/log/ui_data_log';
 
@@ -29,14 +35,23 @@ import {LogHeader, UiDataLog} from '@ui/shared/log/ui_data_log';
  */
 export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
   execute() {
+    let originalTimeout: number;
+    beforeAll(() => {
+      originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
+    }, 30000);
+
+    afterAll(() => {
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
+    });
+
     describe('Common tests', () => {
       let uiData: UiData;
       let presenter: AbstractLogViewerPresenter<UiData, object>;
 
       beforeAll(async () => {
-        jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
         await this.setUpTestEnvironment();
-      });
+      }, 30000);
 
       beforeEach(async () => {
         jasmine.addCustomEqualityTester(filterEqualityTester);
@@ -51,14 +66,13 @@ export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
 
       it('is robust to empty trace', async () => {
         const presenter = await this.createPresenterWithEmptyTrace(
-            (newData: UiData) => (uiData = newData),
+          (newData: UiData) => (uiData = newData),
         );
-        spyOn(TraceProcessorProxy.prototype, 'query')
-            .and.returnValue(
-                Promise.resolve(setNumRowsSpyQueryResult(0)),
-            );
+        spyOn(TraceProcessorProxy.prototype, 'query').and.returnValue(
+          Promise.resolve(setNumRowsSpyQueryResult(0)),
+        );
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTimestamp(makeRealTimestamp(0n)),
+          TracePositionUpdate.fromTimestamp(makeRealTimestamp(0n)),
         );
         await new Timer().wait(() => !uiData.isFetchingData);
         for (const [index, expectedHeader] of this.expectedHeaders.entries()) {
@@ -75,7 +89,7 @@ export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
 
       it('processes trace position updates', async () => {
         await assertDefined(presenter).onAppEvent(
-            assertDefined(this.getPositionUpdate()),
+          assertDefined(this.getPositionUpdate()),
         );
         await new Timer().wait(() => !uiData.isFetchingData);
         for (const [index, expectedHeader] of this.expectedHeaders.entries()) {
@@ -84,14 +98,12 @@ export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
           if (expectedHeader.options) {
             const options = (header.filter as LogSelectFilter).options;
             const expectedOptions = expectedHeader.options;
-            expect(options.length)
-                .toEqual(
-                    expectedHeader.totalOptions ?? expectedOptions.length,
-                );
-            expect(options.slice(0, expectedOptions.length))
-                .toEqual(
-                    expectedOptions,
-                );
+            expect(options.length).toEqual(
+              expectedHeader.totalOptions ?? expectedOptions.length,
+            );
+            expect(options.slice(0, expectedOptions.length)).toEqual(
+              expectedOptions,
+            );
           }
         }
         if (this.executePropertiesChecksAfterPositionUpdate) {
@@ -105,36 +117,61 @@ export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
         }
 
         await assertDefined(presenter).onAppEvent(
-            assertDefined(this.getPositionUpdate()),
+          assertDefined(this.getPositionUpdate()),
         );
         await new Timer().wait(() => !uiData.isFetchingData);
 
         const expected = this.getExpectedSortedOptions();
         const header = uiData.headers.find(
-            (h) => h.spec.name === expected.column,
+          (h) => h.spec.name === expected.column,
         );
         const filter = header?.filter as LogSelectFilter | undefined;
         expect(filter?.options).toEqual(expected.options);
       });
+
+      it('handles export to csv request', async () => {
+        await assertDefined(presenter).onAppEvent(
+          assertDefined(this.getPositionUpdate()),
+        );
+        await new Timer().wait(() => !uiData.isFetchingData);
+
+        const downloadSpy = spyOn(
+          Downloader.prototype,
+          'downloadCsv',
+        ).and.returnValue(Promise.resolve());
+        // the event trace type does not matter, it is only used for event
+        // propagation to the correct presenter
+        await presenter.onAppEvent(
+          new ExportToCsvRequest(TraceType.TEST_TRACE_STRING),
+        );
+        expect(downloadSpy).toHaveBeenCalledOnceWith(
+          jasmine.any(String),
+          jasmine.stringMatching(/\.csv$/),
+        );
+      });
     });
 
     function filterEqualityTester(
-        first: unknown,
-        second: unknown,
-        ): boolean|undefined {
+      first: unknown,
+      second: unknown,
+    ): boolean | undefined {
       if (first instanceof LogTextFilter && second instanceof LogTextFilter) {
         return (
-            first.textFilter.filterString === second.textFilter.filterString &&
-            first.textFilter.flags.length === second.textFilter.flags.length &&
-            first.textFilter.flags.every(
-                (flag, index) => flag === second.textFilter.flags[index],
-                ));
+          first.textFilter.filterString === second.textFilter.filterString &&
+          first.textFilter.flags.length === second.textFilter.flags.length &&
+          first.textFilter.flags.every(
+            (flag, index) => flag === second.textFilter.flags[index],
+          )
+        );
       }
-      if (first instanceof LogSelectFilter &&
-          second instanceof LogSelectFilter) {
+      if (
+        first instanceof LogSelectFilter &&
+        second instanceof LogSelectFilter
+      ) {
         return (
-            first.options.length === second.options.length &&
-            first.shouldFilterBySubstring === second.shouldFilterBySubstring);
+          first.options.length === second.options.length &&
+          first.shouldFilterBySubstring === second.shouldFilterBySubstring
+        );
       }
       return undefined;
     }
@@ -144,16 +181,19 @@ export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
     }
   }
 
-  abstract readonly expectedHeaders:
-      Array<{header: LogHeader; options?: string[]; totalOptions?: number;}>;
+  abstract readonly expectedHeaders: Array<{
+    header: LogHeader;
+    options?: string[];
+    totalOptions?: number;
+  }>;
 
   abstract setUpTestEnvironment(): Promise<void>;
   abstract createPresenter(
-      callback: NotifyLogViewCallbackType<UiData>,
-      ): Promise<AbstractLogViewerPresenter<UiData, object>>;
+    callback: NotifyLogViewCallbackType<UiData>,
+  ): Promise<AbstractLogViewerPresenter<UiData, object>>;
   abstract createPresenterWithEmptyTrace(
-      callback: NotifyLogViewCallbackType<UiData>,
-      ): Promise<AbstractLogViewerPresenter<UiData, object>>;
+    callback: NotifyLogViewCallbackType<UiData>,
+  ): Promise<AbstractLogViewerPresenter<UiData, object>>;
   abstract getPositionUpdate(): TracePositionUpdate;
 
   getExpectedSortedOptions?(): {column: string; options: string[]};

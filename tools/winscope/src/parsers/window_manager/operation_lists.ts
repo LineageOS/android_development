@@ -18,7 +18,11 @@ import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
 import {AddWindowType} from '@parsers/window_manager/operations/add_window_type';
-import {HEX_FORMATTER, HEX_NO_PREFIX_FORMATTER, RECT_FORMATTER,} from '@trace/formatters';
+import {
+  HEX_FORMATTER,
+  HEX_NO_PREFIX_FORMATTER,
+  RECT_FORMATTER,
+} from '@trace/formatters';
 import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
@@ -43,19 +47,23 @@ const commonFormatters = new Map([
  * A class that provides operation lists for WM hierarchy trees.
  */
 export class WmOperationLists {
-  private static commonContainerOperationsCache:|
-      Array<Operation<PropertyTreeNode>>|undefined;
-  private static wmOperationListsCache:|Map<ContainerType, OperationLists>|
-      undefined;
+  private static commonContainerOperationsCache:
+    | Array<Operation<PropertyTreeNode>>
+    | undefined;
+  private static wmOperationListsCache:
+    | Map<ContainerType, OperationLists>
+    | undefined;
 
-  static get(key: ContainerType): OperationLists|undefined {
+  static get(key: ContainerType): OperationLists | undefined {
     return WmOperationLists.getMap().get(key);
   }
 
   private static getMap(): Map<ContainerType, OperationLists> {
     if (!WmOperationLists.wmOperationListsCache) {
-      WmOperationLists
-          .wmOperationListsCache = new Map<ContainerType, OperationLists>([
+      WmOperationLists.wmOperationListsCache = new Map<
+        ContainerType,
+        OperationLists
+      >([
         [
           ContainerType.WindowManagerService,
           WmOperationLists.getWindowManagerService(),
@@ -77,19 +85,18 @@ export class WmOperationLists {
     return WmOperationLists.wmOperationListsCache;
   }
 
-  private static getCommonContainerOperations():
-      Array<Operation<PropertyTreeNode>> {
+  private static getCommonContainerOperations(): Array<
+    Operation<PropertyTreeNode>
+  > {
     if (!WmOperationLists.commonContainerOperationsCache) {
       WmOperationLists.commonContainerOperationsCache = [
         new SetFormatters(
-            TAMPERED_PROTOS_LATEST.windowContainerChildField,
-            commonFormatters,
-            ),
-        new TranslateIntDef(
-            TAMPERED_PROTOS_LATEST.windowContainerChildField,
-            [
-              'requestedVisibleTypes',
-            ]),
+          TAMPERED_PROTOS_LATEST.windowContainerChildField,
+          commonFormatters,
+        ),
+        new TranslateIntDef(TAMPERED_PROTOS_LATEST.windowContainerChildField, [
+          'requestedVisibleTypes',
+        ]),
       ];
     }
     return WmOperationLists.commonContainerOperationsCache;
@@ -101,10 +108,10 @@ export class WmOperationLists {
       eager: [],
       lazy: [
         new AddDefaults(
-            TAMPERED_PROTOS_LATEST.entryField,
-            undefined,
-            DENYLIST_PROPERTIES,
-            ),
+          TAMPERED_PROTOS_LATEST.entryField,
+          undefined,
+          DENYLIST_PROPERTIES,
+        ),
         new SetFormatters(TAMPERED_PROTOS_LATEST.entryField, commonFormatters),
         new TranslateIntDef(TAMPERED_PROTOS_LATEST.entryField),
       ],
@@ -115,35 +122,35 @@ export class WmOperationLists {
     return {
       common: [
         new SetFormatters(
-            TAMPERED_PROTOS_LATEST.rootWindowContainerField,
-            commonFormatters,
-            ),
+          TAMPERED_PROTOS_LATEST.rootWindowContainerField,
+          commonFormatters,
+        ),
         new TranslateIntDef(TAMPERED_PROTOS_LATEST.rootWindowContainerField),
       ],
       eager: [],
       lazy: [
         new AddDefaults(
-            TAMPERED_PROTOS_LATEST.rootWindowContainerField,
-            undefined,
-            DENYLIST_PROPERTIES,
-            ),
+          TAMPERED_PROTOS_LATEST.rootWindowContainerField,
+          undefined,
+          DENYLIST_PROPERTIES,
+        ),
       ],
     };
   }
 
   private static getContainerWithDenyList(
-      extraDenyList: string[],
-      extraLazy: Array<Operation<PropertyTreeNode>> = [],
-      ): OperationLists {
+    extraDenyList: string[],
+    extraLazy: Array<Operation<PropertyTreeNode>> = [],
+  ): OperationLists {
     return {
       common: WmOperationLists.getCommonContainerOperations(),
       eager: [],
       lazy: [
         new AddDefaults(
-            TAMPERED_PROTOS_LATEST.windowContainerChildField,
-            undefined,
-            DENYLIST_PROPERTIES.concat(extraDenyList),
-            ),
+          TAMPERED_PROTOS_LATEST.windowContainerChildField,
+          undefined,
+          DENYLIST_PROPERTIES.concat(extraDenyList),
+        ),
         ...extraLazy,
       ],
     };
@@ -223,16 +230,16 @@ export class WmOperationLists {
 
   private static getWindowState(): OperationLists {
     return WmOperationLists.getContainerWithDenyList(
-        [
-          'windowContainer',
-          'displayContent',
-          'task',
-          'displayArea',
-          'activity',
-          'windowToken',
-          'taskFragment',
-        ],
-        [new AddWindowType()],
+      [
+        'windowContainer',
+        'displayContent',
+        'task',
+        'displayArea',
+        'activity',
+        'windowToken',
+        'taskFragment',
+      ],
+      [new AddWindowType()],
     );
   }
 

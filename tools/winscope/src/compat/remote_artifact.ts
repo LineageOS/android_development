@@ -20,7 +20,20 @@ export enum RemoteArtifactSourceType {
   TEST = 'test',
 }
 
-/** Generic interface for a remote artifact source. */
-export interface RemoteArtifactSource {
-  type: string;
+/** IssueTracker artifact source. */
+export declare interface IssueTrackerRemoteArtifactSource {
+  type: RemoteArtifactSourceType.ISSUE_TRACKER;
+  issueId: string;
+  attachmentId: string;
 }
+
+/** Test artifact source. */
+export declare interface TestRemoteArtifactSource {
+  type: RemoteArtifactSourceType.TEST;
+  invocationId?: string;
+}
+
+/** Remote artifact source type. */
+export type RemoteArtifactSource =
+  | IssueTrackerRemoteArtifactSource
+  | TestRemoteArtifactSource;

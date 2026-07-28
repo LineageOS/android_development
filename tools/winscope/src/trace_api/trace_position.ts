@@ -32,31 +32,36 @@ export class TracePosition {
   }
 
   static fromTraceEntry(
-      entry: TraceEntry<unknown, unknown|undefined>,
-      explicitTimestamp?: Timestamp,
-      ): TracePosition {
-    let frame: AbsoluteFrameIndex|undefined;
+    entry: TraceEntry<unknown, unknown | undefined>,
+    explicitTimestamp?: Timestamp,
+  ): TracePosition {
+    let frame: AbsoluteFrameIndex | undefined;
     if (entry.getFullTrace().hasFrameInfo()) {
       const frames = entry.getFramesRange();
-      frame = frames !== undefined && frames.start < frames.end ? frames.start :
-                                                                  undefined;
+      frame =
+        frames !== undefined && frames.start < frames.end
+          ? frames.start
+          : undefined;
     }
-    const timestamp = explicitTimestamp !== undefined ? explicitTimestamp :
-                                                        entry.getTimestamp();
+    const timestamp =
+      explicitTimestamp !== undefined
+        ? explicitTimestamp
+        : entry.getTimestamp();
     return new TracePosition(timestamp, frame, entry);
   }
 
   isEqual(other: TracePosition): boolean {
     return (
-        this.timestamp.getValueNs() === other.timestamp.getValueNs() &&
-        this.frame === other.frame &&
-        this.entry?.getFullTrace().type === other.entry?.getFullTrace().type &&
-        this.entry?.getIndex() === other.entry?.getIndex());
+      this.timestamp.getValueNs() === other.timestamp.getValueNs() &&
+      this.frame === other.frame &&
+      this.entry?.getFullTrace().type === other.entry?.getFullTrace().type &&
+      this.entry?.getIndex() === other.entry?.getIndex()
+    );
   }
 
   private constructor(
-      readonly timestamp: Timestamp,
-      readonly frame?: AbsoluteFrameIndex,
-      readonly entry?: TraceEntry<unknown, unknown|undefined>,
+    readonly timestamp: Timestamp,
+    readonly frame?: AbsoluteFrameIndex,
+    readonly entry?: TraceEntry<unknown, unknown | undefined>,
   ) {}
 }

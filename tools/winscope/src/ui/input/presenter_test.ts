@@ -25,12 +25,13 @@ import {FixedStringFormatter} from '@trace/formatters';
 import {InputColumnType} from '@trace/input/input_column_type';
 import {InputEventType} from '@trace/input/input_event_type';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
 import {Trace} from '@trace_api/trace';
-import {TracePositionUpdate} from '@trace_api/trace_events';
+import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
@@ -40,8 +41,14 @@ import {TraceRectBuilder} from '@tree_node/trace_rect_builder';
 import {NotifyLogViewCallbackType} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {AbstractLogViewerPresenterTest} from '@ui/shared/log/testing/abstract_log_viewer_presenter_test';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {
+  ClickableProperty,
+  LogField,
+  LogHeader,
+} from '@ui/shared/log/ui_data_log';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TraceRectType} from '@ui/shared/rects/rect_spec';
+import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
@@ -50,104 +57,105 @@ import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {Presenter} from './presenter';
 import {UiData} from './ui_data';
 
+const wrappedName = (name: string) => `\u{200C}${name}\u{200C}`;
+const expectedTargetWindowOptions = [
+  wrappedName('win-212'),
+  wrappedName('64'),
+  wrappedName('win-82'),
+  wrappedName('win-75'),
+  wrappedName('98'),
+];
+
 class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   override readonly expectedHeaders = [
     {
       header: new LogHeader(
-          {
-            name: 'Type',
-            cssClass: 'input-type inline',
-            columnType: InputColumnType.EVENT_TYPE,
-            canFilterBySingleOption: true,
-          },
-          new LogSelectFilter(['MOTION', 'KEY'], false, '80', '100%'),
-          ),
+        {
+          name: 'Type',
+          cssClass: 'input-type inline',
+          columnType: InputColumnType.EVENT_TYPE,
+          canFilterBySingleOption: true,
+        },
+        new LogSelectFilter(['MOTION', 'KEY'], false, '80', '100%'),
+      ),
     },
     {
       header: new LogHeader(
-          {
-            name: 'Source',
-            cssClass: 'input-source',
-            columnType: InputColumnType.SOURCE,
-            canFilterBySingleOption: true,
-          },
-          new LogSelectFilter(
-              ['TOUCHSCREEN', 'KEYBOARD'], false, '200', '100%'),
-          ),
+        {
+          name: 'Source',
+          cssClass: 'input-source',
+          columnType: InputColumnType.SOURCE,
+          canFilterBySingleOption: true,
+        },
+        new LogSelectFilter(['TOUCHSCREEN', 'KEYBOARD'], false, '200', '100%'),
+      ),
     },
     {
       header: new LogHeader(
-          {
-            name: 'Action',
-            cssClass: 'input-action',
-            columnType: InputColumnType.ACTION,
-            canFilterBySingleOption: true,
-          },
-          new LogSelectFilter(
-              ['DOWN', 'OUTSIDE', 'MOVE', 'UP'],
-              false,
-              '100',
-              '100%',
-              ),
-          ),
+        {
+          name: 'Action',
+          cssClass: 'input-action',
+          columnType: InputColumnType.ACTION,
+          canFilterBySingleOption: true,
+        },
+        new LogSelectFilter(
+          ['DOWN', 'OUTSIDE', 'MOVE', 'UP'],
+          false,
+          '100',
+          '100%',
+        ),
+      ),
     },
     {
       header: new LogHeader(
-          {
-            name: 'Device',
-            cssClass: 'input-device-id right-align',
-            columnType: InputColumnType.DEVICE_ID,
-            canFilterBySingleOption: true,
-          },
-          new LogSelectFilter(['4', '2'], false, '80', '100%'),
-          ),
+        {
+          name: 'Device',
+          cssClass: 'input-device-id right-align',
+          columnType: InputColumnType.DEVICE_ID,
+          canFilterBySingleOption: true,
+        },
+        new LogSelectFilter(['4', '2'], false, '80', '100%'),
+      ),
     },
     {
       header: new LogHeader(
-          {
-            name: 'Display',
-            cssClass: 'input-display-id right-align',
-            columnType: InputColumnType.DISPLAY_ID,
-            canFilterBySingleOption: true,
-          },
-          new LogSelectFilter(['0', '-1'], false, '80', '100%'),
-          ),
+        {
+          name: 'Display',
+          cssClass: 'input-display-id right-align',
+          columnType: InputColumnType.DISPLAY_ID,
+          canFilterBySingleOption: true,
+        },
+        new LogSelectFilter(['0', '-1'], false, '80', '100%'),
+      ),
     },
     {
       header: new LogHeader({
         name: 'Details',
         cssClass: 'input-details',
+        columnType: InputColumnType.DETAILS,
       }),
     },
     {
       header: new LogHeader(
-          {
-            name: 'Target Windows',
-            cssClass: 'input-windows',
-            columnType: InputColumnType.WINDOWS,
-          },
-          new LogSelectFilter(
-              Array.from({length: 6}, () => ''),
-              true,
-              '100',
-              '100%',
-              ),
-          ),
-      options:
-          [
-            this.wrappedName('win-212'),
-            this.wrappedName('64'),
-            this.wrappedName('win-82'),
-            this.wrappedName('win-75'),
-            this.wrappedName('win-zero-not-98'),
-            this.wrappedName('98'),
-          ],
+        {
+          name: 'Target Windows',
+          cssClass: 'input-windows',
+          columnType: InputColumnType.WINDOWS,
+        },
+        new LogSelectFilter(
+          Array.from({length: expectedTargetWindowOptions.length}, () => ''),
+          true,
+          '100',
+          '100%',
+        ),
+      ),
+      options: expectedTargetWindowOptions,
     },
   ];
-  private trace: Trace<HierarchyTreeNode>|undefined;
-  private surfaceFlingerTrace: Trace<HierarchyTreeNode>|undefined;
-  private positionUpdate: TracePositionUpdate|undefined;
-  private layerIdToName: Array<{id: number; name: string}> = [
+  private trace: Trace<HierarchyTreeNode> | undefined;
+  private surfaceFlingerTrace: Trace<HierarchyTreeNode> | undefined;
+  private positionUpdate: TracePositionUpdate | undefined;
+  private readonly layerIdToName: Array<{id: number; name: string}> = [
     {id: 0, name: 'win-zero-not-98'},
     {id: 212, name: 'win-212'},
     {id: 82, name: 'win-82'},
@@ -155,7 +163,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
     // The layer name for window with id 98 is omitted to test incomplete
     // mapping.
   ];
-  private parser: Parser<HierarchyTreeNode>|undefined;
+  private parser: Parser<HierarchyTreeNode> | undefined;
 
   override resetTestEnvironment() {
     jasmine.addCustomEqualityTester(clickablePropertyEqualityTester);
@@ -166,35 +174,34 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
     Registry.getInstance().parseDescriptors(name, descriptors);
     if (!this.parser) {
       this.parser = await getParserInput(
-          'traces/perfetto/input-events.perfetto-trace',
+        'traces/perfetto/input-events.perfetto-trace',
       );
     }
 
     this.trace = new TraceBuilder<HierarchyTreeNode>()
-                     .setType(TraceType.INPUT_EVENT_MERGED)
-                     .setParser(this.parser)
-                     .build();
+      .setType(TraceType.INPUT_EVENT_MERGED)
+      .setParser(this.parser)
+      .build();
 
     this.surfaceFlingerTrace = new TraceBuilder<HierarchyTreeNode>()
-                                   .setType(TraceType.SURFACE_FLINGER)
-                                   .setEntries([])
-                                   .setParserCustomQueryResult(
-                                       CustomQueryType.SF_LAYERS_ID_AND_NAME,
-                                       this.layerIdToName,
-                                       )
-                                   .build();
+      .setType(TraceType.SURFACE_FLINGER)
+      .setEntries([])
+      .build();
+    spyOn(this.surfaceFlingerTrace, 'customQuery').and.returnValue(
+      Promise.resolve(this.layerIdToName),
+    );
 
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(
-        this.trace.getEntry(0),
+      this.trace.getEntry(0),
     );
   }
 
   override async createPresenterWithEmptyTrace(
-      callback: NotifyLogViewCallbackType<UiData>,
-      ): Promise<Presenter> {
+    callback: NotifyLogViewCallbackType<UiData>,
+  ): Promise<Presenter> {
     const traces = new TracesBuilder()
-                       .setEntries(TraceType.INPUT_EVENT_MERGED, [])
-                       .build();
+      .setEntries(TraceType.INPUT_EVENT_MERGED, [])
+      .build();
     if (this.surfaceFlingerTrace !== undefined) {
       traces.addTrace(this.surfaceFlingerTrace);
     }
@@ -202,21 +209,20 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   }
 
   override async createPresenter(
-      callback: NotifyLogViewCallbackType<UiData>,
-      withInitialization = true,
-      ): Promise<Presenter> {
+    callback: NotifyLogViewCallbackType<UiData>,
+    withInitialization = true,
+  ): Promise<Presenter> {
     const traces = new Traces();
     traces.addTrace(assertDefined(this.trace));
     if (this.surfaceFlingerTrace !== undefined) {
       traces.addTrace(this.surfaceFlingerTrace);
     }
     const presenter = PresenterInputTest.createPresenterWithTraces(
-        traces,
-        callback,
+      traces,
+      callback,
     );
     if (withInitialization) {
-      await presenter.onAppEvent(
-          this.getPositionUpdate());  // trigger initialization
+      await presenter.onAppEvent(this.getPositionUpdate()); // trigger initialization
     }
     return presenter;
   }
@@ -242,45 +248,37 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       new LogField(uiData.headers[2].spec, 'DOWN'),
       new LogField(uiData.headers[3].spec, 4),
       new LogField(uiData.headers[4].spec, 0),
+      new LogField(uiData.headers[5].spec, [
+        '[',
+        {
+          propertyValue: '212',
+          tooltip: 'win-212',
+          onClick: () => {},
+        },
+        ', ',
+        {
+          propertyValue: '64',
+          tooltip: undefined,
+          onClick: () => {},
+        },
+        ', ',
+        {
+          propertyValue: '82',
+          tooltip: 'win-82',
+          onClick: () => {},
+        },
+        ', ',
+        {
+          propertyValue: '75',
+          tooltip: 'win-75',
+          onClick: () => {},
+        },
+        ']',
+      ]),
       new LogField(
-          uiData.headers[5].spec,
-          [
-            '[',
-            {
-              propertyValue: '212',
-              tooltip: this.wrappedName('win-212'),
-              onClick: () => {},
-            },
-            ', ',
-            {
-              propertyValue: '64',
-              tooltip: undefined,
-              onClick: () => {},
-            },
-            ', ',
-            {
-              propertyValue: '82',
-              tooltip: this.wrappedName('win-82'),
-              onClick: () => {},
-            },
-            ', ',
-            {
-              propertyValue: '75',
-              tooltip: this.wrappedName('win-75'),
-              onClick: () => {},
-            },
-            ']',
-          ]),
-      new LogField(
-          uiData.headers[6].spec,
-          [
-            this.wrappedName('win-212'),
-            this.wrappedName('64'),
-            this.wrappedName('win-82'),
-            this.wrappedName('win-75'),
-            this.wrappedName('win-zero-not-98'),
-          ].join(', '),
-          ),
+        uiData.headers[6].spec,
+        expectedTargetWindowOptions.slice(0, 4).join(', '),
+      ),
     ];
     expectedFields.forEach((field) => {
       expect(curEntry.fields).toContain(field);
@@ -302,93 +300,93 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       const time35 = makeRealTimestamp(35n);
       const time36 = makeRealTimestamp(36n);
       const layerRect = new TraceRectBuilder()
-                            .setX(0)
-                            .setY(0)
-                            .setWidth(1)
-                            .setHeight(1)
-                            .setId('1 layerRect')
-                            .setName('layerRect')
-                            .setTransform(Transform.EMPTY.matrix)
-                            .setDepth(1)
-                            .setGroupId(0)
-                            .setIsVisible(true)
-                            .setOpacity(1)
-                            .setIsDisplay(false)
-                            .setIsSpy(false)
-                            .build();
+        .setX(0)
+        .setY(0)
+        .setWidth(1)
+        .setHeight(1)
+        .setId('1 layerRect')
+        .setName('layerRect')
+        .setTransform(Transform.EMPTY.matrix)
+        .setDepth(1)
+        .setGroupId(0)
+        .setIsVisible(true)
+        .setOpacity(1)
+        .setIsDisplay(false)
+        .setIsSpy(false)
+        .build();
       const inputRect = new TraceRectBuilder()
-                            .setX(2)
-                            .setY(2)
-                            .setWidth(3)
-                            .setHeight(3)
-                            .setId('1 inputRect')
-                            .setName('inputRect')
-                            .setTransform(Transform.EMPTY.matrix)
-                            .setDepth(1)
-                            .setGroupId(0)
-                            .setIsVisible(true)
-                            .setOpacity(1)
-                            .setIsDisplay(false)
-                            .setIsSpy(false)
-                            .build();
+        .setX(2)
+        .setY(2)
+        .setWidth(3)
+        .setHeight(3)
+        .setId('1 inputRect')
+        .setName('inputRect')
+        .setTransform(Transform.EMPTY.matrix)
+        .setDepth(1)
+        .setGroupId(0)
+        .setIsVisible(true)
+        .setOpacity(1)
+        .setIsDisplay(false)
+        .setIsSpy(false)
+        .build();
       const sfEntry0 = new HierarchyTreeBuilder()
-                           .setId('LayerTraceEntry')
-                           .setName('root')
-                           .setChildren([
-                             {
-                               id: 1,
-                               name: 'layer1',
-                               rects: [layerRect],
-                               secondaryRects: [inputRect],
-                             },
-                           ])
-                           .build();
+        .setId('LayerTraceEntry')
+        .setName('root')
+        .setChildren([
+          {
+            id: 1,
+            name: 'layer1',
+            rects: [layerRect],
+            secondaryRects: [inputRect],
+          },
+        ])
+        .build();
       const sfEntry1 = new HierarchyTreeBuilder()
-                           .setId('LayerTraceEntry')
-                           .setName('root')
-                           .setChildren([
-                             {
-                               id: 1,
-                               name: 'layer1',
-                               rects: [layerRect],
-                               secondaryRects: [inputRect],
-                               children: [
-                                 {
-                                   id: 2,
-                                   name: 'layer2',
-                                   rects: [layerRect],
-                                   secondaryRects: [inputRect],
-                                 },
-                               ],
-                             },
-                           ])
-                           .build();
+        .setId('LayerTraceEntry')
+        .setName('root')
+        .setChildren([
+          {
+            id: 1,
+            name: 'layer1',
+            rects: [layerRect],
+            secondaryRects: [inputRect],
+            children: [
+              {
+                id: 2,
+                name: 'layer2',
+                rects: [layerRect],
+                secondaryRects: [inputRect],
+              },
+            ],
+          },
+        ])
+        .build();
       const sfEntry2 = new HierarchyTreeBuilder()
-                           .setId('LayerTraceEntry')
-                           .setName('root')
-                           .setChildren([
-                             {
-                               id: 1,
-                               name: 'layer1',
-                               rects: [layerRect],
-                               secondaryRects: [inputRect],
-                               children: [
-                                 {
-                                   id: 2,
-                                   name: 'layer2',
-                                   rects: [layerRect],
-                                   secondaryRects: [inputRect],
-                                 },
-                               ],
-                             },
-                             {
-                               id: 3,
-                               name: 'layer3',
-                               rects: [layerRect],
-                               secondaryRects: [inputRect],
-                             },
-                           ])
-                           .build();
+        .setId('LayerTraceEntry')
+        .setName('root')
+        .setChildren([
+          {
+            id: 1,
+            name: 'layer1',
+            rects: [layerRect],
+            secondaryRects: [inputRect],
+            children: [
+              {
+                id: 2,
+                name: 'layer2',
+                rects: [layerRect],
+                secondaryRects: [inputRect],
+              },
+            ],
+          },
+          {
+            id: 3,
+            name: 'layer3',
+            rects: [layerRect],
+            secondaryRects: [inputRect],
+          },
+        ])
+        .build();
 
       let uiData: UiData;
 
@@ -398,13 +396,12 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       });
 
       it('updates selected entry', async () => {
-        const presenter = await this.createPresenter(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
-            false,
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
 
         const update = TracePositionUpdate.fromTraceEntry(
-            assertDefined(this.trace).getEntry(7),
+          assertDefined(this.trace).getEntry(7),
         );
         await sendFirstPositionUpdate(update, presenter);
 
@@ -412,21 +409,20 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
         const motionEntry = assertDefined(this.trace).getEntry(1);
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTraceEntry(motionEntry),
+          TracePositionUpdate.fromTraceEntry(motionEntry),
         );
 
         this.expectEventPresented(uiData, 1327679296, 'ACTION_OUTSIDE');
 
         const motionDispatchProperties = assertDefined(
-            uiData.dispatchPropertyNodes,
+          uiData.dispatchPropertyNodes,
         );
         expect(motionDispatchProperties.length).toBe(7);
         expect(
-            motionDispatchProperties
-                .find((row) => row.node.name === 'windowId')
-                ?.node.getValue<number>(),
-            )
-            .toBe(98);
+          motionDispatchProperties
+            .find((row) => row.node.name === 'windowId')
+            ?.node.getValue<number>(),
+        ).toBe(98);
       });
 
       it('finds entry by time', async () => {
@@ -435,38 +431,39 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
         const lastMotion = assertDefined(this.trace).getEntry(5);
         const firstKey = assertDefined(this.trace).getEntry(6);
-        const diffNs = firstKey.getTimestamp().getValueNs() -
-            lastMotion.getTimestamp().getValueNs();
+        const diffNs =
+          firstKey.getTimestamp().getValueNs() -
+          lastMotion.getTimestamp().getValueNs();
         const belowLastMotionTime = lastMotion.getTimestamp().minus(1n);
         const midpointTime = lastMotion.getTimestamp().add(diffNs / 2n);
         const aboveFirstKeyTime = firstKey.getTimestamp().add(1n);
 
-        const otherTrace =
-            new TraceBuilder<string>()
-                .setType(TraceType.TEST_TRACE_STRING)
-                .setEntries(['event-log-00', 'event-log-01', 'event-log-02'])
-                .setTimestamps(
-                    [belowLastMotionTime, midpointTime, aboveFirstKeyTime])
-                .build();
+        const otherTrace = new TraceBuilder<string>()
+          .setType(TraceType.TEST_TRACE_STRING)
+          .setEntries(['event-log-00', 'event-log-01', 'event-log-02'])
+          .setTimestamps([belowLastMotionTime, midpointTime, aboveFirstKeyTime])
+          .build();
         traces.addTrace(otherTrace);
         const presenter = PresenterInputTest.createPresenterWithTraces(
-            traces,
-            (uiDataLog) => (uiData = uiDataLog as UiData),
+          traces,
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
 
         await sendFirstPositionUpdate(
-            TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(0)),
-            presenter,
+          TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(0)),
+          presenter,
         );
         this.expectEventPresented(uiData, 313395000, 'ACTION_MOVE');
 
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(1)),
+          TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(1)),
         );
         this.expectEventPresented(uiData, 436499943, 'ACTION_UP');
 
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(2)),
+          TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(2)),
         );
         this.expectEventPresented(uiData, 759309047, 'ACTION_DOWN');
       });
@@ -478,54 +475,54 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         // FRAME:            0        1       2
         // TEST(time):       0       19      35
         // INPUT(time):     10    20,25   30,36
-        const trace =
-            new TraceBuilder<HierarchyTreeNode>()
-                .setType(TraceType.INPUT_EVENT_MERGED)
-                .setEntries([
-                  await parser.getEntry(0),
-                  await parser.getEntry(1),
-                  await parser.getEntry(2),
-                  await parser.getEntry(3),
-                  await parser.getEntry(4),
-                ])
-                .setTimestamps([time10, time20, time25, time30, time36])
-                .setFrame(0, 0)
-                .setFrame(1, 1)
-                .setFrame(2, 1)
-                .setFrame(3, 2)
-                .setFrame(4, 2)
-                .build();
+        const trace = new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.INPUT_EVENT_MERGED)
+          .setEntries([
+            await parser.getEntry(0),
+            await parser.getEntry(1),
+            await parser.getEntry(2),
+            await parser.getEntry(3),
+            await parser.getEntry(4),
+          ])
+          .setTimestamps([time10, time20, time25, time30, time36])
+          .setFrame(0, 0)
+          .setFrame(1, 1)
+          .setFrame(2, 1)
+          .setFrame(3, 2)
+          .setFrame(4, 2)
+          .build();
         traces.addTrace(trace);
 
-        const otherTrace =
-            new TraceBuilder<string>()
-                .setType(TraceType.TEST_TRACE_STRING)
-                .setEntries(['sf-event-00', 'sf-event-01', 'sf-event-02'])
-                .setTimestamps([time0, time19, time35])
-                .setFrame(0, 0)
-                .setFrame(1, 1)
-                .setFrame(2, 2)
-                .build();
+        const otherTrace = new TraceBuilder<string>()
+          .setType(TraceType.TEST_TRACE_STRING)
+          .setEntries(['sf-event-00', 'sf-event-01', 'sf-event-02'])
+          .setTimestamps([time0, time19, time35])
+          .setFrame(0, 0)
+          .setFrame(1, 1)
+          .setFrame(2, 2)
+          .build();
         traces.addTrace(otherTrace);
 
         const presenter = PresenterInputTest.createPresenterWithTraces(
-            traces,
-            (uiDataLog) => (uiData = uiDataLog as UiData),
+          traces,
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
 
         await sendFirstPositionUpdate(
-            TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(0)),
-            presenter,
+          TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(0)),
+          presenter,
         );
         this.expectEventPresented(uiData, 330184796, 'ACTION_DOWN');
 
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(1)),
+          TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(1)),
         );
         this.expectEventPresented(uiData, 1327679296, 'ACTION_OUTSIDE');
 
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(2)),
+          TracePositionUpdate.fromTraceEntry(otherTrace.getEntry(2)),
         );
         this.expectEventPresented(uiData, 106022695, 'ACTION_MOVE');
       });
@@ -533,9 +530,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       it('no rects defined without SF trace', async () => {
         this.surfaceFlingerTrace = undefined;
 
-        const presenter = await this.createPresenter(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        });
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         expect(uiData.rectsToDraw).toBeUndefined();
         checkRectSpec();
@@ -545,7 +542,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         this.surfaceFlingerTrace = undefined;
 
         const presenter = await this.createPresenterWithEmptyTrace(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         expect(uiData.rectsToDraw).toBeUndefined();
@@ -554,9 +553,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
       it('rects defined with SF trace', async () => {
         assertDefined(this.surfaceFlingerTrace);
-        const presenter = await this.createPresenter(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        });
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         expect(uiData.rectsToDraw).toEqual([]);
         checkRectSpec();
@@ -565,7 +564,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       it('empty trace rects defined with SF trace', async () => {
         assertDefined(this.surfaceFlingerTrace);
         const presenter = await this.createPresenterWithEmptyTrace(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         expect(uiData.rectsToDraw).toEqual([]);
@@ -575,47 +576,48 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         const parser = assertDefined(this.parser);
         const traces = await getTracesWithSf(parser, this.layerIdToName);
         const trace = assertDefined(
-            traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
+          traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
         );
 
         const presenter = PresenterInputTest.createPresenterWithTraces(
-            traces,
-            (uiDataLog) => (uiData = uiDataLog as UiData),
+          traces,
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
 
         await sendFirstPositionUpdate(
-            TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
-            presenter,
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+          presenter,
         );
         expect(uiData.rectsToDraw).toEqual([]);
 
         const inputEntry = trace.getEntry(1);
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTraceEntry(inputEntry),
+          TracePositionUpdate.fromTraceEntry(inputEntry),
         );
         expect(uiData.rectsToDraw).toHaveSize(1);
         expect(uiData.rectsToDraw?.at(0)?.id).toBe('1 inputRect');
 
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTraceEntry(trace.getEntry(2)),
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(2)),
         );
         expect(uiData.rectsToDraw).toHaveSize(1);
         expect(uiData.rectsToDraw?.at(0)?.id).toBe('1 inputRect');
 
         await presenter.onAppEvent(
-            TracePositionUpdate.fromTraceEntry(trace.getEntry(3)),
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(3)),
         );
         expect(uiData.rectsToDraw).toHaveSize(3);
-        uiData.rectsToDraw?.forEach(
-            (rect) => expect(rect.id).toBe('1 inputRect'),
-        );
+        uiData.rectsToDraw?.forEach((rect) => {
+          expect(rect.id).toBe('1 inputRect');
+        });
       });
 
       it('filters dispatch properties tree', async () => {
-        const presenter = await this.createPresenter(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
-            false,
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         await presenter.onLogEntryClick(3);
         expect(assertDefined(uiData.dispatchPropertyNodes).length).toBe(31);
@@ -623,69 +625,94 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         expect(assertDefined(uiData.dispatchPropertyNodes).length).toBe(3);
       });
 
-      it('updates highlighted property', async () => {
-        const presenter = await this.createPresenter(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
-            false,
+      it('updates highlighted property and recomputes row highlight depths', async () => {
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
+        const trace = assertDefined(this.trace);
+        const update = TracePositionUpdate.fromTraceEntry(trace.getEntry(0));
+        await sendFirstPositionUpdate(update, presenter);
+        expect(uiData.propertyNodes).toBeDefined();
+        expect(uiData.dispatchPropertyNodes).toBeDefined();
+
+        const row1 = assertDefined(uiData.propertyNodes?.at(1));
+        const row2 = assertDefined(uiData.dispatchPropertyNodes?.at(1));
+        expect(row1.parentHighlightDepth).toBeUndefined();
+        expect(row2.parentHighlightDepth).toBeUndefined();
+
+        checkHighlight(row1.node.id, () => uiData.propertyNodes, presenter);
+        const getDispatchNodes = () => uiData.dispatchPropertyNodes;
+        checkHighlight(row2.node.id, getDispatchNodes, presenter);
+
+        const hRow = assertDefined(
+          uiData.dispatchPropertyNodes?.find((r) => r.node.id === row2.node.id),
         );
+        presenter.onHighlightedPropertyChange(hRow.node.id, false);
         expect(uiData.highlightedProperty).toBe('');
-        const id = '4';
-        presenter.onHighlightedPropertyChange(id, false);
-        expect(uiData.highlightedProperty).toBe(id);
-        presenter.onHighlightedPropertyChange(id, false);
-        expect(uiData.highlightedProperty).toBe('');
+        const sibling = getSibling(hRow, uiData.dispatchPropertyNodes);
+        expect(sibling.parentHighlightDepth).toBeUndefined();
+      });
+
+      it('makes windowId clickable in properties tree only if it has SF layer', async () => {
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
+        const trace = assertDefined(this.trace);
+        const update = TracePositionUpdate.fromTraceEntry(trace.getEntry(0));
+        await sendFirstPositionUpdate(update, presenter);
+        const rowWithSf = assertDefined(findRowByWindowId(212));
+        expect(rowWithSf.node.canPropagate()).toBe(true);
+        const rowWithoutSf = assertDefined(findRowByWindowId(64));
+        expect(rowWithoutSf.node.canPropagate()).toBe(false);
       });
 
       it('highlights the proper selected node', async () => {
         const parser = assertDefined(this.parser);
         const {presenter, testLogId} = await setupAndAssertInitialHighlight(
-            parser,
-            this.layerIdToName,
+          parser,
+          this.layerIdToName,
+          this.layerIdToName[1].id,
         );
         presenter.onHighlightedPropertyChange('2', false);
         await presenter.onLogEntryClick(testLogId);
         expect(uiData.highlightedProperty).toBe('2');
       });
 
-      it('updates highlighted property on target window click', async () => {
+      it('updates highlighted property and rect on target window click', async () => {
         const parser = assertDefined(this.parser);
-        const expectedPropertyId =
-            (await setupAndAssertInitialHighlight(parser, this.layerIdToName))
-                .expectedPropertyId;
-        expect(uiData.highlightedProperty).toEqual(expectedPropertyId);
+        const {id: windowId, name: windowName} = this.layerIdToName[1];
+        await setupAndAssertInitialHighlight(
+          parser,
+          this.layerIdToName,
+          windowId,
+        );
+        expect(uiData.highlightedRect).toEqual(`${windowId} ${windowName}`);
       });
 
-      it('updates highlighted rect on target window click', async () => {
-        const {presenter, testLogId} =
-            await setupInitialHighlightTestingEnvironment(
-                assertDefined(this.parser),
-                this.layerIdToName,
-            );
-        const windowId = BigInt(this.layerIdToName[1].id);
-        const windowName = this.layerIdToName[1].name;
-
-        expect(uiData.highlightedRect).toEqual(assertDefined(''));
-        presenter.onTargetWindowClicked(windowId, windowName);
-        await presenter.onLogEntryClick(testLogId);
-        expect(uiData.highlightedRect)
-            .toEqual(
-                assertDefined(windowId + ' ' + windowName),
-            );
+      it('updates highlighted property on target window click with no rect', async () => {
+        const parser = assertDefined(this.parser);
+        await setupAndAssertInitialHighlight(
+          parser,
+          this.layerIdToName,
+          64, // there is no SF layer for this id
+        );
       });
 
       it('updates highlighted rect', async () => {
         const parser = assertDefined(this.parser);
         const traces = await getTracesWithSf(parser, this.layerIdToName);
         const trace = assertDefined(
-            traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
+          traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
         );
         const presenter = PresenterInputTest.createPresenterWithTraces(
-            traces,
-            (uiDataLog) => (uiData = uiDataLog as UiData),
+          traces,
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(
-            TracePositionUpdate.fromTraceEntry(trace.getEntry(1)),
-            presenter,
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(1)),
+          presenter,
         );
         expect(uiData.rectsToDraw).toHaveSize(1);
 
@@ -698,12 +725,12 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
       it('filters rects by having content or visibility', async () => {
         const userOptions: UserOptions = {
-          showOnlyVisible: {
+          'showOnlyVisible': {
             name: 'Show only',
             chip: VISIBLE_CHIP,
             enabled: false,
           },
-          showOnlyWithContent: {
+          'showOnlyWithContent': {
             name: 'Has input',
             icon: 'pan_tool_alt',
             enabled: true,
@@ -712,15 +739,17 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         const parser = assertDefined(this.parser);
         const traces = await getTracesWithSf(parser, this.layerIdToName);
         const trace = assertDefined(
-            traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
+          traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
         );
         const presenter = PresenterInputTest.createPresenterWithTraces(
-            traces,
-            (uiDataLog) => (uiData = uiDataLog as UiData),
+          traces,
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(
-            TracePositionUpdate.fromTraceEntry(trace.getEntry(1)),
-            presenter,
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(1)),
+          presenter,
         );
         expect(uiData.rectsToDraw).toHaveSize(1);
 
@@ -735,140 +764,149 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       });
 
       it('emits event on rect double click', async () => {
-        const presenter = await this.createPresenter(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
-            false,
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
         const spy = jasmine.createSpy();
         presenter.setEmitEvent(spy);
         await presenter.onRectDoubleClick();
         expect(spy).toHaveBeenCalledWith(
-            new TabbedViewSwitchRequest(
-                assertDefined(this.surfaceFlingerTrace)),
+          new TabbedViewSwitchRequest(assertDefined(this.surfaceFlingerTrace)),
         );
       });
 
       it('formats input actions', async () => {
         const mockEventTree = (actionValue: number, formattedValue: string) => {
           const tree = new HierarchyTreeBuilder()
-                           .setId('AndroidKeyEvent')
-                           .setName('entry')
-                           .setProperties({
-                             action: actionValue,
-                             source: 0n,
-                             deviceId: 0n,
-                             displayId: 0n,
-                             event: {},
-                             dispatchEvents: [],
-                             windows: [],
-                             type: InputEventType.KEY,
-                           })
-                           .build();
-          tree.getEagerPropertyByName('action')?.setFormatter(
-              new FixedStringFormatter(formattedValue));
+            .setId('AndroidKeyEvent')
+            .setName('entry')
+            .setProperties({
+              action: actionValue,
+              source: 0n,
+              deviceId: 0n,
+              displayId: 0n,
+              event: {},
+              dispatchEvents: [],
+              windows: [],
+              type: InputEventType.KEY,
+            })
+            .build();
+          tree
+            .getEagerPropertyByName('action')
+            ?.setFormatter(new FixedStringFormatter(formattedValue));
           return tree;
         };
         const trace = new TraceBuilder<HierarchyTreeNode>()
-                          .setType(TraceType.INPUT_EVENT_MERGED)
-                          .setTimestamps([time10, time20, time25, time30])
-                          .setEntries([
-                            mockEventTree(0, 'ACTION_DOWN'),
-                            mockEventTree(1, 'ACTION_UP'),
-                            mockEventTree(5 | (2 << 8), 'ACTION_POINTER_DOWN'),
-                            mockEventTree(6 | (5 << 8), 'ACTION_POINTER_UP'),
-                          ])
-                          .build();
+          .setType(TraceType.INPUT_EVENT_MERGED)
+          .setTimestamps([time10, time20, time25, time30])
+          .setEntries([
+            mockEventTree(0, 'ACTION_DOWN'),
+            mockEventTree(1, 'ACTION_UP'),
+            mockEventTree(5 | (2 << 8), 'ACTION_POINTER_DOWN'),
+            mockEventTree(6 | (5 << 8), 'ACTION_POINTER_UP'),
+          ])
+          .build();
         const traces = new Traces();
         traces.addTrace(trace);
         const presenter = new Presenter(
-            traces,
-            trace,
-            new InMemoryStorage(),
-            (newData) => {
-              uiData = newData;
-            },
+          traces,
+          trace,
+          new InMemoryStorage(),
+          (newData) => {
+            uiData = newData;
+          },
         );
         const update = TracePositionUpdate.fromTraceEntry(trace.getEntry(0));
         await sendFirstPositionUpdate(update, presenter);
 
         expect(
-            uiData.entries.map((entry) => {
-              return entry.fields
-                  .find(
-                      (field) =>
-                          field.spec.columnType === InputColumnType.ACTION,
-                      )
-                  ?.value;
-            }),
-            )
-            .toEqual(['DOWN', 'UP', 'POINTER_DOWN(2)', 'POINTER_UP(5)']);
+          uiData.entries.map((entry) => {
+            return entry.fields.find(
+              (field) => field.spec.columnType === InputColumnType.ACTION,
+            )?.value;
+          }),
+        ).toEqual(['DOWN', 'UP', 'POINTER_DOWN(2)', 'POINTER_UP(5)']);
       });
 
       it('handles undefined entries', async () => {
-        const presenter = await this.createPresenter(
-            (uiDataLog) => (uiData = uiDataLog as UiData),
-            false,
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
+        spyOn(assertDefined(this.trace), 'getAllEntryValues').and.returnValue(
+          Promise.resolve([]),
         );
-        spyOn(assertDefined(this.trace), 'getAllEntryValues')
-            .and.returnValue(
-                Promise.resolve([]),
-            );
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
       });
 
       async function setupAndAssertInitialHighlight(
-          parser: Parser<HierarchyTreeNode>,
-          layerIdToName: Array<{id: number; name: string;}>,
+        parser: Parser<HierarchyTreeNode>,
+        layerIdToName: Array<{id: number; name: string}>,
+        windowId: number,
       ) {
         const {presenter, testLogId} =
-            await setupInitialHighlightTestingEnvironment(
-                parser, layerIdToName);
-        const windowId = layerIdToName[1].id;
-        const windowName = layerIdToName[1].name;
-        const dispatchPropertyNodes = assertDefined(
-            uiData.dispatchPropertyNodes,
-        );
+          await setupInitialHighlightTestingEnvironment(parser, layerIdToName);
+        expect(uiData.highlightedProperty).toEqual('');
 
-        const expectedPropertyId = assertDefined(
-            dispatchPropertyNodes
-                .find(
-                    (row) => row.node.name === 'windowId' &&
-                        row.node?.getValue() === windowId,
-                    )
-                ?.node.id,
-        );
-
-        expect(uiData.highlightedProperty).toEqual(assertDefined(''));
-        presenter.onTargetWindowClicked(BigInt(windowId), windowName);
-        await presenter.onLogEntryClick(testLogId);
-
-        return {presenter, testLogId, expectedPropertyId};
-      }
-
-      async function setupInitialHighlightTestingEnvironment(
-          parser: Parser<HierarchyTreeNode>,
-          layerIdToName: Array<{id: number; name: string;}>,
-      ) {
-        const traces = await getTracesWithSf(parser, layerIdToName);
-        const trace = assertDefined(
-            traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
-        );
-        const presenter = PresenterInputTest.createPresenterWithTraces(
-            traces,
-            (uiDataLog) => (uiData = uiDataLog as UiData),
-        );
-        await sendFirstPositionUpdate(
-            TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
-            presenter,
-        );
-        const testLogId = 3;
-        await presenter.onLogEntryClick(testLogId);
+        await clickWindowId(windowId);
+        const expectedPropertyId = findRowByWindowId(windowId)?.node.id;
+        expect(uiData.highlightedProperty).toEqual(expectedPropertyId);
         return {presenter, testLogId};
       }
 
+      async function setupInitialHighlightTestingEnvironment(
+        parser: Parser<HierarchyTreeNode>,
+        layerIdToName: Array<{id: number; name: string}>,
+      ) {
+        const traces = await getTracesWithSf(parser, layerIdToName);
+        const trace = assertDefined(
+          traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),
+        );
+        const presenter = PresenterInputTest.createPresenterWithTraces(
+          traces,
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
+        );
+        await sendFirstPositionUpdate(
+          TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+          presenter,
+        );
+        const testLogId = 3;
+        await presenter.onLogEntryClick(testLogId);
+
+        presenter.setEmitEvent(async (event) => {
+          if (event instanceof TabbedViewSwitchRequest) {
+            await presenter.onAppEvent(
+              new ActiveTraceChanged(event.newActiveTrace, event.metadata),
+            );
+          } else {
+            await presenter.onAppEvent(event);
+          }
+        });
+        return {presenter, testLogId};
+      }
+
+      async function clickWindowId(windowId: number) {
+        const entry = uiData.entries[assertDefined(uiData.selectedIndex)];
+        const detailsField = assertDefined(
+          entry.fields.find(
+            (f) => f.spec.columnType === InputColumnType.DETAILS,
+          ),
+        );
+        const detailsValue = detailsField.value as Array<
+          string | ClickableProperty
+        >;
+        const clickable = detailsValue.find(
+          (v) =>
+            typeof v !== 'string' && v.propertyValue === windowId.toString(),
+        ) as ClickableProperty | undefined;
+        expect(clickable?.propertyValue).toEqual(windowId.toString());
+        await clickable?.onClick();
+      }
+
       async function getTracesWithSf(
-          parser: Parser<HierarchyTreeNode>,
-          layerIdToName: Array<{id: number; name: string;}>,
+        parser: Parser<HierarchyTreeNode>,
+        layerIdToName: Array<{id: number; name: string}>,
       ) {
         const traces = new Traces();
 
@@ -876,33 +914,32 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         // INPUT(index):  0   1,2   -   3
         // SF(index):     -     0   1   2
         const trace = new TraceBuilder<HierarchyTreeNode>()
-                          .setType(TraceType.INPUT_EVENT_MERGED)
-                          .setEntries([
-                            await parser.getEntry(0),
-                            await parser.getEntry(1),
-                            await parser.getEntry(2),
-                            await parser.getEntry(3),
-                          ])
-                          .setTimestamps([time10, time20, time25, time30])
-                          .setFrame(0, 0)
-                          .setFrame(1, 1)
-                          .setFrame(2, 1)
-                          .setFrame(3, 3)
-                          .build();
+          .setType(TraceType.INPUT_EVENT_MERGED)
+          .setEntries([
+            await parser.getEntry(0),
+            await parser.getEntry(1),
+            await parser.getEntry(2),
+            await parser.getEntry(3),
+          ])
+          .setTimestamps([time10, time20, time25, time30])
+          .setFrame(0, 0)
+          .setFrame(1, 1)
+          .setFrame(2, 1)
+          .setFrame(3, 3)
+          .build();
         traces.addTrace(trace);
 
         const sfTrace = new TraceBuilder<HierarchyTreeNode>()
-                            .setType(TraceType.SURFACE_FLINGER)
-                            .setEntries([sfEntry0, sfEntry1, sfEntry2])
-                            .setTimestamps([time0, time19, time35])
-                            .setFrame(0, 1)
-                            .setFrame(1, 2)
-                            .setFrame(2, 3)
-                            .setParserCustomQueryResult(
-                                CustomQueryType.SF_LAYERS_ID_AND_NAME,
-                                layerIdToName,
-                                )
-                            .build();
+          .setType(TraceType.SURFACE_FLINGER)
+          .setEntries([sfEntry0, sfEntry1, sfEntry2])
+          .setTimestamps([time0, time19, time35])
+          .setFrame(0, 1)
+          .setFrame(1, 2)
+          .setFrame(2, 3)
+          .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(
+          Promise.resolve(layerIdToName),
+        );
         traces.addTrace(sfTrace);
         return traces;
       }
@@ -952,43 +989,77 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         });
       }
       async function sendFirstPositionUpdate(
-          update: TracePositionUpdate,
-          presenter: Presenter,
+        update: TracePositionUpdate,
+        presenter: Presenter,
       ) {
         await presenter.onAppEvent(update);
         expect(uiData.isFetchingData).toBeTrue();
         await new Timer().wait(() => !uiData.isFetchingData);
       }
+
+      function checkHighlight(
+        nodeId: string,
+        getNodes: () => FlattenedTreeRow<UiPropertyTreeNode>[] | undefined,
+        presenter: Presenter,
+      ) {
+        presenter.onHighlightedPropertyChange(nodeId, false);
+        expect(uiData.highlightedProperty).toBe(nodeId);
+        const nodes = getNodes();
+        const row = assertDefined(nodes?.find((r) => r.node.id === nodeId));
+        const sibling = getSibling(row, nodes);
+        expect(sibling.parentHighlightDepth).toBeDefined();
+      }
+
+      function getSibling(
+        target: FlattenedTreeRow<UiPropertyTreeNode>,
+        propertyNodes: FlattenedTreeRow<UiPropertyTreeNode>[] | undefined,
+      ): FlattenedTreeRow<UiPropertyTreeNode> {
+        const sibling = propertyNodes?.find(
+          (r) => r.node.id !== target.node.id && r.depth === target.depth,
+        );
+        return assertDefined(sibling);
+      }
+
+      function findRowByWindowId(
+        windowId: number,
+      ): FlattenedTreeRow<UiPropertyTreeNode> {
+        const row = uiData.dispatchPropertyNodes?.find(
+          (row) =>
+            row.node.name === 'windowId' &&
+            Number(row.node.getValue()) === windowId,
+        );
+        return assertDefined(row);
+      }
     });
   }
 
   private expectEventPresented(
-      uiData: UiData,
-      eventId: number,
-      action: string,
+    uiData: UiData,
+    eventId: number,
+    action: string,
   ) {
     const propertyNodes = assertDefined(uiData.propertyNodes);
     expect(
-        propertyNodes.find((row) => row.node.name === 'eventId')
-            ?.node.getValue<number>(),
-        )
-        .toBe(eventId);
+      propertyNodes
+        .find((row) => row.node.name === 'eventId')
+        ?.node.getValue<number>(),
+    ).toBe(eventId);
     expect(
-        propertyNodes.find((row) => row.node.name === 'action')
-            ?.node.formattedValue(),
-        )
-        .toBe(action);
+      propertyNodes
+        .find((row) => row.node.name === 'action')
+        ?.node.formattedValue(),
+    ).toBe(action);
   }
 
   private static createPresenterWithTraces(
-      traces: Traces,
-      callback: NotifyLogViewCallbackType<UiData>,
-      ): Presenter {
+    traces: Traces,
+    callback: NotifyLogViewCallbackType<UiData>,
+  ): Presenter {
     return new Presenter(
-        traces,
-        assertDefined(traces.getTrace(TraceType.INPUT_EVENT_MERGED)),
-        new InMemoryStorage(),
-        callback,
+      traces,
+      assertDefined(traces.getTrace(TraceType.INPUT_EVENT_MERGED)),
+      new InMemoryStorage(),
+      callback,
     );
   }
 
@@ -997,7 +1068,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   }
 }
 
-describe('PresenterInput', async () => {
+describe('PresenterInput', () => {
   new PresenterInputTest().execute();
 });
 
@@ -1005,16 +1076,21 @@ describe('PresenterInput', async () => {
 // tester can be of any type and we must explicitly check properties to
 // see if the inputs match the ClickableProperty interface.
 function clickablePropertyEqualityTester(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    first: any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    second: any,
-    ): boolean|undefined {
-  if (first?.propertyValue && first?.onClick && second?.propertyValue &&
-      second?.onClick) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  first: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  second: any,
+): boolean | undefined {
+  if (
+    first?.propertyValue &&
+    first?.onClick &&
+    second?.propertyValue &&
+    second?.onClick
+  ) {
     return (
-        first.propertyValue === second.propertyValue &&
-        first.tooltip === second.tooltip);
+      first.propertyValue === second.propertyValue &&
+      first.tooltip === second.tooltip
+    );
   }
   return undefined;
 }

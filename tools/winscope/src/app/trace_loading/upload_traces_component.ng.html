@@ -69,16 +69,16 @@ limitations under the License.
           >
             View traces
           </button>
-          @let isDiscardTracesDisabled = isDiscardLegacyTracesBoxDisabled();
+          @let isKeepTracesDisabled = isKeepLegacyTracesBoxDisabled();
           <mat-checkbox
-            class="discard-legacy-traces wrapped-checkbox"
+            class="keep-legacy-traces wrapped-checkbox"
             color="primary"
-            [checked]="!isDiscardTracesDisabled && discardLegacyFiles()"
-            [disabled]="isDiscardTracesDisabled"
-            matTooltip="Discard legacy traces instead of converting to Perfetto to reduce loading time"
-            (change)="updateDiscardLegacyTraces()"
+            [checked]="shouldKeepLegacyFiles()"
+            [disabled]="isKeepTracesDisabled"
+            matTooltip="Convert legacy traces to Perfetto instead of discarding them (may increase loading time)"
+            (change)="updateKeepLegacyTraces()"
           >
-            Discard legacy traces
+            Keep legacy traces
           </mat-checkbox>
         </div>
       </div>

@@ -14,7 +14,17 @@
  * limitations under the License.
  */
 
-import {computed, Directive, ElementRef, HostListener, input, model, output, viewChild,} from '@angular/core';
+import {
+  computed,
+  Directive,
+  ElementRef,
+  input,
+  model,
+  ModelSignal,
+  output,
+  Signal,
+  viewChild,
+} from '@angular/core';
 import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {TimeRange} from '@common/time/time';
@@ -25,10 +35,17 @@ import {TraceType} from '@trace_api/trace_type';
 
 import {CanvasDrawer} from './canvas_drawer';
 
+const CANVAS: string = 'canvas';
+const WRAPPER: string = 'wrapper';
+
 /**
  * An abstract component for a single row in the expanded timeline view.
  */
-@Directive()
+@Directive({
+  host: {
+    '(wheel)': 'onScroll($event)',
+  },
+})
 export abstract class AbstractTimelineRowComponent<T> {
   readonly timestampConverter = input.required<ComponentTimestampConverter>();
   readonly selectionRange = input.required<TimeRange>();
@@ -36,17 +53,19 @@ export abstract class AbstractTimelineRowComponent<T> {
   readonly color = input<string>('#AF5CF7');
   readonly isActive = input<boolean>(false);
 
-  readonly selectedEntry = model<TraceEntry<T>>();
+  readonly selectedEntry: ModelSignal<TraceEntry<T> | undefined> =
+    model<TraceEntry<T>>();
 
   readonly onScrollEvent = output<WheelEvent>();
   readonly onTraceClicked = output<Trace<unknown>>();
   readonly onTracePositionUpdate = output<TracePosition>();
-  readonly onMouseXRatioUpdate = output<number|undefined>();
+  readonly onMouseXRatioUpdate = output<number | undefined>();
 
-  canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-  wrapperRef = viewChild.required<ElementRef>('wrapper');
+  readonly canvasRef =
+    viewChild.required<ElementRef<HTMLCanvasElement>>(CANVAS);
+  readonly wrapperRef = viewChild.required<ElementRef>(WRAPPER);
 
-  readonly backgroundColor = computed(() => {
+  readonly backgroundColor: Signal<string | undefined> = computed(() => {
     if (this.isActive()) {
       return 'var(--selected-element-color)';
     }
@@ -93,11 +112,12 @@ export abstract class AbstractTimelineRowComponent<T> {
 
     const computedStyle = getComputedStyle(htmlElement);
     const width = htmlElement.offsetWidth;
-    const height = htmlElement.offsetHeight -
-        // tslint:disable-next-line:ban
-        parseFloat(computedStyle.paddingTop) -
-        // tslint:disable-next-line:ban
-        parseFloat(computedStyle.paddingBottom);
+    const height =
+      htmlElement.offsetHeight -
+      // tslint:disable-next-line:ban
+      parseFloat(computedStyle.paddingTop) -
+      // tslint:disable-next-line:ban
+      parseFloat(computedStyle.paddingBottom);
 
     const HiPPIwidth = window.devicePixelRatio * width;
     const HiPPIheight = window.devicePixelRatio * height;
@@ -161,8 +181,7 @@ export abstract class AbstractTimelineRowComponent<T> {
     this.onHover(mousePoint);
   }
 
-  @HostListener('wheel', ['$event'])
-  updateScroll(event: WheelEvent) {
+  onScroll(event: WheelEvent) {
     event.preventDefault();
     this.onScrollEvent.emit(event);
   }
@@ -189,7 +208,7 @@ export abstract class AbstractTimelineRowComponent<T> {
   }
 
   abstract drawTimeline(): void;
-  protected abstract getEntryAt(mousePoint: Point): TraceEntry<T>|undefined;
+  protected abstract getEntryAt(mousePoint: Point): TraceEntry<T> | undefined;
   protected abstract onHover(mousePoint: Point): void;
   protected abstract handleMouseOut(e: MouseEvent): void;
 }

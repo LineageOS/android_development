@@ -64,12 +64,12 @@ export abstract class AdbHostConnection<
 
 export interface AdbResponse {
   errorState: ConnectionState;
-  errorMsg: string|undefined;
+  errorMsg: string | undefined;
 }
 
 /**
  * Type for the callback function that is called when a request is successful.
  */
 export type OnRequestSuccessCallback = (
-    resp: HttpResponse,
-    ) => void|Promise<void>|Promise<Uint8Array>;
+  resp: HttpResponse,
+) => void | Promise<void> | Promise<Uint8Array>;

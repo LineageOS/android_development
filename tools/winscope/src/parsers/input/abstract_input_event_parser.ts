@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertDefined,
+} from '@common/assert';
 import {MakeTimestampStrategyType} from '@common/time/time';
 import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
@@ -26,13 +30,22 @@ import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TransformToTimestamp} from '@parsers/operations/transform_to_timestamp';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {queryArgs, queryVsyncId} from '@parsers/perfetto/query_helpers';
 import {EnumFormatter} from '@trace/formatters';
 import {InputEventType} from '@trace/input/input_event_type';
-import {Registry, TamperedMessageType} from '@trace/proto_utils/tampered_message_type';
-import {CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery} from '@trace_api/custom_query';
+import {
+  Registry,
+  TamperedMessageType,
+} from '@trace/proto_utils/tampered_message_type';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
+import {
+  queryVsyncId,
+  VsyncIdQuery,
+} from '@trace_api/custom_queries/vsync_id_query';
 import {EntriesRange} from '@trace_api/index_types';
+import {Parser} from '@trace_api/parser';
+import {Trace} from '@trace_api/trace';
 import {RowIterator} from '@trace_processor/query_result';
+import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Operation} from '@tree_node/operation';
 import {PropertiesProvider} from '@tree_node/properties_provider';
@@ -40,16 +53,13 @@ import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder'
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
-export abstract class AbstractInputEventParser extends
-    AbstractParser<HierarchyTreeNode> {
+export abstract class AbstractInputEventParser extends AbstractParser<HierarchyTreeNode> {
   protected readonly wrapperProto = assertDefined(
-      assertDefined(
-          Registry.getInstance().getType('perfetto.protos.TracePacket'))
-          .fields['winscopeExtensions']
-          .resolve()
-          ?.fields
-              ['.com.android.internal.FrameworksNativeWinscopeExtensions.androidInputEvent']
-          .resolve(),
+    assertDefined(Registry.getInstance().getType('perfetto.protos.TracePacket'))
+      .fields['winscopeExtensions'].resolve()
+      ?.fields[
+        '.com.android.internal.FrameworksNativeWinscopeExtensions.androidInputEvent'
+      ].resolve(),
   );
   protected static readonly KEY_EVENT_TABLE = 'android_key_events';
   protected static readonly MOTION_EVENT_TABLE = 'android_motion_events';
@@ -64,7 +74,7 @@ export abstract class AbstractInputEventParser extends
   ];
 
   private readonly dispatchEventField =
-      this.wrapperProto.fields['dispatcherWindowDispatchEvent'];
+    this.wrapperProto.fields['dispatcherWindowDispatchEvent'];
   private static readonly DISPATCH_TABLE = 'android_input_event_dispatch';
   private static readonly DISPATCH_COLUMNS = ['window_id'];
   private readonly baseDispatchEventOps = [
@@ -73,7 +83,7 @@ export abstract class AbstractInputEventParser extends
     new InputCoordinatePropagator(),
   ];
   private static readonly EVENT_TYPE_FORMATTER = new EnumFormatter(
-      InputEventType,
+    InputEventType,
   );
 
   protected abstract readonly eventMessageType: TamperedMessageType;
@@ -89,7 +99,8 @@ export abstract class AbstractInputEventParser extends
       LEFT JOIN ${AbstractInputEventParser.DISPATCH_TABLE} AS dispatch
         ON dispatch.event_id = tbl.event_id
       WHERE tbl.id = ${
-        this.entryIndexToRowIdMap[index]} ORDER BY tbl.id, dispatch.id;`;
+        this.entryIndexToRowIdMap[index]
+      } ORDER BY tbl.id, dispatch.id;`;
 
     return this.makeHierarchyTrees(sql).then((trees) => trees[0]);
   }
@@ -105,36 +116,18 @@ export abstract class AbstractInputEventParser extends
     return this.makeHierarchyTrees(sql);
   }
 
-  override async customQuery<Q extends CustomQueryType>(
-      type: Q,
-      entriesRange: EntriesRange,
-      ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-        .visit(
-            CustomQueryType.VSYNCID,
-            async () => {
-              return queryVsyncId(
-                  this.traceProcessor,
-                  this.getTableName(),
-                  this.entryIndexToRowIdMap,
-                  entriesRange,
-                  AbstractInputEventParser.createVsyncIdQuery,
-              );
-            })
-        .getResult();
-  }
 
-  protected override getStdLibModuleName(): string|undefined {
+  protected override getStdLibModuleName(): string | undefined {
     return 'android.input';
   }
 
   private getColumnsForEntryQuery(): string {
-    return this.eventTableColumns.map((c) => 'tbl.' + c)
-        .concat(
-            AbstractInputEventParser.DISPATCH_COLUMNS.map(
-                (c) => 'dispatch.' + c),
-            )
-        .join(', ');
+    return this.eventTableColumns
+      .map((c) => 'tbl.' + c)
+      .concat(
+        AbstractInputEventParser.DISPATCH_COLUMNS.map((c) => 'dispatch.' + c),
+      )
+      .join(', ');
   }
 
   private async makeHierarchyTrees(sql: string): Promise<HierarchyTreeNode[]> {
@@ -142,8 +135,8 @@ export abstract class AbstractInputEventParser extends
 
     const trees: HierarchyTreeNode[] = [];
 
-    let currEventId: bigint|undefined;
-    let currProperties: PropertiesProvider|undefined;
+    let currEventId: bigint | undefined;
+    let currProperties: PropertiesProvider | undefined;
     let currWindows: bigint[] = [];
 
     for (const it = queryResult.iter({}); it.valid(); it.next()) {
@@ -172,44 +165,44 @@ export abstract class AbstractInputEventParser extends
   }
 
   private makeHierarchyTree(
-      properties: PropertiesProvider,
-      windows: bigint[],
-      ): HierarchyTreeNode {
+    properties: PropertiesProvider,
+    windows: bigint[],
+  ): HierarchyTreeNode {
     const rootId = properties.getEagerProperties().id;
     const formatter = new SetFormatters();
     const property = DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeTpProperty(
-        rootId,
-        'windows',
-        windows,
+      rootId,
+      'windows',
+      windows,
     );
     formatter.apply(property);
     properties.addEagerProperty(property);
     const type = DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeTpProperty(
-        rootId,
-        'type',
-        this.eventType,
+      rootId,
+      'type',
+      this.eventType,
     );
     formatter.apply(type);
     properties.addEagerProperty(type);
     type.setFormatter(AbstractInputEventParser.EVENT_TYPE_FORMATTER);
     return new HierarchyTreeBuilderLog()
-        .setRoot(properties)
-        .setChildren([])
-        .build();
+      .setRoot(properties)
+      .setChildren([])
+      .build();
   }
 
   private makeEventProperties(
-      row: RowIterator,
-      eventId: bigint,
-      ): PropertiesProvider {
+    row: RowIterator,
+    eventId: bigint,
+  ): PropertiesProvider {
     const eventArgSetId = assertBigInt(row.get('arg_set_id'));
 
     const eagerProperties = new PropertyTreeBuilderFromQueryRow()
-                                .setData(row)
-                                .setColumns(this.eventTableColumns)
-                                .setRootId(this.hierarchyTreeRootId)
-                                .setRootName('entry')
-                                .build();
+      .setData(row)
+      .setColumns(this.eventTableColumns)
+      .setRootId(this.hierarchyTreeRootId)
+      .setRootName('entry')
+      .build();
 
     const rootNodeProperties: RootNodeProperties = {
       event: null,
@@ -218,10 +211,10 @@ export abstract class AbstractInputEventParser extends
 
     const lazyPropertiesStrategy = async () => {
       const props = new PropertyTreeBuilderFromProto()
-                        .setData(rootNodeProperties)
-                        .setRootId(this.hierarchyTreeRootId)
-                        .setRootName('entry')
-                        .build();
+        .setData(rootNodeProperties)
+        .setRootId(this.hierarchyTreeRootId)
+        .setRootName('entry')
+        .build();
       await this.updateInputEvent(Number(eventArgSetId), props);
       await this.updateDispatchEvents(Number(eventId), props);
       return props;
@@ -238,30 +231,30 @@ export abstract class AbstractInputEventParser extends
     ];
 
     return new PropertiesProviderBuilder()
-        .setEagerProperties(eagerProperties)
-        .setCommonOperations(this.eventOps)
-        .setLazyOperations(dispatchEventOps)
-        .setLazyPropertiesStrategy(lazyPropertiesStrategy)
-        .build();
+      .setEagerProperties(eagerProperties)
+      .setCommonOperations(this.eventOps)
+      .setLazyOperations(dispatchEventOps)
+      .setLazyPropertiesStrategy(lazyPropertiesStrategy)
+      .build();
   }
 
   private async updateInputEvent(argSetId: number, props: PropertyTreeNode) {
     const event = assertDefined(props.getChildByName('event'));
-    const argsData = await queryArgs(this.traceProcessor, argSetId);
+    const argsData = await this.customQuery(new ArgsQuery(Number(argSetId)));
     const inputEvent = new PropertyTreeBuilderFromArgs()
-                           .setData(argsData.iter({}))
-                           .setRootId(event.id)
-                           .setRootName(event.name)
-                           .setUseRootIdWithoutChange(true)
-                           .setRootMessageType(this.eventMessageType)
-                           .build();
+      .setData(argsData.iter({}))
+      .setRootId(event.id)
+      .setRootName(event.name)
+      .setUseRootIdWithoutChange(true)
+      .setRootMessageType(this.eventMessageType)
+      .build();
     props.addOrReplaceChild(inputEvent);
   }
 
   private async updateDispatchEvents(
-      eventId: number,
-      props: PropertyTreeNode,
-      ): Promise<void> {
+    eventId: number,
+    props: PropertyTreeNode,
+  ): Promise<void> {
     const sql = `
         SELECT d.id,
                args.key,
@@ -277,7 +270,7 @@ export abstract class AbstractInputEventParser extends
     const result = await this.traceProcessor.query(sql);
     const iter = result.iter({});
 
-    let prevId: bigint|undefined;
+    let prevId: bigint | undefined;
     const rowValidityCheck = (row: RowIterator) => {
       const rowId = assertBigInt(row.get('id'));
       const isValid = prevId === undefined || rowId === prevId;
@@ -286,31 +279,30 @@ export abstract class AbstractInputEventParser extends
     };
 
     const dispatchEvents = assertDefined(
-        props.getChildByName('dispatchEvents'),
+      props.getChildByName('dispatchEvents'),
     );
     while (iter.valid()) {
       const existingChildren = dispatchEvents.getAllChildren().length;
       const eventIndex = existingChildren.toString();
       const dispatchEvent = new PropertyTreeBuilderFromArgs()
-                                .setData(iter)
-                                .setRootId(`${dispatchEvents.id}.${eventIndex}`)
-                                .setRootName(eventIndex)
-                                .setUseRootIdWithoutChange(true)
-                                .setRootMessageType(assertDefined(
-                                    this.dispatchEventField.resolve()))
-                                .setRowValidityCheck(rowValidityCheck)
-                                .build();
+        .setData(iter)
+        .setRootId(`${dispatchEvents.id}.${eventIndex}`)
+        .setRootName(eventIndex)
+        .setUseRootIdWithoutChange(true)
+        .setRootMessageType(assertDefined(this.dispatchEventField.resolve()))
+        .setRowValidityCheck(rowValidityCheck)
+        .build();
       dispatchEvents.addOrReplaceChild(dispatchEvent);
     }
   }
 
   // Use a custom sql query to get the vsync_id of the first dispatch
   // entry associated with an input event, if any.
-  private static createVsyncIdQuery(
-      tableName: string,
-      minRowId: number,
-      maxRowId: number,
-      ): string {
+  static createVsyncIdQuery(
+    tableName: string,
+    minRowId: number,
+    maxRowId: number,
+  ): string {
     return `
       SELECT
         tbl.id AS id,
@@ -328,6 +320,32 @@ export abstract class AbstractInputEventParser extends
 }
 
 declare interface RootNodeProperties {
-  event: string|null;
+  event: string | null;
   dispatchEvents: unknown[];
+}
+
+export class InputEventVsyncIdQuery extends VsyncIdQuery {
+  constructor(private readonly customEntriesRange?: EntriesRange) {
+    super();
+  }
+
+  override async execute(
+    traceProcessor: TraceProcessor,
+    parser: Parser<unknown>,
+  ): Promise<bigint[]> {
+    const tableName = parser.getTableName();
+    const entryIndexToRowIdMap = parser.getEntryIndexToRowIdMap();
+    const entriesRange = this.customEntriesRange ?? {
+      start: 0,
+      end: parser.getLengthEntries(),
+    };
+
+    return queryVsyncId(
+      traceProcessor,
+      tableName,
+      entryIndexToRowIdMap,
+      entriesRange,
+      AbstractInputEventParser.createVsyncIdQuery,
+    );
+  }
 }

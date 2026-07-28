@@ -137,9 +137,10 @@ export enum TraceType {
  * IME-related traces within Winscope, allowing for type-safe operations on
  * these specific trace types.
  */
-export type ImeTraceType =|TraceType.INPUT_METHOD_CLIENTS|
-                          TraceType.INPUT_METHOD_MANAGER_SERVICE|
-                          TraceType.INPUT_METHOD_SERVICE;
+export type ImeTraceType =
+  | TraceType.INPUT_METHOD_CLIENTS
+  | TraceType.INPUT_METHOD_MANAGER_SERVICE
+  | TraceType.INPUT_METHOD_SERVICE;
 
 const UI_PIPELINE_ORDER = [
   TraceType.INPUT_EVENT_MERGED,

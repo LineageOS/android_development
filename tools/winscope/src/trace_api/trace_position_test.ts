@@ -32,10 +32,10 @@ describe('TracePosition', () => {
   const timestamp1 = new Timestamp(100n, mockFormatter);
   const timestamp2 = new Timestamp(200n, mockFormatter);
   const mockSfTraceTwoEntries = new TraceBuilder<string>()
-                                    .setType(TraceType.SURFACE_FLINGER)
-                                    .setEntries(['entry-0', 'entry-1'])
-                                    .setTimestamps([timestamp1, timestamp1])
-                                    .build();
+    .setType(TraceType.SURFACE_FLINGER)
+    .setEntries(['entry-0', 'entry-1'])
+    .setTimestamps([timestamp1, timestamp1])
+    .build();
 
   it('fromTimestamp creates a TracePosition with only timestamp', () => {
     const position = TracePosition.fromTimestamp(timestamp1);
@@ -61,14 +61,13 @@ describe('TracePosition', () => {
       expect(position.entry).toEqual(entry);
     });
 
-    it('creates a TracePosition from an entry with frame info but empty range',
-       () => {
-         const entry = getMockTraceEntry(1, {start: 2, end: 2});
-         const position = TracePosition.fromTraceEntry(entry);
-         expect(position.timestamp).toEqual(timestamp1);
-         expect(position.frame).toBeUndefined();
-         expect(position.entry).toEqual(entry);
-       });
+    it('creates a TracePosition from an entry with frame info but empty range', () => {
+      const entry = getMockTraceEntry(1, {start: 2, end: 2});
+      const position = TracePosition.fromTraceEntry(entry);
+      expect(position.timestamp).toEqual(timestamp1);
+      expect(position.frame).toBeUndefined();
+      expect(position.entry).toEqual(entry);
+    });
 
     it('uses explicit timestamp if provided', () => {
       const entry = getMockTraceEntry(1, {start: 2, end: 3});
@@ -79,9 +78,9 @@ describe('TracePosition', () => {
     });
 
     function getMockTraceEntry(
-        index: number,
-        frames?: FramesRange,
-        ): TraceEntry<unknown> {
+      index: number,
+      frames?: FramesRange,
+    ): TraceEntry<unknown> {
       const entry = mockSfTraceTwoEntries.getEntry(index);
       if (frames !== undefined) {
         spyOn(mockSfTraceTwoEntries, 'hasFrameInfo').and.returnValue(true);
@@ -93,18 +92,17 @@ describe('TracePosition', () => {
 
   describe('isEqual', () => {
     const mockWmTraceOneEntry = new TraceBuilder<string>()
-                                    .setType(TraceType.WINDOW_MANAGER)
-                                    .setEntries(['entry-0'])
-                                    .setTimestamps([timestamp1])
-                                    .build();
+      .setType(TraceType.WINDOW_MANAGER)
+      .setEntries(['entry-0'])
+      .setTimestamps([timestamp1])
+      .build();
 
-    it('returns true for positions with the same timestamp, frame, and entry',
-       () => {
-         const entry1 = mockWmTraceOneEntry.getEntry(0);
-         const position1 = TracePosition.fromTraceEntry(entry1);
-         const position2 = TracePosition.fromTraceEntry(entry1);
-         expect(position1.isEqual(position2)).toBeTrue();
-       });
+    it('returns true for positions with the same timestamp, frame, and entry', () => {
+      const entry1 = mockWmTraceOneEntry.getEntry(0);
+      const position1 = TracePosition.fromTraceEntry(entry1);
+      const position2 = TracePosition.fromTraceEntry(entry1);
+      expect(position1.isEqual(position2)).toBeTrue();
+    });
 
     it('returns false for positions with different timestamps', () => {
       const position1 = TracePosition.fromTimestamp(timestamp1);
@@ -140,13 +138,12 @@ describe('TracePosition', () => {
       expect(position1.isEqual(position2)).toBeFalse();
     });
 
-    it('returns false when one position has an entry and the other does not',
-       () => {
-         const entry1 = mockWmTraceOneEntry.getEntry(0);
-         const position1 = TracePosition.fromTraceEntry(entry1);
-         const position2 = TracePosition.fromTimestamp(timestamp1);
-         expect(position1.isEqual(position2)).toBeFalse();
-         expect(position2.isEqual(position1)).toBeFalse();
-       });
+    it('returns false when one position has an entry and the other does not', () => {
+      const entry1 = mockWmTraceOneEntry.getEntry(0);
+      const position1 = TracePosition.fromTraceEntry(entry1);
+      const position2 = TracePosition.fromTimestamp(timestamp1);
+      expect(position1.isEqual(position2)).toBeFalse();
+      expect(position2.isEqual(position1)).toBeFalse();
+    });
   });
 });

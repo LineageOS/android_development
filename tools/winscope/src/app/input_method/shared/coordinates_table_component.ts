@@ -32,9 +32,10 @@ export class CoordinatesTableComponent {
   readonly hasCoordinates = computed(() => {
     const coordinates = this.coordinates();
     return (
-        coordinates?.getChildByName('left') ||
-        coordinates?.getChildByName('right') ||
-        coordinates?.getChildByName('top') ||
-        coordinates?.getChildByName('bottom'));
+      coordinates?.getChildByName('left') ||
+      coordinates?.getChildByName('right') ||
+      coordinates?.getChildByName('top') ||
+      coordinates?.getChildByName('bottom')
+    );
   });
 }

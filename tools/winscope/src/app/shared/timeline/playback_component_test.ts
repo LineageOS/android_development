@@ -31,11 +31,9 @@ describe('PlaybackControlsComponent', () => {
   let dom: DOMTestHelper<PlaybackControlsComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [PlaybackControlsComponent, NoopAnimationsModule],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [PlaybackControlsComponent, NoopAnimationsModule],
+    }).compileComponents();
 
     const fixture = TestBed.createComponent(PlaybackControlsComponent);
     component = fixture.componentInstance;
@@ -46,7 +44,7 @@ describe('PlaybackControlsComponent', () => {
 
   afterEach(() => {
     const overlayContainers = document.querySelectorAll(
-        '.cdk-overlay-container',
+      '.cdk-overlay-container',
     );
     overlayContainers.forEach((container) => {
       container.remove();
@@ -61,33 +59,30 @@ describe('PlaybackControlsComponent', () => {
     expect(component.selectedScale()).toBe(1);
   });
 
-  it('should emit PlaybackState.FORWARDS when play forwards button is clicked',
-     async () => {
-       expect(component.currentState()).toEqual(PlaybackState.PAUSED);
-       const spy = spyOn(component.playbackStateChange, 'emit');
-       await dom.findAndClick('#start-playback-button');
-       expect(spy).toHaveBeenCalledOnceWith(PlaybackState.FORWARDS);
-     });
+  it('should emit PlaybackState.FORWARDS when play forwards button is clicked', async () => {
+    expect(component.currentState()).toEqual(PlaybackState.PAUSED);
+    const spy = spyOn(component.playbackStateChange, 'emit');
+    await dom.findAndClick('#start-playback-button');
+    expect(spy).toHaveBeenCalledOnceWith(PlaybackState.FORWARDS);
+  });
 
-  it('should emit PlaybackState.BACKWARDS when play backwards button is clicked',
-     async () => {
-       const spy = spyOn(component.playbackStateChange, 'emit');
-       await dom.findAndClick('#start-reverse-playback-button');
-       expect(spy).toHaveBeenCalledOnceWith(PlaybackState.BACKWARDS);
-     });
+  it('should emit PlaybackState.BACKWARDS when play backwards button is clicked', async () => {
+    const spy = spyOn(component.playbackStateChange, 'emit');
+    await dom.findAndClick('#start-reverse-playback-button');
+    expect(spy).toHaveBeenCalledOnceWith(PlaybackState.BACKWARDS);
+  });
 
-  it('should emit PlaybackState.PAUSED when pause button is clicked',
-     async () => {
-       dom.setComponentInput('currentState', PlaybackState.FORWARDS);
-       await dom.whenStable();
-       const spy = spyOn(component.playbackStateChange, 'emit');
+  it('should emit PlaybackState.PAUSED when pause button is clicked', async () => {
+    dom.setComponentInput('currentState', PlaybackState.FORWARDS);
+    await dom.whenStable();
+    const spy = spyOn(component.playbackStateChange, 'emit');
 
-       const pauseButton = dom.get('#pause-playback-button');
-       pauseButton.checkDisabled(false);
+    const pauseButton = dom.get('#pause-playback-button');
+    pauseButton.checkDisabled(false);
 
-       await pauseButton.click();
-       expect(spy).toHaveBeenCalledOnceWith(PlaybackState.PAUSED);
-     });
+    await pauseButton.click();
+    expect(spy).toHaveBeenCalledOnceWith(PlaybackState.PAUSED);
+  });
 
   it('should disable pause button when currentState is PAUSED', async () => {
     const pauseButton = dom.get('#pause-playback-button');

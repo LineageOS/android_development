@@ -18,7 +18,13 @@ import {assertTrue} from '@common/assert';
 import {startsWithMagicNumber} from '@common/magic_number_helpers';
 import {type Sample} from 'mp4box';
 
-import {extractSamplesFromMp4Track, parseLongFromBuffer, ParserResult, ScreenRecordingParser, WINSCOPE_MAGIC_STRING,} from './helpers';
+import {
+  extractSamplesFromMp4Track,
+  parseLongFromBuffer,
+  ParserResult,
+  ScreenRecordingParser,
+  WINSCOPE_MAGIC_STRING,
+} from './helpers';
 
 /**
  * A parser for screen recordings that uses the metadata v3 to determine the
@@ -57,8 +63,8 @@ export class ParserMetadataV3 implements ScreenRecordingParser {
       let realToElapsedOffsetNs: bigint;
       let elapsedTimeNs: bigint;
       [offset, realToElapsedOffsetNs] = parseLongFromBuffer(
-          sample.data,
-          offset,
+        sample.data,
+        offset,
       );
       [offset, elapsedTimeNs] = parseLongFromBuffer(sample.data, offset);
       timestamps.push(elapsedTimeNs + realToElapsedOffsetNs);

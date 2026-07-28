@@ -15,11 +15,23 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
-import {FrameworksNativeWinscopeTracePacket, getPerfettoTraceDescriptors, WinscopeExtensionsImpl} from '@compat/protobuf';
+import {
+  makeConverterNoRteOffsets,
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  getPerfettoTraceDescriptors,
+  WinscopeExtensionsImpl,
+} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
+import {
+  convertToPerfettoTrace,
+  LegacyFileReaderProvider,
+} from '@legacy_file_readers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -35,13 +47,11 @@ describe('FileReaderInputMethodClients', () => {
       Registry.getInstance().parseDescriptors(name, descriptors);
       setupJspbTesting();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      reader =
-          await new LegacyFileReaderProvider([
-            FileReaderInputMethodClients.createInstance,
-          ])
-              .addFile(
-                  'traces/elapsed_and_real_timestamp/InputMethodClients.pb')
-              .get();
+      reader = await new LegacyFileReaderProvider([
+        FileReaderInputMethodClients.createInstance,
+      ])
+        .addFile('traces/elapsed_and_real_timestamp/InputMethodClients.pb')
+        .get();
     });
 
     it('has expected trace type', () => {
@@ -61,19 +71,18 @@ describe('FileReaderInputMethodClients', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(13);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      const data =
-          packets[0]
-              .getExtension(
-                  FrameworksNativeWinscopeTracePacket.winscopeExtensions)
-              ?.getExtension(WinscopeExtensionsImpl.inputmethodClients);
+      const data = packets[0]
+        .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
+        ?.getExtension(WinscopeExtensionsImpl.inputmethodClients);
       expect(data?.hasClient()).toBeFalse();
       expect(data?.getWhere()).toBe('InsetsSourceConsumer#setControl');
       expect(packets[0].getTimestamp()?.toString()).toEqual('15613638434');
     });
 
     it('converts to valid perfetto trace', async () => {
-      const perfettoParser = (await convertToPerfettoTrace(
-          [reader], makeConverterNoRteOffsets()))[0];
+      const perfettoParser = (
+        await convertToPerfettoTrace([reader], makeConverterNoRteOffsets())
+      )[0];
 
       expect(perfettoParser.getTimestamps().slice(0, 3)).toEqual([
         makeRealTimestamp(1659107090215405395n),
@@ -83,15 +92,15 @@ describe('FileReaderInputMethodClients', () => {
 
       const entry = await perfettoParser.getEntry(10);
       expect(entry).toBeInstanceOf(HierarchyTreeNode);
-      expect(entry.getEagerPropertyByName('where')?.getValue<string>())
-          .toEqual(
-              'InsetsSourceConsumer#setControl',
-          );
+      expect(entry.getEagerPropertyByName('where')?.getValue<string>()).toEqual(
+        'InsetsSourceConsumer#setControl',
+      );
       const client = assertDefined(entry.getChildByName('client'));
       const properties = await client.getAllProperties();
-      const intdefProperty = properties?.getChildByName('viewRootImpl')
-                                 ?.getChildByName('windowAttributes')
-                                 ?.getChildByName('type');
+      const intdefProperty = properties
+        ?.getChildByName('viewRootImpl')
+        ?.getChildByName('windowAttributes')
+        ?.getChildByName('type');
       expect(intdefProperty?.formattedValue()).toBe('TYPE_BASE_APPLICATION');
     });
   });
@@ -102,10 +111,10 @@ describe('FileReaderInputMethodClients', () => {
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       reader = await new LegacyFileReaderProvider([
-                 FileReaderInputMethodClients.createInstance,
-               ])
-                   .addFile('traces/elapsed_timestamp/InputMethodClients.pb')
-                   .get();
+        FileReaderInputMethodClients.createInstance,
+      ])
+        .addFile('traces/elapsed_timestamp/InputMethodClients.pb')
+        .get();
     });
 
     it('has expected trace type', () => {
@@ -113,21 +122,18 @@ describe('FileReaderInputMethodClients', () => {
     });
 
     it('provides timestamps', () => {
-      expect(reader.getTimestamps()[0])
-          .toEqual(
-              makeElapsedTimestamp(1149083651642n),
-          );
+      expect(reader.getTimestamps()[0]).toEqual(
+        makeElapsedTimestamp(1149083651642n),
+      );
     });
 
     it('converts to valid perfetto packets', async () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(33);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      const data =
-          packets[0]
-              .getExtension(
-                  FrameworksNativeWinscopeTracePacket.winscopeExtensions)
-              ?.getExtension(WinscopeExtensionsImpl.inputmethodClients);
+      const data = packets[0]
+        .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
+        ?.getExtension(WinscopeExtensionsImpl.inputmethodClients);
       expect(data?.hasClient()).toBeTrue();
       expect(data?.getWhere()).toBe('InsetsSourceConsumer#setControl');
       expect(packets[0].getTimestamp()?.toString()).toEqual('1149083651642');

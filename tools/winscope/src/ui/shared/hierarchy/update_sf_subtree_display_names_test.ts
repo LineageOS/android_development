@@ -28,7 +28,7 @@ describe('UpdateDisplayNames', () => {
 
   it('changes display name of node', () => {
     const hierarchyRoot = UiHierarchyTreeNode.from(
-        new HierarchyTreeBuilder().setId('test').setName('Task').build(),
+      new HierarchyTreeBuilder().setId('test').setName('Task').build(),
     );
 
     operation.apply(hierarchyRoot);

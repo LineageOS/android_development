@@ -32,11 +32,9 @@ describe('DiffDataViewComponent', () => {
   let dom: DOMTestHelper<DiffDataViewComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [BrowserAnimationsModule, DiffDataViewComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [BrowserAnimationsModule, DiffDataViewComponent],
+    }).compileComponents();
     const fixture = TestBed.createComponent(DiffDataViewComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -48,12 +46,12 @@ describe('DiffDataViewComponent', () => {
 
   it('renders diff values parts', async () => {
     const node = UiPropertyTreeNode.from(
-        new PropertyTreeBuilder()
-            .setRootId('test node')
-            .setName('property')
-            .setValue(12345)
-            .setFormatter(DEFAULT_PROPERTY_FORMATTER)
-            .build(),
+      new PropertyTreeBuilder()
+        .setRootId('test node')
+        .setName('property')
+        .setValue(12345)
+        .setFormatter(DEFAULT_PROPERTY_FORMATTER)
+        .build(),
     );
     node.setDiffValueParts([
       {isOld: false, isNew: false, value: 'f1'},

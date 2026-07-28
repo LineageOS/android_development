@@ -40,9 +40,8 @@ describe('TraceMetadata', () => {
       },
       timezoneInfo: UTC_TIMEZONE_INFO,
     };
-    expect(toJSON(metadata))
-        .toEqual(
-            '{"screenRecordingOffsets":{"elapsedRealTimeNanos":"123","realToElapsedTimeOffsetNanos":"456"},"timezoneInfo":{"timezone":"UTC","locale":"en-US"}}',
-        );
+    expect(toJSON(metadata)).toEqual(
+      '{"screenRecordingOffsets":{"elapsedRealTimeNanos":"123","realToElapsedTimeOffsetNanos":"456"},"timezoneInfo":{"timezone":"UTC","locale":"en-US"}}',
+    );
   });
 });

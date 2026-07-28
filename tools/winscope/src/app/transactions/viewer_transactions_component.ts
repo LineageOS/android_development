@@ -47,7 +47,7 @@ export class ViewerTransactionsComponent extends LogViewerComponent<UiData> {
   ]);
 
   heightPredictor = new TransactionsHeightPredictor(
-      this.elementRef,
-      (index: number) => this.inputData()?.entries[index],
+    this.elementRef,
+    (index: number) => this.inputData()?.entries[index],
   );
 }

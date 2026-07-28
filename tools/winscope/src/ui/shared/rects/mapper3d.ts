@@ -55,11 +55,11 @@ export class Mapper3D {
   private zSpacingFactor = Mapper3D.Z_SPACING_FACTOR_INIT;
   private zoomFactor = Mapper3D.ZOOM_FACTOR_INIT;
   private panScreenDistance: Distance = {dx: 0, dy: 0};
-  private currentGroupIds = [0];  // default stack id is usually 0
+  private currentGroupIds = [0]; // default stack id is usually 0
   private shadingModeIndex = 0;
   private allowedShadingModes: ShadingMode[] = [ShadingMode.GRADIENT];
   private pinnedIds: string[] = [];
-  private previousBoundingBox: Box3D|undefined;
+  private previousBoundingBox: Box3D | undefined;
 
   setRects(rects: UiRect[]) {
     this.rects = rects;
@@ -130,7 +130,7 @@ export class Mapper3D {
 
   setShadingMode(newMode: ShadingMode) {
     const newModeIndex = this.allowedShadingModes.findIndex(
-        (m) => m === newMode,
+      (m) => m === newMode,
     );
     if (newModeIndex !== -1) {
       this.shadingModeIndex = newModeIndex;
@@ -143,27 +143,29 @@ export class Mapper3D {
 
   updateShadingMode() {
     this.shadingModeIndex =
-        this.shadingModeIndex < this.allowedShadingModes.length - 1 ?
-        this.shadingModeIndex + 1 :
-        0;
+      this.shadingModeIndex < this.allowedShadingModes.length - 1
+        ? this.shadingModeIndex + 1
+        : 0;
   }
 
   isWireFrame(): boolean {
     return (
-        this.allowedShadingModes.at(this.shadingModeIndex) ===
-        ShadingMode.WIRE_FRAME);
+      this.allowedShadingModes.at(this.shadingModeIndex) ===
+      ShadingMode.WIRE_FRAME
+    );
   }
 
   isShadedByGradient(): boolean {
     return (
-        this.allowedShadingModes.at(this.shadingModeIndex) ===
-        ShadingMode.GRADIENT);
+      this.allowedShadingModes.at(this.shadingModeIndex) ===
+      ShadingMode.GRADIENT
+    );
   }
 
   isShadedByOpacity(): boolean {
     return (
-        this.allowedShadingModes.at(this.shadingModeIndex) ===
-        ShadingMode.OPACITY);
+      this.allowedShadingModes.at(this.shadingModeIndex) === ShadingMode.OPACITY
+    );
   }
 
   computeScene(updateBoundingBox: boolean, withLabels = true): Scene {
@@ -172,21 +174,21 @@ export class Mapper3D {
     let clusterYOffset = 0;
     for (const groupId of this.currentGroupIds) {
       const rects2dForGroupId = this.selectRectsToDraw(this.rects, groupId);
-      rects2dForGroupId.sort(this.compareDepth);  // decreasing order of depth
+      rects2dForGroupId.sort(this.compareDepth); // decreasing order of depth
       const rects3dForGroupId = this.computeRects(
-          rects2dForGroupId,
-          clusterYOffset,
+        rects2dForGroupId,
+        clusterYOffset,
       );
 
-      const labels3dForGroupId = withLabels ?
-          this.computeLabels(rects2dForGroupId, rects3dForGroupId) :
-          [];
+      const labels3dForGroupId = withLabels
+        ? this.computeLabels(rects2dForGroupId, rects3dForGroupId)
+        : [];
       rects3d.push(...rects3dForGroupId);
       labels3d.push(...labels3dForGroupId);
 
       const boundingBox = this.computeBoundingBox(
-          rects3dForGroupId,
-          labels3dForGroupId,
+        rects3dForGroupId,
+        labels3dForGroupId,
       );
       clusterYOffset += boundingBox.height + Mapper3D.DISPLAY_CLUSTER_SPACING;
     }
@@ -215,8 +217,9 @@ export class Mapper3D {
 
   private getCameraRotationAngles(): {angleX: number; angleY: number} {
     const angleX = (Math.abs(this.cameraRotationFactor) * Math.PI * 45) / 360;
-    const angleY = ((this.cameraRotationFactor * Math.PI * 45) / 360) *
-        Mapper3D.Y_AXIS_ROTATION_FACTOR;
+    const angleY =
+      ((this.cameraRotationFactor * Math.PI * 45) / 360) *
+      Mapper3D.Y_AXIS_ROTATION_FACTOR;
     return {
       angleX,
       angleY,
@@ -256,30 +259,31 @@ export class Mapper3D {
       // guarantee that eventually all rects will have unique Z-values.
       const countOfRectsAtSameDepth = depthToCountOfRects.get(rectDepth) ?? 0;
       const antiZFightingOffset =
-          countOfRectsAtSameDepth * Mapper3D.Z_FIGHTING_EPSILON;
+        countOfRectsAtSameDepth * Mapper3D.Z_FIGHTING_EPSILON;
       depthToCountOfRects.set(rectDepth, countOfRectsAtSameDepth + 1);
       return antiZFightingOffset;
     };
 
     let z = 0;
     const rects3d = rects2d.map((rect2d, i): UiRect3D => {
-      const j = rects2d.length - 1 - i;  // rects sorted in decreasing order of
-                                         // depth; increment z by L - 1 - i
-      z = this.zSpacingFactor *
-          (Mapper3D.Z_SPACING_MAX * j + computeAntiZFightingOffset(j));
+      const j = rects2d.length - 1 - i; // rects sorted in decreasing order of
+      // depth; increment z by L - 1 - i
+      z =
+        this.zSpacingFactor *
+        (Mapper3D.Z_SPACING_MAX * j + computeAntiZFightingOffset(j));
 
       let darkFactor = 0;
       if (rect2d.isVisible) {
-        darkFactor = this.isShadedByOpacity() ?
-            assertDefined(rect2d.opacity) :
-            (visibleRectsTotal - visibleRectsSoFar++) / visibleRectsTotal;
+        darkFactor = this.isShadedByOpacity()
+          ? assertDefined(rect2d.opacity)
+          : (visibleRectsTotal - visibleRectsSoFar++) / visibleRectsTotal;
       } else {
-        darkFactor = this.isShadedByOpacity() ?
-            0.5 :
-            (nonVisibleRectsTotal - nonVisibleRectsSoFar++) /
-                nonVisibleRectsTotal;
+        darkFactor = this.isShadedByOpacity()
+          ? 0.5
+          : (nonVisibleRectsTotal - nonVisibleRectsSoFar++) /
+            nonVisibleRectsTotal;
       }
-      let fillRegion: Rect3D[]|undefined;
+      let fillRegion: Rect3D[] | undefined;
       if (rect2d.fillRegion) {
         fillRegion = rect2d.fillRegion.rects.map((r) => {
           return {
@@ -347,11 +351,11 @@ export class Mapper3D {
     let maxHeight = 0;
     if (displays.length > 0) {
       maxWidth = Math.max(
-          ...displays.map((rect2d): number => Math.abs(rect2d.w)),
+        ...displays.map((rect2d): number => Math.abs(rect2d.w)),
       );
 
       maxHeight = Math.max(
-          ...displays.map((rect2d): number => Math.abs(rect2d.h)),
+        ...displays.map((rect2d): number => Math.abs(rect2d.h)),
       );
     }
     return {
@@ -365,7 +369,7 @@ export class Mapper3D {
     let maxDimension = Number.MAX_VALUE;
     if (maxDisplaySize.height > 0) {
       maxDimension =
-          Math.max(maxDisplaySize.width, maxDisplaySize.height) * 1.5;
+        Math.max(maxDisplaySize.width, maxDisplaySize.height) * 1.5;
     }
 
     const height = Math.abs(rect3d.topLeft.y - rect3d.bottomRight.y);
@@ -400,19 +404,17 @@ export class Mapper3D {
     //       [0                   Math.sin(angleX)     Math.cos(angleX)]
     const {angleX, angleY} = this.getCameraRotationAngles();
 
-    const bottomRightCorners = rects3d.map(
-        (rect) => rect.transform.transformPoint3D(rect.bottomRight),
+    const bottomRightCorners = rects3d.map((rect) =>
+      rect.transform.transformPoint3D(rect.bottomRight),
     );
-    const x0 = Math.max(...bottomRightCorners.map(
-        (p) => p.x));  // max x in image (furthest right in 2D plane)
-    const y0 = Math.max(...bottomRightCorners.map(
-        (p) => p.y));  // max y in image (furthest down in 2D plane)
-    const z0 = rects3d[0]?.bottomRight.z;  // depth of first rect
+    const x0 = Math.max(...bottomRightCorners.map((p) => p.x)); // max x in image (furthest right in 2D plane)
+    const y0 = Math.max(...bottomRightCorners.map((p) => p.y)); // max y in image (furthest down in 2D plane)
+    const z0 = rects3d[0]?.bottomRight.z; // depth of first rect
 
     const onlyHighlighted = this.onlyRenderSelectedLabel(rects2d);
     const firstLabelScaleFactor = Math.max(
-        Math.min(this.zoomFactor, 1 + (8 - rects2d.length) * 0.05),
-        0.25,
+      Math.min(this.zoomFactor, 1 + (8 - rects2d.length) * 0.05),
+      0.25,
     );
 
     let circleRadius = Mapper3D.LABEL_CIRCLE_RADIUS;
@@ -427,14 +429,14 @@ export class Mapper3D {
     const oversized = rects3d.find((r) => r.isOversized);
     if (oversized) {
       yOffsetScaleFactor *=
-          2400 / Math.abs(oversized.bottomRight.y - oversized.topLeft.y);
+        2400 / Math.abs(oversized.bottomRight.y - oversized.topLeft.y);
     }
 
     const fixedYOffset =
-        y0 + Mapper3D.LABEL_FIRST_Y_OFFSET / firstLabelScaleFactor;
+      y0 + Mapper3D.LABEL_FIRST_Y_OFFSET / firstLabelScaleFactor;
     const multiLabelYOffset = Mapper3D.LABEL_Y_OFFSET / yOffsetScaleFactor;
     const singleLabelYOffset =
-        Mapper3D.SINGLE_LABEL_Y_OFFSET / yOffsetScaleFactor;
+      Mapper3D.SINGLE_LABEL_Y_OFFSET / yOffsetScaleFactor;
 
     rects2d.forEach((rect2d, index) => {
       if (!rect2d.label) {
@@ -457,10 +459,12 @@ export class Mapper3D {
       const V = [xDiff, yDiff, zDiff];
       const zOffsetYRot = V[0] * -Math.sin(angleY) + V[2] * Math.cos(angleY);
       const yOffsetXYRot =
-          V[1] * Math.cos(angleX) + zOffsetYRot * -Math.sin(angleX);
+        V[1] * Math.cos(angleX) + zOffsetYRot * -Math.sin(angleX);
 
-      const lineEndY = fixedYOffset + yOffsetXYRot +
-          (onlyHighlighted ? singleLabelYOffset : index * multiLabelYOffset);
+      const lineEndY =
+        fixedYOffset +
+        yOffsetXYRot +
+        (onlyHighlighted ? singleLabelYOffset : index * multiLabelYOffset);
 
       lineStart.x += circleRadius / 2;
 
@@ -485,14 +489,14 @@ export class Mapper3D {
 
   private getLabelLineStart(rect3d: UiRect3D): Point3D {
     const bottomLeft = new Point3D(
-        rect3d.topLeft.x,
-        rect3d.bottomRight.y - rect3d.topLeft.y,
-        rect3d.topLeft.z,
+      rect3d.topLeft.x,
+      rect3d.bottomRight.y - rect3d.topLeft.y,
+      rect3d.topLeft.z,
     );
     const topRight = new Point3D(
-        rect3d.bottomRight.x,
-        rect3d.topLeft.y,
-        rect3d.bottomRight.z,
+      rect3d.bottomRight.x,
+      rect3d.topLeft.y,
+      rect3d.bottomRight.z,
     );
     const lineStarts = [
       rect3d.transform.transformPoint3D(rect3d.topLeft),
@@ -528,9 +532,9 @@ export class Mapper3D {
     let maxZ = Number.MIN_VALUE;
 
     const updateMinMaxCoordinates = (
-        point: Point3D,
-        transform?: TransformMatrix,
-        ) => {
+      point: Point3D,
+      transform?: TransformMatrix,
+    ) => {
       const transformedPoint = transform?.transformPoint3D(point) ?? point;
       minX = Math.min(minX, transformedPoint.x);
       maxX = Math.max(maxX, transformedPoint.x);
@@ -555,9 +559,9 @@ export class Mapper3D {
     }
 
     const center = new Point3D(
-        (minX + maxX) / 2,
-        (minY + maxY) / 2,
-        (minZ + maxZ) / 2,
+      (minX + maxX) / 2,
+      (minY + maxY) / 2,
+      (minZ + maxZ) / 2,
     );
 
     const width = (maxX - minX) * 1.1;
@@ -577,9 +581,10 @@ export class Mapper3D {
     return rect.isClickable && this.highlightedRectId === rect.id;
   }
 
-  private onlyRenderSelectedLabel(rects: Array<UiRect|UiRect3D>): boolean {
+  private onlyRenderSelectedLabel(rects: Array<UiRect | UiRect3D>): boolean {
     return (
-        rects.length > Mapper3D.MAX_RENDERED_LABELS ||
-        this.currentGroupIds.length > 1);
+      rects.length > Mapper3D.MAX_RENDERED_LABELS ||
+      this.currentGroupIds.length > 1
+    );
   }
 }

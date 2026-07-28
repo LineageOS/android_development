@@ -35,6 +35,7 @@ import {LayersSnapshotProto as PerfettoLayersSnapshotProto} from '@protos/third_
 import {HwcCompositionType as PerfettoHwcCompositionType} from '@protos/third_party/android/frameworks/native/tracing/winscope/surfaceflinger_layers_pb';
 import {TransactionTraceEntry as PerfettoTransactionTraceEntry, TransactionTraceFile as PerfettoTransactionTraceFile,} from '@protos/third_party/android/frameworks/native/tracing/winscope/surfaceflinger_transactions_pb';
 import {LayerState as PerfettoLayerState} from '@protos/third_party/android/frameworks/native/tracing/winscope/surfaceflinger_transactions_pb';
+import {FrameworksNativeInternedData} from '@protos/third_party/android/frameworks/native/tracing/frameworks_native_interned_data_pb';
 import {typedef as PerfettoTypedefExtension} from '@protos/third_party/android/frameworks/native/tracing/winscope/common/typedef_pb';
 import {ViewCapture as PerfettoViewCapture} from '@protos/third_party/android/frameworks/base/proto/tracing/winscope/viewcapture_pb';
 import {WindowManagerTraceEntry as PerfettoWindowManagerTraceEntry} from '@protos/third_party/android/frameworks/base/proto/tracing/winscope/windowmanager_pb';
@@ -46,6 +47,7 @@ import {FrameworksNativeWinscopeExtensions} from '@protos/third_party/android/fr
 import {ClockSnapshot as PerfettoClockSnapshot} from '@protos/perfetto/trace/clock_snapshot_pb';
 import {InternedData as PerfettoInternedData} from '@protos/perfetto/trace/interned_data/interned_data_pb';
 import {InternedString as PerfettoInternedString} from '@protos/perfetto/trace/profiling/profile_common_pb';
+import {FrameworksBaseInternedData} from '@protos/third_party/android/frameworks/base/proto/tracing/frameworks_base_interned_data_pb';
 import {TracePacket as PerfettoTracePacket} from '@protos/perfetto/trace/trace_packet_pb';
 import {Trace as PerfettoTrace} from '@protos/perfetto/trace/trace_pb';
 
@@ -56,19 +58,70 @@ import {HandlerMapping as ShellHandlerMappingUdc, Transition as ShellTransitionP
 import {ExportedData as ExportedDataUdc, WindowData as WindowDataUdc,} from '@protos/viewcapture/udc/view_capture_pb';
 import {FrameData as FrameDataUdc, ViewNode as ViewNodeUdc,} from '@protos/viewcapture/udc/view_capture_pb';
 import {WindowManagerTraceFileProto as WindowManagerTraceFileProtoUdc, WindowManagerTraceProto as WindowManagerTraceProtoUdc,} from '@protos/windowmanager/udc/windowmanagertrace_pb';
-import {BinaryReader} from 'google-protobuf';
+import {BinaryReader, ExtensionFieldInfo, Message} from 'google-protobuf';
 import {DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescriptorSet,} from 'google-protobuf/google/protobuf/descriptor_pb';
 
 const WinscopeExtensionsImpl = {
-  windowmanager: FrameworksBaseWinscopeExtensions.windowmanager,
-  viewcapture: FrameworksBaseWinscopeExtensions.viewcapture,
   inputmethodClients: FrameworksBaseWinscopeExtensions.inputmethodClients,
   inputmethodService: FrameworksBaseWinscopeExtensions.inputmethodService,
-  inputmethodManagerService: FrameworksBaseWinscopeExtensions.inputmethodManagerService,
-  androidInputEvent: FrameworksNativeWinscopeExtensions.androidInputEvent,
-  surfaceflingerLayersPatch: FrameworksNativeWinscopeExtensions.surfaceflingerLayersPatch,
+  inputmethodManagerService:
+    FrameworksBaseWinscopeExtensions.inputmethodManagerService,
+  viewcapture: FrameworksBaseWinscopeExtensions.viewcapture,
+  windowmanager: FrameworksBaseWinscopeExtensions.windowmanager,
   windowmanagerPatch: FrameworksBaseWinscopeExtensions.windowmanagerPatch,
+  androidInputEvent: FrameworksNativeWinscopeExtensions.androidInputEvent,
+  surfaceflingerLayersPatch:
+    FrameworksNativeWinscopeExtensions.surfaceflingerLayersPatch,
 };
+
+// ts-protoc-gen has a bug where repeated extension fields are incorrectly typed.
+// The following functions get around this bug by typecasting the extension fields.
+
+/** protoc outputs repeated extension fields with a ".List" suffix, whereas ts-protoc-gen
+ * does not add the suffix to the type definitions. The following function patches this
+ * by adding the suffix to the type definitions where needed.
+ * @param target field info to patch
+ */
+// tslint:disable-next-line:no-any
+function patchExtensionAliases(targetFieldInfo: any) {
+  if (!targetFieldInfo) return;
+  for (const key of Object.keys(targetFieldInfo)) {
+    if (!key.endsWith('List')) {
+      continue;
+    }
+    const aliasKey = key.slice(0, -4);
+    if (targetFieldInfo[aliasKey] === undefined) {
+      targetFieldInfo[aliasKey] = targetFieldInfo[key];
+    }
+  }
+}
+
+patchExtensionAliases(FrameworksNativeInternedData);
+patchExtensionAliases(FrameworksBaseInternedData);
+patchExtensionAliases(FrameworksNativeWinscopeTracePacket);
+patchExtensionAliases(FrameworksBaseWinscopeTracePacket);
+
+export function setRepeatedExtension<T>(
+  msg: Message,
+  fieldInfo: ExtensionFieldInfo<T>,
+  value: T[],
+): void {
+  if (!fieldInfo) {
+    return;
+  }
+  msg.setExtension(fieldInfo as unknown as ExtensionFieldInfo<T[]>, value);
+}
+
+export function getRepeatedExtension<T>(
+  msg: Message,
+  fieldInfo: ExtensionFieldInfo<T>,
+): T[] {
+  if (!fieldInfo) {
+    return [];
+  }
+  const ext = msg.getExtension(fieldInfo as unknown as ExtensionFieldInfo<T[]>);
+  return ext ?? [];
+}
 
 export function getPerfettoDescriptorsFilePath(): string {
   return '';
@@ -92,67 +145,70 @@ export function byteStringAsUint8Array(data: string | Uint8Array): Uint8Array {
 }
 
 export {
-  InputMethodServiceTraceProtoUdc,
-  InputMethodServiceTraceFileProtoUdc,
-  InputMethodClientsTraceProtoUdc,
+  BinaryReader,
+  DescriptorProto,
+  EditorInfoProtoUdc,
+  EnumDescriptorProto,
+  ExportedDataUdc,
+  ExtensionFieldInfo,
+  FieldDescriptorProto,
+  FileDescriptorSet,
+  FrameDataUdc,
+  FrameworksBaseInternedData,
+  FrameworksBaseWinscopeTracePacket,
+  FrameworksNativeInternedData,
+  FrameworksNativeWinscopeTracePacket,
+  InputConnectionCallProtoUdc,
   InputMethodClientsTraceFileProtoUdc,
+  InputMethodClientsTraceProtoUdc,
+  InputMethodManagerServiceTraceFileProtoUdc,
+  InputMethodManagerServiceTraceProtoUdc,
+  InputMethodServiceProtoUdc,
+  InputMethodServiceTraceFileProtoUdc,
+  InputMethodServiceTraceProtoUdc,
   LayersTraceFileProtoUdc,
   LayersTraceProtoUdc,
-  ShellHandlerMappingUdc,
-  ShellTransitionProtoUdc,
-  WmShellTransitionTraceProtoUdc,
-  ProtoLogFileProtoUdc,
-  ProtoLogMessageUdc,
-  WindowManagerTraceFileProtoUdc,
-  WindowManagerTraceProtoUdc,
-  ExportedDataUdc,
-  WindowDataUdc,
-  FrameDataUdc,
-  ViewNodeUdc,
-  InputMethodManagerServiceTraceProtoUdc,
-  InputMethodManagerServiceTraceFileProtoUdc,
-  EditorInfoProtoUdc,
-  InputConnectionCallProtoUdc,
-  InputMethodServiceProtoUdc,
-  SoftInputWindowProtoUdc,
-  TransitionUdc,
-  TargetUdc,
-  TransitionTraceProtoUdc,
-  FileDescriptorSet,
-  FieldDescriptorProto,
-  DescriptorProto,
-  EnumDescriptorProto,
-  BinaryReader,
-  PerfettoTracePacket,
   PerfettoClockSnapshot,
-  PerfettoTrace,
-  WinscopeExtensionsImpl,
-  WinscopeExtensions,
-  FrameworksNativeWinscopeTracePacket,
-  FrameworksBaseWinscopeTracePacket,
-  PerfettoInputMethodServiceTraceProto,
-  PerfettoInputMethodClientsTraceProto,
-  PerfettoTransactionTraceEntry,
-  PerfettoTransactionTraceFile,
-  PerfettoProtoLogViewerConfig,
-  PerfettoInternedString,
-  PerfettoInternedData,
-  PerfettoLayersSnapshotProto,
-  PerfettoShellHandlerMapping,
-  PerfettoShellHandlerMappings,
-  PerfettoShellTransition,
-  PerfettoProtoLogMessage,
   PerfettoHwcCompositionType,
+  PerfettoInputMethodClientsTraceProto,
+  PerfettoInputMethodManagerServiceTraceProto,
+  PerfettoInputMethodServiceTraceProto,
+  PerfettoInternedData,
+  PerfettoInternedString,
+  PerfettoLayersSnapshotProto,
+  PerfettoLayerState,
   PerfettoProtoLogLevel,
+  PerfettoProtoLogMessage,
+  PerfettoProtoLogViewerConfig,
   PerfettoQueryArgs,
   PerfettoRegisterSqlPackageArgs,
   PerfettoResetTraceProcessorArgs,
+  PerfettoShellHandlerMapping,
+  PerfettoShellHandlerMappings,
+  PerfettoShellTransition,
+  PerfettoTrace,
+  PerfettoTracePacket,
   PerfettoTraceProcessorRpc,
   PerfettoTraceProcessorRpcStream,
+  PerfettoTransactionTraceEntry,
+  PerfettoTransactionTraceFile,
   PerfettoTypedefExtension,
-  PerfettoLayerState,
+  PerfettoViewCapture,
   PerfettoWindowManagerServiceDumpProto,
   PerfettoWindowManagerTraceEntry,
-  PerfettoViewCapture,
-  PerfettoInputMethodManagerServiceTraceProto,
+  ProtoLogFileProtoUdc,
+  ProtoLogMessageUdc,
+  ShellHandlerMappingUdc,
+  ShellTransitionProtoUdc,
+  SoftInputWindowProtoUdc,
+  TargetUdc,
+  TransitionTraceProtoUdc,
+  TransitionUdc,
+  ViewNodeUdc,
+  WindowDataUdc,
+  WindowManagerTraceFileProtoUdc,
+  WindowManagerTraceProtoUdc,
+  WinscopeExtensions,
+  WinscopeExtensionsImpl,
+  WmShellTransitionTraceProtoUdc,
 };

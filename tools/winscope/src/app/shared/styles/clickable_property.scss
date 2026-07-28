@@ -17,12 +17,14 @@
 @use 'inline_button';
 @use 'time_button';
 
-.window-button {
-  padding: 0px;
-  line-height: normal;
-  text-align: center;
+.clickable-property-link {
+  color: var(--primary);
+  cursor: pointer;
+  display: inline;
   white-space: normal;
-  min-width: fit-content;
-  width: fit-content;
-  height: fit-content;
+  word-break: break-word;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }

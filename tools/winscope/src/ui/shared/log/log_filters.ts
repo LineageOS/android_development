@@ -23,8 +23,8 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
  */
 export abstract class LogFilter {
   constructor(
-      public innerFilterWidthCss: string,
-      public outerFilterWidthCss: string,
+    public innerFilterWidthCss: string,
+    public outerFilterWidthCss: string,
   ) {}
 
   abstract updateFilterValue(value: string[]): void;
@@ -37,9 +37,9 @@ export abstract class LogFilter {
  */
 export class LogTextFilter extends LogFilter {
   constructor(
-      public textFilter: TextFilter,
-      innerFilterWidthCss = '100',
-      outerFilterWidthCss = '100%',
+    public textFilter: TextFilter,
+    innerFilterWidthCss = '100',
+    outerFilterWidthCss = '100%',
   ) {
     super(innerFilterWidthCss, outerFilterWidthCss);
   }
@@ -65,10 +65,10 @@ export class LogSelectFilter extends LogFilter {
   private readonly filterPredicate: StringFilterPredicate;
 
   constructor(
-      public options: string[],
-      readonly shouldFilterBySubstring = false,
-      innerFilterWidthCss = '100',
-      outerFilterWidthCss = '100%',
+    public options: string[],
+    readonly shouldFilterBySubstring = false,
+    innerFilterWidthCss = '100',
+    outerFilterWidthCss = '100%',
   ) {
     super(innerFilterWidthCss, outerFilterWidthCss);
 

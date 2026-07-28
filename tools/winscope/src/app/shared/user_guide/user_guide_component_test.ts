@@ -23,6 +23,7 @@ import {AngularViewer} from '@app/shared/angular_viewer';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
+import {Timer} from '@common/time/timer';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {TraceType} from '@trace_api/trace_type';
 
@@ -39,17 +40,15 @@ describe('UserGuideComponent', () => {
 
   beforeEach(async () => {
     store = new InMemoryStorage();
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            NoopAnimationsModule,
-            MatIconModule,
-            MatButtonModule,
-            MatTooltipModule,
-            UserGuideComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        NoopAnimationsModule,
+        MatIconModule,
+        MatButtonModule,
+        MatTooltipModule,
+        UserGuideComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(UserGuideComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -60,7 +59,6 @@ describe('UserGuideComponent', () => {
   afterEach(() => {
     dom?.destroy();
   });
-
 
   it('can be created', () => {
     expect(component).toBeTruthy();
@@ -92,9 +90,10 @@ describe('UserGuideComponent', () => {
     } as DOMRect);
     spyOn(document, 'querySelector').and.returnValue(mockElement);
 
-    component.currentStepIndex.set(1);  // Step with targetSelector
+    component.currentStepIndex.set(1); // Step with targetSelector
     await dom.whenStable();
     await dom.whenRenderingDone();
+    await new Timer(50, 50).sleepMs(); // Allow UI render to complete.
 
     const style = component.highlightStyle();
     expect(style.top).toEqual('10px');
@@ -105,24 +104,27 @@ describe('UserGuideComponent', () => {
 
   it('updates highlight style on window resize', async () => {
     const mockElement = document.createElement('div');
-    spyOn(mockElement, 'getBoundingClientRect').and.returnValue({
-      top: 10,
-      left: 20,
-      width: 100,
-      height: 50,
-    } as DOMRect);
+    const rectSpy = spyOn(mockElement, 'getBoundingClientRect').and.returnValue(
+      {
+        top: 10,
+        left: 20,
+        width: 100,
+        height: 50,
+      } as DOMRect,
+    );
     spyOn(document, 'querySelector').and.returnValue(mockElement);
 
-    component.currentStepIndex.set(1);  // Step with targetSelector
+    component.currentStepIndex.set(1); // Step with targetSelector
     await dom.whenStable();
     await dom.whenRenderingDone();
+    await new Timer(50, 50).sleepMs(); // Allow UI render to complete.
 
-    mockElement.getBoundingClientRect = () => ({
-                                                top: 15,
-                                                left: 25,
-                                                width: 110,
-                                                height: 55,
-                                              }) as DOMRect;
+    rectSpy.and.returnValue({
+      top: 15,
+      left: 25,
+      width: 110,
+      height: 55,
+    } as DOMRect);
 
     window.dispatchEvent(new Event('resize'));
     await dom.whenStable();
@@ -135,13 +137,11 @@ describe('UserGuideComponent', () => {
     expect(style.height).toEqual('55px');
   });
 
-
   it('saves category state in real time when steps are viewed', async () => {
     await dom.whenStable();
-    expect(store.get(UserGuideComponent.STORE_KEY_PREFIX + 'start'))
-        .toEqual(
-            'true',
-        );
+    expect(store.get(UserGuideComponent.STORE_KEY_PREFIX + 'start')).toEqual(
+      'true',
+    );
   });
 
   it('emits closed event on button or overlay click', async () => {
@@ -157,70 +157,66 @@ describe('UserGuideComponent', () => {
     expect(closed).toBeTrue();
   });
 
-  it('dynamically appends viewer steps based on loaded trace types',
-     async () => {
-       const initialStepsCount = component.steps().length;
+  it('dynamically appends viewer steps based on loaded trace types', async () => {
+    const initialStepsCount = component.steps().length;
 
-       const traceSf = makeEmptyTrace(TraceType.SURFACE_FLINGER);
-       const mockViewerSF = {
-         getTraces: () => [traceSf],
-       } as unknown as AngularViewer;
-       dom.setComponentInput('viewers', [mockViewerSF]);
-       await dom.whenStable();
+    const traceSf = makeEmptyTrace(TraceType.SURFACE_FLINGER);
+    const mockViewerSF = {
+      getTraces: () => [traceSf],
+    } as unknown as AngularViewer;
+    dom.setComponentInput('viewers', [mockViewerSF]);
+    await dom.whenStable();
 
-       let updatedSteps = component.steps();
-       expect(updatedSteps.length).toBeGreaterThan(initialStepsCount);
-       expect(
-           updatedSteps.some((s) => s.title === 'SurfaceFlinger View'),
-           )
-           .toBeTrue();
+    let updatedSteps = component.steps();
+    expect(updatedSteps.length).toBeGreaterThan(initialStepsCount);
+    expect(
+      updatedSteps.some((s) => s.title === 'SurfaceFlinger View'),
+    ).toBeTrue();
 
-       const traceInput = makeEmptyTrace(TraceType.INPUT_EVENT_MERGED);
-       const mockViewerInput = {
-         getTraces: () => [traceInput],
-       } as unknown as AngularViewer;
-       dom.setComponentInput('viewers', [mockViewerSF, mockViewerInput]);
-       await dom.whenStable();
+    const traceInput = makeEmptyTrace(TraceType.INPUT_EVENT_MERGED);
+    const mockViewerInput = {
+      getTraces: () => [traceInput],
+    } as unknown as AngularViewer;
+    dom.setComponentInput('viewers', [mockViewerSF, mockViewerInput]);
+    await dom.whenStable();
 
-       updatedSteps = component.steps();
-       expect(updatedSteps.some((s) => s.title === 'Input View')).toBeTrue();
+    updatedSteps = component.steps();
+    expect(updatedSteps.some((s) => s.title === 'Input View')).toBeTrue();
 
-       const traceProtolog = makeEmptyTrace(TraceType.PROTO_LOG);
-       const mockViewerProtoLog = {
-         getTraces: () => [traceProtolog],
-       } as unknown as AngularViewer;
-       dom.setComponentInput('viewers', [
-         mockViewerSF,
-         mockViewerInput,
-         mockViewerProtoLog,
-       ]);
-       await dom.whenStable();
+    const traceProtolog = makeEmptyTrace(TraceType.PROTO_LOG);
+    const mockViewerProtoLog = {
+      getTraces: () => [traceProtolog],
+    } as unknown as AngularViewer;
+    dom.setComponentInput('viewers', [
+      mockViewerSF,
+      mockViewerInput,
+      mockViewerProtoLog,
+    ]);
+    await dom.whenStable();
 
-       updatedSteps = component.steps();
-       expect(updatedSteps.some((s) => s.title === 'ProtoLog View')).toBeTrue();
-       expect(
-           updatedSteps.some((s) => s.title === 'ProtoLog Keyboard Navigation'),
-           )
-           .toBeTrue();
+    updatedSteps = component.steps();
+    expect(updatedSteps.some((s) => s.title === 'ProtoLog View')).toBeTrue();
+    expect(
+      updatedSteps.some((s) => s.title === 'ProtoLog Keyboard Navigation'),
+    ).toBeTrue();
 
-       const traceVc = makeEmptyTrace(TraceType.VIEW_CAPTURE);
-       const mockViewerViewCapture = {
-         getTraces: () => [traceVc],
-       } as unknown as AngularViewer;
-       dom.setComponentInput('viewers', [
-         mockViewerSF,
-         mockViewerInput,
-         mockViewerProtoLog,
-         mockViewerViewCapture,
-       ]);
-       await dom.whenStable();
+    const traceVc = makeEmptyTrace(TraceType.VIEW_CAPTURE);
+    const mockViewerViewCapture = {
+      getTraces: () => [traceVc],
+    } as unknown as AngularViewer;
+    dom.setComponentInput('viewers', [
+      mockViewerSF,
+      mockViewerInput,
+      mockViewerProtoLog,
+      mockViewerViewCapture,
+    ]);
+    await dom.whenStable();
 
-       updatedSteps = component.steps();
-       expect(
-           updatedSteps.some((s) => s.title === 'View Capture View'),
-           )
-           .toBeTrue();
-     });
+    updatedSteps = component.steps();
+    expect(
+      updatedSteps.some((s) => s.title === 'View Capture View'),
+    ).toBeTrue();
+  });
 
   it('emits stepChanged event when current step has a traceType', async () => {
     const traceSf = makeEmptyTrace(TraceType.SURFACE_FLINGER);
@@ -230,13 +226,14 @@ describe('UserGuideComponent', () => {
     dom.setComponentInput('viewers', [mockViewerSF]);
     await dom.whenStable();
 
-    let emittedTraceType: TraceType|undefined;
+    let emittedTraceType: TraceType | undefined;
     component.stepChanged.subscribe((traceType) => {
       emittedTraceType = traceType;
     });
 
-    const sfStepIndex = component.steps().findIndex(
-        (s) => s.traceType === TraceType.SURFACE_FLINGER);
+    const sfStepIndex = component
+      .steps()
+      .findIndex((s) => s.traceType === TraceType.SURFACE_FLINGER);
     expect(sfStepIndex).toBeGreaterThanOrEqual(0);
 
     component.currentStepIndex.set(sfStepIndex);
@@ -244,8 +241,9 @@ describe('UserGuideComponent', () => {
 
     expect(emittedTraceType).toEqual(TraceType.SURFACE_FLINGER);
 
-    const searchStepIndex =
-        component.steps().findIndex((s) => s.traceType === TraceType.SEARCH);
+    const searchStepIndex = component
+      .steps()
+      .findIndex((s) => s.traceType === TraceType.SEARCH);
     expect(searchStepIndex).toBeGreaterThanOrEqual(sfStepIndex);
 
     component.currentStepIndex.set(searchStepIndex);
@@ -267,16 +265,15 @@ describe('UserGuideComponent', () => {
     expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toEqual('3');
   });
 
-  it('restart button resets step index and removes persisted state',
-     async () => {
-       component.currentStepIndex.set(5);
-       store.add(UserGuideComponent.STORE_KEY_LAST_INDEX, '5');
-       const restartButton = dom.get('.btn-restart');
-       await restartButton.checkTooltip('Restart guide');
-       await restartButton.click();
-       expect(component.currentStepIndex()).toEqual(0);
-       expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toEqual('0');
-     });
+  it('restart button resets step index and removes persisted state', async () => {
+    component.currentStepIndex.set(5);
+    store.add(UserGuideComponent.STORE_KEY_LAST_INDEX, '5');
+    const restartButton = dom.get('.btn-restart');
+    await restartButton.checkTooltip('Restart guide');
+    await restartButton.click();
+    expect(component.currentStepIndex()).toEqual(0);
+    expect(store.get(UserGuideComponent.STORE_KEY_LAST_INDEX)).toEqual('0');
+  });
 
   it('skip button skips steps of current category', async () => {
     component.currentStepIndex.set(1);
@@ -285,7 +282,7 @@ describe('UserGuideComponent', () => {
     const initialCategory = component.currentStep().category;
     const remainingSteps = component.steps().slice(2);
     const targetIndex =
-        remainingSteps.findIndex((s) => s.category !== initialCategory) + 2;
+      remainingSteps.findIndex((s) => s.category !== initialCategory) + 2;
     expect(targetIndex).not.toBe(1);
 
     await dom.findAndClick('.btn-skip');

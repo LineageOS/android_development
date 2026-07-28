@@ -29,7 +29,10 @@ describe('SnackBarComponent', () => {
     setupTestEnvironment();
   });
 
-  const messages = ['test message 1', 'test message 2'];
+  const messages = [
+    'test message 1',
+    'test message 2 with <a class="test-link" href="http://test.com">link</a>',
+  ];
   let dom: DOMTestHelper<SnackBarComponent>;
   let mockCopyText: jasmine.Spy;
   let mockSnackbarRef: jasmine.SpyObj<MatSnackBarRef<SnackBarComponent>>;
@@ -37,21 +40,19 @@ describe('SnackBarComponent', () => {
   beforeEach(async () => {
     mockCopyText = jasmine.createSpy();
     mockSnackbarRef = jasmine.createSpyObj('snackBarRef', ['dismiss']);
-    await TestBed
-        .configureTestingModule({
-          providers: [
-            {provide: MatSnackBarRef, useValue: mockSnackbarRef},
-            {provide: MAT_SNACK_BAR_DATA, useValue: messages},
-            {provide: Clipboard, useValue: {copy: mockCopyText}},
-          ],
-          imports: [
-            NoopAnimationsModule,
-            ClipboardModule,
-            MatButtonModule,
-            SnackBarComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      providers: [
+        {provide: MatSnackBarRef, useValue: mockSnackbarRef},
+        {provide: MAT_SNACK_BAR_DATA, useValue: messages},
+        {provide: Clipboard, useValue: {copy: mockCopyText}},
+      ],
+      imports: [
+        NoopAnimationsModule,
+        ClipboardModule,
+        MatButtonModule,
+        SnackBarComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(SnackBarComponent);
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     await dom.whenStable();
@@ -61,7 +62,16 @@ describe('SnackBarComponent', () => {
     const messageElements = dom.findAll('.message');
     expect(messageElements.length).toBe(2);
     messageElements[0].checkTextExact(messages[0]);
-    messageElements[1].checkTextExact(messages[1]);
+    messageElements[1].checkTextExact('test message 2 with link');
+  });
+
+  it('renders inner HTML correctly', () => {
+    const messages = dom.findAll('.message');
+    expect(messages.length).toBe(2);
+    const link = messages[1].get('.test-link');
+    link.checkTextExact('link');
+    const linkElement = link.getHTMLElement<HTMLAnchorElement>();
+    expect(linkElement.getAttribute('href')).toBe('http://test.com');
   });
 
   it('dismisses snackbar on close button click', async () => {

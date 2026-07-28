@@ -34,11 +34,9 @@ describe('CollapsedSectionsComponent', () => {
   let collapsibleSections: CollapsibleSections;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [CollapsedSectionsComponent, MatButtonModule, MatIconModule],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [CollapsedSectionsComponent, MatButtonModule, MatIconModule],
+    }).compileComponents();
     const fixture = TestBed.createComponent(CollapsedSectionsComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -60,8 +58,8 @@ describe('CollapsedSectionsComponent', () => {
       },
     ]);
     dom.setComponentInput(
-        'collapsedSections',
-        collapsibleSections.collapsedSections(),
+      'collapsedSections',
+      collapsibleSections.collapsedSections(),
     );
     await dom.whenStable();
   });
@@ -77,12 +75,12 @@ describe('CollapsedSectionsComponent', () => {
     expect(sections[0].find('.mat-icon')).toBeDefined();
 
     collapsibleSections.onCollapseStateChange(
-        CollapsibleSectionType.RECTS,
-        true,
+      CollapsibleSectionType.RECTS,
+      true,
     );
     dom.setComponentInput(
-        'collapsedSections',
-        collapsibleSections.collapsedSections(),
+      'collapsedSections',
+      collapsibleSections.collapsedSections(),
     );
     await dom.whenStable();
     sections = dom.findAll('.collapsed-section');

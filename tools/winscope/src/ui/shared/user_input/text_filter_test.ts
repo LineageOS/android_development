@@ -26,8 +26,8 @@ describe('TextFilter', () => {
     expect(predicate(' ')).toBeTrue();
 
     const predicateWithRegex = new TextFilter('', [
-                                 FilterFlag.USE_REGEX,
-                               ]).getFilterPredicate();
+      FilterFlag.USE_REGEX,
+    ]).getFilterPredicate();
     expect(predicateWithRegex('')).toBeTrue();
   });
 
@@ -41,17 +41,16 @@ describe('TextFilter', () => {
 
     // does not interpret regex
     const predicateWithRegexExp = new TextFilter(
-                                      'foo|bar',
-                                      )
-                                      .getFilterPredicate();
+      'foo|bar',
+    ).getFilterPredicate();
     expect(predicateWithRegexExp('foo')).toBeFalse();
     expect(predicateWithRegexExp('foo|bar')).toBeTrue();
   });
 
   it('with MATCH_CASE', () => {
     const predicate = new TextFilter('Foo', [
-                        FilterFlag.MATCH_CASE,
-                      ]).getFilterPredicate();
+      FilterFlag.MATCH_CASE,
+    ]).getFilterPredicate();
     expect(predicate('Foo')).toBeTrue();
     expect(predicate('Foobar')).toBeTrue();
     expect(predicate('foo')).toBeFalse();
@@ -59,8 +58,8 @@ describe('TextFilter', () => {
 
   it('with MATCH_WORD', () => {
     const predicate = new TextFilter('Foo', [
-                        FilterFlag.MATCH_WORD,
-                      ]).getFilterPredicate();
+      FilterFlag.MATCH_WORD,
+    ]).getFilterPredicate();
     expect(predicate('Foo')).toBeTrue();
     expect(predicate('foo')).toBeTrue();
     expect(predicate('Foo.bar')).toBeTrue();
@@ -72,8 +71,8 @@ describe('TextFilter', () => {
 
   it('with USE_REGEX', () => {
     const predicate = new TextFilter('foo|bar', [
-                        FilterFlag.USE_REGEX,
-                      ]).getFilterPredicate();
+      FilterFlag.USE_REGEX,
+    ]).getFilterPredicate();
     expect(predicate('foo')).toBeTrue();
     expect(predicate('bar')).toBeTrue();
     expect(predicate('Foo')).toBeTrue();
@@ -81,8 +80,8 @@ describe('TextFilter', () => {
     expect(predicate('foo123bar123')).toBeTrue();
 
     const predicateWithInvalidRegex = new TextFilter('foo|bar)', [
-                                        FilterFlag.USE_REGEX,
-                                      ]).getFilterPredicate();
+      FilterFlag.USE_REGEX,
+    ]).getFilterPredicate();
     expect(predicateWithInvalidRegex('foo')).toBeFalse();
     expect(predicateWithInvalidRegex('bar')).toBeFalse();
     expect(predicateWithInvalidRegex('Foo')).toBeFalse();
@@ -92,9 +91,9 @@ describe('TextFilter', () => {
 
   it('with MATCH_CASE and MATCH_WORD', () => {
     const predicate = new TextFilter('foo', [
-                        FilterFlag.MATCH_CASE,
-                        FilterFlag.MATCH_WORD,
-                      ]).getFilterPredicate();
+      FilterFlag.MATCH_CASE,
+      FilterFlag.MATCH_WORD,
+    ]).getFilterPredicate();
     expect(predicate('foo')).toBeTrue();
     expect(predicate('Foo')).toBeFalse();
     expect(predicate('Foobar')).toBeFalse();
@@ -102,9 +101,9 @@ describe('TextFilter', () => {
 
   it('with MATCH_CASE and USE_REGEX', () => {
     const predicate = new TextFilter('foo|bar', [
-                        FilterFlag.MATCH_CASE,
-                        FilterFlag.USE_REGEX,
-                      ]).getFilterPredicate();
+      FilterFlag.MATCH_CASE,
+      FilterFlag.USE_REGEX,
+    ]).getFilterPredicate();
     expect(predicate('bar')).toBeTrue();
     expect(predicate('foobar')).toBeTrue();
     expect(predicate('Bar')).toBeFalse();
@@ -112,9 +111,9 @@ describe('TextFilter', () => {
 
   it('with MATCH_WORD and USE_REGEX', () => {
     const predicate = new TextFilter('foo|bar', [
-                        FilterFlag.MATCH_WORD,
-                        FilterFlag.USE_REGEX,
-                      ]).getFilterPredicate();
+      FilterFlag.MATCH_WORD,
+      FilterFlag.USE_REGEX,
+    ]).getFilterPredicate();
     expect(predicate('foo')).toBeTrue();
     expect(predicate('Bar')).toBeTrue();
     expect(predicate('123 Bar')).toBeTrue();
@@ -124,10 +123,10 @@ describe('TextFilter', () => {
 
   it('with MATCH_CASE, MATCH_WORD and USE_REGEX', () => {
     const predicate = new TextFilter('foo|bar', [
-                        FilterFlag.MATCH_CASE,
-                        FilterFlag.MATCH_WORD,
-                        FilterFlag.USE_REGEX,
-                      ]).getFilterPredicate();
+      FilterFlag.MATCH_CASE,
+      FilterFlag.MATCH_WORD,
+      FilterFlag.USE_REGEX,
+    ]).getFilterPredicate();
     expect(predicate('foo')).toBeTrue();
     expect(predicate('123 bar')).toBeTrue();
 

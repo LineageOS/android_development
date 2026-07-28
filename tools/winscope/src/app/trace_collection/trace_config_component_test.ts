@@ -32,7 +32,10 @@ import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
 import {checkTooltips, DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {TraceType} from '@trace_api/trace_type';
-import {ConfigurationOptions, TraceConfigurationMap,} from '@trace_collection/ui/ui_trace_configuration';
+import {
+  ConfigurationOptions,
+  TraceConfigurationMap,
+} from '@trace_collection/core/ui_trace_configuration';
 
 import {TraceConfigComponent} from './trace_config_component';
 
@@ -53,26 +56,24 @@ describe('TraceConfigComponent', () => {
   let dom: DOMTestHelper<TraceConfigComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            NoopAnimationsModule,
-            CommonModule,
-            MatCheckboxModule,
-            MatDividerModule,
-            MatFormFieldModule,
-            MatInputModule,
-            MatSelectModule,
-            FormsModule,
-            ReactiveFormsModule,
-            MatTooltipModule,
-            MatButtonModule,
-            OverlayModule,
-            MatIconModule,
-            TraceConfigComponent,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        NoopAnimationsModule,
+        CommonModule,
+        MatCheckboxModule,
+        MatDividerModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatSelectModule,
+        FormsModule,
+        ReactiveFormsModule,
+        MatTooltipModule,
+        MatButtonModule,
+        OverlayModule,
+        MatIconModule,
+        TraceConfigComponent,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(TraceConfigComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
@@ -104,7 +105,7 @@ describe('TraceConfigComponent', () => {
       } else {
         await box.findAndClick(advancedSettingsButton);
         const expectedTitle =
-            boxText?.slice(0, boxText.length - 8) + ' configuration';
+          boxText?.slice(0, boxText.length - 8) + ' configuration';
         dom.getInDocument('.config-title').checkText(expectedTitle);
         await dom.clickBackdrop();
       }
@@ -136,13 +137,12 @@ describe('TraceConfigComponent', () => {
     const commonStore = new InMemoryStorage();
     const componentStore = component.store();
     commonStore.add(
-        storeKey + windowTraceKey,
-        assertDefined(componentStore.get(storeKey + windowTraceKey)),
+      storeKey + windowTraceKey,
+      assertDefined(componentStore.get(storeKey + windowTraceKey)),
     );
-    const layersConfig: ConfigurationOptions =
-        JSON.parse(
-            assertDefined(componentStore.get(storeKey + layersTraceKey)),
-            ) as ConfigurationOptions;
+    const layersConfig: ConfigurationOptions = JSON.parse(
+      assertDefined(componentStore.get(storeKey + layersTraceKey)),
+    ) as ConfigurationOptions;
     layersConfig.checkboxConfigs = [];
     commonStore.add(storeKey + layersTraceKey, JSON.stringify(layersConfig));
 
@@ -263,23 +263,21 @@ describe('TraceConfigComponent', () => {
     expect(panel.find('.none-button')).toBeUndefined();
   });
 
-  it('clicking None button clears optional single selection config value',
-     async () => {
-       const settingsPanel = await getAdvancedSettingsPanelForKey(optSelectKey);
-       await settingsPanel.openMatSelect();
+  it('clicking None button clears optional single selection config value', async () => {
+    const settingsPanel = await getAdvancedSettingsPanelForKey(optSelectKey);
+    await settingsPanel.openMatSelect();
 
-       await dom.clickMatOption();
-       checkSelectionConfigValue(optSelectKey, '12345');
+    await dom.clickMatOption();
+    checkSelectionConfigValue(optSelectKey, '12345');
 
-       await settingsPanel.openMatSelect();
-       await dom.getMatSelectPanel().findAndClick('.user-option');
-       checkSelectionConfigValue(optSelectKey, '');
-     });
+    await settingsPanel.openMatSelect();
+    await dom.getMatSelectPanel().findAndClick('.user-option');
+    checkSelectionConfigValue(optSelectKey, '');
+  });
 
-  it('clicking All button toggles all options for multiple selection config',
-     async () => {
-       await checkToggleAllNoFilter(toggleWithButton);
-     });
+  it('clicking All button toggles all options for multiple selection config', async () => {
+    await checkToggleAllNoFilter(toggleWithButton);
+  });
 
   it('clicking All button only toggles non-filtered options', async () => {
     await checkToggleAllWithFilter(toggleWithButton);
@@ -287,13 +285,13 @@ describe('TraceConfigComponent', () => {
 
   it('CTRL+A toggles all options for multiple selection config', async () => {
     await checkToggleAllNoFilter(
-        async () => await dom.keydownCtrlAToSelectPanel(),
+      async () => await dom.keydownCtrlAToSelectPanel(),
     );
   });
 
   it('calls custom select keydown handler for CTRL+A', async () => {
     await checkToggleAllWithFilter(
-        async () => await dom.keydownCtrlAToSelectPanel(),
+      async () => await dom.keydownCtrlAToSelectPanel(),
     );
   });
 
@@ -314,10 +312,9 @@ describe('TraceConfigComponent', () => {
     const longOption = options[1];
 
     const longOptionEl = longOption.get('.option-value').getHTMLElement();
-    spyOnProperty(longOptionEl, 'scrollWidth')
-        .and.returnValue(
-            longOptionEl.clientWidth * 2,
-        );
+    spyOnProperty(longOptionEl, 'scrollWidth').and.returnValue(
+      longOptionEl.clientWidth * 2,
+    );
 
     await checkTooltips(options, [undefined, options[1].getText()]);
   });
@@ -359,13 +356,13 @@ describe('TraceConfigComponent', () => {
     chip.checkClassName('not-enabled', false);
     chip.checkClassName('mat-primary', true);
     const selectionConfig =
-        component.traceConfig()[layersTraceKey].config.selectionConfigs[0];
+      component.traceConfig()[layersTraceKey].config.selectionConfigs[0];
     expect(selectionConfig.options[0].chip?.enabled).toBeTrue();
   });
 
   it('applies filter inside select correctly', async () => {
     const settingsPanel =
-        await getAdvancedSettingsPanelForKey(optMultSelectKey);
+      await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
 
     const hiddenCss = 'hidden-option';
@@ -383,7 +380,7 @@ describe('TraceConfigComponent', () => {
 
   it('handles shift+click', async () => {
     const settingsPanel =
-        await getAdvancedSettingsPanelForKey(optMultSelectKey);
+      await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
     const allOptions = dom.getMatSelectPanel().findAll('.option');
 
@@ -400,7 +397,7 @@ describe('TraceConfigComponent', () => {
 
   it('calls default select keydown handler for non CTRL+A events', async () => {
     const settingsPanel =
-        await getAdvancedSettingsPanelForKey(optMultSelectKey);
+      await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
     await settingsPanel.get('mat-select').keydownSpace();
     checkSelectionConfigValue(optMultSelectKey, ['12345']);
@@ -420,7 +417,7 @@ describe('TraceConfigComponent', () => {
 
   async function checkToggleAllWithFilter(toggle: () => Promise<void>) {
     const settingsPanel =
-        await getAdvancedSettingsPanelForKey(optMultSelectKey);
+      await getAdvancedSettingsPanelForKey(optMultSelectKey);
     await settingsPanel.openMatSelect();
     await dom.whenRenderingDone();
 
@@ -437,8 +434,8 @@ describe('TraceConfigComponent', () => {
   }
 
   async function setComponentInputs(
-      d: DOMTestHelper<TraceConfigComponent> = dom,
-      store: Store = new InMemoryStorage(),
+    d: DOMTestHelper<TraceConfigComponent> = dom,
+    store: Store = new InMemoryStorage(),
   ) {
     d.setComponentInput('title', 'Targets');
     const config: TraceConfigurationMap = {
@@ -579,37 +576,38 @@ describe('TraceConfigComponent', () => {
   }
 
   function getTraceBoxForKey(
-      traceKey: string,
-      ): DOMTestHelper<TraceConfigComponent> {
-    const index =
-        component.getSortedTraceKeys().findIndex((key) => key === traceKey);
+    traceKey: string,
+  ): DOMTestHelper<TraceConfigComponent> {
+    const index = component
+      .getSortedTraceKeys()
+      .findIndex((key) => key === traceKey);
     return dom.findAll('.trace-checkbox')[index];
   }
 
   async function getAdvancedSettingsPanelForKey(
-      configKey: string,
-      ): Promise<DOMTestHelper<TraceConfigComponent>> {
-    const index =
-        component.getSortedTraceKeys().findIndex((key) => key === configKey);
+    configKey: string,
+  ): Promise<DOMTestHelper<TraceConfigComponent>> {
+    const index = component
+      .getSortedTraceKeys()
+      .findIndex((key) => key === configKey);
     const boxes = dom.findAll('.trace-checkbox');
     await boxes[index].findAndClick(advancedSettingsButton);
     return dom.getInDocument('.overlay-panel');
   }
 
   async function getCheckboxConfigSectionForKey(
-      configKey: string,
-      ): Promise<DOMTestHelper<TraceConfigComponent>> {
+    configKey: string,
+  ): Promise<DOMTestHelper<TraceConfigComponent>> {
     const panel = await getAdvancedSettingsPanelForKey(configKey);
     return panel.get('.enable-config-opt');
   }
 
   function checkSelectionConfigValue(
-      traceKey: string,
-      expected: string|string[],
+    traceKey: string,
+    expected: string | string[],
   ) {
     expect(
-        component.traceConfig()[traceKey].config.selectionConfigs[0].value,
-        )
-        .toEqual(expected);
+      component.traceConfig()[traceKey].config.selectionConfigs[0].value,
+    ).toEqual(expected);
   }
 });

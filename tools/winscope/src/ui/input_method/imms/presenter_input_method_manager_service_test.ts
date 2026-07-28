@@ -23,33 +23,32 @@ import {AbstractPresenterInputMethodTest} from '@ui/input_method/abstract_presen
 
 import {PresenterInputMethodManagerService} from './presenter_input_method_manager_service';
 
-class PresenterInputMethodManagerServiceTest extends
-    AbstractPresenterInputMethodTest {
+class PresenterInputMethodManagerServiceTest extends AbstractPresenterInputMethodTest {
   protected override readonly PresenterInputMethod =
-      PresenterInputMethodManagerService;
+    PresenterInputMethodManagerService;
   protected override readonly imeTraceType =
-      TraceType.INPUT_METHOD_MANAGER_SERVICE;
+    TraceType.INPUT_METHOD_MANAGER_SERVICE;
   protected override readonly numberOfNestedChildren = 1;
 
   override getSelectedNode(): HierarchyTreeNode {
     return new HierarchyTreeBuilder()
-        .setId('InputMethodManagerServiceTraceProto')
-        .setName('entry')
-        .setProperties({where: 'location', elapsedNanos: 0})
-        .addChildProperty({
-          name: 'test default property',
-          value: 0,
-          source: PropertySource.DEFAULT,
-        })
-        .build();
+      .setId('InputMethodManagerServiceTraceProto')
+      .setName('entry')
+      .setProperties({where: 'location', elapsedNanos: 0})
+      .addChildProperty({
+        name: 'test default property',
+        value: 0,
+        source: PropertySource.DEFAULT,
+      })
+      .build();
   }
 
   override getPropertiesTree(): PropertyTreeNode {
     return new PropertyTreeBuilder()
-        .setRootId('TestNode')
-        .setName('input target')
-        .setChildren([{name: 'test property', value: 1}])
-        .build();
+      .setRootId('TestNode')
+      .setName('input target')
+      .setChildren([{name: 'test property', value: 1}])
+      .build();
   }
 }
 

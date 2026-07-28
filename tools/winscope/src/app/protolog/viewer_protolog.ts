@@ -27,18 +27,21 @@ import {ViewerProtologComponent} from './viewer_protolog_component';
 /**
  * Viewer for the ProtoLog trace.
  */
-export class ViewerProtoLog extends
-    AbstractLogViewer<HierarchyTreeNode, UiData, Presenter> {
+export class ViewerProtoLog extends AbstractLogViewer<
+  HierarchyTreeNode,
+  UiData,
+  Presenter
+> {
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, ViewerProtologComponent, store);
   }
 
   protected override createPresenter(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: (uiData: UiData) => void,
-      ): Presenter {
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: (uiData: UiData) => void,
+  ): Presenter {
     return new Presenter(trace, notifyViewCallback, store);
   }
 }

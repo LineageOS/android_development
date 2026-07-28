@@ -17,7 +17,13 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoTracePacket, PerfettoTransactionTraceEntry, PerfettoTransactionTraceFile} from '@compat/protobuf';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoTracePacket,
+  PerfettoTransactionTraceEntry,
+  PerfettoTransactionTraceFile,
+} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
@@ -26,26 +32,17 @@ import {TraceType} from '@trace_api/trace_type';
 /**
  * A file reader for Transactions traces.
  */
-export class FileReaderTransactions extends
-    AbstractFileReader<PerfettoTransactionTraceEntry> {
+export class FileReaderTransactions extends AbstractFileReader<PerfettoTransactionTraceEntry> {
   private static readonly MAGIC_NUMBER = [
-    0x09,
-    0x54,
-    0x4e,
-    0x58,
-    0x54,
-    0x52,
-    0x41,
-    0x43,
-    0x45,
-  ];  // .TNXTRACE
+    0x09, 0x54, 0x4e, 0x58, 0x54, 0x52, 0x41, 0x43, 0x45,
+  ]; // .TNXTRACE
 
-  private realToMonotonicTimeOffsetNs: bigint|undefined;
+  private realToMonotonicTimeOffsetNs: bigint | undefined;
 
   static async createInstance(
-      trace: TraceFile,
-      timestampConverter: ParserTimestampConverter,
-      ): Promise<LegacyFileReader[]> {
+    trace: TraceFile,
+    timestampConverter: ParserTimestampConverter,
+  ): Promise<LegacyFileReader[]> {
     return new FileReaderTransactions(trace, timestampConverter).read();
   }
 
@@ -57,24 +54,24 @@ export class FileReaderTransactions extends
     return FileReaderTransactions.MAGIC_NUMBER;
   }
 
-  override getRealToBootTimeOffsetNs(): bigint|undefined {
+  override getRealToBootTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
 
-  override getRealToMonotonicTimeOffsetNs(): bigint|undefined {
+  override getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return this.realToMonotonicTimeOffsetNs;
   }
 
   override decodeTrace(
-      buffer: Uint8Array,
-      ): readonly PerfettoTransactionTraceEntry[] {
+    buffer: Uint8Array,
+  ): readonly PerfettoTransactionTraceEntry[] {
     const decodedProto = PerfettoTransactionTraceFile.deserializeBinary(buffer);
 
     const timeOffset = BigInt(
-        decodedProto.getRealToElapsedTimeOffsetNanos() ?? '0',
+      decodedProto.getRealToElapsedTimeOffsetNanos() ?? '0',
     );
     this.realToMonotonicTimeOffsetNs =
-        timeOffset !== 0n ? timeOffset : undefined;
+      timeOffset !== 0n ? timeOffset : undefined;
 
     return decodedProto.getEntryList() || [];
   }
@@ -86,27 +83,28 @@ export class FileReaderTransactions extends
       const packet = new PerfettoTracePacket();
       packet.setTimestamp(assertDefined(entry.getElapsedRealtimeNanos()));
       packet.setTimestampClockId(
-          PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
       );
       packet.setTrustedPacketSequenceId(sequenceId);
       packet.setExtension(
-          FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
-          entry);
+        FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
+        entry,
+      );
       packets.push(packet);
     }
     return packets;
   }
 
   protected override getTimestamp(
-      entry: PerfettoTransactionTraceEntry,
-      ): Timestamp {
+    entry: PerfettoTransactionTraceEntry,
+  ): Timestamp {
     return this.timestampConverter.makeTimestampFromMonotonicNs(
-        BigInt(assertDefined(entry.getElapsedRealtimeNanos())),
+      BigInt(assertDefined(entry.getElapsedRealtimeNanos())),
     );
   }
 
   private convertSignedValuesForUintFields(
-      entry: PerfettoTransactionTraceEntry,
+    entry: PerfettoTransactionTraceEntry,
   ) {
     // Some legacy transactions traces erroneously contain signed values for
     // fields that should be unsigned. These must be manually converted to

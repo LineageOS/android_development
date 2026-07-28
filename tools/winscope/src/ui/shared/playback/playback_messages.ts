@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {TraceGeometryDataDto} from '@parsers/helpers/trace_geometry_data';
+import {TraceGeometryDataDto} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNodeDto} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
@@ -26,7 +26,7 @@ export declare interface PlaybackPresenterMessage {
   perfettoDescriptorsFilePath: string;
   start: number;
   end: number;
-  snapshotBatches: Uint8Array[]|undefined;
+  snapshotBatches: Uint8Array[] | undefined;
   nodeBatches: Uint8Array[];
   type: TraceType;
   traceGeometryData: TraceGeometryDataDto;

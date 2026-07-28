@@ -27,29 +27,35 @@ import {ViewerSurfaceFlingerComponent} from './viewer_surface_flinger_component'
 /**
  * Viewer for Surface Flinger traces.
  */
-export class ViewerSurfaceFlinger extends
-    AbstractHierarchyViewer<HierarchyTreeNode, UiData, Presenter> {
+export class ViewerSurfaceFlinger extends AbstractHierarchyViewer<
+  HierarchyTreeNode,
+  UiData,
+  Presenter
+> {
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, ViewerSurfaceFlingerComponent, store);
   }
 
   protected override createPresenter(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: (uiData: UiData) => void,
-      ): Presenter {
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: (uiData: UiData) => void,
+  ): Presenter {
     return new Presenter(trace, traces, store, notifyViewCallback);
   }
 
   protected override addViewerSpecificListeners(
-      component: ViewerSurfaceFlingerComponent,
+    component: ViewerSurfaceFlingerComponent,
   ) {
     component.onRectsDblClick.subscribe(async (detail) => {
       await this.presenter.onRectDoubleClick(detail);
     });
     component.onRectTypeButtonClick.subscribe((detail) => {
       this.presenter.onRectTypeButtonClicked(detail);
+    });
+    component.onPropagatePropertyClick.subscribe(async (node) => {
+      await this.presenter.onPropagatePropertyClick(node);
     });
   }
 }

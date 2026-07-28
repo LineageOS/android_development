@@ -25,29 +25,25 @@ import {LogEntry} from '@ui/shared/log/ui_data_log';
  */
 export class ProtologHeightPredictor extends ItemHeightPredictor<LogEntry> {
   constructor(
-      elementRef: ElementRef<HTMLElement>,
-      getRow: (index: number) => LogEntry | undefined,
+    elementRef: ElementRef<HTMLElement>,
+    getRow: (index: number) => LogEntry | undefined,
   ) {
     super(elementRef, getRow);
   }
 
   override predictHeight(row: LogEntry): number {
     const text = assertString(
-        row.fields
-                .find((f) => f.spec.columnType === ProtologColumnType.MESSAGE)
-                ?.value ??
-            '',
+      row.fields.find((f) => f.spec.columnType === ProtologColumnType.MESSAGE)
+        ?.value ?? '',
     );
     const sourceFile = assertString(
-        row.fields
-                .find((f) => f.spec.columnType === ProtologColumnType.LOCATION)
-                ?.value ??
-            '',
+      row.fields.find((f) => f.spec.columnType === ProtologColumnType.LOCATION)
+        ?.value ?? '',
     );
     const textHeight = this.subItemHeight(text, this.getTextColumnWidth());
     const sourceFileHeight = this.subItemHeight(
-        sourceFile,
-        this.getSourceFileColumnWidth(),
+      sourceFile,
+      this.getSourceFileColumnWidth(),
     );
     return Math.max(textHeight, sourceFileHeight);
   }

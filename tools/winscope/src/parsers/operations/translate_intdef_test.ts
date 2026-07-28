@@ -15,8 +15,14 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {getIntdefDescriptors, TestTypedefExtension,} from '@compat/test/protobuf';
-import {Registry, TamperedMessageType,} from '@trace/proto_utils/tampered_message_type';
+import {
+  getIntdefDescriptors,
+  TestTypedefExtension,
+} from '@compat/test/protobuf';
+import {
+  Registry,
+  TamperedMessageType,
+} from '@trace/proto_utils/tampered_message_type';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 
@@ -37,11 +43,11 @@ describe('TranslateIntDef', () => {
 
   it('translates intdef from stored mapping', () => {
     propertyRoot = new PropertyTreeBuilder()
-                       .setIsRoot(true)
-                       .setRootId('test')
-                       .setName('node')
-                       .setChildren([{name: 'layoutParamsFlags', value: 1}])
-                       .build();
+      .setIsRoot(true)
+      .setRootId('test')
+      .setName('node')
+      .setChildren([{name: 'layoutParamsFlags', value: 1}])
+      .build();
 
     applyTranslation();
     checkValue('layoutParamsFlags', 'FLAG_ALLOW_LOCK_WHILE_SCREEN_ON');
@@ -49,15 +55,15 @@ describe('TranslateIntDef', () => {
 
   it('translates intdef from field mapping', () => {
     propertyRoot = new PropertyTreeBuilder()
-                       .setIsRoot(true)
-                       .setRootId('test')
-                       .setName('node')
-                       .setChildren([
-                         {name: 'inputConfig', value: 1},
-                         {name: 'testAndroidTypedef', value: 1},
-                         {name: 'testAndroidCommonTypedef', value: 1},
-                       ])
-                       .build();
+      .setIsRoot(true)
+      .setRootId('test')
+      .setName('node')
+      .setChildren([
+        {name: 'inputConfig', value: 1},
+        {name: 'testAndroidTypedef', value: 1},
+        {name: 'testAndroidCommonTypedef', value: 1},
+      ])
+      .build();
 
     applyTranslation();
 
@@ -68,8 +74,8 @@ describe('TranslateIntDef', () => {
     // Applies android.view.WindowManager.TransitionFlags translation from
     // proto .android_common.typedef specification
     checkValue(
-        'testAndroidCommonTypedef',
-        'TRANSIT_FLAG_KEYGUARD_GOING_AWAY_TO_SHADE',
+      'testAndroidCommonTypedef',
+      'TRANSIT_FLAG_KEYGUARD_GOING_AWAY_TO_SHADE',
     );
 
     // Applies android.view.WindowInsets.Side.InsetsSide translation from
@@ -80,11 +86,11 @@ describe('TranslateIntDef', () => {
 
   it('translates BigInt', () => {
     propertyRoot = new PropertyTreeBuilder()
-                       .setIsRoot(true)
-                       .setRootId('test')
-                       .setName('node')
-                       .setChildren([{name: 'layoutParamsFlags', value: 1n}])
-                       .build();
+      .setIsRoot(true)
+      .setRootId('test')
+      .setName('node')
+      .setChildren([{name: 'layoutParamsFlags', value: 1n}])
+      .build();
 
     applyTranslation();
     checkValue('layoutParamsFlags', 'FLAG_ALLOW_LOCK_WHILE_SCREEN_ON');
@@ -92,11 +98,11 @@ describe('TranslateIntDef', () => {
 
   it('formats leftover flags', () => {
     propertyRoot = new PropertyTreeBuilder()
-                       .setIsRoot(true)
-                       .setRootId('test')
-                       .setName('node')
-                       .setChildren([{name: 'inputConfig', value: 20}])
-                       .build();
+      .setIsRoot(true)
+      .setRootId('test')
+      .setName('node')
+      .setChildren([{name: 'inputConfig', value: 20}])
+      .build();
 
     applyTranslation();
     checkValue('inputConfig', 'RIGHT | UNKNOWN (0x10)');
@@ -104,14 +110,14 @@ describe('TranslateIntDef', () => {
 
   it('formats flags if no translation found', () => {
     propertyRoot = new PropertyTreeBuilder()
-                       .setIsRoot(true)
-                       .setRootId('test')
-                       .setName('node')
-                       .setChildren([
-                         {name: 'layoutParamsFlags', value: 0},
-                         {name: 'inputConfig', value: 16},
-                       ])
-                       .build();
+      .setIsRoot(true)
+      .setRootId('test')
+      .setName('node')
+      .setChildren([
+        {name: 'layoutParamsFlags', value: 0},
+        {name: 'inputConfig', value: 16},
+      ])
+      .build();
 
     applyTranslation();
     checkValue('layoutParamsFlags', '0x0');
@@ -120,11 +126,11 @@ describe('TranslateIntDef', () => {
 
   it('formats flags as ALL if all flags set and field name provided', () => {
     propertyRoot = new PropertyTreeBuilder()
-                       .setIsRoot(true)
-                       .setRootId('test')
-                       .setName('node')
-                       .setChildren([{name: 'inputConfig', value: 15}])
-                       .build();
+      .setIsRoot(true)
+      .setRootId('test')
+      .setName('node')
+      .setChildren([{name: 'inputConfig', value: 15}])
+      .build();
 
     applyTranslation(['inputConfig']);
     checkValue('inputConfig', 'ALL');
@@ -132,11 +138,11 @@ describe('TranslateIntDef', () => {
 
   it('does not format flags as ALL if field name not provided', () => {
     propertyRoot = new PropertyTreeBuilder()
-                       .setIsRoot(true)
-                       .setRootId('test')
-                       .setName('node')
-                       .setChildren([{name: 'inputConfig', value: 15}])
-                       .build();
+      .setIsRoot(true)
+      .setRootId('test')
+      .setName('node')
+      .setChildren([{name: 'inputConfig', value: 15}])
+      .build();
 
     applyTranslation();
     checkValue('inputConfig', 'BOTTOM | RIGHT | TOP | LEFT');
@@ -150,8 +156,7 @@ describe('TranslateIntDef', () => {
 
   function checkValue(property: string, value: string) {
     expect(
-        assertDefined(propertyRoot.getChildByName(property)).formattedValue(),
-        )
-        .toEqual(value);
+      assertDefined(propertyRoot.getChildByName(property)).formattedValue(),
+    ).toEqual(value);
   }
 });

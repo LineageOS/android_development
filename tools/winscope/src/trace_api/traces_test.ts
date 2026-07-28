@@ -17,9 +17,16 @@
 import {assertDefined} from '@common/assert';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {extractEntries as extractTraceEntries, makeEmptyTrace,} from '@trace_api/testing/trace_test_helpers';
+import {
+  extractEntries as extractTraceEntries,
+  makeEmptyTrace,
+} from '@trace_api/testing/trace_test_helpers';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
-import {extractEntries, extractFrames, extractTraces,} from '@trace_api/testing/traces_test_helpers';
+import {
+  extractEntries,
+  extractFrames,
+  extractTraces,
+} from '@trace_api/testing/traces_test_helpers';
 
 import {FrameMapBuilder} from './frame_map_builder';
 import {AbsoluteFrameIndex} from './index_types';
@@ -48,46 +55,50 @@ describe('Traces', () => {
     [TraceType.TEST_TRACE_STRING, ['0', '1', '2', '3', '4']],
     [TraceType.TEST_TRACE_NUMBER, [0, 1, 2, 3, 4]],
   ]);
-  const extractedFramesEmpty:
-      ReadonlyMap<AbsoluteFrameIndex, Map<TraceType, Array<{}>>> = new Map();
-  const extractedFramesFull:
-      ReadonlyMap<AbsoluteFrameIndex, Map<TraceType, Array<{}>>> = new Map([
-        [
-          0,
-          new Map<TraceType, Array<{}>>([
-            [TraceType.TEST_TRACE_STRING, ['0']],
-            [TraceType.TEST_TRACE_NUMBER, [0]],
-          ]),
-        ],
-        [
-          1,
-          new Map<TraceType, Array<{}>>([
-            [TraceType.TEST_TRACE_STRING, ['1', '2']],
-            [TraceType.TEST_TRACE_NUMBER, [1]],
-          ]),
-        ],
-        [
-          2,
-          new Map<TraceType, Array<{}>>([
-            [TraceType.TEST_TRACE_STRING, ['3']],
-            [TraceType.TEST_TRACE_NUMBER, [2, 3]],
-          ]),
-        ],
-        [
-          3,
-          new Map<TraceType, Array<{}>>([
-            [TraceType.TEST_TRACE_STRING, ['4']],
-            [TraceType.TEST_TRACE_NUMBER, [4]],
-          ]),
-        ],
-        [
-          4,
-          new Map<TraceType, Array<{}>>([
-            [TraceType.TEST_TRACE_STRING, ['4']],
-            [TraceType.TEST_TRACE_NUMBER, [4]],
-          ]),
-        ],
-      ]);
+  const extractedFramesEmpty: ReadonlyMap<
+    AbsoluteFrameIndex,
+    Map<TraceType, Array<{}>>
+  > = new Map();
+  const extractedFramesFull: ReadonlyMap<
+    AbsoluteFrameIndex,
+    Map<TraceType, Array<{}>>
+  > = new Map([
+    [
+      0,
+      new Map<TraceType, Array<{}>>([
+        [TraceType.TEST_TRACE_STRING, ['0']],
+        [TraceType.TEST_TRACE_NUMBER, [0]],
+      ]),
+    ],
+    [
+      1,
+      new Map<TraceType, Array<{}>>([
+        [TraceType.TEST_TRACE_STRING, ['1', '2']],
+        [TraceType.TEST_TRACE_NUMBER, [1]],
+      ]),
+    ],
+    [
+      2,
+      new Map<TraceType, Array<{}>>([
+        [TraceType.TEST_TRACE_STRING, ['3']],
+        [TraceType.TEST_TRACE_NUMBER, [2, 3]],
+      ]),
+    ],
+    [
+      3,
+      new Map<TraceType, Array<{}>>([
+        [TraceType.TEST_TRACE_STRING, ['4']],
+        [TraceType.TEST_TRACE_NUMBER, [4]],
+      ]),
+    ],
+    [
+      4,
+      new Map<TraceType, Array<{}>>([
+        [TraceType.TEST_TRACE_STRING, ['4']],
+        [TraceType.TEST_TRACE_NUMBER, [4]],
+      ]),
+    ],
+  ]);
 
   beforeAll(() => {
     // Time:               1  2  3  4  5  6  7  8  9 10
@@ -101,50 +112,48 @@ describe('Traces', () => {
     // Frame on screen:          0        1        2     3---4
     traces = new Traces();
     traces.addTrace(
-        new TraceBuilder<string>()
-            .setType(TraceType.TEST_TRACE_STRING)
-            .setEntries(['0', '1', '2', '3', '4'])
-            .setTimestamps([time1, time3, time4, time6, time9])
-            .setFrame(0, 0)
-            .setFrame(1, 1)
-            .setFrame(2, 1)
-            .setFrame(3, 2)
-            .setFrame(4, 3)
-            .setFrame(4, 4)
-            .build(),
+      new TraceBuilder<string>()
+        .setType(TraceType.TEST_TRACE_STRING)
+        .setEntries(['0', '1', '2', '3', '4'])
+        .setTimestamps([time1, time3, time4, time6, time9])
+        .setFrame(0, 0)
+        .setFrame(1, 1)
+        .setFrame(2, 1)
+        .setFrame(3, 2)
+        .setFrame(4, 3)
+        .setFrame(4, 4)
+        .build(),
     );
     traces.addTrace(
-        new TraceBuilder<number>()
-            .setType(TraceType.TEST_TRACE_NUMBER)
-            .setEntries([0, 1, 2, 3, 4])
-            .setTimestamps([time2, time5, time7, time8, time10])
-            .setFrame(0, 0)
-            .setFrame(1, 1)
-            .setFrame(2, 2)
-            .setFrame(3, 2)
-            .setFrame(4, 3)
-            .setFrame(4, 4)
-            .build(),
+      new TraceBuilder<number>()
+        .setType(TraceType.TEST_TRACE_NUMBER)
+        .setEntries([0, 1, 2, 3, 4])
+        .setTimestamps([time2, time5, time7, time8, time10])
+        .setFrame(0, 0)
+        .setFrame(1, 1)
+        .setFrame(2, 2)
+        .setFrame(3, 2)
+        .setFrame(4, 3)
+        .setFrame(4, 4)
+        .build(),
     );
   });
 
   it('getTrace()', async () => {
     expect(
-        await extractTraceEntries(
-            assertDefined(traces.getTrace(TraceType.TEST_TRACE_STRING)),
-            ),
-        )
-        .toEqual(
-            extractedEntriesFull.get(TraceType.TEST_TRACE_STRING) as string[],
-        );
+      await extractTraceEntries(
+        assertDefined(traces.getTrace(TraceType.TEST_TRACE_STRING)),
+      ),
+    ).toEqual(
+      extractedEntriesFull.get(TraceType.TEST_TRACE_STRING) as string[],
+    );
     expect(
-        await extractTraceEntries(
-            assertDefined(traces.getTrace(TraceType.TEST_TRACE_NUMBER)),
-            ),
-        )
-        .toEqual(
-            extractedEntriesFull.get(TraceType.TEST_TRACE_NUMBER) as number[],
-        );
+      await extractTraceEntries(
+        assertDefined(traces.getTrace(TraceType.TEST_TRACE_NUMBER)),
+      ),
+    ).toEqual(
+      extractedEntriesFull.get(TraceType.TEST_TRACE_NUMBER) as number[],
+    );
     expect(traces.getTrace(TraceType.SURFACE_FLINGER)).toBeUndefined();
   });
 
@@ -189,46 +198,46 @@ describe('Traces', () => {
     // empty
     {
       const slice = traces.sliceTime(time3, time3);
-      expect(await extractEntries(slice))
-          .toEqual(
-              new Map(extractedEntriesEmpty),
-          );
+      expect(await extractEntries(slice)).toEqual(
+        new Map(extractedEntriesEmpty),
+      );
     }
     // full
-    {const slice = traces.sliceTime(); expect(await extractEntries(slice))
-                                           .toEqual(
-                                               new Map(extractedEntriesFull),
-                                           );}
+    {
+      const slice = traces.sliceTime();
+      expect(await extractEntries(slice)).toEqual(
+        new Map(extractedEntriesFull),
+      );
+    }
     // middle
     {
       const slice = traces.sliceTime(time4, time8);
-      expect(await extractEntries(slice))
-          .toEqual(
-              new Map<TraceType, Array<{}>>([
-                [TraceType.TEST_TRACE_STRING, ['2', '3']],
-                [TraceType.TEST_TRACE_NUMBER, [1, 2]],
-              ]),
-          );
+      expect(await extractEntries(slice)).toEqual(
+        new Map<TraceType, Array<{}>>([
+          [TraceType.TEST_TRACE_STRING, ['2', '3']],
+          [TraceType.TEST_TRACE_NUMBER, [1, 2]],
+        ]),
+      );
     }
     // slice away front
-    {const slice = traces.sliceTime(time8);
-     expect(await extractEntries(slice))
-         .toEqual(
-             new Map<TraceType, Array<{}>>([
-               [TraceType.TEST_TRACE_STRING, ['4']],
-               [TraceType.TEST_TRACE_NUMBER, [3, 4]],
-             ]),
-         );}
+    {
+      const slice = traces.sliceTime(time8);
+      expect(await extractEntries(slice)).toEqual(
+        new Map<TraceType, Array<{}>>([
+          [TraceType.TEST_TRACE_STRING, ['4']],
+          [TraceType.TEST_TRACE_NUMBER, [3, 4]],
+        ]),
+      );
+    }
     // slice away back
     {
       const slice = traces.sliceTime(undefined, time8);
-      expect(await extractEntries(slice))
-          .toEqual(
-              new Map<TraceType, Array<{}>>([
-                [TraceType.TEST_TRACE_STRING, ['0', '1', '2', '3']],
-                [TraceType.TEST_TRACE_NUMBER, [0, 1, 2]],
-              ]),
-          );
+      expect(await extractEntries(slice)).toEqual(
+        new Map<TraceType, Array<{}>>([
+          [TraceType.TEST_TRACE_STRING, ['0', '1', '2', '3']],
+          [TraceType.TEST_TRACE_NUMBER, [0, 1, 2]],
+        ]),
+      );
     }
   });
 
@@ -239,38 +248,46 @@ describe('Traces', () => {
       expect(await extractFrames(slice)).toEqual(new Map(extractedFramesEmpty));
     }
     // full
-    {const slice = traces.sliceFrames();
-     expect(await extractFrames(slice)).toEqual(new Map(extractedFramesFull));}
+    {
+      const slice = traces.sliceFrames();
+      expect(await extractFrames(slice)).toEqual(new Map(extractedFramesFull));
+    }
     // middle
     {
       const slice = traces.sliceFrames(1, 4);
-      const expectedFrames: Map<AbsoluteFrameIndex, Map<TraceType, Array<{}>>> =
-          new Map([
-            [1, assertDefined(extractedFramesFull.get(1))],
-            [2, assertDefined(extractedFramesFull.get(2))],
-            [3, assertDefined(extractedFramesFull.get(3))],
-          ]);
+      const expectedFrames: Map<
+        AbsoluteFrameIndex,
+        Map<TraceType, Array<{}>>
+      > = new Map([
+        [1, assertDefined(extractedFramesFull.get(1))],
+        [2, assertDefined(extractedFramesFull.get(2))],
+        [3, assertDefined(extractedFramesFull.get(3))],
+      ]);
       expect(await extractFrames(slice)).toEqual(expectedFrames);
     }
     // slice away front
     {
       const slice = traces.sliceFrames(2);
-      const expectedFrames: Map<AbsoluteFrameIndex, Map<TraceType, Array<{}>>> =
-                new Map([
-                  [2, assertDefined(extractedFramesFull.get(2))],
-                  [3, assertDefined(extractedFramesFull.get(3))],
-                  [4, assertDefined(extractedFramesFull.get(4))],
-                ]);
+      const expectedFrames: Map<
+        AbsoluteFrameIndex,
+        Map<TraceType, Array<{}>>
+      > = new Map([
+        [2, assertDefined(extractedFramesFull.get(2))],
+        [3, assertDefined(extractedFramesFull.get(3))],
+        [4, assertDefined(extractedFramesFull.get(4))],
+      ]);
       expect(await extractFrames(slice)).toEqual(expectedFrames);
     }
     // slice away back
     {
       const slice = traces.sliceFrames(undefined, 2);
-      const expectedFrames: Map<AbsoluteFrameIndex, Map<TraceType, Array<{}>>> =
-          new Map([
-            [0, assertDefined(extractedFramesFull.get(0))],
-            [1, assertDefined(extractedFramesFull.get(1))],
-          ]);
+      const expectedFrames: Map<
+        AbsoluteFrameIndex,
+        Map<TraceType, Array<{}>>
+      > = new Map([
+        [0, assertDefined(extractedFramesFull.get(0))],
+        [1, assertDefined(extractedFramesFull.get(1))],
+      ]);
       expect(await extractFrames(slice)).toEqual(expectedFrames);
     }
   });
@@ -290,54 +307,49 @@ describe('Traces', () => {
 
   it('supports empty traces', async () => {
     const traces = new TracesBuilder()
-                       .setEntries(TraceType.TEST_TRACE_STRING, [])
-                       .setFrameMap(
-                           TraceType.TEST_TRACE_STRING,
-                           new FrameMapBuilder(0, 0).build(),
-                           )
+      .setEntries(TraceType.TEST_TRACE_STRING, [])
+      .setFrameMap(
+        TraceType.TEST_TRACE_STRING,
+        new FrameMapBuilder(0, 0).build(),
+      )
 
-                       .setEntries(TraceType.TEST_TRACE_NUMBER, [])
-                       .setFrameMap(
-                           TraceType.TEST_TRACE_NUMBER,
-                           new FrameMapBuilder(0, 0).build(),
-                           )
-                       .build();
+      .setEntries(TraceType.TEST_TRACE_NUMBER, [])
+      .setFrameMap(
+        TraceType.TEST_TRACE_NUMBER,
+        new FrameMapBuilder(0, 0).build(),
+      )
+      .build();
 
-    expect(await extractEntries(traces))
-        .toEqual(
-            new Map(extractedEntriesEmpty),
-        );
+    expect(await extractEntries(traces)).toEqual(
+      new Map(extractedEntriesEmpty),
+    );
     expect(await extractFrames(traces)).toEqual(new Map(extractedFramesEmpty));
 
-    expect(await extractEntries(traces.sliceTime(time1, time10)))
-        .toEqual(
-            new Map(extractedEntriesEmpty),
-        );
-    expect(await extractFrames(traces.sliceTime(time1, time10)))
-        .toEqual(
-            new Map(extractedFramesEmpty),
-        );
+    expect(await extractEntries(traces.sliceTime(time1, time10))).toEqual(
+      new Map(extractedEntriesEmpty),
+    );
+    expect(await extractFrames(traces.sliceTime(time1, time10))).toEqual(
+      new Map(extractedFramesEmpty),
+    );
 
-    expect(await extractEntries(traces.sliceFrames(0, 10)))
-        .toEqual(
-            new Map(extractedEntriesEmpty),
-        );
-    expect(await extractFrames(traces.sliceFrames(0, 10)))
-        .toEqual(
-            new Map(extractedFramesEmpty),
-        );
+    expect(await extractEntries(traces.sliceFrames(0, 10))).toEqual(
+      new Map(extractedEntriesEmpty),
+    );
+    expect(await extractFrames(traces.sliceFrames(0, 10))).toEqual(
+      new Map(extractedFramesEmpty),
+    );
   });
 
   it('supports unavailable frame mapping', async () => {
     const traces = new TracesBuilder()
-                       .setEntries(TraceType.TEST_TRACE_STRING, ['entry-0'])
-                       .setTimestamps(TraceType.TEST_TRACE_STRING, [time1])
-                       .setFrameMap(TraceType.TEST_TRACE_STRING, undefined)
+      .setEntries(TraceType.TEST_TRACE_STRING, ['entry-0'])
+      .setTimestamps(TraceType.TEST_TRACE_STRING, [time1])
+      .setFrameMap(TraceType.TEST_TRACE_STRING, undefined)
 
-                       .setEntries(TraceType.TEST_TRACE_NUMBER, [0])
-                       .setTimestamps(TraceType.TEST_TRACE_NUMBER, [time1])
-                       .setFrameMap(TraceType.TEST_TRACE_NUMBER, undefined)
-                       .build();
+      .setEntries(TraceType.TEST_TRACE_NUMBER, [0])
+      .setTimestamps(TraceType.TEST_TRACE_NUMBER, [time1])
+      .setFrameMap(TraceType.TEST_TRACE_NUMBER, undefined)
+      .build();
 
     const expectedEntries = new Map<TraceType, Array<{}>>([
       [TraceType.TEST_TRACE_STRING, ['entry-0']],
@@ -360,13 +372,13 @@ describe('Traces', () => {
 
   it('supports multiple traces with same type', () => {
     const traceShort = new TraceBuilder<number>()
-                           .setType(TraceType.TEST_TRACE_NUMBER)
-                           .setEntries([0])
-                           .build();
+      .setType(TraceType.TEST_TRACE_NUMBER)
+      .setEntries([0])
+      .build();
     const traceLong = new TraceBuilder<number>()
-                          .setType(TraceType.TEST_TRACE_NUMBER)
-                          .setEntries([1, 2])
-                          .build();
+      .setType(TraceType.TEST_TRACE_NUMBER)
+      .setEntries([1, 2])
+      .build();
 
     const traces = new Traces();
     traces.addTrace(traceShort);

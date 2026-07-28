@@ -17,11 +17,13 @@
 import {assertDefined, assertTrue} from '@common/assert';
 import {isZipFile, unzipFile} from '@common/io';
 import {getFixtureFile} from '@common/testing/io_helpers';
-import {makeConverterNoRteOffsets, makeConverterWithUtcOffset,} from '@common/time/testing/test_helpers';
+import {
+  makeConverterNoRteOffsets,
+  makeConverterWithUtcOffset,
+} from '@common/time/testing/test_helpers';
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {ParserCujs as NonPerfettoParserCujs} from '@parsers/cujs/non_perfetto/parser_cujs';
 import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
-import {buildTraceGeometryData, TraceGeometryData,} from '@parsers/helpers/trace_geometry_data';
 import {ParserInput} from '@parsers/input/parser_input';
 import {ParserKeyEvent} from '@parsers/input/parser_key_event';
 import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
@@ -37,40 +39,42 @@ import {ParserTransactions} from '@parsers/transactions/parser_transactions';
 import {ParserTransitions} from '@parsers/transitions/parser_transitions';
 import {ParserViewCapture} from '@parsers/view_capture/parser_view_capture';
 import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager';
+import {TraceGeometryDataQuery} from '@trace_api/custom_queries/trace_geometry_data_query';
 import {FileReader} from '@trace_api/file_reader';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 function getReaderWithLatestRealToBootTimeOffset(
-    readers: FileReader[],
-    ): FileReader|undefined {
+  readers: FileReader[],
+): FileReader | undefined {
   return readers
-      .filter((reader) => reader.getRealToBootTimeOffsetNs() !== undefined)
-      .sort((a, b) => {
-        return Number(
-            assertDefined(a.getRealToBootTimeOffsetNs()) -
-                assertDefined(b.getRealToBootTimeOffsetNs()),
-        );
-      })
-      .at(-1);
+    .filter((reader) => reader.getRealToBootTimeOffsetNs() !== undefined)
+    .sort((a, b) => {
+      return Number(
+        assertDefined(a.getRealToBootTimeOffsetNs()) -
+          assertDefined(b.getRealToBootTimeOffsetNs()),
+      );
+    })
+    .at(-1);
 }
 
 function getReaderWithLatestRealToMonotonicTimeOffset(
-    readers: FileReader[],
-    ): FileReader|undefined {
+  readers: FileReader[],
+): FileReader | undefined {
   return readers
-      .filter((reader) => reader.getRealToMonotonicTimeOffsetNs() !== undefined)
-      .sort((a, b) => {
-        return Number(
-            assertDefined(a.getRealToMonotonicTimeOffsetNs()) -
-                assertDefined(b.getRealToMonotonicTimeOffsetNs()),
-        );
-      })
-      .at(-1);
+    .filter((reader) => reader.getRealToMonotonicTimeOffsetNs() !== undefined)
+    .sort((a, b) => {
+      return Number(
+        assertDefined(a.getRealToMonotonicTimeOffsetNs()) -
+          assertDefined(b.getRealToMonotonicTimeOffsetNs()),
+      );
+    })
+    .at(-1);
 }
 
 /**
@@ -84,22 +88,22 @@ function getReaderWithLatestRealToMonotonicTimeOffset(
  * @throws Error if the file readers do not have timestamps.
  */
 export function createTimestamps(
-    fileReaders: FileReader[],
-    initializeRealToElapsedTimeOffsetNs: boolean,
-    converter: TimestampConverter,
+  fileReaders: FileReader[],
+  initializeRealToElapsedTimeOffsetNs: boolean,
+  converter: TimestampConverter,
 ) {
   if (initializeRealToElapsedTimeOffsetNs) {
-    const monotonicOffset = getReaderWithLatestRealToMonotonicTimeOffset(
-                                fileReaders,
-                                )
-                                ?.getRealToMonotonicTimeOffsetNs();
+    const monotonicOffset =
+      getReaderWithLatestRealToMonotonicTimeOffset(
+        fileReaders,
+      )?.getRealToMonotonicTimeOffsetNs();
     if (monotonicOffset !== undefined) {
       converter.setRealToMonotonicTimeOffsetNs(monotonicOffset);
     }
-    const boottimeOffset = getReaderWithLatestRealToBootTimeOffset(
-                               fileReaders,
-                               )
-                               ?.getRealToBootTimeOffsetNs();
+    const boottimeOffset =
+      getReaderWithLatestRealToBootTimeOffset(
+        fileReaders,
+      )?.getRealToBootTimeOffsetNs();
     if (boottimeOffset !== undefined) {
       converter.setRealToBootTimeOffsetNs(boottimeOffset);
     }
@@ -140,9 +144,11 @@ export abstract class ProcessedFileProvider<T extends FileReader> {
   async get(): Promise<T> {
     const allProcessedFiles = await this.getAll();
     assertTrue(
-        allProcessedFiles.length > 0,
-        () => `Should have been able to process ${
-            this.files.map((f) => f.src).join(', ')}`,
+      allProcessedFiles.length > 0,
+      () =>
+        `Should have been able to process ${this.files
+          .map((f) => f.src)
+          .join(', ')}`,
     );
     return allProcessedFiles[0];
   }
@@ -151,16 +157,16 @@ export abstract class ProcessedFileProvider<T extends FileReader> {
     const files = [];
     for (const fixture of this.files) {
       const file = new TraceFile(
-          await getFixtureFile(fixture.src, fixture.dst),
-          undefined,
+        await getFixtureFile(fixture.src, fixture.dst),
+        undefined,
       );
       files.push(file);
     }
     const processedFiles = await this.processFiles(files);
     createTimestamps(
-        processedFiles,
-        this.initializeRealToElapsedTimeOffsetNs,
-        this.timestampConverter,
+      processedFiles,
+      this.initializeRealToElapsedTimeOffsetNs,
+      this.timestampConverter,
     );
     return processedFiles;
   }
@@ -174,8 +180,9 @@ export abstract class ProcessedFileProvider<T extends FileReader> {
  * This class is used to provide non-perfetto parsers to a parser. It is
  * responsible for loading the files, processing them, and creating timestamps.
  */
-export class NonPerfettoParserProvider extends
-    ProcessedFileProvider<Parser<unknown>&FileReader> {
+export class NonPerfettoParserProvider extends ProcessedFileProvider<
+  Parser<unknown> & FileReader
+> {
   private metadata: TraceMetadata = {};
   private static readonly PARSERS = [
     ParserScreenshot,
@@ -190,17 +197,17 @@ export class NonPerfettoParserProvider extends
   }
 
   protected override async processFiles(
-      files: TraceFile[],
-      ): Promise<Array<Parser<unknown>&FileReader>> {
-    const supportedFiles: Array<Parser<unknown>&FileReader> = [];
+    files: TraceFile[],
+  ): Promise<Array<Parser<unknown> & FileReader>> {
+    const supportedFiles: Array<Parser<unknown> & FileReader> = [];
     for (const traceFile of files) {
       let hasFoundParser = false;
       for (const ParserType of NonPerfettoParserProvider.PARSERS) {
         try {
           const parser = new ParserType(
-              traceFile,
-              this.timestampConverter,
-              this.metadata,
+            traceFile,
+            this.timestampConverter,
+            this.metadata,
           );
           await parser.parse();
           hasFoundParser = true;
@@ -242,20 +249,21 @@ const PERFETTO_PARSERS = [
  *     trace geometry data.
  */
 export async function getPerfettoParser(
-    traceType: TraceType,
-    fixturePath: string,
-    withUTCOffset = false,
-    unzippedFileName: string = '',
-    ): Promise<{
-  parser: Parser<HierarchyTreeNode>; traceGeometryData: TraceGeometryData;
+  traceType: TraceType,
+  fixturePath: string,
+  withUTCOffset = false,
+  unzippedFileName = '',
+): Promise<{
+  parser: Parser<HierarchyTreeNode>;
+  traceGeometryData: TraceGeometryData;
 }> {
   const {parsers, traceGeometryData} = await getPerfettoParsers(
-      fixturePath,
-      withUTCOffset,
-      unzippedFileName,
+    fixturePath,
+    withUTCOffset,
+    unzippedFileName,
   );
   const parser = assertDefined(
-      parsers.find((parser) => parser.getTraceType() === traceType),
+    parsers.find((parser) => parser.getTraceType() === traceType),
   );
   return {parser, traceGeometryData};
 }
@@ -271,11 +279,11 @@ export async function getPerfettoParser(
  *     trace geometry data.
  */
 export async function getPerfettoParsers(
-    fixturePath: string,
-    withUTCOffset = false,
-    unzippedFileName: string = '',
-    ): Promise<{
-  parsers: Array<Parser<HierarchyTreeNode>&FileReader>;
+  fixturePath: string,
+  withUTCOffset = false,
+  unzippedFileName = '',
+): Promise<{
+  parsers: Array<Parser<HierarchyTreeNode> & FileReader>;
   traceGeometryData: TraceGeometryData;
 }> {
   let file = await getFixtureFile(fixturePath);
@@ -284,8 +292,9 @@ export async function getPerfettoParsers(
     file = assertDefined(subFiles.find((f) => f.name === unzippedFileName));
   }
   const traceFile = new TraceFile(file);
-  const converter = withUTCOffset ? await makeConverterWithUtcOffset() :
-                                    makeConverterNoRteOffsets();
+  const converter = withUTCOffset
+    ? await makeConverterWithUtcOffset()
+    : makeConverterNoRteOffsets();
 
   const traceProcessor = TraceProcessorFactory.getSingleInstance();
   await traceProcessor.reset({
@@ -296,8 +305,11 @@ export async function getPerfettoParsers(
   });
 
   const CHUNK_SIZE_BYTES = 50 * 1024 * 1024;
-  for (let chunkStart = 0; chunkStart < file.size;
-       chunkStart += CHUNK_SIZE_BYTES) {
+  for (
+    let chunkStart = 0;
+    chunkStart < file.size;
+    chunkStart += CHUNK_SIZE_BYTES
+  ) {
     const chunkEnd = chunkStart + CHUNK_SIZE_BYTES;
     const data = await file.slice(chunkStart, chunkEnd).arrayBuffer();
     await traceProcessor.parse(new Uint8Array(data));
@@ -306,7 +318,7 @@ export async function getPerfettoParsers(
 
   await traceProcessor.query('INCLUDE PERFETTO MODULE android.winscope.rect');
   const checkTable = await traceProcessor.query(
-      'SELECT name FROM sqlite_master WHERE type=\'table\' AND name=\'winscope_rect\'',
+    "SELECT name FROM sqlite_master WHERE type='table' AND name='winscope_rect'",
   );
   if (checkTable.numRows() === 0) {
     await traceProcessor.query(`CREATE PERFETTO TABLE winscope_rect AS
@@ -327,16 +339,17 @@ export async function getPerfettoParsers(
         ON tr.rect_id = rr.id`);
   }
 
-  const traceGeometryData = await buildTraceGeometryData(traceProcessor);
+  const traceGeometryData =
+      await new TraceGeometryDataQuery().execute(traceProcessor);
 
-  const parsers: Array<Parser<HierarchyTreeNode>&FileReader> = [];
+  const parsers: Array<Parser<HierarchyTreeNode> & FileReader> = [];
   for (const ParserType of PERFETTO_PARSERS) {
     try {
       const parser = new ParserType(
-          traceFile,
-          traceProcessor,
-          converter,
-          traceGeometryData,
+        traceFile,
+        traceProcessor,
+        converter,
+        traceGeometryData,
       );
       await parser.parse();
       if (parser instanceof ParserViewCapture) {
@@ -362,15 +375,15 @@ export async function getPerfettoParsers(
 export async function getParserInput(filename: string): Promise<ParserInput> {
   const {parsers} = await getPerfettoParsers(filename);
   const parserKey = parsers.find(
-      (p) => p.getTraceType() === TraceType.INPUT_KEY_EVENT,
+    (p) => p.getTraceType() === TraceType.INPUT_KEY_EVENT,
   );
   const parserMotion = parsers.find(
-      (p) => p.getTraceType() === TraceType.INPUT_MOTION_EVENT,
+    (p) => p.getTraceType() === TraceType.INPUT_MOTION_EVENT,
   );
   const mergedParser = new ParserInput(
-      parserKey,
-      parserMotion,
-      parserKey?.getFiles() ?? assertDefined(parserMotion?.getFiles()),
+    parserKey,
+    parserMotion,
+    parserKey?.getFiles() ?? assertDefined(parserMotion?.getFiles()),
   );
   await mergedParser.parse();
   return mergedParser;

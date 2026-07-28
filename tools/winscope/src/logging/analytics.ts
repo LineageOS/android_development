@@ -15,10 +15,6 @@
  */
 
 import {analyticsLogEvent} from '@common/analytics';
-import {CoarseVersion} from '@trace_api/coarse_version';
-import {FilesSource} from '@trace_api/files_source';
-import {Parser} from '@trace_api/parser';
-import {TraceType} from '@trace_api/trace_type';
 
 const BUGANIZER_OPENED = 'buganizer_opened';
 const CROSS_TOOL_SYNC = 'cross_tool_sync';
@@ -50,8 +46,6 @@ const TP_QUERY_EXECUTION_TIME = 'tp_query_execution_time';
 const TP_QUERY_REQUESTED = 'tp_query_requested';
 const TP_QUERY_FAILED = 'tp_query_failed';
 const TP_QUERY_SAVED = 'tp_query_saved';
-const TP_QUERY_EXPORTED_TO_CSV = 'tp_query_exported_to_csv';
-const TP_QUERY_EXPORT_FAILED = 'tp_query_export_failed';
 const TP_SEARCH_INITIALIZATION_TIME = 'tp_search_initialization_time';
 const TIME_BOOKMARK = 'time_bookmark';
 const TIME_COPIED = 'time_copied';
@@ -65,6 +59,8 @@ const TRACING_LOADED_EVENT = 'tracing_trace_loaded';
 const TRACING_OPEN_FROM_ABT = 'tracing_from_abt';
 const TRACING_OPEN_FROM_REMOTE_TOOL = 'tracing_from_remote_tool';
 const TRACING_START_TIME = 'tracing_start_time';
+const TRACE_EXPORTED_TO_CSV = 'trace_exported_to_csv';
+const TRACE_EXPORT_FAILED = 'trace_export_failed';
 const USER_WARNING = 'user_warning';
 const VIEWER_INITIALIZATION_TIME = 'viewer_initialization_time';
 
@@ -112,9 +108,9 @@ export const Analytics = {
 
   Loading: {
     logFileExtractionTime(
-        type: 'bugreport'|'device',
-        ms: number,
-        file_size: number,
+      type: 'bugreport' | 'device',
+      ms: number,
+      file_size: number,
     ) {
       logTimeMs(FILE_EXTRACTION_TIME, ms, {
         type,
@@ -123,9 +119,9 @@ export const Analytics = {
     },
 
     logFileParsingTime(
-        type: 'perfetto'|'legacy'|'non_perfetto',
-        files_source: FilesSource,
-        ms: number,
+      type: 'perfetto' | 'legacy' | 'non_perfetto',
+      files_source: string,
+      ms: number,
     ) {
       logTimeMs(FILE_PARSING_TIME, ms, {
         files_source,
@@ -137,7 +133,7 @@ export const Analytics = {
       logTimeMs(FRAME_MAP_BUILD_TIME, ms);
     },
 
-    logLoadFilesTime(ms: number, files_source: FilesSource) {
+    logLoadFilesTime(ms: number, files_source: string) {
       logTimeMs(LOAD_FILES_TIME, ms, {files_source});
     },
 
@@ -146,9 +142,9 @@ export const Analytics = {
     },
 
     logViewerInitializationTime(
-        traceType: string,
-        files_source: FilesSource,
-        ms: number,
+      traceType: string,
+      files_source: string,
+      ms: number,
     ) {
       logTimeMs(VIEWER_INITIALIZATION_TIME, ms, {
         files_source,
@@ -160,7 +156,7 @@ export const Analytics = {
   Memory: {
     logUsage(stage: string, params: object = {}) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const memory: Memory|undefined = (performance as any).memory;
+      const memory: Memory | undefined = (performance as any).memory;
       if (memory) {
         Object.assign(params, {
           stage,
@@ -177,9 +173,9 @@ export const Analytics = {
 
   Navigation: {
     logDiffComputationTime(
-        component: 'hierarchy'|'properties',
-        traceType: string,
-        ms: number,
+      component: 'hierarchy' | 'properties',
+      traceType: string,
+      ms: number,
     ) {
       logTimeMs(DIFF_COMPUTATION_TIME, ms, {
         component,
@@ -192,10 +188,10 @@ export const Analytics = {
     },
 
     logFetchComponentDataTime(
-        component: 'hierarchy'|'properties'|'rects',
-        traceType: string,
-        withDiffs: boolean,
-        ms: number,
+      component: 'hierarchy' | 'properties' | 'rects',
+      traceType: string,
+      withDiffs: boolean,
+      ms: number,
     ) {
       logTimeMs(FETCH_COMPONENT_DATA_TIME, ms, {
         component,
@@ -205,9 +201,9 @@ export const Analytics = {
     },
 
     logHierarchySettingsChanged(
-        option: string,
-        value: boolean,
-        traceType: string,
+      option: string,
+      value: boolean,
+      traceType: string,
     ) {
       analyticsLogEvent(HIERARCHY_SETTINGS, {
         option,
@@ -217,9 +213,9 @@ export const Analytics = {
     },
 
     logPropertiesSettingsChanged(
-        option: string,
-        value: boolean,
-        traceType: string,
+      option: string,
+      value: boolean,
+      traceType: string,
     ) {
       analyticsLogEvent(PROPERTIES_SETTINGS, {
         option,
@@ -229,9 +225,9 @@ export const Analytics = {
     },
 
     logRectSettingsChanged(
-        option: string,
-        value: string|number|boolean,
-        traceType: string,
+      option: string,
+      value: string | number | boolean,
+      traceType: string,
     ) {
       analyticsLogEvent(RECT_SETTINGS, {
         option,
@@ -251,13 +247,13 @@ export const Analytics = {
       analyticsLogEvent(TIME_BOOKMARK);
     },
 
-    logTimeCopied(type: 'ns'|'human') {
+    logTimeCopied(type: 'ns' | 'human') {
       analyticsLogEvent(TIME_COPIED, {
         type,
       } as Gtag.CustomParams);
     },
 
-    logTimeInput(type: 'ns'|'human') {
+    logTimeInput(type: 'ns' | 'human') {
       analyticsLogEvent(TIME_INPUT, {
         type,
       } as Gtag.CustomParams);
@@ -274,9 +270,9 @@ export const Analytics = {
     },
 
     logZoom(
-        type: 'scroll'|'button'|'reset'|'key',
-        component: 'rects'|'timeline',
-        direction?: 'in'|'out',
+      type: 'scroll' | 'button' | 'reset' | 'key',
+      component: 'rects' | 'timeline',
+      direction?: 'in' | 'out',
     ) {
       analyticsLogEvent(NAVIGATION_ZOOM_EVENT, {
         direction,
@@ -287,7 +283,7 @@ export const Analytics = {
   },
 
   Playback: {
-    logStartRequest(type: 'forwards'|'backwards') {
+    logStartRequest(type: 'forwards' | 'backwards') {
       analyticsLogEvent(PLAYBACK_START_REQUEST, {
         type,
       });
@@ -335,7 +331,7 @@ export const Analytics = {
     logQueryFailure() {
       analyticsLogEvent(TP_QUERY_FAILED);
     },
-    logQueryRequested(type: 'new'|'saved'|'recent') {
+    logQueryRequested(type: 'new' | 'saved' | 'recent') {
       analyticsLogEvent(TP_QUERY_REQUESTED, {
         type,
       } as Gtag.CustomParams);
@@ -343,19 +339,13 @@ export const Analytics = {
     logQuerySaved() {
       analyticsLogEvent(TP_QUERY_SAVED);
     },
-    logQueryExportedToCsv() {
-      analyticsLogEvent(TP_QUERY_EXPORTED_TO_CSV);
-    },
-    logQueryExportFailed() {
-      analyticsLogEvent(TP_QUERY_EXPORT_FAILED);
-    },
   },
 
   Tracing: {
-    logTraceLoaded(parser: Parser<unknown>) {
+    logTraceLoaded(traceType: string, coarseVersion: string) {
       analyticsLogEvent(TRACING_LOADED_EVENT, {
-        type: TraceType[parser.getTraceType()],
-        coarse_version: CoarseVersion[parser.getCoarseVersion()],
+        type: traceType,
+        coarse_version: coarseVersion,
       } as Gtag.CustomParams);
     },
 
@@ -392,6 +382,18 @@ export const Analytics = {
     logRefreshDumps() {
       analyticsLogEvent(REFRESH_DUMPS);
     },
+
+    logTraceExportedToCsv(traceType?: string) {
+      analyticsLogEvent(TRACE_EXPORTED_TO_CSV, {
+        type: traceType,
+      } as Gtag.CustomParams);
+    },
+
+    logTraceExportFailed(traceType?: string) {
+      analyticsLogEvent(TRACE_EXPORT_FAILED, {
+        type: traceType,
+      } as Gtag.CustomParams);
+    },
   },
 
   UserNotification: {
@@ -418,8 +420,7 @@ function logTimeMs(eventName: string, ms: number, params?: Gtag.CustomParams) {
 // isolated, which is incompatible with Winscope cross-tool integration.
 
 interface Memory {
-  jsHeapSizeLimit:
-      number;  // Maximum heap size, in bytes, available to the context.
-  totalJSHeapSize: number;  // Total allocated heap size, in bytes.
-  usedJSHeapSize: number;   // Currently active segment of JS heap, in bytes.
+  jsHeapSizeLimit: number; // Maximum heap size, in bytes, available to the context.
+  totalJSHeapSize: number; // Total allocated heap size, in bytes.
+  usedJSHeapSize: number; // Currently active segment of JS heap, in bytes.
 }

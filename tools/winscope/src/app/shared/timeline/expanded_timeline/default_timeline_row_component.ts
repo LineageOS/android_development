@@ -32,9 +32,8 @@ import {AbstractTimelineRowComponent} from './abstract_timeline_row_component';
   templateUrl: './default_timeline_row_component.ng.html',
   styleUrls: ['default_timeline_row_component.scss'],
 })
-export class DefaultTimelineRowComponent extends
-    AbstractTimelineRowComponent<unknown> {
-  readonly hoveringEntry = signal<Timestamp|undefined>(undefined);
+export class DefaultTimelineRowComponent extends AbstractTimelineRowComponent<unknown> {
+  readonly hoveringEntry = signal<Timestamp | undefined>(undefined);
 
   getEntryWidth() {
     return this.canvasDrawer.getScaledCanvasHeight();
@@ -42,7 +41,7 @@ export class DefaultTimelineRowComponent extends
 
   getAvailableWidth() {
     return Math.floor(
-        this.canvasDrawer.getScaledCanvasWidth() - this.getEntryWidth(),
+      this.canvasDrawer.getScaledCanvasWidth() - this.getEntryWidth(),
     );
   }
 
@@ -61,19 +60,19 @@ export class DefaultTimelineRowComponent extends
   override drawTimeline() {
     const selectionRange = this.selectionRange();
     this.trace()
-        .sliceTime(selectionRange.from, selectionRange.to.add(BigInt(1)))
-        .forEachTimestamp((entry) => {
-          this.drawEntry(entry);
-        });
+      .sliceTime(selectionRange.from, selectionRange.to.add(BigInt(1)))
+      .forEachTimestamp((entry) => {
+        this.drawEntry(entry);
+      });
     this.drawSelectedEntry();
   }
 
   protected override getEntryAt(
-      mousePoint: Point,
-      ): TraceEntry<unknown>|undefined {
+    mousePoint: Point,
+  ): TraceEntry<unknown> | undefined {
     const timestampOfClick = this.getTimestampOf(mousePoint.x);
     const candidateEntry =
-        this.trace().findLastLowerOrEqualEntry(timestampOfClick);
+      this.trace().findLastLowerOrEqualEntry(timestampOfClick);
 
     if (candidateEntry !== undefined) {
       const timestamp = candidateEntry.getTimestamp();
@@ -114,10 +113,10 @@ export class DefaultTimelineRowComponent extends
     const xPos = this.getXPosOf(entry);
 
     return new Rect(
-        xPos + padding,
-        padding,
-        this.getEntryWidth() - 2 * padding,
-        this.getEntryWidth() - 2 * padding,
+      xPos + padding,
+      padding,
+      this.getEntryWidth() - 2 * padding,
+      this.getEntryWidth() - 2 * padding,
     );
   }
 
@@ -127,9 +126,8 @@ export class DefaultTimelineRowComponent extends
     const end = selectionRange.endNs;
 
     return Number(
-        (BigInt(this.getAvailableWidth()) *
-         BigInt(entry.getValueNs() - start)) /
-            BigInt(end - start),
+      (BigInt(this.getAvailableWidth()) * BigInt(entry.getValueNs() - start)) /
+        BigInt(end - start),
     );
   }
 
@@ -137,9 +135,10 @@ export class DefaultTimelineRowComponent extends
     const selectionRange = this.selectionRange();
     const start = selectionRange.startNs;
     const end = selectionRange.endNs;
-    const ts = (BigInt(Math.floor(x)) * BigInt(end - start)) /
-            BigInt(this.getAvailableWidth()) +
-        start;
+    const ts =
+      (BigInt(Math.floor(x)) * BigInt(end - start)) /
+        BigInt(this.getAvailableWidth()) +
+      start;
     return this.timestampConverter().makeTimestampFromNs(ts);
   }
 

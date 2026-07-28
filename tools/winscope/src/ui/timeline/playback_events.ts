@@ -15,7 +15,7 @@
  */
 
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 
 /**
@@ -23,8 +23,8 @@ import {PlaybackState} from '@ui/shared/playback/playback_state';
  */
 export class PlaybackStateChangePropagate implements WinscopeEvent {
   constructor(
-      readonly state: PlaybackState,
-      readonly currentTraceIndex: number,
-      readonly traceGeometryData: TraceGeometryData,
+    readonly state: PlaybackState,
+    readonly currentTraceIndex: number,
+    readonly traceGeometryData: TraceGeometryData,
   ) {}
 }

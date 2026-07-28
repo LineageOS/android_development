@@ -148,29 +148,25 @@ describe('CanvasDrawer', () => {
   }
 
   function pixelsAllMatch(
-      canvasA: HTMLCanvasElement,
-      canvasB: HTMLCanvasElement,
-      ): boolean {
+    canvasA: HTMLCanvasElement,
+    canvasB: HTMLCanvasElement,
+  ): boolean {
     if (canvasA.width !== canvasB.width || canvasA.height !== canvasB.height) {
       return false;
     }
 
-    const imgA = assertDefined(canvasA.getContext('2d'))
-                     .getImageData(
-                         0,
-                         0,
-                         canvasA.width,
-                         canvasA.height,
-                         )
-                     .data;
-    const imgB = assertDefined(canvasB.getContext('2d'))
-                     .getImageData(
-                         0,
-                         0,
-                         canvasB.width,
-                         canvasB.height,
-                         )
-                     .data;
+    const imgA = assertDefined(canvasA.getContext('2d')).getImageData(
+      0,
+      0,
+      canvasA.width,
+      canvasA.height,
+    ).data;
+    const imgB = assertDefined(canvasB.getContext('2d')).getImageData(
+      0,
+      0,
+      canvasB.width,
+      canvasB.height,
+    ).data;
 
     for (let i = 0; i < imgA.length; i++) {
       if (imgA[i] !== imgB[i]) {
@@ -182,49 +178,51 @@ describe('CanvasDrawer', () => {
   }
 
   function fillGradient(
-      ctx: CanvasRenderingContext2D,
-      testGradientRect: Rect,
-      gradientRatio: number,
-      startGradient: boolean,
-      endGradient: boolean,
+    ctx: CanvasRenderingContext2D,
+    testGradientRect: Rect,
+    gradientRatio: number,
+    startGradient: boolean,
+    endGradient: boolean,
   ) {
     const gradient = ctx.createLinearGradient(
-        testGradientRect.x,
-        0,
-        testGradientRect.x + testGradientRect.w,
-        0,
+      testGradientRect.x,
+      0,
+      testGradientRect.x + testGradientRect.w,
+      0,
     );
     gradient.addColorStop(
-        0,
-        startGradient ? expectedTransparentColor : expectedRgbaColor,
+      0,
+      startGradient ? expectedTransparentColor : expectedRgbaColor,
     );
     gradient.addColorStop(
-        1,
-        endGradient ? expectedTransparentColor : expectedRgbaColor,
+      1,
+      endGradient ? expectedTransparentColor : expectedRgbaColor,
     );
     gradient.addColorStop(gradientRatio, expectedRgbaColor);
     gradient.addColorStop(1 - gradientRatio, expectedRgbaColor);
     ctx.fillStyle = gradient;
     ctx.rect(
-        testGradientRect.x,
-        testGradientRect.y,
-        testGradientRect.w,
-        testGradientRect.h,
+      testGradientRect.x,
+      testGradientRect.y,
+      testGradientRect.w,
+      testGradientRect.h,
     );
     ctx.fill();
   }
 
   function addEllipsis(
-      ctx: CanvasRenderingContext2D,
-      testGradientRect: Rect,
-      forwards: boolean,
+    ctx: CanvasRenderingContext2D,
+    testGradientRect: Rect,
+    forwards: boolean,
   ) {
     ctx.fillStyle = 'black';
     const centerY = testGradientRect.y + testGradientRect.h / 2;
-    const xLim =
-        forwards ? testGradientRect.x + testGradientRect.w : testGradientRect.x;
-    let centerX = forwards ? testGradientRect.x + 5 :
-                             testGradientRect.x + testGradientRect.w - 5;
+    const xLim = forwards
+      ? testGradientRect.x + testGradientRect.w
+      : testGradientRect.x;
+    let centerX = forwards
+      ? testGradientRect.x + 5
+      : testGradientRect.x + testGradientRect.w - 5;
     let i = 0;
     const radius = 2;
     while (i < 3) {

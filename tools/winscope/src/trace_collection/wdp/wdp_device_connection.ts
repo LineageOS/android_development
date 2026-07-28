@@ -19,9 +19,16 @@ import {binaryEncode, utf8Decode} from '@common/string_helpers';
 import {showPopupWindow} from '@common/window';
 import {getLogger, Logger} from '@compat/logging';
 import {UserNotifier} from '@services/user_notifier';
-import {AdbDeviceConnection, AdbDeviceConnectionListener, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {
+  AdbDeviceConnection,
+  AdbDeviceConnectionListener,
+  AdbDeviceState,
+} from '@trace_collection/adb_device_connection';
 import {TraceTarget} from '@trace_collection/trace_target';
-import {makeWarningProxyTracingErrors, makeWarningProxyTracingWarnings,} from '@trace_collection/warnings';
+import {
+  makeWarningProxyTracingErrors,
+  makeWarningProxyTracingWarnings,
+} from '@trace_collection/warnings';
 
 import {DataListener} from './adb_websocket_stream';
 import {ShellStream} from './shell_stream';
@@ -37,11 +44,11 @@ export class WdpDeviceConnection extends AdbDeviceConnection {
   private screenRecordingStreams = new Map<string, ShellStream>();
 
   constructor(
-      id: string,
-      listener: AdbDeviceConnectionListener,
-      private approveUrl?: string,
-      private showWindow: (url: string) => boolean = showPopupWindow,
-      logger: Logger = getLogger('WdpDeviceConnection'),
+    id: string,
+    listener: AdbDeviceConnectionListener,
+    private approveUrl?: string,
+    private showWindow: (url: string) => boolean = showPopupWindow,
+    logger: Logger = getLogger('WdpDeviceConnection'),
   ) {
     super(id, listener, logger);
   }
@@ -83,7 +90,7 @@ export class WdpDeviceConnection extends AdbDeviceConnection {
       const output = await this.runShellCommand(target.startCmd);
       const doneToken = 'started.';
       const index = output.indexOf(doneToken);
-      let warning: string|undefined;
+      let warning: string | undefined;
       if (index === -1) {
         warning = output;
       } else {
@@ -110,7 +117,7 @@ export class WdpDeviceConnection extends AdbDeviceConnection {
   }
 
   protected override async updatePropertiesFromResponse(
-      devJson: WdpDeviceConnectionResponse,
+    devJson: WdpDeviceConnectionResponse,
   ) {
     if (devJson.adbProps) {
       this.model = devJson.adbProps['model']?.replace('_', ' ') ?? 'unknown';
@@ -137,12 +144,12 @@ export class WdpDeviceConnection extends AdbDeviceConnection {
   override async pullFile(filepath: string): Promise<Uint8Array> {
     const sock = new WebSocket(WdpDeviceConnection.WDP_ADB_URL);
     const stream = this.streamProvider.createSyncStream(
-        this.id,
-        sock,
-        async (msg: string) => {
-          this.logger.error(msg);
-          await this.listener.onError(msg);
-        },
+      this.id,
+      sock,
+      async (msg: string) => {
+        this.logger.error(msg);
+        await this.listener.onError(msg);
+      },
     );
     await stream.connect();
     const fileData = await stream.pullFile(filepath);
@@ -164,10 +171,10 @@ export class WdpDeviceConnection extends AdbDeviceConnection {
         return;
       }
       let output =
-          'Error ending screen recording on device: ' + stdout.slice(index);
+        'Error ending screen recording on device: ' + stdout.slice(index);
       output = output.replace(
-          'please check your display state',
-          'please check your display state (must be on at start of trace)',
+        'please check your display state',
+        'please check your display state (must be on at start of trace)',
       );
       UserNotifier.add(makeWarningProxyTracingErrors([output])).notify();
     });
@@ -181,13 +188,13 @@ export class WdpDeviceConnection extends AdbDeviceConnection {
     };
     const sock = new WebSocket(WdpDeviceConnection.WDP_ADB_URL);
     return this.streamProvider.createShellStream(
-        this.id,
-        sock,
-        dataListener,
-        async (msg: string) => {
-          this.logger.error(msg);
-          await errorListener(msg);
-        },
+      this.id,
+      sock,
+      dataListener,
+      async (msg: string) => {
+        this.logger.error(msg);
+        await errorListener(msg);
+      },
     );
   }
 }
@@ -196,7 +203,7 @@ const ESC_CHAR_VINTR = new Uint8Array([0x03]);
 
 export declare interface WdpDeviceConnectionResponse {
   serialNumber: string;
-  proxyStatus: 'ADB'|'PROXY_UNAUTHORIZED';
+  proxyStatus: 'ADB' | 'PROXY_UNAUTHORIZED';
   adbStatus: string;
   adbProps?: {[key: string]: string};
   approveUrl?: string;

@@ -16,13 +16,25 @@
 
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {makeConverterZeroRteOffsets, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeConverterZeroRteOffsets,
+  makeRealTimestamp,
+} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
-import {InitializeTraceSearchRequest, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest, UpdateSearchTraceRequest,} from '@trace_api/trace_events';
+import {
+  InitializeTraceSearchRequest,
+  TraceAddRequest,
+  TracePositionUpdate,
+  TraceRemoveRequest,
+  TraceSearchFailed,
+  TraceSearchInitialized,
+  TraceSearchRequest,
+  UpdateSearchTraceRequest,
+} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
@@ -49,10 +61,10 @@ describe('PresenterSearch', () => {
   beforeEach(() => {
     storage = new InMemoryStorage();
     presenter = new Presenter(
-        new Traces(),
-        storage,
-        (newData: UiData) => (uiData = newData),
-        timestampConverter,
+      new Traces(),
+      storage,
+      (newData: UiData) => (uiData = newData),
+      timestampConverter,
     );
     userNotifierChecker.reset();
     emitEventSpy = jasmine.createSpy();
@@ -61,10 +73,9 @@ describe('PresenterSearch', () => {
 
   it('handles trace search initialization', async () => {
     await presenter.onGlobalSearchSectionClick();
-    expect(emitEventSpy)
-        .toHaveBeenCalledOnceWith(
-            new InitializeTraceSearchRequest(),
-        );
+    expect(emitEventSpy).toHaveBeenCalledOnceWith(
+      new InitializeTraceSearchRequest(),
+    );
     expect(uiData.initialized).toBeFalse();
 
     await presenter.onAppEvent(new TraceSearchInitialized(['test_view']));
@@ -80,15 +91,15 @@ describe('PresenterSearch', () => {
     const testStorage = new InMemoryStorage();
     const recentSearches = [new ListedSearch('stored query')];
     testStorage.add(
-        'recentSearches',
-        JSON.stringify({searches: recentSearches}),
+      'recentSearches',
+      JSON.stringify({searches: recentSearches}),
     );
 
     presenter = new Presenter(
-        new Traces(),
-        testStorage,
-        (newData: UiData) => (uiData = newData),
-        timestampConverter,
+      new Traces(),
+      testStorage,
+      (newData: UiData) => (uiData = newData),
+      timestampConverter,
     );
     expect(uiData.recentSearches).toEqual(recentSearches);
   });
@@ -96,18 +107,17 @@ describe('PresenterSearch', () => {
   it('handles search for successful query with zero rows', async () => {
     const query = 'successful empty query';
     await runSearchWithNoRowsAndCheckUiData(
-        query,
-        makeEmptyTrace(TraceType.SEARCH, [query, '1']),
+      query,
+      makeEmptyTrace(TraceType.SEARCH, [query, '1']),
     );
   });
 
   it('handles search for successful query with non-zero rows', async () => {
     const testQuery = 'successful non-empty query';
     await presenter.onSearchQueryClick(testQuery, 1);
-    expect(emitEventSpy)
-        .toHaveBeenCalledOnceWith(
-            new TraceSearchRequest(testQuery),
-        );
+    expect(emitEventSpy).toHaveBeenCalledOnceWith(
+      new TraceSearchRequest(testQuery),
+    );
 
     const time100 = makeRealTimestamp(100n);
     const [spyQueryResult, spyIter] = makeSearchTraceSpies(time100, {
@@ -115,16 +125,15 @@ describe('PresenterSearch', () => {
     });
     spyIter.get.withArgs('property').and.returnValue('test_time_ns');
     const spyTimestamp = spyOn(
-                             timestampConverter,
-                             'makeTimestampFromBootTimeNs',
-                             )
-                             .and.callThrough();
+      timestampConverter,
+      'makeTimestampFromBootTimeNs',
+    ).and.callThrough();
     const trace = new TraceBuilder<QueryResult>()
-                      .setEntries([spyQueryResult])
-                      .setTimestamps([time100])
-                      .setDescriptors([testQuery])
-                      .setType(TraceType.SEARCH)
-                      .build();
+      .setEntries([spyQueryResult])
+      .setTimestamps([time100])
+      .setDescriptors([testQuery])
+      .setType(TraceType.SEARCH)
+      .build();
     await presenter.onAppEvent(new TraceAddRequest(trace));
     expect(uiData.currentSearches.length).toBe(1);
     expect(uiData.currentSearches[0].uid).toBe(1);
@@ -132,7 +141,7 @@ describe('PresenterSearch', () => {
     expect(uiData.lastTraceFailed).toEqual(false);
 
     await presenter.onAppEvent(
-        TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+      TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
     );
     expect(uiData.currentSearches.length).toBe(1);
     expect(uiData.currentSearches[0].result?.currentIndex).toBe(0);
@@ -145,23 +154,20 @@ describe('PresenterSearch', () => {
     expect(uiData.recentSearches).toEqual([new ListedSearch(testQuery)]);
   });
 
-  it('automatically converts column to timestamp when configured as trace timestamp',
-     async () => {
-       await checkToggleAsTimestamps(async (valueHeader: LogHeader) => {
-         await presenter.onToggleValuesAsTraceTimestamps(1, valueHeader);
-       }, true);
-     });
+  it('automatically converts column to timestamp when configured as trace timestamp', async () => {
+    await checkToggleAsTimestamps(async (valueHeader: LogHeader) => {
+      await presenter.onToggleValuesAsTraceTimestamps(1, valueHeader);
+    }, true);
+  });
 
-  it('toggles values as timestamps without becoming trace timestamps',
-     async () => {
-       await checkToggleAsTimestamps(async (valueHeader: LogHeader) => {
-         await presenter.onToggleValuesAsTimestamps(1, valueHeader);
-       }, false);
-       expect(emitEventSpy)
-           .not.toHaveBeenCalledWith(
-               jasmine.any(UpdateSearchTraceRequest),
-           );
-     });
+  it('toggles values as timestamps without becoming trace timestamps', async () => {
+    await checkToggleAsTimestamps(async (valueHeader: LogHeader) => {
+      await presenter.onToggleValuesAsTimestamps(1, valueHeader);
+    }, false);
+    expect(emitEventSpy).not.toHaveBeenCalledWith(
+      jasmine.any(UpdateSearchTraceRequest),
+    );
+  });
 
   it('toggles off trace timestamps for timestamp column', async () => {
     const testQuery = 'test query';
@@ -172,43 +178,42 @@ describe('PresenterSearch', () => {
       ts: '100',
     });
     const trace = new TraceBuilder<QueryResult>()
-                      .setEntries([spyQueryResult])
-                      .setTimestamps([time100])
-                      .setDescriptors([testQuery])
-                      .setType(TraceType.SEARCH)
-                      .build();
+      .setEntries([spyQueryResult])
+      .setTimestamps([time100])
+      .setDescriptors([testQuery])
+      .setType(TraceType.SEARCH)
+      .build();
     await presenter.onAppEvent(new TraceAddRequest(trace));
 
     const tsHeader = assertDefined(
-        uiData.currentSearches[0].result?.headers.find(
-            (h) => h.spec.name === 'ts',
-            ),
+      uiData.currentSearches[0].result?.headers.find(
+        (h) => h.spec.name === 'ts',
+      ),
     );
 
     emitEventSpy.calls.reset();
     await presenter.onToggleValuesAsTraceTimestamps(1, tsHeader);
-    expect(emitEventSpy)
-        .toHaveBeenCalledWith(
-            new UpdateSearchTraceRequest(trace, ''),
-        );
+    expect(emitEventSpy).toHaveBeenCalledWith(
+      new UpdateSearchTraceRequest(trace, ''),
+    );
   });
 
   it('runs same query twice with separate uids', async () => {
     const query = 'successful query';
     await runSearchWithNoRowsAndCheckUiData(
-        query,
-        makeEmptyTrace(TraceType.SEARCH, [query]),
+      query,
+      makeEmptyTrace(TraceType.SEARCH, [query]),
     );
     presenter.addSearch();
     emitEventSpy.calls.reset();
     await runSearchWithNoRowsAndCheckUiData(
-        query,
-        makeEmptyTrace(TraceType.SEARCH, [query]),
-        2,
-        [
-          new CurrentSearch(1, query, new SearchResult([], [])),
-          new CurrentSearch(2, query, new SearchResult([], [])),
-        ],
+      query,
+      makeEmptyTrace(TraceType.SEARCH, [query]),
+      2,
+      [
+        new CurrentSearch(1, query, new SearchResult([], [])),
+        new CurrentSearch(2, query, new SearchResult([], [])),
+      ],
     );
   });
 
@@ -228,48 +233,43 @@ describe('PresenterSearch', () => {
     expect(uiData.recentSearches).toEqual([]);
   });
 
-  it('clears current search result when query run again, keeping both in recent searches',
-     async () => {
-       const testQuery = 'query to be overwritten';
-       const trace = makeEmptyTrace<QueryResult>(TraceType.SEARCH, [testQuery]);
-       await runSearchWithNoRowsAndCheckUiData(testQuery, trace);
-       emitEventSpy.calls.reset();
+  it('clears current search result when query run again, keeping both in recent searches', async () => {
+    const testQuery = 'query to be overwritten';
+    const trace = makeEmptyTrace<QueryResult>(TraceType.SEARCH, [testQuery]);
+    await runSearchWithNoRowsAndCheckUiData(testQuery, trace);
+    emitEventSpy.calls.reset();
 
-       await presenter.onSearchQueryClick(testQuery, 1);
-       expect(emitEventSpy).toHaveBeenCalledWith(new TraceRemoveRequest(trace));
-       expect(emitEventSpy)
-           .toHaveBeenCalledWith(
-               new TraceSearchRequest(testQuery),
-           );
-       expect(uiData.currentSearches.length).toBe(1);
-       emitEventSpy.calls.reset();
+    await presenter.onSearchQueryClick(testQuery, 1);
+    expect(emitEventSpy).toHaveBeenCalledWith(new TraceRemoveRequest(trace));
+    expect(emitEventSpy).toHaveBeenCalledWith(
+      new TraceSearchRequest(testQuery),
+    );
+    expect(uiData.currentSearches.length).toBe(1);
+    emitEventSpy.calls.reset();
 
-       await presenter.onAppEvent(new TraceSearchFailed());
-       expect(uiData.currentSearches.length).toBe(1);
-       expect(uiData.recentSearches).toEqual([new ListedSearch(testQuery)]);
-       emitEventSpy.calls.reset();
+    await presenter.onAppEvent(new TraceSearchFailed());
+    expect(uiData.currentSearches.length).toBe(1);
+    expect(uiData.recentSearches).toEqual([new ListedSearch(testQuery)]);
+    emitEventSpy.calls.reset();
 
-       const newQuery = 'new query';
-       const newTrace =
-           makeEmptyTrace<QueryResult>(TraceType.SEARCH, [newQuery]);
-       await runSearchWithNoRowsAndCheckUiData(newQuery, newTrace);
-       emitEventSpy.calls.reset();
+    const newQuery = 'new query';
+    const newTrace = makeEmptyTrace<QueryResult>(TraceType.SEARCH, [newQuery]);
+    await runSearchWithNoRowsAndCheckUiData(newQuery, newTrace);
+    emitEventSpy.calls.reset();
 
-       // check removed presenter cannot still affect ui data
-       await presenter.onArrowDownPress(1);
-       expect(uiData.currentSearches.length).toBe(1);
+    // check removed presenter cannot still affect ui data
+    await presenter.onArrowDownPress(1);
+    expect(uiData.currentSearches.length).toBe(1);
 
-       await presenter.onSearchQueryClick(newQuery, 1);
-       expect(emitEventSpy)
-           .toHaveBeenCalledWith(new TraceRemoveRequest(newTrace));
-       expect(emitEventSpy)
-           .toHaveBeenCalledWith(new TraceSearchRequest(newQuery));
-       expect(uiData.currentSearches.length).toBe(1);
-       expect(uiData.recentSearches).toEqual([
-         new ListedSearch(newQuery),
-         new ListedSearch(testQuery),
-       ]);
-     });
+    await presenter.onSearchQueryClick(newQuery, 1);
+    expect(emitEventSpy).toHaveBeenCalledWith(new TraceRemoveRequest(newTrace));
+    expect(emitEventSpy).toHaveBeenCalledWith(new TraceSearchRequest(newQuery));
+    expect(uiData.currentSearches.length).toBe(1);
+    expect(uiData.recentSearches).toEqual([
+      new ListedSearch(newQuery),
+      new ListedSearch(testQuery),
+    ]);
+  });
 
   it('handles save query click', () => {
     const testQuery = 'save query';
@@ -368,9 +368,9 @@ describe('PresenterSearch', () => {
   });
 
   function searchEqualityTester(
-      first: unknown,
-      second: unknown,
-      ): boolean|undefined {
+    first: unknown,
+    second: unknown,
+  ): boolean | undefined {
     if (first instanceof ListedSearch && second instanceof ListedSearch) {
       return first.query === second.query && first.name === second.name;
     }
@@ -378,19 +378,17 @@ describe('PresenterSearch', () => {
   }
 
   async function runSearchWithNoRowsAndCheckUiData(
-      testQuery: string,
-      trace: Trace<QueryResult>,
-      uid = 1,
-      expectedCurrentSearches =
-          [
-            new CurrentSearch(uid, testQuery, new SearchResult([], [])),
-          ],
+    testQuery: string,
+    trace: Trace<QueryResult>,
+    uid = 1,
+    expectedCurrentSearches = [
+      new CurrentSearch(uid, testQuery, new SearchResult([], [])),
+    ],
   ) {
     await presenter.onSearchQueryClick(testQuery, uid);
-    expect(emitEventSpy)
-        .toHaveBeenCalledOnceWith(
-            new TraceSearchRequest(testQuery),
-        );
+    expect(emitEventSpy).toHaveBeenCalledOnceWith(
+      new TraceSearchRequest(testQuery),
+    );
     await presenter.onAppEvent(new TraceAddRequest(trace));
     expect(uiData.currentSearches).toEqual(expectedCurrentSearches);
     expect(uiData.lastTraceFailed).toEqual(false);
@@ -398,40 +396,39 @@ describe('PresenterSearch', () => {
   }
 
   async function checkToggleAsTimestamps(
-      toggle: (valueHeader: LogHeader) => Promise<void>,
-      keepTimestampOnToggleOff: boolean,
+    toggle: (valueHeader: LogHeader) => Promise<void>,
+    keepTimestampOnToggleOff: boolean,
   ) {
     const testQuery = 'auto convert query';
     await presenter.onSearchQueryClick(testQuery, 1);
     const setIsValid = await setUpSearchTraceWithColumnValue(testQuery);
     const getValueField = () => {
       return uiData.currentSearches[0].result?.entries[0].fields.find(
-          (f) => f.spec.name === 'value',
+        (f) => f.spec.name === 'value',
       );
     };
     expect(getValueField()?.value).not.toBeInstanceOf(Timestamp);
 
     setIsValid(true);
     const valueHeader = assertDefined(
-        uiData.currentSearches[0].result?.headers.find(
-            (h) => h.spec.name === 'value',
-            ),
+      uiData.currentSearches[0].result?.headers.find(
+        (h) => h.spec.name === 'value',
+      ),
     );
     await toggle(valueHeader);
     expect(getValueField()?.value).toBeInstanceOf(Timestamp);
 
     setIsValid(true);
     await toggle(valueHeader);
-    expect(getValueField()?.value instanceof Timestamp)
-        .toEqual(
-            keepTimestampOnToggleOff,
-        );
+    expect(getValueField()?.value instanceof Timestamp).toEqual(
+      keepTimestampOnToggleOff,
+    );
   }
 
   async function setUpSearchTraceWithColumnValue(
-      query: string,
-      colValue: string = '123',
-      ): Promise<(val: boolean) => void> {
+    query: string,
+    colValue = '123',
+  ): Promise<(val: boolean) => void> {
     const time100 = makeRealTimestamp(100n);
     const [spyQueryResult, spyIter] = makeSearchTraceSpies(time100, {
       value: colValue,
@@ -443,14 +440,14 @@ describe('PresenterSearch', () => {
     });
     spyIter.get.withArgs('property').and.returnValue('test_property');
     const trace = new TraceBuilder<QueryResult>()
-                      .setEntries([spyQueryResult])
-                      .setTimestamps([time100])
-                      .setDescriptors([query])
-                      .setType(TraceType.SEARCH)
-                      .build();
+      .setEntries([spyQueryResult])
+      .setTimestamps([time100])
+      .setDescriptors([query])
+      .setType(TraceType.SEARCH)
+      .build();
     await presenter.onAppEvent(new TraceAddRequest(trace));
     await presenter.onAppEvent(
-        TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+      TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
     );
     return (val: boolean) => {
       isValid = val;

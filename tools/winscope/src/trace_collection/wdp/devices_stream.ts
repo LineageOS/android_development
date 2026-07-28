@@ -30,9 +30,9 @@ export type DevicesMsgListener = (data: string) => Promise<void>;
  */
 export class DevicesStream extends WebSocketStream {
   constructor(
-      sock: WebSocket,
-      private dataListener: DevicesMsgListener,
-      errorListener: () => void,
+    sock: WebSocket,
+    private dataListener: DevicesMsgListener,
+    errorListener: () => void,
   ) {
     super(sock);
     sock.onerror = errorListener;

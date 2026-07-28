@@ -20,10 +20,10 @@ import {Timestamp} from '@common/time/time';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
+import {assertDefined} from '@common/assert';
 import {DefaultPropertyDataViewComponent} from './default_property_data_view_component';
 import {DiffDataViewComponent} from './diff_data_view_component';
-import {PropagateDataViewComponent} from './propagate_data_view_component';
-import {TimestampDataViewComponent} from './timestamp_data_view_component';
+import {LinkDataViewComponent} from './link_data_view_component';
 
 @Component({
   selector: 'property-tree-node-data-view',
@@ -32,8 +32,7 @@ import {TimestampDataViewComponent} from './timestamp_data_view_component';
     MatButtonModule,
     DefaultPropertyDataViewComponent,
     DiffDataViewComponent,
-    PropagateDataViewComponent,
-    TimestampDataViewComponent,
+    LinkDataViewComponent,
   ],
   templateUrl: './property_tree_node_data_view_component.ng.html',
   styleUrls: ['property_tree_node_data_view_component.scss'],
@@ -48,7 +47,11 @@ export class PropertyTreeNodeDataViewComponent {
     return this.node().getValue() instanceof Timestamp;
   });
 
-  readonly timeClass = computed<string|null>(() => {
+  readonly isLink = computed<boolean>(() => {
+    return this.isTimestamp() || this.node().canPropagate();
+  });
+
+  readonly timeClass = computed<string | null>(() => {
     if (this.isTimestamp()) {
       return 'time';
     }
@@ -63,11 +66,12 @@ export class PropertyTreeNodeDataViewComponent {
     return node.getDisplayName() + ': ';
   });
 
-  onTimestampClicked(detail: TimestampClickDetail) {
-    this.timestampClick.emit(detail);
-  }
-
-  onPropagateButtonClicked(node: UiPropertyTreeNode) {
-    this.propagatePropertyClick.emit(node);
+  onLinkClicked(node: UiPropertyTreeNode) {
+    if (this.isTimestamp()) {
+      const timestamp = assertDefined(node.getValue<Timestamp>());
+      this.timestampClick.emit(new TimestampClickDetail(undefined, timestamp));
+    } else {
+      this.propagatePropertyClick.emit(node);
+    }
   }
 }

@@ -16,15 +16,38 @@
 
 import {CdkAccordionItem, CdkAccordionModule} from '@angular/cdk/accordion';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {afterNextRender, Component, computed, effect, ElementRef, HostListener, output, signal, TemplateRef, untracked, viewChild, viewChildren,} from '@angular/core';
-import {FormControl, FormsModule, ReactiveFormsModule, ValidationErrors, Validators,} from '@angular/forms';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  output,
+  signal,
+  Signal,
+  TemplateRef,
+  untracked,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
+import {
+  FormControl,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {MatTabChangeEvent, MatTabGroup, MatTabsModule,} from '@angular/material/tabs';
+import {
+  MatTabChangeEvent,
+  MatTabGroup,
+  MatTabsModule,
+} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
@@ -33,20 +56,29 @@ import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {ViewerComponent} from '@app/shared/viewers/viewer_component';
 import {assertDefined} from '@common/assert';
-import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
-import {Downloader} from '@compat/download';
 import {Analytics} from '@logging/analytics';
-import {UserNotifier} from '@services/user_notifier';
+import {TraceType} from '@trace_api/trace_type';
 import {CurrentSearch, ListedSearch, UiData} from '@ui/search/ui_data';
-import {ClickableProperty, LogFilterChangeDetail, LogHeader, LogTextFilterChangeDetail,} from '@ui/shared/log/ui_data_log';
-import {SaveQueryClickDetail, SearchQueryClickDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
-import {makeWarningExportTooLarge, makeWarningFailedToExportToCsv, makeWarningNoResultsToExport,} from '@ui/trace_loading/warnings';
+import {exportToCsv as exportToCsvHelper} from '@ui/shared/log/export_to_csv';
+import {
+  LogFilterChangeDetail,
+  LogHeader,
+  LogTextFilterChangeDetail,
+} from '@ui/shared/log/ui_data_log';
+import {
+  SaveQueryClickDetail,
+  SearchQueryClickDetail,
+  TimestampClickDetail,
+} from '@ui/shared/viewers/viewer_event_details';
 
 import {ActiveSearchComponent} from './active_search_component';
 import {ListItemOption, SearchListComponent} from './search_list_component';
 import {SEARCH_VIEWS} from './trace_search_initializer';
+
+const SAVE_QUERY_FIELD: string = 'saveQueryField';
+const GLOBAL_SEARCH_TITLE: string = 'globalSearchTitle';
 
 /**
  * Component for the Search viewer.
@@ -75,32 +107,49 @@ import {SEARCH_VIEWS} from './trace_search_initializer';
   selector: 'viewer-search',
   templateUrl: './viewer_search_component.ng.html',
   styleUrls: ['./viewer_search_component.scss'],
+  host: {
+    '(window:resize)': 'onResize()',
+  },
 })
 export class ViewerSearchComponent extends ViewerComponent<UiData> {
-  saveQueryField = viewChild<TemplateRef<unknown>>('saveQueryField');
-  globalSearchTitle = viewChild<ElementRef<HTMLElement>>('globalSearchTitle');
-  matTabGroups = viewChildren(MatTabGroup);
-  activeSearchComponents = viewChildren(ActiveSearchComponent);
+  readonly saveQueryField: Signal<TemplateRef<unknown> | undefined> =
+    viewChild<TemplateRef<unknown>>(SAVE_QUERY_FIELD);
+  readonly globalSearchTitle: Signal<ElementRef<HTMLElement> | undefined> =
+    viewChild<ElementRef<HTMLElement>>(GLOBAL_SEARCH_TITLE);
+  readonly matTabGroups: Signal<readonly MatTabGroup[]> =
+    viewChildren(MatTabGroup);
+  readonly activeSearchComponents: Signal<readonly ActiveSearchComponent[]> =
+    viewChildren(ActiveSearchComponent);
 
-  readonly onLogFilterChange =
-      output<{detail: LogFilterChangeDetail; uid: number;}>();
-  readonly onLogTextFilterChange =
-      output<{detail: LogTextFilterChangeDetail; uid: number;}>();
+  readonly onLogFilterChange = output<{
+    detail: LogFilterChangeDetail;
+    uid: number;
+  }>();
+  readonly onLogTextFilterChange = output<{
+    detail: LogTextFilterChangeDetail;
+    uid: number;
+  }>();
   readonly onLogEntryClick = output<{detail: number; uid: number}>();
-  readonly onResultTimestampClick =
-      output<{detail: TimestampClickDetail; uid: number;}>();
+  readonly onResultTimestampClick = output<{
+    detail: TimestampClickDetail;
+    uid: number;
+  }>();
   readonly onArrowDownPress = output<number>();
   readonly onArrowUpPress = output<number>();
-  readonly onToggleValuesAsTimestamps =
-      output<{detail: LogHeader; uid: number;}>();
-  readonly onToggleValuesAsTraceTimestamps =
-      output<{detail: LogHeader; uid: number;}>();
+  readonly onToggleValuesAsTimestamps = output<{
+    detail: LogHeader;
+    uid: number;
+  }>();
+  readonly onToggleValuesAsTraceTimestamps = output<{
+    detail: LogHeader;
+    uid: number;
+  }>();
 
   readonly globalSearchSectionClick = output<void>();
   readonly searchQueryChange = output<SearchQueryClickDetail>();
   readonly saveQuery = output<SaveQueryClickDetail>();
   readonly clearQueryChange = output<number>();
-  readonly addQueryChange = output<string|undefined>();
+  readonly addQueryChange = output<string | undefined>();
   readonly deleteSavedQuery = output<ListedSearch>();
 
   readonly collapsibleSections = new CollapsibleSections([
@@ -123,13 +172,13 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   readonly searchSections = signal<SearchSection[]>([]);
   readonly initializing = signal(false);
   menuSaveQueryNameControl = this.makeSaveQueryNameControl();
-  readonly runningQueryUid = signal<number|undefined>(undefined);
+  readonly runningQueryUid = signal<number | undefined>(undefined);
   readonly searchTabIndex = signal(0);
 
   private readonly runFromOptions = signal(false);
   private readonly editFromOptions = signal(false);
   private readonly globalSearchTitleHeight = signal(48);
-  private readonly currentSearches = signal<CurrentSearch[]|undefined>([]);
+  private readonly currentSearches = signal<CurrentSearch[] | undefined>([]);
 
   readonly getTabsHeight = computed(() => {
     return 'calc(100% - ' + this.globalSearchTitleHeight() + 'px)';
@@ -138,10 +187,9 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   private readonly editOption: ListItemOption = {
     name: 'Edit',
     icon: 'edit',
-    onClickCallback:
-        (search: ListedSearch) => {
-          this.onEditQueryClick(search);
-        },
+    onClickCallback: (search: ListedSearch) => {
+      this.onEditQueryClick(search);
+    },
   };
   private readonly saveOption: ListItemOption = {
     name: 'Save',
@@ -151,39 +199,37 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
     {
       name: 'Run',
       icon: 'play_arrow',
-      onClickCallback:
-          (search: ListedSearch) => {
-            Analytics.TraceSearch.logQueryRequested('saved');
-            this.onRunQueryFromOptionsClick(search);
-          },
+      onClickCallback: (search: ListedSearch) => {
+        Analytics.TraceSearch.logQueryRequested('saved');
+        this.onRunQueryFromOptionsClick(search);
+      },
     },
     this.editOption,
     {
       name: 'Delete',
       icon: 'delete',
-      onClickCallback:
-          (search: ListedSearch) => {
-            this.onDeleteQueryClick(search);
-          },
+      onClickCallback: (search: ListedSearch) => {
+        this.onDeleteQueryClick(search);
+      },
     },
   ];
   readonly recentSearchOptions: ListItemOption[] = [
     {
       name: 'Run',
       icon: 'play_arrow',
-      onClickCallback:
-          (search: ListedSearch) => {
-            Analytics.TraceSearch.logQueryRequested('recent');
-            this.onRunQueryFromOptionsClick(search);
-          },
+      onClickCallback: (search: ListedSearch) => {
+        Analytics.TraceSearch.logQueryRequested('recent');
+        this.onRunQueryFromOptionsClick(search);
+      },
     },
     this.editOption,
     this.saveOption,
   ];
-  readonly globalSearchText = `
-     Write an SQL query in the field below, and run the search. \
-     Results will be shown in a tabular view and you can optionally visualize them in the timeline. \
-  `;
+  readonly globalSearchText =
+    `
+     Write an SQL query in the field below, and run the search. ` +
+    `     Results will be shown in a tabular view and you can optionally visualize them in the timeline. ` +
+    `  `;
   readonly SEARCH_VIEWS = SEARCH_VIEWS;
 
   constructor() {
@@ -205,7 +251,7 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
 
     afterNextRender(() => {
       this.globalSearchTitleHeight.set(
-          this.globalSearchTitle()?.nativeElement.clientHeight ?? 48,
+        this.globalSearchTitle()?.nativeElement.clientHeight ?? 48,
       );
       this.saveOption.menu = this.saveQueryField();
     });
@@ -245,7 +291,7 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
       return;
     }
     this.saveQuery.emit(
-        new SaveQueryClickDetail(query, assertDefined(control.value)),
+      new SaveQueryClickDetail(query, assertDefined(control.value)),
     );
     Analytics.TraceSearch.logQuerySaved();
     control.reset();
@@ -264,22 +310,21 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   }
 
   getCurrentSearchesWithResults(): CurrentSearch[] {
-    return assertDefined(this.inputData())
-        .currentSearches.filter(
-            (search) => search.result !== undefined,
-        );
-  }
-
-  getCurrentSearchByUid(uid: number): CurrentSearch|undefined {
-    return this.inputData()?.currentSearches.find(
-        (search) => search.uid === uid,
+    return assertDefined(this.inputData()).currentSearches.filter(
+      (search) => search.result !== undefined,
     );
   }
 
-  getExecutedQueryForSearchSection(uid: number): string|undefined {
-    return this.runningQueryUid() !== uid ?
-        this.getCurrentSearchByUid(uid)?.query :
-        undefined;
+  getCurrentSearchByUid(uid: number): CurrentSearch | undefined {
+    return this.inputData()?.currentSearches.find(
+      (search) => search.uid === uid,
+    );
+  }
+
+  getExecutedQueryForSearchSection(uid: number): string | undefined {
+    return this.runningQueryUid() !== uid
+      ? this.getCurrentSearchByUid(uid)?.query
+      : undefined;
   }
 
   getQueryLabel(uid: number): string {
@@ -288,24 +333,24 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
 
   showResultsPlaceholder(): boolean {
     return (
-        this.runningQueryUid() === undefined &&
-        this.getCurrentSearchesWithResults().length === 0);
+      this.runningQueryUid() === undefined &&
+      this.getCurrentSearchesWithResults().length === 0
+    );
   }
 
   onSearchTabChanged() {
     const activeSearchComponents = this.activeSearchComponents();
     const finalComponent = activeSearchComponents.at(
-        activeSearchComponents.length - 1,
+      activeSearchComponents.length - 1,
     );
     if (this.searchTabIndex() === 0) {
       finalComponent?.elementRef.nativeElement.scrollIntoView();
     }
   }
 
-  @HostListener('window:resize')
   onResize() {
     this.globalSearchTitleHeight.set(
-        this.globalSearchTitle()?.nativeElement.clientHeight ?? 48,
+      this.globalSearchTitle()?.nativeElement.clientHeight ?? 48,
     );
   }
 
@@ -318,83 +363,23 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
   }
 
   async exportToCsv(
-      search: CurrentSearch,
-      downloadCsv =
-          async (csvContent: string, fileName: string) => {
-            await new Downloader().downloadCsv(csvContent, fileName);
-          },
+    search: CurrentSearch,
+    downloadCsv?: (csvContent: string, fileName: string) => Promise<void>,
   ) {
-    try {
-      const result = search.result;
-      if (result == null) return;
-
-      if (result.entries.length === 0) {
-        UserNotifier.add(makeWarningNoResultsToExport()).notify();
-        return;
-      }
-
-      const MAX_ROWS = 100000;
-      if (result.entries.length > MAX_ROWS) {
-        UserNotifier.add(makeWarningExportTooLarge(MAX_ROWS)).notify();
-        return;
-      }
-
-      const headers = result.headers.map((h) => this.escapeCsv(h.spec.name));
-      const rows = result.entries.map((entry) => {
-        return entry.fields.map((field) => {
-          const value = field.value;
-          if (value instanceof Timestamp) {
-            return this.escapeCsv(value.format());
-          }
-          if (Array.isArray(value)) {
-            const stringValue =
-                value
-                    .map((item) => {
-                      if (typeof item === 'object' && item !== null &&
-                          'propertyValue' in item) {
-                        return (item as ClickableProperty).propertyValue;
-                      }
-                      return String(item);
-                    })
-                    .join(', ');
-            return this.escapeCsv(stringValue);
-          }
-          return this.escapeCsv(String(value ?? ''));
-        });
-      });
-
-      const csvContent = [
-        headers.join(','),
-        ...rows.map((r) => r.join(',')),
-      ].join('\n');
-
-      await downloadCsv(
-          '\ufeff' + csvContent,
-          `search_results_${search.uid}.csv`,
-      );
-
-      Analytics.TraceSearch.logQueryExportedToCsv();
-    } catch (e) {
-      UserNotifier
-          .add(
-              makeWarningFailedToExportToCsv(
-                  e instanceof Error ? e.message : ''),
-              )
-          .notify();
-      Analytics.TraceSearch.logQueryExportFailed();
+    if (!search.result) {
+      return;
     }
+    await exportToCsvHelper(
+      search.result.headers,
+      search.result.entries,
+      `search_results_${search.uid}.csv`,
+      TraceType.SEARCH,
+      downloadCsv,
+    );
   }
 
   onSearchTabIndexChange(index: number) {
     this.searchTabIndex.set(index);
-  }
-
-  private escapeCsv(value: string): string {
-    if (value.includes(',') || value.includes('"') || value.includes('\n') ||
-        value.includes('\r')) {
-      return `"${value.replace(/"/g, '""')}"`;
-    }
-    return value;
   }
 
   private updateSearchSections() {
@@ -419,10 +404,13 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
 
   private tryPropagateRunFromOptions(): boolean {
     const inputData = this.inputData();
-    if (this.runFromOptions() && this.runningQueryUid() === undefined &&
-        inputData?.currentSearches) {
+    if (
+      this.runFromOptions() &&
+      this.runningQueryUid() === undefined &&
+      inputData?.currentSearches
+    ) {
       const lastSearch =
-          inputData.currentSearches[inputData.currentSearches.length - 1];
+        inputData.currentSearches[inputData.currentSearches.length - 1];
       this.searchQuery(assertDefined(lastSearch.query), lastSearch.uid);
       this.runFromOptions.set(false);
       return true;
@@ -447,7 +435,7 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
 
   private updateLastSectionTextAndShowTab(text: string) {
     const section = assertDefined(
-        this.activeSearchComponents().at(this.searchSections().length - 1),
+      this.activeSearchComponents().at(this.searchSections().length - 1),
     );
     section.updateText(text);
     this.searchTabIndex.set(0);
@@ -455,34 +443,33 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
 
   private tryHandleQueryCompleted() {
     const runningUid = this.runningQueryUid();
-    const currentSearch = runningUid !== undefined ?
-        this.getCurrentSearchByUid(runningUid) :
-        undefined;
+    const currentSearch =
+      runningUid !== undefined
+        ? this.getCurrentSearchByUid(runningUid)
+        : undefined;
 
     if (runningUid !== undefined && currentSearch !== undefined) {
       const sectionIndex = this.searchSections().findIndex(
-          (s) => s.uid === runningUid,
+        (s) => s.uid === runningUid,
       );
       const section = this.searchSections()[sectionIndex];
 
       if (!this.inputData()?.lastTraceFailed) {
         this.activeSearchComponents()
-            ?.at(sectionIndex)
-            ?.updateText(currentSearch?.query ?? '');
+          ?.at(sectionIndex)
+          ?.updateText(currentSearch?.query ?? '');
         section.saveQueryNameControl.setValue(this.getQueryLabel(runningUid));
         const matTabGroups = this.matTabGroups();
         matTabGroups[matTabGroups.length - 1].selectedIndex = sectionIndex;
       }
 
       const executionTimeMs =
-          Date.now() - assertDefined(section.lastQueryStartTime);
+        Date.now() - assertDefined(section.lastQueryStartTime);
       Analytics.TraceSearch.logQueryExecutionTime(executionTimeMs);
 
-      const lastQueryExecutionTime =
-          new TimeDuration(
-              BigInt(executionTimeMs) * TIME_UNIT_TO_NANO.ms,
-              )
-              .format();
+      const lastQueryExecutionTime = new TimeDuration(
+        BigInt(executionTimeMs) * TIME_UNIT_TO_NANO.ms,
+      ).format();
 
       this.searchSections.update((prevSections) => {
         const newSections = [...prevSections];
@@ -529,25 +516,27 @@ export class ViewerSearchComponent extends ViewerComponent<UiData> {
 
   private makeSaveQueryNameControl() {
     return new FormControl(
-        '',
-        assertDefined(
-            Validators.compose([
-              Validators.required,
-              (control: FormControl) => this.validateSearchQuerySaveName(
-                  control,
-                  this.inputData()?.savedSearches ?? [],
-                  ),
-            ]),
+      '',
+      assertDefined(
+        Validators.compose([
+          Validators.required,
+          (control: FormControl) =>
+            this.validateSearchQuerySaveName(
+              control,
+              this.inputData()?.savedSearches ?? [],
             ),
+        ]),
+      ),
     );
   }
 
   private validateSearchQuerySaveName(
-      control: FormControl,
-      savedSearches: ListedSearch[],
-      ): ValidationErrors|null {
-    const valid = control.value &&
-        !savedSearches.some((search) => search.name === control.value);
+    control: FormControl,
+    savedSearches: ListedSearch[],
+  ): ValidationErrors | null {
+    const valid =
+      control.value &&
+      !savedSearches.some((search) => search.name === control.value);
     return !valid ? {invalidInput: control.value} : null;
   }
 }

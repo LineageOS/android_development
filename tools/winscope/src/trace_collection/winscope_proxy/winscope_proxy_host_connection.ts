@@ -23,19 +23,21 @@ import {ConnectionState} from '@trace_collection/connection_state';
 
 import {Endpoint} from './endpoint';
 import {getFromProxy} from './utils';
-import {WinscopeProxyDeviceConnection, WinscopeProxyDeviceConnectionResponse,} from './winscope_proxy_device_connection';
+import {
+  WinscopeProxyDeviceConnection,
+  WinscopeProxyDeviceConnectionResponse,
+} from './winscope_proxy_device_connection';
 
 /**
  * A connection to the Winscope Proxy server.
  */
-export class WinscopeProxyHostConnection extends
-    AdbHostConnection<WinscopeProxyDeviceConnection> {
+export class WinscopeProxyHostConnection extends AdbHostConnection<WinscopeProxyDeviceConnection> {
   readonly connectionType = AdbConnectionType.WINSCOPE_PROXY;
 
   private readonly storeKeySecurityToken = 'adb.proxyKey';
 
   private securityToken = '';
-  private refreshDevicesWorker: number|undefined;
+  private refreshDevicesWorker: number | undefined;
   private cancelDeviceRequest = false;
 
   protected override initializeExtraParameters() {
@@ -69,21 +71,20 @@ export class WinscopeProxyHostConnection extends
   override async requestDevices() {
     this.cancelDeviceRequest = false;
     await getFromProxy(
-        Endpoint.DEVICES,
-        this.makeSecurityTokenHeader(),
-        (resp: HttpResponse) => this.onSuccessParseDevices(resp),
-        (newState, errorText) => this.setState(newState, errorText),
+      Endpoint.DEVICES,
+      this.makeSecurityTokenHeader(),
+      (resp: HttpResponse) => this.onSuccessParseDevices(resp),
+      (newState, errorText) => this.setState(newState, errorText),
     );
   }
 
   private async onSuccessParseDevices(resp: HttpResponse) {
     try {
-      const devices: WinscopeProxyDeviceConnectionResponse[] =
-          JSON.parse(
-              resp.text,
-              ) as WinscopeProxyDeviceConnectionResponse[];
+      const devices: WinscopeProxyDeviceConnectionResponse[] = JSON.parse(
+        resp.text,
+      ) as WinscopeProxyDeviceConnectionResponse[];
       const curDevs = new Map<string, WinscopeProxyDeviceConnectionResponse>(
-          devices.map((d) => [d.id, d]),
+        devices.map((d) => [d.id, d]),
       );
       this.devices = this.devices.filter((d) => curDevs.has(d.id));
 
@@ -93,32 +94,33 @@ export class WinscopeProxyHostConnection extends
           await existingDevice.updateProperties(devJson);
         } else {
           const newDevice = new WinscopeProxyDeviceConnection(
-              id,
-              this.listener,
-              this.makeSecurityTokenHeader(),
+            id,
+            this.listener,
+            this.makeSecurityTokenHeader(),
           );
           await newDevice.updateProperties(devJson);
           this.devices.push(newDevice);
         }
       }
       this.listener.onDevicesChange(this.devices);
-      if (this.refreshDevicesWorker === undefined &&
-          !this.cancelDeviceRequest) {
+      if (
+        this.refreshDevicesWorker === undefined &&
+        !this.cancelDeviceRequest
+      ) {
         this.refreshDevicesWorker = window.setInterval(
-            () => this.requestDevices(),
-            1000,
+          () => this.requestDevices(),
+          1000,
         );
       }
       await this.setState(ConnectionState.IDLE);
     } catch (err) {
-      getLogger('WinscopeProxyHostConnection')
-          .error(
-              'Could not find devices',
-              err,
-          );
+      getLogger('WinscopeProxyHostConnection').error(
+        'Could not find devices',
+        err,
+      );
       await this.setState(
-          ConnectionState.ERROR,
-          `Could not find devices. Received:\n${resp.text}`,
+        ConnectionState.ERROR,
+        `Could not find devices. Received:\n${resp.text}`,
       );
     }
   }

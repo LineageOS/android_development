@@ -24,8 +24,8 @@ import {getLogger} from '@compat/logging';
  */
 export class TextFilter {
   constructor(
-      public filterString: string = '',
-      public flags: FilterFlag[] = [],
+    public filterString = '',
+    public flags: FilterFlag[] = [],
   ) {}
 
   getFilterPredicate(): StringFilterPredicate {
@@ -35,8 +35,9 @@ export class TextFilter {
 
     if (useRegex) {
       const regexFlags = useRegex && !matchCase ? 'i' : '';
-      const regexString =
-          matchWord ? '\\b(?:' + this.filterString + ')\\b' : this.filterString;
+      const regexString = matchWord
+        ? '\\b(?:' + this.filterString + ')\\b'
+        : this.filterString;
       try {
         const regex = new RegExp(regexString, regexFlags);
         return (entryString: string) => {
@@ -48,28 +49,32 @@ export class TextFilter {
         return (_: string) => false;
       }
     } else {
-      const testString =
-          matchCase ? this.filterString : this.filterString.toLowerCase();
+      const testString = matchCase
+        ? this.filterString
+        : this.filterString.toLowerCase();
       return (entryString: string) => {
         if (this.filterString.length === 0) return true;
 
-        let entrySubstring =
-            matchCase ? entryString : entryString.toLowerCase();
+        let entrySubstring = matchCase
+          ? entryString
+          : entryString.toLowerCase();
         let testStringIndex = entrySubstring.indexOf(testString);
 
         while (testStringIndex !== -1) {
           if (!matchWord) return true;
 
           const nextChar = entrySubstring.at(
-              testStringIndex + testString.length,
+            testStringIndex + testString.length,
           );
-          if (nextChar === undefined ||
-              !(isAlpha(nextChar) || isDigit(nextChar))) {
+          if (
+            nextChar === undefined ||
+            !(isAlpha(nextChar) || isDigit(nextChar))
+          ) {
             return true;
           }
 
           entrySubstring = entrySubstring.slice(
-              testStringIndex + testString.length,
+            testStringIndex + testString.length,
           );
           testStringIndex = entrySubstring.indexOf(testString);
         }
@@ -79,10 +84,13 @@ export class TextFilter {
   }
 }
 
+/**
+ * A class that holds the values of a text filter.
+ */
 export class TextFilterValues {
   private constructor(
-      public filterString: string,
-      public flags: FilterFlag[],
+    public filterString: string,
+    public flags: FilterFlag[],
   ) {}
 
   static fromTextFilter(textFilter: TextFilter) {

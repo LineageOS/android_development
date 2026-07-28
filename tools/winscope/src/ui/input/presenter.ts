@@ -14,42 +14,73 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertDefined, assertStringOrUndefined,} from '@common/assert';
+import {assertBigInt, assertDefined, assertString} from '@common/assert';
 import {numericStringCollator} from '@common/sort_helpers';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Analytics} from '@logging/analytics';
+import {WinscopeEvent} from '@messaging/winscope_event';
 import {InputColumnType} from '@trace/input/input_column_type';
 import {InputEventType} from '@trace/input/input_event_type';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace, TraceEntry, TraceEntryLazy} from '@trace_api/trace';
+import {
+  ActiveTraceChanged,
+  TraceEntryMetadata,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {FormatDispatchEntry} from '@ui/input/operations/format_dispatch_entry';
-import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
+import {
+  AbstractLogViewerPresenter,
+  NotifyLogViewCallbackType,
+} from '@ui/shared/log/abstract_log_viewer_presenter';
+import {LogClickablePropertyBuilder} from '@ui/shared/log/log_clickable_property_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
-import {ClickableProperty, ColumnSpec, LogEntry, LogField, LogHeader,} from '@ui/shared/log/ui_data_log';
+import {
+  ClickableProperty,
+  ColumnSpec,
+  LogEntry,
+  LogField,
+  LogHeader,
+} from '@ui/shared/log/ui_data_log';
+import {AddCrossTraceLinks} from '@ui/shared/operations/add_cross_trace_links';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {RectLegendFactory, TraceRectType} from '@ui/shared/rects/rect_spec';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {makeInputRects} from '@ui/shared/rects/ui_rect_factory';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeShowDefaultsOption,
+  makeShowOnlyVisibleOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
+import {
+  CrossTraceLinkDef,
+  PropertyNameCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
 import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
-import {convertRectIdToLayerorDisplayName, makeDisplayIdentifiers,} from '@ui/surface_flinger/presenter';
+import {
+  convertRectIdToLayerorDisplayName,
+  makeDisplayIdentifiers,
+} from '@ui/surface_flinger/presenter';
 
 import {InputEntry, UiData} from './ui_data';
 
 /**
  * A presenter for the Input module.
  */
-export class Presenter extends
-    AbstractLogViewerPresenter<UiData, HierarchyTreeNode> {
+export class Presenter extends AbstractLogViewerPresenter<
+  UiData,
+  HierarchyTreeNode
+> {
   private static readonly COLUMNS = {
     type: {
       name: 'Type',
@@ -83,6 +114,7 @@ export class Presenter extends
     },
     details: {
       name: 'Details',
+      columnType: InputColumnType.DETAILS,
       cssClass: 'input-details',
     },
     dispatchWindows: {
@@ -93,49 +125,40 @@ export class Presenter extends
   };
   private static readonly DENYLIST_DISPATCH_PROPERTIES = ['eventId'];
 
-  private readonly traces: Traces;
-  private readonly surfaceFlingerTrace: Trace<HierarchyTreeNode>|undefined;
+  private readonly surfaceFlingerTrace: Trace<HierarchyTreeNode> | undefined;
 
   private readonly layerIdToName = new Map<number, string>();
   private readonly allInputLayerIds = new Set<number>();
 
   protected override logPresenter = new LogPresenter<InputEntry>();
   protected override propertiesPresenter = new PropertiesPresenter(
+    createPersistentStoreProxy(
+      'showDefaults',
       {
-        'showDefaults': {
-          name: 'Show defaults',
-          enabled: true,
-        },
-      },
-      new TextFilter(),
-      [],
+        'showDefaults': makeShowDefaultsOption(true),
+      } as UserOptions,
+      new InMemoryStorage(),
+    ),
+    new TextFilter(),
+    [],
   );
-  protected dispatchPropertiesPresenter = new PropertiesPresenter(
-      {
-        'showDefaults': {
-          name: 'Show defaults',
-          enabled: true,
-        },
-      },
-      new TextFilter(),
-      Presenter.DENYLIST_DISPATCH_PROPERTIES,
-      [new FormatDispatchEntry(this.layerIdToName)],
-  );
+  protected dispatchPropertiesPresenter: PropertiesPresenter;
   protected override keepCalculated = true;
   private readonly currentTargetWindowIds = new Set<string>();
-  private currDispatchProperties: PropertyTreeNode|undefined;
-  private lastClickedId: bigint|undefined;
-  private lastClickedName: string|undefined;
+  private currDispatchProperties: PropertyTreeNode | undefined;
+  private lastClickedId: bigint | undefined;
+  private lastClickedName: string | undefined;
   private shouldHandleSpecificClicks = false;
   private shouldHandleWindowPropertyHighlight = false;
+  private readonly logClickablePropertyBuilder: LogClickablePropertyBuilder;
 
   private readonly rectsPresenter: RectsPresenter;
 
   constructor(
-      traces: Traces,
-      mergedInputEventTrace: Trace<HierarchyTreeNode>,
-      store: Store,
-      readonly notifyInputViewCallback: NotifyLogViewCallbackType<UiData>,
+    traces: Traces,
+    mergedInputEventTrace: Trace<HierarchyTreeNode>,
+    store: Store,
+    readonly notifyInputViewCallback: NotifyLogViewCallbackType<UiData>,
   ) {
     const uiData = UiData.createEmpty();
     uiData.isDarkMode = store.get('dark-mode') === 'true';
@@ -144,40 +167,78 @@ export class Presenter extends
       icon: TRACE_INFO[TraceType.INPUT_EVENT_MERGED].icon,
       legend: RectLegendFactory.makeLegendForInputWindowRects(false),
     };
+
     super(
-        mergedInputEventTrace,
-        store,
-        (uiData) => notifyInputViewCallback(uiData as UiData),
-        uiData,
+      mergedInputEventTrace,
+      store,
+      (uiData) => {
+        notifyInputViewCallback(uiData);
+      },
+      uiData,
+      traces,
     );
-    this.traces = traces;
-    this.surfaceFlingerTrace = this.traces.getTrace(TraceType.SURFACE_FLINGER);
+    this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
     this.rectsPresenter = new RectsPresenter(
-        createPersistentStoreProxy<UserOptions>(
-            'InputWindowRectsOptions',
-            {
-              'showOnlyWithContent': {
-                name: 'Has input',
-                icon: 'pan_tool_alt',
-                enabled: false,
-              },
-              'showOnlyVisible': {
-                name: 'Show only',
-                chip: VISIBLE_CHIP,
-                enabled: true,
-              },
-            },
-            store,
-            ),
-        (tree: HierarchyTreeNode) => {
-          return makeInputRects(
-              tree,
-              (id) => this.currentTargetWindowIds.has(id.split(' ')[0]),
-              this.currDispatchProperties,
-          );
+      createPersistentStoreProxy<UserOptions>(
+        'InputWindowRectsOptions',
+        {
+          'showOnlyWithContent': {
+            name: 'Has input',
+            icon: 'pan_tool_alt',
+            enabled: false,
+          },
+          'showOnlyVisible': makeShowOnlyVisibleOption(true),
         },
-        makeDisplayIdentifiers,
-        convertRectIdToLayerorDisplayName,
+        store,
+      ),
+      (tree: HierarchyTreeNode) => {
+        return makeInputRects(
+          tree,
+          (id) => this.currentTargetWindowIds.has(id.split(' ')[0]),
+          this.currDispatchProperties,
+        );
+      },
+      makeDisplayIdentifiers,
+      convertRectIdToLayerorDisplayName,
+    );
+
+    this.crossTraceResolver = new CrossTraceLinkResolver(
+      this.linkDefsForPropertiesTree,
+    );
+
+    this.dispatchPropertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy(
+        'showDefaultsDispatch',
+        {
+          'showDefaults': makeShowDefaultsOption(true),
+        } as UserOptions,
+        new InMemoryStorage(),
+      ),
+      new TextFilter(),
+      Presenter.DENYLIST_DISPATCH_PROPERTIES,
+      [
+        new FormatDispatchEntry(this.layerIdToName),
+        new AddCrossTraceLinks(
+          this.linkDefsForPropertiesTree,
+          this.traces,
+          () => this.getCurrentEntry()?.traceEntry.getTimestamp(),
+        ),
+      ],
+    );
+
+    this.logClickablePropertyBuilder = new LogClickablePropertyBuilder(
+      this.linkDefsForLogTable,
+      this.traces,
+      async (event) => {
+        if (
+          event instanceof TabbedViewSwitchRequest &&
+          event.newActiveTrace === this.trace
+        ) {
+          await this.handleNavigationMetadata(event.metadata);
+        } else {
+          await this.emitAppEvent(event);
+        }
+      },
     );
   }
 
@@ -189,29 +250,32 @@ export class Presenter extends
   }
 
   onHighlightedPropertyChange(
-      id: string,
-      shouldHandleWindowPropertyHighlight: boolean,
+    id: string,
+    shouldHandleWindowPropertyHighlight: boolean,
   ) {
     this.shouldHandleWindowPropertyHighlight =
-        shouldHandleWindowPropertyHighlight;
-    if (this.uiData.highlightedProperty === id &&
-        this.shouldHandleWindowPropertyHighlight) {
+      shouldHandleWindowPropertyHighlight;
+    if (
+      this.uiData.highlightedProperty === id &&
+      this.shouldHandleWindowPropertyHighlight
+    ) {
       return;
     }
     this.propertiesPresenter.applyHighlightedPropertyChange(id);
     this.dispatchPropertiesPresenter.applyHighlightedPropertyChange(id);
     this.uiData.highlightedProperty =
-        id === this.uiData.highlightedProperty ? '' : id;
-    this.notifyViewChanged();
-  }
+      id === this.uiData.highlightedProperty ? '' : id;
 
-  onTargetWindowClicked(windowId: bigint, windowName: string|undefined) {
-    if (this.lastClickedId !== windowId) {
-      this.lastClickedId = windowId;
-      this.lastClickedName = windowName;
-      this.shouldHandleSpecificClicks = true;
-      this.shouldHandleWindowPropertyHighlight = true;
+    if (this.propertiesPresenter) {
+      this.uiData.propertyNodes = this.flattenProperties(
+        this.propertiesPresenter.getFormattedTree(),
+      );
     }
+    this.uiData.dispatchPropertyNodes = this.flattenProperties(
+      this.dispatchPropertiesPresenter.getFormattedTree(),
+    );
+
+    this.notifyViewChanged();
   }
 
   async onHighlightedIdChange(id: string) {
@@ -231,62 +295,60 @@ export class Presenter extends
 
   async onRectDoubleClick() {
     await this.emitAppEvent(
-        new TabbedViewSwitchRequest(assertDefined(this.surfaceFlingerTrace)),
+      new TabbedViewSwitchRequest(assertDefined(this.surfaceFlingerTrace)),
     );
   }
 
   protected override async initializeTraceSpecificData() {
     if (this.surfaceFlingerTrace !== undefined) {
       const layerMappings = await this.surfaceFlingerTrace.customQuery(
-          CustomQueryType.SF_LAYERS_ID_AND_NAME,
+        new SfLayersIdAndNameQuery()
       );
-      layerMappings.forEach(({id, name}) => this.layerIdToName.set(id, name));
+      layerMappings.forEach(({id, name}) => {
+        this.layerIdToName.set(id, name);
+      });
     }
   }
 
-  protected override async handleSpecificEntryClicks() {
-    if (!this.shouldHandleSpecificClicks) {
-      return;
-    }
-    const id = assertStringOrUndefined(this.lastClickedId?.toString()) + ' ' +
-        this.lastClickedName;
-    await this.onHighlightedIdChange(id);
-    this.shouldHandleSpecificClicks = false;
+  protected override async processActiveTraceChangedMetadata(
+    metadata?: TraceEntryMetadata,
+  ) {
+    await this.handleNavigationMetadata(metadata);
   }
 
   protected override makeHeaders(): LogHeader[] {
     return [
       new LogHeader(
-          Presenter.COLUMNS.type,
-          new LogSelectFilter([], false, '80'),
-          ),
+        Presenter.COLUMNS.type,
+        new LogSelectFilter([], false, '80'),
+      ),
       new LogHeader(
-          Presenter.COLUMNS.source,
-          new LogSelectFilter([], false, '200'),
-          ),
+        Presenter.COLUMNS.source,
+        new LogSelectFilter([], false, '200'),
+      ),
       new LogHeader(
-          Presenter.COLUMNS.action,
-          new LogSelectFilter([], false, '100'),
-          ),
+        Presenter.COLUMNS.action,
+        new LogSelectFilter([], false, '100'),
+      ),
       new LogHeader(
-          Presenter.COLUMNS.deviceId,
-          new LogSelectFilter([], false, '80'),
-          ),
+        Presenter.COLUMNS.deviceId,
+        new LogSelectFilter([], false, '80'),
+      ),
       new LogHeader(
-          Presenter.COLUMNS.displayId,
-          new LogSelectFilter([], false, '80'),
-          ),
+        Presenter.COLUMNS.displayId,
+        new LogSelectFilter([], false, '80'),
+      ),
       new LogHeader(Presenter.COLUMNS.details),
       new LogHeader(
-          Presenter.COLUMNS.dispatchWindows,
-          new LogSelectFilter([], true, '300'),
-          ),
+        Presenter.COLUMNS.dispatchWindows,
+        new LogSelectFilter([], true, '300'),
+      ),
     ];
   }
 
   protected override async updateFiltersInHeaders(
-      headers: LogHeader[],
-      entries: LogEntry[],
+    headers: LogHeader[],
+    entries: LogEntry[],
   ) {
     const uniqueFieldValues = Presenter.getUniqueFieldValues(headers, entries);
     headers.forEach((header) => {
@@ -294,15 +356,16 @@ export class Presenter extends
         return;
       }
       if (header.spec === Presenter.COLUMNS.dispatchWindows) {
-        header.filter.options = [...this.allInputLayerIds.values()].map(
-            (layerId) => {
-              return this.getLayerDisplayName(layerId);
-            },
+        header.filter.options = Array.from(
+          this.allInputLayerIds.values(),
+          (layerId) => {
+            return this.getLayerDisplayName(layerId);
+          },
         );
         return;
       }
       header.filter.options = Array.from(
-          assertDefined(uniqueFieldValues.get(header.spec)),
+        assertDefined(uniqueFieldValues.get(header.spec)),
       );
       header.filter.options.sort(numericStringCollator.compare);
     });
@@ -334,18 +397,18 @@ export class Presenter extends
 
   private async updateDispatchPropertiesTree() {
     const inputEntry = this.getCurrentEntry();
-    const tree = inputEntry?.getDispatchPropertiesTree ?
-        await inputEntry.getDispatchPropertiesTree() :
-        undefined;
+    const tree = inputEntry?.getDispatchPropertiesTree
+      ? await inputEntry.getDispatchPropertiesTree()
+      : undefined;
     this.dispatchPropertiesPresenter.setPropertiesTree(tree);
     await this.dispatchPropertiesPresenter.formatPropertiesTree(
-        undefined,
-        undefined,
-        this.keepCalculated ?? false,
-        this.trace.type,
+      undefined,
+      undefined,
+      this.keepCalculated ?? false,
+      this.trace.type,
     );
     this.uiData.dispatchPropertyNodes = this.flattenProperties(
-        this.dispatchPropertiesPresenter.getFormattedTree(),
+      this.dispatchPropertiesPresenter.getFormattedTree(),
     );
   }
 
@@ -356,29 +419,31 @@ export class Presenter extends
       let foundMatch = false;
       for (const dispatchEntry of dispatchProperties.getAllChildren()) {
         const winId = dispatchEntry.getChildByName('windowId');
-        if (winId !== undefined &&
-            winId.getValue<number>() === Number(this.lastClickedId)) {
+        if (
+          winId !== undefined &&
+          winId.getValue<number>() === Number(this.lastClickedId)
+        ) {
           foundMatch = true;
           this.onHighlightedPropertyChange(
-              winId.id,
-              this.shouldHandleWindowPropertyHighlight,
+            winId.id,
+            this.shouldHandleWindowPropertyHighlight,
           );
           break;
         }
       }
       if (!foundMatch) {
         this.onHighlightedPropertyChange(
-            '',
-            this.shouldHandleWindowPropertyHighlight,
+          '',
+          this.shouldHandleWindowPropertyHighlight,
         );
       }
     }
   }
 
   private makeInputEntry(
-      traceEntry: TraceEntryLazy<HierarchyTreeNode>,
-      wrapperTree: HierarchyTreeNode,
-      ): InputEntry {
+    traceEntry: TraceEntryLazy<HierarchyTreeNode>,
+    wrapperTree: HierarchyTreeNode,
+  ): InputEntry {
     const type = assertDefined(wrapperTree.getEagerPropertyByName('type'));
 
     const getPropertiesTree = async () => {
@@ -390,22 +455,24 @@ export class Presenter extends
     const getDispatchPropertiesTree = async () => {
       const properties = await wrapperTree.getAllProperties();
       const dispatchTree = assertDefined(
-          properties.getChildByName('dispatchEvents'),
+        properties.getChildByName('dispatchEvents'),
       );
       dispatchTree.setIsRoot(true);
       return dispatchTree;
     };
 
     const windows = assertDefined(wrapperTree.getEagerPropertyByName('windows'))
-                        .getAllChildren()
-                        .map((window) => {
-                          const windowId =
-                              Number(window?.getValue<bigint>() ?? -1);
-                          this.allInputLayerIds.add(windowId);
-                          return windowId;
-                        });
+      .getAllChildren()
+      .map((window) => {
+        return Number(window?.getValue<bigint>() ?? -1);
+      })
+      .filter((windowId) => windowId > 0);
 
-    let sfEntry: TraceEntry<HierarchyTreeNode>|undefined;
+    windows.forEach((windowId) => {
+      this.allInputLayerIds.add(windowId);
+    });
+
+    let sfEntry: TraceEntry<HierarchyTreeNode> | undefined;
     if (this.surfaceFlingerTrace !== undefined && this.trace.hasFrameInfo()) {
       const frame = traceEntry.getFramesRange()?.start;
       if (frame !== undefined) {
@@ -416,82 +483,77 @@ export class Presenter extends
       }
     }
 
-    const onWindowClicked = (id: bigint) =>
-        this.onTargetWindowClicked(id, this.layerIdToName.get(Number(id)));
-
     return new InputEntry(
-        traceEntry,
-        [
-          new LogField(
-              Presenter.COLUMNS.type,
-              type.formattedValue(),
-              undefined,
-              undefined,
+      traceEntry,
+      [
+        new LogField(
+          Presenter.COLUMNS.type,
+          type.formattedValue(),
+          undefined,
+          undefined,
+        ),
+        new LogField(
+          Presenter.COLUMNS.source,
+          assertDefined(wrapperTree.getEagerPropertyByName('source'))
+            .formattedValue()
+            .replace('SOURCE_', ''),
+        ),
+        new LogField(
+          Presenter.COLUMNS.action,
+          Presenter.getInputAction(wrapperTree),
+        ),
+        new LogField(
+          Presenter.COLUMNS.deviceId,
+          Number(
+            assertBigInt(
+              wrapperTree.getEagerPropertyByName('deviceId')?.getValue(),
+            ),
+          ),
+        ),
+        new LogField(
+          Presenter.COLUMNS.displayId,
+          Number(
+            assertBigInt(
+              wrapperTree.getEagerPropertyByName('displayId')?.getValue(),
+            ),
+          ),
+        ),
+        new LogField(
+          Presenter.COLUMNS.details,
+          type.getValue() === InputEventType.KEY
+            ? this.extractKeyDetails(
+                wrapperTree,
+                (id) => this.getLayerName(id),
+                traceEntry,
+              )
+            : this.createDispatchArray(
+                wrapperTree,
+                (id) => this.getLayerName(id),
+                traceEntry,
               ),
-          new LogField(
-              Presenter.COLUMNS.source,
-              assertDefined(wrapperTree.getEagerPropertyByName('source'))
-                  .formattedValue()
-                  .replace('SOURCE_', ''),
-              ),
-          new LogField(
-              Presenter.COLUMNS.action,
-              Presenter.getInputAction(wrapperTree),
-              ),
-          new LogField(
-              Presenter.COLUMNS.deviceId,
-              Number(
-                  assertBigInt(
-                      wrapperTree.getEagerPropertyByName('deviceId')
-                          ?.getValue(),
-                      ),
-                  ),
-              ),
-          new LogField(
-              Presenter.COLUMNS.displayId,
-              Number(
-                  assertBigInt(
-                      wrapperTree.getEagerPropertyByName('displayId')
-                          ?.getValue(),
-                      ),
-                  ),
-              ),
-          new LogField(
-              Presenter.COLUMNS.details,
-              type.getValue() === InputEventType.KEY ?
-                  Presenter.extractKeyDetails(
-                      wrapperTree,
-                      (id) => this.getLayerName(id),
-                      onWindowClicked,
-                      ) :
-                  Presenter.createDispatchArray(
-                      wrapperTree,
-                      (id) => this.getLayerName(id),
-                      onWindowClicked,
-                      ),
-              ),
-          new LogField(
-              Presenter.COLUMNS.dispatchWindows,
-              windows
-                  ?.map((window) => {
-                    return this.getLayerDisplayName(window);
-                  })
-                  .join(', '),
-              ),
-        ],
-        getPropertiesTree,
-        getDispatchPropertiesTree,
-        sfEntry,
+        ),
+        new LogField(
+          Presenter.COLUMNS.dispatchWindows,
+          windows
+            ?.map((window) => {
+              return this.getLayerDisplayName(window);
+            })
+            .join(', '),
+        ),
+      ],
+      getPropertiesTree,
+      getDispatchPropertiesTree,
+      sfEntry,
     );
   }
 
   private getLayerDisplayName(layerId: number): string {
     return this.wrapLayerName(
-        this.layerIdToName.get(layerId) ?? layerId.toString(),
+      this.layerIdToName.get(layerId) ?? layerId.toString(),
     );
   }
 
-  private getLayerName(layerId: number): string|undefined {
+  private getLayerName(layerId: number): string | undefined {
     const name = this.layerIdToName.get(layerId);
     if (!name) {
       return undefined;
@@ -532,15 +594,15 @@ export class Presenter extends
         {trace: this.surfaceFlingerTrace, trees: [node]},
       ]);
       Analytics.Navigation.logFetchComponentDataTime(
-          'rects',
-          TRACE_INFO[TraceType.INPUT_EVENT_MERGED].name,
-          false,
-          Date.now() - startTimeMs,
+        'rects',
+        TRACE_INFO[TraceType.INPUT_EVENT_MERGED].name,
+        false,
+        Date.now() - startTimeMs,
       );
 
       this.uiData.rectsToDraw = this.rectsPresenter.getRectsToDraw();
       this.uiData.rectIdToShowState =
-          this.rectsPresenter.getRectIdToShowState();
+        this.rectsPresenter.getRectIdToShowState();
     } else {
       this.uiData.rectsToDraw = [];
       this.uiData.rectIdToShowState = undefined;
@@ -549,7 +611,7 @@ export class Presenter extends
     this.uiData.displays = this.rectsPresenter.getDisplays();
   }
 
-  private getCurrentEntry(): InputEntry|undefined {
+  private getCurrentEntry(): InputEntry | undefined {
     const entries = this.logPresenter.getFilteredEntries();
     const selectedIndex = this.logPresenter.getSelectedIndex();
     const currentIndex = this.logPresenter.getCurrentIndex();
@@ -575,35 +637,36 @@ export class Presenter extends
     }
   }
 
-  private static extractKeyDetails(
-      wrapperTree: HierarchyTreeNode,
-      displayNameGetter: (id: number) => string | undefined,
-      onWindowClick: (windowId: bigint, windowName: string) => void,
-      ): Array<string|ClickableProperty> {
-    const keyDetails = 'Keycode: ' +
-        (wrapperTree.getEagerPropertyByName('keyCode')
-             ?.formattedValue()
-             ?.replace(/^KEYCODE_/, '') ??
-         '<?>');
-    const windows = Presenter.createDispatchArray(
-        wrapperTree,
-        displayNameGetter,
-        onWindowClick,
+  private extractKeyDetails(
+    wrapperTree: HierarchyTreeNode,
+    displayNameGetter: (id: number) => string | undefined,
+    traceEntry: TraceEntry<unknown>,
+  ): Array<string | ClickableProperty> {
+    const keyDetails =
+      'Keycode: ' +
+      (wrapperTree
+        .getEagerPropertyByName('keyCode')
+        ?.formattedValue()
+        ?.replace(/^KEYCODE_/, '') ?? '<?>');
+    const windows = this.createDispatchArray(
+      wrapperTree,
+      displayNameGetter,
+      traceEntry,
     );
     return [keyDetails, ' ', ...windows];
   }
 
-  private static createDispatchArray(
-      wrapperTree: HierarchyTreeNode,
-      displayNameGetter: (id: number) => string | undefined,
-      onWindowClick: (windowId: bigint, windowName: string) => void,
-      ): Array<string|ClickableProperty> {
-    const windows = Presenter.extractDispatchDetails(
-        wrapperTree,
-        displayNameGetter,
-        onWindowClick,
+  private createDispatchArray(
+    wrapperTree: HierarchyTreeNode,
+    displayNameGetter: (id: number) => string | undefined,
+    traceEntry: TraceEntry<unknown>,
+  ): Array<string | ClickableProperty> {
+    const windows = this.extractDispatchDetails(
+      wrapperTree,
+      displayNameGetter,
+      traceEntry,
     );
-    const finalArray: Array<string|ClickableProperty> = ['['];
+    const finalArray: Array<string | ClickableProperty> = ['['];
     windows.forEach((window, index) => {
       finalArray.push(window);
       if (index < windows.length - 1) {
@@ -615,28 +678,88 @@ export class Presenter extends
     return finalArray;
   }
 
-  private static extractDispatchDetails(
-      wrapperTree: HierarchyTreeNode,
-      displayNameGetter: (id: number) => string | undefined,
-      onWindowClick: (windowId: bigint, windowName: string) => void,
-      ): ClickableProperty[] {
+  private extractDispatchDetails(
+    wrapperTree: HierarchyTreeNode,
+    displayNameGetter: (id: number) => string | undefined,
+    traceEntry: TraceEntry<unknown>,
+  ): ClickableProperty[] {
     const windows =
-        wrapperTree.getEagerPropertyByName('windows')?.getAllChildren() ?? [];
-    return windows.filter((window) => window.formattedValue() !== '0')
-        .map((window) => {
-          const windowId = assertBigInt(window.getValue<bigint>());
-          return {
-            propertyValue: windowId.toString(),
-            tooltip: displayNameGetter(Number(windowId)),
-            onClick: () => onWindowClick(windowId, windowId.toString()),
-          };
-        });
+      wrapperTree.getEagerPropertyByName('windows')?.getAllChildren() ?? [];
+    return windows
+      .filter((window) => window.formattedValue() !== '0')
+      .map((window) => {
+        const windowId = assertBigInt(window.getValue<bigint>());
+        const clickable = this.logClickablePropertyBuilder.tryMakeClickable(
+          'windowId',
+          windowId.toString(),
+          traceEntry,
+        );
+        if (Array.isArray(clickable) && clickable.length > 0) {
+          const first = clickable[0];
+          if (typeof first !== 'string') {
+            return first;
+          }
+        }
+        return {
+          propertyValue: windowId.toString(),
+          tooltip: displayNameGetter(Number(windowId)),
+          onClick: () => {},
+        };
+      });
+  }
+
+  private get linkDefsForLogTable(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['windowId', 'windows'],
+        TraceType.INPUT_EVENT_MERGED,
+        'inputWindowId',
+        this.layerIdToName,
+        (value) => Number(value) > 0,
+      ),
+    ];
+  }
+
+  private get linkDefsForPropertiesTree(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['windowId', 'windows'],
+        TraceType.INPUT_EVENT_MERGED,
+        'inputWindowId',
+        this.layerIdToName,
+        (value) => {
+          const num = Number(value);
+          return num > 0 && this.layerIdToName.has(num);
+        },
+      ),
+    ];
+  }
+
+  private async handleNavigationMetadata(metadata?: TraceEntryMetadata) {
+    const targetId = metadata?.['inputWindowId'];
+    if (targetId !== undefined) {
+      this.lastClickedId = BigInt(targetId as string | number);
+      this.lastClickedName = this.layerIdToName.get(Number(this.lastClickedId));
+
+      this.shouldHandleWindowPropertyHighlight = true;
+      await this.handleWindowPropertyHighlight();
+
+      if (this.lastClickedName) {
+        this.shouldHandleSpecificClicks = true;
+        const rectId =
+          assertString(targetId.toString()) + ' ' + this.lastClickedName;
+        await this.onHighlightedIdChange(rectId);
+        this.shouldHandleSpecificClicks = false;
+      }
+
+      this.notifyViewChanged();
+    }
   }
 
   private static getUniqueFieldValues(
-      headers: LogHeader[],
-      entries: LogEntry[],
-      ): Map<ColumnSpec, Set<string>> {
+    headers: LogHeader[],
+    entries: LogEntry[],
+  ): Map<ColumnSpec, Set<string>> {
     const uniqueFieldValues = new Map<ColumnSpec, Set<string>>();
     headers.forEach((header) => {
       if (!header.filter || header.spec === Presenter.COLUMNS.dispatchWindows) {

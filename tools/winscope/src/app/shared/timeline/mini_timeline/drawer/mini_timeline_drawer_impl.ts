@@ -28,7 +28,11 @@ import {CanvasMouseHandler} from './canvas_mouse_handler';
 import {CanvasMouseHandlerImpl} from './canvas_mouse_handler_impl';
 import {DraggableCanvasObject} from './draggable_canvas_object';
 import {DraggableCanvasObjectImpl} from './draggable_canvas_object_impl';
-import {MiniCanvasDrawerData, TimelineTrace, TimelineTraces,} from './mini_canvas_drawer_data';
+import {
+  MiniCanvasDrawerData,
+  TimelineTrace,
+  TimelineTraces,
+} from './mini_canvas_drawer_data';
 import {MiniTimelineDrawer} from './mini_timeline_drawer';
 import {MiniTimelineDrawerInput} from './mini_timeline_drawer_input';
 import {RenderedRange} from './rendered_range';
@@ -41,7 +45,7 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
   ctx: CanvasRenderingContext2D;
   handler: CanvasMouseHandler;
   private activePointer: DraggableCanvasObject;
-  private lastMousePoint: Point|undefined;
+  private lastMousePoint: Point | undefined;
   private static readonly MARKER_CLICK_REGION_WIDTH = 2;
   private static readonly TRACE_ENTRY_ALPHA = 0.7;
 
@@ -51,18 +55,18 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
   private readonly bookmarkColor: string;
 
   constructor(
-      public canvas: HTMLCanvasElement,
-      private inputGetter: () => MiniTimelineDrawerInput,
-      private onPointerPositionDragging: (pos: Timestamp) => void,
-      private onPointerPositionChanged: (pos: Timestamp) => void,
-      private onUnhandledClick: (
-          pos: Timestamp,
-          trace: Trace<unknown>|undefined,
-          ) => void,
+    public canvas: HTMLCanvasElement,
+    private inputGetter: () => MiniTimelineDrawerInput,
+    private onPointerPositionDragging: (pos: Timestamp) => void,
+    private onPointerPositionChanged: (pos: Timestamp) => void,
+    private onUnhandledClick: (
+      pos: Timestamp,
+      trace: Trace<unknown> | undefined,
+    ) => void,
   ) {
     const computedStyles = getComputedStyle(canvas);
     this.activePointerColor = computedStyles.getPropertyValue(
-        '--active-pointer-color',
+      '--active-pointer-color',
     );
     this.bookmarkColor = computedStyles.getPropertyValue('--bookmark-color');
 
@@ -75,65 +79,65 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
     this.ctx = ctx;
 
     const onUnhandledClickInternal = async (
-        mousePoint: Point,
-        button: number,
-        trace: Trace<unknown>|undefined,
-        ) => {
+      mousePoint: Point,
+      button: number,
+      trace: Trace<unknown> | undefined,
+    ) => {
       if (button === MouseEventButton.SECONDARY) {
         return;
       }
       let pointX = mousePoint.x;
 
       if (mousePoint.y < this.getMarkerHeight()) {
-        pointX = this.getInput().bookmarks.find((bm) => {
-          const diff = mousePoint.x - bm;
-          return diff > 0 && diff < this.getMarkerMaxWidth();
-        }) ??
-            mousePoint.x;
+        pointX =
+          this.getInput().bookmarks.find((bm) => {
+            const diff = mousePoint.x - bm;
+            return diff > 0 && diff < this.getMarkerMaxWidth();
+          }) ?? mousePoint.x;
       }
 
       this.onUnhandledClick(
-          this.getInput().transformer.untransform(pointX),
-          trace,
+        this.getInput().transformer.untransform(pointX),
+        trace,
       );
     };
     this.handler = new CanvasMouseHandlerImpl(
-        this,
-        'pointer',
-        onUnhandledClickInternal,
+      this,
+      'pointer',
+      onUnhandledClickInternal,
     );
 
     this.activePointer = new DraggableCanvasObjectImpl(
-        this,
-        () => this.getSelectedPosition(),
-        (ctx: CanvasRenderingContext2D, position: number) => {
-          const barWidth = 3;
-          const triangleHeight = this.getMarkerHeight();
+      this,
+      () => this.getSelectedPosition(),
+      (ctx: CanvasRenderingContext2D, position: number) => {
+        const barWidth = 3;
+        const triangleHeight = this.getMarkerHeight();
 
-          ctx.beginPath();
-          ctx.moveTo(position - triangleHeight, 0);
-          ctx.lineTo(position + triangleHeight, 0);
-          ctx.lineTo(position + barWidth / 2, triangleHeight);
-          ctx.lineTo(position + barWidth / 2, this.getHeight());
-          ctx.lineTo(position - barWidth / 2, this.getHeight());
-          ctx.lineTo(position - barWidth / 2, triangleHeight);
-          ctx.closePath();
-        },
-        {
-          fillStyle: this.activePointerColor,
-          fill: true,
-        },
-        (x) => {
-          const input = this.getInput();
-          input.selectedPosition = x;
-          this.onPointerPositionDragging(input.transformer.untransform(x));
-        },
-        (x) => {
-          const input = this.getInput();
-          input.selectedPosition = x;
-          this.onPointerPositionChanged(input.transformer.untransform(x));
-        },
-        () => this.getUsableRange(),
+        ctx.beginPath();
+        ctx.moveTo(position - triangleHeight, 0);
+        ctx.lineTo(position + triangleHeight, 0);
+        ctx.lineTo(position + barWidth / 2, triangleHeight);
+        ctx.lineTo(position + barWidth / 2, this.getHeight());
+        ctx.lineTo(position - barWidth / 2, this.getHeight());
+        ctx.lineTo(position - barWidth / 2, triangleHeight);
+        ctx.closePath();
+      },
+      {
+        fillStyle: this.activePointerColor,
+        fill: true,
+      },
+      (x) => {
+        const input = this.getInput();
+        input.selectedPosition = x;
+        this.onPointerPositionDragging(input.transformer.untransform(x));
+      },
+      (x) => {
+        const input = this.getInput();
+        input.selectedPosition = x;
+        this.onPointerPositionChanged(input.transformer.untransform(x));
+      },
+      () => this.getUsableRange(),
     );
   }
 
@@ -216,22 +220,23 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
     this.drawHoverCursor();
   }
 
-  async updateHover(mousePoint: Point|undefined) {
+  async updateHover(mousePoint: Point | undefined) {
     this.lastMousePoint = mousePoint;
     await this.draw();
   }
 
   async getTraceClicked(
-      mousePoint: Point,
-      ): Promise<Trace<unknown>|undefined> {
+    mousePoint: Point,
+  ): Promise<Trace<unknown> | undefined> {
     const timelineTraces = await this.getTimelineTraces();
     const innerHeight = this.getInnerHeight();
     const lineHeight = this.getLineHeight(timelineTraces, innerHeight);
     let fromTop = this.getPadding().top + innerHeight - lineHeight;
 
     for (const trace of timelineTraces.keys()) {
-      if (this.pointWithinTimeline(
-              mousePoint.y, fromTop, fromTop + lineHeight)) {
+      if (
+        this.pointWithinTimeline(mousePoint.y, fromTop, fromTop + lineHeight)
+      ) {
         return trace;
       }
       fromTop -= this.fromTopStep(lineHeight);
@@ -264,9 +269,9 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
       if (this.inputGetter().timelineData.getActiveTrace() === trace) {
         this.fillActiveTimelineBackground(fromTop, lineHeight, computedStyles);
       } else if (
-          this.lastMousePoint?.y &&
-          this.pointWithinTimeline(
-              this.lastMousePoint?.y, fromTop, lineHeight)) {
+        this.lastMousePoint?.y &&
+        this.pointWithinTimeline(this.lastMousePoint?.y, fromTop, lineHeight)
+      ) {
         this.fillHoverTimelineBackground(fromTop, lineHeight, computedStyles);
       } else if (trace.type === TraceType.SEARCH) {
         this.fillSearchTimelineBackground(fromTop, lineHeight, computedStyles);
@@ -279,10 +284,10 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
   }
 
   private drawTraceEntries(
-      trace: Trace<unknown>,
-      timelineTrace: TimelineTrace,
-      fromTop: number,
-      lineHeight: number,
+    trace: Trace<unknown>,
+    timelineTrace: TimelineTrace,
+    fromTop: number,
+    lineHeight: number,
   ) {
     this.ctx.globalAlpha = MiniTimelineDrawerImpl.TRACE_ENTRY_ALPHA;
     this.ctx.fillStyle = TRACE_INFO[trace.type].color;
@@ -295,10 +300,10 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
 
     for (const segment of timelineTrace.segments) {
       this.drawSegment(
-          segment,
-          fromTop,
-          segment.color ?? TRACE_INFO[trace.type].color,
-          lineHeight,
+        segment,
+        fromTop,
+        segment.color ?? TRACE_INFO[trace.type].color,
+        lineHeight,
       );
     }
 
@@ -310,10 +315,10 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
 
     for (const segment of timelineTrace.activeSegments) {
       this.drawSegment(
-          segment,
-          fromTop,
-          segment.activeColor ?? this.activePointerColor,
-          lineHeight,
+        segment,
+        fromTop,
+        segment.activeColor ?? this.activePointerColor,
+        lineHeight,
       );
     }
 
@@ -321,10 +326,10 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
   }
 
   private drawSegment(
-      seg: TimelineSegment<RenderedRange>,
-      fromTop: number,
-      hexColor: string,
-      lineHeight: number,
+    seg: TimelineSegment<RenderedRange>,
+    fromTop: number,
+    hexColor: string,
+    lineHeight: number,
   ) {
     const entry = seg.segment;
     const width = Math.max(entry.to - entry.from, 3);
@@ -341,8 +346,7 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
       throw new Error('Failed to parse provided hex color');
     }
     const {r, g, b} = rgbColor;
-    const rgbaColor =
-        `rgba(${r},${g},${b},${MiniTimelineDrawerImpl.TRACE_ENTRY_ALPHA})`;
+    const rgbaColor = `rgba(${r},${g},${b},${MiniTimelineDrawerImpl.TRACE_ENTRY_ALPHA})`;
     const transparentColor = `rgba(${r},${g},${b},${0})`;
 
     const gradientWidthOutsideEntry = 12;
@@ -356,12 +360,11 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
 
     const gradient = this.ctx.createLinearGradient(start, 0, end, 0);
     const gradientRatio = Math.max(
-        0,
-        Math.min(
-            (gradientWidthOutsideEntry + gradientWidthInsideEntry) /
-                (end - start),
-            1,
-            ),
+      0,
+      Math.min(
+        (gradientWidthOutsideEntry + gradientWidthInsideEntry) / (end - start),
+        1,
+      ),
     );
     gradient.addColorStop(0, seg.unknownStart ? transparentColor : rgbaColor);
     gradient.addColorStop(1, seg.unknownEnd ? transparentColor : rgbaColor);
@@ -439,53 +442,53 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
   }
 
   private fillActiveTimelineBackground(
-      fromTop: number,
-      lineHeight: number,
-      computedStyles: CSSStyleDeclaration,
+    fromTop: number,
+    lineHeight: number,
+    computedStyles: CSSStyleDeclaration,
   ) {
     this.ctx.globalAlpha = 1.0;
     this.ctx.fillStyle = computedStyles.getPropertyValue(
-        '--selected-element-color',
+      '--selected-element-color',
     );
     this.ctx.fillRect(0, fromTop, this.getUsableRange().to, lineHeight);
   }
 
   private fillHoverTimelineBackground(
-      fromTop: number,
-      lineHeight: number,
-      computedStyles: CSSStyleDeclaration,
+    fromTop: number,
+    lineHeight: number,
+    computedStyles: CSSStyleDeclaration,
   ) {
     this.ctx.globalAlpha = 1.0;
     this.ctx.fillStyle = computedStyles.getPropertyValue(
-        '--hover-element-color',
+      '--hover-element-color',
     );
     this.ctx.fillRect(0, fromTop, this.getUsableRange().to, lineHeight);
   }
 
   private fillSearchTimelineBackground(
-      fromTop: number,
-      lineHeight: number,
-      computedStyles: CSSStyleDeclaration,
+    fromTop: number,
+    lineHeight: number,
+    computedStyles: CSSStyleDeclaration,
   ) {
     this.ctx.globalAlpha = 1.0;
     this.ctx.fillStyle = computedStyles.getPropertyValue(
-        '--search-background-color',
+      '--search-background-color',
     );
     this.ctx.fillRect(0, fromTop, this.getUsableRange().to, lineHeight);
   }
 
   private getLineHeight(
-      timelineTraces: TimelineTraces,
-      innerHeight: number,
-      ): number {
+    timelineTraces: TimelineTraces,
+    innerHeight: number,
+  ): number {
     return innerHeight / (Math.max(timelineTraces.size - 10, 0) + 12);
   }
 
   private pointWithinTimeline(
-      point: number,
-      from: number,
-      to: number,
-      ): boolean {
+    point: number,
+    from: number,
+    to: number,
+  ): boolean {
     return point > from && point <= from + to;
   }
 }

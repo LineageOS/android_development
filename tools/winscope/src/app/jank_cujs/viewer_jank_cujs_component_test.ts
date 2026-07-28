@@ -15,7 +15,7 @@
  */
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
@@ -24,38 +24,42 @@ import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceEntry} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {CujEntry, UiData} from '@ui/jank_cujs/ui_data';
+import {UiData} from '@ui/jank_cujs/ui_data';
 import {LogEntry, LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {ViewerJankCujsComponent} from './viewer_jank_cujs_component';
 
-class ViewerJankCujsComponentTest extends
-    AbstractLogViewerComponentTest<ViewerJankCujsComponent, UiData> {
+class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTester<
+  ViewerJankCujsComponent,
+  UiData
+> {
   protected override readonly testProperties = false;
+  protected override readonly canPropagateProperties = false;
   protected override readonly testScroll = false;
   protected override readonly hasTimeControls = true;
   protected override readonly hasFilters = false;
 
   protected override checkTimestampInTable(
-      dom: DOMTestHelper<ViewerJankCujsComponent>,
-      ): void {
+    dom: DOMTestHelper<ViewerJankCujsComponent>,
+  ): void {
     expect(dom.find('.scroll .entry .time')).toBeUndefined();
   }
 
-  protected async setUpTestEnvironment(): Promise<[
-    DOMTestHelper<ViewerJankCujsComponent>,
-    VirtualScrollViewportComponent,
-    ViewerJankCujsComponent,
-  ]> {
-    const parser =
-        (await new NonPerfettoParserProvider()
-             .addFile('traces/elapsed_and_real_timestamp/eventlog.winscope')
-             .get()) as Parser<HierarchyTreeNode>;
+  protected async setUpTestEnvironment(): Promise<
+    [
+      DOMTestHelper<ViewerJankCujsComponent>,
+      VirtualScrollViewportComponent,
+      ViewerJankCujsComponent,
+    ]
+  > {
+    const parser = (await new NonPerfettoParserProvider()
+      .addFile('traces/elapsed_and_real_timestamp/eventlog.winscope')
+      .get()) as Parser<HierarchyTreeNode>;
 
     const trace = new TraceBuilder<HierarchyTreeNode>()
-                      .setParser(parser)
-                      .setType(TraceType.CUJS)
-                      .build();
+      .setParser(parser)
+      .setType(TraceType.CUJS)
+      .build();
 
     const entry = trace.getEntry(0);
     const cujEntries = [
@@ -74,7 +78,7 @@ class ViewerJankCujsComponentTest extends
   }
 
   private createMockCujEntry(entry: TraceEntry<HierarchyTreeNode>): LogEntry {
-    return new CujEntry(entry, [
+    return new LogEntry(entry, [
       this.testField,
       this.testField,
       this.testField,

@@ -34,22 +34,22 @@ describe('ViewerViewCapture', () => {
     setupTestEnvironment();
   });
 
-  const node =
-      new HierarchyTreeBuilder().setId('Test Trace').setName('entry 1').build();
+  const node = new HierarchyTreeBuilder()
+    .setId('Test Trace')
+    .setName('entry 1')
+    .build();
   const trace: Trace<HierarchyTreeNode> = new TraceBuilder<HierarchyTreeNode>()
-                                              .setType(TraceType.VIEW_CAPTURE)
-                                              .setEntries([node])
-                                              .build();
+    .setType(TraceType.VIEW_CAPTURE)
+    .setEntries([node])
+    .build();
 
   let viewer: ViewerViewCapture;
   let componentRef: ComponentRef<ViewerViewCaptureComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [ViewerViewCaptureComponent],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [ViewerViewCaptureComponent],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewerViewCaptureComponent);
     componentRef = fixture.componentRef;
     const traces = new Traces();

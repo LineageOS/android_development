@@ -15,7 +15,15 @@
  */
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
-import {Component, computed, ElementRef, inject, input, output, TemplateRef,} from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  TemplateRef,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {assertDefined} from '@common/assert';
@@ -82,8 +90,10 @@ export class TreeNodeComponent<T extends UiTreeNode> {
   readonly showCopyButton = computed<boolean>(() => {
     const node = this.node();
     return (
-        this.showCopyButtons() && node.getCopyText() !== undefined &&
-        (node.isRoot() || !this.showChevron()));
+      this.showCopyButtons() &&
+      node.getCopyText() !== undefined &&
+      (node.isRoot() || !this.showChevron())
+    );
   });
 
   readonly indentMarkers = computed<number[]>(() => {

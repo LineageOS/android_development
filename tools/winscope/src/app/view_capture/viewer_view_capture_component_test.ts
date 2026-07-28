@@ -15,7 +15,7 @@
  */
 
 import {RectsComponent} from '@app/shared/rects/rects_component';
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
 import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
@@ -24,8 +24,10 @@ import {UiData} from '@ui/view_capture/ui_data';
 
 import {ViewerViewCaptureComponent} from './viewer_view_capture_component';
 
-class ViewerViewCaptureComponentTest extends
-    AbstractHierarchyViewerComponentTest<UiData, ViewerViewCaptureComponent> {
+class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTester<
+  UiData,
+  ViewerViewCaptureComponent
+> {
   protected override readonly testRects = true;
   protected override readonly canPropagateProperties = true;
   protected override readonly supportsPlayback = false;
@@ -55,24 +57,28 @@ class ViewerViewCaptureComponentTest extends
 
       it('injects curated view into properties component', async () => {
         const curatedProperties = jasmine.createSpyObj<VcCuratedProperties>(
-            'curatedProperties',
-            [],
-            {className: 'test class'},
+          'curatedProperties',
+          [],
+          {className: 'test class'},
         );
         const uiData = new UiData(undefined, curatedProperties);
         dom.setComponentInput('inputData', uiData);
         await dom.whenStable();
         expect(
-            dom.find('.properties-view view-capture-property-groups'),
-            )
-            .toBeDefined();
+          dom.find('.properties-view view-capture-property-groups'),
+        ).toBeDefined();
       });
     });
   }
 
   protected override async setUpTestEnvironment(): Promise<
-      [DOMTestHelper<ViewerViewCaptureComponent>, ViewerViewCaptureComponent]> {
+    [DOMTestHelper<ViewerViewCaptureComponent>, ViewerViewCaptureComponent]
+  > {
     return this.initializeTestEnvironment(ViewerViewCaptureComponent);
+  }
+
+  protected override getUiData(): UiData {
+    return new UiData();
   }
 }
 

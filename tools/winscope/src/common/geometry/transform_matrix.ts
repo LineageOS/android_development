@@ -45,31 +45,31 @@ export declare interface TransformMatrixDto {
 export class TransformMatrix implements TransformMatrixDto {
   static fromDto(dto: TransformMatrixDto): TransformMatrix {
     return new TransformMatrix(
-        dto.dsdx,
-        dto.dtdx,
-        dto.tx,
-        dto.dtdy,
-        dto.dsdy,
-        dto.ty,
+      dto.dsdx,
+      dto.dtdx,
+      dto.tx,
+      dto.dtdy,
+      dto.dsdy,
+      dto.ty,
     );
   }
 
   constructor(
-      readonly dsdx: number,
-      readonly dtdx: number,
-      readonly tx: number,
-      readonly dtdy: number,
-      readonly dsdy: number,
-      readonly ty: number,
+    readonly dsdx: number,
+    readonly dtdx: number,
+    readonly tx: number,
+    readonly dtdy: number,
+    readonly dsdy: number,
+    readonly ty: number,
   ) {}
 
   static readonly IDENTITY: TransformMatrix = new TransformMatrix(
-      1,
-      0,
-      0,
-      0,
-      1,
-      0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
   );
 
   /**
@@ -90,8 +90,8 @@ export class TransformMatrix implements TransformMatrixDto {
    * });
    */
   static from(
-      m: TransformMatrixDto = TransformMatrix.IDENTITY,
-      ): TransformMatrix {
+    m: TransformMatrixDto = TransformMatrix.IDENTITY,
+  ): TransformMatrix {
     return new TransformMatrix(m.dsdx, m.dtdx, m.tx, m.dtdy, m.dsdy, m.ty);
   }
 
@@ -128,33 +128,49 @@ export class TransformMatrix implements TransformMatrixDto {
 
   addTy(ty: number): TransformMatrix {
     return new TransformMatrix(
-        this.dsdx,
-        this.dtdx,
-        this.tx,
-        this.dtdy,
-        this.dsdy,
-        this.ty + ty,
+      this.dsdx,
+      this.dtdx,
+      this.tx,
+      this.dtdy,
+      this.dsdy,
+      this.ty + ty,
     );
   }
 
   isEqual(other: TransformMatrix): boolean {
     return (
-        this.dsdx === other.dsdx && this.dtdx === other.dtdx &&
-        this.tx === other.tx && this.dtdy === other.dtdy &&
-        this.dsdy === other.dsdy && this.ty === other.ty);
+      this.dsdx === other.dsdx &&
+      this.dtdx === other.dtdx &&
+      this.tx === other.tx &&
+      this.dtdy === other.dtdy &&
+      this.dsdy === other.dsdy &&
+      this.ty === other.ty
+    );
   }
 
   getRotationAngle(): number {
-    if (this.dsdx === 0 && this.dtdx === -1 && this.dtdy === 1 &&
-        this.dsdy === 0) {
+    if (
+      this.dsdx === 0 &&
+      this.dtdx === -1 &&
+      this.dtdy === 1 &&
+      this.dsdy === 0
+    ) {
       return 90;
     }
-    if (this.dsdx === -1 && this.dtdx === 0 && this.dtdy === 0 &&
-        this.dsdy === -1) {
+    if (
+      this.dsdx === -1 &&
+      this.dtdx === 0 &&
+      this.dtdy === 0 &&
+      this.dsdy === -1
+    ) {
       return 180;
     }
-    if (this.dsdx === 0 && this.dtdx === 1 && this.dtdy === -1 &&
-        this.dsdy === 0) {
+    if (
+      this.dsdx === 0 &&
+      this.dtdx === 1 &&
+      this.dtdy === -1 &&
+      this.dsdy === 0
+    ) {
       return 270;
     }
     return 0;

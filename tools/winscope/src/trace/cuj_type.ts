@@ -23,4 +23,4 @@ import {INTDEF_MAPPING_JSON} from '@compat/intdef_mapping';
  * understanding and analyzing jank traces within Winscope.
  */
 export const CUJ_TYPE =
-    INTDEF_MAPPING_JSON['com.android.internal.jank.Cuj.CujType'].values;
+  INTDEF_MAPPING_JSON['com.android.internal.jank.Cuj.CujType'].values;

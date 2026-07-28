@@ -18,9 +18,9 @@ import {TreeNode} from './tree_node';
 
 class TestTreeNode extends TreeNode {
   constructor(
-      id: string,
-      name: string,
-      private readonly root = false,
+    id: string,
+    name: string,
+    private readonly root = false,
   ) {
     super(id, name);
   }
@@ -124,8 +124,8 @@ describe('TreeNode', () => {
 
   it('filters nodes with DFS and reverse children', () => {
     const filtered = root.filterDfs(
-        (node) => node.id.startsWith('child'),
-        true,
+      (node) => node.id.startsWith('child'),
+      true,
     );
     expect(filtered).toEqual([child2, child1]);
   });

@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import {makeRealTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {FrameworksBaseWinscopeTracePacket} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
@@ -29,12 +32,11 @@ describe('FileReaderTransitionsWm', () => {
   beforeAll(async () => {
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    reader =
-        await new LegacyFileReaderProvider([
-          FileReaderTransitionsWm.createInstance,
-        ])
-            .addFile('traces/elapsed_and_real_timestamp/wm_transition_trace.pb')
-            .get();
+    reader = await new LegacyFileReaderProvider([
+      FileReaderTransitionsWm.createInstance,
+    ])
+      .addFile('traces/elapsed_and_real_timestamp/wm_transition_trace.pb')
+      .get();
   });
 
   it('has expected trace type', () => {
@@ -61,16 +63,17 @@ describe('FileReaderTransitionsWm', () => {
     const packets = reader.convertToPerfettoPackets(0);
     expect(packets.length).toBe(8);
     expect(
-        packets[0].getExtension(
-            FrameworksBaseWinscopeTracePacket.shellTransition))
-        .toBeDefined();
+      packets[0].getExtension(
+        FrameworksBaseWinscopeTracePacket.shellTransition,
+      ),
+    ).toBeDefined();
     const transition = packets[0].getExtension(
-        FrameworksBaseWinscopeTracePacket.shellTransition);
+      FrameworksBaseWinscopeTracePacket.shellTransition,
+    );
     expect(transition?.getId()).toBe(6);
-    expect(transition?.getStartTransactionId()?.toString())
-        .toBe(
-            '13086765351818',
-        );
+    expect(transition?.getStartTransactionId()?.toString()).toBe(
+      '13086765351818',
+    );
     expect(transition?.getSendTimeNs()?.toString()).toBe('57649646973488');
   });
 });

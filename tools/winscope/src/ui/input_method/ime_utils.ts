@@ -27,15 +27,15 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {getFocusedActivity, getFocusedWindow} from './wm_ime_utils';
 
 interface WmStateProperties {
-  timestamp: string|undefined;
-  focusedApp: string|undefined;
-  focusedWindow: string|undefined;
-  focusedActivity: string|undefined;
+  timestamp: string | undefined;
+  focusedApp: string | undefined;
+  focusedWindow: string | undefined;
+  focusedActivity: string | undefined;
   isInputMethodWindowVisible: boolean;
-  imeInputTarget: PropertyTreeNode|undefined;
-  imeLayeringTarget: PropertyTreeNode|undefined;
-  imeInsetsSourceProvider: PropertyTreeNode|undefined;
-  imeControlTarget: PropertyTreeNode|undefined;
+  imeInputTarget: PropertyTreeNode | undefined;
+  imeLayeringTarget: PropertyTreeNode | undefined;
+  imeInsetsSourceProvider: PropertyTreeNode | undefined;
+  imeControlTarget: PropertyTreeNode | undefined;
 }
 
 /**
@@ -43,10 +43,10 @@ interface WmStateProperties {
  */
 export class ProcessedWindowManagerState implements Item {
   constructor(
-      readonly id: string,
-      readonly name: string,
-      readonly wmStateProperties: WmStateProperties,
-      readonly hierarchyTree: HierarchyTreeNode,
+    readonly id: string,
+    readonly name: string,
+    readonly wmStateProperties: WmStateProperties,
+    readonly hierarchyTree: HierarchyTreeNode,
   ) {}
 }
 
@@ -74,10 +74,10 @@ interface RootImeProperties {
 }
 
 interface ImeLayerProperties {
-  imeContainer: ImeContainerProperties|undefined;
-  inputMethodSurface: InputMethodSurfaceProperties|undefined;
-  focusedWindowColor: PropertyTreeNode|undefined;
-  root: RootImeProperties|undefined;
+  imeContainer: ImeContainerProperties | undefined;
+  inputMethodSurface: InputMethodSurfaceProperties | undefined;
+  focusedWindowColor: PropertyTreeNode | undefined;
+  root: RootImeProperties | undefined;
 }
 
 /**
@@ -85,19 +85,19 @@ interface ImeLayerProperties {
  */
 export class ImeLayers implements Item {
   constructor(
-      readonly id: string,
-      readonly name: string,
-      readonly properties: ImeLayerProperties,
-      readonly taskLayerOfImeContainer: HierarchyTreeNode|undefined,
-      readonly taskLayerOfImeSnapshot: HierarchyTreeNode|undefined,
+    readonly id: string,
+    readonly name: string,
+    readonly properties: ImeLayerProperties,
+    readonly taskLayerOfImeContainer: HierarchyTreeNode | undefined,
+    readonly taskLayerOfImeSnapshot: HierarchyTreeNode | undefined,
   ) {}
 }
 
 const isInputMethodSurface = makeNodeFilter(
-    new TextFilter('InputMethod').getFilterPredicate(),
+  new TextFilter('InputMethod').getFilterPredicate(),
 );
 const isImeContainer = makeNodeFilter(
-    new TextFilter('ImeContainer').getFilterPredicate(),
+  new TextFilter('ImeContainer').getFilterPredicate(),
 );
 
 /**
@@ -109,17 +109,16 @@ const isImeContainer = makeNodeFilter(
  * @return A new ProcessedWindowManagerState object.
  */
 export async function processWindowManagerTraceEntry(
-    entry: HierarchyTreeNode,
-    wmEntryTimestamp: Timestamp|undefined,
-    ): Promise<ProcessedWindowManagerState> {
+  entry: HierarchyTreeNode,
+  wmEntryTimestamp: Timestamp | undefined,
+): Promise<ProcessedWindowManagerState> {
   const displayContent = entry.getAllChildren()[0];
   const displayContentProperties = assertDefined(
-      (await displayContent.getAllProperties())
-          .getChildByName('displayContent'),
+    (await displayContent.getAllProperties()).getChildByName('displayContent'),
   );
 
   const entryProperties = assertDefined(
-      (await entry.getAllProperties()).getChildByName('windowManagerService'),
+    (await entry.getAllProperties()).getChildByName('windowManagerService'),
   );
 
   const props: WmStateProperties = {
@@ -131,8 +130,8 @@ export async function processWindowManagerTraceEntry(
     imeInputTarget: getImeInputTargetProperty(displayContentProperties),
     imeLayeringTarget: getImeLayeringTargetProperty(displayContentProperties),
     imeInsetsSourceProvider: displayContentProperties.getChildByName(
-        'imeInsetsSourceProvider',
-        ),
+      'imeInsetsSourceProvider',
+    ),
     imeControlTarget: getImeControlTargetProperty(displayContentProperties),
   };
 
@@ -148,17 +147,17 @@ export async function processWindowManagerTraceEntry(
  * @return A new ImeLayers object, or undefined if no IME layers are found.
  */
 export async function getImeLayers(
-    entryTree: HierarchyTreeNode,
-    processedWindowManagerState: ProcessedWindowManagerState,
-    sfEntryTimestamp: Timestamp|undefined,
-    ): Promise<ImeLayers|undefined> {
+  entryTree: HierarchyTreeNode,
+  processedWindowManagerState: ProcessedWindowManagerState,
+  sfEntryTimestamp: Timestamp | undefined,
+): Promise<ImeLayers | undefined> {
   const imeContainerLayer = entryTree.findDfs(isImeContainer);
   if (!imeContainerLayer) {
     return undefined;
   }
 
   const inputMethodSurfaceLayer =
-      imeContainerLayer.findDfs(isInputMethodSurface);
+    imeContainerLayer.findDfs(isInputMethodSurface);
   if (!inputMethodSurfaceLayer) {
     return undefined;
   }
@@ -167,105 +166,109 @@ export async function getImeLayers(
   const imeContainerProps: ImeContainerProperties = {
     id: imeContainerLayer.id,
     zOrderRelativeOfId: assertDefined(
-        imeContainerAllProps.getChildByName('zOrderRelativeOf')
-            ?.getValue<number>(),
-        ),
+      imeContainerAllProps
+        .getChildByName('zOrderRelativeOf')
+        ?.getValue<number>(),
+    ),
     z: assertDefined(
-        imeContainerAllProps.getChildByName('z')?.getValue<number>(),
-        ),
+      imeContainerAllProps.getChildByName('z')?.getValue<number>(),
+    ),
   };
 
   const inputMethodSurfaceAllProps =
-      await inputMethodSurfaceLayer.getAllProperties();
+    await inputMethodSurfaceLayer.getAllProperties();
   const inputMethodSurfaceProps: InputMethodSurfaceProperties = {
     id: inputMethodSurfaceLayer.id,
     isVisible: assertDefined(
-        inputMethodSurfaceAllProps.getChildByName('isVisible')
-            ?.getValue<boolean>(),
-        ),
+      inputMethodSurfaceAllProps
+        .getChildByName('isVisible')
+        ?.getValue<boolean>(),
+    ),
     screenBounds: inputMethodSurfaceAllProps.getChildByName('screenBounds'),
     rect: inputMethodSurfaceAllProps.getChildByName('bounds'),
   };
 
-  let focusedWindowLayer: HierarchyTreeNode|undefined;
+  let focusedWindowLayer: HierarchyTreeNode | undefined;
   const focusedWindowToken =
-      processedWindowManagerState.wmStateProperties.focusedWindow?.split(' ')[0]
-          .slice(1);
+    processedWindowManagerState.wmStateProperties.focusedWindow
+      ?.split(' ')[0]
+      .slice(1);
   if (focusedWindowToken) {
     const isFocusedWindow = makeNodeFilter(
-        new TextFilter(focusedWindowToken).getFilterPredicate(),
+      new TextFilter(focusedWindowToken).getFilterPredicate(),
     );
     focusedWindowLayer = entryTree.findDfs(isFocusedWindow);
   }
 
-  const focusedWindowColor = focusedWindowLayer ?
-      (await focusedWindowLayer.getAllProperties()).getChildByName('color') :
-      undefined;
+  const focusedWindowColor = focusedWindowLayer
+    ? (await focusedWindowLayer.getAllProperties()).getChildByName('color')
+    : undefined;
 
   // we want to see both ImeContainer and IME-snapshot if there are
   // cases where both exist
   const taskLayerOfImeContainer = findAncestorTaskLayerOfImeLayer(
-      entryTree,
-      isImeContainer,
+    entryTree,
+    isImeContainer,
   );
 
   const taskLayerOfImeSnapshot = findAncestorTaskLayerOfImeLayer(
-      entryTree,
-      makeNodeFilter(new TextFilter('IME-snapshot').getFilterPredicate()),
+    entryTree,
+    makeNodeFilter(new TextFilter('IME-snapshot').getFilterPredicate()),
   );
 
-  const rootProperties =
-      sfEntryTimestamp ? {timestamp: sfEntryTimestamp.format()} : undefined;
+  const rootProperties = sfEntryTimestamp
+    ? {timestamp: sfEntryTimestamp.format()}
+    : undefined;
 
   return new ImeLayers(
-      entryTree.id,
-      entryTree.name,
-      {
-        imeContainer: imeContainerProps,
-        inputMethodSurface: inputMethodSurfaceProps,
-        focusedWindowColor,
-        root: rootProperties,
-      },
-      taskLayerOfImeContainer,
-      taskLayerOfImeSnapshot,
+    entryTree.id,
+    entryTree.name,
+    {
+      imeContainer: imeContainerProps,
+      inputMethodSurface: inputMethodSurfaceProps,
+      focusedWindowColor,
+      root: rootProperties,
+    },
+    taskLayerOfImeContainer,
+    taskLayerOfImeSnapshot,
   );
 }
 
 async function getFocusedWindowString(
-    entry: HierarchyTreeNode,
-    ): Promise<string|undefined> {
+  entry: HierarchyTreeNode,
+): Promise<string | undefined> {
   let focusedWindowString;
   const focusedWindow = await getFocusedWindow(entry);
   if (focusedWindow) {
     const containerProperties = await focusedWindow.getAllProperties();
     const focusedWindowProperties = assertDefined(
-        containerProperties.getChildByName('window'),
+      containerProperties.getChildByName('window'),
     );
     const token = assertDefined(
-        focusedWindow.getEagerPropertyByName('token')?.formattedValue(),
+      focusedWindow.getEagerPropertyByName('token')?.formattedValue(),
     );
     const windowType = assertDefined(
-        containerProperties.getChildByName('windowType')?.getValue<number>(),
+      containerProperties.getChildByName('windowType')?.getValue<number>(),
     );
     const windowTypeSuffix = getWindowTypeSuffix(windowType);
     const type = assertDefined(
-                     focusedWindowProperties?.getChildByName('attributes')
-                         ?.getChildByName('type'),
-                     )
-                     .formattedValue();
+      focusedWindowProperties
+        ?.getChildByName('attributes')
+        ?.getChildByName('type'),
+    ).formattedValue();
     const windowFrames = assertDefined(
-        focusedWindowProperties.getChildByName('windowFrames'),
+      focusedWindowProperties.getChildByName('windowFrames'),
     );
     const containingFrame = assertDefined(
-        windowFrames.getChildByName('containingFrame')?.formattedValue(),
+      windowFrames.getChildByName('containingFrame')?.formattedValue(),
     );
     const parentFrame = assertDefined(
-        windowFrames.getChildByName('parentFrame')?.formattedValue(),
+      windowFrames.getChildByName('parentFrame')?.formattedValue(),
     );
 
-    focusedWindowString =
-        `{${token} ${focusedWindow.name}${windowTypeSuffix}} type=${type} cf=${
-            containingFrame} pf=${parentFrame}`;
+    focusedWindowString = `{${token} ${focusedWindow.name}${windowTypeSuffix}} type=${type} cf=${
+      containingFrame
+    } pf=${parentFrame}`;
   }
   return focusedWindowString;
 }
@@ -277,27 +280,25 @@ async function getFocusedWindowString(
  * @return A string representation of the focused activity.
  */
 async function getFocusedActivityString(
-    entry: HierarchyTreeNode,
-    ): Promise<string> {
+  entry: HierarchyTreeNode,
+): Promise<string> {
   let focusedActivityString = 'null';
   const focusedActivity = await getFocusedActivity(entry);
   if (focusedActivity) {
     const token = assertDefined(
-                      focusedActivity.getEagerPropertyByName('token'),
-                      )
-                      .formattedValue();
+      focusedActivity.getEagerPropertyByName('token'),
+    ).formattedValue();
     const state = assertDefined(
-                      (await focusedActivity.getAllProperties())
-                          .getChildByName('activity')
-                          ?.getChildByName('state'),
-                      )
-                      .getValue();
+      (await focusedActivity.getAllProperties())
+        .getChildByName('activity')
+        ?.getChildByName('state'),
+    ).getValue();
     const isVisible =
-        focusedActivity.getEagerPropertyByName('isVisible')?.getValue() ??
-        false;
+      focusedActivity.getEagerPropertyByName('isVisible')?.getValue() ?? false;
 
     focusedActivityString = `{${token} ${focusedActivity.name}} state=${
-        state} visible=${isVisible}`;
+      state
+    } visible=${isVisible}`;
   }
   return focusedActivityString;
 }
@@ -316,9 +317,9 @@ function getWindowTypeSuffix(windowType: number): string {
 }
 
 function findAncestorTaskLayerOfImeLayer(
-    entryTree: HierarchyTreeNode,
-    isTargetImeLayer: TreeNodeFilter,
-    ): HierarchyTreeNode|undefined {
+  entryTree: HierarchyTreeNode,
+  isTargetImeLayer: TreeNodeFilter,
+): HierarchyTreeNode | undefined {
   const imeLayer = entryTree.findDfs(isTargetImeLayer);
 
   if (!imeLayer) {
@@ -326,12 +327,9 @@ function findAncestorTaskLayerOfImeLayer(
   }
 
   const isTaskLayer = makeNodeFilter(
-      new TextFilter(
-          'Task|ImePlaceholder',
-          [
-            FilterFlag.USE_REGEX,
-          ])
-          .getFilterPredicate(),
+    new TextFilter('Task|ImePlaceholder', [
+      FilterFlag.USE_REGEX,
+    ]).getFilterPredicate(),
   );
   const taskLayer = imeLayer.findAncestor(isTaskLayer);
   if (!taskLayer) {
@@ -342,27 +340,28 @@ function findAncestorTaskLayerOfImeLayer(
 }
 
 function getImeControlTargetProperty(
-    displayContent: PropertyTreeNode,
-    ): PropertyTreeNode|undefined {
+  displayContent: PropertyTreeNode,
+): PropertyTreeNode | undefined {
   return displayContent.getChildByName('inputMethodControlTarget');
 }
 
 function getImeInputTargetProperty(
-    displayContent: PropertyTreeNode,
-    ): PropertyTreeNode|undefined {
+  displayContent: PropertyTreeNode,
+): PropertyTreeNode | undefined {
   return displayContent.getChildByName('inputMethodInputTarget');
 }
 
 function getImeLayeringTargetProperty(
-    displayContent: PropertyTreeNode,
-    ): PropertyTreeNode|undefined {
+  displayContent: PropertyTreeNode,
+): PropertyTreeNode | undefined {
   return displayContent.getChildByName('inputMethodTarget');
 }
 
 function isInputMethodVisible(displayContent: HierarchyTreeNode): boolean {
   const inputMethodWindowOrLayer = displayContent.findDfs(isInputMethodSurface);
   return (
-      inputMethodWindowOrLayer?.getEagerPropertyByName('isVisible')
-          ?.getValue<boolean>() ??
-      false);
+    inputMethodWindowOrLayer
+      ?.getEagerPropertyByName('isVisible')
+      ?.getValue<boolean>() ?? false
+  );
 }

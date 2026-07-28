@@ -22,8 +22,8 @@ export class ItemHeightPredictor<T> {
   protected readonly additionalRowHeight: number = 20;
 
   constructor(
-      private readonly elementRef: ElementRef<HTMLElement>,
-      protected readonly getRow: (index: number) => T | undefined,
+    private readonly elementRef: ElementRef<HTMLElement>,
+    protected readonly getRow: (index: number) => T | undefined,
   ) {}
 
   predict(index: number): number {
@@ -45,7 +45,7 @@ export class ItemHeightPredictor<T> {
 
   protected getElementWidth(selector: string, defaultWidth: number): number {
     const width =
-        this.elementRef.nativeElement.querySelector(selector)?.clientWidth ?? 0;
+      this.elementRef.nativeElement.querySelector(selector)?.clientWidth ?? 0;
     return width === 0 ? defaultWidth : width;
   }
 }

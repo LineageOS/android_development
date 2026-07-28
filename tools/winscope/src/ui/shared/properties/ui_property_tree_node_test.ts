@@ -16,7 +16,10 @@
 
 import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {makeCalculatedPropertyNode, makePropertyNode,} from '@tree_node/testing/tree_node_test_helpers';
+import {
+  makeCalculatedPropertyNode,
+  makePropertyNode,
+} from '@tree_node/testing/tree_node_test_helpers';
 
 import {UiPropertyTreeNode} from './ui_property_tree_node';
 

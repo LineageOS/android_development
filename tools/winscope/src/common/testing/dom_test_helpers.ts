@@ -14,11 +14,15 @@
  * limitations under the License.
  */
 
-import {Type} from '@angular/core';
+import {ProviderToken, Type} from '@angular/core';
 import {ComponentFixture} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {assertDefined} from '@common/assert';
-import {KeyboardEventCode, KeyboardEventKey, KeyboardEventKeyCode,} from '@common/dom';
+import {
+  KeyboardEventCode,
+  KeyboardEventKey,
+  KeyboardEventKeyCode,
+} from '@common/dom';
 import {MouseEventButton} from '@common/mouse_event_button';
 
 /**
@@ -28,8 +32,8 @@ import {MouseEventButton} from '@common/mouse_event_button';
  */
 export class DOMTestHelper<T> {
   constructor(
-      private fixture: ComponentFixture<T>,
-      private root: HTMLElement,
+    private fixture: ComponentFixture<T>,
+    private root: HTMLElement,
   ) {}
 
   // only to be used when by design the component does not know that a variable
@@ -57,7 +61,7 @@ export class DOMTestHelper<T> {
     await this.fixture.whenRenderingDone();
   }
 
-  find(selector: string): DOMTestHelper<T>|undefined {
+  find(selector: string): DOMTestHelper<T> | undefined {
     const element = this.root.querySelector<HTMLElement>(selector);
     return element ? new DOMTestHelper(this.fixture, element) : undefined;
   }
@@ -70,23 +74,38 @@ export class DOMTestHelper<T> {
     return helpers;
   }
 
-  findByDirective<T>(component: Type<T>): T|undefined {
+  findByDirective<T>(component: Type<T>): T | undefined {
     return (
-        this.fixture.debugElement.query(By.directive(component))
-            ?.componentInstance ??
-        undefined);
+      this.fixture.debugElement.query(By.directive(component))
+        ?.componentInstance ?? undefined
+    );
   }
 
   findAllByDirective<T>(component: Type<T>): T[] {
-    return this.fixture.debugElement.queryAll(By.directive(component))
-        .map((el) => {
-          return el.componentInstance;
-        });
+    return this.fixture.debugElement
+      .queryAll(By.directive(component))
+      .map((el) => {
+        return el.componentInstance;
+      });
   }
 
-  findInDocument(selector: string): DOMTestHelper<T>|undefined {
+  findByToken<T>(token: ProviderToken<T>): T | undefined {
+    return (
+      this.fixture.debugElement.injector.get(token, undefined) ?? undefined
+    );
+  }
+
+  findInDocument(selector: string): DOMTestHelper<T> | undefined {
     const element = document.querySelector<HTMLElement>(selector);
     return element ? new DOMTestHelper(this.fixture, element) : undefined;
+  }
+
+  findAllInDocument(selector: string): Array<DOMTestHelper<T>> {
+    const helpers: Array<DOMTestHelper<T>> = [];
+    document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+      helpers.push(new DOMTestHelper(this.fixture, el));
+    });
+    return helpers;
   }
 
   get(selector: string): DOMTestHelper<T> {
@@ -118,7 +137,7 @@ export class DOMTestHelper<T> {
 
   async secondaryClick() {
     this.root.dispatchEvent(
-        new MouseEvent('click', {button: MouseEventButton.SECONDARY}),
+      new MouseEvent('click', {button: MouseEventButton.SECONDARY}),
     );
     await this.whenStable();
   }
@@ -130,9 +149,9 @@ export class DOMTestHelper<T> {
   }
 
   async findAndClickByIndex(
-      selector: string,
-      index: number,
-      ): Promise<DOMTestHelper<T>> {
+    selector: string,
+    index: number,
+  ): Promise<DOMTestHelper<T>> {
     const element = this.findAll(selector)[index];
     await element.click();
     return element;
@@ -160,17 +179,21 @@ export class DOMTestHelper<T> {
   }
 
   async findAndDispatchInput(
-      field: string,
-      value: string,
-      ): Promise<DOMTestHelper<T>> {
+    field: string,
+    value: string,
+  ): Promise<DOMTestHelper<T>> {
     const input = this.get(field + ' input');
     await input.dispatchInput(value);
     return input;
   }
 
   async dispatchInput(value: string) {
-    if (!(this.root instanceof HTMLInputElement ||
-          this.root instanceof HTMLTextAreaElement)) {
+    if (
+      !(
+        this.root instanceof HTMLInputElement ||
+        this.root instanceof HTMLTextAreaElement
+      )
+    ) {
       throw new Error('cannot dispatch input on node ' + this.root.nodeName);
     }
     this.root.value = value;
@@ -179,13 +202,14 @@ export class DOMTestHelper<T> {
 
   isMatSelectOpen(): boolean {
     return (
-        this.findInDocument('.mat-mdc-select-panel') !== undefined ||
-        this.findInDocument('.mat-select-panel') !== undefined);
+      this.findInDocument('.mat-mdc-select-panel') !== undefined ||
+      this.findInDocument('.mat-select-panel') !== undefined
+    );
   }
 
   async openMatSelect() {
     const trigger =
-        this.find('.mat-select-trigger') ?? this.get('.mat-mdc-select-trigger');
+      this.find('.mat-select-trigger') ?? this.get('.mat-mdc-select-trigger');
     await trigger.click();
     await trigger.whenRenderingDone();
   }
@@ -197,14 +221,16 @@ export class DOMTestHelper<T> {
 
   getMatSelectPanel(): DOMTestHelper<T> {
     return (
-        this.findInDocument('.mat-select-panel') ??
-        this.getInDocument('.mat-mdc-select-panel'));
+      this.findInDocument('.mat-select-panel') ??
+      this.getInDocument('.mat-mdc-select-panel')
+    );
   }
 
-  findMatTooltipPanel(): DOMTestHelper<T>|undefined {
+  findMatTooltipPanel(): DOMTestHelper<T> | undefined {
     return (
-        this.findInDocument('.mat-tooltip-panel') ??
-        this.findInDocument('.mat-mdc-tooltip-panel'));
+      this.findInDocument('.mat-tooltip-panel') ??
+      this.findInDocument('.mat-mdc-tooltip-panel')
+    );
   }
 
   getSnackBar(): DOMTestHelper<T> {
@@ -215,15 +241,19 @@ export class DOMTestHelper<T> {
     this.root.addEventListener(event, listener);
   }
 
-  async keydownEnter(init?: KeyboardEventInit) {
+  async keydownEnter(init?: KeyboardEventInit, toDocument = false) {
     const params = {key: KeyboardEventKey.ENTER};
     Object.assign(params, init);
     const event = new KeyboardEvent('keydown', params);
-    await this.dispatchEvent(event);
+    if (toDocument) {
+      await this.dispatchEventInDocument(event);
+    } else {
+      await this.dispatchEvent(event);
+    }
   }
 
-  async keydownEsc() {
-    await this.keydownByKey(KeyboardEventKey.ESCAPE);
+  async keydownEsc(toDocument = false) {
+    await this.keydownByKey(KeyboardEventKey.ESCAPE, toDocument);
   }
 
   async keydownSpace() {
@@ -274,40 +304,40 @@ export class DOMTestHelper<T> {
   async dragElement(x: number, y: number, button = MouseEventButton.MAIN) {
     const {left, top} = this.root.getBoundingClientRect();
     await this.dispatchMouseEvent(
-        this.root,
-        'mousedown',
-        left,
-        top,
-        0,
-        0,
-        button,
+      this.root,
+      'mousedown',
+      left,
+      top,
+      0,
+      0,
+      button,
     );
     await this.dispatchMouseEvent(
-        document,
-        'mousemove',
-        left + 1,
-        top,
-        1,
-        y,
-        button,
+      document,
+      'mousemove',
+      left + 1,
+      top,
+      1,
+      y,
+      button,
     );
     await this.dispatchMouseEvent(
-        document,
-        'mousemove',
-        left + x,
-        top + y,
-        x,
-        y,
-        button,
+      document,
+      'mousemove',
+      left + x,
+      top + y,
+      x,
+      y,
+      button,
     );
     await this.dispatchMouseEvent(
-        document,
-        'mouseup',
-        left + x,
-        top + y,
-        x,
-        y,
-        button,
+      document,
+      'mouseup',
+      left + x,
+      top + y,
+      x,
+      y,
+      button,
     );
   }
 
@@ -329,7 +359,7 @@ export class DOMTestHelper<T> {
     return this.root as T;
   }
 
-  getText(): string|undefined {
+  getText(): string | undefined {
     return this.root.textContent?.trim() ?? undefined;
   }
 
@@ -393,8 +423,9 @@ export class DOMTestHelper<T> {
 
   async checkSectionCollapseAndExpand(selector: string, sectionTitle: string) {
     const section = this.get(selector);
-    section.get('collapsible-section-title .section-title')
-        .checkTextExact(sectionTitle);
+    section
+      .get('collapsible-section-title .section-title')
+      .checkTextExact(sectionTitle);
     await section.findAndClick('collapsible-section-title button');
     section.checkClassName('collapsed');
     const collapsedSection = this.get('collapsed-sections .collapsed-section');
@@ -410,25 +441,25 @@ export class DOMTestHelper<T> {
 
   async hover(): Promise<void> {
     await this.dispatchEvent(
-        new MouseEvent('mouseenter', {bubbles: true, cancelable: true}),
+      new MouseEvent('mouseenter', {bubbles: true, cancelable: true}),
     );
     await this.dispatchEvent(
-        new MouseEvent('mouseover', {bubbles: true, cancelable: true}),
+      new MouseEvent('mouseover', {bubbles: true, cancelable: true}),
     );
     await this.whenRenderingDone();
   }
 
   async unhover(): Promise<void> {
     await this.dispatchEvent(
-        new MouseEvent('mouseleave', {bubbles: true, cancelable: true}),
+      new MouseEvent('mouseleave', {bubbles: true, cancelable: true}),
     );
     await this.dispatchEvent(
-        new MouseEvent('mouseout', {bubbles: true, cancelable: true}),
+      new MouseEvent('mouseout', {bubbles: true, cancelable: true}),
     );
     await this.whenRenderingDone();
   }
 
-  async checkTooltip(text: string|undefined) {
+  async checkTooltip(text: string | undefined) {
     await this.dispatchEvent(new Event('mouseenter'));
     await this.whenRenderingDone();
 
@@ -451,13 +482,13 @@ export class DOMTestHelper<T> {
   }
 
   private async dispatchMouseEvent(
-      source: Node,
-      type: string,
-      screenX: number,
-      screenY: number,
-      clientX: number,
-      clientY: number,
-      button = MouseEventButton.MAIN,
+    source: Node,
+    type: string,
+    screenX: number,
+    screenY: number,
+    clientX: number,
+    clientY: number,
+    button = MouseEventButton.MAIN,
   ) {
     const event = new MouseEvent(type, {
       bubbles: true,
@@ -477,9 +508,9 @@ export class DOMTestHelper<T> {
   }
 
   private async keydownByKey(
-      key: string,
-      toDocument = false,
-      target?: HTMLElement,
+    key: string,
+    toDocument = false,
+    target?: HTMLElement,
   ) {
     const event = new KeyboardEvent('keydown', {key});
     if (target) {
@@ -501,8 +532,8 @@ export class DOMTestHelper<T> {
  * @template T The type of the component under test.
  */
 export async function checkTooltips<T>(
-    elements: Array<DOMTestHelper<T>>,
-    expTooltips: Array<string|undefined>,
+  elements: Array<DOMTestHelper<T>>,
+  expTooltips: Array<string | undefined>,
 ) {
   for (const [index, el] of elements.entries()) {
     await el.checkTooltip(expTooltips[index]);

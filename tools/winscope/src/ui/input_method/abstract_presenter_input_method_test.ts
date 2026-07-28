@@ -32,7 +32,7 @@ import {PresenterInputMethodManagerService} from '@ui/input_method/imms/presente
 import {PresenterInputMethodService} from '@ui/input_method/ims/presenter_input_method_service';
 import {getImeTraceEntries} from '@ui/input_method/testing/fixture_utils';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {AbstractHierarchyViewerPresenterTest} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter_test';
+import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {treeNodeEqualityTester} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
@@ -45,13 +45,12 @@ import {ImeUiData} from './ime_ui_data';
 /**
  * The abstract test class for the IME presenter.
  */
-export abstract class AbstractPresenterInputMethodTest extends
-    AbstractHierarchyViewerPresenterTest<ImeUiData> {
-  private traces: Traces|undefined;
-  private positionUpdate: TracePositionUpdate|undefined;
-  private secondPositionUpdate: TracePositionUpdate|undefined;
-  private selectedTree: UiHierarchyTreeNode|undefined;
-  private entries: Map<TraceType, HierarchyTreeNode>|undefined;
+export abstract class AbstractPresenterInputMethodTest extends AbstractHierarchyViewerPresenterTester<ImeUiData> {
+  private traces: Traces | undefined;
+  private positionUpdate: TracePositionUpdate | undefined;
+  private secondPositionUpdate: TracePositionUpdate | undefined;
+  private selectedTree: UiHierarchyTreeNode | undefined;
+  private entries: Map<TraceType, HierarchyTreeNode> | undefined;
 
   override readonly shouldExecuteRectTests = false;
   override readonly shouldExecuteSimplifyNamesTest = false;
@@ -71,6 +70,12 @@ export abstract class AbstractPresenterInputMethodTest extends
     flat: {
       name: 'Flat',
       enabled: false,
+    },
+    keyNavigation: {
+      name: 'Use key nav',
+      enabled: false,
+      tooltip:
+        'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
     },
   };
   override readonly expectedPropertiesOpts = {
@@ -96,64 +101,64 @@ the default for its data type.`,
     }
 
     const trace = new TraceBuilder<HierarchyTreeNode>()
-                      .setType(this.imeTraceType)
-                      .setEntries(traceEntries)
-                      .setFrame(0, 0)
-                      .build();
+      .setType(this.imeTraceType)
+      .setEntries(traceEntries)
+      .setFrame(0, 0)
+      .build();
     this.traces.addTrace(trace);
 
     const sfEntry = this.entries.get(TraceType.SURFACE_FLINGER);
     if (sfEntry) {
       this.traces.addTrace(
-          new TraceBuilder<HierarchyTreeNode>()
-              .setType(TraceType.SURFACE_FLINGER)
-              .setEntries([sfEntry])
-              .setFrame(0, 0)
-              .build(),
+        new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setEntries([sfEntry])
+          .setFrame(0, 0)
+          .build(),
       );
     }
 
     const wmEntry = this.entries.get(TraceType.WINDOW_MANAGER);
     if (wmEntry) {
       this.traces.addTrace(
-          new TraceBuilder<HierarchyTreeNode>()
-              .setType(TraceType.WINDOW_MANAGER)
-              .setEntries([wmEntry])
-              .setFrame(0, 0)
-              .build(),
+        new TraceBuilder<HierarchyTreeNode>()
+          .setType(TraceType.WINDOW_MANAGER)
+          .setEntries([wmEntry])
+          .setFrame(0, 0)
+          .build(),
       );
     }
 
     const entry = trace.getEntry(0);
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(entry);
-    this.secondPositionUpdate = secondEntry ?
-        TracePositionUpdate.fromTraceEntry(trace.getEntry(1)) :
-        undefined;
+    this.secondPositionUpdate = secondEntry
+      ? TracePositionUpdate.fromTraceEntry(trace.getEntry(1))
+      : undefined;
 
     this.selectedTree = UiHierarchyTreeNode.from(this.getSelectedNode());
   }
 
   override createPresenterWithEmptyTrace(
-      callback: NotifyHierarchyViewCallbackType<ImeUiData>,
-      ): AbstractPresenterInputMethod {
+    callback: NotifyHierarchyViewCallbackType<ImeUiData>,
+  ): AbstractPresenterInputMethod {
     const trace = makeEmptyTrace<HierarchyTreeNode>(this.imeTraceType);
     const traces = new Traces();
     traces.addTrace(trace);
     return new this.PresenterInputMethod(
-        trace,
-        traces,
-        new InMemoryStorage(),
-        callback,
+      trace,
+      traces,
+      new InMemoryStorage(),
+      callback,
     );
   }
 
   override createPresenter(
-      callback: NotifyHierarchyViewCallbackType<ImeUiData>,
-      store: Store,
-      ): AbstractPresenterInputMethod {
+    callback: NotifyHierarchyViewCallbackType<ImeUiData>,
+    store: Store,
+  ): AbstractPresenterInputMethod {
     const traces = assertDefined(this.traces);
     const trace = assertDefined(
-        traces.getTrace<HierarchyTreeNode>(this.imeTraceType),
+      traces.getTrace<HierarchyTreeNode>(this.imeTraceType),
     );
     return new this.PresenterInputMethod(trace, traces, store, callback);
   }
@@ -162,7 +167,7 @@ the default for its data type.`,
     return assertDefined(this.positionUpdate);
   }
 
-  override getSecondPositionUpdate(): TracePositionUpdate|undefined {
+  override getSecondPositionUpdate(): TracePositionUpdate | undefined {
     return this.secondPositionUpdate;
   }
 
@@ -175,20 +180,18 @@ the default for its data type.`,
   }
 
   override executePropertiesChecksAfterPositionUpdate(uiData: UiDataHierarchy) {
-    const trees = assertDefined(uiData.hierarchyNodes)
-                      .filter(
-                          (t) => t.depth === 0,
-                      );
+    const trees = assertDefined(uiData.hierarchyNodes).filter(
+      (t) => t.depth === 0,
+    );
     expect(trees.length).toBe(this.numberOfNestedChildren);
   }
 
   override executePropertiesChecksAfterSecondPositionUpdate(
-      uiData: UiDataHierarchy,
+    uiData: UiDataHierarchy,
   ) {
-    const trees = assertDefined(uiData.hierarchyNodes)
-                      .filter(
-                          (t) => t.depth === 0,
-                      );
+    const trees = assertDefined(uiData.hierarchyNodes).filter(
+      (t) => t.depth === 0,
+    );
     expect(trees.length).toBe(1);
   }
 
@@ -198,14 +201,18 @@ the default for its data type.`,
       let uiData: ImeUiData;
       let traces: Traces;
       let entries: Map<TraceType, HierarchyTreeNode>;
-      let Presenter:|typeof PresenterInputMethodClients|
-          typeof PresenterInputMethodService|
-          typeof PresenterInputMethodManagerService;
+      let Presenter:
+        | typeof PresenterInputMethodClients
+        | typeof PresenterInputMethodService
+        | typeof PresenterInputMethodManagerService;
       let imeTraceType: ImeTraceType;
       let userNotifierChecker: UserNotifierChecker;
-      jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
+
+      let originalTimeout: number;
 
       beforeAll(async () => {
+        originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+        jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
         jasmine.addCustomEqualityTester(treeNodeEqualityTester);
         userNotifierChecker = new UserNotifierChecker();
         Presenter = this.PresenterInputMethod;
@@ -213,6 +220,10 @@ the default for its data type.`,
         await this.setUpTestEnvironment();
         traces = new Traces();
         entries = assertDefined(this.entries);
+      }, 60000);
+
+      afterAll(() => {
+        jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
       });
 
       afterEach(() => {
@@ -244,86 +255,76 @@ the default for its data type.`,
         expect(uiData.hierarchyNodes?.length).toBeGreaterThan(0);
       });
 
-      it('can set new additional properties tree and associated ui data from hierarchy tree node',
-         async () => {
-           setUpPresenter([imeTraceType, TraceType.WINDOW_MANAGER]);
-           expect(uiData.propertyNodes).toBeUndefined();
-           await presenter.onAppEvent(this.getPositionUpdate());
-           await presenter.onAdditionalPropertySelected({
-             name: 'Test Tree',
-             treeNode: this.getSelectedTree(),
-           });
-           expect(
-               assertDefined(uiData.propertyNodes?.at(0)).node.getDisplayName(),
-               )
-               .toEqual('Test Tree');
-           expect(uiData.highlightedItem).toEqual(this.getSelectedTree().id);
-         });
+      it('can set new additional properties tree and associated ui data from hierarchy tree node', async () => {
+        setUpPresenter([imeTraceType, TraceType.WINDOW_MANAGER]);
+        expect(uiData.propertyNodes).toBeUndefined();
+        await presenter.onAppEvent(this.getPositionUpdate());
+        await presenter.onAdditionalPropertySelected({
+          name: 'Test Tree',
+          treeNode: this.getSelectedTree(),
+        });
+        expect(
+          assertDefined(uiData.propertyNodes?.at(0)).node.getDisplayName(),
+        ).toEqual('Test Tree');
+        expect(uiData.highlightedItem).toEqual(this.getSelectedTree().id);
+      });
 
-      it('can set new properties tree and associated ui data from id',
-         async () => {
-           setUpPresenter([imeTraceType, TraceType.WINDOW_MANAGER]);
-           expect(uiData.propertyNodes).toBeUndefined();
-           await presenter.onAppEvent(this.getPositionUpdate());
+      it('can set new properties tree and associated ui data from id', async () => {
+        setUpPresenter([imeTraceType, TraceType.WINDOW_MANAGER]);
+        expect(uiData.propertyNodes).toBeUndefined();
+        await presenter.onAppEvent(this.getPositionUpdate());
 
-           const selectedTree = this.getSelectedTree();
-           await presenter.onHighlightedIdChange(selectedTree.id);
-           const propertiesTree =
-               assertDefined(uiData.propertyNodes?.at(0)).node;
-           expect(propertiesTree.getDisplayName()).toEqual(selectedTree.name);
-           expect(uiData.highlightedItem).toEqual(this.getSelectedTree().id);
+        const selectedTree = this.getSelectedTree();
+        await presenter.onHighlightedIdChange(selectedTree.id);
+        const propertiesTree = assertDefined(uiData.propertyNodes?.at(0)).node;
+        expect(propertiesTree.getDisplayName()).toEqual(selectedTree.name);
+        expect(uiData.highlightedItem).toEqual(this.getSelectedTree().id);
 
-           await presenter.onHighlightedIdChange(selectedTree.id);
-           expect(uiData.propertyNodes?.at(0)?.node).toEqual(propertiesTree);
-           expect(uiData.highlightedItem).toBe('');
-         });
+        await presenter.onHighlightedIdChange(selectedTree.id);
+        expect(uiData.propertyNodes?.at(0)?.node).toEqual(propertiesTree);
+        expect(uiData.highlightedItem).toBe('');
+      });
 
       if (this.getPropertiesTree) {
-        it('can set new additional properties tree and associated ui data from property tree node',
-           async () => {
-             const selectedPropertyTree =
-                 assertDefined(this.getPropertiesTree)();
-             if (!selectedPropertyTree) {
-               return;
-             }
-             setUpPresenter([imeTraceType]);
-             expect(uiData.propertyNodes).toBeUndefined();
-             await presenter.onAppEvent(this.getPositionUpdate());
-             await presenter.onAdditionalPropertySelected({
-               name: 'Additional Properties Tree',
-               treeNode: selectedPropertyTree,
-             });
-             const propertiesTree = assertDefined(
-                                        uiData.propertyNodes?.at(0),
-                                        )
-                                        .node;
-             expect(propertiesTree.getDisplayName())
-                 .toEqual(
-                     'Additional Properties Tree',
-                 );
-             expect(propertiesTree)
-                 .toEqual(
-                     UiPropertyTreeNode.from(selectedPropertyTree),
-                 );
-             expect(uiData.highlightedItem).toEqual(selectedPropertyTree.id);
+        it('can set new additional properties tree and associated ui data from property tree node', async () => {
+          const selectedPropertyTree = assertDefined(this.getPropertiesTree)();
+          if (!selectedPropertyTree) {
+            return;
+          }
+          setUpPresenter([imeTraceType]);
+          expect(uiData.propertyNodes).toBeUndefined();
+          await presenter.onAppEvent(this.getPositionUpdate());
+          await presenter.onAdditionalPropertySelected({
+            name: 'Additional Properties Tree',
+            treeNode: selectedPropertyTree,
+          });
+          const propertiesTree = assertDefined(
+            uiData.propertyNodes?.at(0),
+          ).node;
+          expect(propertiesTree.getDisplayName()).toEqual(
+            'Additional Properties Tree',
+          );
+          expect(propertiesTree).toEqual(
+            UiPropertyTreeNode.from(selectedPropertyTree),
+          );
+          expect(uiData.highlightedItem).toEqual(selectedPropertyTree.id);
 
-             // clears additional property tree selection
-             const selectedTree = this.getSelectedTree();
-             await presenter.onHighlightedIdChange(selectedTree.id);
-             expect(uiData.propertyNodes?.at(0)?.node.getDisplayName())
-                 .toEqual(
-                     selectedTree.name,
-                 );
-           });
+          // clears additional property tree selection
+          const selectedTree = this.getSelectedTree();
+          await presenter.onHighlightedIdChange(selectedTree.id);
+          expect(uiData.propertyNodes?.at(0)?.node.getDisplayName()).toEqual(
+            selectedTree.name,
+          );
+        });
       }
 
       function setUpPresenter(traceTypes: TraceType[]) {
         traceTypes.forEach((traceType) => {
           const trace = new TraceBuilder<HierarchyTreeNode>()
-                            .setType(traceType)
-                            .setEntries([assertDefined(entries.get(traceType))])
-                            .setFrame(0, 0)
-                            .build();
+            .setType(traceType)
+            .setEntries([assertDefined(entries.get(traceType))])
+            .setFrame(0, 0)
+            .build();
 
           assertDefined(traces).addTrace(trace);
         });
@@ -335,13 +336,13 @@ the default for its data type.`,
           uiData = newData;
         };
         const trace = assertDefined(
-            traces.getTrace<HierarchyTreeNode>(imeTraceType),
+          traces.getTrace<HierarchyTreeNode>(imeTraceType),
         );
         return new Presenter(
-            trace,
-            traces,
-            new InMemoryStorage(),
-            callback as NotifyHierarchyViewCallbackType<ImeUiData>,
+          trace,
+          traces,
+          new InMemoryStorage(),
+          callback as NotifyHierarchyViewCallbackType<ImeUiData>,
         );
       }
     });
@@ -351,8 +352,9 @@ the default for its data type.`,
   protected abstract getSelectedNode(): HierarchyTreeNode;
 
   protected abstract readonly numberOfNestedChildren: number;
-  protected abstract readonly PresenterInputMethod:|
-      typeof PresenterInputMethodClients|typeof PresenterInputMethodService|
-      typeof PresenterInputMethodManagerService;
+  protected abstract readonly PresenterInputMethod:
+    | typeof PresenterInputMethodClients
+    | typeof PresenterInputMethodService
+    | typeof PresenterInputMethodManagerService;
   protected abstract readonly imeTraceType: ImeTraceType;
 }

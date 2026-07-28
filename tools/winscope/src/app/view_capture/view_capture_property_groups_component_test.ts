@@ -54,16 +54,14 @@ describe('ViewCapturePropertyGroupsComponent', () => {
   let dom: DOMTestHelper<ViewCapturePropertyGroupsComponent>;
 
   beforeEach(async () => {
-    await TestBed
-        .configureTestingModule({
-          imports: [
-            ViewCapturePropertyGroupsComponent,
-            TransformMatrixComponent,
-            MatDividerModule,
-            MatTooltipModule,
-          ],
-        })
-        .compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [
+        ViewCapturePropertyGroupsComponent,
+        TransformMatrixComponent,
+        MatDividerModule,
+        MatTooltipModule,
+      ],
+    }).compileComponents();
     const fixture = TestBed.createComponent(ViewCapturePropertyGroupsComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);

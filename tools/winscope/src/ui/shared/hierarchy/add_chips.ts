@@ -18,7 +18,16 @@ import {assertNumberOrUndefined} from '@common/assert';
 import {LayerCompositionType} from '@trace/surface_flinger/layer_composition_type';
 import {Operation} from '@tree_node/operation';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
-import {DUPLICATE_CHIP, GPU_CHIP, HIDDEN_BY_POLICY_CHIP, HWC_CHIP, MISSING_Z_PARENT_CHIP, RELATIVE_Z_CHIP, RELATIVE_Z_PARENT_CHIP, VISIBLE_CHIP,} from '@ui/shared/user_input/chip';
+import {
+  DUPLICATE_CHIP,
+  GPU_CHIP,
+  HIDDEN_BY_POLICY_CHIP,
+  HWC_CHIP,
+  MISSING_Z_PARENT_CHIP,
+  RELATIVE_Z_CHIP,
+  RELATIVE_Z_PARENT_CHIP,
+  VISIBLE_CHIP,
+} from '@ui/shared/user_input/chip';
 
 import {isVisible} from './ui_hierarchy_tree_node_helpers';
 
@@ -36,7 +45,7 @@ export class AddChips implements Operation<UiHierarchyTreeNode> {
   private addAllChipsExceptRelZParent(node: UiHierarchyTreeNode) {
     if (!node.isRoot()) {
       const compositionType = assertNumberOrUndefined(
-          node.getEagerPropertyByName('compositionType')?.getValue<number>(),
+        node.getEagerPropertyByName('compositionType')?.getValue<number>(),
       );
       if (compositionType === LayerCompositionType.GPU) {
         node.addChip(GPU_CHIP);
@@ -52,31 +61,36 @@ export class AddChips implements Operation<UiHierarchyTreeNode> {
         node.addChip(DUPLICATE_CHIP);
       }
 
-      if (node.getEagerPropertyByName('isHiddenByPolicy')
-              ?.getValue<boolean>()) {
+      if (
+        node.getEagerPropertyByName('isHiddenByPolicy')?.getValue<boolean>()
+      ) {
         node.addChip(HIDDEN_BY_POLICY_CHIP);
       }
 
-      const zOrderRelativeOf =
-          node.getEagerPropertyByName('zOrderRelativeOf')?.getValue<bigint>();
+      const zOrderRelativeOf = node
+        .getEagerPropertyByName('zOrderRelativeOf')
+        ?.getValue<bigint>();
       if (zOrderRelativeOf && Number(zOrderRelativeOf) !== -1) {
         node.addChip(RELATIVE_Z_CHIP);
         this.relZParentIds.push(zOrderRelativeOf);
 
-        if (node.getEagerPropertyByName('isMissingZParent')
-                ?.getValue<boolean>()) {
+        if (
+          node.getEagerPropertyByName('isMissingZParent')?.getValue<boolean>()
+        ) {
           node.addChip(MISSING_Z_PARENT_CHIP);
         }
       }
     }
 
-    node.getAllChildren().forEach(
-        (child) => this.addAllChipsExceptRelZParent(child));
+    node
+      .getAllChildren()
+      .forEach((child) => this.addAllChipsExceptRelZParent(child));
   }
 
   private addRelZParentChips(node: UiHierarchyTreeNode) {
-    const treeLayerId =
-        node.getEagerPropertyByName('layerId')?.getValue<bigint>();
+    const treeLayerId = node
+      .getEagerPropertyByName('layerId')
+      ?.getValue<bigint>();
     if (treeLayerId && this.relZParentIds.includes(treeLayerId)) {
       node.addChip(RELATIVE_Z_PARENT_CHIP);
     }

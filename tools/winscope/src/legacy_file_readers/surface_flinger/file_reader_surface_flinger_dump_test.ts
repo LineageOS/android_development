@@ -14,11 +14,25 @@
  * limitations under the License.
  */
 
-import {makeConverterNoRteOffsets, makeConverterWithUtcOffset, makeElapsedTimestamp, makeRealTimestamp, makeZeroTimestamp, timestampEqualityTester} from '@common/time/testing/test_helpers';
-import {FrameworksNativeWinscopeTracePacket, PerfettoClockSnapshot, PerfettoLayersSnapshotProto} from '@compat/protobuf';
+import {
+  makeConverterNoRteOffsets,
+  makeConverterWithUtcOffset,
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  makeZeroTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoLayersSnapshotProto,
+} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
+import {
+  convertToPerfettoTrace,
+  LegacyFileReaderProvider,
+} from '@legacy_file_readers/testing/fixture_utils';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceType} from '@trace_api/trace_type';
 
@@ -26,12 +40,18 @@ import {FileReaderSurfaceFlinger} from './file_reader_surface_flinger';
 
 describe('FileReaderSurfaceFlingerDump', () => {
   let userNotifierChecker: UserNotifierChecker;
+  let originalTimeout: number;
 
   beforeAll(() => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
     jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     userNotifierChecker = new UserNotifierChecker();
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   describe('trace with real timestamps', () => {
@@ -39,13 +59,11 @@ describe('FileReaderSurfaceFlingerDump', () => {
 
     beforeAll(async () => {
       jasmine.addCustomEqualityTester(timestampEqualityTester);
-      reader =
-          await new LegacyFileReaderProvider([
-            FileReaderSurfaceFlinger.createInstance,
-          ])
-              .addFile(
-                  'traces/elapsed_and_real_timestamp/dump_SurfaceFlinger.pb')
-              .get();
+      reader = await new LegacyFileReaderProvider([
+        FileReaderSurfaceFlinger.createInstance,
+      ])
+        .addFile('traces/elapsed_and_real_timestamp/dump_SurfaceFlinger.pb')
+        .get();
     });
 
     afterEach(() => {
@@ -63,14 +81,12 @@ describe('FileReaderSurfaceFlingerDump', () => {
     });
 
     it('does not apply timezone info', async () => {
-      const readerWithTimezoneInfo =
-          await new LegacyFileReaderProvider([
-            FileReaderSurfaceFlinger.createInstance,
-          ])
-              .addFile(
-                  'traces/elapsed_and_real_timestamp/dump_SurfaceFlinger.pb')
-              .setTimestampConverter(await makeConverterWithUtcOffset())
-              .get();
+      const readerWithTimezoneInfo = await new LegacyFileReaderProvider([
+        FileReaderSurfaceFlinger.createInstance,
+      ])
+        .addFile('traces/elapsed_and_real_timestamp/dump_SurfaceFlinger.pb')
+        .setTimestampConverter(await makeConverterWithUtcOffset())
+        .get();
       const expected = [makeRealTimestamp(0n)];
       expect(readerWithTimezoneInfo.getTimestamps()).toEqual(expected);
     });
@@ -79,20 +95,19 @@ describe('FileReaderSurfaceFlingerDump', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(1);
       expect(packets[0].getTimestamp()?.toString()).toEqual('0');
-      expect(packets[0].getTimestampClockId())
-          .toEqual(
-              PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
-          );
+      expect(packets[0].getTimestampClockId()).toEqual(
+        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+      );
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-          (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
-                                       .surfaceflingerLayersSnapshot) as
-           PerfettoLayersSnapshotProto)
-              ?.getLayers()
-              ?.getLayersList()
-              ?.length,
-          )
-          .toBe(94);
+        (
+          packets[0].getExtension(
+            FrameworksNativeWinscopeTracePacket.surfaceflingerLayersSnapshot,
+          ) as PerfettoLayersSnapshotProto
+        )
+          ?.getLayers()
+          ?.getLayersList()?.length,
+      ).toBe(94);
     });
 
     it('converts to valid perfetto trace', async () => {
@@ -105,10 +120,10 @@ describe('FileReaderSurfaceFlingerDump', () => {
 
     beforeAll(async () => {
       reader = await new LegacyFileReaderProvider([
-                 FileReaderSurfaceFlinger.createInstance,
-               ])
-                   .addFile('traces/elapsed_timestamp/dump_SurfaceFlinger.pb')
-                   .get();
+        FileReaderSurfaceFlinger.createInstance,
+      ])
+        .addFile('traces/elapsed_timestamp/dump_SurfaceFlinger.pb')
+        .get();
     });
 
     it('has expected trace type', () => {
@@ -124,20 +139,19 @@ describe('FileReaderSurfaceFlingerDump', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(1);
       expect(packets[0].getTimestamp()?.toString()).toEqual('0');
-      expect(packets[0].getTimestampClockId())
-          .toEqual(
-              PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
-          );
+      expect(packets[0].getTimestampClockId()).toEqual(
+        PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
+      );
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-          (packets[0].getExtension(FrameworksNativeWinscopeTracePacket
-                                       .surfaceflingerLayersSnapshot) as
-           PerfettoLayersSnapshotProto)
-              ?.getLayers()
-              ?.getLayersList()
-              ?.length,
-          )
-          .toBe(91);
+        (
+          packets[0].getExtension(
+            FrameworksNativeWinscopeTracePacket.surfaceflingerLayersSnapshot,
+          ) as PerfettoLayersSnapshotProto
+        )
+          ?.getLayers()
+          ?.getLayersList()?.length,
+      ).toBe(91);
     });
 
     it('converts to valid perfetto trace', async () => {
@@ -146,13 +160,15 @@ describe('FileReaderSurfaceFlingerDump', () => {
   });
 
   async function checkValidPerfettoTraceConversion(
-      readerToConvert: LegacyFileReader,
-      nodeCount: number,
+    readerToConvert: LegacyFileReader,
+    nodeCount: number,
   ) {
-    const perfettoParser = (await convertToPerfettoTrace(
+    const perfettoParser = (
+      await convertToPerfettoTrace(
         [readerToConvert],
         makeConverterNoRteOffsets(),
-        ))[0];
+      )
+    )[0];
     const expected = [makeZeroTimestamp()];
     expect(perfettoParser.getTimestamps()).toEqual(expected);
     const entry = await perfettoParser.getEntry(0);

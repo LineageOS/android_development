@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 import {assertDefined} from '@common/assert';
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
@@ -30,11 +33,12 @@ describe('PerfettoParserInputMethodClients', () => {
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     jasmine.addCustomEqualityTester(timestampEqualityTester);
-    parser = (await getPerfettoParser(
-                  TraceType.INPUT_METHOD_CLIENTS,
-                  'traces/perfetto/ime.perfetto-trace',
-                  ))
-                 .parser;
+    parser = (
+      await getPerfettoParser(
+        TraceType.INPUT_METHOD_CLIENTS,
+        'traces/perfetto/ime.perfetto-trace',
+      )
+    ).parser;
   });
 
   it('has expected trace type', () => {
@@ -67,9 +71,10 @@ describe('PerfettoParserInputMethodClients', () => {
     const client = assertDefined(entry.getChildByName('client'));
     const properties = await client.getAllProperties();
     const intdefProperty = assertDefined(
-        properties?.getChildByName('viewRootImpl')
-            ?.getChildByName('windowAttributes')
-            ?.getChildByName('type'),
+      properties
+        ?.getChildByName('viewRootImpl')
+        ?.getChildByName('windowAttributes')
+        ?.getChildByName('type'),
     );
     expect(intdefProperty.formattedValue()).toBe('TYPE_BASE_APPLICATION');
   });

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {UiTraceTarget} from '@trace_collection/ui/ui_trace_target';
+import {UiTraceTarget} from '@trace_collection/core/ui_trace_target';
 
 export declare interface UserRequest {
   target: UiTraceTarget;
@@ -23,6 +23,6 @@ export declare interface UserRequest {
 
 export declare interface UserRequestConfig {
   key: string;
-  value?: string|string[];
+  value?: string | string[];
   subRequests?: UserRequestConfig[];
 }

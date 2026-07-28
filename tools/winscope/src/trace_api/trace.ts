@@ -16,15 +16,24 @@
 
 import {assertDefined, assertTrue} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
-import {INVALID_TIME_NS, Timestamp} from '@common/time/time';
+import {INVALID_TIME_NS, TimeRange, Timestamp} from '@common/time/time';
 import {UserTimestamp} from '@common/time/user_timestamp';
-import {binarySearchFirstGreater, binarySearchFirstGreaterOrEqual,} from '@common/typed_array';
+import {
+  binarySearchFirstGreater,
+  binarySearchFirstGreaterOrEqual,
+} from '@common/typed_array';
 import {getLogger, Logger} from '@compat/logging';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryResultTypeMap, CustomQueryType, PROCESS_CUSTOM_QUERY_PARSER_RESULT,} from './custom_query';
+import {CustomQuery} from './custom_query';
 import {FrameMap} from './frame_map';
-import {AbsoluteEntryIndex, AbsoluteFrameIndex, EntriesRange, FramesRange, RelativeEntryIndex,} from './index_types';
+import {
+  AbsoluteEntryIndex,
+  AbsoluteFrameIndex,
+  EntriesRange,
+  FramesRange,
+  RelativeEntryIndex,
+} from './index_types';
 import {Parser} from './parser';
 import {TRACE_INFO} from './trace_info';
 import {TraceType} from './trace_type';
@@ -38,13 +47,12 @@ import {TraceType} from './trace_type';
  */
 export abstract class TraceEntry<T, U = Promise<T>> {
   constructor(
-      protected readonly fullTrace: Trace<T>,
-      protected readonly parser: Parser<T>,
-      protected readonly index: AbsoluteEntryIndex,
-      protected readonly timestamp: Timestamp,
-      protected readonly framesRange: FramesRange|undefined,
+    protected readonly fullTrace: Trace<T>,
+    protected readonly parser: Parser<T>,
+    protected readonly index: AbsoluteEntryIndex,
+    protected readonly timestamp: Timestamp,
+    protected readonly framesRange: FramesRange | undefined,
   ) {}
-
   getFullTrace(): Trace<T> {
     return this.fullTrace;
   }
@@ -61,12 +69,12 @@ export abstract class TraceEntry<T, U = Promise<T>> {
     return this.timestamp.getValueNs() !== INVALID_TIME_NS;
   }
 
-  getFramesRange(): FramesRange|undefined {
+  getFramesRange(): FramesRange | undefined {
     if (!this.fullTrace.hasFrameInfo()) {
       throw new Error(
-          `Trace ${
-              TRACE_INFO[this.fullTrace.type]
-                  .name} can't be accessed in frame domain (no frame info available)`,
+        `Trace ${
+          TRACE_INFO[this.fullTrace.type].name
+        } can't be accessed in frame domain (no frame info available)`,
       );
     }
     return this.framesRange;
@@ -82,11 +90,11 @@ export abstract class TraceEntry<T, U = Promise<T>> {
  */
 export class TraceEntryLazy<T> extends TraceEntry<T> {
   constructor(
-      fullTrace: Trace<T>,
-      parser: Parser<T>,
-      index: AbsoluteEntryIndex,
-      timestamp: Timestamp,
-      framesRange: FramesRange|undefined,
+    fullTrace: Trace<T>,
+    parser: Parser<T>,
+    index: AbsoluteEntryIndex,
+    timestamp: Timestamp,
+    framesRange: FramesRange | undefined,
   ) {
     super(fullTrace, parser, index, timestamp, framesRange);
   }
@@ -96,8 +104,8 @@ export class TraceEntryLazy<T> extends TraceEntry<T> {
       return await this.parser.getEntry(this.index);
     } catch (e) {
       this.fullTrace.setCorruptedState(
-          true,
-          `Cannot parse entry at index ${this.index}`,
+        true,
+        `Cannot parse entry at index ${this.index}`,
       );
       throw e;
     }
@@ -112,12 +120,12 @@ export class TraceEntryLazy<T> extends TraceEntry<T> {
  */
 export class CustomTraceEntryLazy<T, U> extends TraceEntry<T, Promise<U>> {
   constructor(
-      fullTrace: Trace<T>,
-      parser: Parser<T>,
-      index: AbsoluteEntryIndex,
-      timestamp: Timestamp,
-      framesRange: FramesRange|undefined,
-      private readonly getCustomValue: () => Promise<U>,
+    fullTrace: Trace<T>,
+    parser: Parser<T>,
+    index: AbsoluteEntryIndex,
+    timestamp: Timestamp,
+    framesRange: FramesRange | undefined,
+    private readonly getCustomValue: () => Promise<U>,
   ) {
     super(fullTrace, parser, index, timestamp, framesRange);
   }
@@ -138,12 +146,12 @@ export class TraceEntryEager<T, U> extends TraceEntry<T, U> {
   private readonly value: U;
 
   constructor(
-      fullTrace: Trace<T>,
-      parser: Parser<T>,
-      index: AbsoluteEntryIndex,
-      timestamp: Timestamp,
-      framesRange: FramesRange|undefined,
-      value: U,
+    fullTrace: Trace<T>,
+    parser: Parser<T>,
+    index: AbsoluteEntryIndex,
+    timestamp: Timestamp,
+    framesRange: FramesRange | undefined,
+    value: U,
   ) {
     super(fullTrace, parser, index, timestamp, framesRange);
     this.value = value;
@@ -172,25 +180,25 @@ export class Trace<T> {
   private frameMap?: FrameMap;
   private framesRange?: FramesRange;
   private corruptedState = false;
-  private corruptedReason: string|undefined;
+  private corruptedReason: string | undefined;
 
   static fromParser<T>(parser: Parser<T>): Trace<T> {
     return new Trace(
-        parser.getTraceType(),
-        parser,
-        parser.getDescriptors(),
-        undefined,
-        undefined,
+      parser.getTraceType(),
+      parser,
+      parser.getDescriptors(),
+      undefined,
+      undefined,
     );
   }
 
   constructor(
-      type: TraceType,
-      parser: Parser<T>,
-      descriptors: string[],
-      fullTrace: Trace<T>|undefined,
-      entriesRange: EntriesRange|undefined,
-      private readonly logger: Logger = getLogger('Trace'),
+    type: TraceType,
+    parser: Parser<T>,
+    descriptors: string[],
+    fullTrace: Trace<T> | undefined,
+    entriesRange: EntriesRange | undefined,
+    private readonly logger: Logger = getLogger('Trace'),
   ) {
     this.type = type;
     this.parser = parser;
@@ -207,7 +215,7 @@ export class Trace<T> {
     return this.parser.getDescriptors();
   }
 
-  async getRectsMap(): Promise<RectsForTrace|undefined> {
+  async getRectsMap(): Promise<RectsForTrace | undefined> {
     return this.parser.getRectsMap?.();
   }
 
@@ -215,12 +223,12 @@ export class Trace<T> {
     return this.parser.isPerfetto();
   }
 
-  setFrameInfo(frameMap: FrameMap, framesRange: FramesRange|undefined) {
+  setFrameInfo(frameMap: FrameMap, framesRange: FramesRange | undefined) {
     if (frameMap.lengthEntries !== this.fullTrace.lengthEntries) {
       throw new Error(
-          `Attempted to set a frame map for ${
-              TRACE_INFO[this.type]
-                  .name} trace with incompatible number of entries`,
+        `Attempted to set a frame map for ${
+          TRACE_INFO[this.type].name
+        } trace with incompatible number of entries`,
       );
     }
     this.frameMap = frameMap;
@@ -231,48 +239,66 @@ export class Trace<T> {
     return this.frameMap !== undefined;
   }
 
+  getTableName(): string {
+    return this.parser.getTableName();
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    return this.parser.getEntryIndexToRowIdMap();
+  }
+
+  getTimestampRange(): TimeRange | undefined {
+    if (this.lengthEntries === 0) {
+      return undefined;
+    }
+    return new TimeRange(
+      this.getEntry(0).getTimestamp(),
+      this.getEntry(this.lengthEntries - 1).getTimestamp(),
+    );
+  }
+
   getEntry(index: RelativeEntryIndex): TraceEntryLazy<T> {
     return this.getEntryInternal(index, (index, timestamp, frames) => {
       return new TraceEntryLazy<T>(
-          this.fullTrace,
-          this.parser,
-          index,
-          timestamp,
-          frames,
+        this.fullTrace,
+        this.parser,
+        index,
+        timestamp,
+        frames,
       );
     });
   }
 
   createLazyEntry<U>(
-      index: number,
-      getValue: () => Promise<U>,
-      ): CustomTraceEntryLazy<T, U> {
+    index: number,
+    getValue: () => Promise<U>,
+  ): CustomTraceEntryLazy<T, U> {
     const fullEntry = this.getEntry(index);
     return new CustomTraceEntryLazy(
-        this,
-        this.parser,
-        index,
-        fullEntry.getTimestamp(),
-        this.hasFrameInfo() ? fullEntry.getFramesRange() : undefined,
-        getValue,
+      this,
+      this.parser,
+      index,
+      fullEntry.getTimestamp(),
+      this.hasFrameInfo() ? fullEntry.getFramesRange() : undefined,
+      getValue,
     );
   }
 
   createEagerEntriesFromValues(
-      entriesRange: EntriesRange,
-      values: T[],
-      ): Array<TraceEntryEager<T, T>> {
+    entriesRange: EntriesRange,
+    values: T[],
+  ): Array<TraceEntryEager<T, T>> {
     assertTrue(entriesRange.end - entriesRange.start === values.length);
     const eagerEntries: Array<TraceEntryEager<T, T>> = values.map(
-        (entryValue, i) => {
-          const absoluteIndex = entriesRange.start + i;
-          return this.createEagerEntry<T>(absoluteIndex, entryValue);
-        },
+      (entryValue, i) => {
+        const absoluteIndex = entriesRange.start + i;
+        return this.createEagerEntry<T>(absoluteIndex, entryValue);
+      },
     );
     return eagerEntries;
   }
 
-  async getAllEntryValues(): Promise<Array<T|undefined>> {
+  async getAllEntryValues(): Promise<Array<T | undefined>> {
     try {
       return await this.parser.getAllEntries();
     } catch (e) {
@@ -284,8 +310,8 @@ export class Trace<T> {
   }
 
   async getRangeEntryValues(
-      entriesRange: EntriesRange,
-      ): Promise<Array<TraceEntryEager<T, T>>> {
+    entriesRange: EntriesRange,
+  ): Promise<Array<TraceEntryEager<T, T>>> {
     try {
       const entries = await this.parser.getRangeOfEntries(entriesRange);
 
@@ -297,12 +323,16 @@ export class Trace<T> {
       return eagerEntries;
     } catch {
       const result: Array<Promise<TraceEntryEager<T, T>>> = [];
-      for (let absoluteIndex = entriesRange.start;
-           absoluteIndex < entriesRange.end; absoluteIndex++) {
-        const entryPromise =
-            this.parser.getEntry(absoluteIndex).then((entryValue) => {
-              return this.createEagerEntry<T>(absoluteIndex, entryValue);
-            });
+      for (
+        let absoluteIndex = entriesRange.start;
+        absoluteIndex < entriesRange.end;
+        absoluteIndex++
+      ) {
+        const entryPromise = this.parser
+          .getEntry(absoluteIndex)
+          .then((entryValue) => {
+            return this.createEagerEntry<T>(absoluteIndex, entryValue);
+          });
         result.push(entryPromise);
       }
       return await Promise.all(result);
@@ -313,30 +343,8 @@ export class Trace<T> {
     return await this.parser.getQueryResults(entriesRange, queryRawData);
   }
 
-  async customQuery<Q extends CustomQueryType>(
-      type: Q,
-      param?: CustomQueryParamTypeMap[Q],
-      ): Promise<CustomQueryResultTypeMap[Q]> {
-    const makeTraceEntry = <U>(
-        index: RelativeEntryIndex,
-        value: U,
-        ): TraceEntryEager<T, U> => {
-      return this.createEagerEntry(index, value);
-    };
-
-    const processParserResult =
-        PROCESS_CUSTOM_QUERY_PARSER_RESULT[type] as (
-            parserResult: CustomQueryParserResultTypeMap[Q],
-            make: typeof makeTraceEntry,
-            ) => CustomQueryResultTypeMap[Q];
-
-    const parserResult = await this.parser.customQuery<Q>(
-        type,
-        this.entriesRange,
-        param,
-    );
-    const finalResult = processParserResult(parserResult, makeTraceEntry);
-    return Promise.resolve(finalResult);
+  async customQuery<Q>(query: CustomQuery<Q>): Promise<Q> {
+    return this.parser.customQuery(query);
   }
 
   getFrame(frame: AbsoluteFrameIndex): Trace<T> {
@@ -348,13 +356,13 @@ export class Trace<T> {
     return this.createSlice(entries, {start: frame, end: frame + 1});
   }
 
-  findClosestEntry(time: Timestamp): TraceEntryLazy<T>|undefined {
+  findClosestEntry(time: Timestamp): TraceEntryLazy<T> | undefined {
     if (this.lengthEntries === 0) {
       return undefined;
     }
 
     const entry = this.clampEntryToSliceBounds(
-        binarySearchFirstGreaterOrEqual(this.getFullTraceTimestamps(), time),
+      binarySearchFirstGreaterOrEqual(this.getFullTraceTimestamps(), time),
     );
     if (entry === undefined || entry === this.entriesRange.end) {
       return this.getEntry(this.lengthEntries - 1);
@@ -366,12 +374,11 @@ export class Trace<T> {
 
     const abs = (time: bigint) => (time < 0 ? -time : time);
     const timeDiff = abs(
-        this.getFullTraceTimestamps()[entry].getValueNs() - time.getValueNs(),
+      this.getFullTraceTimestamps()[entry].getValueNs() - time.getValueNs(),
     );
     const prevEntry = entry - 1;
     const prevTimeDiff = abs(
-        this.getFullTraceTimestamps()[prevEntry].getValueNs() -
-            time.getValueNs(),
+      this.getFullTraceTimestamps()[prevEntry].getValueNs() - time.getValueNs(),
     );
     if (prevTimeDiff < timeDiff) {
       return this.getEntry(prevEntry - this.entriesRange.start);
@@ -379,13 +386,13 @@ export class Trace<T> {
     return this.getEntry(entry - this.entriesRange.start);
   }
 
-  findFirstGreaterOrEqualEntry(time: Timestamp): TraceEntryLazy<T>|undefined {
+  findFirstGreaterOrEqualEntry(time: Timestamp): TraceEntryLazy<T> | undefined {
     if (this.lengthEntries === 0) {
       return undefined;
     }
 
     const pos = this.clampEntryToSliceBounds(
-        binarySearchFirstGreaterOrEqual(this.getFullTraceTimestamps(), time),
+      binarySearchFirstGreaterOrEqual(this.getFullTraceTimestamps(), time),
     );
     if (pos === undefined || pos === this.entriesRange.end) {
       return undefined;
@@ -399,13 +406,13 @@ export class Trace<T> {
     return entry;
   }
 
-  findFirstGreaterEntry(time: Timestamp): TraceEntryLazy<T>|undefined {
+  findFirstGreaterEntry(time: Timestamp): TraceEntryLazy<T> | undefined {
     if (this.lengthEntries === 0) {
       return undefined;
     }
 
     const pos = this.clampEntryToSliceBounds(
-        binarySearchFirstGreater(this.getFullTraceTimestamps(), time),
+      binarySearchFirstGreater(this.getFullTraceTimestamps(), time),
     );
     if (pos === undefined || pos === this.entriesRange.end) {
       return undefined;
@@ -420,8 +427,8 @@ export class Trace<T> {
   }
 
   findLastLowerOrEqualEntry(
-      timestamp: Timestamp,
-      ): TraceEntryLazy<T>|undefined {
+    timestamp: Timestamp,
+  ): TraceEntryLazy<T> | undefined {
     if (this.lengthEntries === 0) {
       return undefined;
     }
@@ -435,7 +442,7 @@ export class Trace<T> {
     return this.getEntry(firstGreater.getIndex() - this.entriesRange.start - 1);
   }
 
-  findLastLowerEntry(timestamp: Timestamp): TraceEntryLazy<T>|undefined {
+  findLastLowerEntry(timestamp: Timestamp): TraceEntryLazy<T> | undefined {
     if (this.lengthEntries === 0) {
       return undefined;
     }
@@ -447,17 +454,17 @@ export class Trace<T> {
       return undefined;
     }
     return this.getEntry(
-        firstGreaterOrEqual.getIndex() - this.entriesRange.start - 1,
+      firstGreaterOrEqual.getIndex() - this.entriesRange.start - 1,
     );
   }
 
   sliceEntries(start?: RelativeEntryIndex, end?: RelativeEntryIndex): Trace<T> {
     const startEntry =
-        this.clampEntryToSliceBounds(this.convertToAbsoluteEntryIndex(start)) ??
-        this.entriesRange.start;
+      this.clampEntryToSliceBounds(this.convertToAbsoluteEntryIndex(start)) ??
+      this.entriesRange.start;
     const endEntry =
-        this.clampEntryToSliceBounds(this.convertToAbsoluteEntryIndex(end)) ??
-        this.entriesRange.end;
+      this.clampEntryToSliceBounds(this.convertToAbsoluteEntryIndex(end)) ??
+      this.entriesRange.end;
     const entries: EntriesRange = {
       start: startEntry,
       end: endEntry,
@@ -467,22 +474,21 @@ export class Trace<T> {
   }
 
   sliceTime(start?: Timestamp, end?: Timestamp): Trace<T> {
-    const startEntry = start === undefined ?
-        this.entriesRange.start :
-        (this.clampEntryToSliceBounds(
-             binarySearchFirstGreaterOrEqual(
-                 this.getFullTraceTimestamps(),
-                 start,
-                 ),
-             ) ??
-         this.entriesRange.end);
-    const endEntry = end === undefined ?
-        this.entriesRange.end :
-        (this.clampEntryToSliceBounds(
-             binarySearchFirstGreaterOrEqual(
-                 this.getFullTraceTimestamps(), end),
-             ) ??
-         this.entriesRange.end);
+    const startEntry =
+      start === undefined
+        ? this.entriesRange.start
+        : (this.clampEntryToSliceBounds(
+            binarySearchFirstGreaterOrEqual(
+              this.getFullTraceTimestamps(),
+              start,
+            ),
+          ) ?? this.entriesRange.end);
+    const endEntry =
+      end === undefined
+        ? this.entriesRange.end
+        : (this.clampEntryToSliceBounds(
+            binarySearchFirstGreaterOrEqual(this.getFullTraceTimestamps(), end),
+          ) ?? this.entriesRange.end);
     const entries: EntriesRange = {
       start: startEntry,
       end: endEntry,
@@ -505,7 +511,7 @@ export class Trace<T> {
   }
 
   forEachEntry(
-      callback: (pos: TraceEntryLazy<T>, index: RelativeEntryIndex) => void,
+    callback: (pos: TraceEntryLazy<T>, index: RelativeEntryIndex) => void,
   ) {
     for (let index = 0; index < this.lengthEntries; ++index) {
       callback(this.getEntry(index), index);
@@ -513,8 +519,8 @@ export class Trace<T> {
   }
 
   mapEntry<U>(
-      callback: (entry: TraceEntryLazy<T>, index: RelativeEntryIndex) => U,
-      ): U[] {
+    callback: (entry: TraceEntryLazy<T>, index: RelativeEntryIndex) => U,
+  ): U[] {
     const result: U[] = [];
     this.forEachEntry((entry, index) => {
       result.push(callback(entry, index));
@@ -523,7 +529,7 @@ export class Trace<T> {
   }
 
   forEachTimestamp(
-      callback: (timestamp: Timestamp, index: RelativeEntryIndex) => void,
+    callback: (timestamp: Timestamp, index: RelativeEntryIndex) => void,
   ) {
     const timestamps = this.getFullTraceTimestamps();
     for (let index = 0; index < this.lengthEntries; ++index) {
@@ -536,15 +542,18 @@ export class Trace<T> {
     if (!this.framesRange) {
       return;
     }
-    for (let frame = this.framesRange.start; frame < this.framesRange.end;
-         ++frame) {
+    for (
+      let frame = this.framesRange.start;
+      frame < this.framesRange.end;
+      ++frame
+    ) {
       callback(this.getFrame(frame), frame);
     }
   }
 
   mapFrame<U>(
-      callback: (frame: Trace<T>, index: AbsoluteFrameIndex) => U,
-      ): U[] {
+    callback: (frame: Trace<T>, index: AbsoluteFrameIndex) => U,
+  ): U[] {
     const result: U[] = [];
     this.forEachFrame((traces, index) => {
       result.push(callback(traces, index));
@@ -552,7 +561,7 @@ export class Trace<T> {
     return result;
   }
 
-  getFramesRange(): FramesRange|undefined {
+  getFramesRange(): FramesRange | undefined {
     this.checkTraceCanBeAccessedInFrameDomain();
     return this.framesRange;
   }
@@ -569,7 +578,7 @@ export class Trace<T> {
     return this.corruptedState;
   }
 
-  getCorruptedReason(): string|undefined {
+  getCorruptedReason(): string | undefined {
     return this.corruptedReason;
   }
 
@@ -580,7 +589,7 @@ export class Trace<T> {
 
   spansMultipleDates(): boolean {
     if (this.lengthEntries > 0) {
-      let firstTs: string|undefined;
+      let firstTs: string | undefined;
       let i = 0;
       while (firstTs === undefined && i < this.lengthEntries) {
         const entry = this.getEntry(i);
@@ -595,11 +604,11 @@ export class Trace<T> {
       }
       const firstDate = new UserTimestamp(firstTs).extractDate();
       if (firstDate) {
-        const lastDate =
-            new UserTimestamp(
-                this.getEntry(this.lengthEntries - 1).getTimestamp().format(),
-                )
-                .extractDate();
+        const lastDate = new UserTimestamp(
+          this.getEntry(this.lengthEntries - 1)
+            .getTimestamp()
+            .format(),
+        ).extractDate();
         return firstDate !== lastDate;
       }
     }
@@ -621,23 +630,26 @@ export class Trace<T> {
     ) => EntryType,
   ): EntryType {
     const absoluteIndex = this.convertToAbsoluteEntryIndex(
-                              index,
-                              ) as AbsoluteEntryIndex;
-    if (absoluteIndex < this.entriesRange.start ||
-        absoluteIndex >= this.entriesRange.end) {
+      index,
+    ) as AbsoluteEntryIndex;
+    if (
+      absoluteIndex < this.entriesRange.start ||
+      absoluteIndex >= this.entriesRange.end
+    ) {
       throw new Error(
-          `${
-              TRACE_INFO[this.type]
-                  .name} trace entry's index out of bounds. Input relative index: ${
-              index}. Slice length: ${this.lengthEntries}.`,
+        `${
+          TRACE_INFO[this.type].name
+        } trace entry's index out of bounds. Input relative index: ${
+          index
+        }. Slice length: ${this.lengthEntries}.`,
       );
     }
     const timestamp = this.getFullTraceTimestamps()[absoluteIndex];
     const frames = this.clampFramesRangeToSliceBounds(
-        this.frameMap?.getFramesRange({
-          start: absoluteIndex,
-          end: absoluteIndex + 1,
-        }),
+      this.frameMap?.getFramesRange({
+        start: absoluteIndex,
+        end: absoluteIndex + 1,
+      }),
     );
     return makeEntry(absoluteIndex, timestamp, frames);
   }
@@ -645,12 +657,12 @@ export class Trace<T> {
   private createEagerEntry<U>(index: number, value: U): TraceEntryEager<T, U> {
     return this.getEntryInternal(index, (index, timestamp, frames) => {
       return new TraceEntryEager<T, U>(
-          this.fullTrace,
-          this.parser,
-          index,
-          timestamp,
-          frames,
-          value,
+        this.fullTrace,
+        this.parser,
+        index,
+        timestamp,
+        frames,
+        value,
       );
     });
   }
@@ -661,15 +673,16 @@ export class Trace<T> {
     } catch (e) {
       this.logger.error('Failed to get timestamps for trace', e);
       throw new Error(
-          `Timestamps expected to be available for this ${
-              TRACE_INFO[this.type].name} trace.`,
+        `Timestamps expected to be available for this ${
+          TRACE_INFO[this.type].name
+        } trace.`,
       );
     }
   }
 
   private convertToAbsoluteEntryIndex(
-      index: RelativeEntryIndex|undefined,
-      ): AbsoluteEntryIndex|undefined {
+    index: RelativeEntryIndex | undefined,
+  ): AbsoluteEntryIndex | undefined {
     if (index === undefined) {
       return undefined;
     }
@@ -680,9 +693,9 @@ export class Trace<T> {
   }
 
   private createSlice(
-      entries: EntriesRange|undefined,
-      frames: FramesRange|undefined,
-      ): Trace<T> {
+    entries: EntriesRange | undefined,
+    frames: FramesRange | undefined,
+  ): Trace<T> {
     entries = this.clampEntriesRangeToSliceBounds(entries);
     frames = this.clampFramesRangeToSliceBounds(frames);
 
@@ -694,11 +707,11 @@ export class Trace<T> {
     }
 
     const slice = new Trace<T>(
-        this.type,
-        this.parser,
-        this.descriptors,
-        this.fullTrace,
-        entries,
+      this.type,
+      this.parser,
+      this.descriptors,
+      this.fullTrace,
+      entries,
     );
 
     if (this.frameMap) {
@@ -709,8 +722,8 @@ export class Trace<T> {
   }
 
   private clampEntriesRangeToSliceBounds(
-      entries: EntriesRange|undefined,
-      ): EntriesRange|undefined {
+    entries: EntriesRange | undefined,
+  ): EntriesRange | undefined {
     if (entries === undefined) {
       return undefined;
     }
@@ -721,8 +734,8 @@ export class Trace<T> {
   }
 
   private clampFramesRangeToSliceBounds(
-      frames: FramesRange|undefined,
-      ): FramesRange|undefined {
+    frames: FramesRange | undefined,
+  ): FramesRange | undefined {
     if (frames === undefined) {
       return undefined;
     }
@@ -733,42 +746,42 @@ export class Trace<T> {
   }
 
   private clampEntryToSliceBounds(
-      entry: AbsoluteEntryIndex|undefined,
-      ): AbsoluteEntryIndex|undefined {
+    entry: AbsoluteEntryIndex | undefined,
+  ): AbsoluteEntryIndex | undefined {
     if (entry === undefined) {
       return undefined;
     }
     return Math.min(
-        Math.max(entry, this.entriesRange.start),
-        this.entriesRange.end,
+      Math.max(entry, this.entriesRange.start),
+      this.entriesRange.end,
     );
   }
 
   private clampFrameToSliceBounds(
-      frame: AbsoluteFrameIndex|undefined,
-      ): AbsoluteFrameIndex|undefined {
+    frame: AbsoluteFrameIndex | undefined,
+  ): AbsoluteFrameIndex | undefined {
     if (!this.framesRange || frame === undefined) {
       return undefined;
     }
 
     if (frame < 0) {
       throw new Error(
-          `Absolute frame index cannot be negative. Found '${frame}'`,
+        `Absolute frame index cannot be negative. Found '${frame}'`,
       );
     }
 
     return Math.min(
-        Math.max(frame, this.framesRange.start),
-        this.framesRange.end,
+      Math.max(frame, this.framesRange.start),
+      this.framesRange.end,
     );
   }
 
   private checkTraceCanBeAccessedInFrameDomain() {
     if (!this.frameMap) {
       throw new Error(
-          `Trace ${
-              TRACE_INFO[this.type]
-                  .name} can't be accessed in frame domain (no frame mapping available)`,
+        `Trace ${
+          TRACE_INFO[this.type].name
+        } can't be accessed in frame domain (no frame mapping available)`,
       );
     }
   }

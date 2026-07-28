@@ -20,8 +20,8 @@ import {TraceType} from '@trace_api/trace_type';
 
 export class ViewersLoaded implements WinscopeEvent {
   constructor(
-      readonly viewers: AngularViewer[],
-      readonly initialTimelineTabTraceType?: TraceType,
+    readonly viewers: AngularViewer[],
+    readonly initialTimelineTabTraceType?: TraceType,
   ) {}
 }
 

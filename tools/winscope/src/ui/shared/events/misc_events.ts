@@ -35,8 +35,8 @@ export class NoTraceTargetsSelectedEvent implements WinscopeEvent {}
  */
 export class FilterPresetSaveRequest implements WinscopeEvent {
   constructor(
-      readonly name: string,
-      readonly traceType: TraceType,
+    readonly name: string,
+    readonly traceType: TraceType,
   ) {}
 }
 
@@ -45,8 +45,8 @@ export class FilterPresetSaveRequest implements WinscopeEvent {
  */
 export class FilterPresetApplyRequest implements WinscopeEvent {
   constructor(
-      readonly name: string,
-      readonly traceType: TraceType,
+    readonly name: string,
+    readonly traceType: TraceType,
   ) {}
 }
 
@@ -54,7 +54,7 @@ export class FilterPresetApplyRequest implements WinscopeEvent {
  * An event that is fired when a bugreport file is selected.
  */
 export class BugreportFileSelected implements WinscopeEvent {
-  constructor(readonly filename: string|undefined) {}
+  constructor(readonly filename: string | undefined) {}
 }
 
 /**
@@ -76,4 +76,11 @@ export class ActiveSearchQueriesUpdate implements WinscopeEvent {
  */
 export class BookmarksChanged implements WinscopeEvent {
   constructor(readonly bookmarks: Timestamp[]) {}
+}
+
+/**
+ * An event that is fired when the export to CSV is requested.
+ */
+export class ExportToCsvRequest implements WinscopeEvent {
+  constructor(readonly traceType: TraceType) {}
 }

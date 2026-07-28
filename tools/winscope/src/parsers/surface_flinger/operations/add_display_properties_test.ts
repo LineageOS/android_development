@@ -122,20 +122,17 @@ describe('AddDisplayProperties', () => {
 
   function checkIsLargeScreen(isLargeScreen: boolean) {
     const display = assertDefined(
-                        propertyRoot.getChildByName('displays'),
-                        )
-                        .getAllChildren()[0];
-    expect(display.getChildByName('isLargeScreen')?.getValue())
-        .toEqual(
-            isLargeScreen,
-        );
+      propertyRoot.getChildByName('displays'),
+    ).getAllChildren()[0];
+    expect(display.getChildByName('isLargeScreen')?.getValue()).toEqual(
+      isLargeScreen,
+    );
   }
 
   function checkIsOn(isOn: boolean) {
     const display = assertDefined(
-                        propertyRoot.getChildByName('displays'),
-                        )
-                        .getAllChildren()[0];
+      propertyRoot.getChildByName('displays'),
+    ).getAllChildren()[0];
     expect(display.getChildByName('isOn')?.getValue()).toEqual(isOn);
   }
 });

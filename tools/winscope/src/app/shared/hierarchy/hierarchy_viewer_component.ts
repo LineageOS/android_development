@@ -16,12 +16,21 @@
 
 import {computed, Directive, output} from '@angular/core';
 import {ViewerComponent} from '@app/shared/viewers/viewer_component';
+import {
+  isElementVisible,
+  isInputTextField,
+  KeyboardEventKey,
+} from '@common/dom';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
-@Directive()
+@Directive({
+  host: {
+    '(document:keydown)': 'onDocumentKeyDown($event)',
+  },
+})
 export class HierarchyViewerComponent<
   T extends UiDataHierarchy,
 > extends ViewerComponent<T> {
@@ -33,4 +42,52 @@ export class HierarchyViewerComponent<
   readonly pinnedIds = computed(() => {
     return this.inputData()?.pinnedItems.map((node) => node.id) ?? [];
   });
+
+  onDocumentKeyDown(event: KeyboardEvent) {
+    if (
+      event.key !== KeyboardEventKey.ESCAPE &&
+      event.key !== KeyboardEventKey.ENTER
+    ) {
+      return;
+    }
+    if (!isElementVisible(this.elementRef.nativeElement)) {
+      return;
+    }
+    if (isInputTextField(event.target as HTMLElement)) {
+      return;
+    }
+    if (event.key === KeyboardEventKey.ENTER) {
+      if (
+        event.target &&
+        event.target !== document &&
+        event.target !== document.body &&
+        event.target !== document.documentElement
+      ) {
+        return;
+      }
+    }
+    const inputData = this.inputData();
+    if (!inputData) {
+      return;
+    }
+    const hierarchyUserOptions = inputData.hierarchyUserOptions;
+    const keyNavigationOption = hierarchyUserOptions['keyNavigation'];
+    if (!keyNavigationOption) {
+      return;
+    }
+
+    const shouldEnable = event.key === KeyboardEventKey.ENTER;
+    if (keyNavigationOption.enabled === shouldEnable) {
+      return;
+    }
+
+    const newOptions = {
+      ...hierarchyUserOptions,
+      'keyNavigation': {
+        ...keyNavigationOption,
+        'enabled': shouldEnable,
+      },
+    };
+    this.onHierarchyUserOptionsChange.emit(newOptions);
+  }
 }

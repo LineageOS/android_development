@@ -26,64 +26,62 @@ import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hie
 import {HierarchyPresenter} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {TableProperties} from '@ui/shared/hierarchy/table_properties';
 import {UpdateSfSubtreeDisplayNames} from '@ui/shared/hierarchy/update_sf_subtree_display_names';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeFlatOption,
+  makeKeyNavigationOption,
+  makeShowOnlyVisibleOption,
+  makeSimplifyNamesOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
 
 /**
  * The presenter for the InputMethodClients trace.
  */
 export class PresenterInputMethodClients extends AbstractPresenterInputMethod {
   constructor(
-      trace: Trace<HierarchyTreeNode>,
-      traces: Traces,
-      store: Store,
-      notifyViewCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
+    trace: Trace<HierarchyTreeNode>,
+    traces: Traces,
+    store: Store,
+    notifyViewCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
     super(trace, traces, store, notifyViewCallback);
     this.hierarchyPresenter = new HierarchyPresenter(
-        createPersistentStoreProxy<UserOptions>(
-            'ImeHierarchyOptions',
-            {
-              'simplifyNames': {
-                name: 'Simplify names',
-                enabled: true,
-              },
-              'showOnlyVisible': {
-                name: 'Show only',
-                chip: VISIBLE_CHIP,
-                enabled: false,
-              },
-              'flat': {
-                name: 'Flat',
-                enabled: false,
-              },
-            },
-            store,
-            ),
-        new TextFilter(),
-        [],
-        true,
-        false,
-        this.getHierarchyTreeNameStrategy,
-        [
-          [TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]],
-          [TraceType.INPUT_METHOD_CLIENTS, [new UpdateDisplayNames()]],
-        ],
+      createPersistentStoreProxy<UserOptions>(
+        'ImeHierarchyOptions',
+        {
+          'simplifyNames': makeSimplifyNamesOption(),
+          'showOnlyVisible': makeShowOnlyVisibleOption(),
+          'flat': makeFlatOption(),
+          'keyNavigation': makeKeyNavigationOption(),
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
+      true,
+      false,
+      this.getHierarchyTreeNameStrategy,
+      [
+        [TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]],
+        [TraceType.INPUT_METHOD_CLIENTS, [new UpdateDisplayNames()]],
+      ],
     );
   }
 
   protected override getHierarchyTableProperties(): TableProperties {
-    const client =
-        this.hierarchyPresenter.getCurrentHierarchyTreesForTrace(this.imeTrace)
-            ?.at(0)
-            ?.getChildByName('client');
-    const curId = client?.getEagerPropertyByName('inputMethodManager')
-                      ?.getChildByName('curId')
-                      ?.formattedValue();
-    const packageName = client?.getEagerPropertyByName('editorInfo')
-                            ?.getChildByName('packageName')
-                            ?.formattedValue();
+    const client = this.hierarchyPresenter
+      .getCurrentHierarchyTreesForTrace(this.imeTrace)
+      ?.at(0)
+      ?.getChildByName('client');
+    const curId = client
+      ?.getEagerPropertyByName('inputMethodManager')
+      ?.getChildByName('curId')
+      ?.formattedValue();
+    const packageName = client
+      ?.getEagerPropertyByName('editorInfo')
+      ?.getChildByName('packageName')
+      ?.formattedValue();
     return {
       'inputMethodId': curId,
       'packageName': packageName,

@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import {AdbDeviceConnectionListener, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {
+  AdbDeviceConnectionListener,
+  AdbDeviceState,
+} from '@trace_collection/adb_device_connection';
 import {MockAdbDeviceConnection} from '@trace_collection/mock/mock_adb_device_connection';
 import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
 
@@ -28,10 +31,10 @@ describe('TracingSession', () => {
     onAvailableTracesChange: jasmine.createSpy(),
   };
   const mockDevice = new MockAdbDeviceConnection(
-      '35562',
-      'Pixel 6',
-      AdbDeviceState.AVAILABLE,
-      listener,
+    '35562',
+    'Pixel 6',
+    AdbDeviceState.AVAILABLE,
+    listener,
   );
   const fileIdentifiers = [
     new AdbFileIdentifier('test path 1', ['matcher'], 'saved_file_1'),
@@ -50,20 +53,19 @@ describe('TracingSession', () => {
 
   beforeEach(() => {
     target = new TraceTarget(
-        sessionName,
-        setupCmds,
-        startCmd,
-        stopCmd,
-        fileIdentifiers,
+      sessionName,
+      setupCmds,
+      startCmd,
+      stopCmd,
+      fileIdentifiers,
     );
     session = new TracingSession(target);
     startTraceSpy = spyOn(mockDevice, 'startTrace');
     endTraceSpy = spyOn(mockDevice, 'endTrace');
     runShellCmdSpy = spyOn(mockDevice, 'runShellCommand');
-    findFilesSpy = spyOn(mockDevice, 'findFiles')
-                       .and.returnValue(
-                           Promise.resolve(['file']),
-                       );
+    findFilesSpy = spyOn(mockDevice, 'findFiles').and.returnValue(
+      Promise.resolve(['file']),
+    );
   });
 
   it('starts traces', async () => {
@@ -108,11 +110,13 @@ describe('TracingSession', () => {
       ['su root id -u'],
       [
         `[ -f file ] && cp -p file ${
-            WINSCOPE_BACKUP_DIR}saved_file_1 && rm -f file`,
+          WINSCOPE_BACKUP_DIR
+        }saved_file_1 && rm -f file`,
       ],
       [
         `[ -f file ] && cp -p file ${
-            WINSCOPE_BACKUP_DIR}saved_file_2 && rm -f file`,
+          WINSCOPE_BACKUP_DIR
+        }saved_file_2 && rm -f file`,
       ],
     ]);
   });
@@ -129,11 +133,13 @@ describe('TracingSession', () => {
       ['su root id -u'],
       [
         `su root [ -f file ] && su root cp -p file ${
-            WINSCOPE_BACKUP_DIR}saved_file_1 && su root rm -f file`,
+          WINSCOPE_BACKUP_DIR
+        }saved_file_1 && su root rm -f file`,
       ],
       [
         `su root [ -f file ] && su root cp -p file ${
-            WINSCOPE_BACKUP_DIR}saved_file_2 && su root rm -f file`,
+          WINSCOPE_BACKUP_DIR
+        }saved_file_2 && su root rm -f file`,
       ],
     ]);
   });
@@ -141,17 +147,19 @@ describe('TracingSession', () => {
   it('handles error in move command', async () => {
     runShellCmdSpy.and.returnValue(Promise.resolve(''));
     runShellCmdSpy
-        .withArgs(
-            `[ -f file ] && cp -p file ${
-                WINSCOPE_BACKUP_DIR}saved_file_1 && rm -f file`,
-            )
-        .and.throwError(new Error());
+      .withArgs(
+        `[ -f file ] && cp -p file ${
+          WINSCOPE_BACKUP_DIR
+        }saved_file_1 && rm -f file`,
+      )
+      .and.throwError(new Error());
     runShellCmdSpy
-        .withArgs(
-            `[ -f file ] && cp -p file ${
-                WINSCOPE_BACKUP_DIR}saved_file_2 && rm -f file`,
-            )
-        .and.throwError(new Error());
+      .withArgs(
+        `[ -f file ] && cp -p file ${
+          WINSCOPE_BACKUP_DIR
+        }saved_file_2 && rm -f file`,
+      )
+      .and.throwError(new Error());
     await expectAsync(session.moveFiles(mockDevice)).toBeResolved();
   });
 
@@ -163,7 +171,8 @@ describe('TracingSession', () => {
   }
 
   function setDeviceAsRoot() {
-    runShellCmdSpy.withArgs('su root id -u')
-        .and.returnValue(Promise.resolve('0'));
+    runShellCmdSpy
+      .withArgs('su root id -u')
+      .and.returnValue(Promise.resolve('0'));
   }
 });

@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
 import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
+import {TraceType} from '@trace_api/trace_type';
 import {makePropertyNode} from '@tree_node/testing/tree_node_test_helpers';
 import {ImeUiData} from '@ui/input_method/ime_ui_data';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
@@ -25,9 +26,10 @@ import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_
 import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_component';
 import {ViewerInputMethodComponent} from './viewer_input_method_component';
 
-class ViewerInputMethodComponentTest extends
-    AbstractHierarchyViewerComponentTest<
-        ImeUiData, ViewerInputMethodComponent> {
+class ViewerInputMethodComponentTest extends AbstractHierarchyViewerComponentTester<
+  ImeUiData,
+  ViewerInputMethodComponent
+> {
   protected override readonly testRects = false;
   protected override readonly canPropagateProperties = false;
   protected override readonly supportsPlayback = false;
@@ -51,43 +53,45 @@ class ViewerInputMethodComponentTest extends
         expect(dom.find('.ime-additional-properties')).toBeDefined();
       });
 
-      it('binds ime additional properties view events to output signals',
-         () => {
-           const imeAdditionalProperties = assertDefined(
-               dom.findByDirective(ImeAdditionalPropertiesComponent),
-           );
+      it('binds ime additional properties view events to output signals', () => {
+        const imeAdditionalProperties = assertDefined(
+          dom.findByDirective(ImeAdditionalPropertiesComponent),
+        );
 
-           const highlightedSpy =
-               spyOn(component.onHighlightedIdChange, 'emit');
-           const id = 'test';
-           imeAdditionalProperties.highlightedIdChange.emit(id);
-           expect(highlightedSpy).toHaveBeenCalledOnceWith(id);
+        const highlightedSpy = spyOn(component.onHighlightedIdChange, 'emit');
+        const id = 'test';
+        imeAdditionalProperties.highlightedIdChange.emit(id);
+        expect(highlightedSpy).toHaveBeenCalledOnceWith(id);
 
-           const additionalPropertySpy = spyOn(
-               component.onAdditionalPropertySelected,
-               'emit',
-           );
-           const node = makePropertyNode('id', 'name', 'value');
-           const detail = new AdditionalPropertySelectedDetail('', node);
-           imeAdditionalProperties.additionalPropertySelected.emit(detail);
-           expect(additionalPropertySpy).toHaveBeenCalledOnceWith(detail);
-         });
+        const additionalPropertySpy = spyOn(
+          component.onAdditionalPropertySelected,
+          'emit',
+        );
+        const node = makePropertyNode('id', 'name', 'value');
+        const detail = new AdditionalPropertySelectedDetail('', node);
+        imeAdditionalProperties.additionalPropertySelected.emit(detail);
+        expect(additionalPropertySpy).toHaveBeenCalledOnceWith(detail);
+      });
 
-      it('handles ime additional properties section collapse/expand',
-         async () => {
-           await dom.checkSectionCollapseAndExpand(
-               '.ime-additional-properties',
-               'WM & SF PROPERTIES',
-           );
-         });
+      it('handles ime additional properties section collapse/expand', async () => {
+        await dom.checkSectionCollapseAndExpand(
+          '.ime-additional-properties',
+          'WM & SF PROPERTIES',
+        );
+      });
     });
   }
 
   protected override async setUpTestEnvironment(): Promise<
-      [DOMTestHelper<ViewerInputMethodComponent>, ViewerInputMethodComponent]> {
+    [DOMTestHelper<ViewerInputMethodComponent>, ViewerInputMethodComponent]
+  > {
     return this.initializeTestEnvironment(ViewerInputMethodComponent, [
       ImeAdditionalPropertiesComponent,
     ]);
+  }
+
+  protected override getUiData(): ImeUiData {
+    return new ImeUiData(TraceType.INPUT_METHOD_CLIENTS);
   }
 }
 
