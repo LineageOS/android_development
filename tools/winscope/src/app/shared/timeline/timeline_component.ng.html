@@ -66,34 +66,13 @@ limitations under the License.
       ></expanded-timeline>
     </div>
   }
-  <div
+  <hover-preview
     class="hover-preview"
-    [style]="getHoverPreviewStyle(navbarWrapper, hoverPreview)"
-    #hoverPreview
-  >
-    @let hasVideo = hasVideoThumbnail();
-    @if (!expanded() && hasVideo) {
-      <div class="thumbnail-content">
-        <div class="thumbnail-wrapper">
-          @let thumbnailDim = thumbnailDimensions.value();
-          <canvas
-            class="thumbnail"
-            id="thumbnail-video"
-            [style.width]="thumbnailDim?.width"
-            [style.height]="thumbnailDim?.height"
-            [style.display]="hasThumbnailToDraw() ? 'block' : 'none'"
-            #thumbnailVideo
-          ></canvas>
-          @if (showSlowFrameLoadingBanner()) {
-            <div class="slow-frame-loading-banner user-notification small mat-body-1">
-              Retrieving exact frame...
-            </div>
-          }
-        </div>
-      </div>
-    }
-    <div class="hover-timestamp mat-body-1">{{ makeHoverTsValue() }}</div>
-  </div>
+    [bottomOffsetElement]="navbarWrapper"
+    [expanded]="expanded()"
+    [thumbnail]="thumbnail()"
+    [currentScreenRecordingTrace]="tData?.getCurrentScreenRecordingTrace()"
+  ></hover-preview>
   <div class="navbar-wrapper" #navbarWrapper>
     <div class="navbar" #collapsedTimeline>
       @if (tData?.hasTimestamps()) {

@@ -1293,7 +1293,9 @@ describe('TimelineComponent', () => {
     const ts = converter.makeTimestampFromRealNs(BigInt(5025789000000));
     const miniTimeline = assertDefined(component.miniTimeline());
     miniTimeline.onHoverPositionUpdate.emit({posX: 10, ts, xRatio: 0.1});
-    await dom.whenStable();
+    // the HoverPreviewComponent optionally skips the 35ms setTimeout if the
+    // caching is hit. If not, it sets a 35ms timer. to test we need the sleep
+    await new Timer(40, 40).sleepMs();
 
     expect(hoverPreview.style.display).not.toBe('none');
     const hoverTs = dom.get('.hover-timestamp');
@@ -1374,7 +1376,7 @@ describe('TimelineComponent', () => {
       ts: time105,
       xRatio: 0.5,
     });
-    expect(component.hoverPositionDebounced()?.ts).toEqual(time105);
+    expect(component.hoverPreview().hoverPosition()?.ts).toEqual(time105);
 
     miniTimeline.onHoverPositionUpdate.emit({
       posX: 20,
@@ -1382,10 +1384,10 @@ describe('TimelineComponent', () => {
       xRatio: 0.8,
     });
     await new Timer(5, 5).sleepMs();
-    expect(component.hoverPositionDebounced()?.ts).not.toEqual(time110);
+    expect(component.hoverPreview().hoverPosition()?.ts).not.toEqual(time110);
 
     await new Timer(80, 80).sleepMs();
-    expect(component.hoverPositionDebounced()?.ts).toEqual(time110);
+    expect(component.hoverPreview().hoverPosition()?.ts).toEqual(time110);
   });
 
   it('displays slow frame loading banner only when drawing exceeds 250ms', async () => {
@@ -1793,7 +1795,6 @@ describe('TimelineComponent', () => {
   ) {
     const actualSelected = c.selectedTraces().map((trace) => trace.type);
     expect(actualSelected).toEqual(expected);
-
   }
 
   async function testCurrentTimestampOnButtonClick(

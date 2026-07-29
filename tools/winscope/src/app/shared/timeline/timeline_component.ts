@@ -112,6 +112,7 @@ import {TabbedViewSwitched} from '@ui/shared/viewers/tabbed_view_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 
+import {HoverPreviewComponent} from './hover_preview_component';
 import {PlaybackControlsComponent} from './playback_component';
 import {TraceSelectorComponent} from './trace_selector_component';
 
@@ -142,6 +143,7 @@ const FRAME_CANVAS_ELEMENT_TIMELINE: string = 'frameCanvasElementTimeline';
     MatProgressSpinnerModule,
     PlaybackControlsComponent,
     TraceSelectorComponent,
+    HoverPreviewComponent,
   ],
   templateUrl: './timeline_component.ng.html',
   styleUrls: ['timeline_component.scss'],
@@ -183,11 +185,6 @@ export class TimelineComponent
   readonly frameCanvasEntry = signal<MediaBasedTraceEntry | undefined>(
     undefined,
   );
-  readonly hoverPositionDebounced = signal<HoverPositionUpdate | undefined>(
-    undefined,
-  );
-  readonly thumbnailDrawn = signal(false);
-  readonly showSlowFrameLoadingBanner = signal(false);
   readonly currentScreenRecordingTrace = signal<
     Trace<MediaBasedTraceEntry> | undefined
   >(undefined);
@@ -199,77 +196,11 @@ export class TimelineComponent
   readonly expanded = signal(false);
   readonly isPrevButtonDisabled = signal(true);
   readonly isNextButtonDisabled = signal(true);
-  private readonly thumbnail = signal<Thumbnail | undefined>(undefined);
+  readonly thumbnail = signal<Thumbnail | undefined>(undefined);
   private readonly currentTabTraceType = signal<TraceType | undefined>(
     undefined,
   );
-  private readonly hoverPosition = signal<HoverPositionUpdate | undefined>(
-    undefined,
-  );
-  private readonly hoverSeekDirection = signal<SeekDirection>(
-    SeekDirection.FORWARDS,
-  );
-
-  readonly thumbnailVideo = resource({
-    params: () => {
-      const hoverPos = this.hoverPositionDebounced();
-      const trace = this.currentScreenRecordingTrace();
-      const thumbnail = this.thumbnail();
-      if (hoverPos?.ts !== undefined && trace && thumbnail) {
-        const entry = findCorrespondingEntry(
-          trace,
-          TracePosition.fromTimestamp(hoverPos.ts),
-        );
-        return entry
-          ? {
-              index: entry.getIndex(),
-              ts: hoverPos.ts,
-              direction: this.hoverSeekDirection(),
-              thumbnail,
-            }
-          : undefined;
-      }
-      return undefined;
-    },
-    loader: async ({params, abortSignal}) => {
-      if (!params) {
-        return false;
-      }
-      const canvas =
-        this.elementRef.nativeElement.querySelector<HTMLCanvasElement>(
-          '#thumbnail-video',
-        );
-      if (!canvas) {
-        return false;
-      }
-      await params.thumbnail.drawFrame(canvas, params.index, params.direction);
-      if (abortSignal.aborted) {
-        return false;
-      }
-      this.thumbnailDrawn.set(true);
-      return true;
-    },
-  });
-
-  readonly thumbnailDimensions = resource({
-    params: () => this.thumbnail(),
-    loader: async ({params: thumbnail}) => {
-      if (!thumbnail) {
-        return undefined;
-      }
-      const width = await thumbnail.getThumbWidth();
-      const height = await thumbnail.getThumbHeight();
-      return {
-        width: width + 'px',
-        height: height + 'px',
-      };
-    },
-  });
-
-  readonly hasVideoThumbnail = computed(() => this.thumbnail() !== undefined);
-  readonly hasThumbnailToDraw = computed(() => {
-    return this.thumbnailDrawn() || this.thumbnailVideo.value() === true;
-  });
+  readonly hoverPreview = viewChild.required(HoverPreviewComponent);
 
   readonly traceSupportsPlayback = computed(() => {
     const currentTabTraceType = this.currentTabTraceType();
@@ -277,19 +208,6 @@ export class TimelineComponent
       return false;
     }
     return supportsPlayback(currentTabTraceType);
-  });
-
-  readonly makeHoverTsValue = computed(() => {
-    const ts = this.hoverPosition()?.ts;
-    if (ts === undefined) {
-      return '';
-    }
-    const formatted = ts.format();
-    const lastPart = ts.format().split(' ').at(-1);
-    if (lastPart === 'ns') {
-      return formatted;
-    }
-    return assertDefined(lastPart);
   });
 
   initialZoom: TimeRange | undefined = undefined;
@@ -312,8 +230,6 @@ export class TimelineComponent
   private seekTracePosition?: TracePosition;
   private isProcessingKeyPress = false;
   private lastPlayState: PlaybackState | undefined;
-  private hoverDebounceTimeoutId: NodeJS.Timeout | undefined = undefined;
-  private slowFrameTimeoutId: NodeJS.Timeout | undefined = undefined;
   private resizeObserver = new ResizeObserver(() => {
     this.updateCollapsedTimelineHeight();
   });
@@ -336,37 +252,6 @@ export class TimelineComponent
       this.resizeObserver.observe(
         assertDefined(this.collapsedTimelineRef()).nativeElement,
       );
-    });
-
-    effect(() => {
-      const hoverPos = this.hoverPosition();
-      const trace = this.currentScreenRecordingTrace();
-      if (this.slowFrameTimeoutId) {
-        clearTimeout(this.slowFrameTimeoutId);
-      }
-      this.showSlowFrameLoadingBanner.set(false);
-      if (!trace || !hoverPos) {
-        return;
-      }
-      this.slowFrameTimeoutId = setTimeout(() => {
-        if (!this.hasThumbnailToDraw()) {
-          this.showSlowFrameLoadingBanner.set(true);
-        }
-      }, 250);
-    });
-
-    effect(() => {
-      if (this.hasThumbnailToDraw()) {
-        this.showSlowFrameLoadingBanner.set(false);
-        if (this.slowFrameTimeoutId) {
-          clearTimeout(this.slowFrameTimeoutId);
-        }
-      }
-    });
-
-    effect(() => {
-      this.currentScreenRecordingTrace();
-      this.thumbnailDrawn.set(false);
     });
   }
 
@@ -861,58 +746,8 @@ export class TimelineComponent
   }
 
   hoverPositionUpdate(update: HoverPositionUpdate | undefined) {
-    const prevHover = this.hoverPosition();
-    this.hoverPosition.set(update);
     this.expandedTimelineScrollEvent.set(undefined);
-
-    if (this.hoverDebounceTimeoutId) {
-      clearTimeout(this.hoverDebounceTimeoutId);
-    }
-    if (update === undefined) {
-      this.hoverPositionDebounced.set(undefined);
-      return;
-    }
-
-    if (prevHover !== undefined && update.posX !== prevHover.posX) {
-      const seekDirection =
-        update.posX < prevHover.posX
-          ? SeekDirection.BACKWARDS
-          : SeekDirection.FORWARDS;
-      this.hoverSeekDirection.set(seekDirection);
-    }
-
-    const trace = this.currentScreenRecordingTrace();
-    const thumbnail = this.thumbnail();
-    if (trace && thumbnail) {
-      const entry = findCorrespondingEntry(
-        trace,
-        TracePosition.fromTimestamp(update.ts),
-      );
-      if (entry && thumbnail.isFrameCached(entry.getIndex())) {
-        this.hoverPositionDebounced.set(update);
-        return;
-      }
-    }
-    this.hoverDebounceTimeoutId = setTimeout(() => {
-      this.hoverPositionDebounced.set(update);
-    }, 35);
-  }
-
-  getHoverPreviewStyle(
-    navbarWrapper: HTMLElement,
-    hoverPreview: HTMLElement,
-  ): object {
-    const hoverPosition = this.hoverPosition();
-    const hasHover = hoverPosition !== undefined;
-    return {
-      bottom: navbarWrapper.clientHeight + 4 + 'px',
-      left: hasHover
-        ? `min(${hoverPosition?.posX}px, calc(100vw - ${
-            hoverPreview.clientWidth + 4
-          }px))`
-        : '100px',
-      display: hasHover ? undefined : 'none',
-    };
+    this.hoverPreview().onHoverPositionUpdate(update);
   }
 
   private updateSelectedTraces(trace: Trace<unknown> | undefined) {
@@ -1003,7 +838,9 @@ export class TimelineComponent
 
     const nextDeselected = new Set<TraceType>();
     const allTraces = this.allTraces().mapTrace((t) => t);
-    const currentSelectedTypes = new Set(this.selectedTraces().map((t) => t.type));
+    const currentSelectedTypes = new Set(
+      this.selectedTraces().map((t) => t.type),
+    );
     const storedDeselected = this.getStoredDeselectedTraceTypes();
 
     storedDeselected.forEach((type) => {
@@ -1032,7 +869,10 @@ export class TimelineComponent
     }
 
     const currentDeselectedTypes = Array.from(nextDeselected);
-    store.add(this.storeKeyDeselectedTraces, JSON.stringify(currentDeselectedTypes));
+    store.add(
+      this.storeKeyDeselectedTraces,
+      JSON.stringify(currentDeselectedTypes),
+    );
   }
 
   private validateNsFormat(control: FormControl): ValidationErrors | null {
