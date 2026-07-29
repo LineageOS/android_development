@@ -15,7 +15,6 @@
  */
 
 import {Component, computed, input, model, output, ViewEncapsulation} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -31,7 +30,6 @@ import {TimelineData} from '@ui/timeline/timeline_data';
   selector: 'trace-selector',
   standalone: true,
   imports: [
-    FormsModule,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,

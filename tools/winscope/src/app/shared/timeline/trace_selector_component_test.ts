@@ -15,7 +15,6 @@
  */
 
 import {TestBed} from '@angular/core/testing';
-import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -46,7 +45,6 @@ describe('TraceSelectorComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
-        FormsModule,
         MatButtonModule,
         MatFormFieldModule,
         MatIconModule,

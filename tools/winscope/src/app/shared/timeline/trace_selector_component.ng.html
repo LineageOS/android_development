@@ -16,7 +16,7 @@ limitations under the License.
 
 <div class="trace-selector" id="trace-selector">
   <mat-form-field class="mat-form-field-appearance-none no-ripple-field" subscriptSizing="dynamic">
-    <mat-select [compareWith]="compareTraces" #traceSelector [(ngModel)]="selectedTraces" panelWidth="340px" multiple>
+    <mat-select [compareWith]="compareTraces" #traceSelector [value]="selectedTraces()" (selectionChange)="selectedTraces.set($event.value)" panelWidth="340px" multiple>
       <div class="select-traces-panel">
         <div class="tip">Filter traces in the timeline</div>
         @for (trace of sortedTraces(); track trace) {
