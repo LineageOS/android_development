@@ -27,9 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Screen for configuring masquerade settings. This allows the user to simulate
- * various scenarios when sending a cross-device auth request without having to
- * use a real device for each possible form factor.
+ * Screen for configuring masquerade settings.
+ *
+ * This allows the user to simulate various scenarios when sending a cross-device auth
+ * request without having to use a real device for each possible form factor.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

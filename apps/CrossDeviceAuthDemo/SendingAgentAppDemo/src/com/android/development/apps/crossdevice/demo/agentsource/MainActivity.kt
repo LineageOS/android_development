@@ -23,6 +23,8 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -33,18 +35,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
 
-private const val TAG = "SendingAgentMainActivity"
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.withStyle
 
-/** Main activity for SendingAgentAppDemo providing QR generation UI. */
+/**
+ * Main activity for SendingAgentAppDemo.
+ *
+ * This demo agent uses a QR code to send the generated token to the target device. In a real
+ * implementation, this can be done over whatever channel the developer chooses.
+ */
 @AndroidEntryPoint(value = ComponentActivity::class)
 class MainActivity : Hilt_MainActivity() {
+    private val TAG = "SendingAgentMainActivity"
 
     private val viewModel: SendingAgentViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val targetMacFromIntent = intent.getStringExtra("target_mac")
-        Log.i(TAG, "onCreate: target_mac from intent = $targetMacFromIntent")
 
         setContent {
             MaterialTheme {
@@ -58,6 +67,34 @@ class MainActivity : Hilt_MainActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+
+        viewModel.checkMasqueradeState()
+        viewModel.refreshAssociations()
+    }
+
+    override fun onStop() {
+        super.onStop()
+
+        viewModel.resetToken()
+    }
+
+    private fun openMasqueradeConfig(context: Context) {
+        val intent = Intent().apply {
+            component = ComponentName(
+                "com.android.development.apps.crossdevice.demo.protectedservice",
+                "com.android.development.apps.crossdevice.demo.protectedservice.MainActivity"
+            )
+            putExtra("START_TAB", 1)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start ProtectedServiceDemo", e)
+        }
+    }
+
     @Composable
     fun SendingAgentScreen(viewModel: SendingAgentViewModel) {
         val uiState by viewModel.uiState.collectAsState()
@@ -66,6 +103,7 @@ class MainActivity : Hilt_MainActivity() {
 
         LaunchedEffect(Unit) {
             viewModel.refreshAssociations()
+            viewModel.checkMasqueradeState()
         }
 
         Column(
@@ -74,20 +112,61 @@ class MainActivity : Hilt_MainActivity() {
                 .systemBarsPadding()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = "Sending Agent App",
                 style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = 8.dp)
             )
+
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (uiState.isMasqueradeEnabled) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { openMasqueradeConfig(context) }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                                    append("Masquerade Mode: ")
+                                }
+                                append(if (uiState.isMasqueradeEnabled) "ON" else "OFF")
+                            },
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "Tap to configure masquerade settings",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Switch(
+                        checked = uiState.isMasqueradeEnabled,
+                        onCheckedChange = { openMasqueradeConfig(context) }
+                    )
+                }
+            }
 
             if (uiState.error != null) {
                 Text(text = "Error: ${uiState.error}", color = MaterialTheme.colorScheme.error)
             }
 
             if (uiState.associations.isEmpty()) {
-                Text(text = "No associated devices found. Please associate in Companion App.")
+                Text(text = "No associated devices found. Please associate in the Companion App.")
             } else {
                 var selectedIndex by remember { mutableStateOf(0) }
                 if (selectedIndex >= uiState.associations.size) {
@@ -95,11 +174,34 @@ class MainActivity : Hilt_MainActivity() {
                 }
                 val selectedAssoc = uiState.associations[selectedIndex]
 
-                Text(text = "Target Device: ${selectedAssoc.displayName ?: "Unknown"}")
-                Text(text = "MAC: ${selectedAssoc.deviceMacAddress}")
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                            append("Target Device: ")
+                        }
+                        append(selectedAssoc.displayName?.toString() ?: "Unknown")
+                    },
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                            append("MAC: ")
+                        }
+                        append(selectedAssoc.deviceMacAddress?.toString() ?: "Unknown")
+                    },
+                    style = MaterialTheme.typography.bodyLarge
+                )
 
                 if (uiState.associations.size > 1) {
-                    Text(text = "Select Device:", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                                append("Select Device: ")
+                            }
+                        },
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                     uiState.associations.forEachIndexed { index, assoc ->
                         if (index != selectedIndex) {
                             Button(onClick = { selectedIndex = index }) {
@@ -112,53 +214,60 @@ class MainActivity : Hilt_MainActivity() {
                 val obfuscatedDeviceId = selectedAssoc.obfuscatedId ?: selectedAssoc.id.toString()
                 val deviceId = selectedAssoc.deviceId
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
+                Button(
+                    onClick = {
+                        viewModel.generateAuthToken(obfuscatedDeviceId, deviceId, mainExecutor)
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Button(
-                        onClick = {
-                            viewModel.generateAuthToken(obfuscatedDeviceId, deviceId, mainExecutor)
-                        }
-                    ) {
-                        Text("Generate Auth QR Code")
-                    }
-
-                    TextButton(
-                        onClick = {
-                            val intent = Intent().apply {
-                                component = ComponentName(
-                                    "com.android.development.apps.crossdevice.demo.protectedservice",
-                                    "com.android.development.apps.crossdevice.demo.protectedservice.MainActivity"
-                                )
-                                putExtra("START_TAB", 1)
-                            }
-                            try {
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Failed to start ProtectedServiceDemo", e)
-                            }
-                        }
-                    ) {
-                        Text("Configure Masquerade")
-                    }
+                    Text("Generate Auth QR Code")
                 }
 
                 Text(
-                    text = "Status: ${uiState.status}",
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                            append("Status: ")
+                        }
+                        append(uiState.status)
+                    },
                     style = MaterialTheme.typography.bodyLarge
                 )
 
+                if (uiState.ttlRemainingSeconds > 0) {
+                    val mins = uiState.ttlRemainingSeconds / 60
+                    val secs = uiState.ttlRemainingSeconds % 60
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                                append("Token TTL: ")
+                            }
+                            append(String.format("%dm %02ds", mins, secs))
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
                 uiState.token?.let {
-                    Text(text = "Token (UUID):", style = MaterialTheme.typography.titleSmall)
-                    Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                                append("Token (UUID): ")
+                            }
+                        },
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
 
                 uiState.qrBitmap?.let {
                     Image(
                         bitmap = it,
                         contentDescription = "Auth Token QR Code",
-                        modifier = Modifier.size(256.dp)
+                        modifier = Modifier.size(220.dp)
                     )
                 }
             }

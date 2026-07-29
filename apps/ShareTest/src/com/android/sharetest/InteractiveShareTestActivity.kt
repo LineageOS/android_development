@@ -59,6 +59,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val SESSION_KEY = "chooser-session"
+private const val KEY_USE_REFINEMENT = "use-refinement"
+private const val KEY_ADD_CALLER_TARGET = "add-caller-target"
+private const val KEY_LAST_INTENT = "last-intent"
 
 @AndroidEntryPoint(value = FragmentActivity::class)
 class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
@@ -69,6 +72,8 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
     private val chooserSession = MutableStateFlow<ChooserSession?>(null)
 
     private val useRefinementFlow = MutableStateFlow(false)
+    private val addCallerTargetFlow = MutableStateFlow(false)
+    private var lastChooserIntent: Intent? = null
     private val refinementReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent) {
@@ -126,6 +131,20 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
                     Log.d(TAG, "restoring session: $session, state: ${session.state}")
                 }
         }
+        if (savedInstanceState != null) {
+            val useRefinement = savedInstanceState.getBoolean(KEY_USE_REFINEMENT, false)
+            if (useRefinement) {
+                registerReceiver(
+                    refinementReceiver,
+                    IntentFilter(REFINEMENT_ACTION),
+                    RECEIVER_EXPORTED,
+                )
+                useRefinementFlow.value = true
+            }
+            addCallerTargetFlow.value = savedInstanceState.getBoolean(KEY_ADD_CALLER_TARGET, false)
+            lastChooserIntent =
+                savedInstanceState.getParcelable(KEY_LAST_INTENT, Intent::class.java)
+        }
 
         isInMultiWindowMode.value = isInMultiWindowMode()
 
@@ -158,6 +177,7 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
             val isChooserRunning by
                 chooserSession.map { it?.isActive == true }.collectAsStateWithLifecycle(false)
             val useRefinement by useRefinementFlow.collectAsStateWithLifecycle(false)
+            val addCallerTarget by addCallerTargetFlow.collectAsStateWithLifecycle(false)
             ActivityTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     InteractiveShareTestComposable(
@@ -165,6 +185,7 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
                         previewCount = previews.size,
                         isChooserRunning = isChooserRunning,
                         useRefinement = useRefinement,
+                        addCallerTarget = addCallerTarget,
                         modifier = Modifier.padding(innerPadding).padding(horizontal = padding),
                         startCameraApp = ::startCameraApp,
                         launchActivity = ::launchActivity,
@@ -178,6 +199,7 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
                         shareText = ::shareText,
                         shareImages = { shareImages(previews, it) },
                         updateRefinement = ::updateRefinement,
+                        updateCallerTarget = ::updateCallerTarget,
                         closeChooser = ::closeChooser,
                         setTargetsEnabled = ::setTargetsEnabled,
                     )
@@ -209,6 +231,9 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
                 Log.d(TAG, "saving session: $it, state: ${it.state}")
                 outState.putParcelable(SESSION_KEY, it.token)
             }
+        outState.putBoolean(KEY_USE_REFINEMENT, useRefinementFlow.value)
+        outState.putBoolean(KEY_ADD_CALLER_TARGET, addCallerTargetFlow.value)
+        lastChooserIntent?.let { outState.putParcelable(KEY_LAST_INTENT, it) }
     }
 
     override fun onStop() {
@@ -313,13 +338,30 @@ class InteractiveShareTestActivity : Hilt_InteractiveShareTestActivity() {
         chooserSession.value?.setTargetsEnabled(isEnabled)
     }
 
+    private fun updateCallerTarget() {
+        addCallerTargetFlow.update { !it }
+        val session = chooserSession.value?.takeIf { it.isActive }
+        if (session != null && lastChooserIntent != null) {
+            startOrUpdate(lastChooserIntent!!)
+        }
+    }
+
     private fun startOrUpdate(chooserIntent: Intent) {
+        lastChooserIntent = chooserIntent
         val session = chooserSession.value?.takeIf { it.isActive }
         if (useRefinementFlow.value) {
             chooserIntent.putExtra(
                 Intent.EXTRA_CHOOSER_REFINEMENT_INTENT_SENDER,
                 createRefinementIntentSender(this@InteractiveShareTestActivity, true),
             )
+        } else {
+            chooserIntent.removeExtra(Intent.EXTRA_CHOOSER_REFINEMENT_INTENT_SENDER)
+        }
+        if (addCallerTargetFlow.value) {
+            val target = createCallerTarget(this, "Shared from ShareTest")
+            chooserIntent.putExtra(Intent.EXTRA_CHOOSER_TARGETS, arrayOf(target))
+        } else {
+            chooserIntent.removeExtra(Intent.EXTRA_CHOOSER_TARGETS)
         }
         chooserIntent.putExtra(EXTRA_CHOOSER_RESULT_INTENT_SENDER, createResultIntentSender(this))
         if (session == null) {

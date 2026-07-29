@@ -1676,7 +1676,9 @@ describe('AppComponent', () => {
     });
 
     it('disables collect component when uploaded traces are loading', async () => {
-      const collectComponent = assertDefined(component.collectTracesComponent());
+      const collectComponent = assertDefined(
+        component.collectTracesComponent(),
+      );
       expect(collectComponent.disabled()).toBeFalse();
 
       const uploadComponent = assertDefined(component.uploadTracesComponent());

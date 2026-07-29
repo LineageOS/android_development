@@ -94,19 +94,10 @@ fun AgentTaskDashboard(
     onToggleAgentTaskActivityEnabled: (enabled: Boolean) -> Unit,
     onSetTask:
         (
-            stateEnabled: Boolean,
-            eventEnabled: Boolean,
-            stateIconResId: Int,
-            shouldLoopStateAnimation: Boolean,
-            eventText: String,
-            eventBackgroundResId: Int?,
-            eventLeadingIconResIds: List<Int>,
-            eventTrailingIconResIds: List<Int>,
-            targetApp: LauncherApp?,
-            postNotification: Boolean,
-            setPendingIntent: Boolean,
-            hideStatusBarIcon: Boolean,
-            hideVisualAlert: Boolean,
+            stateConfig: AgentTaskStateConfig,
+            eventConfig: AgentTaskEventConfig,
+            actionConfig: AgentTaskActionConfig,
+            notificationConfig: AgentTaskNotificationConfig,
         ) -> Unit,
     onClearTask: () -> Unit,
     onSendThreeAnimatedIcons: (targetApp: LauncherApp?) -> Unit,
@@ -255,6 +246,32 @@ fun AgentTaskDashboard(
             )
         }
 
+        val stateConfig =
+            AgentTaskStateConfig(
+                enabled = true,
+                iconResId = selectedIconOption.resId,
+                shouldLoopAnimation = shouldLoopStateAnimation,
+            )
+        val eventConfig =
+            AgentTaskEventConfig(
+                enabled = true,
+                text = eventText,
+                backgroundResId = selectedBackgroundOption.resId,
+                leadingIconResIds = selectedLeadingIconResIds,
+                trailingIconResIds = selectedTrailingIconResIds,
+            )
+        val actionConfig =
+            AgentTaskActionConfig(
+                targetApp = selectedTargetApp,
+                setPendingIntent = setPendingIntent,
+            )
+        val notificationConfig =
+            AgentTaskNotificationConfig(
+                postNotification = postNotification,
+                hideStatusBarIcon = hideStatusBarIcon,
+                hideVisualAlert = hideVisualAlert,
+            )
+
         // Action Buttons Row 1: State Only | Event Only
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -263,19 +280,10 @@ fun AgentTaskDashboard(
             Button(
                 onClick = {
                     onSetTask(
-                        true,
-                        false,
-                        selectedIconOption.resId,
-                        shouldLoopStateAnimation,
-                        eventText,
-                        selectedBackgroundOption.resId,
-                        selectedLeadingIconResIds,
-                        selectedTrailingIconResIds,
-                        selectedTargetApp,
-                        postNotification,
-                        setPendingIntent,
-                        hideStatusBarIcon,
-                        hideVisualAlert,
+                        stateConfig,
+                        eventConfig.copy(enabled = false),
+                        actionConfig,
+                        notificationConfig,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -286,19 +294,10 @@ fun AgentTaskDashboard(
             Button(
                 onClick = {
                     onSetTask(
-                        false,
-                        true,
-                        selectedIconOption.resId,
-                        shouldLoopStateAnimation,
-                        eventText,
-                        selectedBackgroundOption.resId,
-                        selectedLeadingIconResIds,
-                        selectedTrailingIconResIds,
-                        selectedTargetApp,
-                        postNotification,
-                        setPendingIntent,
-                        hideStatusBarIcon,
-                        hideVisualAlert,
+                        stateConfig.copy(enabled = false),
+                        eventConfig,
+                        actionConfig,
+                        notificationConfig,
                     )
                 },
                 modifier = Modifier.weight(1f),
@@ -313,23 +312,7 @@ fun AgentTaskDashboard(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Button(
-                onClick = {
-                    onSetTask(
-                        true,
-                        true,
-                        selectedIconOption.resId,
-                        shouldLoopStateAnimation,
-                        eventText,
-                        selectedBackgroundOption.resId,
-                        selectedLeadingIconResIds,
-                        selectedTrailingIconResIds,
-                        selectedTargetApp,
-                        postNotification,
-                        setPendingIntent,
-                        hideStatusBarIcon,
-                        hideVisualAlert,
-                    )
-                },
+                onClick = { onSetTask(stateConfig, eventConfig, actionConfig, notificationConfig) },
                 modifier = Modifier.weight(1f),
             ) {
                 Text(text = "Set State & Event")

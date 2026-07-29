@@ -13,6 +13,7 @@ android_app {
         "src/**/*.java",
         "src/**/*.kt",
         ":protected_service_demo_aidl",
+        ":companion_status_service_aidl",
     ],
 
     sdk_version: "current",

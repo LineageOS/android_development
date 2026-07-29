@@ -57,35 +57,13 @@ class MainActivity : ComponentActivity() {
                         onToggleAgentTaskActivityEnabled = { enabled ->
                             controller.setAgentTaskActivityEnabled(enabled)
                         },
-                        onSetTask = {
-                            stateEnabled,
-                            eventEnabled,
-                            stateIconResId,
-                            shouldLoopStateAnimation,
-                            eventText,
-                            eventBackgroundResId,
-                            eventLeadingIconResIds,
-                            eventTrailingIconResIds,
-                            targetApp,
-                            postNotification,
-                            setPendingIntent,
-                            hideStatusBarIcon,
-                            hideVisualAlert ->
+                        onSetTask = { stateConfig, eventConfig, actionConfig, notificationConfig ->
                             controller.setAgentTask(
                                 context = this@MainActivity,
-                                stateEnabled = stateEnabled,
-                                eventEnabled = eventEnabled,
-                                stateIconResId = stateIconResId,
-                                shouldLoopStateAnimation = shouldLoopStateAnimation,
-                                eventText = eventText,
-                                eventBackgroundResId = eventBackgroundResId,
-                                eventLeadingIconResIds = eventLeadingIconResIds,
-                                eventTrailingIconResIds = eventTrailingIconResIds,
-                                targetApp = targetApp,
-                                postNotification = postNotification,
-                                setPendingIntent = setPendingIntent,
-                                hideStatusBarIcon = hideStatusBarIcon,
-                                hideVisualAlert = hideVisualAlert,
+                                stateConfig = stateConfig,
+                                eventConfig = eventConfig,
+                                actionConfig = actionConfig,
+                                notificationConfig = notificationConfig,
                             )
                         },
                         onClearTask = { controller.clearAgentTask() },

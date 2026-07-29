@@ -212,7 +212,7 @@ describe('TimelineComponent', () => {
     await loadTracesWithOneTimestamp();
 
     expect(dom.find('#time-selector')).toBeDefined();
-    const shownSelection = dom.get('#trace-selector .shown-selection');
+    const shownSelection = dom.get('.trace-selector .shown-selection');
     const icons = shownSelection.findAll('.trace-icon');
     expect(icons.length).toBe(1);
     await checkTooltips(icons, ['Window Manager']);
@@ -233,9 +233,6 @@ describe('TimelineComponent', () => {
     const prevEntryButton = dom.get(prevEntrySelector);
 
     component.selectedTraces.set([getLoadedTrace(TraceType.SURFACE_FLINGER)]);
-    component.selectedTracesFormControl.setValue([
-      getLoadedTrace(TraceType.SURFACE_FLINGER),
-    ]);
     await dom.whenStable();
     await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
 
@@ -391,7 +388,7 @@ describe('TimelineComponent', () => {
     ];
     expectSelectedTraceTypes(expectedTypes);
     const traceIcons = dom
-      .findAll('#trace-selector .shown-selection .mat-icon')
+      .findAll('.trace-selector .shown-selection .mat-icon')
       .slice(1);
     traceIcons.forEach((el, index) => {
       const expectedType = expectedTypes[index];
@@ -407,7 +404,7 @@ describe('TimelineComponent', () => {
 
     await matOptions[3].click();
     expectSelectedTraceTypes(allTraceTypes);
-    const newIcons = dom.findAll('#trace-selector .shown-selection .mat-icon');
+    const newIcons = dom.findAll('.trace-selector .shown-selection .mat-icon');
     expect(
       Array.from(newIcons)
         .map((icon) => icon.getText())
@@ -834,7 +831,7 @@ describe('TimelineComponent', () => {
     resetDom(store);
     await loadTracesWithOneTimestamp();
 
-    const shownSelection = dom.get('#trace-selector .shown-selection');
+    const shownSelection = dom.get('.trace-selector .shown-selection');
     const icons = shownSelection.findAll('.trace-icon');
     expect(icons.length).toBe(1);
     await checkTooltips(icons, ['Window Manager']);
@@ -1296,7 +1293,9 @@ describe('TimelineComponent', () => {
     const ts = converter.makeTimestampFromRealNs(BigInt(5025789000000));
     const miniTimeline = assertDefined(component.miniTimeline());
     miniTimeline.onHoverPositionUpdate.emit({posX: 10, ts, xRatio: 0.1});
-    await dom.whenStable();
+    // the HoverPreviewComponent optionally skips the 35ms setTimeout if the
+    // caching is hit. If not, it sets a 35ms timer. to test we need the sleep
+    await new Timer(40, 40).sleepMs();
 
     expect(hoverPreview.style.display).not.toBe('none');
     const hoverTs = dom.get('.hover-timestamp');
@@ -1377,7 +1376,7 @@ describe('TimelineComponent', () => {
       ts: time105,
       xRatio: 0.5,
     });
-    expect(component.hoverPositionDebounced()?.ts).toEqual(time105);
+    expect(component.hoverPreview().hoverPosition()?.ts).toEqual(time105);
 
     miniTimeline.onHoverPositionUpdate.emit({
       posX: 20,
@@ -1385,10 +1384,10 @@ describe('TimelineComponent', () => {
       xRatio: 0.8,
     });
     await new Timer(5, 5).sleepMs();
-    expect(component.hoverPositionDebounced()?.ts).not.toEqual(time110);
+    expect(component.hoverPreview().hoverPosition()?.ts).not.toEqual(time110);
 
     await new Timer(80, 80).sleepMs();
-    expect(component.hoverPositionDebounced()?.ts).toEqual(time110);
+    expect(component.hoverPreview().hoverPosition()?.ts).toEqual(time110);
   });
 
   it('displays slow frame loading banner only when drawing exceeds 250ms', async () => {
@@ -1796,11 +1795,6 @@ describe('TimelineComponent', () => {
   ) {
     const actualSelected = c.selectedTraces().map((trace) => trace.type);
     expect(actualSelected).toEqual(expected);
-
-    const actualFormControl = c.selectedTracesFormControl.value?.map(
-      (trace) => trace.type,
-    );
-    expect(actualFormControl).toEqual(expected);
   }
 
   async function testCurrentTimestampOnButtonClick(

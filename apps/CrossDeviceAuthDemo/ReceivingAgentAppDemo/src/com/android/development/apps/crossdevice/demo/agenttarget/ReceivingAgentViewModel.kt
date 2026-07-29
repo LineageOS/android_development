@@ -29,7 +29,6 @@ import javax.inject.Inject
 /** UI state for ReceivingAgentAppDemo. */
 data class ReceivingAgentUiState(
     val token: String? = null,
-    val btStatus: String = "Listening for Bluetooth token...",
     val verificationResult: String? = null,
     val verificationError: String? = null,
     val isProtectedServiceBound: Boolean = false
@@ -46,32 +45,35 @@ class ReceivingAgentViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            repository.bluetoothToken.collect { btToken ->
-                if (btToken != null) {
-                    _uiState.update { it.copy(token = btToken) }
-                }
-            }
-        }
-        viewModelScope.launch {
-            repository.bluetoothStatus.collect { status ->
-                _uiState.update { it.copy(btStatus = status) }
-            }
-        }
-        viewModelScope.launch {
             repository.isProtectedServiceBound.collect { isBound ->
                 _uiState.update { it.copy(isProtectedServiceBound = isBound) }
             }
         }
     }
 
+    /**
+     * Updates the token in the UI state when the user inputs a new token.
+     */
     fun onTokenChanged(token: String) {
         _uiState.update { it.copy(token = token) }
     }
 
-    fun onQrCodeScanned(scannedToken: String) {
-        _uiState.update { it.copy(token = scannedToken) }
+    /**
+     * Resets the UI state to its initial values.
+     */
+    fun resetState() {
+        _uiState.update {
+            it.copy(
+                token = null,
+                verificationResult = null,
+                verificationError = null
+            )
+        }
     }
 
+    /**
+     * Verifies the active token and updates the UI to inform the user of the result.
+     */
     fun verifyActiveToken() {
         val currentToken = _uiState.value.token ?: return
         _uiState.update {

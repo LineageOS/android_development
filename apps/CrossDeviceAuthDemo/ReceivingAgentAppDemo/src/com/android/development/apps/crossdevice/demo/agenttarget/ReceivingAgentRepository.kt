@@ -29,6 +29,7 @@ import android.os.Looper
 import android.util.Log
 import com.android.development.apps.crossdevice.demo.protectedservice.IProtectedService
 import com.android.development.apps.crossdevice.demo.protectedservice.IProtectedServiceCallback
+import com.android.development.apps.crossdevice.demo.samplecompanion.ICompanionStatusService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,73 +40,84 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val TAG = "ReceivingAgentRepository"
-private val APP_TRANSPORT_UUID = UUID.fromString("7b5f9a06-a67b-4861-a1e6-42d76f08147d")
-
 /** Repository managing ProtectedService IPC, Bluetooth RFCOMM server, and token verification. */
 @Singleton
 class ReceivingAgentRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    private val bluetoothAdapter: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
-    private var serverThread: ServerThread? = null
+    private val TAG = "ReceivingAgentRepository"
 
     private var protectedService: IProtectedService? = null
     private val _isProtectedServiceBound = MutableStateFlow(false)
     val isProtectedServiceBound: StateFlow<Boolean> = _isProtectedServiceBound.asStateFlow()
 
-    private val _bluetoothToken = MutableStateFlow<String?>(null)
-    val bluetoothToken: StateFlow<String?> = _bluetoothToken.asStateFlow()
-
-    private val _bluetoothStatus = MutableStateFlow("Listening for Bluetooth token...")
-    val bluetoothStatus: StateFlow<String> = _bluetoothStatus.asStateFlow()
-
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             protectedService = IProtectedService.Stub.asInterface(service)
             _isProtectedServiceBound.value = true
+
             Log.i(TAG, "Bound to ProtectedService")
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             protectedService = null
             _isProtectedServiceBound.value = false
+
             Log.i(TAG, "Unbound from ProtectedService")
         }
     }
 
-    init {
-        bindProtectedService()
-        startBluetoothServer()
+    private val companionConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            val companionService = ICompanionStatusService.Stub.asInterface(service)
+            try {
+                companionService?.setAgentRole(ICompanionStatusService.ROLE_RESPONDER)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to setAgentRole on CompanionStatusService", e)
+            }
+            Log.i(TAG, "Bound to CompanionStatusService")
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            Log.i(TAG, "Unbound from CompanionStatusService")
+        }
     }
 
-    fun bindProtectedService() {
-        val intent = Intent().apply {
+    init {
+        bindServices()
+    }
+
+    private fun bindServices() {
+        val protectedIntent = Intent().apply {
             component = ComponentName(
                 "com.android.development.apps.crossdevice.demo.protectedservice",
                 "com.android.development.apps.crossdevice.demo.protectedservice.ProtectedService"
             )
         }
         try {
-            val success = context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-            Log.i(TAG, "bindService result: $success")
+            val success = context.bindService(protectedIntent, connection, Context.BIND_AUTO_CREATE)
+            Log.i(TAG, "bindService (ProtectedService) result: $success")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to bind to ProtectedService", e)
         }
-    }
 
-    fun startBluetoothServer() {
-        if (serverThread == null) {
-            serverThread = ServerThread()
-            serverThread?.start()
+        val companionIntent = Intent().apply {
+            component = ComponentName(
+                "com.android.development.apps.crossdevice.demo.samplecompanion",
+                "com.android.development.apps.crossdevice.demo.samplecompanion.CompanionStatusService"
+            )
+        }
+        try {
+            val success = context.bindService(companionIntent, companionConnection, Context.BIND_AUTO_CREATE)
+            Log.i(TAG, "bindService (CompanionStatusService) result: $success")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to bind to CompanionStatusService", e)
         }
     }
 
-    fun stopBluetoothServer() {
-        serverThread?.cancel()
-        serverThread = null
-    }
-
+    /**
+     * Verifies the given [tokenStr] using the ProtectedService.
+     */
     fun verifyToken(tokenStr: String, callback: (Boolean, String?) -> Unit) {
         val uuid = try {
             UUID.fromString(tokenStr)
@@ -117,8 +129,7 @@ class ReceivingAgentRepository @Inject constructor(
         val tokenBytes = uuidToBytes(uuid)
 
         if (protectedService == null) {
-            callback(false, "ProtectedService not bound")
-            return
+            bindServices()
         }
 
         attemptVerification(tokenBytes, attemptsRemaining = 6, callback = callback)
@@ -149,66 +160,6 @@ class ReceivingAgentRepository @Inject constructor(
             Log.e(TAG, "Remote call failed", e)
             callback(false, e.message ?: "Remote call failed")
         }
-    }
-
-    private inner class ServerThread : Thread() {
-        private var serverSocket: BluetoothServerSocket? = null
-
-        init {
-            try {
-                serverSocket = bluetoothAdapter?.listenUsingRfcommWithServiceRecord(
-                    "ReceivingAgentAppAppChannel", APP_TRANSPORT_UUID
-                )
-            } catch (e: IOException) {
-                Log.e(TAG, "Socket's listen() method failed", e)
-            }
-        }
-
-        override fun run() {
-            var shouldLoop = true
-            while (shouldLoop) {
-                val socket: BluetoothSocket? = try {
-                    serverSocket?.accept()
-                } catch (e: IOException) {
-                    Log.e(TAG, "Socket's accept() method failed", e)
-                    shouldLoop = false
-                    null
-                }
-                socket?.also {
-                    Log.i(TAG, "Incoming connection accepted from ${it.remoteDevice.address}")
-                    handleIncomingConnection(it)
-                }
-            }
-        }
-
-        fun cancel() {
-            try {
-                serverSocket?.close()
-            } catch (e: IOException) {
-                Log.e(TAG, "Could not close the connect socket", e)
-            }
-        }
-    }
-
-    private fun handleIncomingConnection(socket: BluetoothSocket) {
-        Thread {
-            try {
-                val buffer = ByteArray(16) // UUID is 16 bytes
-                val bytesRead = socket.inputStream.read(buffer)
-                if (bytesRead == 16) {
-                    val uuid = bytesToUuid(buffer)
-                    Log.i(TAG, "Received UUID over BT: $uuid")
-                    _bluetoothToken.value = uuid.toString()
-                    _bluetoothStatus.value = "Token received via Bluetooth"
-                } else {
-                    Log.e(TAG, "Invalid bytes read: $bytesRead")
-                }
-            } catch (e: IOException) {
-                Log.e(TAG, "Error reading from socket", e)
-            } finally {
-                try { socket.close() } catch (e: IOException) {}
-            }
-        }.start()
     }
 
     private fun bytesToUuid(bytes: ByteArray): UUID {

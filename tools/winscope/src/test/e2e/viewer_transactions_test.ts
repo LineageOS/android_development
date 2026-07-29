@@ -115,7 +115,7 @@ describe('Viewer Transactions', () => {
     await checkItemInPropertiesTreeByName(
       viewerSelector,
       'color',
-      'color:\n(0.106, 0.106, 0.106)',
+      'color:\n#1b1b1b (0.106, 0.106, 0.106)',
       undefined,
       false,
     );

@@ -12,7 +12,9 @@ is connected with `adb root` and build the app:
 ```bash
 # From the root of your AOSP checkout
 source build/envsetup.sh
-lunch <your_target_device>-userdebug
+# Replace <codename> with your device's internal codename
+# To find your device's internal codename, connect it to your computer and run adb shell getprop ro.product.name
+lunch <codename>-trunk_staging-userdebug
 
 adb root
 adb wait-for-device
@@ -121,11 +123,11 @@ In this exercise, you will observe how different types of allocations show up in
 4.  **Observe the change**: Run `meminfo -s` again. You should see the **Java
     Heap** value increase by approximately 30,000 KB (30MB).
 
-5.  **Allocate Native Memory**: Tap the **Allocate Native Memory (500MB)**
-    button once.
+5.  **Allocate Native Memory**: Tap the **Allocate Native Memory (1GB
+    Incompressible)** button once.
 
 6.  **Observe the change**: Run `meminfo -s` again. The **Native Heap** value
-    should now show a massive increase (~500,000 KB).
+    should now show a massive increase (~1,000,000 KB).
 
 ### Global View
 
@@ -191,7 +193,7 @@ Sample output:
 Learn how to identify specific memory mappings and differentiate between clean
 and dirty memory.
 
-1.  **Mmap Clean Memory**: Tap the **Mmap Clean Memory (10MB)** button in the
+1.  **Mmap Clean Memory**: Tap the **Mmap Clean Anon Memory (10MB)** button in the
     MemoryLab app once.
 2.  **Get the Process ID**: The app's UI shows its PID. You can also find it
     with this command:
@@ -215,7 +217,7 @@ and dirty memory.
 
 5.  **Native Heap Comparison**: Contrast this with the `[anon:scudo:primary]`
     mappings which would have appeared in `showmap` if you had run it after step
-    5 of the `meminfo` exercise. Because that 500MB native allocation actually
+    5 of the `meminfo` exercise. Because that 1GB native allocation actually
     writes to every page, those pages are "dirty" and will show up heavily in
     the **private dirty** column.
 
@@ -257,6 +259,7 @@ The format is:
     shared pages (tends to over-count).
 
 **Why this matters:**
+
 -   **Stable App**: min/avg/max are close together.
 -   **Memory Leak**: max is significantly higher than min, and the average
     creeps up over time as sample count increases.
@@ -302,7 +305,6 @@ will feel sluggish as the kernel aggressively reclaims memory and the Low
 Memory Killer (LMK) starts terminating background processes. You can then
 look through the per-package stats to see which apps have high memory usage
 specifically when the device is in these stressed states.
-
 
 ________________________________________________________________________________
 
