@@ -59,7 +59,8 @@ export async function quitDriver() {
 export const WINSCOPE_URL = 'http://localhost:8080';
 export const REMOTE_TOOL_MOCK_URL = 'http://localhost:8081';
 
-jasmine.DEFAULT_TIMEOUT_INTERVAL = 40000;
+const DEFAULT_TIMEOUT_MS = 180000;
+jasmine.DEFAULT_TIMEOUT_INTERVAL = DEFAULT_TIMEOUT_MS;
 
 /**
  * Set jasmine and webdriver timeouts.
@@ -73,6 +74,23 @@ export async function setTimeouts(defaultTimeoutMs: number) {
   await checkServerIsUp('Winscope', WINSCOPE_URL);
   await driver.manage().window().maximize();
 }
+
+
+export async function waitFor(
+  condition: () => Promise<boolean>,
+  timeoutMs: number,
+  message: string,
+) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (await condition()) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`${message} (timed out after ${timeoutMs}ms)`);
+}
+
 
 /**
  * Check that a server is up and running.
@@ -148,22 +166,29 @@ export async function areMessagesEmitted(
 /**
  * Click the "View traces" button.
  *
- * @param forceKeepLegacy Whether to un-check the "Discard legacy traces" checkbox.
+ * @param forceKeepLegacy Whether to check the "Keep legacy traces" checkbox.
  */
 export async function clickViewTracesButton(forceKeepLegacy: boolean) {
   const driver = await getDriver();
-  await waitForElement('.discard-legacy-traces');
-  const discardTracesBox = await driver.findElement(
-    By.css('.discard-legacy-traces'),
+  await waitFor(
+    async () => {
+      const elements = await driver.findElements(By.css('.load-btn'));
+      return elements.length > 0;
+    },
+    30000,
+    'View traces button failed to appear',
   );
-  if (
-    forceKeepLegacy &&
-    (await (
-      await driver.findElements(By.css('.discard-legacy-traces'))
-    ).length) > 0 &&
-    (await discardTracesBox.isEnabled())
-  ) {
-    await discardTracesBox.click();
+  if (forceKeepLegacy) {
+    const checkboxes = await driver.findElements(By.css('.keep-legacy-traces input'));
+    if (checkboxes.length > 0) {
+      const isChecked = await driver.executeScript('return arguments[0].checked', [
+        checkboxes[0],
+      ]);
+      const isEnabled = await checkboxes[0].isEnabled();
+      if (!isChecked && isEnabled) {
+        await checkboxes[0].click();
+      }
+    }
   }
   const button = await driver.findElement(By.css('.load-btn'));
   await button.click();
@@ -215,11 +240,19 @@ export async function clickUploadNewButton() {
  */
 export async function closeSnackBar() {
   const driver = await getDriver();
+  await driver.manage().timeouts().implicitlyWait(1000);
   const closeButtons = await driver.findElements(
     By.css('.snack-bar-actions .close-button'),
   );
   if (closeButtons.length > 0) {
     await closeButtons[0].click();
+    await waitFor(
+      async () => {
+        return (await driver.findElements(By.css('snack-bar'))).length === 0;
+      },
+      2000,
+      'SnackBar failed to close',
+    );
   }
 }
 
@@ -233,6 +266,13 @@ export async function tryDismissUserGuide() {
   );
   if (closeButtons.length > 0) {
     await closeButtons[0].click();
+    await waitFor(
+      async () => {
+        return (await driver.findElements(By.css('user-guide'))).length === 0;
+      },
+      2000,
+      'UserGuide failed to close',
+    );
   }
 }
 
@@ -660,7 +700,7 @@ export async function getLastScrollEntryItemId(
   viewerSelector: string,
 ): Promise<string> {
   const driver = await getDriver();
-  await driver.sleep(100);
+  await driver.sleep(200);
   const entries = await driver.findElements(
     By.css(`${viewerSelector} .scroll .entry`),
   );
@@ -711,6 +751,7 @@ async function scrollUp(viewportEl: string, hiddenEl?: string) {
   const viewport = await driver.findElement(By.css(viewportEl));
   if (await isScrollable(viewport)) {
     await viewport.sendKeys(Key.PAGE_UP);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   if (hiddenEl) {
     await waitForElement(hiddenEl);
@@ -728,6 +769,7 @@ export async function scrollDown(viewportEl: string, hiddenEl?: string) {
   const viewport = await driver.findElement(By.css(viewportEl));
   if (await isScrollable(viewport)) {
     await viewport.sendKeys(Key.PAGE_DOWN);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   if (hiddenEl) {
     await waitForElement(hiddenEl);

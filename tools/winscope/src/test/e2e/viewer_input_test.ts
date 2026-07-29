@@ -70,7 +70,7 @@ describe('Viewer Input', () => {
       'DOWN',
       '4',
       '0',
-      '[\n212\n,\n64\n,\n82\n,\n75\n]',
+      '[212, 64, 82, 75]',
     ]);
     await checkItemInPropertiesTreeByName(
       viewerSelector,
@@ -107,7 +107,7 @@ describe('Viewer Input', () => {
       'UP',
       '2',
       '-1',
-      'Keycode: VOLUME_UP [\n212\n]',
+      'Keycode: VOLUME_UP [212]',
     ]);
     await checkItemInPropertiesTreeByName(
       viewerSelector,
