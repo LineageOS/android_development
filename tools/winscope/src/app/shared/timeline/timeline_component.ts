@@ -113,6 +113,7 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 
 import {PlaybackControlsComponent} from './playback_component';
+import {TraceSelectorComponent} from './trace_selector_component';
 
 const MINI_TIMELINE: string = 'miniTimeline';
 const COLLAPSED_TIMELINE: string = 'collapsedTimeline';
@@ -140,6 +141,7 @@ const FRAME_CANVAS_ELEMENT_TIMELINE: string = 'frameCanvasElementTimeline';
     MatRippleModule,
     MatProgressSpinnerModule,
     PlaybackControlsComponent,
+    TraceSelectorComponent,
   ],
   templateUrl: './timeline_component.ng.html',
   styleUrls: ['timeline_component.scss'],
@@ -264,15 +266,6 @@ export class TimelineComponent
     },
   });
 
-  readonly getSelectedTracesToShow = computed<Array<Trace<unknown>>>(() => {
-    const sortedSelectedTraces = this.selectedTraces()
-      .slice()
-      .sort((a, b) => compareByDisplayOrder(a.type, b.type));
-    return sortedSelectedTraces.length > 8
-      ? sortedSelectedTraces.slice(0, 7)
-      : sortedSelectedTraces.slice(0, 8);
-  });
-
   readonly hasVideoThumbnail = computed(() => this.thumbnail() !== undefined);
   readonly hasThumbnailToDraw = computed(() => {
     return this.thumbnailDrawn() || this.thumbnailVideo.value() === true;
@@ -300,7 +293,7 @@ export class TimelineComponent
   });
 
   initialZoom: TimeRange | undefined = undefined;
-  selectedTracesFormControl = new FormControl<Array<Trace<unknown>>>([]);
+
   selectedTimeFormControl = new FormControl('undefined');
   selectedNsFormControl = new FormControl(
     'undefined',
@@ -411,9 +404,6 @@ export class TimelineComponent
       );
     });
     this.selectedTraces.set(selectedTraces);
-    this.selectedTracesFormControl = new FormControl<Array<Trace<unknown>>>(
-      selectedTraces,
-    );
 
     const initialTraceToCropZoom = selectedTraces.find((trace) => {
       return (
@@ -530,13 +520,6 @@ export class TimelineComponent
     this.updateTimeInputValuesToCurrentTimestamp();
   }
 
-  isOptionDisabled(trace: Trace<unknown>) {
-    const timelineData = this.timelineData();
-    return (
-      !timelineData.hasTrace(trace) || timelineData.getActiveTrace() === trace
-    );
-  }
-
   ngDoCheck() {
     const isPrevDisabled =
       !this.hasPrevEntry() || this.playbackState() !== PlaybackState.PAUSED;
@@ -551,25 +534,8 @@ export class TimelineComponent
     }
   }
 
-  applyNewTraceSelection(clickedTrace: Trace<unknown>) {
-    const timelineData = this.timelineData();
-    const selectedTraces =
-      this.selectedTracesFormControl.value ??
-      this.sortedTraces().filter((trace) => {
-        return timelineData.hasTrace(trace);
-      });
-    this.selectedTraces.set(selectedTraces);
-    this.updateStoredDeselectedTraceTypes(clickedTrace);
-  }
-
-  getTitle(trace: Trace<unknown>): string {
-    if (
-      trace.type === TraceType.VIEW_CAPTURE ||
-      trace.type === TraceType.SEARCH
-    ) {
-      return TRACE_INFO[trace.type].name + ' ' + trace.getDescriptors()[0];
-    }
-    return TRACE_INFO[trace.type].name + (trace.isDump() ? ' Dump' : '');
+  onSelectedTracesChange() {
+    this.updateStoredDeselectedTraceTypes();
   }
 
   onResize() {
@@ -894,20 +860,6 @@ export class TimelineComponent
     this.changeDetectorRef.detectChanges();
   }
 
-  getTraceTooltip(trace: Trace<unknown>): string {
-    let tooltip = TRACE_INFO[trace.type].name;
-    if (trace.type === TraceType.SCREEN_RECORDING) {
-      tooltip += ' ' + trace.getDescriptors()[0].split('.')[0];
-    }
-    if (trace.type === TraceType.VIEW_CAPTURE) {
-      tooltip += ' ' + trace.getDescriptors()[0];
-    }
-    if (trace.type === TraceType.SEARCH) {
-      tooltip += ' ' + trace.getDescriptors()[0];
-    }
-    return tooltip;
-  }
-
   hoverPositionUpdate(update: HoverPositionUpdate | undefined) {
     const prevHover = this.hoverPosition();
     this.hoverPosition.set(update);
@@ -973,7 +925,6 @@ export class TimelineComponent
       // Create new object to make sure we trigger an update on mini timeline
       const newSelectedTraces = [...selectedTraces, trace];
       this.selectedTraces.set(newSelectedTraces);
-      this.selectedTracesFormControl.setValue(newSelectedTraces);
     }
   }
 
@@ -1047,29 +998,41 @@ export class TimelineComponent
     return JSON.parse(storedDeselectedTraces ?? '[]') as TraceType[];
   }
 
-  private updateStoredDeselectedTraceTypes(clickedTrace: Trace<unknown>) {
+  private updateStoredDeselectedTraceTypes() {
     const store = this.store();
 
-    const selectedTraces = this.selectedTraces();
-    let storedDeselected = this.getStoredDeselectedTraceTypes();
+    const nextDeselected = new Set<TraceType>();
+    const allTraces = this.allTraces().mapTrace((t) => t);
+    const currentSelectedTypes = new Set(this.selectedTraces().map((t) => t.type));
+    const storedDeselected = this.getStoredDeselectedTraceTypes();
+
+    storedDeselected.forEach((type) => {
+      if (!allTraces.some((t) => t.type === type)) {
+        nextDeselected.add(type);
+      }
+    });
+
+    allTraces.forEach((trace) => {
+      if (!currentSelectedTypes.has(trace.type)) {
+        if (!storedDeselected.includes(trace.type)) {
+          Analytics.Navigation.logTraceTimelineDeselected(
+            TRACE_INFO[trace.type].name,
+          );
+        }
+        nextDeselected.add(trace.type);
+      }
+    });
+
+    const activeTraceType = this.timelineData().getActiveTrace()?.type;
     if (
-      selectedTraces.includes(clickedTrace) &&
-      storedDeselected.includes(clickedTrace.type)
+      activeTraceType !== undefined &&
+      storedDeselected.includes(activeTraceType)
     ) {
-      storedDeselected = storedDeselected.filter(
-        (stored) => stored !== clickedTrace.type,
-      );
-    } else if (
-      !selectedTraces.includes(clickedTrace) &&
-      !storedDeselected.includes(clickedTrace.type)
-    ) {
-      Analytics.Navigation.logTraceTimelineDeselected(
-        TRACE_INFO[clickedTrace.type].name,
-      );
-      storedDeselected.push(clickedTrace.type);
+      nextDeselected.add(activeTraceType);
     }
 
-    store.add(this.storeKeyDeselectedTraces, JSON.stringify(storedDeselected));
+    const currentDeselectedTypes = Array.from(nextDeselected);
+    store.add(this.storeKeyDeselectedTraces, JSON.stringify(currentDeselectedTypes));
   }
 
   private validateNsFormat(control: FormControl): ValidationErrors | null {
@@ -1155,23 +1118,18 @@ export class TimelineComponent
       const newTraces = [event.trace, ...traces];
       return newTraces.sort((a, b) => compareByDisplayOrder(a.type, b.type));
     });
-    const newSelection = [event.trace].concat(
-      this.selectedTracesFormControl.value ?? [],
-    );
-    this.selectedTracesFormControl.setValue(newSelection);
-    this.applyNewTraceSelection(event.trace);
+    this.selectedTraces.update((traces) => [event.trace, ...traces]);
+    this.onSelectedTracesChange();
   }
 
   private async onTraceRemoveRequest(event: TraceRemoveRequest) {
     this.sortedTraces.update((traces) =>
       traces.filter((trace) => trace !== event.trace),
     );
-    this.selectedTracesFormControl.setValue(
-      this.selectedTracesFormControl.value?.filter(
-        (trace) => trace !== event.trace,
-      ) ?? [],
+    this.selectedTraces.update((traces) =>
+      traces.filter((trace) => trace !== event.trace),
     );
-    this.applyNewTraceSelection(event.trace);
+    this.onSelectedTracesChange();
   }
 
   private async onTraceSearchStart() {

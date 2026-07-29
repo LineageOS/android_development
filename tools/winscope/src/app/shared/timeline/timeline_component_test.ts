@@ -212,7 +212,7 @@ describe('TimelineComponent', () => {
     await loadTracesWithOneTimestamp();
 
     expect(dom.find('#time-selector')).toBeDefined();
-    const shownSelection = dom.get('#trace-selector .shown-selection');
+    const shownSelection = dom.get('.trace-selector .shown-selection');
     const icons = shownSelection.findAll('.trace-icon');
     expect(icons.length).toBe(1);
     await checkTooltips(icons, ['Window Manager']);
@@ -233,9 +233,6 @@ describe('TimelineComponent', () => {
     const prevEntryButton = dom.get(prevEntrySelector);
 
     component.selectedTraces.set([getLoadedTrace(TraceType.SURFACE_FLINGER)]);
-    component.selectedTracesFormControl.setValue([
-      getLoadedTrace(TraceType.SURFACE_FLINGER),
-    ]);
     await dom.whenStable();
     await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
 
@@ -391,7 +388,7 @@ describe('TimelineComponent', () => {
     ];
     expectSelectedTraceTypes(expectedTypes);
     const traceIcons = dom
-      .findAll('#trace-selector .shown-selection .mat-icon')
+      .findAll('.trace-selector .shown-selection .mat-icon')
       .slice(1);
     traceIcons.forEach((el, index) => {
       const expectedType = expectedTypes[index];
@@ -407,7 +404,7 @@ describe('TimelineComponent', () => {
 
     await matOptions[3].click();
     expectSelectedTraceTypes(allTraceTypes);
-    const newIcons = dom.findAll('#trace-selector .shown-selection .mat-icon');
+    const newIcons = dom.findAll('.trace-selector .shown-selection .mat-icon');
     expect(
       Array.from(newIcons)
         .map((icon) => icon.getText())
@@ -834,7 +831,7 @@ describe('TimelineComponent', () => {
     resetDom(store);
     await loadTracesWithOneTimestamp();
 
-    const shownSelection = dom.get('#trace-selector .shown-selection');
+    const shownSelection = dom.get('.trace-selector .shown-selection');
     const icons = shownSelection.findAll('.trace-icon');
     expect(icons.length).toBe(1);
     await checkTooltips(icons, ['Window Manager']);
@@ -1797,10 +1794,6 @@ describe('TimelineComponent', () => {
     const actualSelected = c.selectedTraces().map((trace) => trace.type);
     expect(actualSelected).toEqual(expected);
 
-    const actualFormControl = c.selectedTracesFormControl.value?.map(
-      (trace) => trace.type,
-    );
-    expect(actualFormControl).toEqual(expected);
   }
 
   async function testCurrentTimestampOnButtonClick(

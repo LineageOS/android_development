@@ -205,79 +205,17 @@ limitations under the License.
             </button>
           </div>
         </div>
-        @let selected = selectedTraces();
-        <div id="trace-selector">
-          <mat-form-field
-            class="mat-form-field-appearance-none no-ripple-field"
-            subscriptSizing="dynamic"
-          >
-            <mat-select
-              #traceSelector
-              [formControl]="selectedTracesFormControl"
-              panelWidth="340px"
-              (openedChange)="onTraceSelectorOpenedChange($event, traceSelector)"
-              multiple
-            >
-              <div class="select-traces-panel">
-                <div class="tip">Filter traces in the timeline</div>
-                @for (trace of sortedTraces(); track trace) {
-                  <mat-option
-                    [value]="trace"
-                    [matTooltip]="trace.getDescriptors().join(', ')"
-                    matTooltipPosition="right"
-                    [style]="{
-                      opacity: isOptionDisabled(trace) ? 0.5 : 1.0,
-                    }"
-                    [disabled]="isOptionDisabled(trace)"
-                    (click)="applyNewTraceSelection(trace)"
-                  >
-                    <mat-icon
-                      [style]="{
-                        color: TRACE_INFO[trace.type].color,
-                      }"
-                      >{{ TRACE_INFO[trace.type].icon }}</mat-icon
-                    >
-                    {{ getTitle(trace) }}
-                  </mat-option>
-                }
-                <div class="actions">
-                  <button mat-flat-button color="primary" (click)="traceSelector.close()">
-                    Done
-                  </button>
-                </div>
-              </div>
-              <mat-select-trigger matRipple class="shown-selection small-icon-container">
-                <div class="filter-header">
-                  <span class="mat-body-2"> Filter </span>
-                  <mat-icon class="material-symbols-outlined">expand_circle_up</mat-icon>
-                </div>
-
-                <div class="trace-icons">
-                  @for (selectedTrace of getSelectedTracesToShow(); track selectedTrace) {
-                    <mat-icon
-                      class="trace-icon"
-                      [style]="{color: TRACE_INFO[selectedTrace.type].color}"
-                      [matTooltip]="getTraceTooltip(selectedTrace)"
-                      #tooltip="matTooltip"
-                      (mouseenter)="tooltip.disabled = false"
-                      (mouseleave)="tooltip.disabled = true"
-                    >
-                      {{ TRACE_INFO[selectedTrace.type].icon }}
-                    </mat-icon>
-                  }
-                  @if (selected.length > 8) {
-                    <mat-icon class="trace-icon"> more_horiz </mat-icon>
-                  }
-                </div>
-              </mat-select-trigger>
-            </mat-select>
-          </mat-form-field>
-        </div>
+        <trace-selector
+          [timelineData]="tData"
+          [sortedTraces]="sortedTraces()"
+          [(selectedTraces)]="selectedTraces"
+          (selectedTracesChange)="onSelectedTracesChange()"
+        ></trace-selector>
         @if (tData?.hasMoreThanOneDistinctTimestamp()) {
           <mini-timeline
             [timelineData]="tData"
             [currentTracePosition]="getCurrentTracePosition()"
-            [selectedTraces]="selected"
+            [selectedTraces]="selectedTraces()"
             [initialZoom]="initialZoom"
             [expandedTimelineScrollEvent]="expandedTimelineScrollEvent()"
             [expandedTimelineMouseXRatio]="expandedTimelineMouseXRatio()"
