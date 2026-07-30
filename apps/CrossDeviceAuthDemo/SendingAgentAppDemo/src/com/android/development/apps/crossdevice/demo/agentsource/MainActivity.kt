@@ -211,12 +211,12 @@ class MainActivity : Hilt_MainActivity() {
                     }
                 }
 
-                val obfuscatedDeviceId = selectedAssoc.obfuscatedId ?: selectedAssoc.id.toString()
+                val associationToken = selectedAssoc.associationToken
                 val deviceId = selectedAssoc.deviceId
 
                 Button(
                     onClick = {
-                        viewModel.generateAuthToken(obfuscatedDeviceId, deviceId, mainExecutor)
+                        viewModel.generateAuthToken(associationToken, deviceId, mainExecutor)
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
