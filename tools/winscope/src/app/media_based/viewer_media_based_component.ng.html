@@ -15,9 +15,12 @@ limitations under the License.
 -->
 
 <div class="overlay">
+  @let minimized = isMinimized();
+  @let maximized = isMaximized();
   <mat-card
     class="container"
-    [class.maximized]="isMaximized()"
+    [class.maximized]="maximized"
+    [class.minimized]="minimized"
     cdkDrag
     cdkDragBoundary=".overlay"
     (dblclick)="onOverlayDoubleClicked()"
@@ -80,7 +83,7 @@ limitations under the License.
           [disabled]="forceMinimize()"
           (click)="onMinimizeButtonClick()"
         >
-          <mat-icon> {{ isMinimized() ? 'maximize' : 'minimize' }} </mat-icon>
+          <mat-icon> {{ minimized ? 'maximize' : 'minimize' }} </mat-icon>
         </button>
 
         <button
@@ -89,11 +92,11 @@ limitations under the License.
           [disabled]="forceMinimize()"
           (click)="onMaximizeButtonClick()"
         >
-          <mat-icon> {{ isMaximized() ? 'fullscreen_exit' : 'fullscreen' }} </mat-icon>
+          <mat-icon> {{ maximized ? 'fullscreen_exit' : 'fullscreen' }} </mat-icon>
         </button>
       </span>
     </mat-card-title>
-    <div class="video-container" cdkDragHandle [style.height]="isMinimized() ? '0px' : ''">
+    <div class="video-container" cdkDragHandle [style.height]="minimized ? '0px' : ''">
       @if (showFetchingEntriesMessage) {
         <div class="mat-body-1 fetching-entries-message user-notification">
           Loading queued frame...
