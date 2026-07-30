@@ -72,10 +72,18 @@ const FRAME_CANVAS_ELEMENT_OVERLAY: string = 'frameCanvasElementOverlay';
 export class ViewerMediaBasedComponent {
   safeUrl: SafeUrl | undefined = undefined;
   showFetchingEntriesMessage = false;
-  shouldMinimize = false;
-  readonly isMaximized = signal(false);
   index = 0;
   keepCanvasAlive = false;
+
+  private readonly shouldMinimize = signal(false);
+  private readonly shouldMaximize = signal(false);
+
+  readonly isMinimized = computed(() => {
+    return this.forceMinimize() || this.shouldMinimize();
+  });
+  readonly isMaximized = computed(() => {
+    return this.shouldMaximize() && !this.isMinimized();
+  });
 
   readonly onOverlayMediaBasedTraceChange = output<number>();
   readonly onSetActiveTrace = output<number>();
@@ -162,13 +170,13 @@ export class ViewerMediaBasedComponent {
   }
 
   onMinimizeButtonClick() {
-    this.shouldMinimize = !this.shouldMinimize;
+    this.shouldMinimize.update((prev) => !prev);
   }
 
   onMaximizeButtonClick() {
     const container = this.getContainer();
     if (!this.isMaximized()) {
-      if (container) {
+      if (!this.shouldMaximize() && container) {
         this.preMaximizedWidth = container.style.width;
         this.preMaximizedDragPosition =
           this.cdkDrag()?.getFreeDragPosition() ?? {
@@ -176,20 +184,16 @@ export class ViewerMediaBasedComponent {
             y: 0,
           };
       }
-      this.isMaximized.set(true);
-      this.shouldMinimize = false;
+      this.shouldMaximize.set(true);
+      this.shouldMinimize.set(false);
     } else {
-      this.isMaximized.set(false);
+      this.shouldMaximize.set(false);
       if (container) {
         container.style.width = this.preMaximizedWidth;
       }
       this.cdkDrag()?.setFreeDragPosition(this.preMaximizedDragPosition);
     }
     this.updateMaxContainerSize();
-  }
-
-  isMinimized(): boolean {
-    return this.forceMinimize() || this.shouldMinimize;
   }
 
   hasImageToShow(): boolean {
@@ -301,7 +305,7 @@ export class ViewerMediaBasedComponent {
       );
       this.currentMaxWidth = maxWidth;
       container.style.maxWidth = `${maxWidth}px`;
-      if (this.isMaximized()) {
+      if (this.shouldMaximize()) {
         container.style.width = `${maxWidth}px`;
         this.repositionContainer();
       }
@@ -332,7 +336,7 @@ export class ViewerMediaBasedComponent {
         const width = entry.contentRect.width;
         if (this.isMaximized() && this.currentMaxWidth - width > 5) {
           this.ngZone.run(() => {
-            this.isMaximized.set(false);
+            this.shouldMaximize.set(false);
           });
         }
       }

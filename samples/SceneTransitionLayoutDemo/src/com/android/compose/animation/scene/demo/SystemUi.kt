@@ -114,7 +114,6 @@ import com.android.compose.modifiers.thenIf
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.mechanics.debug.DebugMotionValueVisualization
 import com.android.mechanics.debug.LocalMotionValueDebugController
-import com.android.mechanics.debug.MotionValueDebuggerProvider
 import kotlin.math.max
 
 object Scenes {
@@ -212,9 +211,7 @@ fun SystemUi(modifier: Modifier = Modifier) {
         rememberSaveable(stateSaver = DemoConfiguration.Saver) {
             mutableStateOf(DemoConfiguration())
         }
-    MotionValueDebuggerProvider(enableDebugger = configuration.enableMotionValueDebugger) {
-        SystemUi(configuration, { configuration = it }, modifier)
-    }
+    SystemUi(configuration, { configuration = it }, modifier)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -521,8 +518,9 @@ fun SystemUi(
                     } else {
                         null
                     }
-                val defaultMediaPlayer: (@Composable ContentScope.() -> Unit)? =
-                    mediaPlayer?.let { { it(DemoMediaPresentationStyle.Default, false) } }
+                val defaultMediaPlayer: (@Composable ContentScope.() -> Unit)? = mediaPlayer?.let {
+                    { it(DemoMediaPresentationStyle.Default, false) }
+                }
                 val compactMediaPlayer:
                     (@Composable
                     ContentScope.(revealEffect: Boolean) -> Unit)? =
@@ -717,11 +715,7 @@ fun SystemUi(
                             effectFactory = overlayEffectFactory,
                         ) {
                             FirstCompositionDelay(configuration)
-                            QuickSettingsShade(
-                                qsPager = qsPager,
-                                mediaPlayer = compactMediaPlayer,
-                                revealEffect = configuration.qsRevealEffect,
-                            )
+                            QuickSettingsShade(qsPager = qsPager, mediaPlayer = compactMediaPlayer)
                         }
 
                         overlay(

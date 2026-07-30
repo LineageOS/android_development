@@ -15,13 +15,13 @@ App**, which is installed and runs on both the source and the target device.
 Finally, communication between the devices must be coordinated via a **System
 Companion** app (i.e. a watch companion app that manages a watch/phone pairing).
 
-For example, this service is used by the ComputerControl API to allow a 3P app
-running on a peripheral (watch, car, etc.) to automate a request on the user's
-connected phone. The agent app must first create a request on the peripheral,
+For example, this service could be used to create an API allows an app
+running on a peripheral (watch, car, etc.) to perform some action on the user's
+connected phone. The app would first create a request on the peripheral,
 via `AuthenticationPolicyManager`, and then transfer the returned token to the
-agent app on the phone. The app on the phone can then use this token to call the
-ComputerControl API, which will check with `AuthenticationPolicyManager` to
-ensure the request is authorized before proceeding. The devices must be
+its associated app on the phone. The app on the phone would then use this token
+to invoke that API, which would check with `AuthenticationPolicyManager` to
+verify that the token is authorized before proceeding. The devices must be
 connected via a companion app of some kind to manage the secure communication
 channels between the devices.
 

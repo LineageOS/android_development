@@ -29,13 +29,16 @@
   pointer-events: all;
   width: max(250px, 15vw);
   min-width: 200px;
-  resize: horizontal;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   padding: 0;
   left: 80vw;
   top: 20vh;
+}
+
+.container:not(.minimized) {
+  resize: horizontal;
 }
 
 .header {

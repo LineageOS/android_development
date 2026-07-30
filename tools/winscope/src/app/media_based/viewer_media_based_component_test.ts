@@ -106,18 +106,23 @@ describe('ViewerMediaBasedComponent', () => {
   });
 
   it('can be minimized and maximized', async () => {
+    const container = dom.get('.container');
     const buttonMinimize = dom.get('.button-minimize');
     const videoContainer = dom.get('.video-container').getHTMLElement();
     expect(videoContainer.style.height).toBe('');
+    container.checkClassName('minimized', false);
 
     await buttonMinimize.click();
     expect(videoContainer.style.height).toBe('0px');
+    container.checkClassName('minimized', true);
 
     await buttonMinimize.click();
     expect(videoContainer.style.height).toBe('');
+    container.checkClassName('minimized', false);
   });
 
   it('forces minimized state', async () => {
+    const container = dom.get('.container');
     dom.setComponentInput('forceMinimize', true);
     await dom.whenStable();
 
@@ -125,11 +130,13 @@ describe('ViewerMediaBasedComponent', () => {
     const videoContainer = dom.get('.video-container').getHTMLElement();
     expect(videoContainer.style.height).toBe('0px');
     buttonMinimize.checkDisabled(true);
+    container.checkClassName('minimized', true);
 
     dom.setComponentInput('forceMinimize', false);
     await dom.whenStable();
     expect(videoContainer.style.height).toBe('');
     buttonMinimize.checkDisabled(false);
+    container.checkClassName('minimized', false);
   });
 
   it('can toggle maximize overlay size', async () => {
@@ -206,11 +213,72 @@ describe('ViewerMediaBasedComponent', () => {
     buttonMinimize.checkTextExact('maximize');
     buttonMaximize.checkTextExact('fullscreen');
     container.checkClassName('maximized', false);
+    container.checkClassName('minimized', true);
 
     await buttonMaximize.click();
     buttonMinimize.checkTextExact('minimize');
     buttonMaximize.checkTextExact('fullscreen_exit');
     container.checkClassName('maximized', true);
+    container.checkClassName('minimized', false);
+  });
+
+  it('un-maximizes when minimize button is clicked and restores maximized state when un-minimized', async () => {
+    const minimize = async () => {
+      await dom.get('.button-minimize').click();
+    };
+    const unminimize = minimize;
+    await checkHowMinimizeAffectsMaximize(minimize, unminimize);
+  });
+
+  it('un-maximizes when forceMinimize is true and restores maximized state when forceMinimize is false', async () => {
+    const minimize = async () => {
+      dom.setComponentInput('forceMinimize', true);
+      await dom.whenStable();
+    };
+    const unminimize = async () => {
+      dom.setComponentInput('forceMinimize', false);
+      await dom.whenStable();
+    };
+    await checkHowMinimizeAffectsMaximize(minimize, unminimize);
+  });
+
+  it('preserves pre-maximized dimensions', async () => {
+    const container = dom.get('.container');
+    const containerEl = container.getHTMLElement();
+    const buttonMaximize = dom.get('.button-maximize');
+    const buttonMinimize = dom.get('.button-minimize');
+    const originalWidth = containerEl.style.width;
+
+    // For maximize -> minimize -> maximize -> un-maximize, original dimensions
+    // should be preserved.
+    await buttonMaximize.click();
+    await buttonMinimize.click();
+    await buttonMaximize.click();
+    await buttonMaximize.click();
+    container.checkClassName('maximized', false);
+    container.checkClassName('minimized', false);
+    expect(containerEl.style.width).toEqual(originalWidth);
+  });
+
+  it('updates width on window resize when minimized in maximized state', async () => {
+    const container = dom.get('.container');
+    const containerEl = container.getHTMLElement();
+    const buttonMaximize = dom.get('.button-maximize');
+    const buttonMinimize = dom.get('.button-minimize');
+
+    await buttonMaximize.click();
+    const initialMaxWidth = getContainerMaxWidth();
+    expect(containerEl.style.width).toEqual(`${initialMaxWidth}px`);
+
+    await buttonMinimize.click();
+
+    const newWindowWidth = Math.floor(initialMaxWidth / 2);
+    spyOnProperty(window, 'innerWidth').and.returnValue(newWindowWidth);
+    await resizeWindow();
+
+    const newMaxWidth = getContainerMaxWidth();
+    expect(newMaxWidth).toBeLessThan(initialMaxWidth);
+    expect(containerEl.style.width).toEqual(`${newMaxWidth}px`);
   });
 
   it('shows video', async () => {
@@ -477,5 +545,32 @@ describe('ViewerMediaBasedComponent', () => {
 
   function makeVideoBlob(): Blob {
     return new Blob([], {type: 'video/mp4'});
+  }
+
+  async function checkHowMinimizeAffectsMaximize(
+    minimize: () => Promise<void>,
+    unminimize: () => Promise<void>,
+  ) {
+    const container = dom.get('.container');
+    const buttonMaximize = dom.get('.button-maximize');
+    const buttonMinimize = dom.get('.button-minimize');
+
+    await buttonMaximize.click();
+    container.checkClassName('maximized', true);
+    container.checkClassName('minimized', false);
+    buttonMinimize.checkTextExact('minimize');
+    buttonMaximize.checkTextExact('fullscreen_exit');
+
+    await minimize();
+    container.checkClassName('maximized', false);
+    container.checkClassName('minimized', true);
+    buttonMinimize.checkTextExact('maximize');
+    buttonMaximize.checkTextExact('fullscreen');
+
+    await unminimize();
+    container.checkClassName('maximized', true);
+    container.checkClassName('minimized', false);
+    buttonMinimize.checkTextExact('minimize');
+    buttonMaximize.checkTextExact('fullscreen_exit');
   }
 });
