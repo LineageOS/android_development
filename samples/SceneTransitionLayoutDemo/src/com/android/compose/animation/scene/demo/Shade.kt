@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -385,7 +386,6 @@ private fun ContentScope.UnderScrim(
                 tiles = quickSettingsTiles.take(2 * nQuickSettingsColumns),
                 nColumns = nQuickSettingsColumns,
                 isExpanded = false,
-                revealEffect = false,
                 expansionProgress = { expansionProgress },
                 horizontalPaddingModifier.element(Shade.Elements.CollapsedGrid),
             )
