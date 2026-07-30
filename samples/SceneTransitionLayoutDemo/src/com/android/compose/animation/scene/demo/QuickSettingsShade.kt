@@ -61,12 +61,12 @@ fun ContentScope.QuickSettingsShade(
             if (mediaPlayer != null) {
                 // Ensure that the media player is above the QS tiles when they fade in.
                 Box(Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp).zIndex(1f)) {
-                    mediaPlayer(true)
+                    mediaPlayer(false)
                 }
             }
 
             Spacer(Modifier.padding(top = 16.dp))
-            qsPager(true)
+            qsPager(false)
         }
     }
 }
