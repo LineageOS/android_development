@@ -28,7 +28,8 @@
 
     <application
         android:label="Agent Task Sample"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:icon="@mipmap/agent_task_sample_launcher">
 
         <activity
             android:name=".MainActivity"
@@ -44,7 +45,7 @@
         <activity-alias
             android:name=".AgentTaskAlias"
             android:targetActivity=".MainActivity"
-            android:icon="@drawable/ic_agent_task"
+            android:icon="@mipmap/agent_task_sample_launcher"
             android:label="Agent Task Launcher Alias"
             android:exported="true">
             <intent-filter>
