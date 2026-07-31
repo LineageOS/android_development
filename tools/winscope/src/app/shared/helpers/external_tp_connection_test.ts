@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import {TestBed} from '@angular/core/testing';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {QueryResult} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
@@ -28,8 +30,15 @@ describe('ExternalTpConnection', () => {
   let mockTraceProcessor: jasmine.SpyObj<TraceProcessor>;
   let mockQueryResult: jasmine.SpyObj<QueryResult>;
 
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   beforeEach(() => {
-    service = new ExternalTpConnection();
+    TestBed.configureTestingModule({
+      providers: [ExternalTpConnection],
+    });
+    service = TestBed.inject(ExternalTpConnection);
     mockTraceProcessor = jasmine.createSpyObj('TraceProcessor', ['query']);
     mockQueryResult = jasmine.createSpyObj<QueryResult>('QueryResult', [
       'numRows',

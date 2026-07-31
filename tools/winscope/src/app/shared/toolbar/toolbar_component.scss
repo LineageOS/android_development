@@ -1,0 +1,320 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.app-title {
+  height: 100%;
+}
+
+.beta-tag {
+  font-size: 0.5rem;
+  margin-left: 0.1rem;
+  color: var(--logo-blue);
+  font-weight: 800;
+  line-height: normal;
+  height: 100%;
+}
+
+.download-file-info {
+  padding-top: 3px;
+  max-width: 650px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.download-files-section {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.file-descriptor {
+  font-size: 14px;
+  padding-left: 10px;
+  max-width: 750px;
+  height: 100%;
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.file-descriptor .warning-icon {
+  padding-inline-end: 4px;
+}
+
+.file-name-input-field .right-align {
+  text-align: right;
+}
+
+.file-name-input-field .mat-mdc-text-field-wrapper {
+  width: 600px;
+  max-width: 100%;
+}
+
+.file-warning {
+  border: solid 2px var(--warning-color);
+  background: var(--warning-background-color);
+}
+
+.fixed {
+  min-width: fit-content;
+}
+
+.icon-actions {
+  height: 100%;
+  display: flex;
+  flex-shrink: 1;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.info-icon {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+  color: var(--text-color-secondary);
+}
+
+.logo {
+  height: 50%;
+}
+
+.share-link-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.share-link-field {
+  flex-grow: 1;
+}
+
+.share-menu-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.share-menu-content mat-checkbox {
+  margin-bottom: 8px;
+}
+
+.share-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+mat-toolbar.toolbar {
+  gap: 10px;
+  justify-content: space-between;
+  overflow: hidden;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.toolbar-icon-divider {
+  margin-right: 6px;
+  margin-left: 6px;
+  height: 20px;
+}
+
+.external-processor-status {
+  gap: 10px;
+  height: 30px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 30px;
+  margin: 0 12px;
+  user-select: none;
+  transition: all 0.3s ease;
+  font-family: 'Roboto', sans-serif;
+
+  &.connected {
+    background-color: var(--success-bg);
+    border: var(--success-border);
+    color: var(--success-color);
+    box-shadow: 0 2px 8px var(--success-bg);
+
+    .status-pulse.connected {
+      --status-pulse-color: var(--success-color);
+      background-color: var(--success-color);
+      box-shadow: 0 0 0 0 rgb(from var(--status-pulse-color) r g b / 0.5);
+      animation: status-pulse-animation 2s infinite;
+    }
+  }
+
+  &.connecting,
+  &.reconnecting {
+    background-color: var(--warning-bg);
+    border: var(--warning-border);
+    color: var(--warning-color);
+    box-shadow: 0 2px 8px var(--warning-bg);
+
+    .spinner-container.mini {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+
+      .ring-spinner.mini {
+        width: 12px;
+        height: 12px;
+        border: 2px solid rgb(from var(--warning-color) r g b / 0.2);
+        border-top: 2px solid var(--warning-color);
+        border-radius: 50%;
+        animation: spinner-spin 0.8s linear infinite;
+      }
+    }
+  }
+
+  &.error {
+    background-color: var(--error-bg);
+    border: var(--error-border);
+    color: var(--error-color);
+    box-shadow: 0 2px 8px var(--error-bg);
+
+    .status-pulse.error {
+      --status-pulse-color: var(--error-color);
+      background-color: var(--error-color);
+      box-shadow: 0 0 0 0 rgb(from var(--status-pulse-color) r g b / 0.5);
+      animation: status-pulse-animation 2s infinite;
+    }
+
+    .retry-external-processor-mini {
+      width: 20px;
+      height: 20px;
+      line-height: 20px;
+      margin-left: 0px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--error-color);
+      cursor: pointer;
+      background: none;
+      border: none;
+      outline: none;
+      transition: transform 0.3s ease-in-out;
+
+      mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+        line-height: 16px;
+      }
+
+      &:hover {
+        transform: rotate(180deg);
+        color: var(--error-color);
+        opacity: 0.8;
+      }
+    }
+  }
+
+  .status-pulse {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .status-text {
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+}
+
+.retry-external-processor {
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  margin-right: 8px;
+  font-weight: 500;
+  font-size: 13px;
+  transition: all 0.2s ease;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.disconnect-external-processor {
+  $error-color: var(--error-color, #f44336);
+
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  margin-right: 12px;
+  color: $error-color;
+  border-color: rgba(var(--error-color-rgb), 0.35);
+  font-weight: 500;
+  font-size: 13px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background-color: rgb(from var(--error-color) r g b / 0.04);
+    border-color: rgb(from var(--error-color) r g b / 0.6);
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@keyframes status-pulse-animation {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgb(from var(--status-pulse-color) r g b / 0.7);
+  }
+
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgb(from var(--status-pulse-color) r g b / 0);
+  }
+
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgb(from var(--status-pulse-color) r g b / 0);
+  }
+}
+
+@keyframes spinner-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
