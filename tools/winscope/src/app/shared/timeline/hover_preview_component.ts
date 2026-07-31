@@ -42,6 +42,7 @@ import {TracePosition} from '@trace_api/trace_position';
     '[style.left]': 'leftStyle()',
     '[style.transform]': 'transformStyle()',
     '[style.display]': 'displayStyle()',
+    '[style.width]': "'max-content'",
   },
 })
 export class HoverPreviewComponent {
@@ -52,10 +53,16 @@ export class HoverPreviewComponent {
   >();
   readonly bottomOffsetElement = input<HTMLElement | undefined>();
 
+  // Used for instantaneous css adjustment for smooth UX.
   readonly hoverPosition = signal<HoverPositionUpdate | undefined>(undefined);
   readonly hoverSeekDirection = signal<SeekDirection>(SeekDirection.FORWARDS);
   readonly thumbnailDrawn = signal(false);
   readonly showSlowFrameLoadingBanner = signal(false);
+
+  // Used for video thumbnail updates to prevent stall.
+  private readonly hoverPositionDebounced = signal<
+    HoverPositionUpdate | undefined
+  >(undefined);
 
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -86,52 +93,44 @@ export class HoverPreviewComponent {
   }
 
   private hoverDebounceTimeoutId: NodeJS.Timeout | undefined = undefined;
-  private lastRawHover: HoverPositionUpdate | undefined = undefined;
-
   private slowFrameTimeoutId: NodeJS.Timeout | undefined = undefined;
 
   onHoverPositionUpdate(update: HoverPositionUpdate | undefined) {
-    if (this.hoverDebounceTimeoutId) {
-      clearTimeout(this.hoverDebounceTimeoutId);
-    }
-    if (update === undefined) {
-      this.hoverPosition.set(undefined);
-      this.lastRawHover = undefined;
-      return;
-    }
-
-    if (
-      this.lastRawHover !== undefined &&
-      update.posX !== this.lastRawHover.posX
-    ) {
-      const seekDirection =
-        update.posX < this.lastRawHover.posX
+    clearTimeout(this.hoverDebounceTimeoutId);
+    const prevPos = this.hoverPosition()?.posX;
+    if (update && prevPos !== undefined && update.posX !== prevPos) {
+      this.hoverSeekDirection.set(
+        update.posX < prevPos
           ? SeekDirection.BACKWARDS
-          : SeekDirection.FORWARDS;
-      this.hoverSeekDirection.set(seekDirection);
+          : SeekDirection.FORWARDS,
+      );
     }
-    this.lastRawHover = update;
+    this.hoverPosition.set(update);
+    if (!update || this.isFrameCached(update)) {
+      this.hoverPositionDebounced.set(update);
+    } else {
+      this.hoverDebounceTimeoutId = setTimeout(() => {
+        this.hoverPositionDebounced.set(update);
+      }, 35);
+    }
+  }
 
+  private isFrameCached(update: HoverPositionUpdate): boolean {
     const trace = this.currentScreenRecordingTrace();
     const thumbnail = this.thumbnail();
-    if (trace && thumbnail) {
-      const entry = findCorrespondingEntry(
-        trace,
-        TracePosition.fromTimestamp(update.ts),
-      );
-      if (entry && thumbnail.isFrameCached(entry.getIndex())) {
-        this.hoverPosition.set(update);
-        return;
-      }
+    if (!trace || !thumbnail) {
+      return false;
     }
-    this.hoverDebounceTimeoutId = setTimeout(() => {
-      this.hoverPosition.set(update);
-    }, 35);
+    const entry = findCorrespondingEntry(
+      trace,
+      TracePosition.fromTimestamp(update.ts),
+    );
+    return entry ? thumbnail.isFrameCached(entry.getIndex()) : false;
   }
 
   readonly thumbnailVideo = resource({
     params: () => {
-      const hoverPos = this.hoverPosition();
+      const hoverPos = this.hoverPositionDebounced();
       const trace = this.currentScreenRecordingTrace();
       const thumbnail = this.thumbnail();
       if (hoverPos?.ts !== undefined && trace && thumbnail) {
