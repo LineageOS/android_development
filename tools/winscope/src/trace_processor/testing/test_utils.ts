@@ -22,6 +22,7 @@ import {
   RowIterator,
 } from '@trace_processor/query_result';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
+import {configureTraceProcessorForTest} from './test_config';
 
 /**
  * Creates Jasmine spy objects for `QueryResult` and `RowIterator` to mock the
@@ -77,6 +78,7 @@ export function makeSearchTraceSpies(
 export async function runQueryAndGetResult(
   query: string,
 ): Promise<QueryResult> {
+  configureTraceProcessorForTest();
   const tp = TraceProcessorFactory.getSingleInstance();
   return tp.query(query);
 }

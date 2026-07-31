@@ -39,6 +39,7 @@ import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -236,6 +237,7 @@ describe('PerfettoParserFactory', () => {
       (
         TraceProcessorFactory.getSingleInstance as jasmine.Spy
       ).and.callThrough();
+      configureTraceProcessorForTest();
     });
 
     it('is robust to invalid perfetto file', async () => {

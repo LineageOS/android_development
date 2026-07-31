@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import {getRootUrl} from '@common/window';
-import {globalConfig} from '@compat/global_config';
 import {HttpRpcEngine} from '@trace_processor/perfetto/http_rpc_engine';
 import {
   initWasm,
@@ -29,10 +27,7 @@ export class TraceProcessorFactory {
 
   static getSingleInstance(): TraceProcessor {
     if (!TraceProcessorFactory.tp) {
-      const traceProcessorRootUrl = globalConfig.isTestMode()
-        ? location.origin + '/'
-        : getRootUrl();
-      initWasm(traceProcessorRootUrl);
+      initWasm();
       const engineId = 'random-id';
       TraceProcessorFactory.tp = new TraceProcessorProxy(
         new WasmEngineProxy(engineId),

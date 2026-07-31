@@ -21,6 +21,8 @@ import {
   WasmEngineProxy,
 } from '@trace_processor/perfetto/wasm_engine_proxy';
 
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
+
 import {
   initializeTableIfNotExists,
   initializeTableOrViewIfNotExists,
@@ -32,9 +34,8 @@ import {
 
 describe('TraceProcessorProxy', () => {
   beforeAll(() => {
-    initWasm(
-      location.origin + '/base/deps_build/trace_processor/to_be_served/',
-    );
+    configureTraceProcessorForTest();
+    initWasm();
   });
 
   it('can parse and query a trace', async () => {

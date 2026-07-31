@@ -70,6 +70,7 @@ import {
   InfoBannerAction,
   UploadTracesComponent,
 } from '@app/trace_loading/upload_traces_component';
+import {configureWinscopeTraceProcessor} from '@app/winscope_trace_processor_config';
 import {DOWNLOAD_FILENAME_REGEX} from '@common/io';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {PersistentStore} from '@common/store/persistent_store';
@@ -473,6 +474,7 @@ export class AppComponent
   readonly showWaterEmoji: boolean;
 
   constructor() {
+    configureWinscopeTraceProcessor();
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
     const username =
       document.querySelector('app-root')?.getAttribute('data-username') ?? '';
