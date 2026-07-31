@@ -50,7 +50,9 @@ export function memory64Supported(): boolean {
 }
 
 export function traceProcessorWasmUrl(): string {
-  return memory64Supported()
-    ? 'trace_processor_memory64.wasm'
-    : 'trace_processor.wasm';
+  return 'trace_processor.wasm';
+}
+
+export function traceProcessorWasmUrl64(): string {
+  return 'trace_processor_memory64.wasm';
 }
