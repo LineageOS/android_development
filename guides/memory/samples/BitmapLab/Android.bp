@@ -5,6 +5,8 @@ android_app {
     ],
     resource_dirs: ["res"],
     platform_apis: true,
+    min_sdk_version: "35",
+    target_sdk_version: "35",
     certificate: "platform",
     optimize: {
         enabled: false,
