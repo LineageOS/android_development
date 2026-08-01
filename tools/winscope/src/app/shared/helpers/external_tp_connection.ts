@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Injectable, NgZone, signal} from '@angular/core';
+import {Injectable, NgZone, signal, inject} from '@angular/core';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 
 /**
@@ -40,8 +40,9 @@ export class ExternalTpConnection {
   readonly connectionError = signal<string | undefined>(undefined);
 
   private retryTimeoutId: ReturnType<typeof setTimeout> | undefined;
+  private readonly ngZone = inject(NgZone, {optional: true});
 
-  constructor(private readonly ngZone?: NgZone) {}
+  constructor() {}
 
   private runInZone(fn: () => void) {
     if (this.ngZone) {

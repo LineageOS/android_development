@@ -60,9 +60,16 @@ import {
   WarningDialogData,
   WarningDialogResult,
 } from '@app/shared/dialog/warning_dialog_component';
+
+import {AppUrlParser} from '@app/shared/helpers/app_url_parser';
+import {
+  ExternalTpConnection,
+  ExternalTraceConnectionState,
+} from '@app/shared/helpers/external_tp_connection';
 import {ShortcutsComponent} from '@app/shared/shortcuts_panel/shortcuts_component';
 import {SnackBarOpener} from '@app/shared/snackbar/snack_bar_opener';
 import {TimelineComponent} from '@app/shared/timeline/timeline_component';
+import {ToolbarComponent} from '@app/shared/toolbar/toolbar_component';
 import {UserGuideComponent} from '@app/shared/user_guide/user_guide_component';
 import {CollectTracesComponent} from '@app/trace_collection/collect_traces_component';
 import {
@@ -70,6 +77,7 @@ import {
   InfoBannerAction,
   UploadTracesComponent,
 } from '@app/trace_loading/upload_traces_component';
+import {configureWinscopeTraceProcessor} from '@app/winscope_trace_processor_config';
 import {DOWNLOAD_FILENAME_REGEX} from '@common/io';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {PersistentStore} from '@common/store/persistent_store';
@@ -132,20 +140,16 @@ import {TimelineData} from '@ui/timeline/timeline_data';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 import {makeWarningExternalTraceProcessorMp4Only} from '@ui/trace_loading/warnings';
-import {AppUrlParser} from '@url_parser/app_url_parser';
 import {RequestData} from '@url_parser/url_request_data';
 
+import {ShareLinkBuilder} from '@app/shared/toolbar/share_link_builder';
 import {RemoteTraceBootstrapper} from '@ui/remote_trace_bootstrapper';
-import {ShareLinkBuilder} from '@ui/share_link_builder';
-import {
-  ExternalTpConnection,
-  ExternalTraceConnectionState,
-} from './external_tp_connection';
 import {
   ASSISTANT_SERVICE_TOKEN,
   AssistantInterface,
   SessionStateProvider,
 } from './plugins/assistant_interface';
+
 import {AngularViewer} from './shared/angular_viewer';
 import {TraceViewComponent} from './trace_view_component';
 import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
@@ -158,6 +162,7 @@ import {ViewersLoaded, ViewersUnloaded} from './viewers_events';
   encapsulation: ViewEncapsulation.None,
   standalone: true,
   imports: [
+    ToolbarComponent,
     CommonModule,
     ClipboardModule,
     FormsModule,
@@ -195,7 +200,6 @@ export class AppComponent
   readonly assistantService: AssistantInterface | undefined =
     inject(ASSISTANT_SERVICE_TOKEN, {optional: true}) || undefined;
 
-  private readonly pageTitle = inject(Title);
   private readonly ngZone = inject(NgZone);
   private readonly dialog = inject(MatDialog);
   private readonly location = inject(Location);
@@ -227,18 +231,12 @@ export class AppComponent
   viewers: AngularViewer[] = [];
   loadedFileData: LoadedFileData;
   mediator: Mediator;
-  currentTimestamp?: Timestamp;
+
   appStorage: Store;
-  filenameFormControl = new FormControl(
-    'winscope',
-    Validators.compose([
-      Validators.required,
-      Validators.pattern(DOWNLOAD_FILENAME_REGEX),
-    ]),
-  );
+  readonly filename = signal('winscope');
   private sendRefreshDumpsRequest = false;
 
-  private readonly urlParser = new AppUrlParser(window.location.search);
+  readonly urlParser = new AppUrlParser(window.location.search);
 
   downloadZip: (blob: Blob, fileName: string) => Promise<void> = async (
     blob: Blob,
@@ -253,40 +251,22 @@ export class AppComponent
   readonly dataLoaded = signal(false);
   readonly showDataLoadedElements = signal(false);
   readonly showUserGuide = signal(false);
-  readonly isBeta = signal(/(staging|autopush)/.test(window.location.hostname));
   readonly collapsedTimelineHeight = signal(0);
-  readonly isEditingFilename = signal(false);
-  readonly canShareLocation = signal(false);
-  readonly canShareBookmarks = signal(false);
-  readonly canShareQueries = signal(false);
-  readonly shareLocation = signal(true);
-  readonly shareBookmarks = signal(true);
-  readonly shareSearchQueries = signal(true);
-  readonly generatedShareLink = signal('');
   readonly isDarkModeOn = signal(false);
   readonly downloadProgress = signal<number | undefined>(undefined);
   readonly initialRequestData = resource({
     loader: async () => await this.getEncodedRequestData(),
   });
 
+  readonly currentTimestamp = signal<Timestamp | undefined>(undefined);
+  readonly activeTraceType = signal<TraceType | undefined>(undefined);
+  readonly traceSearchQueries = signal<string[]>([]);
+  readonly bookmarks = signal<Timestamp[]>([]);
+
   // Computed Signals
-  readonly showShareOptionsContainer = computed(() => {
-    return (
-      this.canShareLocation() ||
-      this.canShareBookmarks() ||
-      this.canShareQueries()
-    );
-  });
-  readonly shareLinkBuilder = computed(() => {
-    return new ShareLinkBuilder(
-      this.initialRequestData.value(),
-      this.urlParser.getIssueId(),
-      this.urlParser.getAttachmentIds(),
-      this.urlParser.getSourceType(),
-    );
-  });
-  readonly canShareLink = computed(() =>
-    this.shareLinkBuilder().canShareLink(),
+  readonly proxyRequest = computed(() => this.initialRequestData.value());
+  readonly shareLinkBuilder = computed(
+    () => new ShareLinkBuilder(this.proxyRequest()),
   );
   readonly logoUrl = computed(() => {
     const logoPath = this.isDarkModeOn()
@@ -473,6 +453,7 @@ export class AppComponent
   readonly showWaterEmoji: boolean;
 
   constructor() {
+    configureWinscopeTraceProcessor();
     UserNotifier.setNotificationListener(inject(SnackBarOpener));
     const username =
       document.querySelector('app-root')?.getAttribute('data-username') ?? '';
@@ -512,13 +493,6 @@ export class AppComponent
       this.persistentStore,
       this.assistantService,
     );
-    effect(() => {
-      const request = this.initialRequestData.value();
-      const isLoading = this.initialRequestData.isLoading();
-      if (!isLoading) {
-        this.updateShareLink();
-      }
-    });
 
     this.updateShareState();
 
@@ -653,35 +627,18 @@ export class AppComponent
     await this.mediator.onWinscopeEvent(new DarkModeToggled(enabled));
   }
 
-  onPencilIconClick() {
-    this.isEditingFilename.set(true);
-  }
-
-  trySubmitFilename() {
-    if (this.filenameFormControl.invalid) {
-      return;
-    }
-    this.isEditingFilename.set(false);
-    this.pageTitle.setTitle(`Winscope | ${this.filenameFormControl.value}`);
-  }
-
   async onDownloadTracesButtonClick(progressListener: ProgressListener = this) {
-    if (this.filenameFormControl.invalid) {
-      return;
-    }
     const archiveBlob =
       await this.loadedFileData.makeZipArchiveWithLoadedTraceFiles(
         (perc: number) => {
           progressListener.onProgressUpdate('Downloading', 90 * perc);
         },
       );
-    let baseFilename =
-      (this.showDataLoadedElements()
-        ? this.filenameFormControl.value
-        : this.loadedFileData.getDownloadArchiveFilename()) ??
-      LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
-    baseFilename = LoadedFileData.addWinscopeSuffix(baseFilename);
-    const archiveFilename = `${baseFilename}.zip`;
+    const archiveFilename = `${
+      this.showDataLoadedElements()
+        ? this.filename()
+        : this.loadedFileData.getDownloadArchiveFilename()
+    }.zip`;
     await this.downloadTraces(archiveBlob, archiveFilename);
     progressListener.onOperationFinished(true);
   }
@@ -867,24 +824,15 @@ export class AppComponent
   }
 
   async getEncodedRequestData(): Promise<RequestData | undefined> {
-    return await this.urlParser.getEncodedRequestData();
-  }
-
-  hasBookmarksToShare(): boolean {
-    return (this.timelineComponent()?.bookmarks()?.length ?? 0) > 0;
-  }
-
-  hasTimestampToShare(): boolean {
-    return this.mediator.getCurrentTimestamp() !== undefined;
-  }
-
-  hasQueriesToShare(): boolean {
-    return this.getTraceSearchQueries().length > 0;
+    return this.urlParser.getEncodedRequestData();
   }
 
   updateShareState() {
     this.initialRequestData.reload();
-    this.updateShareOptionsVisibility();
+    this.currentTimestamp.set(this.mediator.getCurrentTimestamp());
+    this.activeTraceType.set(this.mediator.getActiveTraceType());
+    this.traceSearchQueries.set(this.getTraceSearchQueries());
+    this.bookmarks.set(this.timelineComponent()?.bookmarks() ?? []);
   }
 
   getTraceSearchQueries(): string[] {
@@ -894,27 +842,6 @@ export class AppComponent
         ?.getTraces()
         .flatMap((t) => t.getDescriptors()) ?? []
     );
-  }
-
-  updateShareLink() {
-    const selectedOptions = Object.entries({
-      location: this.shareLocation(),
-      bookmarks: this.shareBookmarks(),
-      searchQueries: this.shareSearchQueries(),
-    })
-      .filter(([_key, value]) => value)
-      .map(([key, _value]) => key);
-
-    const generated = this.shareLinkBuilder().buildShareLink(
-      selectedOptions,
-      this.mediator.getCurrentTimestamp()?.getValueNs().toString(),
-      this.mediator.getActiveTraceType(),
-      this.getTraceSearchQueries(),
-      this.timelineComponent()
-        ?.bookmarks()
-        .map((bookmark) => bookmark.getValueNs().toString()) ?? [],
-    );
-    this.generatedShareLink.set(generated);
   }
 
   allTracesAreDumps(): boolean {
@@ -1044,11 +971,7 @@ export class AppComponent
   private async onViewersLoaded(event: ViewersLoaded) {
     this.viewers = event.viewers;
     this.initialTimelineTabTraceType = event.initialTimelineTabTraceType;
-    this.filenameFormControl.setValue(
-      this.loadedFileData.getDownloadArchiveFilename(),
-    );
-    this.pageTitle.setTitle(`Winscope | ${this.filenameFormControl.value}`);
-    this.isEditingFilename.set(false);
+    this.filename.set(this.loadedFileData.getDownloadArchiveFilename());
 
     // some elements e.g. timeline require dataLoaded to be set outside NgZone
     // to render
@@ -1108,7 +1031,6 @@ export class AppComponent
 
     this.dataLoaded.set(false);
     this.showDataLoadedElements.set(false);
-    this.pageTitle.setTitle('Winscope');
     this.changeDetectorRef.detectChanges();
     this.updateShareState();
     this.setComponentsToMediator();
@@ -1174,12 +1096,6 @@ export class AppComponent
         await this.mediator.onWinscopeEvent(new TabbedViewSwitchRequest(trace));
       }
     }
-  }
-
-  private updateShareOptionsVisibility() {
-    this.canShareLocation.set(this.hasTimestampToShare());
-    this.canShareBookmarks.set(this.hasBookmarksToShare());
-    this.canShareQueries.set(this.hasQueriesToShare());
   }
 
   private goToLink(url: string) {

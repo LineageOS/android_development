@@ -46,6 +46,7 @@ import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
@@ -296,6 +297,7 @@ export async function getPerfettoParsers(
     ? await makeConverterWithUtcOffset()
     : makeConverterNoRteOffsets();
 
+  configureTraceProcessorForTest();
   const traceProcessor = TraceProcessorFactory.getSingleInstance();
   await traceProcessor.reset({
     cropTrackEvents: false,
@@ -339,8 +341,9 @@ export async function getPerfettoParsers(
         ON tr.rect_id = rr.id`);
   }
 
-  const traceGeometryData =
-      await new TraceGeometryDataQuery().execute(traceProcessor);
+  const traceGeometryData = await new TraceGeometryDataQuery().execute(
+    traceProcessor,
+  );
 
   const parsers: Array<Parser<HierarchyTreeNode> & FileReader> = [];
   for (const ParserType of PERFETTO_PARSERS) {

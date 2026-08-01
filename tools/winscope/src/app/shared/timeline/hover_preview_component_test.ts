@@ -15,20 +15,30 @@
  */
 
 import {TestBed} from '@angular/core/testing';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
+import {Timer} from '@common/time/timer';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {SeekDirection} from '@trace/media_based/seek_direction';
 import {Thumbnail} from '@trace/media_based/thumbnail';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
+import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 
 import {HoverPreviewComponent} from './hover_preview_component';
 
 describe('HoverPreviewComponent', () => {
+  const converter = makeConverterZeroRteOffsets();
+  const timestamp100 = converter.makeTimestampFromRealNs(BigInt(100));
+
   let dom: DOMTestHelper<HoverPreviewComponent>;
   let component: HoverPreviewComponent;
   let htmlElement: HTMLElement;
-  const converter = makeConverterZeroRteOffsets();
+
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -50,70 +60,61 @@ describe('HoverPreviewComponent', () => {
   });
 
   it('renders timestamp correctly', async () => {
-    const timestamp = converter.makeTimestampFromRealNs(BigInt(100));
-    component.hoverPosition.set({ts: timestamp, posX: 0, xRatio: 0});
+    component.hoverPosition.set({ts: timestamp100, posX: 0, xRatio: 0});
     await dom.whenStable();
     dom.get('.hover-timestamp').checkTextExact('00:00:00.000');
   });
 
   it('renders video thumbnail when available', async () => {
-    const timestamp = converter.makeTimestampFromRealNs(BigInt(100));
-    component.hoverPosition.set({ts: timestamp, posX: 0, xRatio: 0});
     dom.setComponentInput('expanded', false);
-    const thumbnailSpy = jasmine.createSpyObj('thumbnail', [
-      'getBackgroundSize',
-      'getThumbWidth',
-      'getThumbHeight',
-      'drawFrame',
-    ]);
-    thumbnailSpy.getBackgroundSize.and.returnValue({width: 10, height: 10});
-    thumbnailSpy.getThumbWidth.and.resolveTo(10);
-    thumbnailSpy.getThumbHeight.and.resolveTo(10);
-    thumbnailSpy.drawFrame.and.resolveTo();
+    const thumbnailSpy = makeThumbnail(true);
     dom.setComponentInput('thumbnail', thumbnailSpy);
-    await dom.whenStable();
 
-    expect(
-      dom.getHTMLElement().querySelector('.thumbnail-wrapper'),
-    ).toBeTruthy();
+    const trace = makeTrace();
+    dom.setComponentInput('currentScreenRecordingTrace', trace);
+
+    component.onHoverPositionUpdate({ts: timestamp100, posX: 0, xRatio: 0});
+    await dom.whenStable();
+    expect(dom.find('.thumbnail-wrapper')).toBeDefined();
   });
 
   it('debounces hover position updates and handles movement direction', async () => {
-    const timestamp = converter.makeTimestampFromRealNs(BigInt(100));
-    component.onHoverPositionUpdate({ts: timestamp, posX: 10, xRatio: 0});
+    component.onHoverPositionUpdate({ts: timestamp100, posX: 10, xRatio: 0});
 
-    component.onHoverPositionUpdate({ts: timestamp, posX: 20, xRatio: 0});
+    component.onHoverPositionUpdate({ts: timestamp100, posX: 20, xRatio: 0});
     expect(component.hoverSeekDirection()).toBe(SeekDirection.FORWARDS);
 
-    component.onHoverPositionUpdate({ts: timestamp, posX: 5, xRatio: 0});
+    component.onHoverPositionUpdate({ts: timestamp100, posX: 5, xRatio: 0});
     expect(component.hoverSeekDirection()).toBe(SeekDirection.BACKWARDS);
 
     component.onHoverPositionUpdate(undefined);
     expect(component.hoverPosition()).toBeUndefined();
   });
 
+  it('debounces uncached frame updates and draws immediately when frame is cached', async () => {
+    const thumbnailSpy = makeThumbnail(false);
+    dom.setComponentInput('thumbnail', thumbnailSpy);
+
+    const trace = makeTrace();
+    dom.setComponentInput('currentScreenRecordingTrace', trace);
+    dom.setComponentInput('expanded', false);
+
+    component.onHoverPositionUpdate({ts: timestamp100, posX: 0, xRatio: 0});
+    expect(thumbnailSpy.drawFrame).not.toHaveBeenCalled();
+
+    await new Timer(45, 45).sleepMs();
+    await dom.whenStable();
+    expect(thumbnailSpy.drawFrame).toHaveBeenCalled();
+  });
+
   describe('thumbnailVideo loader', () => {
     it('returns false when canvas is missing', async () => {
-      const timestamp = converter.makeTimestampFromRealNs(BigInt(100));
-      component.hoverPosition.set({ts: timestamp, posX: 0, xRatio: 0});
-
-      const thumbnailSpy = jasmine.createSpyObj('thumbnail', [
-        'getBackgroundSize',
-        'getThumbWidth',
-        'getThumbHeight',
-        'drawFrame',
-      ]);
-      thumbnailSpy.getBackgroundSize.and.returnValue({width: 10, height: 10});
-      thumbnailSpy.getThumbWidth.and.resolveTo(10);
-      thumbnailSpy.getThumbHeight.and.resolveTo(10);
-      thumbnailSpy.drawFrame.and.resolveTo();
+      const thumbnailSpy = makeThumbnail(true);
       dom.setComponentInput('thumbnail', thumbnailSpy);
 
-      const trace = new TraceBuilder<any>()
-        .setType(TraceType.SCREEN_RECORDING)
-        .setEntries([{index: 0, timestamp: timestamp}])
-        .build();
+      const trace = makeTrace();
       dom.setComponentInput('currentScreenRecordingTrace', trace);
+      component.onHoverPositionUpdate({ts: timestamp100, posX: 0, xRatio: 0});
 
       // Force element to be missing canvas
       dom.setComponentInput('expanded', true);
@@ -127,33 +128,23 @@ describe('HoverPreviewComponent', () => {
     });
 
     it('returns false when abortSignal is aborted', async () => {
-      const timestamp = converter.makeTimestampFromRealNs(BigInt(100));
-      component.hoverPosition.set({ts: timestamp, posX: 0, xRatio: 0});
-
-      const thumbnailSpy = jasmine.createSpyObj('thumbnail', [
-        'getBackgroundSize',
-        'getThumbWidth',
-        'getThumbHeight',
-        'drawFrame',
-      ]);
-      thumbnailSpy.getBackgroundSize.and.returnValue({width: 10, height: 10});
-      thumbnailSpy.getThumbWidth.and.resolveTo(10);
-      thumbnailSpy.getThumbHeight.and.resolveTo(10);
+      const thumbnailSpy = makeThumbnail(true);
 
       // Create a promise we can control to delay drawFrame
-      let resolveDrawFrame: () => void = () => {};
-      const drawFramePromise = new Promise<void>((resolve) => {
+      let resolveDrawFrame: (
+        value: boolean | PromiseLike<boolean>,
+      ) => void = () => {};
+      const drawFramePromise = new Promise<boolean>((resolve) => {
         resolveDrawFrame = resolve;
+        return true;
       });
       thumbnailSpy.drawFrame.and.returnValue(drawFramePromise);
       dom.setComponentInput('thumbnail', thumbnailSpy);
 
-      const trace = new TraceBuilder<any>()
-        .setType(TraceType.SCREEN_RECORDING)
-        .setEntries([{index: 0, timestamp: timestamp}])
-        .build();
+      const trace = makeTrace();
       dom.setComponentInput('currentScreenRecordingTrace', trace);
       dom.setComponentInput('expanded', false);
+      component.onHoverPositionUpdate({ts: timestamp100, posX: 0, xRatio: 0});
 
       // The custom drawFramePromise is intentionally left unresolved to
       // simulate an ongoing drawFrame request that could be subsequently
@@ -163,14 +154,43 @@ describe('HoverPreviewComponent', () => {
 
       // Trigger a new parameter state to abort the previous loader
       const timestamp2 = converter.makeTimestampFromRealNs(BigInt(200));
-      component.hoverPosition.set({ts: timestamp2, posX: 0, xRatio: 0});
+      component.onHoverPositionUpdate({ts: timestamp2, posX: 0, xRatio: 0});
       TestBed.tick();
 
       // Resolve the original promise now that it's been aborted
-      resolveDrawFrame();
+      resolveDrawFrame(true);
       await dom.whenStable();
 
       expect(thumbnailSpy.drawFrame).toHaveBeenCalled();
     });
   });
+
+  function makeThumbnail(isFrameCached: boolean): jasmine.SpyObj<Thumbnail> {
+    const thumbnailSpy = jasmine.createSpyObj('thumbnail', [
+      'getBackgroundSize',
+      'getThumbWidth',
+      'getThumbHeight',
+      'drawFrame',
+      'isFrameCached',
+    ]);
+    thumbnailSpy.getBackgroundSize.and.returnValue({width: 10, height: 10});
+    thumbnailSpy.getThumbWidth.and.resolveTo(10);
+    thumbnailSpy.getThumbHeight.and.resolveTo(10);
+    thumbnailSpy.drawFrame.and.resolveTo();
+    thumbnailSpy.isFrameCached.and.returnValue(isFrameCached);
+    return thumbnailSpy;
+  }
+
+  function makeTrace(): Trace<MediaBasedTraceEntry> {
+    const entry = jasmine.createSpyObj<MediaBasedTraceEntry>(
+      'entry',
+      [],
+      ['thumbnail'],
+    );
+    return new TraceBuilder<MediaBasedTraceEntry>()
+      .setType(TraceType.SCREEN_RECORDING)
+      .setEntries([entry])
+      .setTimestamps([timestamp100])
+      .build();
+  }
 });

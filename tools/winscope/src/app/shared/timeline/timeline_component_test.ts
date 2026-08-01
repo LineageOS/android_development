@@ -1376,18 +1376,29 @@ describe('TimelineComponent', () => {
       ts: time105,
       xRatio: 0.5,
     });
-    expect(component.hoverPreview().hoverPosition()?.ts).toEqual(time105);
+    await dom.whenStable();
+    expect(mockThumbnail.drawFrame).toHaveBeenCalledWith(
+      jasmine.anything(),
+      1,
+      jasmine.anything(),
+    );
 
+    mockThumbnail.drawFrame.calls.reset();
     miniTimeline.onHoverPositionUpdate.emit({
       posX: 20,
       ts: time110,
       xRatio: 0.8,
     });
     await new Timer(5, 5).sleepMs();
-    expect(component.hoverPreview().hoverPosition()?.ts).not.toEqual(time110);
+    expect(mockThumbnail.drawFrame).not.toHaveBeenCalled();
 
     await new Timer(80, 80).sleepMs();
-    expect(component.hoverPreview().hoverPosition()?.ts).toEqual(time110);
+    await dom.whenStable();
+    expect(mockThumbnail.drawFrame).toHaveBeenCalledWith(
+      jasmine.anything(),
+      2,
+      jasmine.anything(),
+    );
   });
 
   it('displays slow frame loading banner only when drawing exceeds 250ms', async () => {

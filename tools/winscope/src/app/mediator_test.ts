@@ -76,6 +76,7 @@ import {
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {
   AppFilesCollected,
@@ -184,6 +185,7 @@ describe('Mediator', () => {
   let tracePositionUpdateListeners: WinscopeEventListener[];
 
   beforeAll(async () => {
+    configureTraceProcessorForTest();
     const {name, descriptors} = await getPerfettoTraceDescriptors();
     Registry.getInstance().parseDescriptors(name, descriptors);
     inputFiles = [

@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import {analyticsLogEvent} from '@common/analytics';
 import {
   EngineBase,
   TraceProcessorConfig,
 } from '@trace_processor/perfetto/engine';
+import {getTraceProcessorConfig} from './config';
 
 import {QueryResult} from './query_result';
 import {RawDataQueryResult} from './raw_data_query_result';
@@ -56,9 +56,7 @@ export class TraceProcessorProxy implements TraceProcessor {
   async query(sqlQuery: string): Promise<QueryResult> {
     const startTimeMs = Date.now();
     const result = await this.engine.query(sqlQuery);
-    analyticsLogEvent('tp_general_query_time', {
-      value: Date.now() - startTimeMs,
-    });
+    getTraceProcessorConfig().onQueryFinished?.(Date.now() - startTimeMs);
     return result;
   }
 

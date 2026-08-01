@@ -39,6 +39,7 @@ import {ParserViewCapture} from '@parsers/view_capture/parser_view_capture';
 import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 /**
@@ -104,6 +105,7 @@ export async function convertToPerfettoTrace(
   timestampConverter: TimestampConverter,
   existingPerfettoFile?: TraceFile,
 ): Promise<Array<Parser<HierarchyTreeNode>>> {
+  configureTraceProcessorForTest();
   const converter = new LegacyToPerfettoConverter()
     .setLegacyFileReaders(fileReaders)
     .setAllFileReaders(fileReaders);

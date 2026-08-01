@@ -43,6 +43,7 @@ import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
 import {makeSpyQueryResult} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
@@ -106,6 +107,7 @@ describe('LoadedFileData', () => {
   let originalTimeout: number;
 
   beforeAll(async () => {
+    configureTraceProcessorForTest();
     originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
     jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
     const {name, descriptors} = await getPerfettoTraceDescriptors();

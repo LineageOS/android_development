@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import java.util.UUID
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -101,14 +102,14 @@ class SendingAgentViewModel @Inject constructor(
     }
 
     /**
-     * Generates an authentication token for the given [obfuscatedDeviceId] and [deviceId].
+     * Generates an authentication token for the given [associationToken] and [deviceId].
      *
      * [deviceId] is used to force masquerade mode if provided.
      */
-    fun generateAuthToken(obfuscatedDeviceId: String, deviceId: DeviceId?, executor: Executor) {
+    fun generateAuthToken(associationToken: UUID, deviceId: DeviceId?, executor: Executor) {
         _uiState.update { it.copy(status = "Generating token...", error = null) }
 
-        repository.generateAuthToken(obfuscatedDeviceId, deviceId, executor) { tokenResult, err ->
+        repository.generateAuthToken(associationToken, deviceId, executor) { tokenResult, err ->
             if (err != null) {
                 ttlJob?.cancel()
                 _uiState.update {

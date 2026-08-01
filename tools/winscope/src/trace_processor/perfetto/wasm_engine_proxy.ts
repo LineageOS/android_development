@@ -12,11 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {makeWarningGlobalAuthTimeout} from '@compat/env/warnings';
-import {isLoggedOut} from '@compat/global_auth_checker';
-import {traceProcessorWasmUrl} from '@compat/wasm_modules';
-
-import {UserNotifier} from '@services/user_notifier';
+import {getTraceProcessorConfig} from '@trace_processor/config';
 
 
 import {EngineBase} from './engine';
@@ -30,25 +26,46 @@ let idleWasmWorker: Worker;
 // worker — fetching the .wasm at module-load would error there.
 let precompiledWasmModule: Promise<WebAssembly.Module> | undefined;
 
-async function handleGlobalAuthTimeout() {
-  if (await isLoggedOut()) {
-    UserNotifier.add(makeWarningGlobalAuthTimeout()).notify();
+// Whether this JS engine supports the WebAssembly memory64 proposal. The worker
+// (engine_bundle.js) runs the identical check to select its 32- vs 64-bit wasm
+// factory, so when both variants are configured the main thread must fetch the
+// matching binary or the compiled module and worker glue ABI won't line up
+// ("No EM_ASM constant found"). Cached since it can't change within a session.
+let memory64SupportCache: boolean | undefined;
+function memory64Supported(): boolean {
+  if (memory64SupportCache !== undefined) {
+    return memory64SupportCache;
+  }
+  // Compiled bytes for `(module (memory i64 0))`.
+  const program = new Uint8Array([
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x05, 0x03, 0x01, 0x04,
+    0x00, 0x00, 0x08, 0x04, 0x6e, 0x61, 0x6d, 0x65, 0x02, 0x01, 0x00,
+  ]);
+  try {
+    new WebAssembly.Module(program);
+    return (memory64SupportCache = true);
+  } catch {
+    return (memory64SupportCache = false);
   }
 }
 
-export function initWasm(root: string) {
+export function initWasm() {
+  const config = getTraceProcessorConfig();
   if (precompiledWasmModule === undefined) {
-    const wasmUrl = traceProcessorWasmUrl();
+    const wasmUrl =
+      config.wasmUrl64 !== undefined && memory64Supported()
+        ? config.wasmUrl64
+        : config.wasmUrl;
     const fetchPromise = fetch(wasmUrl.toString());
-    fetchPromise.then(async () => {
-      await handleGlobalAuthTimeout();
+    fetchPromise.then(() => {
+      config.onLoaded?.();
     });
     precompiledWasmModule = WebAssembly.compileStreaming(fetchPromise);
   }
-  bundlePath = root + 'engine_bundle.js';
+  bundlePath = config.workerBundleUrl;
   idleWasmWorker = new Worker(bundlePath);
-  idleWasmWorker.onerror = async () => {
-    await handleGlobalAuthTimeout();
+  idleWasmWorker.onerror = () => {
+    config.onError?.();
   };
 }
 
@@ -77,8 +94,8 @@ export class WasmEngineProxy extends EngineBase {
     // seconds until they click on "open trace file" and pick a file.
     this.worker = assertExists(idleWasmWorker);
     idleWasmWorker = new Worker(bundlePath);
-    idleWasmWorker.onerror = async () => {
-      await handleGlobalAuthTimeout();
+    idleWasmWorker.onerror = () => {
+      getTraceProcessorConfig().onError?.();
     };
 
     const worker = this.worker;
