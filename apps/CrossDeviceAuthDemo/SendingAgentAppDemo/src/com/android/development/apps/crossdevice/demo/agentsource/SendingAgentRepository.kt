@@ -159,12 +159,12 @@ class SendingAgentRepository @Inject constructor(
     }
 
     /**
-     * Generates an authentication token for the given [obfuscatedDeviceId].
+     * Generates an authentication token for the given [associationToken].
      *
      * Using [deviceId] will force masquerade mode to be used instead of the public API.
      */
     fun generateAuthToken(
-        obfuscatedDeviceId: String,
+        associationToken: UUID,
         deviceId: DeviceId?,
         executor: Executor,
         callback: (String?, String?) -> Unit
@@ -183,7 +183,7 @@ class SendingAgentRepository @Inject constructor(
 
                         override fun onError(errorCode: Int, errorMsg: String?) {
                             Log.i(TAG, "Helper returned: $errorMsg, using direct API")
-                            generateDirectToken(obfuscatedDeviceId, executor, callback)
+                            generateDirectToken(associationToken, executor, callback)
                         }
                     }
                 )
@@ -193,11 +193,11 @@ class SendingAgentRepository @Inject constructor(
             }
         }
 
-        generateDirectToken(obfuscatedDeviceId, executor, callback)
+        generateDirectToken(associationToken, executor, callback)
     }
 
     private fun generateDirectToken(
-        obfuscatedDeviceId: String,
+        associationToken: UUID,
         executor: Executor,
         callback: (String?, String?) -> Unit
     ) {
@@ -206,10 +206,10 @@ class SendingAgentRepository @Inject constructor(
             return
         }
 
-        Log.i(TAG, "Generating direct token for obfuscatedDeviceId: $obfuscatedDeviceId")
+        Log.i(TAG, "Generating direct token for associationToken: $associationToken")
         try {
             authPolicyManager!!.createCrossDeviceAuthenticationRequest(
-                obfuscatedDeviceId,
+                associationToken,
                 executor,
                 object : OutcomeReceiver<ByteArray, CrossDeviceAuthenticationException> {
                     override fun onResult(result: ByteArray) {
