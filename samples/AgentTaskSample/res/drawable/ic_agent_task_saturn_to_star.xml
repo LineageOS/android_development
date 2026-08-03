@@ -33,12 +33,12 @@
                     <path
                         android:name="saturnBody"
                         android:fillColor="#FF000000"
-                        android:pathData="M12,8c-2.2,0-4,1.8-4,4s1.8,4,4,4s4-1.8,4-4S14.2,8,12,8z" />
+                        android:pathData="M12,7.2c-2.65,0-4.8,2.15-4.8,4.8s2.15,4.8,4.8,4.8s4.8-2.15,4.8-4.8S14.65,7.2,12,7.2z" />
                     <path
                         android:name="saturnRing"
                         android:strokeColor="#FF000000"
-                        android:strokeWidth="2"
-                        android:pathData="M 2,12 C 2,9 22,9 22,12 C 22,15 2,15 2,12" />
+                        android:strokeWidth="2.4"
+                        android:pathData="M 1.2,12 C 1.2,8.4 22.8,8.4 22.8,12 C 22.8,15.6 1.2,15.6 1.2,12" />
                 </group>
                 <group
                     android:name="starGroup"
@@ -51,7 +51,7 @@
                         android:name="starBody"
                         android:fillColor="#FF000000"
                         android:fillAlpha="0.0"
-                        android:pathData="M12,17.27L18.18,21l-1.64-7.03L22,9.24l-7.19-0.61L12,2L9.19,8.63L2,9.24l5.46,4.73L5.82,21L12,17.27z" />
+                        android:pathData="M12,18.32L19.42,22.8l-1.97-8.44L24,8.69l-8.63-0.73L12,0L8.63,7.96L0,8.69l6.55,5.68L4.58,22.8L12,18.32z" />
                 </group>
             </group>
         </vector>

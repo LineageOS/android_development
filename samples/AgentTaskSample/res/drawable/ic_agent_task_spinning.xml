@@ -27,7 +27,7 @@
                 android:pivotY="12">
                 <path
                     android:fillColor="#FF000000"
-                    android:pathData="M12,2C6.47,2 2,6.47 2,12s4.47,10 10,10 10,-4.47 10,-10S17.53,2 12,2zM12,17l-5,-5h3V8h4v4h3l-5,5z" />
+                    android:pathData="M12,0C5.37,0 0,5.37 0,12s5.37,12 12,12 12,-5.37 12,-12S18.63,0 12,0zM12,18l-6,-6h3.6V7.2h4.8v4.8h3.6l-6,6z" />
             </group>
         </vector>
     </aapt:attr>
