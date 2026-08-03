@@ -16,7 +16,6 @@
 
 import {CommonModule} from '@angular/common';
 import {TestBed} from '@angular/core/testing';
-import {FormsModule} from '@angular/forms';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
@@ -43,7 +42,6 @@ describe('ToolbarComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         CommonModule,
-        FormsModule,
         MatIconModule,
         MatToolbarModule,
         MatTooltipModule,
@@ -140,6 +138,14 @@ describe('ToolbarComponent', () => {
       component.trySubmitFilename();
       expect(component.isEditingFilename()).toBeTrue();
       expect(pageTitleSpy).not.toHaveBeenCalled();
+    });
+
+    it('updates filename on input change', async () => {
+      component.isEditingFilename.set(true);
+      await dom.whenStable();
+
+      await dom.findAndDispatchInput('.file-name-input-field', 'new-filename');
+      expect(component.filename()).toBe('new-filename');
     });
 
     it('validates filename on enter key, escape key or focus out', async () => {

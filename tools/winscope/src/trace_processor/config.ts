@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {TrustedResourceUrl} from 'safevalues';
+
 
 /**
  * Runtime configuration for the shared Perfetto trace_processor web engine.
