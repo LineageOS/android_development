@@ -63,7 +63,9 @@ is connected with `adb root` and build the app:
 ```bash
 # From the root of your AOSP checkout
 source build/envsetup.sh
-lunch <your_target_device>-userdebug
+# Replace <codename> with your device's internal codename
+# To find your device's internal codename, connect it to your computer and run adb shell getprop ro.product.name
+lunch <codename>-trunk_staging-userdebug
 
 adb root
 adb wait-for-device
@@ -193,7 +195,7 @@ preview of its contents.
 AHAT has a specialized view for identifying leaked Activities, which are one of
 the most common and impactful memory leaks in Android.
 
-1.  **Action**: In MemoryLab, tap **Trigger Java Memory Leak**. This launches
+1.  **Action**: In MemoryLab, tap **Leak an Activity**. This launches
     `LeakedActivity` which intentionally leaks itself.
 2.  **Dump**: Take a heap dump.
 3.  **Analyze**: Click on **Activity Leaks** in the AHAT sidebar.
@@ -218,7 +220,7 @@ some actions, you can immediately see which objects have accumulated.
     adb pull /data/local/tmp/base.hprof .
     ```
 
-2.  **Action**: Tap **Allocate Java Objects** several times in the app.
+2.  **Action**: Tap **Allocate Java Memory(10MB)** several times in the app.
 
 3.  **Final**: Take a second heap dump:
 
@@ -272,12 +274,13 @@ source of allocations.
     adb shell am start --track-allocation -n com.android.memorylab/.MainActivity
     ```
 
-2.  **Action**: Tap **Allocate Java Objects** a few times.
+2.  **Action**: Tap **Allocate Java Memory(10MB)** a few times.
 
 3.  **Dump**: Take a heap dump and pull it.
 
-4.  **Analyze**: Open the dump in AHAT. Navigate to a large `byte[]` instance
-    (found under `mJavaAllocations` in `MainActivity`).
+4.  **Analyze**: Open the dump in AHAT. Navigate to a large `byte[]` instance.
+    (e.g., inspect `MainActivity` → `mJavaAllocations` (`ArrayList`) →
+    `elementData` (`Object[]`) → array element `[0]`).
 
 5.  **Verify**: In the instance view, look at the **Allocation Site** section.
     It will show the full stack trace leading to `MainActivity.allocateJava`.
