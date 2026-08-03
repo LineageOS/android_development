@@ -54,7 +54,7 @@ limitations under the License.
         <span
           #titleText
           class="mat-body-2 overlay-title text-no-overflow"
-          [matTooltip]="currTitles.at(index)"
+          [matTooltip]="currTitles.at(currentTraceEntriesIndex)"
           matTooltipPosition="above"
           [matTooltipShowDelay]="300"
         >
@@ -63,11 +63,11 @@ limitations under the License.
       } @else {
         <mat-select
           class="overlay-title text-no-overflow select-title"
-          [matTooltip]="currTitles.at(index)"
+          [matTooltip]="currTitles.at(currentTraceEntriesIndex)"
           matTooltipPosition="above"
           [matTooltipShowDelay]="300"
           (selectionChange)="onSelectChange($event)"
-          [value]="index"
+          [value]="currentTraceEntriesIndex"
           [disabled]="isInPlaybackMode()"
         >
           @for (title of currTitles; track $index; let i = $index) {

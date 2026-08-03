@@ -173,11 +173,10 @@ export class LogPresenter<Entry extends LogEntry> {
         : undefined;
     this.updateFilteredEntries();
     this.currentIndex = this.getCurrentTracePositionIndex();
-    this.selectedIndex = this.getFilteredIndexFromOriginalIndex(
-      selectedOriginalIndex,
-      true,
-    );
-    this.scrollToIndex = this.selectedIndex ?? this.currentIndex;
+    this.selectedIndex =
+      this.getFilteredIndexFromOriginalIndex(selectedOriginalIndex, true) ??
+      this.currentIndex;
+    this.scrollToIndex = this.selectedIndex;
   }
 
   private setSelectedLogByIndex(index: number) {
@@ -190,7 +189,7 @@ export class LogPresenter<Entry extends LogEntry> {
 
   private resetIndices() {
     this.currentIndex = this.getCurrentTracePositionIndex();
-    this.selectedIndex = undefined;
+    this.selectedIndex = this.currentIndex;
     this.scrollToIndex = this.currentIndex;
   }
 
@@ -282,16 +281,18 @@ export class LogPresenter<Entry extends LogEntry> {
     const limit = isDown ? this.searchMatches.length - 1 : 0;
     if (currSelectedIndex !== undefined) {
       const currMatch = this.searchMatches.indexOf(currSelectedIndex);
-      if (currMatch === limit) {
-        const wrapAround = isDown
-          ? firstMatch
-          : this.searchMatches[this.searchMatches.length - 1];
-        this.setSelectedLogByIndex(wrapAround);
+      if (currMatch !== -1) {
+        if (currMatch === limit) {
+          const wrapAround = isDown
+            ? firstMatch
+            : this.searchMatches[this.searchMatches.length - 1];
+          this.setSelectedLogByIndex(wrapAround);
+          return;
+        }
+        const delta = isDown ? 1 : -1;
+        this.setSelectedLogByIndex(this.searchMatches[currMatch + delta]);
         return;
       }
-      const delta = isDown ? 1 : -1;
-      this.setSelectedLogByIndex(this.searchMatches[currMatch + delta]);
-      return;
     }
 
     if (this.currentIndex === undefined) {

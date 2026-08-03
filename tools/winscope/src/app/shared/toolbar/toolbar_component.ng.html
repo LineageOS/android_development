@@ -297,7 +297,12 @@ limitations under the License.
           matTooltip="Allowed: A-Z a-z 0-9 . _ - #"
         >
           <mat-label>Edit file name</mat-label>
-          <input matInput class="right-align" [ngModel]="filename()" (ngModelChange)="filename.set($event)" />
+          <input
+            matInput
+            class="right-align"
+            [value]="filename()"
+            (input)="filename.set($any($event.target).value)"
+          />
           <span matTextSuffix>.zip</span>
         </mat-form-field>
       }

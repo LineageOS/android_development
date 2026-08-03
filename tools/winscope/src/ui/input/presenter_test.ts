@@ -240,7 +240,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   override executePropertiesChecksAfterPositionUpdate(uiData: UiData): void {
     expect(uiData.entries.length).toBe(8);
     expect(uiData.currentIndex).toBe(0);
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
     const curEntry = uiData.entries[0];
     const expectedFields: LogField[] = [
       new LogField(uiData.headers[0].spec, 'MOTION'),

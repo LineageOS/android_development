@@ -386,6 +386,21 @@ describe('LogComponent', () => {
     entry.checkClassName('selected', true);
   });
 
+  it('applies current css class to trace entry time cell of entry', async () => {
+    dom.setComponentInput('currentIndex', 1);
+    await dom.whenStable();
+    const timeCell = dom.get('.entry[item-id="1"] .time.cell');
+    timeCell.checkClassName('current', true);
+  });
+
+  it('applies current css class to first cell of entry when trace times not shown', async () => {
+    dom.setComponentInput('showTraceEntryTimes', false);
+    dom.setComponentInput('currentIndex', 1);
+    await dom.whenStable();
+    const firstFieldCell = dom.get('.entry[item-id="1"] .cell');
+    firstFieldCell.checkClassName('current', true);
+  });
+
   it('shows placeholder text', async () => {
     expect(dom.find('.placeholder-text')).toBeUndefined();
     dom.setComponentInput('entries', []);

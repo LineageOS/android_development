@@ -208,7 +208,7 @@ describe('LogPresenter', () => {
       stringFilter.textFilter.flags = [];
       presenter.setHeaders(headers);
       presenter.applyTracePositionUpdate(trace.getEntry(1));
-      checkIndices({scroll: 1, current: 1});
+      checkIndices({selected: 1, scroll: 1, current: 1});
       testArrowPress(() => presenter.applyArrowDownPress(), 2, 2, 1);
     });
 
@@ -264,14 +264,14 @@ describe('LogPresenter', () => {
       stringFilter.textFilter.flags = [];
       presenter.setHeaders(headers);
       presenter.applyTracePositionUpdate(trace.getEntry(3));
-      checkIndices({scroll: 3, current: 3});
+      checkIndices({selected: 3, scroll: 3, current: 3});
       testArrowPress(() => presenter.applyArrowUpPress(), 2, 2, 3);
     });
 
     it('applies trace position update', () => {
       // updates current index, clears selected index, scrolls to current index
       presenter.applyTracePositionUpdate(trace.getEntry(1));
-      checkIndices({scroll: 1, current: 1});
+      checkIndices({selected: 1, scroll: 1, current: 1});
 
       // if no current entry, current index undefined
       presenter.applyTracePositionUpdate(undefined);
@@ -283,7 +283,7 @@ describe('LogPresenter', () => {
         testEntries[2],
       ]);
       presenter.applyTracePositionUpdate(trace.getEntry(1));
-      checkIndices({scroll: 1, current: 1});
+      checkIndices({selected: 1, scroll: 1, current: 1});
 
       // handles no filtered entries
       updateStringFilterAndCheckEntries('no matches', []);
@@ -370,10 +370,10 @@ describe('LogPresenter', () => {
       checkIndices({});
 
       presenter.applyTracePositionUpdate(trace.getEntry(1));
-      checkIndices({scroll: 2, current: 2});
+      checkIndices({selected: 2, scroll: 2, current: 2});
 
       presenter.applyTracePositionUpdate(trace.getEntry(3));
-      checkIndices({scroll: 0, current: 0});
+      checkIndices({selected: 0, scroll: 0, current: 0});
     });
   });
 

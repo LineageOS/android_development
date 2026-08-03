@@ -28,7 +28,6 @@ import {
   signal,
   ViewEncapsulation,
 } from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
@@ -76,7 +75,6 @@ declare interface IframeAction {
     MatMenuModule,
     MatCheckboxModule,
     MatDialogModule,
-    FormsModule,
     ClipboardModule,
     MatDividerModule,
   ],

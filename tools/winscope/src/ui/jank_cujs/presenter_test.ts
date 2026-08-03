@@ -36,12 +36,6 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
   override readonly expectedHeaders = [
     {
       header: new LogHeader({
-        name: 'Type',
-        cssClass: 'jank-cuj-type',
-      }),
-    },
-    {
-      header: new LogHeader({
         name: 'Start Time',
         cssClass: 'start-time time',
       }),
@@ -50,6 +44,12 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
       header: new LogHeader({
         name: 'End Time',
         cssClass: 'end-time time',
+      }),
+    },
+    {
+      header: new LogHeader({
+        name: 'Type',
+        cssClass: 'jank-cuj-type',
       }),
     },
     {
@@ -108,7 +108,7 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
 
   override executePropertiesChecksAfterPositionUpdate(uiData: UiData) {
     const cujTypeValues = uiData.entries.map((entry) => {
-      return entry.fields[0].value;
+      return entry.fields[2].value;
     });
     expect(cujTypeValues).toEqual([
       'CUJ_LAUNCHER_QUICK_SWITCH (11)',
