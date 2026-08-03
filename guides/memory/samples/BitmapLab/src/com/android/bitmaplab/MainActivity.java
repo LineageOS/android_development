@@ -14,18 +14,18 @@
 
 package com.android.bitmaplab;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Trace;
-import android.util.Log;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -34,6 +34,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final String CHANNEL_ID = "bitmap_lab_channel";
+    private static final int REQUEST_CODE_POST_NOTIFICATIONS = 101;
     private List<Bitmap> mBitmaps = new ArrayList<>();
     private ImageView mImgPreview;
     private TextView mTvStatus;
@@ -52,10 +53,14 @@ public class MainActivity extends Activity {
         mImgPreview = findViewById(R.id.img_preview);
         mTvStatus = findViewById(R.id.tv_status);
 
-        findViewById(R.id.btn_allocate_8888).setOnClickListener(v -> allocateBitmap(Bitmap.Config.ARGB_8888, 10 * 1024 * 1024));
-        findViewById(R.id.btn_allocate_565).setOnClickListener(v -> allocateBitmap(Bitmap.Config.RGB_565, 10 * 1024 * 1024));
-        findViewById(R.id.btn_allocate_hardware).setOnClickListener(v -> allocateHardwareBitmap(10 * 1024 * 1024));
-        findViewById(R.id.btn_allocate_shared).setOnClickListener(v -> allocateSharedBitmap(10 * 1024 * 1024));
+        findViewById(R.id.btn_allocate_8888).setOnClickListener(
+                v -> allocateBitmap(Bitmap.Config.ARGB_8888, 10 * 1024 * 1024));
+        findViewById(R.id.btn_allocate_565).setOnClickListener(
+                v -> allocateBitmap(Bitmap.Config.RGB_565, 10 * 1024 * 1024));
+        findViewById(R.id.btn_allocate_hardware).setOnClickListener(
+                v -> allocateHardwareBitmap(10 * 1024 * 1024));
+        findViewById(R.id.btn_allocate_shared).setOnClickListener(
+                v -> allocateSharedBitmap(10 * 1024 * 1024));
         findViewById(R.id.btn_clear_bitmaps).setOnClickListener(v -> clearBitmaps());
         findViewById(R.id.btn_parcel_bitmap).setOnClickListener(v -> {
             Trace.beginSection("BitmapLab_parcelUnparcel");
@@ -77,6 +82,14 @@ public class MainActivity extends Activity {
     }
 
     private void postNotificationWithBitmap() {
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_CODE_POST_NOTIFICATIONS);
+            return;
+        }
+
         if (mBitmaps.isEmpty()) {
             allocateBitmap(Bitmap.Config.ARGB_8888, 5 * 1024 * 1024);
         }
@@ -92,6 +105,16 @@ public class MainActivity extends Activity {
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.notify(1, builder.build());
         updateStatus("Posted notification with " + (b.getByteCount() / 1024 / 1024) + "MB bitmap");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_CODE_POST_NOTIFICATIONS && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            postNotificationWithBitmap();
+        }
     }
 
     private void allocateBitmap(Bitmap.Config config, int bytes) {
