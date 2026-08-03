@@ -72,7 +72,7 @@ const FRAME_CANVAS_ELEMENT_OVERLAY: string = 'frameCanvasElementOverlay';
 export class ViewerMediaBasedComponent {
   safeUrl: SafeUrl | undefined = undefined;
   showFetchingEntriesMessage = false;
-  index = 0;
+  currentTraceEntriesIndex = 0;
   keepCanvasAlive = false;
 
   private readonly shouldMinimize = signal(false);
@@ -200,12 +200,12 @@ export class ViewerMediaBasedComponent {
     if (this.keepCanvasAlive) {
       return true;
     }
-    const curr = this.currentTraceEntries().at(this.index);
+    const curr = this.currentTraceEntries().at(this.currentTraceEntriesIndex);
     return curr !== undefined && curr.frame !== undefined;
   }
 
   hasVideoToShow(): boolean {
-    const curr = this.currentTraceEntries().at(this.index);
+    const curr = this.currentTraceEntries().at(this.currentTraceEntriesIndex);
     return (
       this.safeUrl !== undefined &&
       curr !== undefined &&
@@ -214,17 +214,18 @@ export class ViewerMediaBasedComponent {
   }
 
   getCurrentTime(): number | undefined {
-    return this.currentTraceEntries().at(this.index)?.videoTimeSeconds;
+    return this.currentTraceEntries().at(this.currentTraceEntriesIndex)
+      ?.videoTimeSeconds;
   }
 
   onSelectChange(event: MatSelectChange) {
-    this.index = event.value;
+    this.currentTraceEntriesIndex = event.value;
     this.keepCanvasAlive = false;
     this.tryUpdateSafeUrl();
     this.tryUpdateRenderedFrame();
     this.updateFrameSize();
     event.source.close();
-    this.onOverlayMediaBasedTraceChange.emit(this.index);
+    this.onOverlayMediaBasedTraceChange.emit(this.currentTraceEntriesIndex);
   }
 
   onOverlayDoubleClicked() {
@@ -235,7 +236,7 @@ export class ViewerMediaBasedComponent {
 
   onSetAsActiveTimeline() {
     if (!this.isInPlaybackMode()) {
-      this.onSetActiveTrace.emit(this.index);
+      this.onSetActiveTrace.emit(this.currentTraceEntriesIndex);
     }
   }
 
@@ -249,7 +250,7 @@ export class ViewerMediaBasedComponent {
     if (!canvasElement) {
       return;
     }
-    const entry = this.currentTraceEntries().at(this.index);
+    const entry = this.currentTraceEntries().at(this.currentTraceEntriesIndex);
     if (!entry?.frame) {
       return;
     }
@@ -350,7 +351,7 @@ export class ViewerMediaBasedComponent {
   }
 
   private tryUpdateSafeUrl() {
-    const curr = this.currentTraceEntries().at(this.index);
+    const curr = this.currentTraceEntries().at(this.currentTraceEntriesIndex);
     if (curr !== undefined && curr.frameData !== undefined) {
       this.safeUrl = this.sanitizer.bypassSecurityTrustUrl(URL.createObjectURL(curr.frameData));
       this.changeDetectorRef.detectChanges();
