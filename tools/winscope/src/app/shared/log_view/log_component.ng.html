@@ -202,7 +202,6 @@ limitations under the License.
       <div
         class="entry"
         [attr.item-id]="i"
-        [class.current]="isCurrentEntry(i)"
         [class.selected]="isSelectedEntry(i)"
         [class.search-match]="isSearchMatch(i)"
         (click)="onEntryClicked(i)"
@@ -211,7 +210,11 @@ limitations under the License.
       >
         @let timeOnly = !areMultipleDatesPresent();
         @if (showTraceTimes) {
-          <div class="time cell" [class.time-controls-menu]="showTimeControlsMenu">
+          <div
+            class="time cell"
+            [class.current]="isCurrentEntry(i)"
+            [class.time-controls-menu]="showTimeControlsMenu"
+          >
             <button
               mat-button
               class="time-button"
@@ -224,7 +227,7 @@ limitations under the License.
           </div>
         }
         @for (field of entry.fields; track $index) {
-          @let fieldClass = getFieldClass(field, $index);
+          @let fieldClass = getFieldClass(field, $index, isCurrentEntry(i));
           <div
             [class]="fieldClass"
             [cdkContextMenuDisabled]="!field.spec.canFilterBySingleOption"

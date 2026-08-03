@@ -139,7 +139,7 @@ describe('AbstractLogViewerPresenter', () => {
 
     expect(uiData.scrollToIndex).toBeDefined();
     expect(uiData.currentIndex).toBeDefined();
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
     expect(uiData.entries.length).toBe(4);
     expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
       (await getPropertiesTree(0)).id,
@@ -155,12 +155,13 @@ describe('AbstractLogViewerPresenter', () => {
   it('processes trace position update and updates ui data', async () => {
     await sendPositionUpdate(secondPositionUpdate);
     expect(uiData.currentIndex).toBe(1);
+    expect(uiData.selectedIndex).toBe(1);
     expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
       (await getPropertiesTree(1)).id,
     );
   });
 
-  it('propagates position with next trace entry of different timestamp on right arrow key press', async () => {
+  it('propagates position with first next trace entry with different index on right arrow key press', async () => {
     const positionUpdateEntry = assertDefined(positionUpdate.position.entry);
     const trace = positionUpdateEntry.getFullTrace();
     await presenter.onAppEvent(new ActiveTraceChanged(trace));
@@ -169,18 +170,17 @@ describe('AbstractLogViewerPresenter', () => {
     presenter.setEmitEvent(emitEventSpy);
     await sendPositionUpdate(positionUpdate);
 
+    const currIndex = assertDefined(uiData.currentIndex);
+    const currTraceEntryIndex = uiData.entries[currIndex].traceEntry.getIndex();
+    spyOn(uiData.entries[currIndex + 1].traceEntry, 'getIndex').and.returnValue(
+      currTraceEntryIndex,
+    );
     await presenter.onPositionChangeByKeyPress(
       makeKeydownEvent(KeyboardEventKey.ARROW_RIGHT),
     );
-    const nextEntry = assertDefined(
-      uiData.entries.find(
-        (entry) =>
-          entry.traceEntry.getTimestamp() > positionUpdateEntry.getTimestamp(),
-      ),
-    );
     expect(emitEventSpy).toHaveBeenCalledWith(
       new TracePositionUpdate(
-        TracePosition.fromTraceEntry(nextEntry.traceEntry),
+        TracePosition.fromTraceEntry(uiData.entries[currIndex + 2].traceEntry),
         true,
       ),
     );
@@ -295,15 +295,15 @@ describe('AbstractLogViewerPresenter', () => {
     const header = getHeaderWithNumberFilter();
     await presenter.onSelectFilterChange(header, ['0']);
     expect(uiData.currentIndex).toBe(0);
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
 
     await presenter.onSelectFilterChange(header, ['0', '2']);
     expect(uiData.currentIndex).toBe(1);
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
 
     await presenter.onSelectFilterChange(header, []);
     expect(uiData.currentIndex).toBe(3);
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
   });
 
   it('updates properties tree when entry clicked', async () => {

@@ -49,6 +49,7 @@ import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
 import {
   isElementOverflowing,
   isElementVisible,
+  isInputTextField,
   KeyboardEventKey,
 } from '@common/dom';
 import {Timestamp} from '@common/time/time';
@@ -213,9 +214,20 @@ export class LogComponent {
     return field.value instanceof Timestamp || propagateEntryTimestamp;
   }
 
-  getFieldClass(field: LogField, index: number): string {
+  getFieldClass(
+    field: LogField,
+    index: number,
+    isCurrentEntry = false,
+  ): string {
+    const isFirstColumnWithoutTimestamp =
+      index === 0 && !this.showTraceEntryTimes();
+    const currentClass =
+      isCurrentEntry && isFirstColumnWithoutTimestamp ? ' current' : '';
     return (
-      field.spec.cssClass + ' cell' + (index % 2 === 0 ? ' alt-background' : '')
+      field.spec.cssClass +
+      ' cell' +
+      (index % 2 === 0 ? ' alt-background' : '') +
+      currentClass
     );
   }
 
@@ -290,22 +302,23 @@ export class LogComponent {
 
   async onDocumentKeyDown(event: KeyboardEvent) {
     const logComponentVisible = isElementVisible(this.elementRef.nativeElement);
-    if (event.key === KeyboardEventKey.ARROW_DOWN && logComponentVisible) {
+    const keydownOnInputField =
+      event.target instanceof HTMLElement && isInputTextField(event.target);
+    if (!logComponentVisible || keydownOnInputField) {
+      return;
+    }
+    if (event.key === KeyboardEventKey.ARROW_DOWN) {
       event.stopPropagation();
       event.preventDefault();
       this.arrowDownPress.emit();
     }
-    if (event.key === KeyboardEventKey.ARROW_UP && logComponentVisible) {
+    if (event.key === KeyboardEventKey.ARROW_UP) {
       event.stopPropagation();
       event.preventDefault();
       this.arrowUpPress.emit();
     }
     const selectedIndex = this.selectedIndex();
-    if (
-      event.key === KeyboardEventKey.ENTER &&
-      logComponentVisible &&
-      selectedIndex !== undefined
-    ) {
+    if (event.key === KeyboardEventKey.ENTER && selectedIndex !== undefined) {
       event.stopPropagation();
       event.preventDefault();
       this.timestampClick.emit(

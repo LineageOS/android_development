@@ -1031,6 +1031,7 @@ export class TimelineComponent
         TraceType.PROTO_LOG,
         TraceType.TRANSITION,
         TraceType.INPUT_EVENT_MERGED,
+        TraceType.CUJS,
       ].includes(currentTabTraceType);
     const activeTraceType = this.timelineData().getActiveTrace()?.type;
     return filterableTableVisible && currentTabTraceType === activeTraceType;

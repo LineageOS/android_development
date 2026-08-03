@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-@use '../styles/current_element';
 @use '../styles/clickable_property';
-@use '../styles/viewer_card_style';
-@use '../styles/viewer_card_inner';
+@use '../styles/current_element';
 @use '../styles/selected_element';
+@use '../styles/viewer_card_inner';
+@use '../styles/viewer_card_style';
 
 .log-title {
   padding-bottom: 8px;
@@ -65,7 +65,7 @@
   display: flex;
   flex-direction: row;
   overflow-wrap: anywhere;
-  padding: 0px 4px;
+  margin: 0px 4px;
 }
 
 .filter {
@@ -81,11 +81,11 @@
   padding: 8px 4px;
 }
 
-.search-match:not(.current):not(.selected) {
+.search-match:not(.selected) {
   background-color: var(--search-match-element-color);
 }
 
-.entry:not(.current):not(.selected):not(.search-match) .cell.alt-background {
+.entry:not(.selected):not(.search-match) .cell.alt-background:not(.current) {
   background-color: var(--card-title-background-color);
 }
 

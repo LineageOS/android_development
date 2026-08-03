@@ -217,17 +217,28 @@ export abstract class AbstractLogViewerPresenter<
 
   async onPositionChangeByKeyPress(event: KeyboardEvent) {
     const currIndex = this.uiData.currentIndex;
-    if (this.activeTrace !== this.trace || currIndex === undefined) {
+    if (this.activeTrace !== this.trace) {
+      return;
+    }
+    if (currIndex === undefined) {
+      if (this.uiData.entries.length > 0) {
+        return this.emitAppEvent(
+          new TracePositionUpdate(
+            TracePosition.fromTraceEntry(this.uiData.entries[0].traceEntry),
+            true,
+          ),
+        );
+      }
       return;
     }
     if (event.key === KeyboardEventKey.ARROW_RIGHT) {
       event.stopImmediatePropagation();
       if (currIndex < this.uiData.entries.length - 1) {
-        const currTimestamp =
-          this.uiData.entries[currIndex].traceEntry.getTimestamp();
+        const currTraceEntryIndex =
+          this.uiData.entries[currIndex].traceEntry.getIndex();
         const nextEntry = this.uiData.entries
           .slice(currIndex + 1)
-          .find((entry) => entry.traceEntry.getTimestamp() > currTimestamp);
+          .find((entry) => entry.traceEntry.getIndex() !== currTraceEntryIndex);
         if (nextEntry) {
           return this.emitAppEvent(
             new TracePositionUpdate(
@@ -497,15 +508,8 @@ export abstract class AbstractLogViewerPresenter<
   private async getPropertiesTree(): Promise<PropertyTreeNode | undefined> {
     const entries = this.logPresenter.getFilteredEntries();
     const selectedIndex = this.logPresenter.getSelectedIndex();
-    const currentIndex = this.logPresenter.getCurrentIndex();
     if (selectedIndex !== undefined) {
       const entry = entries.at(selectedIndex);
-      return entry?.getPropertiesTree
-        ? await entry.getPropertiesTree()
-        : undefined;
-    }
-    if (currentIndex !== undefined) {
-      const entry = entries.at(currentIndex);
       return entry?.getPropertiesTree
         ? await entry.getPropertiesTree()
         : undefined;

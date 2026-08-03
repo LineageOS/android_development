@@ -37,10 +37,6 @@ export class Presenter extends AbstractLogViewerPresenter<
   HierarchyTreeNode
 > {
   private static readonly COLUMNS = {
-    type: {
-      name: 'Type',
-      cssClass: 'jank-cuj-type',
-    },
     startTime: {
       name: 'Start Time',
       cssClass: 'start-time time',
@@ -48,6 +44,10 @@ export class Presenter extends AbstractLogViewerPresenter<
     endTime: {
       name: 'End Time',
       cssClass: 'end-time time',
+    },
+    type: {
+      name: 'Type',
+      cssClass: 'jank-cuj-type',
     },
     duration: {
       name: 'Duration',
@@ -73,9 +73,9 @@ export class Presenter extends AbstractLogViewerPresenter<
 
   protected override makeHeaders(): LogHeader[] {
     return [
-      new LogHeader(Presenter.COLUMNS.type),
       new LogHeader(Presenter.COLUMNS.startTime),
       new LogHeader(Presenter.COLUMNS.endTime),
+      new LogHeader(Presenter.COLUMNS.type),
       new LogHeader(Presenter.COLUMNS.duration),
       new LogHeader(Presenter.COLUMNS.status),
     ];
@@ -128,12 +128,12 @@ export class Presenter extends AbstractLogViewerPresenter<
       ).formattedValue();
 
       const fields: LogField[] = [
-        new LogField(Presenter.COLUMNS.type, cujType),
         new LogField(
           Presenter.COLUMNS.startTime,
           startTs ?? Presenter.VALUE_NA,
         ),
         new LogField(Presenter.COLUMNS.endTime, endTs ?? Presenter.VALUE_NA),
+        new LogField(Presenter.COLUMNS.type, cujType),
         new LogField(Presenter.COLUMNS.duration, duration),
         new LogField(
           Presenter.COLUMNS.status,
