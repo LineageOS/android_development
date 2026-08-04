@@ -518,7 +518,11 @@ class AgentTaskController(
             val eventBackgroundName =
                 when (eventConfig.backgroundResId) {
                     R.drawable.ic_pill_animated_background -> "Pill Gradient"
+                    R.drawable.ic_material_theme_background -> "Theme Colors v1"
+                    R.drawable.ic_material_theme_attr_tokens -> "Theme Colors v2"
+                    R.drawable.ic_material_theme_animated_background -> "Theme Colors (Anim)"
                     R.drawable.ic_tall_striped_background -> "Tall Stripes"
+                    R.drawable.bg_raster_frame2 -> "Light Yellow"
                     R.drawable.bg_animated_raster -> "Raster (Anim)"
                     R.drawable.bg_animated_raster_gif -> "Raster GIF (Anim)"
                     R.drawable.bg_static_raster -> "Raster (Static)"
