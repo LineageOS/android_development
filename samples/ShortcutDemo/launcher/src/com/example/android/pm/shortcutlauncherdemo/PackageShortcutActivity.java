@@ -23,6 +23,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.UserHandle;
 
+import androidx.core.content.IntentCompat;
+
 public class PackageShortcutActivity extends Activity {
     private static final String KEY_TARGET_PACKAGE = "PackageShortcutActivity.target_package";
     private static final String KEY_TARGET_ACTIVITY = "PackageShortcutActivity.target_activity";
@@ -52,11 +54,12 @@ public class PackageShortcutActivity extends Activity {
 
         final Fragment f = new ShortcutListFragment().setArguments(
                 i.getStringExtra(KEY_TARGET_PACKAGE),
-                /* targetActivity=*/ i.getParcelableExtra(KEY_TARGET_ACTIVITY),
+                /* targetActivity=*/ IntentCompat.getParcelableExtra(
+                        i, KEY_TARGET_ACTIVITY, ComponentName.class),
                 /*includeDynamic=*/ true,
                 /*includeManifest=*/ true,
                 /*includePinned=*/ true,
-                i.getParcelableExtra(KEY_TARGET_USER),
+                IntentCompat.getParcelableExtra(i, KEY_TARGET_USER, UserHandle.class),
                 /* showDetails =*/ false
                 );
 
