@@ -502,6 +502,110 @@ class AgentTaskController(
         }
     }
 
+    /** Sends 2 static icons followed by 1 animated icon to the setAgentTask state API in a row. */
+    fun sendTwoStaticOneAnimatedIcon(context: Context, targetApp: LauncherApp?) {
+        scope.launch {
+            val staticIcons = listOf(R.drawable.ic_agent_task, R.drawable.ic_agent_task_done)
+            for (icon in staticIcons) {
+                setAgentTask(
+                    context = context,
+                    stateConfig = AgentTaskStateConfig(enabled = true, iconResId = icon),
+                    actionConfig = AgentTaskActionConfig(targetApp = targetApp),
+                )
+                delay(200)
+            }
+            // Send the animated icon last
+            setAgentTask(
+                context = context,
+                stateConfig =
+                    AgentTaskStateConfig(
+                        enabled = true,
+                        iconResId = R.drawable.ic_agent_task_sun_to_moon,
+                    ),
+                actionConfig = AgentTaskActionConfig(targetApp = targetApp),
+            )
+        }
+    }
+
+    /**
+     * Sends Whisper A + Icon A, then Icon B, then Whisper C + Icon C in rapid succession to verify
+     * Option 1 queue preservation.
+     */
+    fun sendWhisperOverrideKeepQueue(context: Context, targetApp: LauncherApp?) {
+        scope.launch {
+            // Update A: Whisper A + Icon A
+            setAgentTask(
+                context = context,
+                stateConfig =
+                    AgentTaskStateConfig(
+                        enabled = true,
+                        iconResId = R.drawable.ic_agent_task_sun_to_moon,
+                    ),
+                eventConfig = AgentTaskEventConfig(enabled = true, text = "Whisper A"),
+                actionConfig = AgentTaskActionConfig(targetApp = targetApp),
+            )
+            delay(500)
+
+            // Update B: State B (no event)
+            setAgentTask(
+                context = context,
+                stateConfig =
+                    AgentTaskStateConfig(
+                        enabled = true,
+                        iconResId = R.drawable.ic_agent_task_moon_to_saturn,
+                    ),
+                actionConfig = AgentTaskActionConfig(targetApp = targetApp),
+            )
+            delay(500)
+
+            // Update C: Whisper C + Icon C (no interrupt)
+            setAgentTask(
+                context = context,
+                stateConfig =
+                    AgentTaskStateConfig(
+                        enabled = true,
+                        iconResId = R.drawable.ic_agent_task_saturn_to_star,
+                        shouldInterruptPreviousAnimation = false,
+                    ),
+                eventConfig = AgentTaskEventConfig(enabled = true, text = "Whisper C (Override)"),
+                actionConfig = AgentTaskActionConfig(targetApp = targetApp),
+            )
+        }
+    }
+
+    /**
+     * Sends Whisper A + Icon A, then an interrupting State B update to verify state interrupt does
+     * not dismiss the active whisper.
+     */
+    fun sendStateInterruptDuringWhisper(context: Context, targetApp: LauncherApp?) {
+        scope.launch {
+            // Update A: Whisper A + Icon A
+            setAgentTask(
+                context = context,
+                stateConfig =
+                    AgentTaskStateConfig(
+                        enabled = true,
+                        iconResId = R.drawable.ic_agent_task_sun_to_moon,
+                    ),
+                eventConfig = AgentTaskEventConfig(enabled = true, text = "Whisper A"),
+                actionConfig = AgentTaskActionConfig(targetApp = targetApp),
+            )
+            delay(1000)
+
+            // Update B: State B (interrupt = true, no event)
+            setAgentTask(
+                context = context,
+                stateConfig =
+                    AgentTaskStateConfig(
+                        enabled = true,
+                        iconResId = R.drawable.ic_agent_task_moon_to_saturn,
+                        shouldInterruptPreviousAnimation = true,
+                    ),
+                actionConfig = AgentTaskActionConfig(targetApp = targetApp),
+            )
+        }
+    }
+
     private fun buildRequestSummary(
         stateConfig: AgentTaskStateConfig,
         eventConfig: AgentTaskEventConfig,
