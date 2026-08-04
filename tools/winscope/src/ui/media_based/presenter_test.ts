@@ -85,9 +85,9 @@ describe('PresenterMediaBased', () => {
 
   it('processes trace position updates without prefetched entry', async () => {
     const promise = presenter.onAppEvent(positionUpdate1);
-    expect(uiData.isFetchingEntries).toBeTrue();
+    expect(uiData.fetchingGroupId).toBeDefined();
     await promise;
-    expect(uiData.isFetchingEntries).toBeFalse();
+    expect(uiData.fetchingGroupId).toBeUndefined();
     expect(uiData.currentTraceEntries).toEqual([entries[1], entries[1]]);
 
     const positionUpdate0 = TracePositionUpdate.fromTimestamp(timestamps[0]);
