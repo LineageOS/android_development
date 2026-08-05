@@ -73,10 +73,10 @@ export class TimelineComponent implements OnChanges {
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes['selectedGolden']) {
       this.expandedGraphIdx = -1;
-      this.receivedSelectedOptions = [];
       this.featureNames = [];
       this.visibleFeatureNames = [];
       this.alignedData = new Map();
+      this.filterService.clearSelectedOptions();
 
       const golden = this.selectedGolden;
       if (!golden) return;
