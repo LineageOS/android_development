@@ -128,8 +128,14 @@ fun navigateBackToPreviousScene(
 ) {
     val device = device()
     val currentContentSelector = contentSelector(currentContent, currentContentIsOverlay)
-    device.waitUntilGone(sceneSelector(previousScene))
+    if (!currentContentIsOverlay) {
+        // This is a workaround for b/513005686: The scene behind the overlay is still in the
+        // semantics tree and thus visible to UiAutomator.
+        // TODO(b/513005686): Remove this when b/513005686 is resolved.
+        device.waitUntilGone(sceneSelector(previousScene))
+    }
     device.waitForObject(currentContentSelector)
+    device.waitForObject(StlDemoConstants.ROOT_STL_SELECTOR_IDLE)
 
     device.pressBack()
     device.waitUntilGone(currentContentSelector)
