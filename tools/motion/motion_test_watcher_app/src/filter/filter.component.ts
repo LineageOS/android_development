@@ -88,6 +88,14 @@ export class FilterComponent implements OnInit, OnDestroy {
 
   private initializeSelectionStates(): void {
     this.selectedItems = this.availableOptions.filter(option => option.selected);
+
+    let lastSelected: SelectOption[] = this.filterService.getSelectedOptions();
+
+    const failingOption = lastSelected.find(opt => opt.id === -1);
+    if (failingOption && !this.selectedItems.some(item => item.id === -1)) {
+      this.selectedItems.push({...failingOption});
+    }
+
     this.tempSelectedItems = [...this.selectedItems];
   }
 

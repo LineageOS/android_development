@@ -794,6 +794,8 @@ export class Mediator {
         );
       } catch (e) {
         this.logger.error((e as Error).message);
+        // Log in production so parsing errors can be more accurately analysed.
+        console.error(e);
         warnings.push(
           makeWarningCannotVisualizeTraceEntry(
             `Cannot parse entry for ${

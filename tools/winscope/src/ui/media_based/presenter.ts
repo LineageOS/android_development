@@ -14,10 +14,17 @@
  * limitations under the License.
  */
 
+import {assertDefined} from '@common/assert';
+import {globalConfig} from '@compat/global_config';
 import {getLogger, Logger} from '@compat/logging';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
+import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
+import {
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
+import {SeekDirection} from '@trace/media_based/seek_direction';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {
@@ -41,6 +48,7 @@ export class Presenter {
   private readonly traces: Array<Trace<MediaBasedTraceEntry>>;
   private readonly notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>;
   private emitWinscopeEvent: EmitEvent = () => Promise.resolve();
+  private fetchingGroupCount = 0;
 
   constructor(
     traces: Array<Trace<MediaBasedTraceEntry>>,
@@ -100,30 +108,31 @@ export class Presenter {
     if (this.uiData.forceMinimize) {
       return;
     }
-    const traceEntries = this.traces
-      .map((trace) => {
-        if (
-          event.prefetchedEntries?.screenRecording?.getFullTrace() === trace
-        ) {
-          return event.prefetchedEntries.screenRecording;
-        }
-        return findCorrespondingEntry(trace, event.position);
-      })
-      .filter((entry) => entry !== undefined) as Array<
-      TraceEntry<MediaBasedTraceEntry>
-    >;
-    this.uiData.isFetchingEntries = true;
+    const entriesWithTraces = this.traces.map((trace) => {
+      const traceEntry =
+        event.prefetchedEntries?.screenRecording?.getFullTrace() === trace
+          ? event.prefetchedEntries.screenRecording
+          : findCorrespondingEntry(trace, event.position);
+      return {trace, traceEntry};
+    });
+
+    this.uiData.fetchingGroupId = ++this.fetchingGroupCount;
     this.notifyViewChanged();
-    const entries = await Promise.all(
-      traceEntries.map((entry) => {
-        return entry.getValue();
+
+    const resolved = await Promise.all(
+      entriesWithTraces.map(async ({trace, traceEntry}) => {
+        if (!traceEntry) return undefined;
+        return {trace, traceEntry, entry: await traceEntry.getValue()};
       }),
     );
-    this.uiData.isFetchingEntries = false;
+
+    const entries = resolved.filter((e) => e !== undefined).map((e) => e.entry);
 
     if (this.shouldUpdateTraceEntries(entries)) {
       this.uiData.currentTraceEntries = entries;
     }
+
+    this.uiData.fetchingGroupId = undefined;
     this.notifyViewChanged();
   }
 

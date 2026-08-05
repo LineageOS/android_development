@@ -50,20 +50,21 @@ limitations under the License.
         }
       </span>
       @let currTitles = titles();
+      @let currTitle = currTitles.at(currentTraceEntriesIndex);
       @if (hasOneOrLessTitles()) {
         <span
           #titleText
           class="mat-body-2 overlay-title text-no-overflow"
-          [matTooltip]="currTitles.at(currentTraceEntriesIndex)"
+          [matTooltip]="currTitle"
           matTooltipPosition="above"
           [matTooltipShowDelay]="300"
         >
-          {{ currTitles.at(0)?.split('.')?.[0]?.split(' ')?.[0] }}
+          {{ currTitle?.split('.')?.[0]?.split(' ')?.[0] }}
         </span>
       } @else {
         <mat-select
           class="overlay-title text-no-overflow select-title"
-          [matTooltip]="currTitles.at(currentTraceEntriesIndex)"
+          [matTooltip]="currTitle"
           matTooltipPosition="above"
           [matTooltipShowDelay]="300"
           (selectionChange)="onSelectChange($event)"
@@ -71,7 +72,7 @@ limitations under the License.
           [disabled]="isInPlaybackMode()"
         >
           @for (title of currTitles; track $index; let i = $index) {
-            <mat-option [value]="i"> {{ currTitles[i].split('.')[0] }} </mat-option>
+            <mat-option [value]="i"> {{ title.split('.')[0] }} </mat-option>
           }
         </mat-select>
       }
@@ -105,19 +106,20 @@ limitations under the License.
       @let hasVideo = hasVideoToShow();
       @let hasImage = hasImageToShow();
       @if (hasImage || hasVideo) {
-        @if (hasImage) {
-          <canvas
-            id="frameCanvasElementOverlay"
-            [class.reduce-opacity]="showFetchingEntriesMessage"
-            #frameCanvasElementOverlay
-          ></canvas>
-        }
+        <canvas
+          id="frameCanvasElementOverlay"
+          [class.reduce-opacity]="showFetchingEntriesMessage"
+          [style.display]="hasImage ? '' : 'none'"
+          #frameCanvasElementOverlay
+        ></canvas>
         @if (hasVideo) {
           <video
             [src]="safeUrl"
             [currentTime]="getCurrentTime()"
             preload="auto"
             (seeked)="onVideoSeeked()"
+            (loadeddata)="onVideoSeeked()"
+            (canplay)="onVideoSeeked()"
             #videoElement
           ></video>
         }

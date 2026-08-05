@@ -27,6 +27,7 @@ export declare interface VideoFrameCacheMessage {
   startKeyFrameIndex?: number;
   target?: number;
   chunks?: EncodedVideoChunk[];
+  decodeUpTo?: number;
 }
 
 /**
@@ -39,4 +40,8 @@ export declare interface VideoFrameCacheWorkerMessage {
   image?: ImageBitmap;
   fetchingPendingRange?: boolean;
   target?: number;
+  resetDecodedEnd?: {
+    startKeyFrameIndex: number;
+    decodedEnd: number;
+  };
 }

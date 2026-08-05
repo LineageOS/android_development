@@ -1419,7 +1419,7 @@ describe('TimelineComponent', () => {
     });
     expect(dom.find('.slow-frame-loading-banner')).toBeUndefined();
 
-    await new Timer(260, 260).sleepMs();
+    await new Timer(500, 500).sleepMs();
     expect(dom.find('.slow-frame-loading-banner')).toBeDefined();
 
     resolveDrawPromise(true);

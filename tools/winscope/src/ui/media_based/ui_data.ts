@@ -23,7 +23,7 @@ export class UiData {
   readonly titles: string[];
   currentTraceEntries: MediaBasedTraceEntry[] = [];
   forceMinimize = false;
-  isFetchingEntries = false;
+  fetchingGroupId: number | undefined = undefined;
   isInPlaybackMode = false;
 
   constructor(titles: string[]) {

@@ -48,8 +48,10 @@ export class MediaBasedFrame<T extends ImageBitmap | VideoFrame> {
 
     if (updateCanvasDimensions) {
       const canvasDimensions = this.canvasDimensions();
-      canvas.width = canvasDimensions.width;
-      canvas.height = canvasDimensions.height;
+      if (canvas.width !== canvasDimensions.width || canvas.height !== canvasDimensions.height) {
+        canvas.width = canvasDimensions.width;
+        canvas.height = canvasDimensions.height;
+      }
     }
 
     const ctx = assertDefined(canvas.getContext('2d'));

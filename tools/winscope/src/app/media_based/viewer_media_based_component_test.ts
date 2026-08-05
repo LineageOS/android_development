@@ -33,6 +33,7 @@ import {
   MediaBasedTraceEntry,
   VideoEntry,
 } from '@trace/media_based/media_based_trace_entry';
+import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
 import {Parser} from '@trace_api/parser';
 
 import {ViewerMediaBasedComponent} from './viewer_media_based_component';
@@ -411,6 +412,45 @@ describe('ViewerMediaBasedComponent', () => {
     expect(getContainerMaxWidth() < maxWidthAfterNewWindowHeight).toBeTrue();
   });
 
+  it('updates max container size when video dimensions are loaded', async () => {
+    dom.setComponentInput('currentTraceEntries', [
+      new VideoEntry(makeVideoBlob(), 0),
+    ]);
+    await dom.whenStable();
+    const initialMaxWidth = getContainerMaxWidth();
+
+    const canvas = dom.get('canvas').getHTMLElement<HTMLCanvasElement>();
+    canvas.width = 100;
+    canvas.height = 500;
+
+    const video = dom.get('video').getHTMLElement<HTMLVideoElement>();
+    Object.defineProperty(video, 'readyState', {value: 0, configurable: true});
+    Object.defineProperty(video, 'videoWidth', {
+      value: 400,
+      configurable: true,
+    });
+    Object.defineProperty(video, 'videoHeight', {
+      value: 500,
+      configurable: true,
+    });
+
+    await new Timer(100).sleepMs();
+    await dom.whenStable();
+    expect(getContainerMaxWidth()).toBe(initialMaxWidth);
+
+    Object.defineProperty(video, 'readyState', {value: 4, configurable: true});
+    await new Timer(100).sleepMs();
+    await dom.whenStable();
+
+    const headerHeight = dom.get('.header').getHTMLElement().clientHeight ?? 0;
+    const maxHeight = window.innerHeight - 140;
+    const expectedMaxWidthForVideoRatio = Math.min(
+      ((maxHeight - headerHeight) * 400) / 500,
+      window.innerWidth,
+    );
+    expect(getContainerMaxWidth()).toBe(expectedMaxWidthForVideoRatio);
+  });
+
   it('emits event on double click', async () => {
     const emitSpy = spyOn(component.onSetActiveTrace, 'emit');
     expect(dom.find('.info-icon')).toBeUndefined();
@@ -450,21 +490,21 @@ describe('ViewerMediaBasedComponent', () => {
   });
 
   it('shows loading message', async () => {
-    dom.setComponentInput('isFetchingEntries', true);
-    await dom.whenStable();
-    expect(dom.find('.fetching-entries-message')).toBeUndefined();
-    await new Timer(1000).sleepMs();
-    expect(dom.find('.fetching-entries-message')).toBeDefined();
-    dom.setComponentInput('isFetchingEntries', false);
-    await dom.whenStable();
-    expect(dom.find('.fetching-entries-message')).toBeUndefined();
+    await checkFetchingEntriesMessage();
+  });
+
+  it('shows loading message when video entry is seeking', async () => {
+    dom.setComponentInput('currentTraceEntries', [
+      new VideoEntry(makeVideoBlob(), 10),
+    ]);
+    await checkFetchingEntriesMessage();
   });
 
   it('does not show loading message if update is too fast', async () => {
-    dom.setComponentInput('isFetchingEntries', true);
+    dom.setComponentInput('fetchingGroupId', 1);
     await dom.whenStable();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
-    dom.setComponentInput('isFetchingEntries', false);
+    dom.setComponentInput('fetchingGroupId', undefined);
     await dom.whenStable();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
     await new Timer(500).sleepMs();
@@ -472,16 +512,16 @@ describe('ViewerMediaBasedComponent', () => {
   });
 
   it('does not show loading message if update is not sequential', async () => {
-    dom.setComponentInput('isFetchingEntries', true);
+    dom.setComponentInput('fetchingGroupId', 1);
     await dom.whenStable();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
-    dom.setComponentInput('isFetchingEntries', false);
+    dom.setComponentInput('fetchingGroupId', undefined);
     await dom.whenStable();
-    dom.setComponentInput('isFetchingEntries', true);
+    dom.setComponentInput('fetchingGroupId', 2);
     await dom.whenStable();
-    dom.setComponentInput('isFetchingEntries', false);
+    dom.setComponentInput('fetchingGroupId', undefined);
     await dom.whenStable();
-    await new Timer(1000).sleepMs();
+    await new Timer(1500).sleepMs();
     expect(dom.find('.fetching-entries-message')).toBeUndefined();
   });
 
@@ -514,7 +554,8 @@ describe('ViewerMediaBasedComponent', () => {
     await waitToBeCalled(seekSpy, 1);
     seekSpy.and.callThrough();
     component.onVideoSeeked();
-    expect(dom.find('canvas')).toBeUndefined();
+    const canvas = dom.find('canvas')?.getHTMLElement();
+    expect(canvas?.style.display).toBe('none');
   });
 
   it('does not keep canvas alive if no entries with frames alive', async () => {
@@ -572,5 +613,16 @@ describe('ViewerMediaBasedComponent', () => {
     container.checkClassName('minimized', false);
     buttonMinimize.checkTextExact('minimize');
     buttonMaximize.checkTextExact('fullscreen_exit');
+  }
+
+  async function checkFetchingEntriesMessage() {
+    dom.setComponentInput('fetchingGroupId', 1);
+    await dom.whenStable();
+    expect(dom.find('.fetching-entries-message')).toBeUndefined();
+    await new Timer(1500).sleepMs();
+    expect(dom.find('.fetching-entries-message')).toBeDefined();
+    dom.setComponentInput('fetchingGroupId', undefined);
+    await dom.whenStable();
+    expect(dom.find('.fetching-entries-message')).toBeUndefined();
   }
 });

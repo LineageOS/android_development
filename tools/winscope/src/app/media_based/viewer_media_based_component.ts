@@ -41,11 +41,26 @@ import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {Size} from '@common/geometry/size';
 import {Timer} from '@common/time/timer';
+import {globalConfig} from '@compat/global_config';
+import {isAutopush} from '@compat/location';
 
+import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 
 const VIDEO_ELEMENT: string = 'videoElement';
 const FRAME_CANVAS_ELEMENT_OVERLAY: string = 'frameCanvasElementOverlay';
+
+/**
+ * HTMLMediaElement readyState values.
+ * https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/readyState
+ */
+enum MediaReadyState {
+  HAVE_NOTHING = 0,
+  HAVE_METADATA = 1,
+  HAVE_CURRENT_DATA = 2,
+  HAVE_FUTURE_DATA = 3,
+  HAVE_ENOUGH_DATA = 4,
+}
 
 /**
  * Component for the Media Based viewer.
@@ -104,21 +119,30 @@ export class ViewerMediaBasedComponent {
 
   constructor() {
     effect(() => {
-      this.calls++;
-      const currCall = this.calls;
-      const isFetchingEntries = this.isFetchingEntries();
-      if (isFetchingEntries) {
-        new Timer(1000).sleepMs().then(() => {
-          if (!this.isFetchingEntries() || currCall !== this.calls) {
-            return;
-          }
-          this.showFetchingEntriesMessage = true;
-          this.changeDetectorRef.detectChanges();
-        });
-      } else {
+      const fetchingGroupId = this.fetchingGroupId();
+      if (fetchingGroupId === undefined) {
         this.showFetchingEntriesMessage = false;
         this.changeDetectorRef.detectChanges();
+        return;
       }
+      void new Timer(1500).sleepMs().then(() => {
+        if (this.fetchingGroupId() !== fetchingGroupId) {
+          return;
+        }
+        const entry = this.currentTraceEntries().at(
+          this.currentTraceEntriesIndex,
+        );
+        if (
+          entry &&
+          (this.hasImageToShow(entry) ||
+            (this.hasVideoToShow(entry) &&
+              this.isVideoAlreadySeeked(entry.videoTimeSeconds)))
+        ) {
+          return;
+        }
+        this.showFetchingEntriesMessage = true;
+        this.changeDetectorRef.detectChanges();
+      });
     });
 
     effect(() => {
@@ -144,7 +168,7 @@ export class ViewerMediaBasedComponent {
   readonly titles = input<readonly string[]>([]);
   readonly forceMinimize = input<boolean>(false);
   readonly enableDoubleClick = input<boolean>(false);
-  readonly isFetchingEntries = input<boolean>(false);
+  readonly fetchingGroupId = input<number | undefined>(undefined);
   readonly isInPlaybackMode = input<boolean>(false);
 
   readonly hasOneOrLessTitles = computed(() => {
@@ -157,8 +181,6 @@ export class ViewerMediaBasedComponent {
   private preMaximizedDragPosition: Point = {x: 0, y: 0};
   private containerResizeObserver: ResizeObserver | undefined;
   private currentMaxWidth = 0;
-
-  private calls = 0;
 
   ngOnDestroy() {
     this.clearFrameSizeWorker();
@@ -196,16 +218,29 @@ export class ViewerMediaBasedComponent {
     this.updateMaxContainerSize();
   }
 
-  hasImageToShow(): boolean {
+  hasImageToShow(
+    curr = this.currentTraceEntries().at(this.currentTraceEntriesIndex),
+  ): boolean {
+    // When drawing a new overlay frame from video decoding, keepCanvasAlive is
+    // set to true so the previous canvas frame can remain visible until the new
+    // frame is ready, preventing flicker.
     if (this.keepCanvasAlive) {
       return true;
     }
-    const curr = this.currentTraceEntries().at(this.currentTraceEntriesIndex);
-    return curr !== undefined && curr.frame !== undefined;
+
+    // keepCanvasAlive is set to false after video element seeking. We therefore
+    // require curr.frameData === undefined so that video entries don't leave an
+    // old canvas frame visible on top of the video element.
+    return (
+      curr !== undefined &&
+      curr.frame !== undefined &&
+      curr.frameData === undefined
+    );
   }
 
-  hasVideoToShow(): boolean {
-    const curr = this.currentTraceEntries().at(this.currentTraceEntriesIndex);
+  hasVideoToShow(
+    curr = this.currentTraceEntries().at(this.currentTraceEntriesIndex),
+  ): boolean {
     return (
       this.safeUrl !== undefined &&
       curr !== undefined &&
@@ -251,11 +286,46 @@ export class ViewerMediaBasedComponent {
       return;
     }
     const entry = this.currentTraceEntries().at(this.currentTraceEntriesIndex);
-    if (!entry?.frame) {
+    if (!entry) {
       return;
     }
-    const canvas = canvasElement.nativeElement;
-    entry.frame.tryDrawOnCanvas(canvas);
+    if (entry.frame) {
+      // For video entries (where frameData !== undefined), we maintain
+      // independent mechanisms to:
+      // - draw canvas frames from video decoding
+      // - render a video element updated through video seeking
+
+      // If the video has already finished seeking, the video element is already
+      // showing the correct frame so we skip drawing the canvas frame.
+      if (
+        entry.frameData !== undefined &&
+        (!this.isVideoOverlayEnabled() ||
+          this.isVideoAlreadySeeked(entry.videoTimeSeconds))
+      ) {
+        return;
+      }
+      this.drawFrame(entry.frame, canvasElement.nativeElement);
+      return;
+    }
+  }
+
+  private isVideoAlreadySeeked(targetTimeSeconds: number): boolean {
+    const video = this.videoElement()?.nativeElement;
+    if (
+      !video ||
+      video.seeking ||
+      video.readyState < MediaReadyState.HAVE_CURRENT_DATA
+    ) {
+      return false;
+    }
+    return Math.abs(video.currentTime - targetTimeSeconds) < 0.05;
+  }
+
+  private drawFrame(
+    frame: MediaBasedFrame<ImageBitmap>,
+    canvas: HTMLCanvasElement,
+  ) {
+    frame.tryDrawOnCanvas(canvas);
     this.keepCanvasAlive = true;
     this.changeDetectorRef.detectChanges();
   }
@@ -271,13 +341,20 @@ export class ViewerMediaBasedComponent {
 
   private updateFrameSize() {
     const video = this.videoElement()?.nativeElement;
-    if (video && video.readyState > 0) {
-      this.frameSize = {
-        width: video.videoWidth,
-        height: video.videoHeight,
-      };
-      this.clearFrameSizeWorker();
-      this.updateMaxContainerSize();
+    // While switching to the video element, keepCanvasAlive remains true until
+    // onVideoSeeked() fires so the previously drawn canvas frame remains
+    // visible without flickering. Once seeked, keepCanvasAlive is set to false
+    // and the video element takes over.
+    const showVideo = this.hasVideoToShow() && !this.keepCanvasAlive;
+    if (showVideo) {
+      if (video && video.readyState > 0) {
+        this.frameSize = {
+          width: video.videoWidth,
+          height: video.videoHeight,
+        };
+        this.clearFrameSizeWorker();
+        this.updateMaxContainerSize();
+      }
       return;
     }
     const canvas = this.canvasElement()?.nativeElement;
@@ -364,5 +441,9 @@ export class ViewerMediaBasedComponent {
       this.elementRef.nativeElement.querySelector<HTMLElement>('.container') ??
       undefined
     );
+  }
+
+  private isVideoOverlayEnabled(): boolean {
+    return isAutopush(location.hostname) || globalConfig.isTestMode();
   }
 }

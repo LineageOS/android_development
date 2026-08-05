@@ -35,6 +35,8 @@ interface Tracker {
   absoluteDecodedFrameIndex: number;
   lastQueuedChunkIndex: number;
   frameDecoder?: VideoDecoder;
+  startKeyFrameIndex: number;
+  target: number;
 }
 
 const trackers = new Map<number, Tracker>();
@@ -46,23 +48,28 @@ selfAsWorker.addEventListener(
   async (event: MessageEvent<VideoFrameCacheMessage>) => {
     const data = event.data;
     if (data.videoDecoderConfig) {
-      return onVideoDecoderConfig(data.videoDecoderConfig);
+      onVideoDecoderConfig(data.videoDecoderConfig);
+      return;
     }
 
     if (data.initialBatchSize !== undefined) {
-      return onInitialBatchSize(data.initialBatchSize);
+      onInitialBatchSize(data.initialBatchSize);
+      return;
     }
 
     if (data.pendingBatchSize !== undefined) {
-      return onPendingBatchSize(data.pendingBatchSize);
+      onPendingBatchSize(data.pendingBatchSize);
+      return;
     }
 
     if (data.cancelFetch && data.keyFrameIndex !== undefined) {
-      return onCancelFetch(data.keyFrameIndex);
+      onCancelFetch(data.keyFrameIndex);
+      return;
     }
 
     if (data.fetchNextBatch && data.startKeyFrameIndex !== undefined) {
-      return onFetchNextBatch(data.startKeyFrameIndex);
+      onFetchNextBatch(data.startKeyFrameIndex);
+      return;
     }
 
     if (
@@ -70,7 +77,16 @@ selfAsWorker.addEventListener(
       data.startKeyFrameIndex !== undefined &&
       data.target !== undefined
     ) {
-      return onChunks(data.startKeyFrameIndex, data.target, data.chunks);
+      onChunks(data.startKeyFrameIndex, data.target, data.chunks);
+      return;
+    }
+
+    if (
+      data.decodeUpTo !== undefined &&
+      data.startKeyFrameIndex !== undefined
+    ) {
+      onDecodeUpTo(data.startKeyFrameIndex, data.decodeUpTo);
+      return;
     }
   },
 );
@@ -128,8 +144,76 @@ function onFetchNextBatch(startKeyFrameIndex: number) {
       }
     })
     .catch((e) => {
+      const errStr = e.toString();
+      if (
+        errStr.includes('AbortError') ||
+        errStr.includes('Aborted due to close')
+      ) {
+        return;
+      }
       const res: VideoFrameCacheWorkerMessage = {
-        log: e.toString(),
+        error: e,
+      };
+      selfAsWorker.postMessage(res);
+    });
+}
+
+function onDecodeUpTo(startKeyFrameIndex: number, targetIndex: number) {
+  decodingQueue = decodingQueue
+    .then(async () => {
+      const tracker = trackers.get(startKeyFrameIndex);
+      if (!tracker?.frameDecoder) {
+        return;
+      }
+
+      tracker.target = targetIndex;
+
+      let start = tracker.lastQueuedChunkIndex + 1;
+      if (targetIndex < start) {
+        const decodedEnd = Math.min(
+          targetIndex + pendingBatchSize,
+          startKeyFrameIndex + tracker.chunks.length,
+        );
+        selfAsWorker.postMessage({
+          log: `recreating decoder: targetIndex ${targetIndex} < start ${start}`,
+          resetDecodedEnd: {
+            startKeyFrameIndex,
+            decodedEnd,
+          },
+        });
+        tracker.frameDecoder.close();
+        const onOutput = (frame: VideoFrame) => onFrameOutput(tracker, frame);
+        tracker.frameDecoder = createFrameDecoder(onOutput);
+        tracker.lastQueuedChunkIndex = -1;
+        tracker.absoluteDecodedFrameIndex = startKeyFrameIndex;
+        start = 0;
+      }
+
+      const end = targetIndex - startKeyFrameIndex + pendingBatchSize;
+      const lim = Math.min(end, tracker.chunks.length);
+
+      for (let i = start; i < lim; i++) {
+        if (tracker.frameDecoder.state === 'closed') {
+          break;
+        }
+        tracker.frameDecoder.decode(tracker.chunks[i]);
+        tracker.lastQueuedChunkIndex++;
+      }
+
+      if (lim === tracker.chunks.length) {
+        await tracker.frameDecoder.flush();
+      }
+    })
+    .catch((e) => {
+      const errStr = e.toString();
+      if (
+        errStr.includes('AbortError') ||
+        errStr.includes('Aborted due to close')
+      ) {
+        return;
+      }
+      const res: VideoFrameCacheWorkerMessage = {
+        error: e,
       };
       selfAsWorker.postMessage(res);
     });
@@ -144,8 +228,14 @@ function onChunks(
     await cancelQueue;
     await startDecodingChunks(startKeyFrameIndex, target, chunks);
   };
-  decodingQueue = decodingQueue.then(decode);
-  decodingQueue.catch((e) => {
+  decodingQueue = decodingQueue.then(decode).catch((e) => {
+    const errStr = e.toString();
+    if (
+      errStr.includes('AbortError') ||
+      errStr.includes('Aborted due to close')
+    ) {
+      return;
+    }
     const res: VideoFrameCacheWorkerMessage = {
       error: e,
     };
@@ -158,56 +248,30 @@ async function startDecodingChunks(
   target: number,
   chunks: EncodedVideoChunk[],
 ) {
+  const oldTracker = trackers.get(startKeyFrameIndex);
+  if (oldTracker) {
+    oldTracker.frameDecoder?.close();
+    trackers.delete(startKeyFrameIndex);
+  }
+
   // frameDecoder lazily set so tracker can be referenced in onOutput
   const tracker: Tracker = {
     frameDecoder: undefined,
     chunks,
     absoluteDecodedFrameIndex: startKeyFrameIndex,
     lastQueuedChunkIndex: -1,
+    startKeyFrameIndex,
+    target,
   };
 
-  const onOutput = (frame: VideoFrame) => {
-    if (tracker.frameDecoder?.state === 'closed') {
-      frame.close();
-      return false;
-    }
-
-    const imageIndex = tracker.absoluteDecodedFrameIndex;
-    if (imageIndex >= target) {
-      createImageBitmap(frame)
-        .then((buffer) => {
-          frame.close();
-
-          const res: VideoFrameCacheWorkerMessage = {
-            imageIndex,
-            image: buffer,
-          };
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          selfAsWorker.postMessage(res, [buffer] as any);
-        })
-        .catch((e: Error) => {
-          const res: VideoFrameCacheWorkerMessage = {
-            error: e,
-          };
-          selfAsWorker.postMessage(res);
-        });
-    } else {
-      frame.close();
-    }
-
-    if (imageIndex === startKeyFrameIndex + tracker.chunks.length) {
-      tracker.frameDecoder?.close();
-      trackers.delete(startKeyFrameIndex);
-    }
-
-    tracker.absoluteDecodedFrameIndex++;
-    return true;
-  };
+  const onOutput = (frame: VideoFrame) => onFrameOutput(tracker, frame);
 
   tracker.frameDecoder = createFrameDecoder(onOutput);
   trackers.set(startKeyFrameIndex, tracker);
 
-  const batchEnd = target - startKeyFrameIndex + initialBatchSize + 1;
+  const LOOKAHEAD = 8;
+  const batchEnd =
+    target - startKeyFrameIndex + initialBatchSize + 1 + LOOKAHEAD;
   const chunksToDecode = Math.min(batchEnd, tracker.chunks.length);
   for (let i = 0; i < chunksToDecode; i++) {
     if (tracker.frameDecoder.state === 'closed') {
@@ -231,6 +295,13 @@ function createFrameDecoder(onOutput: (frame: VideoFrame) => boolean) {
       }
     },
     error: (e) => {
+      const errStr = e.toString();
+      if (
+        errStr.includes('AbortError') ||
+        errStr.includes('Aborted due to close')
+      ) {
+        return;
+      }
       const res: VideoFrameCacheWorkerMessage = {
         error: e,
       };
@@ -239,4 +310,43 @@ function createFrameDecoder(onOutput: (frame: VideoFrame) => boolean) {
   });
   decoder.configure(videoDecoderConfig);
   return decoder;
+}
+
+function onFrameOutput(tracker: Tracker, frame: VideoFrame): boolean {
+  if (tracker.frameDecoder?.state === 'closed') {
+    frame.close();
+    return false;
+  }
+
+  const imageIndex = tracker.absoluteDecodedFrameIndex;
+  if (imageIndex >= tracker.target) {
+    createImageBitmap(frame)
+      .then((buffer) => {
+        frame.close();
+
+        const res: VideoFrameCacheWorkerMessage = {
+          imageIndex,
+          image: buffer,
+        };
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        selfAsWorker.postMessage(res, [buffer] as any);
+      })
+      .catch((e: Error) => {
+        frame.close();
+        const res: VideoFrameCacheWorkerMessage = {
+          error: e,
+        };
+        selfAsWorker.postMessage(res);
+      });
+  } else {
+    frame.close();
+  }
+
+  if (imageIndex === tracker.startKeyFrameIndex + tracker.chunks.length) {
+    tracker.frameDecoder?.close();
+    trackers.delete(tracker.startKeyFrameIndex);
+  }
+
+  tracker.absoluteDecodedFrameIndex++;
+  return true;
 }
