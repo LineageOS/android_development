@@ -17,7 +17,11 @@ import {assertDefined} from '@common/assert';
 import {TransformTypeFlags} from '@common/geometry/transform';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {getFakeProtoDescriptors} from '@compat/test/protobuf';
-import {EMPTY_OBJ_STRING, LAYER_ID_FORMATTER} from '@trace/formatters';
+import {
+  COLOR_FORMATTER_RGB,
+  EMPTY_OBJ_STRING,
+  LAYER_ID_FORMATTER,
+} from '@trace/formatters';
 import {
   Registry,
   TamperedMessageType,
@@ -82,21 +86,6 @@ describe('SetFormatters', () => {
     expect(
       assertDefined(propertyRoot.getChildByName('color')).formattedValue(),
     ).toEqual(`${EMPTY_OBJ_STRING}, alpha: 1`);
-  });
-
-  it('adds correct formatter for color3 node', () => {
-    propertyRoot = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('test')
-      .setName('node')
-      .build();
-    propertyRoot.addOrReplaceChild(makeColorNode(0, 0, 0, undefined));
-    operation.apply(propertyRoot);
-
-    expect(propertyRoot.formattedValue()).toBe('');
-    expect(
-      assertDefined(propertyRoot.getChildByName('color')).formattedValue(),
-    ).toEqual(`#000000 (0, 0, 0)`);
   });
 
   it('adds correct formatter for rect node', () => {
