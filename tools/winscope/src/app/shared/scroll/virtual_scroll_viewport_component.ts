@@ -95,6 +95,9 @@ export class VirtualScrollViewportComponent {
   private heights: number[] = [];
   private isScrolling = false;
   private targetScrollTop = 0;
+  private heightsDirty = true;
+  private previousItemCount = -1;
+
   readonly visibleRange = signal<RenderedRange>({start: 0, end: 0});
 
   readonly itemCount = input<number>(0);
@@ -117,6 +120,10 @@ export class VirtualScrollViewportComponent {
     effect(() => {
       const itemCount = this.itemCount();
       const heightPredictor = this.heightPredictor();
+      if (itemCount !== this.previousItemCount) {
+        this.heightsDirty = true;
+        this.previousItemCount = itemCount;
+      }
       if (this.heights.length > itemCount) {
         this.heights.splice(itemCount);
       } else if (this.heights.length < itemCount) {
@@ -168,7 +175,10 @@ export class VirtualScrollViewportComponent {
   }
 
   async scrollToIndex(index: number) {
-    await nextAnimationFrame();
+    if (this.elementRef.nativeElement.clientHeight === 0 || this.heightsDirty) {
+      await nextAnimationFrame();
+      this.heightsDirty = false;
+    }
     this.anchorIndex = index;
     const viewportHeight = this.elementRef.nativeElement.clientHeight;
     const scrollHeight = this.elementRef.nativeElement.scrollHeight;
@@ -249,23 +259,19 @@ export class VirtualScrollViewportComponent {
     this.updateVisibleRange({start, end});
   }
 
-  private async scrollTo(top: number) {
-    if (this.targetScrollTop === top) {
+  private scrollTo(top: number) {
+    if (
+      this.targetScrollTop === top &&
+      this.elementRef.nativeElement.scrollTop === top
+    ) {
       return;
     }
     this.targetScrollTop = top;
-    for (
-      let i = 0;
-      i < 3 && this.elementRef.nativeElement.scrollTop !== this.targetScrollTop;
-      i++
-    ) {
-      this.isScrolling = true;
-      this.elementRef.nativeElement.scrollTo({
-        behavior: 'instant',
-        top: this.targetScrollTop,
-      });
-      await nextAnimationFrame();
-    }
+    this.isScrolling = true;
+    this.elementRef.nativeElement.scrollTo({
+      behavior: 'instant',
+      top: this.targetScrollTop,
+    });
     this.isScrolling = false;
     this.handleChanges();
   }
