@@ -49,15 +49,13 @@ import javax.inject.Inject
 class ProtectedService : Hilt_ProtectedService() {
     private val TAG = "ProtectedService"
 
-    private lateinit var authPolicyManager: AuthenticationPolicyManager
-
+    @Inject lateinit var authPolicyManager: AuthenticationPolicyManager
+    @Inject lateinit var companionDeviceManager: CompanionDeviceManager
     @Inject lateinit var masqueradeRepository: MasqueradeRepository
     @Inject lateinit var logStore: VerificationLogStore
 
     override fun onCreate() {
         super.onCreate()
-
-        authPolicyManager = getSystemService(AuthenticationPolicyManager::class.java)
 
         ensureDeviceIds()
     }
@@ -228,16 +226,15 @@ class ProtectedService : Hilt_ProtectedService() {
     }
 
     private fun ensureDeviceIds() {
-        val cdm = getSystemService(CompanionDeviceManager::class.java) ?: return
         try {
-            val associations = cdm.myAssociations ?: emptyList()
+            val associations = companionDeviceManager.myAssociations ?: emptyList()
             for (assoc in associations) {
                 if (assoc.deviceId == null) {
                     val baseDeviceId = assoc.deviceMacAddress?.let {
                         DeviceId.Builder().setMacAddress(it).setCustomId(assoc.id.toString()).build()
                     }
                     if (baseDeviceId != null) {
-                        val newDeviceId = cdm.createAndSetDeviceId(assoc.id, baseDeviceId)
+                        val newDeviceId = companionDeviceManager.createAndSetDeviceId(assoc.id, baseDeviceId)
                         Log.i(TAG, "Successfully registered DeviceId for assoc ${assoc.id}: $newDeviceId")
                     }
                 }

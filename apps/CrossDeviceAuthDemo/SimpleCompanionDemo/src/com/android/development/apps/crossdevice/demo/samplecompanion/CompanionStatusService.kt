@@ -33,11 +33,10 @@ class CompanionStatusService : Hilt_CompanionStatusService() {
     private val TAG = "CompanionStatusService"
 
     @Inject
-    lateinit var agentBoundRepository: AgentBoundRepository
+    lateinit var transportRepository: CompanionTransportRepository
 
-    private val companionDeviceManager by lazy {
-        getSystemService(CompanionDeviceManager::class.java)
-    }
+    @Inject
+    lateinit var companionDeviceManager: CompanionDeviceManager
 
     private val binder = object : ICompanionStatusService.Stub() {
         override fun getAssociations(): List<AssociationInfo> {
@@ -59,13 +58,12 @@ class CompanionStatusService : Hilt_CompanionStatusService() {
 
         override fun setAgentRole(role: Int) {
             Log.i(TAG, "setAgentRole called with role=$role")
-            agentBoundRepository.setAgentRole(role)
+            transportRepository.setAgentRole(role)
         }
     }
 
     override fun onBind(intent: Intent): IBinder {
         Log.i(TAG, "onBind")
-        agentBoundRepository.setAgentBound(true)
         try {
             startService(Intent(this, SimpleCompanionService::class.java))
         } catch (e: Exception) {
@@ -76,7 +74,6 @@ class CompanionStatusService : Hilt_CompanionStatusService() {
 
     override fun onUnbind(intent: Intent): Boolean {
         Log.i(TAG, "onUnbind")
-        agentBoundRepository.setAgentBound(false)
         return super.onUnbind(intent)
     }
 }

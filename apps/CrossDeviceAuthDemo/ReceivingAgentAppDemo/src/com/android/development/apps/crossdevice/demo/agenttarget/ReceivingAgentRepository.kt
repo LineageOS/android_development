@@ -16,9 +16,6 @@
 
 package com.android.development.apps.crossdevice.demo.agenttarget
 
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothServerSocket
-import android.bluetooth.BluetoothSocket
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -31,16 +28,15 @@ import com.android.development.apps.crossdevice.demo.protectedservice.IProtected
 import com.android.development.apps.crossdevice.demo.protectedservice.IProtectedServiceCallback
 import com.android.development.apps.crossdevice.demo.samplecompanion.ICompanionStatusService
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-/** Repository managing ProtectedService IPC, Bluetooth RFCOMM server, and token verification. */
+/** Repository managing ProtectedService IPC and token verification. */
 @Singleton
 class ReceivingAgentRepository @Inject constructor(
     @ApplicationContext private val context: Context
