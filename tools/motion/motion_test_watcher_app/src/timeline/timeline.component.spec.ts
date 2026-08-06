@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TimelineComponent } from './timeline.component';
+import { FilterService } from '../service/filter.service';
 import { ACCESS_TOKEN, SERVICE_PORT } from '../service/goldens.service';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { SimpleChange } from '@angular/core';
@@ -33,7 +34,10 @@ describe('TimelineComponent', () => {
   });
 
   describe('Focus & Zoom', () => {
-    it('should reset expanded graph index when selected golden changes', () => {
+    it('should reset expanded graph index and clear global FilterService state when selected golden changes (refresh)', () => {
+        const filterService = TestBed.inject(FilterService);
+        spyOn(filterService, 'clearSelectedOptions');
+
         component.expandedGraphIdx = 5;
         const mockGolden: MotionGolden = {
             id: 'test',
@@ -58,6 +62,7 @@ describe('TimelineComponent', () => {
         });
 
         expect(component.expandedGraphIdx).toBe(-1);
+        expect(filterService.clearSelectedOptions).toHaveBeenCalled();
     });
 
     it('should toggle expansion correctly via toggleGraph()', () => {

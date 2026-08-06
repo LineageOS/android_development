@@ -24,4 +24,8 @@ export class FilterService {
   getSelectedOptions(): SelectOption[] {
     return this._selectedOptionsSource.getValue();
   }
+
+  clearSelectedOptions(): void {
+    this._selectedOptionsSource.next([]);
+  }
 }
