@@ -18,8 +18,12 @@ package com.android.development.apps.crossdevice.demo.samplecompanion
 
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
-import android.content.Intent
+import android.bluetooth.le.AdvertiseCallback
+import android.bluetooth.le.AdvertiseData
+import android.bluetooth.le.AdvertiseSettings
+import android.bluetooth.le.BluetoothLeAdvertiser
 import android.os.Bundle
+import android.os.ParcelUuid
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -48,8 +52,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.concurrent.Executor
+import javax.inject.Inject
 
-/** Main activity for SimpleCompanionDemo.
+/**
+ * Main activity for SimpleCompanionDemo.
  *
  * Provides a minimal UI to manage companion pairing and associations.
  *
@@ -62,6 +69,10 @@ class MainActivity : Hilt_MainActivity() {
 
     private val viewModel: CompanionViewModel by viewModels()
 
+    @Inject lateinit var bluetoothAdapter: BluetoothAdapter
+    private var bleAdvertiser: BluetoothLeAdvertiser? = null
+    private var advertiseCallback: AdvertiseCallback? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -71,103 +82,201 @@ class MainActivity : Hilt_MainActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    CompanionScreen(viewModel)
+                    CompanionScreen(
+                        viewModel = viewModel,
+                        mainExecutor = mainExecutor
+                    )
                 }
             }
         }
     }
 
-    private fun enableDiscoverability() {
+    override fun onStart() {
+        super.onStart()
+
+        startBleAdvertising()
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        viewModel.refreshAssociations()
+    }
+
+    override fun onStop() {
+        super.onStop()
+
+        stopBleAdvertising()
+    }
+
+    private fun startBleAdvertising() {
+        if (!bluetoothAdapter.isEnabled) {
+            Log.w(TAG, "Bluetooth not enabled, skipping BLE advertising")
+            return
+        }
+
         try {
-            val intent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
-                putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+            val advertiser = bluetoothAdapter.bluetoothLeAdvertiser
+            if (advertiser == null) {
+                Log.w(TAG, "BluetoothLeAdvertiser not available on this device")
+                return
             }
-            startActivity(intent)
-            Log.i(TAG, "Launched Bluetooth discoverable request dialog")
+            bleAdvertiser = advertiser
+
+            val settings = AdvertiseSettings.Builder()
+                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+                .setConnectable(true)
+                .setTimeout(0)
+                .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
+                .build()
+
+            val data = AdvertiseData.Builder()
+                .setIncludeDeviceName(true)
+                .addServiceUuid(ParcelUuid(CompanionTransportRepository.SYSTEM_TRANSPORT_UUID))
+                .build()
+
+            val callback = object : AdvertiseCallback() {
+                override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
+                    Log.i(TAG, "BLE advertising started successfully for Companion discovery")
+                }
+
+                override fun onStartFailure(errorCode: Int) {
+                    Log.e(TAG, "BLE advertising failed with errorCode=$errorCode")
+                }
+            }
+            advertiseCallback = callback
+
+            advertiser.startAdvertising(settings, data, callback)
+            Log.i(TAG, "Requested BLE advertising start for Companion discovery")
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to launch discoverable dialog", e)
+            Log.e(TAG, "Failed to start BLE advertising", e)
         }
     }
 
-    @Composable
-    fun CompanionScreen(viewModel: CompanionViewModel) {
-        val uiState by viewModel.uiState.collectAsState()
-
-        val associationLauncher = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.StartIntentSenderForResult(),
-            onResult = { result ->
-                viewModel.onAssociationResult(result.resultCode == Activity.RESULT_OK)
+    private fun stopBleAdvertising() {
+        try {
+            if (advertiseCallback != null && bleAdvertiser != null) {
+                bleAdvertiser?.stopAdvertising(advertiseCallback)
+                Log.i(TAG, "BLE advertising stopped")
             }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to stop BLE advertising: ${e.message}")
+        } finally {
+            advertiseCallback = null
+        }
+    }
+}
+
+/**
+ * Top-level Composable screen displaying companion associations and action buttons.
+ */
+@Composable
+private fun CompanionScreen(
+    viewModel: CompanionViewModel,
+    mainExecutor: Executor
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    val associationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+        onResult = { result ->
+            viewModel.onAssociationResult(result.resultCode == Activity.RESULT_OK)
+        }
+    )
+
+    val trustPairingLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+        onResult = { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                viewModel.refreshAssociations()
+            }
+        }
+    )
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshAssociations()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Simple Companion Demo",
+            style = MaterialTheme.typography.headlineMedium
         )
 
-        LaunchedEffect(Unit) {
-            viewModel.refreshAssociations()
+        if (uiState.associations.isEmpty()) {
+            Button(
+                onClick = {
+                    viewModel.startAssociation(mainExecutor) { intentSender ->
+                        associationLauncher.launch(
+                            IntentSenderRequest.Builder(intentSender)
+                                .build()
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Associate with Remote Device")
+            }
+        } else {
+            Button(
+                onClick = {
+                    viewModel.disassociateAll()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Remove Existing Association(s)")
+            }
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = "Simple Companion Demo",
-                style = MaterialTheme.typography.headlineMedium
-            )
+        Text(text = "Status: ${uiState.status}")
 
-            if (uiState.associations.isEmpty()) {
-                Button(
-                    onClick = {
-                        enableDiscoverability()
-                        viewModel.startAssociation(mainExecutor) { intentSender ->
-                            associationLauncher.launch(
-                                IntentSenderRequest.Builder(intentSender)
-                                    .build()
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Associate with Remote Device")
-                }
-            } else {
-                Button(
-                    onClick = {
-                        viewModel.disassociateAll()
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Remove Existing Association(s)")
-                }
-            }
+        Spacer(modifier = Modifier.height(24.dp))
 
-            Text(text = "Status: ${uiState.status}")
+        Text(
+            text = "Current Associations:",
+            style = MaterialTheme.typography.titleMedium
+        )
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(
-                text = "Current Associations:",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            if (uiState.associations.isEmpty()) {
-                Text("No associations found")
-            } else {
-                uiState.associations.forEach { assoc ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Device: ${assoc.displayName ?: "Unknown"}")
-                            Text("ID: ${assoc.id}")
-                            Text("MAC: ${assoc.deviceMacAddress ?: "N/A"}")
-                            Spacer(modifier = Modifier.height(8.dp))
+        if (uiState.associations.isEmpty()) {
+            Text("No associations found")
+        } else {
+            uiState.associations.forEach { assoc ->
+                val hasScreenAutomationTrust = assoc.isTrusted && (assoc.trustTypes?.contains(android.companion.CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION) == true)
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Device: ${assoc.displayName ?: "Unknown"}")
+                        Text("ID: ${assoc.id}")
+                        Text("MAC: ${assoc.deviceMacAddress ?: "N/A"}")
+                        Text("Trusted: ${assoc.isTrusted}")
+                        Text("Trust Types: ${assoc.trustTypes?.joinToString() ?: "None"}")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (!hasScreenAutomationTrust) {
                             Button(
-                                onClick = { viewModel.disassociate(assoc.id) },
+                                onClick = {
+                                    viewModel.requestTrustPairing(assoc.id, mainExecutor) { intentSender ->
+                                        trustPairingLauncher.launch(
+                                            IntentSenderRequest.Builder(intentSender).build()
+                                        )
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Remove Association (${assoc.id})")
+                                Text("Enable Screen Automation Trust")
                             }
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                        Button(
+                            onClick = { viewModel.disassociate(assoc.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Remove Association (${assoc.id})")
                         }
                     }
                 }
