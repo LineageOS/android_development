@@ -368,6 +368,8 @@ public class MainActivity extends Activity {
         unregisterReceiver(mReceiver);
     }
 
+    public volatile byte[] mGarbageSink;
+
     private void generateAllocationChurn() {
         new Thread(() -> {
             while (!Thread.currentThread().isInterrupted()) {
@@ -375,6 +377,7 @@ public class MainActivity extends Activity {
                 for (int i = 0; i < churn.length; i += 4096) {
                     churn[i] = (byte) (i % 256);
                 }
+                mGarbageSink = churn;
                 try {
                     Thread.sleep(10);
                 } catch (InterruptedException e) {
