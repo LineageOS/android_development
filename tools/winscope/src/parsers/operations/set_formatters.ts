@@ -17,7 +17,7 @@
 import {Timestamp} from '@common/time/time';
 import {
   BUFFER_FORMATTER,
-  COLOR_FORMATTER,
+  COLOR_FORMATTER_RGBA,
   DEFAULT_PROPERTY_FORMATTER,
   MATRIX_FORMATTER,
   POSITION_FORMATTER,
@@ -74,7 +74,7 @@ export class SetFormatters implements Operation<PropertyTreeNode> {
 
     if (node.getValue() instanceof Timestamp) return TIMESTAMP_NODE_FORMATTER;
 
-    if (node.isColor()) return COLOR_FORMATTER;
+    if (node.isColor()) return COLOR_FORMATTER_RGBA;
     if (node.isRect()) return RECT_FORMATTER;
     if (node.isBuffer()) return BUFFER_FORMATTER;
     if (node.isSize()) return SIZE_FORMATTER;

@@ -129,11 +129,12 @@ class BufferFormatter implements PropertyFormatter {
 export const BUFFER_FORMATTER = new BufferFormatter();
 
 class ColorFormatter implements PropertyFormatter {
+  constructor(private readonly includeAlpha: boolean) {}
+
   format(node: PropertyTreeNode): string {
     const rNode = node.getChildByName('r');
     const gNode = node.getChildByName('g');
     const bNode = node.getChildByName('b');
-    const alphaNode = node.getChildByName('a');
 
     const rN = rNode?.getValue<number>() ?? 0;
     const gN = gNode?.getValue<number>() ?? 0;
@@ -141,13 +142,18 @@ class ColorFormatter implements PropertyFormatter {
 
     const rgbString = `(${formatAsDecimal(rN)}, ${formatAsDecimal(gN)}, ${formatAsDecimal(bN)})`;
 
-    if (rNode && gNode && bNode && !alphaNode) {
+    if (!this.includeAlpha) {
+      if (rN < 0 || gN < 0 || bN < 0) {
+        return EMPTY_OBJ_STRING;
+      }
       const hexString = rgbToHex(rN, gN, bN);
       return `${hexString} ${rgbString}`;
     }
 
+    const alphaNode = node.getChildByName('a');
     const aN = alphaNode?.getValue<number>() ?? 0;
     const alphaString = `alpha: ${formatAsDecimal(aN)}`;
+
     if (node.isEmptyObj()) {
       return `${EMPTY_OBJ_STRING}, ${alphaString}`;
     }
@@ -157,12 +163,13 @@ class ColorFormatter implements PropertyFormatter {
 }
 
 /**
- * Formats color properties (r, g, b, a) from a `PropertyTreeNode` into a
- * concise string. This formatter is useful for displaying color values in a
- * readable format within the Winscope UI, making it easier to understand color
- * configurations.
+ * Formats color properties (r, g, b) and optionally alpha from a
+ * `PropertyTreeNode` into a concise string. This formatter is useful for
+ * displaying color values in a readable format within the Winscope UI, making
+ * it easier to understand color configurations.
  */
-export const COLOR_FORMATTER = new ColorFormatter();
+export const COLOR_FORMATTER_RGBA = new ColorFormatter(true);
+export const COLOR_FORMATTER_RGB = new ColorFormatter(false);
 
 class CujTypeFormatter implements PropertyFormatter {
   format(node: PropertyTreeNode): string {

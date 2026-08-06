@@ -30,7 +30,11 @@ import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TranslateFlags} from '@parsers/operations/translate_flags';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {EnumFormatter, FixedStringFormatter} from '@trace/formatters';
+import {
+  COLOR_FORMATTER_RGB,
+  EnumFormatter,
+  FixedStringFormatter,
+} from '@trace/formatters';
 import {
   Registry,
   TamperedMessageType,
@@ -373,13 +377,16 @@ LEFT JOIN ranked_process_matches AS rpm
       ]);
 
     if (argSetId !== undefined && field !== undefined) {
-      let customFormatters: Map<string, PropertyFormatter> | undefined;
+      const customFormatters = new Map<string, PropertyFormatter>([
+        ['color', COLOR_FORMATTER_RGB],
+      ]);
       const flagsId = eagerProperties.getChildByName('flagsId');
       if (flagsId !== undefined) {
         const whatTranslation = flagsIdFormatter.format(flagsId);
-        customFormatters = new Map<string, PropertyFormatter>([
-          ['what', new FixedStringFormatter(whatTranslation)],
-        ]);
+        customFormatters.set(
+          'what',
+          new FixedStringFormatter(whatTranslation),
+        );
       }
       const flags =
         transactionType === TransactionType.LAYER_ADDED
