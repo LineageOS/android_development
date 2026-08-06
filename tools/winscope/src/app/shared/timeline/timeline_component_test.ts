@@ -1240,7 +1240,10 @@ describe('TimelineComponent', () => {
       height: 10,
     });
     const canvasEntry = new CanvasEntry(frame);
-    const drawSpy = spyOn(canvasEntry.frame, 'tryDrawOnCanvas');
+    const drawSpy = spyOn(
+      assertDefined(await canvasEntry.getFrame()),
+      'tryDrawOnCanvas',
+    );
     const mockSrEntry = jasmine.createSpyObj<
       TraceEntry<MediaBasedTraceEntry, Promise<CanvasEntry>>
     >('entry', ['getValue']);
@@ -1985,6 +1988,7 @@ describe('TimelineComponent', () => {
     const entry = new VideoEntry(
       new Blob([], {type: 'video/mp4'}),
       0,
+      undefined,
       mockThumbnail,
     );
     const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
@@ -2010,6 +2014,7 @@ describe('TimelineComponent', () => {
   function resetDom(store: Store) {
     const fixture = TestBed.createComponent(TimelineComponent);
     component = fixture.componentInstance;
+    spyOn<any>(component, 'isExperimental').and.returnValue(false);
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('timelineData', new TimelineData());
     dom.setComponentInput('allTraces', new Traces());

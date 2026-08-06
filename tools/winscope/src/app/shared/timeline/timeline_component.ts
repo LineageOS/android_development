@@ -68,6 +68,7 @@ import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {UserTimestamp} from '@common/time/user_timestamp';
 import {getLogger} from '@compat/logging';
 import {objectUrlFromSafeSource, unwrapSafeUrl} from '@compat/safevalues';
+import {DeploymentLocation, getDeploymentLocation} from '@compat/location';
 import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {
@@ -243,7 +244,7 @@ export class TimelineComponent
       const element = this.frameCanvasElement();
       const entry = this.frameCanvasEntry();
       if (element && entry) {
-        this.renderFrame(entry, element.nativeElement);
+        void this.renderFrame(entry, element.nativeElement);
       }
     });
 
@@ -911,19 +912,35 @@ export class TimelineComponent
     }
 
     const srChanged = currentSRTrace !== lastTrace;
-    const thumbnail = this.thumbnail();
 
-    if (srChanged || !this.videoUrl() || !thumbnail) {
+    if (srChanged || !this.thumbnail()) {
+      const video = await currentSRTrace.getEntry(0).getValue();
+      this.thumbnail.set(video.thumbnail);
+    }
+
+    if (this.isExperimental()) {
+      const currentPosition = this.timelineData().getCurrentPosition();
+      if (currentPosition) {
+        const correspondingSrEntry = findCorrespondingEntry(
+          currentSRTrace,
+          currentPosition,
+        );
+        if (correspondingSrEntry) {
+          const entry = await correspondingSrEntry.getValue();
+          this.frameCanvasEntry.set(entry);
+          return;
+        }
+      }
+      return;
+    }
+
+    if (srChanged || !this.videoUrl()) {
       const video = await currentSRTrace.getEntry(0).getValue();
       if (video.frameData !== undefined) {
         this.videoUrl.set(
           this.sanitizer.bypassSecurityTrustUrl(unwrapSafeUrl(objectUrlFromSafeSource(video.frameData))),
         );
-        this.thumbnail.set(video.thumbnail);
-      } else if (thumbnail === undefined && video.thumbnail) {
-        this.thumbnail.set(video.thumbnail);
       }
-      return;
     }
   }
 
@@ -996,24 +1013,28 @@ export class TimelineComponent
 
   private renderFrameInExpandedTimeline(entry: MediaBasedTraceEntry) {
     const frameCanvasElement = this.frameCanvasElement();
-    if (!frameCanvasElement || !entry.frame) {
+    if (!frameCanvasElement) {
       return;
     }
-    this.renderFrame(entry, frameCanvasElement.nativeElement);
+    void this.renderFrame(entry, frameCanvasElement.nativeElement);
   }
 
-  private renderFrame(entry: MediaBasedTraceEntry, canvas: HTMLCanvasElement) {
-    if (!entry.frame) {
+  private async renderFrame(
+    entry: MediaBasedTraceEntry,
+    canvas: HTMLCanvasElement,
+  ) {
+    const frame = await entry.getFrame();
+    if (!frame) {
       return;
     }
     const container = assertDefined(canvas.parentElement);
-    const scaledWidth = entry.frame.size.width / entry.frame.size.height;
+    const scaledWidth = frame.size.width / frame.size.height;
     if (scaledWidth > 1) {
       container.style.maxWidth = `min(200px, (calc(${scaledWidth} * 20vh))`;
     } else {
       container.style.maxWidth = `min(150px, (calc(${scaledWidth} * 20vw))`;
     }
-    entry.frame.tryDrawOnCanvas(canvas);
+    frame.tryDrawOnCanvas(canvas);
   }
 
   private updateCollapsedTimelineHeight() {
@@ -1035,5 +1056,10 @@ export class TimelineComponent
       ].includes(currentTabTraceType);
     const activeTraceType = this.timelineData().getActiveTrace()?.type;
     return filterableTableVisible && currentTabTraceType === activeTraceType;
+  }
+
+  private isExperimental(): boolean {
+    const hostname = location.hostname;
+    return getDeploymentLocation(hostname) !== DeploymentLocation.PROD;
   }
 }

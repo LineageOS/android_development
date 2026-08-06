@@ -58,10 +58,8 @@ export class Thumbnail {
     index: number,
     direction: SeekDirection,
   ): Promise<boolean> {
-    await this.initCachePromise;
-    const cache = assertDefined(this.videoFrameCache);
     try {
-      const {frame, rotationAngle} = await cache.get(index, direction);
+      const {frame, rotationAngle} = await this.getFrame(index, direction);
       const shouldFlip = rotationAngle % 180 !== 0;
 
       new MediaBasedFrame(frame, rotationAngle, undefined, {
@@ -72,6 +70,14 @@ export class Thumbnail {
     } catch (e) {
       return false;
     }
+  }
+
+  async getFrame(
+    index: number,
+    direction: SeekDirection,
+  ): Promise<{frame: ImageBitmap; rotationAngle: number}> {
+    await this.initCachePromise;
+    return assertDefined(this.videoFrameCache).get(index, direction);
   }
 
   isFrameCached(index: number): boolean {

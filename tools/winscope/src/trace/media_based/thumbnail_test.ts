@@ -66,7 +66,7 @@ describe('Thumbnail', () => {
     ).and.callFake((index) => {
       videoFrameCacheHasSpy.withArgs(index).and.returnValue(true);
       return Promise.resolve({
-        frame: {} as ImageBitmap,
+        frame: jasmine.createSpyObj<ImageBitmap>('image', ['close']),
         rotationAngle: 0,
       });
     });
@@ -112,9 +112,26 @@ describe('Thumbnail', () => {
     expect(videoFrameCacheHasSpy).toHaveBeenCalledWith(5);
   });
 
+  it('delegates getFrame to videoFrameCache', async () => {
+    const mockFrame = jasmine.createSpyObj<ImageBitmap>('image', ['close']);
+    videoFrameCacheGetSpy.and.returnValue(
+      Promise.resolve({
+        frame: mockFrame,
+        rotationAngle: 90,
+      }),
+    );
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+    const result = await thumbnail.getFrame(42, SeekDirection.FORWARDS);
+    expect(result).toEqual({frame: mockFrame, rotationAngle: 90});
+    expect(videoFrameCacheGetSpy).toHaveBeenCalledWith(
+      42,
+      SeekDirection.FORWARDS,
+    );
+  });
+
   it('draws frame on canvas with correct aspect ratio mapping', async () => {
     const canvas = document.createElement('canvas');
-    const mockFrame = {} as ImageBitmap;
+    const mockFrame = jasmine.createSpyObj<ImageBitmap>('image', ['close']);
     videoFrameCacheGetSpy.and.returnValue(
       Promise.resolve({
         frame: mockFrame,

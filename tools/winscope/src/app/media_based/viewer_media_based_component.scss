@@ -111,6 +111,10 @@ video {
   z-index: 1;
 }
 
+.video-container canvas.overlay-canvas {
+  pointer-events: none;
+}
+
 .no-video {
   text-align: center;
   margin: 24px;

@@ -21,6 +21,7 @@ import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
 import {
+  CanvasEntry,
   MediaBasedTraceEntry,
   VideoEntry,
 } from '@trace/media_based/media_based_trace_entry';
@@ -156,6 +157,8 @@ export class Presenter {
     // position) or if there are prefetched CanvasEntry entries present. This
     // condition does not hold when the user changes the direction or position
     // of playback whilst already running.
-    return entries.length === 0 || entries.some((e) => e.frame !== undefined);
+    return (
+      entries.length === 0 || entries.some((e) => e instanceof CanvasEntry)
+    );
   }
 }

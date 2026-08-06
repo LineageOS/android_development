@@ -61,9 +61,13 @@ export class VideoFrameCache {
 
   private readonly webCodecData: WebCodecData;
   private readonly keyFrameRanges: readonly KeyFrameRange[];
-  private readonly pendingFrameResolves = new Map<
+  private readonly pendingFrames = new Map<
     number,
-    Set<{resolve: () => void; reject: (err: Error) => void}>
+    Set<{
+      resolve: () => void;
+      reject: (err: Error) => void;
+      cancel: () => void;
+    }>
   >();
   private readonly onWarning?: (warning: UserWarning) => void;
 
@@ -72,11 +76,12 @@ export class VideoFrameCache {
   private cachedRanges: KeyFrameRange[] = [];
   private cacheId = 0;
   private pendingDecodeTimeoutId?: number;
-  private pendingDecodeReject?: (err: Error) => void;
+  private pendingDecodeCancel?: () => void;
   private currSeekDirection = SeekDirection.FORWARDS;
   private updatingCache = false;
   private videoCacheStall = false;
   private suppressWarnings: boolean;
+  private isDestroyed = false;
 
   constructor(
     webCodecData: WebCodecData,
@@ -92,8 +97,13 @@ export class VideoFrameCache {
   }
 
   onDestroy() {
+    this.isDestroyed = true;
+    if (this.pendingDecodeCancel) {
+      this.pendingDecodeCancel();
+      this.pendingDecodeCancel = undefined;
+    }
     this.cancelCache();
-    this.rejectAllPending(new Error('Cache destroyed'));
+    this.cancelAllPending();
     this.worker.terminate();
   }
 
@@ -102,16 +112,20 @@ export class VideoFrameCache {
     this.cachedRanges = [];
     this.cache = new Map();
     this.cacheId++;
-    this.rejectAllPending(new Error('Cache reset'));
+    if (this.pendingDecodeCancel) {
+      this.pendingDecodeCancel();
+      this.pendingDecodeCancel = undefined;
+    }
+    this.cancelAllPending();
   }
 
-  private rejectAllPending(error: Error) {
-    this.pendingFrameResolves.forEach((resolves) => {
-      resolves.forEach((cb) => {
-        cb.reject(error);
+  private cancelAllPending() {
+    this.pendingFrames.forEach((pendingFrame) => {
+      pendingFrame.forEach((pending) => {
+        pending.cancel();
       });
     });
-    this.pendingFrameResolves.clear();
+    this.pendingFrames.clear();
   }
 
   has(index: number): boolean {
@@ -123,6 +137,9 @@ export class VideoFrameCache {
     seekDirection: SeekDirection,
     isRetry = false,
   ): Promise<FrameAndRotationAngle> {
+    if (this.isDestroyed) {
+      return new Promise<FrameAndRotationAngle>(() => {});
+    }
     const seekDirectionChanged = this.currSeekDirection !== seekDirection;
     this.currSeekDirection = seekDirection;
 
@@ -166,9 +183,9 @@ export class VideoFrameCache {
     keyFrameRange: KeyFrameRange,
     isRetry: boolean,
   ): Promise<FrameAndRotationAngle> {
-    if (this.pendingDecodeReject) {
-      this.pendingDecodeReject(new Error('Superseded by newer seek'));
-      this.pendingDecodeReject = undefined;
+    if (this.pendingDecodeCancel) {
+      this.pendingDecodeCancel();
+      this.pendingDecodeCancel = undefined;
     }
     if (this.pendingDecodeTimeoutId !== undefined) {
       clearTimeout(this.pendingDecodeTimeoutId);
@@ -176,9 +193,17 @@ export class VideoFrameCache {
     }
 
     return new Promise<FrameAndRotationAngle>((resolve, reject) => {
-      this.pendingDecodeReject = reject;
+      this.pendingDecodeCancel = () => {
+        if (this.pendingDecodeTimeoutId !== undefined) {
+          clearTimeout(this.pendingDecodeTimeoutId);
+          this.pendingDecodeTimeoutId = undefined;
+        }
+      };
       this.pendingDecodeTimeoutId = setTimeout(() => {
-        this.pendingDecodeReject = undefined;
+        if (this.isDestroyed) {
+          return;
+        }
+        this.pendingDecodeCancel = undefined;
         this.pendingDecodeTimeoutId = undefined;
         const cachedRange = this.getCachedRange(keyFrameRange);
         if (this.currSeekDirection === SeekDirection.FORWARDS && cachedRange) {
@@ -361,7 +386,7 @@ export class VideoFrameCache {
     target: number,
     range: KeyFrameRange,
     isRetry = false,
-  ): Promise<{frame: ImageBitmap; rotationAngle: number}> {
+  ): Promise<FrameAndRotationAngle> {
     if (this.cache.has(target)) {
       const frame = assertDefined(this.cache.get(target));
       this.maybeFetchPendingBatch(target, range);
@@ -370,63 +395,60 @@ export class VideoFrameCache {
 
     const sessionId = this.cacheId;
 
-    return new Promise<{frame: ImageBitmap; rotationAngle: number}>(
-      (resolve, reject) => {
-        let resolves = this.pendingFrameResolves.get(target);
-        if (!resolves) {
-          resolves = new Set();
-          this.pendingFrameResolves.set(target, resolves);
+    return new Promise<FrameAndRotationAngle>((resolve, reject) => {
+      let resolves = this.pendingFrames.get(target);
+      if (!resolves) {
+        resolves = new Set();
+        this.pendingFrames.set(target, resolves);
+      }
+
+      const handler = {
+        resolve: () => {
+          clearTimeout(timeoutId);
+          const frame = assertDefined(this.cache.get(target));
+          this.maybeFetchPendingBatch(target, range);
+          resolve({frame, rotationAngle: this.webCodecData.rotationAngle});
+        },
+        reject: (err: Error) => {
+          clearTimeout(timeoutId);
+          reject(err);
+        },
+        cancel: () => {
+          clearTimeout(timeoutId);
+        },
+      };
+
+      const timeoutId = setTimeout(() => {
+        resolves = assertDefined(resolves);
+        resolves.delete(handler);
+        if (resolves.size === 0) {
+          this.pendingFrames.delete(target);
         }
 
-        const handler = {
-          resolve: () => {
-            clearTimeout(timeoutId);
-            const frame = assertDefined(this.cache.get(target));
-            this.maybeFetchPendingBatch(target, range);
-            resolve({frame, rotationAngle: this.webCodecData.rotationAngle});
-          },
-          reject: (err: Error) => {
-            clearTimeout(timeoutId);
-            reject(err);
-          },
-        };
+        if (this.isDestroyed || this.cacheId !== sessionId) {
+          return;
+        }
 
-        const timeoutId = setTimeout(() => {
-          resolves = assertDefined(resolves);
-          resolves.delete(handler);
-          if (resolves.size === 0) {
-            this.pendingFrameResolves.delete(target);
-          }
-
-          if (this.cacheId !== sessionId) {
-            reject(new Error(`Timeout ignored for stale session ${sessionId}`));
-            return;
-          }
-
-          if (isRetry) {
-            if (!this.videoCacheStall) {
-              if (!this.suppressWarnings) {
-                this.onWarning?.(makeWarningVideoFrameCacheStall());
-              }
-              this.videoCacheStall = true;
+        if (isRetry) {
+          if (!this.videoCacheStall) {
+            if (!this.suppressWarnings) {
+              this.onWarning?.(makeWarningVideoFrameCacheStall());
             }
-            reject(
-              new Error(
-                `Timed out waiting for SR frame ${target} to be decoded.`,
-              ),
-            );
-          } else {
-            this.reset();
-            this.get(target, this.currSeekDirection, true).then(
-              resolve,
-              reject,
-            );
+            this.videoCacheStall = true;
           }
-        }, 10000);
+          reject(
+            new Error(
+              `Timed out waiting for SR frame ${target} to be decoded.`,
+            ),
+          );
+        } else {
+          this.reset();
+          this.get(target, this.currSeekDirection, true).then(resolve, reject);
+        }
+      }, 10000);
 
-        resolves.add(handler);
-      },
-    );
+      resolves.add(handler);
+    });
   }
 
   /**
@@ -553,11 +575,11 @@ export class VideoFrameCache {
           range.decodedEnd = Math.max(range.decodedEnd, imgIndex + 1);
         }
 
-        const resolves = this.pendingFrameResolves.get(imgIndex);
-        if (resolves) {
-          this.pendingFrameResolves.delete(imgIndex);
-          resolves.forEach((cb) => {
-            cb.resolve();
+        const pendingFrames = this.pendingFrames.get(imgIndex);
+        if (pendingFrames) {
+          this.pendingFrames.delete(imgIndex);
+          pendingFrames.forEach((pending) => {
+            pending.resolve();
           });
         }
 

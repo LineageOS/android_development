@@ -49,7 +49,7 @@ export class ParserScreenRecordingLegacy extends AbstractParserScreenRecording {
     }
     const [posTimestamps, count] = parseIntFromBuffer(videoData, posCount);
     const timestamps = this.parseVideoData(videoData, posTimestamps, count);
-    this.queueThumbnailGeneration(videoData);
+    this.startWebCodecParsing(videoData);
     return timestamps;
   }
 

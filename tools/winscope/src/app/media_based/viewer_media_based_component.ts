@@ -42,7 +42,7 @@ import {Point} from '@common/geometry/point';
 import {Size} from '@common/geometry/size';
 import {Timer} from '@common/time/timer';
 import {globalConfig} from '@compat/global_config';
-import {isAutopush} from '@compat/location';
+import {DeploymentLocation, getDeploymentLocation} from '@compat/location';
 
 import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
@@ -89,6 +89,7 @@ export class ViewerMediaBasedComponent {
   showFetchingEntriesMessage = false;
   currentTraceEntriesIndex = 0;
   keepCanvasAlive = false;
+  private isOverlayFrameActive = false;
 
   private readonly shouldMinimize = signal(false);
   private readonly shouldMaximize = signal(false);
@@ -103,19 +104,19 @@ export class ViewerMediaBasedComponent {
   readonly onOverlayMediaBasedTraceChange = output<number>();
   readonly onSetActiveTrace = output<number>();
 
+  readonly cdkDrag: Signal<CdkDrag | undefined> = viewChild(CdkDrag);
   readonly videoElement: Signal<ElementRef<HTMLVideoElement> | undefined> =
     viewChild<ElementRef<HTMLVideoElement>>(VIDEO_ELEMENT);
   private readonly canvasElement: Signal<
     ElementRef<HTMLCanvasElement> | undefined
   > = viewChild<ElementRef<HTMLCanvasElement>>(FRAME_CANVAS_ELEMENT_OVERLAY);
-  readonly cdkDrag = viewChild(CdkDrag);
 
-  private sanitizer = inject(DomSanitizer);
   readonly elementRef: ElementRef<HTMLElement> = inject(
     ElementRef<HTMLElement>,
   );
-  private changeDetectorRef = inject(ChangeDetectorRef);
-  private ngZone = inject(NgZone);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
+  private readonly ngZone = inject(NgZone);
 
   constructor() {
     effect(() => {
@@ -136,7 +137,7 @@ export class ViewerMediaBasedComponent {
           entry &&
           (this.hasImageToShow(entry) ||
             (this.hasVideoToShow(entry) &&
-              this.isVideoAlreadySeeked(entry.videoTimeSeconds)))
+              this.isVideoSeeked(entry.videoTimeSeconds)))
         ) {
           return;
         }
@@ -148,6 +149,7 @@ export class ViewerMediaBasedComponent {
     effect(() => {
       const currentTraceEntries = this.currentTraceEntries();
       if (currentTraceEntries.length === 0) {
+        this.isOverlayFrameActive = false;
         this.keepCanvasAlive = false;
         return;
       }
@@ -231,11 +233,7 @@ export class ViewerMediaBasedComponent {
     // keepCanvasAlive is set to false after video element seeking. We therefore
     // require curr.frameData === undefined so that video entries don't leave an
     // old canvas frame visible on top of the video element.
-    return (
-      curr !== undefined &&
-      curr.frame !== undefined &&
-      curr.frameData === undefined
-    );
+    return curr !== undefined && curr.frameData === undefined;
   }
 
   hasVideoToShow(
@@ -255,6 +253,7 @@ export class ViewerMediaBasedComponent {
 
   onSelectChange(event: MatSelectChange) {
     this.currentTraceEntriesIndex = event.value;
+    this.isOverlayFrameActive = false;
     this.keepCanvasAlive = false;
     this.tryUpdateSafeUrl();
     this.tryUpdateRenderedFrame();
@@ -276,11 +275,13 @@ export class ViewerMediaBasedComponent {
   }
 
   onVideoSeeked() {
-    this.keepCanvasAlive = false;
-    this.changeDetectorRef.detectChanges();
+    if (!this.isExperimental() || !this.isOverlayFrameActive) {
+      this.keepCanvasAlive = false;
+      this.changeDetectorRef.detectChanges();
+    }
   }
 
-  private tryUpdateRenderedFrame() {
+  private async tryUpdateRenderedFrame() {
     const canvasElement = this.canvasElement();
     if (!canvasElement) {
       return;
@@ -289,27 +290,36 @@ export class ViewerMediaBasedComponent {
     if (!entry) {
       return;
     }
-    if (entry.frame) {
-      // For video entries (where frameData !== undefined), we maintain
-      // independent mechanisms to:
-      // - draw canvas frames from video decoding
-      // - render a video element updated through video seeking
 
-      // If the video has already finished seeking, the video element is already
-      // showing the correct frame so we skip drawing the canvas frame.
-      if (
-        entry.frameData !== undefined &&
-        (!this.isVideoOverlayEnabled() ||
-          this.isVideoAlreadySeeked(entry.videoTimeSeconds))
-      ) {
-        return;
-      }
-      this.drawFrame(entry.frame, canvasElement.nativeElement);
+    // For video entries (where frameData !== undefined), we maintain
+    // independent mechanisms to:
+    // - draw canvas frames from video decoding
+    // - render a video element updated through video seeking
+    // If the video has already finished seeking, the video element is already
+    // showing the correct frame so we skip drawing the canvas frame.
+    if (
+      entry.frameData !== undefined &&
+      (!this.isExperimental() || this.isVideoSeeked(entry.videoTimeSeconds))
+    ) {
+      this.isOverlayFrameActive = false;
       return;
+    }
+    const frame = await entry.getFrame();
+    if (frame) {
+      if (entry.frameData !== undefined) {
+        this.isOverlayFrameActive = true;
+      } else {
+        this.isOverlayFrameActive = false;
+      }
+      this.drawFrame(frame, canvasElement.nativeElement);
+      return;
+    }
+    if (entry.frameData !== undefined) {
+      this.isOverlayFrameActive = false;
     }
   }
 
-  private isVideoAlreadySeeked(targetTimeSeconds: number): boolean {
+  private isVideoSeeked(targetTimeSeconds: number): boolean {
     const video = this.videoElement()?.nativeElement;
     if (
       !video ||
@@ -443,7 +453,8 @@ export class ViewerMediaBasedComponent {
     );
   }
 
-  private isVideoOverlayEnabled(): boolean {
-    return isAutopush(location.hostname) || globalConfig.isTestMode();
+  private isExperimental(): boolean {
+    const hostname = location.hostname;
+    return getDeploymentLocation(hostname) !== DeploymentLocation.PROD;
   }
 }

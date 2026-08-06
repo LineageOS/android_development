@@ -109,6 +109,7 @@ limitations under the License.
         <canvas
           id="frameCanvasElementOverlay"
           [class.reduce-opacity]="showFetchingEntriesMessage"
+          [class.overlay-canvas]="hasVideo"
           [style.display]="hasImage ? '' : 'none'"
           #frameCanvasElementOverlay
         ></canvas>

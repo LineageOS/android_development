@@ -74,7 +74,8 @@ describe('ParserScreenshot', () => {
   it('retrieves entry', async () => {
     const entry = await parser.getEntry(0);
     expect(entry).toBeInstanceOf(CanvasEntry);
-    expect(entry.frame).toBeDefined();
-    expect(entry.frame?.size).toEqual({width: 1080, height: 2400});
+    const frame = await entry.getFrame();
+    expect(frame).toBeDefined();
+    expect(frame?.size).toEqual({width: 1080, height: 2400});
   });
 });

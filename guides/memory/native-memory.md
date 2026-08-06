@@ -14,7 +14,9 @@ is connected with `adb root` and build the app:
 ```bash
 # From the root of your AOSP checkout
 source build/envsetup.sh
-lunch <your_target_device>-userdebug
+# Replace <codename> with your device's internal codename
+# To find your device's internal codename, connect it to your computer and run adb shell getprop ro.product.name
+lunch <codename>-trunk_staging-userdebug
 
 adb root
 adb wait-for-device
