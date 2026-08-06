@@ -68,7 +68,7 @@ export class ParserScreenRecording extends AbstractParserScreenRecording {
     if (result.realToBootTimeOffsetNs === 0n) {
       this.makeTimestampFromExactValue = true;
     }
-    this.queueThumbnailGeneration(videoData);
+    this.startWebCodecParsing(videoData);
     return result.timestamps;
   }
 

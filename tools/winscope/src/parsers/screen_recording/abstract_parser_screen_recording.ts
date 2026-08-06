@@ -14,15 +14,20 @@
  * limitations under the License.
  */
 
+import {assertDefined} from '@common/assert';
 import {searchSubarray} from '@common/typed_array';
 import {AbstractParser} from '@parsers/non_perfetto/abstract_parser';
-import {timestampToVideoTimeSeconds} from '@trace/media_based/helpers';
+import {
+  parseWebCodecData,
+  timestampToVideoTimeSeconds,
+} from '@trace/media_based/helpers';
 import {
   MediaBasedTraceEntry,
   VideoEntry,
 } from '@trace/media_based/media_based_trace_entry';
 import {Thumbnail} from '@trace/media_based/thumbnail';
 import {TraceType} from '@trace_api/trace_type';
+import {VideoOverlayDecoder} from './video_overlay_decoder';
 
 /**
  * An abstract parser for screen recording traces.
@@ -33,9 +38,11 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
 > {
   static readonly TRACE_TYPE = TraceType.SCREEN_RECORDING;
   private thumbnail: Thumbnail | undefined;
+  private videoOverlayDecoder: VideoOverlayDecoder | undefined;
 
   override onDestroy() {
     this.thumbnail?.onDestroy();
+    this.videoOverlayDecoder?.onDestroy();
   }
 
   override getTraceType(): TraceType {
@@ -46,8 +53,13 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
     return undefined;
   }
 
-  protected queueThumbnailGeneration(videoData: Uint8Array) {
-    this.thumbnail = new Thumbnail(videoData);
+  protected startWebCodecParsing(videoData: Uint8Array) {
+    const webCodecDataPromise = parseWebCodecData(videoData);
+    this.videoOverlayDecoder = new VideoOverlayDecoder(
+      videoData,
+      () => webCodecDataPromise,
+    );
+    this.thumbnail = new Thumbnail(videoData, () => webCodecDataPromise);
   }
 
   protected override async processDecodedEntry(
@@ -62,7 +74,15 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
     if (!videoFile.type.startsWith('video/')) {
       videoBlob = videoFile.slice(0, videoFile.size, 'video/mp4');
     }
-    return new VideoEntry(videoBlob, time, this.thumbnail);
+    return new VideoEntry(
+      videoBlob,
+      time,
+      async () => {
+        const decoder = assertDefined(this.videoOverlayDecoder);
+        return await decoder.getFrame(index);
+      },
+      this.thumbnail,
+    );
   }
 
   protected searchMagicString(

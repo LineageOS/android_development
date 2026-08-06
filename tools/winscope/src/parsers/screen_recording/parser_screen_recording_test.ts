@@ -84,6 +84,16 @@ describe('ParserScreenRecording', () => {
     it('generates thumbnail', async () => {
       await checkThumbnail();
     });
+
+    it('retrieves decoded frame', async () => {
+      expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
+    });
+
+    it('retrieves decoded frame with automatic direction forwards and backwards', async () => {
+      expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
+      expect(await (await parser.getEntry(5)).getFrame()).toBeDefined();
+      expect(await (await parser.getEntry(2)).getFrame()).toBeDefined();
+    });
   });
 
   describe('metadata v3', () => {
@@ -132,6 +142,10 @@ describe('ParserScreenRecording', () => {
 
     it('generates thumbnail', async () => {
       await checkThumbnail();
+    });
+
+    it('retrieves decoded frame', async () => {
+      expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
     });
   });
 
@@ -192,6 +206,10 @@ describe('ParserScreenRecording', () => {
 
     it('generates thumbnail', async () => {
       await checkThumbnail();
+    });
+
+    it('retrieves decoded frame', async () => {
+      expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
     });
   });
 
@@ -302,6 +320,10 @@ describe('ParserScreenRecording', () => {
 
       it('generates thumbnail', async () => {
         await checkThumbnail();
+      });
+
+      it('retrieves decoded frame', async () => {
+        expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
       });
     }
   });

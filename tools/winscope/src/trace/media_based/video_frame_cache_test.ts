@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 
+import {assertDefined} from '@common/assert';
 import {getFixtureFile} from '@common/testing/io_helpers';
+import {Timer} from '@common/time/timer';
 import {SeekDirection} from '@trace/media_based/seek_direction';
 import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
 import {createVideoFrameCache} from '@trace/media_based/video_frame_cache_factory';
@@ -64,6 +66,24 @@ describe('VideoFrameCache', () => {
     await expectAsync(
       cacheOneKeyFrameAndRotation.get(105, SeekDirection.FORWARDS),
     ).toBeRejected();
+  });
+
+  it('cancels pending promises on reset and onDestroy without rejecting', async () => {
+    const cache = await createVideoFrameCache(dataOneKeyFrameAndRotation);
+    let rejected = false;
+    void cache.get(10, SeekDirection.FORWARDS).catch(() => {
+      rejected = true;
+    });
+    cache.reset();
+    await new Timer(50, 50).sleepMs();
+    expect(rejected).toBeFalse();
+
+    void cache.get(10, SeekDirection.FORWARDS).catch(() => {
+      rejected = true;
+    });
+    cache.onDestroy();
+    await new Timer(50, 50).sleepMs();
+    expect(rejected).toBeFalse();
   });
 
   it('retrieves all samples with one key frame', async () => {

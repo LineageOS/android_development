@@ -84,4 +84,8 @@ describe('ParserScreenRecordingLegacy', () => {
     const entry1 = await parser.getEntry(1);
     expect(entry1.thumbnail).toEqual(entry0.thumbnail);
   });
+
+  it('retrieves decoded frame', async () => {
+    expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
+  });
 });

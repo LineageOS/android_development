@@ -302,9 +302,9 @@ describe('ViewerMediaBasedComponent', () => {
 
   it('image updated on selector entry change', async () => {
     const entry0 = new CanvasEntry(makeSpyImage());
-    const spy0 = spyOn(entry0.frame, 'tryDrawOnCanvas');
+    const spy0 = spyOn(assertDefined(await entry0.getFrame()), 'tryDrawOnCanvas');
     const entry1 = new CanvasEntry(makeSpyImage());
-    const spy1 = spyOn(entry1.frame, 'tryDrawOnCanvas');
+    const spy1 = spyOn(assertDefined(await entry1.getFrame()), 'tryDrawOnCanvas');
     dom.setComponentInput('currentTraceEntries', [entry0, entry1]);
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
     await dom.whenStable();
@@ -334,9 +334,9 @@ describe('ViewerMediaBasedComponent', () => {
   it('emits event on overlay trace change', async () => {
     const emitSpy = spyOn(component.onOverlayMediaBasedTraceChange, 'emit');
     const entry0 = new CanvasEntry(makeSpyImage());
-    const spy0 = spyOn(entry0.frame, 'tryDrawOnCanvas');
+    const spy0 = spyOn(assertDefined(await entry0.getFrame()), 'tryDrawOnCanvas');
     const entry1 = new CanvasEntry(makeSpyImage());
-    const spy1 = spyOn(entry1.frame, 'tryDrawOnCanvas');
+    const spy1 = spyOn(assertDefined(await entry1.getFrame()), 'tryDrawOnCanvas');
     dom.setComponentInput('currentTraceEntries', [entry0, entry1]);
     dom.setComponentInput('titles', ['Screenshot 1', 'Screenshot 2']);
     await dom.whenStable();
@@ -382,7 +382,10 @@ describe('ViewerMediaBasedComponent', () => {
 
   it('does not update frame if trace entries do not change', async () => {
     const entry = new CanvasEntry(screenshotImage);
-    const spy = spyOn(entry.frame, 'tryDrawOnCanvas');
+    const spy = spyOn(
+      assertDefined(await entry.getFrame()),
+      'tryDrawOnCanvas',
+    );
     dom.setComponentInput('currentTraceEntries', [entry]);
     dom.setComponentInput('titles', ['Screenshot 1']);
     await dom.whenStable();
