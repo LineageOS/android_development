@@ -1,7 +1,3 @@
-# Launch the app
-
-adb shell am start -n com.android.kswapdlmkdlab/.MainActivity
-
 # kswapd and lmkd Interaction
 
 This chapter covers the interaction between `kswapd` and `lmkd` on Android,
@@ -186,7 +182,7 @@ The app will automatically start allocating memory in the main process. To make
 the test effective on high-RAM devices, the app also commands the subprocesses
 to allocate memory (e.g., 500MB each) to make them better targets for LMKD.
 
-> [!NOTE] **Technical Detail**: The app monitors the death of these subprocesses
+> **Note — Technical Detail**: The app monitors the death of these subprocesses
 > using the `IBinder.linkToDeath` mechanism:
 >
 > 1.  The main process binds to a service in the target process using
