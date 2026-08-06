@@ -33,13 +33,13 @@
                     <path
                         android:name="sunBody"
                         android:fillColor="#FF000000"
-                        android:pathData="M12,8c-2.2,0-4,1.8-4,4s1.8,4,4,4s4-1.8,4-4S14.2,8,12,8z" />
+                        android:pathData="M12,7.2c-2.65,0-4.8,2.15-4.8,4.8s2.15,4.8,4.8,4.8s4.8-2.15,4.8-4.8S14.65,7.2,12,7.2z" />
                     <path
                         android:name="sunRays"
                         android:strokeColor="#FF000000"
-                        android:strokeWidth="2"
+                        android:strokeWidth="2.4"
                         android:strokeLineCap="round"
-                        android:pathData="M12,2v3 M12,19v3 M2,12h3 M19,12h3 M17,7l2,-2 M7,7l-2,-2 M17,17l2,2 M7,17l-2,2" />
+                        android:pathData="M12,1.2v2.4 M12,20.4v2.4 M1.2,12h2.4 M20.4,12h2.4 M18,6l2.4,-2.4 M6,6l-2.4,-2.4 M18,18l2.4,2.4 M6,18l-2.4,2.4" />
                 </group>
                 <group
                     android:name="moonGroup"
@@ -52,7 +52,7 @@
                         android:name="moonBody"
                         android:fillColor="#FF000000"
                         android:fillAlpha="0.0"
-                        android:pathData="M12,5c-3.87,0-7,3.13-7,7s3.13,7,7,7c1.08,0,2.09-0.25,3-0.68c-2.36-1.17-4-3.62-4-6.43s1.64-5.26,4-6.43C14.09,5.25,13.08,5,12,5z" />
+                        android:pathData="M12,3.6c-4.64,0-8.4,3.76-8.4,8.4s3.76,8.4,8.4,8.4c1.3,0,2.51-0.3,3.6-0.82c-2.83-1.4-4.8-4.34-4.8-7.72s1.97-6.31,4.8-7.72C14.51,3.9,13.3,3.6,12,3.6z" />
                 </group>
             </group>
         </vector>

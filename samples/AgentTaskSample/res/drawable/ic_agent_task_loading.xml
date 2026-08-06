@@ -28,10 +28,10 @@
                 <path
                     android:name="progressBar"
                     android:strokeColor="#FF000000"
-                    android:strokeWidth="2.5"
+                    android:strokeWidth="3"
                     android:strokeLineCap="round"
                     android:trimPathEnd="0.75"
-                    android:pathData="M 12,2 A 10,10 0 1,1 11.99,2" />
+                    android:pathData="M 12,1.5 A 10.5,10.5 0 1,1 11.99,1.5" />
             </group>
         </vector>
     </aapt:attr>
