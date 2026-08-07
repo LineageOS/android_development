@@ -18,11 +18,13 @@ package com.example.android.agenttask
 
 import android.agenticon.AgentTaskEvent
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.graphics.res.animatedVectorResource
@@ -243,6 +245,7 @@ fun AgentTaskDashboard(
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+
         // Title
         Text(
             text = "Agent Task Compose Dashboard",
@@ -798,6 +801,33 @@ fun AgentTaskDashboard(
 
         // Operation Outcome Card
         OperationOutcomeCard(outcome = uiState.lastOperationOutcome)
+
+        Spacer(modifier = Modifier.size(24.dp))
+        Button(
+            onClick = { context.startActivity(DashboardIntents.getHighlightSettingsIntent()) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            colors =
+                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_agent_task_play),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Open Settings", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+object DashboardIntents {
+    fun getHighlightSettingsIntent(): Intent {
+        val args =
+            Bundle().apply { putString(":settings:fragment_args_key", "status_bar_agent_icon") }
+        return Intent("android.settings.STATUS_BAR_SETTINGS")
+            .putExtra(":settings:show_fragment_args", args)
+            .putExtra(":settings:fragment_args_key", "status_bar_agent_icon")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 
