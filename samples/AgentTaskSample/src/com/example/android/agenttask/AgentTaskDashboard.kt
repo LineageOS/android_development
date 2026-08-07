@@ -102,6 +102,9 @@ fun AgentTaskDashboard(
     onClearTask: () -> Unit,
     onSendThreeAnimatedIcons: (targetApp: LauncherApp?) -> Unit,
     onSendThreeAnimatedIconsLastInterrupts: (targetApp: LauncherApp?) -> Unit,
+    onSendTwoStaticOneAnimatedIcon: (targetApp: LauncherApp?) -> Unit,
+    onSendWhisperOverrideKeepQueue: (targetApp: LauncherApp?) -> Unit,
+    onSendStateInterruptDuringWhisper: (targetApp: LauncherApp?) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -759,7 +762,7 @@ fun AgentTaskDashboard(
 
         // Action Buttons Row 4: 3 animated icons, last one interrupts
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.Center,
         ) {
             Button(
@@ -767,6 +770,45 @@ fun AgentTaskDashboard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(text = "3 animated icons, last one interrupts")
+            }
+        }
+
+        // Action Buttons Row 5: Send 2 Static 1 Animated
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Button(
+                onClick = { onSendTwoStaticOneAnimatedIcon(selectedTargetApp) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "Send 2 Static, 1 Animated Icon")
+            }
+        }
+
+        // Action Buttons Row 6: Override Whisper Keep animated state icon queue
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Button(
+                onClick = { onSendWhisperOverrideKeepQueue(selectedTargetApp) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "Override Whisper (Keep animated state icon queue)")
+            }
+        }
+
+        // Action Buttons Row 7: State Interrupt During Whisper
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Button(
+                onClick = { onSendStateInterruptDuringWhisper(selectedTargetApp) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "State Interrupt during Whisper")
             }
         }
 
