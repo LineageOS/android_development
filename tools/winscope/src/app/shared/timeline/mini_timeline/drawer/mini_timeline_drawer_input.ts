@@ -83,10 +83,10 @@ export class MiniTimelineDrawerInput {
     );
   }
 
-  private async transformTracesTimestamps(
+  private transformTracesTimestamps(
     transformer: Transformer,
     mapToRange: RenderedRange,
-  ): Promise<TimelineTraces> {
+  ): TimelineTraces {
     const transformedTraceSegments = new Map<Trace<unknown>, TimelineTrace>();
     const cachedTraces = this.getCachedTraces(mapToRange);
 

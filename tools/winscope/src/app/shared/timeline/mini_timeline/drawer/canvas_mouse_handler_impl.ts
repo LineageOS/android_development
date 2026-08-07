@@ -78,7 +78,7 @@ export class CanvasMouseHandlerImpl implements CanvasMouseHandler {
     this.draggableObjects.unshift(draggableObject);
   }
 
-  private async handleMouseDown(e: MouseEvent) {
+  private handleMouseDown(e: MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
     const mousePoint = this.getPos(e);
@@ -87,7 +87,7 @@ export class CanvasMouseHandlerImpl implements CanvasMouseHandler {
     if (clickedObject !== undefined) {
       this.draggingObject = clickedObject;
     } else {
-      const trace = await this.drawer.getTraceClicked(mousePoint);
+      const trace = this.drawer.getTraceClicked(mousePoint);
       this.onUnhandledMouseDown(mousePoint, e.button, trace);
     }
     this.updateCursor(mousePoint);

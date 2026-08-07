@@ -34,13 +34,11 @@ import javax.inject.Singleton
 /** Repository managing Companion Device Manager (CDM) associations and companion service lifecycle. */
 @Singleton
 class CompanionRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val companionDeviceManager: CompanionDeviceManager,
+    private val transportRepository: CompanionTransportRepository,
 ) {
     private val TAG = "CompanionRepository"
-
-    private val companionDeviceManager: CompanionDeviceManager? by lazy {
-        context.getSystemService(CompanionDeviceManager::class.java)
-    }
 
     private val _associations = MutableStateFlow<List<AssociationInfo>>(emptyList())
     val associations: StateFlow<List<AssociationInfo>> = _associations.asStateFlow()
@@ -91,6 +89,16 @@ class CompanionRepository @Inject constructor(
                         Log.w(TAG, "Failed setting DeviceId for assoc ${assoc.id}: ${e.message}")
                     }
                 }
+
+                val macAddress = assoc.deviceMacAddress?.toString()
+                if (!macAddress.isNullOrEmpty() && !assoc.isNotifyOnDeviceNearby) {
+                    try {
+                        companionDeviceManager?.startObservingDevicePresence(macAddress)
+                        Log.i(TAG, "Started observing device presence for $macAddress (assoc=${assoc.id})")
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed to start observing device presence for assoc ${assoc.id}: ${e.message}")
+                    }
+                }
             }
 
             _associations.value = companionDeviceManager?.myAssociations ?: emptyList()
@@ -102,16 +110,96 @@ class CompanionRepository @Inject constructor(
     }
 
     /**
-     * Notifies the SimpleCompanionService to refresh its list of active CDM associations.
+     * Requests CDM device trust pairing with [CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION]
+     * for the given [associationId].
      */
-    fun notifyServiceRefreshAssociations() {
-        try {
-            val intent = Intent(context, SimpleCompanionService::class.java).apply {
-                action = "REFRESH_ASSOCIATIONS"
+    fun requestTrustPairing(
+        associationId: Int,
+        executor: Executor,
+        onIntentSender: (IntentSender) -> Unit,
+        onSuccess: (AssociationInfo) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        if (companionDeviceManager == null) {
+            onFailure("CompanionDeviceManager not available")
+            return
+        }
+
+        val assoc = companionDeviceManager?.myAssociations?.find { it.id == associationId }
+        if (assoc == null) {
+            onFailure("Association $associationId not found")
+            return
+        }
+
+        if (assoc.isTrusted && assoc.trustTypes != null && assoc.trustTypes.contains(CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION)) {
+            Log.i(TAG, "Association $associationId is already trusted with screen automation")
+            onSuccess(assoc)
+            return
+        }
+
+        val macAddress = assoc.deviceMacAddress?.toString()
+        if (macAddress.isNullOrEmpty()) {
+            onFailure("Association $associationId has no MAC address")
+            return
+        }
+
+        startCompanionService()
+        transportRepository.ensureTransportConnected(
+            associationId = associationId,
+            macAddress = macAddress,
+            onResult = { connected ->
+                if (!connected) {
+                    Log.w(TAG, "Transport connection not confirmed for assoc=$associationId, attempting trust pairing anyway")
+                }
+                executeTrustPairing(associationId, executor, onIntentSender, onSuccess, onFailure)
             }
-            context.startService(intent)
+        )
+    }
+
+    private fun executeTrustPairing(
+        associationId: Int,
+        executor: Executor,
+        onIntentSender: (IntentSender) -> Unit,
+        onSuccess: (AssociationInfo) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        Log.i(TAG, "Requesting device trust pairing for associationId=$associationId")
+        try {
+            companionDeviceManager!!.requestDeviceTrustPairing(
+                associationId,
+                null,
+                intArrayOf(CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION),
+                executor,
+                object : CompanionDeviceManager.TrustPairingCallback() {
+                    override fun onTrustPairingPending(intentSender: IntentSender) {
+                        Log.i(TAG, "Trust pairing pending: launching consent intent for assoc=$associationId")
+                        onIntentSender(intentSender)
+                    }
+
+                    override fun onTrustPairingCanceledFromRemote(
+                        associationInfo: AssociationInfo,
+                        cancelIntentSender: IntentSender
+                    ) {
+                        Log.w(TAG, "Trust pairing canceled from remote for assoc=${associationInfo.id}")
+                        onFailure("Trust pairing canceled from remote")
+                    }
+
+                    override fun onDeviceTrusted(associationInfo: AssociationInfo) {
+                        Log.i(TAG, "Trust pairing succeeded for assoc=${associationInfo.id}")
+                        refreshAssociations()
+                        onSuccess(associationInfo)
+                    }
+
+                    override fun onFailure(errorCode: Int) {
+                        val errMsg = "Trust pairing failed (code $errorCode)"
+                        Log.e(TAG, errMsg)
+                        onFailure(errMsg)
+                    }
+                }
+            )
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to send REFRESH_ASSOCIATIONS intent to SimpleCompanionService", e)
+            Log.e(TAG, "Failed to request trust pairing for assoc=$associationId", e)
+            onFailure(e.message ?: "Unknown error")
         }
     }
 

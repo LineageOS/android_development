@@ -16,8 +16,6 @@
 
 package com.android.development.apps.crossdevice.demo.agentsource
 
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothSocket
 import android.companion.AssociationInfo
 import android.companion.DeviceId
 import android.content.ComponentName
@@ -52,17 +50,10 @@ import javax.inject.Singleton
 /** Repository encapsulating AuthenticationPolicyManager requests, IPC services, and Bluetooth transport. */
 @Singleton
 class SendingAgentRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val authPolicyManager: AuthenticationPolicyManager,
 ) {
     private val TAG = "SendingAgentRepository"
-
-    private val APP_TRANSPORT_UUID = UUID.fromString("7b5f9a06-a67b-4861-a1e6-42d76f08147d")
-
-    private val authPolicyManager: AuthenticationPolicyManager? by lazy {
-        context.getSystemService(AuthenticationPolicyManager::class.java)
-    }
-
-    private val bluetoothAdapter: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
 
     private var protectedService: IProtectedService? = null
     private val _isProtectedServiceBound = MutableStateFlow(false)
@@ -201,14 +192,9 @@ class SendingAgentRepository @Inject constructor(
         executor: Executor,
         callback: (String?, String?) -> Unit
     ) {
-        if (authPolicyManager == null) {
-            callback(null, "AuthenticationPolicyManager not available")
-            return
-        }
-
         Log.i(TAG, "Generating direct token for associationToken: $associationToken")
         try {
-            authPolicyManager!!.createCrossDeviceAuthenticationRequest(
+            authPolicyManager.createCrossDeviceAuthenticationRequest(
                 associationToken,
                 executor,
                 object : OutcomeReceiver<ByteArray, CrossDeviceAuthenticationException> {

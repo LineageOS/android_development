@@ -19,11 +19,13 @@ package com.android.development.apps.crossdevice.demo.samplecompanion
 import android.companion.AssociationInfo
 import android.content.IntentSender
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -43,12 +45,16 @@ class CompanionViewModel @Inject constructor(
     val uiState: StateFlow<CompanionUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            repository.associations.collect { assocList ->
+                _uiState.update { it.copy(associations = assocList) }
+            }
+        }
         refreshAssociations()
     }
 
     fun refreshAssociations() {
         repository.refreshAssociations()
-        _uiState.update { it.copy(associations = repository.associations.value) }
     }
 
     fun startAssociation(executor: Executor, onIntentSender: (IntentSender) -> Unit) {
@@ -66,11 +72,33 @@ class CompanionViewModel @Inject constructor(
         if (isSuccess) {
             _uiState.update { it.copy(status = "Association successful") }
             repository.refreshAssociations()
-            repository.notifyServiceRefreshAssociations()
-            _uiState.update { it.copy(associations = repository.associations.value) }
         } else {
             _uiState.update { it.copy(status = "Association failed or cancelled") }
         }
+    }
+
+    fun requestTrustPairing(
+        associationId: Int,
+        executor: Executor,
+        onIntentSender: (IntentSender) -> Unit
+    ) {
+        _uiState.update { it.copy(status = "Requesting trust pairing for $associationId...") }
+        repository.requestTrustPairing(
+            associationId = associationId,
+            executor = executor,
+            onIntentSender = onIntentSender,
+            onSuccess = { updatedAssoc ->
+                _uiState.update {
+                    it.copy(
+                        status = "Device ${updatedAssoc.id} trusted with Screen Automation",
+                        associations = repository.associations.value
+                    )
+                }
+            },
+            onFailure = { errorMsg ->
+                _uiState.update { it.copy(status = "Trust pairing failed: $errorMsg") }
+            }
+        )
     }
 
     fun disassociate(associationId: Int) {
