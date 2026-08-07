@@ -44,16 +44,16 @@ export class MiniCanvasDrawerData {
   constructor(
     public selectedPosition: number,
     public selection: RenderedRange,
-    private timelineTracesGetter: () => Promise<TimelineTraces>,
+    private readonly timelineTracesGetter: () => TimelineTraces,
     public transformer: Transformer,
     public bookmarks: number[],
   ) {}
 
   private traces: TimelineTraces | undefined = undefined;
 
-  async getTimelineTraces(): Promise<TimelineTraces> {
+  getTimelineTraces(): TimelineTraces {
     if (this.traces === undefined) {
-      this.traces = await this.timelineTracesGetter();
+      this.traces = this.timelineTracesGetter();
     }
     return this.traces;
   }

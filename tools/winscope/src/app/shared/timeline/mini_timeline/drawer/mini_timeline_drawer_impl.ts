@@ -192,8 +192,8 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
     return this.getInput().bookmarks;
   }
 
-  async getTimelineTraces(): Promise<TimelineTraces> {
-    return await this.getInput().getTimelineTraces();
+  getTimelineTraces(): TimelineTraces {
+    return this.getInput().getTimelineTraces();
   }
 
   getPadding(): Padding {
@@ -212,31 +212,27 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
     return this.getHeight() - padding.top - padding.bottom;
   }
 
-  async draw() {
+  draw() {
     this.ctx.clearRect(0, 0, this.getWidth(), this.getHeight());
-    await this.drawTraceLines();
+    this.drawTraceLines();
     this.drawBookmarks();
     this.activePointer.draw(this.ctx);
     this.drawHoverCursor();
   }
 
-  async updateHover(mousePoint: Point | undefined) {
+  updateHover(mousePoint: Point | undefined) {
     this.lastMousePoint = mousePoint;
-    await this.draw();
+    this.draw();
   }
 
-  async getTraceClicked(
-    mousePoint: Point,
-  ): Promise<Trace<unknown> | undefined> {
-    const timelineTraces = await this.getTimelineTraces();
+  getTraceClicked(mousePoint: Point): Trace<unknown> | undefined {
+    const timelineTraces = this.getTimelineTraces();
     const innerHeight = this.getInnerHeight();
     const lineHeight = this.getLineHeight(timelineTraces, innerHeight);
     let fromTop = this.getPadding().top + innerHeight - lineHeight;
 
     for (const trace of timelineTraces.keys()) {
-      if (
-        this.pointWithinTimeline(mousePoint.y, fromTop, fromTop + lineHeight)
-      ) {
+      if (this.pointWithinTimeline(mousePoint.y, fromTop, lineHeight)) {
         return trace;
       }
       fromTop -= this.fromTopStep(lineHeight);
@@ -257,8 +253,8 @@ export class MiniTimelineDrawerImpl implements MiniTimelineDrawer {
     return this.getPointerWidth() / 2;
   }
 
-  private async drawTraceLines() {
-    const timelineTraces = await this.getTimelineTraces();
+  private drawTraceLines() {
+    const timelineTraces = this.getTimelineTraces();
     const innerHeight = this.getInnerHeight();
     const lineHeight = this.getLineHeight(timelineTraces, innerHeight);
     let fromTop = this.getPadding().top + innerHeight - lineHeight;

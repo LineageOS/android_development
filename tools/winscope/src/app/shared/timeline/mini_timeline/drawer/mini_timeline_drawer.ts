@@ -28,21 +28,21 @@ export interface MiniTimelineDrawer {
   /**
    * Draws the mini timeline on the canvas.
    */
-  draw(): Promise<void>;
+  draw(): void;
 
   /**
    * Updates the hover effect on the mini timeline.
    *
    * @param mousePoint The current mouse position.
    */
-  updateHover(mousePoint: Point | undefined): Promise<void>;
+  updateHover(mousePoint: Point | undefined): void;
 
   /**
    * Gets the trace that was clicked on.
    *
    * @param mousePoint The position of the mouse click.
    */
-  getTraceClicked(mousePoint: Point): Promise<Trace<unknown> | undefined>;
+  getTraceClicked(mousePoint: Point): Trace<unknown> | undefined;
 
   /**
    * Gets the horizontal scale of the canvas.

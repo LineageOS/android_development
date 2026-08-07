@@ -1049,7 +1049,7 @@ describe('TimelineComponent', () => {
     spyOn(
       assertDefined(miniTimelineComponent.drawer),
       'getTraceClicked',
-    ).and.returnValue(Promise.resolve(trace));
+    ).and.returnValue(trace);
     const canvas = miniTimelineComponent.getCanvas();
     canvas.dispatchEvent(new MouseEvent('mousedown'));
     await dom.whenStable();
