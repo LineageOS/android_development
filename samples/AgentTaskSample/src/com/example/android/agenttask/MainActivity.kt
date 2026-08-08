@@ -81,6 +81,15 @@ class MainActivity : ComponentActivity() {
                                 shouldInterruptPreviousAnimationIndex = 2,
                             )
                         },
+                        onSendTwoStaticOneAnimatedIcon = { targetApp ->
+                            controller.sendTwoStaticOneAnimatedIcon(this@MainActivity, targetApp)
+                        },
+                        onSendWhisperOverrideKeepQueue = { targetApp ->
+                            controller.sendWhisperOverrideKeepQueue(this@MainActivity, targetApp)
+                        },
+                        onSendStateInterruptDuringWhisper = { targetApp ->
+                            controller.sendStateInterruptDuringWhisper(this@MainActivity, targetApp)
+                        },
                     )
                 }
             }

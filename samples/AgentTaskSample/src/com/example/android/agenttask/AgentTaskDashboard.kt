@@ -18,11 +18,13 @@ package com.example.android.agenttask
 
 import android.agenticon.AgentTaskEvent
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.graphics.res.animatedVectorResource
@@ -102,6 +104,9 @@ fun AgentTaskDashboard(
     onClearTask: () -> Unit,
     onSendThreeAnimatedIcons: (targetApp: LauncherApp?) -> Unit,
     onSendThreeAnimatedIconsLastInterrupts: (targetApp: LauncherApp?) -> Unit,
+    onSendTwoStaticOneAnimatedIcon: (targetApp: LauncherApp?) -> Unit,
+    onSendWhisperOverrideKeepQueue: (targetApp: LauncherApp?) -> Unit,
+    onSendStateInterruptDuringWhisper: (targetApp: LauncherApp?) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -243,6 +248,7 @@ fun AgentTaskDashboard(
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+
         // Title
         Text(
             text = "Agent Task Compose Dashboard",
@@ -759,7 +765,7 @@ fun AgentTaskDashboard(
 
         // Action Buttons Row 4: 3 animated icons, last one interrupts
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.Center,
         ) {
             Button(
@@ -767,6 +773,45 @@ fun AgentTaskDashboard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(text = "3 animated icons, last one interrupts")
+            }
+        }
+
+        // Action Buttons Row 5: Send 2 Static 1 Animated
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Button(
+                onClick = { onSendTwoStaticOneAnimatedIcon(selectedTargetApp) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "Send 2 Static, 1 Animated Icon")
+            }
+        }
+
+        // Action Buttons Row 6: Override Whisper Keep animated state icon queue
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Button(
+                onClick = { onSendWhisperOverrideKeepQueue(selectedTargetApp) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "Override Whisper (Keep animated state icon queue)")
+            }
+        }
+
+        // Action Buttons Row 7: State Interrupt During Whisper
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Button(
+                onClick = { onSendStateInterruptDuringWhisper(selectedTargetApp) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "State Interrupt during Whisper")
             }
         }
 
@@ -798,6 +843,33 @@ fun AgentTaskDashboard(
 
         // Operation Outcome Card
         OperationOutcomeCard(outcome = uiState.lastOperationOutcome)
+
+        Spacer(modifier = Modifier.size(24.dp))
+        Button(
+            onClick = { context.startActivity(DashboardIntents.getHighlightSettingsIntent()) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            colors =
+                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_agent_task_play),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Open Settings", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+object DashboardIntents {
+    fun getHighlightSettingsIntent(): Intent {
+        val args =
+            Bundle().apply { putString(":settings:fragment_args_key", "status_bar_agent_icon") }
+        return Intent("android.settings.STATUS_BAR_SETTINGS")
+            .putExtra(":settings:show_fragment_args", args)
+            .putExtra(":settings:fragment_args_key", "status_bar_agent_icon")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 
