@@ -90,6 +90,10 @@ class MainActivity : ComponentActivity() {
                         onSendStateInterruptDuringWhisper = { targetApp ->
                             controller.sendStateInterruptDuringWhisper(this@MainActivity, targetApp)
                         },
+                        onToggleUnderstanderEnabled = { enabled ->
+                            controller.setUnderstanderEnabled(enabled)
+                        },
+                        onTriggerScreenWhisper = { text -> controller.triggerScreenWhisper(text) },
                     )
                 }
             }
