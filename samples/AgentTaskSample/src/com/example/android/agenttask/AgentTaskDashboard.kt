@@ -131,6 +131,11 @@ fun AgentTaskDashboard(
             IconOption(R.drawable.ic_agent_task_moon_to_saturn, "Moon ➔ Saturn", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_saturn_to_star, "Saturn ➔ Star", isAnimated = true),
             IconOption(
+                R.drawable.ic_agent_task_spinning_airplane,
+                "Spin Plane (5s)",
+                isAnimated = true,
+            ),
+            IconOption(
                 R.drawable.ic_animated_raster,
                 "Raster (Anim)",
                 isAnimated = true,
