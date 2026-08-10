@@ -90,6 +90,7 @@ export class VirtualScrollViewportComponent {
   private readonly destroyed = new ReplaySubject<void>(1);
   private readonly resizeObserver: ResizeObserver;
   private readonly scrolled: Observable<number>;
+  private readonly measuredHeights = new Set<number>();
 
   private anchorIndex?: number;
   private heights: number[] = [];
@@ -97,6 +98,7 @@ export class VirtualScrollViewportComponent {
   private targetScrollTop = 0;
   private heightsDirty = true;
   private previousItemCount = -1;
+  private lastViewportWidth?: number;
 
   readonly visibleRange = signal<RenderedRange>({start: 0, end: 0});
 
@@ -123,6 +125,7 @@ export class VirtualScrollViewportComponent {
       if (itemCount !== this.previousItemCount) {
         this.heightsDirty = true;
         this.previousItemCount = itemCount;
+        this.measuredHeights.clear();
       }
       if (this.heights.length > itemCount) {
         this.heights.splice(itemCount);
@@ -194,10 +197,11 @@ export class VirtualScrollViewportComponent {
   }
 
   updateHeight(index: number, elementRef: ElementRef<HTMLElement>) {
-    const height = elementRef.nativeElement.offsetHeight + 1;
+    const height = elementRef.nativeElement.offsetHeight;
     const offset = height - this.heights[index];
     const heightChanged = Math.abs(this.heights[index] - height) > 5;
     this.heights[index] = height;
+    this.measuredHeights.add(index);
 
     if (offset !== 0) {
       const beforeVisibleAnchor =
@@ -294,9 +298,19 @@ export class VirtualScrollViewportComponent {
   }
 
   private onResize() {
+    const currentWidth = this.elementRef.nativeElement.clientWidth;
+    const widthChanged =
+      this.lastViewportWidth !== undefined &&
+      Math.abs(this.lastViewportWidth - currentWidth) > 20;
+
+    if (widthChanged) {
+      this.measuredHeights.clear();
+    }
+    this.lastViewportWidth = currentWidth;
+
     const heightPredictor = this.heightPredictor();
     for (let i = 0; i < this.itemCount(); i++) {
-      if (!this.isIndexVisible(i)) {
+      if (!this.isIndexVisible(i) && !this.measuredHeights.has(i)) {
         this.heights[i] = heightPredictor.predict(i);
       }
     }
