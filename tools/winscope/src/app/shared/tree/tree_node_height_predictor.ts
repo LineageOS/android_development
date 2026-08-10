@@ -23,7 +23,6 @@ export abstract class TreeNodeHeightPredictor<
   T extends UiTreeNode,
 > extends ItemHeightPredictor<FlattenedTreeRow<T>> {
   protected override readonly defaultRowHeight = 24;
-  protected override readonly charWidth = 9;
   protected override readonly additionalRowHeight = 16;
   protected readonly nodeIconWidth = 24;
   private readonly rowPaddingWidth = 12;
@@ -47,7 +46,10 @@ export abstract class TreeNodeHeightPredictor<
   }
 
   private getRows(nodeRow: FlattenedTreeRow<T>): number {
-    const rowWidth = this.getRowWidth(nodeRow, this.getFullWidth());
+    const rowWidth = Math.max(
+      1,
+      this.getRowWidth(nodeRow, this.getFullWidth()),
+    );
     const textWidths = this.getTextWidths(nodeRow.node);
     return textWidths.reduce((rows, textWidth) => {
       return rows + Math.ceil(textWidth / rowWidth);
