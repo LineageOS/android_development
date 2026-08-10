@@ -513,6 +513,30 @@ describe('LogComponent', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('does not re-scroll if entries signal updates without scrollToIndex changing', async () => {
+    const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
+    dom.setComponentInput('scrollToIndex', 1);
+    await dom.whenStable();
+    expect(spy).toHaveBeenCalledOnceWith(0);
+
+    spy.calls.reset();
+    dom.setComponentInput('entries', [...component.entries()]);
+    await dom.whenStable();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('scrolls again if scrollToIndex changes to a new index', async () => {
+    const spy = spyOn(component.virtualScrollViewport(), 'scrollToIndex');
+    dom.setComponentInput('scrollToIndex', 1);
+    await dom.whenStable();
+    expect(spy).toHaveBeenCalledOnceWith(0);
+
+    spy.calls.reset();
+    dom.setComponentInput('scrollToIndex', 2);
+    await dom.whenStable();
+    expect(spy).toHaveBeenCalledOnceWith(1);
+  });
+
   it('copies formatted selected log on no text selection', async () => {
     await checkCopy(1, 1, 'formatted log', 0);
   });

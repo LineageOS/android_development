@@ -54,7 +54,6 @@
 
 .entries.padded {
   margin: 4px;
-  padding: 12px;
 }
 
 .entries .scroll {
@@ -75,6 +74,11 @@
 .header,
 .filter {
   padding: 4px;
+}
+
+.table-header {
+  scrollbar-gutter: stable;
+  overflow-y: hidden;
 }
 
 .cell {
