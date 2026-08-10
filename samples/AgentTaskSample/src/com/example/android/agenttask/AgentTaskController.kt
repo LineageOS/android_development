@@ -663,6 +663,7 @@ class AgentTaskController(
             R.drawable.ic_agent_task_sun_to_moon -> "Sun to Moon (AVD)"
             R.drawable.ic_agent_task_moon_to_saturn -> "Moon to Saturn (AVD)"
             R.drawable.ic_agent_task_saturn_to_star -> "Saturn to Star (AVD)"
+            R.drawable.ic_agent_task_spinning_airplane -> "Spinning Airplane (AVD, 5s)"
             R.drawable.ic_animated_raster -> "Raster (Anim)"
             R.drawable.ic_animated_raster_gif -> "Raster GIF (Anim)"
             R.drawable.ic_static_raster -> "Raster (Static)"
