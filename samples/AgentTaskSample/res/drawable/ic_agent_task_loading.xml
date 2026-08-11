@@ -38,7 +38,7 @@
     <target android:name="rotationGroup">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="1500"
+                android:duration="2000"
                 android:propertyName="rotation"
                 android:valueFrom="0"
                 android:valueTo="360"
