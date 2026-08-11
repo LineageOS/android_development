@@ -207,3 +207,11 @@
   align-items: center;
   justify-content: center;
 }
+
+.warning-message {
+  display: block;
+
+  code {
+    display: inline;
+  }
+}

@@ -219,7 +219,10 @@ limitations under the License.
   <span class="mat-body-1 warning">
     <mat-icon class="warning-icon icon-small"> warning </mat-icon>
     <span class="warning-message">
-      3D view unable to render. Try enabling chrome://flags/#enable-unsafe-swiftshader and refreshing the page.
+      3D view unable to render. Enable chrome://flags/#enable-unsafe-swiftshader. If flag not found,
+      launch Chrome from terminal with <code>google-chrome --enable-unsafe-swiftshader</code>. Ensure
+      you've first closed Chrome by clicking "Exit" from the browser kebab menu, otherwise launching
+      from terminal will reopen your previous browser session.
     </span>
     <button
       mat-icon-button
