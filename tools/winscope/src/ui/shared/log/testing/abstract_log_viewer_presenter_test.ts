@@ -64,6 +64,14 @@ export abstract class AbstractLogViewerPresenterTest<UiData extends UiDataLog> {
         }
       });
 
+      it('creates new object reference on notifyViewChanged so Angular OnPush detects changes', () => {
+        let notifiedUiData: UiData | undefined;
+        presenter.notifyViewChanged();
+        notifiedUiData = uiData;
+        presenter.notifyViewChanged();
+        expect(uiData).not.toBe(notifiedUiData);
+      });
+
       it('is robust to empty trace', async () => {
         const presenter = await this.createPresenterWithEmptyTrace(
           (newData: UiData) => (uiData = newData),
