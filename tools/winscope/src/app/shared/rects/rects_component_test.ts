@@ -1014,9 +1014,7 @@ describe('RectsComponent', () => {
     await dom.whenStable();
     await dom.whenRenderingDone();
     const warning = dom.get('.warning-message');
-    warning.checkText(
-      '3D view unable to render. Try enabling chrome://flags/#enable-unsafe-swiftshader',
-    );
+    warning.checkText('3D view unable to render.');
   });
 
   it('copies Chrome flag URL to clipboard', async () => {
