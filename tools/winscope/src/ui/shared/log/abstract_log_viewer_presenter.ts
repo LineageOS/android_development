@@ -103,14 +103,13 @@ export abstract class AbstractLogViewerPresenter<
   }
 
   notifyViewChanged() {
-    if (this.propertiesPresenter) {
-      // Create a shallow copy of the data, otherwise the Angular OnPush change
-      // detection strategy won't detect the new input for properties
-      const copy = Object.assign({}, this.uiData);
-      this.notifyViewCallback(copy);
-    } else {
-      this.notifyViewCallback(this.uiData);
-    }
+    // Create a shallow copy of the data, otherwise the Angular OnPush change
+    // detection strategy won't detect the new input for viewers
+    const copy = Object.assign(
+      Object.create(Object.getPrototypeOf(this.uiData)),
+      this.uiData,
+    );
+    this.notifyViewCallback(copy);
   }
 
   async onAppEvent(event: WinscopeEvent) {

@@ -333,12 +333,7 @@ export class Presenter {
       newTrace,
       this.store,
       (result: SearchResult) => {
-        if (activeSearch.search.result) {
-          activeSearch.search.result.scrollToIndex = result.scrollToIndex;
-          activeSearch.search.result.selectedIndex = result.selectedIndex;
-        } else {
-          activeSearch.search.result = result;
-        }
+        activeSearch.search.result = result;
         this.updateCurrentSearches();
       },
       makeTimestampStrategy,

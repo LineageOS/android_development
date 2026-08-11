@@ -18,6 +18,10 @@
     package="com.example.android.agenttask">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_RECEIVE_HINTS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS" />
 
     <queries>
         <intent>
@@ -86,5 +90,12 @@
                 android:resource="@xml/recognition_service" />
         </service>
 
+        <service
+            android:name=".AgentContextUnderstanderService"
+            android:exported="true"
+            android:privateComputeCore="true"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE" />
+
     </application>
+
 </manifest>

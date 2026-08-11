@@ -74,6 +74,7 @@ data class AgentTaskUiState(
     val isFeatureSupported: Boolean? = null,
     val canSetTask: Boolean? = null,
     val isAgentTaskActivityEnabled: Boolean = true,
+    val isUnderstanderEnabled: Boolean = false,
     val lastOperationOutcome: OperationOutcome = OperationOutcome(),
     val launcherApps: List<LauncherApp> = emptyList(),
 )
@@ -120,6 +121,15 @@ class AgentTaskController(
 ) {
 
     private val notificationsHandler = AgentTaskNotificationsHandler(context)
+    private val screenWhispersController =
+        AgentScreenWhispersController(
+            context = context,
+            scope = scope,
+            onOutcomeChanged = { outcome ->
+                uiState = uiState.copy(lastOperationOutcome = outcome)
+            },
+            onStatusChanged = { refreshStatus() },
+        )
 
     init {
         loadLauncherApps()
@@ -197,6 +207,15 @@ class AgentTaskController(
             }
         }
 
+    fun setUnderstanderEnabled(enabled: Boolean) {
+        uiState = uiState.copy(isUnderstanderEnabled = enabled)
+        screenWhispersController.setUnderstanderEnabled(enabled)
+    }
+
+    fun triggerScreenWhisper(text: String) {
+        screenWhispersController.triggerScreenWhisper(text)
+    }
+
     /** Checks whether the activity alias for AGENT_TASK_MAIN is enabled. */
     fun isAgentTaskActivityEnabled(): Boolean {
         val componentName = ComponentName(context, "com.example.android.agenttask.AgentTaskAlias")
@@ -226,6 +245,7 @@ class AgentTaskController(
     fun refreshStatus() {
         scope.launch(Dispatchers.IO) {
             val activityEnabled = isAgentTaskActivityEnabled()
+            val understanderEnabled = screenWhispersController.isUnderstanderEnabled()
             if (statusBarManager == null) {
                 withContext(Dispatchers.Main) {
                     uiState =
@@ -233,6 +253,7 @@ class AgentTaskController(
                             isFeatureSupported = false,
                             canSetTask = false,
                             isAgentTaskActivityEnabled = activityEnabled,
+                            isUnderstanderEnabled = understanderEnabled,
                         )
                 }
             } else {
@@ -245,6 +266,7 @@ class AgentTaskController(
                                 isFeatureSupported = supported,
                                 canSetTask = allowed,
                                 isAgentTaskActivityEnabled = activityEnabled,
+                                isUnderstanderEnabled = understanderEnabled,
                             )
                     }
                 } catch (e: Exception) {
@@ -254,6 +276,7 @@ class AgentTaskController(
                                 isFeatureSupported = false,
                                 canSetTask = false,
                                 isAgentTaskActivityEnabled = activityEnabled,
+                                isUnderstanderEnabled = understanderEnabled,
                             )
                     }
                 }
@@ -663,6 +686,7 @@ class AgentTaskController(
             R.drawable.ic_agent_task_sun_to_moon -> "Sun to Moon (AVD)"
             R.drawable.ic_agent_task_moon_to_saturn -> "Moon to Saturn (AVD)"
             R.drawable.ic_agent_task_saturn_to_star -> "Saturn to Star (AVD)"
+            R.drawable.ic_agent_task_spinning_airplane -> "Spinning Airplane (AVD, 5s)"
             R.drawable.ic_animated_raster -> "Raster (Anim)"
             R.drawable.ic_animated_raster_gif -> "Raster GIF (Anim)"
             R.drawable.ic_static_raster -> "Raster (Static)"

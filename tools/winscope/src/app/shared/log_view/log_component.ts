@@ -105,6 +105,9 @@ const LOG_CONTAINER: string = 'logContainer';
 export class LogComponent {
   Array = Array;
 
+  autoScrollToPosition = true;
+  private lastProcessedScrollToIndex: number | undefined = undefined;
+
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
@@ -157,7 +160,6 @@ export class LogComponent {
     viewChildren(SelectWithFilterComponent);
 
   private readonly lastClickedIndex = signal<number | undefined>(undefined);
-  autoScrollToPosition = true;
 
   constructor() {
     effect(() => {
@@ -172,11 +174,14 @@ export class LogComponent {
       const lastClickedIndex = untracked<number | undefined>(() => {
         return this.lastClickedIndex();
       });
-      if (
+      if (scrollToIndex === undefined) {
+        this.lastProcessedScrollToIndex = undefined;
+      } else if (
         this.autoScrollToPosition &&
-        scrollToIndex !== undefined &&
+        scrollToIndex !== this.lastProcessedScrollToIndex &&
         lastClickedIndex !== scrollToIndex
       ) {
+        this.lastProcessedScrollToIndex = scrollToIndex;
         // scroll previous index to top, so when previous index is partially
         // rendered the target index is still fully rendered
         this.virtualScrollViewport().scrollToIndex(
@@ -231,13 +236,7 @@ export class LogComponent {
     );
   }
 
-  async ngAfterContentInit() {
-    await new Timer(10, 10).sleepMs();
-    this.updateTableMarginEnd();
-  }
-
   onResize() {
-    this.updateTableMarginEnd();
     this.virtualScrollViewport().checkViewportSize();
   }
 
@@ -337,21 +336,6 @@ export class LogComponent {
 
   isSearchMatch(index: number): boolean {
     return this.searchMatches().includes(index);
-  }
-
-  updateTableMarginEnd() {
-    const tableHeader =
-      this.elementRef.nativeElement.querySelector<HTMLElement>('.table-header');
-    if (!tableHeader) {
-      return;
-    }
-    const el = this.virtualScrollViewport().elementRef.nativeElement;
-    if (el && el.scrollHeight > el.offsetHeight) {
-      tableHeader.style.marginInlineEnd =
-        el.offsetWidth - el.scrollWidth + 'px';
-    } else {
-      tableHeader.style.marginInlineEnd = '';
-    }
   }
 
   isLogSelectFilter(filter: LogFilter): filter is LogSelectFilter {

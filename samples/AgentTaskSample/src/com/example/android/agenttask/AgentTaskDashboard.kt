@@ -107,6 +107,8 @@ fun AgentTaskDashboard(
     onSendTwoStaticOneAnimatedIcon: (targetApp: LauncherApp?) -> Unit,
     onSendWhisperOverrideKeepQueue: (targetApp: LauncherApp?) -> Unit,
     onSendStateInterruptDuringWhisper: (targetApp: LauncherApp?) -> Unit,
+    onToggleUnderstanderEnabled: (enabled: Boolean) -> Unit,
+    onTriggerScreenWhisper: (text: String) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -117,6 +119,8 @@ fun AgentTaskDashboard(
     var shouldLoopStateAnimation by remember { mutableStateOf(false) }
 
     var eventText by remember { mutableStateOf("Running agent task...") }
+    var whisperText by remember { mutableStateOf("Screen Whisper!") }
+
     var targetAppExpanded by remember { mutableStateOf(false) }
     var selectedTargetApp by remember { mutableStateOf<LauncherApp?>(null) }
     val availableIcons = remember {
@@ -130,6 +134,11 @@ fun AgentTaskDashboard(
             IconOption(R.drawable.ic_agent_task_sun_to_moon, "Sun ➔ Moon", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_moon_to_saturn, "Moon ➔ Saturn", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_saturn_to_star, "Saturn ➔ Star", isAnimated = true),
+            IconOption(
+                R.drawable.ic_agent_task_spinning_airplane,
+                "Spin Plane (5s)",
+                isAnimated = true,
+            ),
             IconOption(
                 R.drawable.ic_animated_raster,
                 "Raster (Anim)",
@@ -268,6 +277,7 @@ fun AgentTaskDashboard(
                 label = "isAgentTaskActivityEnabled",
                 value = uiState.isAgentTaskActivityEnabled,
             )
+            StatusText(label = "isUnderstanderEnabled", value = uiState.isUnderstanderEnabled)
         }
 
         val stateConfig =
@@ -841,6 +851,44 @@ fun AgentTaskDashboard(
             Text(text = "Activity Enabled")
         }
 
+        // Screen Whisper section
+        Text(
+            text = "Screen Whisper",
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp),
+        )
+
+        TextField(
+            value = whisperText,
+            onValueChange = { whisperText = it },
+            label = { Text("Whisper Text") },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        )
+
+        Button(
+            onClick = { onTriggerScreenWhisper(whisperText) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+        ) {
+            Text(text = "Trigger Screen Whisper")
+        }
+
+        // Toggle Understander enabled
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clickable { onToggleUnderstanderEnabled(!uiState.isUnderstanderEnabled) }
+                    .padding(bottom = 24.dp),
+        ) {
+            Switch(
+                checked = uiState.isUnderstanderEnabled,
+                onCheckedChange = { onToggleUnderstanderEnabled(it) },
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Context Understander Service Enabled")
+        }
+
         // Operation Outcome Card
         OperationOutcomeCard(outcome = uiState.lastOperationOutcome)
 
@@ -876,7 +924,11 @@ object DashboardIntents {
 @Composable
 private fun OperationOutcomeCard(outcome: OperationOutcome) {
     Column(
-        modifier = Modifier.fillMaxWidth().background(Color(0xFFF5F5F5)).padding(16.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 50.dp)
+                .background(Color(0xFFF5F5F5))
+                .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
