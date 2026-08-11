@@ -325,3 +325,110 @@ flag {
     description: "A flag to test voyager rollbacks"
     bug: "456526598"
 }
+flag {
+    name: "treehouse_qa_readonly_bugfix_platform_standard"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_readonly_bugfix_platform_full"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_readonly_bugfix_platform_leak"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_readonly_standard_platform_standard"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "treehouse_qa_readonly_standard_platform_full"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "treehouse_qa_readonly_standard_platform_leak"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "treehouse_qa_serverside_bugfix_platform_standard"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_serverside_bugfix_platform_full"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_serverside_bugfix_platform_leak"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_serverside_standard_platform_standard"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+}
+
+flag {
+    name: "treehouse_qa_serverside_standard_platform_full"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+}
+
+flag {
+    name: "treehouse_qa_serverside_standard_platform_leak"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+}
