@@ -21,6 +21,7 @@ import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {TransitionStatus} from '@trace/transitions/status';
+import {TransitionColumnType} from '@trace/transitions/transition_column_type';
 import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {WmWindowsTokenAndTitleQuery} from '@trace_api/custom_queries/wm_windows_token_and_title_query';
 import {Trace, TraceEntry} from '@trace_api/trace';
@@ -66,29 +67,53 @@ export class Presenter extends AbstractLogViewerPresenter<
   HierarchyTreeNode
 > {
   private static readonly COLUMNS = {
-    id: {name: 'Id', cssClass: 'transition-id right-align'},
+    id: {
+      name: 'Id',
+      cssClass: 'transition-id right-align',
+      columnType: TransitionColumnType.ID,
+    },
     type: {
       name: 'Type',
       cssClass: 'transition-type',
       canFilterBySingleOption: true,
+      columnType: TransitionColumnType.TYPE,
     },
-    sendTime: {name: 'Send Time', cssClass: 'send-time time'},
-    dispatchTime: {name: 'Dispatch Time', cssClass: 'dispatch-time time'},
-    duration: {name: 'Play Duration', cssClass: 'duration right-align'},
+    sendTime: {
+      name: 'Send Time',
+      cssClass: 'send-time time',
+      columnType: TransitionColumnType.SEND_TIME,
+    },
+    dispatchTime: {
+      name: 'Dispatch Time',
+      cssClass: 'dispatch-time time',
+      columnType: TransitionColumnType.DISPATCH_TIME,
+    },
+    duration: {
+      name: 'Play Duration',
+      cssClass: 'duration right-align',
+      columnType: TransitionColumnType.DURATION,
+    },
     handler: {
       name: 'Handler',
       cssClass: 'handler',
       canFilterBySingleOption: true,
+      columnType: TransitionColumnType.HANDLER,
     },
     participants: {
       name: 'Participants',
       cssClass: 'participants',
+      columnType: TransitionColumnType.PARTICIPANTS,
     },
-    flags: {name: 'Flags', cssClass: 'flags'},
+    flags: {
+      name: 'Flags',
+      cssClass: 'flags',
+      columnType: TransitionColumnType.FLAGS,
+    },
     status: {
       name: 'Status',
       cssClass: 'status right-align',
       canFilterBySingleOption: true,
+      columnType: TransitionColumnType.STATUS,
     },
   };
   private minTxId?: number;

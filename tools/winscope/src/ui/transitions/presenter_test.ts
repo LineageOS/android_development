@@ -23,6 +23,8 @@ import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {TransitionStatus} from '@trace/transitions/status';
+import {TransitionColumnType} from '@trace/transitions/transition_column_type';
 
 import {ParserBuilder} from '@trace_api/testing/parser_builder';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -52,6 +54,7 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
       header: new LogHeader({
         name: 'Id',
         cssClass: 'transition-id right-align',
+        columnType: TransitionColumnType.ID,
       }),
     },
     {
@@ -60,27 +63,41 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
           name: 'Type',
           cssClass: 'transition-type',
           canFilterBySingleOption: true,
+          columnType: TransitionColumnType.TYPE,
         },
         new LogSelectFilter(Array.from({length: 3}, () => '')),
       ),
       options: ['NONE', 'OPEN', 'TO_FRONT'],
     },
-    {header: new LogHeader({name: 'Send Time', cssClass: 'send-time time'})},
+    {
+      header: new LogHeader({
+        name: 'Send Time',
+        cssClass: 'send-time time',
+        columnType: TransitionColumnType.SEND_TIME,
+      }),
+    },
     {
       header: new LogHeader({
         name: 'Dispatch Time',
         cssClass: 'dispatch-time time',
+        columnType: TransitionColumnType.DISPATCH_TIME,
       }),
     },
     {
       header: new LogHeader({
         name: 'Play Duration',
         cssClass: 'duration right-align',
+        columnType: TransitionColumnType.DURATION,
       }),
     },
     {
       header: new LogHeader(
-        {name: 'Handler', cssClass: 'handler', canFilterBySingleOption: true},
+        {
+          name: 'Handler',
+          cssClass: 'handler',
+          canFilterBySingleOption: true,
+          columnType: TransitionColumnType.HANDLER,
+        },
         new LogSelectFilter(Array.from({length: 3}, () => '')),
       ),
       options: [
@@ -91,7 +108,11 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
     },
     {
       header: new LogHeader(
-        {name: 'Participants', cssClass: 'participants'},
+        {
+          name: 'Participants',
+          cssClass: 'participants',
+          columnType: TransitionColumnType.PARTICIPANTS,
+        },
         new LogSelectFilter(
           Array.from({length: 12}, () => ''),
           true,
@@ -116,7 +137,11 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
     },
     {
       header: new LogHeader(
-        {name: 'Flags', cssClass: 'flags'},
+        {
+          name: 'Flags',
+          cssClass: 'flags',
+          columnType: TransitionColumnType.FLAGS,
+        },
         new LogSelectFilter(
           Array.from({length: 3}, () => ''),
           true,
@@ -132,6 +157,7 @@ class PresenterTransitionsTest extends AbstractLogViewerPresenterTest<UiData> {
           name: 'Status',
           cssClass: 'status right-align',
           canFilterBySingleOption: true,
+          columnType: TransitionColumnType.STATUS,
         },
         new LogSelectFilter(Array.from({length: 4}, () => '')),
       ),
