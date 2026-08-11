@@ -41,4 +41,8 @@ android_app {
     optimize: {
         enabled: false,
     },
+
+    lint: {
+        error_checks: ["FlaggedApi"],
+    },
 }
