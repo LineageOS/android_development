@@ -117,6 +117,7 @@ fun AgentTaskDashboard(
     var hideStatusBarIcon by remember { mutableStateOf(false) }
     var hideVisualAlert by remember { mutableStateOf(false) }
     var shouldLoopStateAnimation by remember { mutableStateOf(false) }
+    var shouldInterruptPreviousAnimation by remember { mutableStateOf(true) }
 
     var eventText by remember { mutableStateOf("Running agent task...") }
     var whisperText by remember { mutableStateOf("Screen Whisper!") }
@@ -128,9 +129,9 @@ fun AgentTaskDashboard(
             IconOption(R.drawable.ic_agent_task, "Default", isAnimated = false),
             IconOption(R.drawable.ic_agent_task_done, "Done", isAnimated = false),
             IconOption(R.drawable.ic_agent_task_play, "Play", isAnimated = false),
-            IconOption(R.drawable.ic_agent_task_spinning, "Spin (1x)", isAnimated = true),
-            IconOption(R.drawable.ic_agent_task_pulsing, "Pulse (1x)", isAnimated = true),
-            IconOption(R.drawable.ic_agent_task_loading, "Loading (∞)", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_spinning, "Spin (2.5s)", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_pulsing, "Pulse (4s)", isAnimated = true),
+            IconOption(R.drawable.ic_agent_task_loading, "Loading (2s, ∞)", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_sun_to_moon, "Sun ➔ Moon", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_moon_to_saturn, "Moon ➔ Saturn", isAnimated = true),
             IconOption(R.drawable.ic_agent_task_saturn_to_star, "Saturn ➔ Star", isAnimated = true),
@@ -285,6 +286,7 @@ fun AgentTaskDashboard(
                 enabled = true,
                 iconResId = selectedIconOption.resId,
                 shouldLoopAnimation = shouldLoopStateAnimation,
+                shouldInterruptPreviousAnimation = shouldInterruptPreviousAnimation,
             )
         val eventConfig =
             AgentTaskEventConfig(
@@ -471,6 +473,22 @@ fun AgentTaskDashboard(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = "Loop state animation")
+        }
+
+        // shouldInterruptPreviousAnimation checkbox
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth().clickable {
+                    shouldInterruptPreviousAnimation = !shouldInterruptPreviousAnimation
+                },
+        ) {
+            Checkbox(
+                checked = shouldInterruptPreviousAnimation,
+                onCheckedChange = { shouldInterruptPreviousAnimation = it },
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Should interrupt state animation")
         }
 
         Spacer(modifier = Modifier.size(16.dp))

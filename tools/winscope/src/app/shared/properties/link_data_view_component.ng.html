@@ -16,7 +16,7 @@ limitations under the License.
 @let currentNode = node();
 <button
   mat-button
-  class="inline-button"
+  class="inline-button no-touch-target-button"
   color="primary"
   (click)="linkClick.emit(currentNode)"
   [matTooltip]="currentNode.getTooltip()"

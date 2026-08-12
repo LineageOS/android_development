@@ -31,7 +31,12 @@ export abstract class AbstractFormFieldComponent {
     const el = formField._elementRef.nativeElement;
     const label = el.querySelector('label');
     if (label) {
-      return !isElementOverflowing(label);
+      const infix = el.querySelector('.mat-mdc-form-field-infix');
+      const isOverflowing =
+        isElementOverflowing(label) ||
+        (infix && label.scrollWidth > infix.clientWidth) ||
+        label.scrollWidth > el.clientWidth;
+      return !isOverflowing;
     }
     return true;
   }

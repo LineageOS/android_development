@@ -25,18 +25,17 @@
   gap: 20px;
 }
 
-.mat-card.collect-card {
-  display: flex;
-}
-
 .collect-card {
   height: 100%;
+  display: flex;
   flex-direction: column;
   overflow: auto;
   margin: 10px;
 }
 
 .collect-card-content {
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   position: relative;
 }
@@ -177,12 +176,31 @@ mat-card-content {
 
 .target-tabs,
 .connection-tabs {
+  display: flex;
+  flex-direction: column;
   flex-grow: 1;
 }
 
 .target-tabs .mat-mdc-tab-body-wrapper,
 .connection-tabs .mat-mdc-tab-body-wrapper {
+  display: flex;
+  flex-direction: column;
   flex-grow: 1;
+}
+
+.target-tabs .mat-mdc-tab-body,
+.connection-tabs .mat-mdc-tab-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.target-tabs .mat-mdc-tab-body-content,
+.connection-tabs .mat-mdc-tab-body-content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  overflow: hidden;
 }
 
 .connection-tabs .mat-mdc-tab-header {
@@ -190,15 +208,16 @@ mat-card-content {
 }
 
 .tabbed-section {
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
 }
 
 .progress-desc {
   display: flex;
   height: 100%;
   flex-direction: column;
-  justify-content: center;
-  align-content: center;
+  place-content: center;
   align-items: center;
 }
 

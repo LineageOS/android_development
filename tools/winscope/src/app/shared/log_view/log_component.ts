@@ -202,7 +202,9 @@ export class LogComponent {
   }
 
   disableHeaderTooltip(header: HTMLElement): boolean {
-    return !isElementOverflowing(header);
+    return !isElementOverflowing(
+      header.querySelector<HTMLElement>('.text-no-overflow') ?? header,
+    );
   }
 
   isClickableArray(value: LogFieldValue): boolean {
