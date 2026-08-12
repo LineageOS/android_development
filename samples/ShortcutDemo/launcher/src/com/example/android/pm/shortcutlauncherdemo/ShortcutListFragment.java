@@ -26,6 +26,8 @@ import android.os.UserManager;
 import android.util.Log;
 import android.widget.Toast;
 
+import androidx.core.os.BundleCompat;
+
 import com.example.android.pm.shortcutdemo.ShortcutAdapter;
 
 import java.util.ArrayList;
@@ -80,7 +82,8 @@ public class ShortcutListFragment extends MyBaseListFragment {
     }
 
     private List<UserHandle> getTargetUsers() {
-        final UserHandle arg = getArguments().getParcelable(ARG_USER);
+        final UserHandle arg =
+                BundleCompat.getParcelable(getArguments(), ARG_USER, UserHandle.class);
         if (arg == null) {
             return Compat.getProfiles(getActivity());
         } else {
@@ -160,7 +163,9 @@ public class ShortcutListFragment extends MyBaseListFragment {
                         (b.getBoolean(ARG_INCLUDE_MANIFEST) ? ShortcutQuery.FLAG_MATCH_MANIFEST : 0) |
                         (b.getBoolean(ARG_INCLUDE_PINNED) ? ShortcutQuery.FLAG_MATCH_PINNED : 0));
                 mQuery.setPackage(b.getString(ARG_TARGET_PACKAGE));
-                mQuery.setActivity(b.getParcelable(ARG_TARGET_ACTIVITY));
+                mQuery.setActivity(
+                        BundleCompat.getParcelable(
+                                b, ARG_TARGET_ACTIVITY, ComponentName.class));
 
                 list.addAll(mLauncherApps.getShortcuts(mQuery, user));
             }
