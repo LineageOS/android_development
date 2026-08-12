@@ -185,19 +185,11 @@ export class VirtualScrollViewportComponent {
     }
     this.anchorIndex = index;
     const viewportHeight = this.elementRef.nativeElement.clientHeight;
-    const scrollHeight = this.elementRef.nativeElement.scrollHeight;
     const targetItemHeight = this.heights[index];
+    const centeringOffset = Math.floor((targetItemHeight - viewportHeight) / 2);
 
-    let targetLogicalTop = Math.floor((targetItemHeight - viewportHeight) / 2);
-    for (let i = 0; i < index; i++) {
-      targetLogicalTop += this.heights[i];
-    }
-    const scale = this.getScrollScale();
-    const targetPhysicalTop = Math.max(
-      0,
-      Math.min(scrollHeight - viewportHeight, targetLogicalTop / scale),
-    );
-    this.scrollTo(targetPhysicalTop);
+    const targetLogicalTop = this.getLogicalTop(index) + centeringOffset;
+    this.scrollTo(this.toPhysicalScrollTop(targetLogicalTop));
   }
 
   updateHeight(index: number, elementRef: ElementRef<HTMLElement>) {
@@ -234,17 +226,27 @@ export class VirtualScrollViewportComponent {
     this.onResize();
   }
 
-  private getTotalLogicalHeight(): number {
+  private getLogicalTop(limit: number = this.itemCount()): number {
     let sum = 0;
-    const maxI = Math.min(this.itemCount(), this.heights.length);
+    const maxI = Math.min(limit, this.itemCount(), this.heights.length);
     for (let i = 0; i < maxI; i++) {
       sum += this.heights[i];
     }
     return sum;
   }
 
+  private toPhysicalScrollTop(logicalTop: number, useCeil = false): number {
+    const scale = this.getScrollScale();
+    const viewportHeight = this.elementRef.nativeElement.clientHeight;
+    const scrollHeight = this.elementRef.nativeElement.scrollHeight;
+    const physicalTop = useCeil
+      ? Math.ceil(logicalTop / scale)
+      : logicalTop / scale;
+    return Math.max(0, Math.min(scrollHeight - viewportHeight, physicalTop));
+  }
+
   private getScrollScale(): number {
-    const logical = this.getTotalLogicalHeight();
+    const logical = this.getLogicalTop();
     return logical > MAX_PHYSICAL_SCROLL_HEIGHT
       ? logical / MAX_PHYSICAL_SCROLL_HEIGHT
       : 1.0;
@@ -298,7 +300,7 @@ export class VirtualScrollViewportComponent {
   }
 
   private getPhysicalSpacerHeight(): number {
-    return Math.min(this.getTotalLogicalHeight(), MAX_PHYSICAL_SCROLL_HEIGHT);
+    return Math.min(this.getLogicalTop(), MAX_PHYSICAL_SCROLL_HEIGHT);
   }
 
   private updateViewportRangeFromScroll(
@@ -370,18 +372,32 @@ export class VirtualScrollViewportComponent {
       this.lastViewportWidth !== undefined &&
       Math.abs(this.lastViewportWidth - currentWidth) > 20;
 
-    if (widthChanged) {
-      this.measuredHeights.clear();
-    }
+    const currentRange = this.visibleRange();
+    const anchorIndex = currentRange.start;
     this.lastViewportWidth = currentWidth;
 
     const heightPredictor = this.heightPredictor();
-    for (let i = 0; i < this.itemCount(); i++) {
-      if (!this.isIndexVisible(i) && !this.measuredHeights.has(i)) {
+    if (widthChanged) {
+      this.measuredHeights.clear();
+      for (let i = 0; i < this.itemCount(); i++) {
         this.heights[i] = heightPredictor.predict(i);
+      }
+    } else {
+      for (let i = 0; i < this.itemCount(); i++) {
+        if (!this.isIndexVisible(i) && !this.measuredHeights.has(i)) {
+          this.heights[i] = heightPredictor.predict(i);
+        }
       }
     }
     this.updateSpacer();
+
+    if (this.itemCount() > 0 && anchorIndex >= 0) {
+      const logicalTop = this.getLogicalTop(anchorIndex);
+      const physicalTop = this.toPhysicalScrollTop(logicalTop, true);
+      this.elementRef.nativeElement.scrollTop = physicalTop;
+      this.targetScrollTop = physicalTop;
+    }
+
     this.handleChanges();
   }
 }
