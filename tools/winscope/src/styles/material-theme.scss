@@ -155,6 +155,7 @@ $dark-theme: mat.m2-define-dark-theme(
 );
 
 @include mat.dialog-theme($light-theme);
+
 .shortcuts-panel {
   @include mat.dialog-overrides(
     (
@@ -163,6 +164,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .warning-panel {
   @include mat.dialog-overrides(
     (
@@ -180,6 +182,7 @@ $dark-theme: mat.m2-define-dark-theme(
     filled-disabled-container-color: unset,
   )
 );
+
 .file-name-input-field {
   @include mat.form-field-overrides(
     (
@@ -190,6 +193,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 #time-selector {
   @include mat.form-field-overrides(
     (
@@ -201,6 +205,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .save-field {
   @include mat.form-field-overrides(
     (
@@ -209,6 +214,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .mat-form-field-appearance-none:not(.applied-field.highlighted) {
   @include mat.form-field-overrides(
     (
@@ -216,6 +222,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .displays-select {
   @include mat.form-field-overrides(
     (
@@ -225,6 +232,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .hierarchy-view .search-box,
 .properties-view .search-box {
   @include mat.form-field-overrides(
@@ -236,6 +244,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .connection-type {
   @include mat.form-field-overrides(
     (
@@ -255,6 +264,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .log-select-filter,
 .log-view .search-box {
   @include mat.form-field-overrides(
@@ -269,6 +279,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .log-select-filter {
   @include mat.form-field-overrides(
     (
@@ -276,6 +287,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .log-view .search-box {
   @include mat.form-field-overrides(
     (
@@ -283,6 +295,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .proxy-command {
   @include mat.form-field-overrides(
     (
@@ -290,6 +303,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .proxy-token-input-field {
   @include mat.form-field-overrides(
     (
@@ -306,6 +320,7 @@ $dark-theme: mat.m2-define-dark-theme(
     touch-target-display: -1,
   )
 );
+
 .toolbar,
 .zoom-buttons {
   @include mat.icon-button-density(-5);
@@ -315,6 +330,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .no-touch-target-button,
 .rect-legend,
 .search-box,
@@ -325,15 +341,19 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .no-touch-target-button {
   @include mat.button-overrides(
     (
       filled-touch-target-display: none,
       outlined-touch-target-display: none,
       protected-touch-target-display: none,
+      text-touch-target-display: none,
+      tonal-touch-target-display: none,
     )
   );
 }
+
 .playback-speed-selector .mat-mdc-select-arrow {
   rotate: 180deg;
 }
