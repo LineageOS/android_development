@@ -135,24 +135,26 @@ class AuditContext:
         android_root: Absolute path to the Android source repository root.
         target_product: Target build product (e.g. cf_x86_64_desktop).
         prompts_dir: Path to prompt template files.
+        skill_path: Path to the required SKILL.md guidelines file.
+        skill_content: System guidelines content loaded from SKILL.md.
         target_dir: Target directory containing test modules.
         max_iterations: Maximum number of AI fix cycles to run per target.
         dry_run: Whether to run diagnostics without applying fixes.
         file_filter: Optional substring filter for test target module names.
         build_variant: Android build variant (e.g. userdebug).
-        skill_content: Optional guidelines loaded from SKILL.md.
         gemini_cli_path: Optional custom path to Gemini AI CLI executable.
     """
 
     android_root: Path
     target_product: str
     prompts_dir: Path
+    skill_path: Path
+    skill_content: str
     target_dir: Path | None = None
     max_iterations: int = _DEFAULT_MAX_ITERATIONS
     dry_run: bool = False
     file_filter: str | None = None
     build_variant: str = "userdebug"
-    skill_content: str = ""
     gemini_cli_path: Path | None = None
 
 
@@ -459,10 +461,17 @@ def _query_gemini(
             target_code=target_code,
             replacement_code=replacement_code,
         )
-        if ctx.skill_content:
+        prompt += (
+            "\n\nAdditional System Guidelines (loaded from SKILL.md):\n"
+            f"{ctx.skill_content}"
+        )
+        ref_file = (
+            ctx.skill_path.parent / "references" / f"{crash.bug_type}.md"
+        )
+        if ref_file.is_file():
             prompt += (
-                "\n\nAdditional System Guidelines (loaded from SKILL.md):\n"
-                f"{ctx.skill_content}"
+                f"\n\n---\n# Targeted Reference Guide ({crash.bug_type}):\n"
+                + ref_file.read_text(encoding="utf-8")
             )
     except (OSError, ValueError, KeyError) as e:
         logging.error(
@@ -1114,9 +1123,15 @@ def main(argv: Sequence[str]) -> int:
         android_root
         / "vendor/unbundled_google/tools/gemini-utils/skills/llvm/llvm-asan-checker/SKILL.md"
     )
-    skill_content = (
-        skill_path.read_text(encoding="utf-8") if skill_path.exists() else ""
-    )
+    if not skill_path.is_file():
+        logging.error("Required skill file not found at: %s", skill_path)
+        return 1
+
+    try:
+        skill_content = skill_path.read_text(encoding="utf-8")
+    except OSError:
+        logging.exception("Failed to read required skill file %s", skill_path)
+        return 1
 
     ctx = AuditContext(
         android_root=android_root,
@@ -1127,6 +1142,7 @@ def main(argv: Sequence[str]) -> int:
         dry_run=args.dry_run,
         file_filter=args.file_filter,
         build_variant=args.build_variant,
+        skill_path=skill_path,
         skill_content=skill_content,
         gemini_cli_path=args.gemini_cli_path,
     )
