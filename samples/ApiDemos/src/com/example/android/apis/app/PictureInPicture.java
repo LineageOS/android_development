@@ -97,6 +97,8 @@ public class PictureInPicture extends Activity {
                     setPictureInPictureParams(new PictureInPictureParams.Builder()
                             .setOverlayActions(Collections.emptyList(), null)
                             .build());
+                    // This would be reset in onResume, use regular actions after "SKIP" until then.
+                    mShouldSupplyOverlayActions = false;
                     break;
                 case ACTION_LEARN_MORE:
                     startActivity(new Intent(context, PictureInPicture.class)
@@ -159,6 +161,8 @@ public class PictureInPicture extends Activity {
     private ExoPlayer mPlayer;
     private MediaSession mMediaSession;
     private int mCurrentVideoResId = R.raw.videoviewdemo_16_9;
+
+    private boolean mShouldSupplyOverlayActions;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -277,6 +281,7 @@ public class PictureInPicture extends Activity {
         if (mPlayer == null) {
             initializePlayer();
         }
+        mShouldSupplyOverlayActions = true;
     }
 
     @Override
@@ -375,7 +380,7 @@ public class PictureInPicture extends Activity {
         remoteActionFilter.addAction(ACTION_LEARN_MORE);
         final Intent learnMoreIntent = new Intent(ACTION_LEARN_MORE).setPackage(getPackageName());
         mLearnMoreAction = new RemoteAction(
-                Icon.createWithResource(this, android.R.drawable.ic_menu_info_details),
+                Icon.createWithResource(this, R.drawable.ic_arrow_outward),
                 getString(R.string.action_learn_more),
                 getString(R.string.action_learn_more),
                 PendingIntent.getBroadcast(this, 0 /* requestCode */, learnMoreIntent,
@@ -385,7 +390,7 @@ public class PictureInPicture extends Activity {
         remoteActionFilter.addAction(ACTION_SKIP);
         final Intent skipIntent = new Intent(ACTION_SKIP).setPackage(getPackageName());
         mSkipAction = new RemoteAction(
-                Icon.createWithResource(this, android.R.drawable.ic_media_next),
+                Icon.createWithResource(this, R.drawable.ic_skip_next),
                 getString(R.string.action_skip),
                 getString(R.string.action_skip),
                 PendingIntent.getBroadcast(this, 0 /* requestCode */, skipIntent,
@@ -549,9 +554,10 @@ public class PictureInPicture extends Activity {
         } else {
             builder.setActions(regularPipActions);
         }
-        if (Flags.enablePipOverlayActions()) {
+        if (Flags.enablePipOverlayActions() && mShouldSupplyOverlayActions) {
             final List<RemoteAction> overlayActions = new ArrayList<>();
             overlayActions.add(mLearnMoreAction);
+            overlayActions.add(primaryAction);
             overlayActions.add(mSkipAction);
             builder.setOverlayActions(overlayActions, mLearnMoreAction);
         }
