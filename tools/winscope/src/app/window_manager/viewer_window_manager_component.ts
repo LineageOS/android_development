@@ -22,6 +22,7 @@ import {HierarchyComponent} from '@app/shared/hierarchy/hierarchy_component';
 import {HierarchyViewerComponent} from '@app/shared/hierarchy/hierarchy_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
+import {ResizerComponent} from '@app/shared/resizer/resizer_component';
 import {assertDefined} from '@common/assert';
 import {ShadingMode} from '@ui/shared/rects/shading_mode';
 import {UiData} from '@ui/window_manager/ui_data';
@@ -37,6 +38,7 @@ import {UiData} from '@ui/window_manager/ui_data';
     RectsComponent,
     HierarchyComponent,
     PropertiesComponent,
+    ResizerComponent,
   ],
   templateUrl: './viewer_window_manager_component.ng.html',
   styleUrls: ['./viewer_window_manager_component.scss'],

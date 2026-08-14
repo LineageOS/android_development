@@ -23,9 +23,10 @@ limitations under the License.
   </collapsed-sections>
 
   @let data = inputData();
+  @let propertiesCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
 
   <log-view
-    class="log-view"
+    class="log-view panel padded-bottom"
     [selectedIndex]="data?.selectedIndex"
     [scrollToIndex]="data?.scrollToIndex"
     [currentIndex]="data?.currentIndex"
@@ -44,8 +45,18 @@ limitations under the License.
   >
   </log-view>
 
+  @if (!propertiesCollapsed) {
+    <resizer
+      class="small-icon-container"
+      dragAxis="horizontal"
+      [dependentView]="properties.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
   <properties-view
-    class="properties-view"
+    #properties
+    class="properties-view panel padded-bottom equal-width"
     [title]="propertiesTitle"
     [nodeRows]="data?.propertyNodes ?? []"
     [traceType]="TraceType.TRANSITION"
@@ -55,7 +66,7 @@ limitations under the License.
     (collapseButtonClicked)="
       sections.onCollapseStateChange(CollapsibleSectionType.PROPERTIES, true)
     "
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES)"
+    [class.collapsed]="propertiesCollapsed"
     (filterChange)="onPropertiesFilterChange.emit($event)"
     (optionsChange)="onPropertiesUserOptionsChange.emit($event)"
     (timestampClick)="onTimestampClick.emit($event)"

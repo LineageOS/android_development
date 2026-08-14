@@ -22,6 +22,7 @@ import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
+import {ResizerComponent} from '@app/shared/resizer/resizer_component';
 import {UiData} from '@ui/input/ui_data';
 import {ShadingMode} from '@ui/shared/rects/shading_mode';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
@@ -39,6 +40,7 @@ import {InputHeightPredictor} from './input_height_predictor';
     RectsComponent,
     LogComponent,
     PropertiesComponent,
+    ResizerComponent,
   ],
   templateUrl: './viewer_input_component.ng.html',
   styleUrls: ['./viewer_input_component.scss'],

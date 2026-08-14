@@ -34,6 +34,10 @@ class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTes
   protected override readonly hierarchyTitle = 'HIERARCHY';
   protected override readonly propertiesTitle = 'PROPERTIES';
   protected override readonly rectsTitle = 'SKETCH';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 2,
+  };
 
   protected override executeSpecializedTests() {
     describe('Specialized tests', () => {

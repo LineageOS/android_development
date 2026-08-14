@@ -123,7 +123,8 @@ export class HierarchyComponent {
     return this.userOptions()['keyNavigation']?.enabled ?? false;
   });
 
-  private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly heightPredictor = new HierarchyNodeHeightPredictor(
     this.elementRef,

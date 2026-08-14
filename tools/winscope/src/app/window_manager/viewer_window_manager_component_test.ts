@@ -32,6 +32,10 @@ class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentT
   protected override readonly propertiesTitle = 'PROPERTIES';
   protected override readonly rectsTitle = 'WINDOWS';
   protected override readonly propertiesSelector = '.properties';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 2,
+  };
 
   protected override async setUpTestEnvironment(): Promise<
     [DOMTestHelper<ViewerWindowManagerComponent>, ViewerWindowManagerComponent]

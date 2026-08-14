@@ -21,6 +21,7 @@ import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
+import {ResizerComponent} from '@app/shared/resizer/resizer_component';
 import {UiData} from '@ui/transitions/ui_data';
 
 import {TransitionsHeightPredictor} from './transitions_height_predictor';
@@ -31,7 +32,12 @@ import {TransitionsHeightPredictor} from './transitions_height_predictor';
 @Component({
   selector: 'viewer-transitions',
   standalone: true,
-  imports: [CollapsedSectionsComponent, LogComponent, PropertiesComponent],
+  imports: [
+    CollapsedSectionsComponent,
+    LogComponent,
+    PropertiesComponent,
+    ResizerComponent,
+  ],
   templateUrl: './viewer_transitions_component.ng.html',
   styleUrls: ['./viewer_transitions_component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,

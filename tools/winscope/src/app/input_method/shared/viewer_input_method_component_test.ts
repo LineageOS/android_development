@@ -35,6 +35,10 @@ class ViewerInputMethodComponentTest extends AbstractHierarchyViewerComponentTes
   protected override readonly supportsPlayback = false;
   protected override readonly hierarchyTitle = 'HIERARCHY';
   protected override readonly propertiesTitle = 'PROPERTIES';
+  protected override readonly expectedResizers = {
+    vertical: 1,
+    horizontal: 1,
+  };
 
   protected override executeSpecializedTests() {
     describe('Specialized tests', () => {
@@ -53,7 +57,7 @@ class ViewerInputMethodComponentTest extends AbstractHierarchyViewerComponentTes
         expect(dom.find('.ime-additional-properties')).toBeDefined();
       });
 
-      it('binds ime additional properties view events to output signals', () => {
+      it('binds additional property view events to output signals', () => {
         const imeAdditionalProperties = assertDefined(
           dom.findByDirective(ImeAdditionalPropertiesComponent),
         );

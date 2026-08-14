@@ -186,6 +186,13 @@ export abstract class AbstractHierarchyViewerComponentTester<
         );
       });
 
+      it('shows resizers when sections are expanded', () => {
+        const resizersH = dom.findAll('.resizer:not(.drag-vertical)');
+        expect(resizersH.length).toBe(this.expectedResizers.horizontal);
+        const resizersV = dom.findAll('.resizer.drag-vertical');
+        expect(resizersV.length).toBe(this.expectedResizers.vertical);
+      });
+
       if (this.testRects) {
         it('creates rects view', () => {
           expect(dom.find('.rects-view')).toBeDefined();
@@ -394,6 +401,10 @@ export abstract class AbstractHierarchyViewerComponentTester<
   protected abstract readonly supportsPlayback: boolean;
   protected abstract readonly hierarchyTitle: string;
   protected abstract readonly propertiesTitle: string;
+  protected abstract readonly expectedResizers: {
+    vertical: number;
+    horizontal: number;
+  };
   protected readonly rectsTitle?: string;
   protected readonly propertiesSelector: string = '.properties-view';
   protected readonly playbackPropertiesSelectors: string[] = [

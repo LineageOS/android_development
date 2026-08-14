@@ -680,6 +680,99 @@ describe('RectsComponent', () => {
     );
   });
 
+  describe('ResizeObserver', () => {
+    let originalResizeObserver: typeof ResizeObserver;
+    let resizeCallback: ResizeObserverCallback | undefined;
+    let observedTarget: Element | undefined;
+    let disconnected = false;
+
+    class MockResizeObserver implements ResizeObserver {
+      private isTargetRects = false;
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        if (target.tagName.toLowerCase() !== 'mat-slider') {
+          this.isTargetRects = true;
+          observedTarget = target;
+          resizeCallback = this.callback;
+        }
+      }
+      unobserve(target: Element) {}
+      disconnect() {
+        if (this.isTargetRects) {
+          disconnected = true;
+        }
+      }
+    }
+
+    beforeAll(() => {
+      originalResizeObserver = window.ResizeObserver;
+      window.ResizeObserver =
+        MockResizeObserver as unknown as typeof ResizeObserver;
+    });
+
+    afterAll(() => {
+      window.ResizeObserver = originalResizeObserver;
+    });
+
+    beforeEach(() => {
+      resizeCallback = undefined;
+      observedTarget = undefined;
+      disconnected = false;
+    });
+
+    it('observes native element and disconnects on destroy', async () => {
+      await dom.whenStable();
+      expect(observedTarget).toBe(fixture.nativeElement);
+      expect(disconnected).toBeFalse();
+      await destroyDom(dom);
+      expect(disconnected).toBeTrue();
+    });
+
+    it('handles dimension changes and ignores duplicate dimensions', async () => {
+      await setRectAndDisplayGroup0();
+      const boundingBox = updateViewPositionSpy.calls.mostRecent().args[1];
+      resetSpies();
+
+      expect(resizeCallback).toBeDefined();
+
+      const observer = jasmine.createSpyObj('ResizeObserver', ['observe']);
+
+      // Initial dimensions reported - should not trigger extra render
+      resizeCallback?.([makeMockEntry(500, 300)], observer);
+      await dom.whenStable();
+      expect(updateViewPositionSpy).not.toHaveBeenCalled();
+
+      // Dimension change - should trigger update
+      resizeCallback?.([makeMockEntry(400, 300)], observer);
+      await dom.whenStable();
+
+      expect(updateViewPositionSpy).toHaveBeenCalledTimes(1);
+      expect(renderViewSpy).toHaveBeenCalledTimes(1);
+      expect(updateRectsSpy).not.toHaveBeenCalled();
+      expect(updateLabelsSpy).not.toHaveBeenCalled();
+      expect(updateViewPositionSpy.calls.mostRecent().args[1]).toEqual(
+        boundingBox,
+      );
+
+      // Same dimensions - should be ignored
+      resetSpies();
+      resizeCallback?.([makeMockEntry(400, 300)], observer);
+      await dom.whenStable();
+      expect(updateViewPositionSpy).not.toHaveBeenCalled();
+      expect(renderViewSpy).not.toHaveBeenCalled();
+    });
+
+    function makeMockEntry(width: number, height: number): ResizeObserverEntry {
+      const mockRect = jasmine.createSpyObj('DOMRectReadOnly', [], {
+        width,
+        height,
+      });
+      return jasmine.createSpyObj('ResizeObserverEntry', [], {
+        contentRect: mockRect,
+      });
+    }
+  });
+
   it('handles change in dark mode', async () => {
     dom.setComponentInput('hasMiniRects', true);
     dom.setComponentInput('miniRects', [rectGroup0]);

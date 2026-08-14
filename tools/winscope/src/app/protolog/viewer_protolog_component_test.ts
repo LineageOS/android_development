@@ -46,6 +46,10 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTester<
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 7;
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 0,
+  };
 
   protected override executeSpecializedTests(): void {
     describe('Specialized tests', () => {
