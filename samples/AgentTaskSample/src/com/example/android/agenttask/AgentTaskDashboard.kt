@@ -25,6 +25,7 @@ import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.graphics.res.animatedVectorResource
@@ -109,7 +110,6 @@ fun AgentTaskDashboard(
     onSendTwoStaticOneAnimatedIcon: (targetApp: LauncherApp?) -> Unit,
     onSendWhisperOverrideKeepQueue: (targetApp: LauncherApp?) -> Unit,
     onSendStateInterruptDuringWhisper: (targetApp: LauncherApp?) -> Unit,
-    onToggleUnderstanderEnabled: (enabled: Boolean) -> Unit,
     onTriggerScreenWhisper: (text: String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -904,29 +904,13 @@ fun AgentTaskDashboard(
             Text(text = "Trigger Screen Whisper")
         }
 
-        // Toggle Understander enabled
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .clickable { onToggleUnderstanderEnabled(!uiState.isUnderstanderEnabled) }
-                    .padding(bottom = 24.dp),
-        ) {
-            Switch(
-                checked = uiState.isUnderstanderEnabled,
-                onCheckedChange = { onToggleUnderstanderEnabled(it) },
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Context Understander Service Enabled")
-        }
-
         // Operation Outcome Card
         OperationOutcomeCard(outcome = uiState.lastOperationOutcome)
 
         Spacer(modifier = Modifier.size(24.dp))
         Button(
             onClick = { context.startActivity(DashboardIntents.getHighlightSettingsIntent()) },
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             colors =
                 ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
         ) {
@@ -937,6 +921,21 @@ fun AgentTaskDashboard(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = "Open Settings", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Button(
+            onClick = { context.startActivity(DashboardIntents.getAssistantSettingsIntent()) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            colors =
+                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_agent_task_play),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Open Assistant Settings", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -949,6 +948,10 @@ object DashboardIntents {
             .putExtra(":settings:show_fragment_args", args)
             .putExtra(":settings:fragment_args_key", "status_bar_agent_icon")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    fun getAssistantSettingsIntent(): Intent {
+        return Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 

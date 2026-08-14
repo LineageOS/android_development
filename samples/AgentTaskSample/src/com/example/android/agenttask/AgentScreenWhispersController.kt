@@ -16,17 +16,16 @@
 
 package com.example.android.agenttask
 
+import android.app.personalcontext.PersonalContextManager
+import android.app.personalcontext.hint.UserInputHint
+import android.app.personalcontext.hint.UserInputText
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Rect
-import android.service.personalcontext.PersonalContextManager
-import android.service.personalcontext.hint.UserInputHint
-import android.service.personalcontext.hint.UserInputText
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -45,32 +44,28 @@ class AgentScreenWhispersController(
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
 
     /** Checks whether the personal context understander is enabled. */
-    fun isUnderstanderEnabled(): Boolean {
-        val manager = personalContextManager ?: return false
+    internal fun isUnderstanderEnabled(): Boolean {
         return try {
-            manager.enabledUnderstanders.contains(understanderComponentName)
+            val setting =
+                android.provider.Settings.Secure.getString(
+                    context.contentResolver,
+                    "personal_context_enabled_understander_components",
+                )
+            setting?.contains(understanderComponentName.flattenToString()) ?: false
         } catch (e: Exception) {
             false
         }
     }
 
-    /** Enables or disables the personal context understander. */
-    fun setUnderstanderEnabled(enabled: Boolean) {
-        scope.launch(Dispatchers.IO) {
-            runWithPersonalContextManager {
-                setUnderstanderEnabled(
-                    understanderComponentName,
-                    PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
-                    enabled,
-                )
-                delay(200)
-                onStatusChanged()
-            }
-        }
-    }
-
     /** Triggers a screen whisper by publishing a UserInputHint. */
     fun triggerScreenWhisper(text: String) {
+        if (!isUnderstanderEnabled()) {
+            scope.launch {
+                setErrorOutcome("Context Understander is disabled.\n\nSetup:\n$SETUP_GUIDANCE")
+            }
+            return
+        }
+
         scope.launch(Dispatchers.IO) {
             runWithPersonalContextManager {
                 val userInputText =
@@ -84,7 +79,7 @@ class AgentScreenWhispersController(
                             ComponentName(context, MainActivity::class.java)
                         )
                         .build()
-                publishTriggeringHint(listOf(hint), /* renderTokens= */ emptyList())
+                publishTriggeringHint(listOf(hint))
                 setSuccessOutcome("Sent hint: '$text'")
             }
         }
@@ -94,17 +89,17 @@ class AgentScreenWhispersController(
         action: suspend PersonalContextManager.() -> Unit
     ) {
         if (personalContextManager == null) {
-            setErrorOutcome("PersonalContextManager not available")
+            setErrorOutcome("PersonalContextManager not available.\n\nSetup:\n$SETUP_GUIDANCE")
             return
         }
         if (!personalContextManager.isEnabled()) {
-            setErrorOutcome("Personal Context is disabled system-wide.")
+            setErrorOutcome("Personal Context is disabled system-wide.\n\nSetup:\n$SETUP_GUIDANCE")
             return
         }
         try {
             personalContextManager.action()
         } catch (e: Exception) {
-            setErrorOutcome(e.message ?: "Unknown error")
+            setErrorOutcome("${e.message ?: "Unknown error"}\n\nSetup:\n$SETUP_GUIDANCE")
         }
     }
 
@@ -134,5 +129,19 @@ class AgentScreenWhispersController(
 
     private fun getCurrentTimestamp(): String {
         return LocalTime.now().format(timeFormatter)
+    }
+
+    companion object {
+        private val SETUP_GUIDANCE =
+            """
+            1. Enable in Android Settings:
+               Settings > Apps > Default apps > Digital assistant app
+               - Set 'Agent Task Sample' as default assistant
+               - Turn ON 'Proactive Assistance'
+
+            2. If Personal Context is disabled system-wide:
+               - adb shell settings put secure personal_context_enabled 1
+            """
+                .trimIndent()
     }
 }
