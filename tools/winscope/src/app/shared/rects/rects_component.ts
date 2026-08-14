@@ -165,6 +165,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   private mouseMoveListener = (event: MouseEvent) => this.onMouseMove(event);
   private mouseUpListener = () => this.onMouseUp();
   private activeDragButton?: number;
+  private resizeObserver?: ResizeObserver;
 
   private static readonly ZOOM_SCROLL_RATIO = 0.3;
 
@@ -325,6 +326,28 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    let lastWidth = 0;
+    let lastHeight = 0;
+    this.resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const {width, height} = entry.contentRect;
+        if (width === 0 && height === 0) {
+          continue;
+        }
+        if (lastWidth === 0 && lastHeight === 0) {
+          lastWidth = width;
+          lastHeight = height;
+          continue;
+        }
+        if (width !== lastWidth || height !== lastHeight) {
+          lastWidth = width;
+          lastHeight = height;
+          this.onResize();
+        }
+      }
+    });
+    this.resizeObserver.observe(this.elementRef.nativeElement);
+
     const canvasContainer = assertDefined(
       this.elementRef.nativeElement.querySelector<HTMLElement>(
         '.rects-content',
@@ -382,6 +405,7 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.resizeObserver?.disconnect();
     this.largeRectsCanvas?.onDestroy();
     this.miniRectsCanvas?.onDestroy();
     this.largeRectsCanvasElement?.getContext('2d')?.reset();
