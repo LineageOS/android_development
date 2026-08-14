@@ -26,7 +26,8 @@ limitations under the License.
   @let currStore = store();
 
   <rects-view
-    class="rects-view"
+    #rects
+    class="rects-view panel equal-width"
     [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.RECTS)"
     [class.disabled-component]="data?.isPlaybackInitializing"
     [title]="rectsTitle()"
@@ -49,8 +50,21 @@ limitations under the License.
     (optionsChange)="onRectsUserOptionsChange.emit($event)"
   ></rects-view>
 
+  @if (
+    !sections.isSectionCollapsed(CollapsibleSectionType.RECTS) &&
+    !sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY)
+  ) {
+    <resizer
+      class="small-icon-container"
+      [class.disabled-component]="data?.isPlaybackInitializing"
+      dragAxis="horizontal"
+      [dependentView]="rects.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
   <hierarchy-view
-    class="hierarchy-view"
+    class="hierarchy-view panel padded-bottom equal-width"
     [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY)"
     [class.disabled-component]="data?.isPlaybackInitializing"
     [nodeRows]="data?.hierarchyNodes ?? []"
@@ -70,10 +84,24 @@ limitations under the License.
   ></hierarchy-view>
 
   @if (!arePropertiesCollapsed()) {
+    @let isDisabled = !!(data?.isPlaybackPlaying || data?.isPlaybackInitializing);
+    @if (
+      !sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY) ||
+      !sections.isSectionCollapsed(CollapsibleSectionType.RECTS)
+    ) {
+      <resizer
+        class="small-icon-container"
+        [class.disabled-component]="isDisabled"
+        dragAxis="horizontal"
+        [dependentView]="properties"
+      >
+      </resizer>
+    }
+
     <div
-      class="properties"
+      #properties
+      class="multi-view properties"
     >
-      @let isDisabled = !!(data?.isPlaybackPlaying || data?.isPlaybackInitializing);
       @if (data?.isPlaybackPlaying) {
         <div class="disabled-message user-notification mat-body-1">
           Properties disabled due to playback
@@ -84,7 +112,7 @@ limitations under the License.
       @let dumpCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
       <surface-flinger-property-groups
         #propertyGroups
-        class="property-groups"
+        class="property-groups panel padded-bottom"
         [class.empty]="!data?.curatedProperties && !dumpCollapsed"
         [class.collapsed]="curatedCollapsed"
         [class.disabled-component]="isDisabled"
@@ -101,14 +129,12 @@ limitations under the License.
           [class.disabled-component]="isDisabled"
           dragAxis="vertical"
           [dependentView]="propertyGroups.elementRef.nativeElement"
-          [store]="currStore"
-          [storeKey]="'sfPropertiesHeight'"
         >
         </resizer>
       }
 
       <properties-view
-        class="properties-view"
+        class="properties-view panel padded-bottom equal-width multi-view-panel"
         [class.disabled-component]="isDisabled"
         [class.collapsed]="dumpCollapsed"
         [title]="propertiesTitle"

@@ -94,7 +94,8 @@ export class PropertiesComponent {
     );
   });
 
-  private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly heightPredictor = new PropertyNodeHeightPredictor(
     this.elementRef,

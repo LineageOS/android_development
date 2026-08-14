@@ -168,10 +168,9 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   private static readonly ZOOM_SCROLL_RATIO = 0.3;
 
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly logger: Logger = getLogger('RectsComponent');
-  private readonly elementRef: ElementRef<HTMLElement> = inject(
-    ElementRef<HTMLElement>,
-  );
   private readonly matIconRegistry = inject(MatIconRegistry);
   private readonly domSanitizer = inject(DomSanitizer);
   private changeDetectorRef = inject(ChangeDetectorRef);

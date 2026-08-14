@@ -46,6 +46,10 @@ class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTester<
     'PROPERTIES - PROTO DUMP';
   protected override readonly propertiesPlaceholder =
     'No current or selected transaction with additional properties.';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 1,
+  };
 
   protected override checkTimestampInTable(
     dom: DOMTestHelper<ViewerTransactionsComponent>,

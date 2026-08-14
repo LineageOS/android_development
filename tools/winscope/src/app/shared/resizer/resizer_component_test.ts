@@ -19,8 +19,6 @@ import {TestBed} from '@angular/core/testing';
 import {MatIconModule} from '@angular/material/icon';
 import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {MouseEventButton} from '@common/mouse_event_button';
-import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {Store} from '@common/store/store';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 
 import {ResizerComponent} from './resizer_component';
@@ -98,20 +96,73 @@ describe('ResizerComponent', () => {
     checkNoStylesApplied();
   });
 
-  it('applies resize based on store and store key - horizontal drag axis', async () => {
-    await checkResizeFromStore(horizontal);
-  });
-
-  it('applies resize based on store and store key - vertical drag axis', async () => {
-    await checkResizeFromStore(vertical);
-  });
-
-  it('resets flex of dependent view on destroy', async () => {
+  it('changes opposite sibling size inversely when dragging', async () => {
     const dependentView = component.getDependentView();
-    await dom.get('resizer').dragElement(-10, 0);
+    const oppositeSibling = component.afterView().nativeElement;
+    const initialOppositeWidth = oppositeSibling.clientWidth;
+    await dom.get('resizer').dragElement(10, 0);
+    expect(oppositeSibling.style.flex).toBe('0 1 auto');
+    expect(oppositeSibling.style.width).toBe(`${initialOppositeWidth - 10}px`);
+  });
+
+  it('resets styles of dependent view and siblings on destroy', async () => {
+    const dependentView = component.getDependentView();
+    const oppositeSibling = component.afterView().nativeElement;
+    await dom.get('resizer').dragElement(10, 0);
     expect(dependentView.style.flex).toBe('0 1 auto');
+    expect(dependentView.style.width).not.toBe('');
+    expect(oppositeSibling.style.flex).toBe('0 1 auto');
+    expect(oppositeSibling.style.width).not.toBe('');
     dom.destroy();
     expect(dependentView.style.flex).toBe('');
+    expect(dependentView.style.width).toBe('');
+    expect(oppositeSibling.style.flex).toBe('');
+    expect(oppositeSibling.style.width).toBe('');
+  });
+
+  it('resets styles on window resize', async () => {
+    const dependentView = component.getDependentView();
+    const oppositeSibling = component.afterView().nativeElement;
+    await dom.get('resizer').dragElement(10, 0);
+    expect(dependentView.style.width).not.toBe('');
+    expect(oppositeSibling.style.width).not.toBe('');
+
+    window.dispatchEvent(new Event('resize'));
+    await dom.whenStable();
+
+    expect(dependentView.style.flex).toBe('');
+    expect(dependentView.style.width).toBe('');
+    expect(oppositeSibling.style.flex).toBe('');
+    expect(oppositeSibling.style.width).toBe('');
+  });
+
+  it('uses default min size if minSize input is undefined', async () => {
+    component.beforeView().nativeElement.style.width = '300px';
+    component.afterView().nativeElement.style.width = '500px';
+    dom.setComponentInput('minSize', undefined);
+    await dom.whenStable();
+    await dom.get('resizer').dragElement(-500, 0);
+    checkDependentViewStyles(horizontal, 200);
+
+    dom.destroy();
+    const fixture = TestBed.createComponent(TestHostComponent);
+    component = fixture.componentInstance;
+    dom = new DOMTestHelper(fixture, fixture.nativeElement);
+    component.beforeView().nativeElement.style.height = '100px';
+    component.afterView().nativeElement.style.height = '200px';
+    await changeDragAxis(vertical);
+    dom.setComponentInput('minSize', undefined);
+    await dom.whenStable();
+    await dom.get('resizer').dragElement(0, -500);
+    checkDependentViewStyles(vertical, 36);
+  });
+
+  it('handles resizing when there is no opposite sibling', async () => {
+    component.afterView().nativeElement.style.display = 'none';
+    await dom.get('resizer').dragElement(10, 0);
+    const dependentView = component.getDependentView();
+    expect(dependentView.style.flex).toBe('0 1 auto');
+    expect(dependentView.style.width).toBe('50px');
   });
 
   async function checkResizeFromDrag(
@@ -138,26 +189,6 @@ describe('ResizerComponent', () => {
 
     await resizer.dragElement(isHoriz ? -delta : 0, isHoriz ? 0 : -delta);
     checkDependentViewStyles(dragAxis, initial);
-  }
-
-  async function checkResizeFromStore(dragAxis: 'horizontal' | 'vertical') {
-    await changeDragAxis(dragAxis);
-    checkNoStylesApplied();
-
-    const store = new InMemoryStorage();
-    dom.setComponentInput('store', store);
-    await dom.whenStable();
-    checkNoStylesApplied();
-
-    dom.setComponentInput('store', undefined);
-    dom.setComponentInput('storeKey', 'test');
-    await dom.whenStable();
-    checkNoStylesApplied();
-
-    store.add('test', '123');
-    dom.setComponentInput('store', store);
-    await dom.whenStable();
-    checkDependentViewStyles(dragAxis, 123);
   }
 
   async function changeDragAxis(dragAxis: 'horizontal' | 'vertical') {
@@ -195,9 +226,7 @@ describe('ResizerComponent', () => {
         <resizer
           [dragAxis]="dragAxis()"
           [dependentView]="getDependentView()"
-          [minSize]="minSize()"
-          [store]="store()"
-          [storeKey]="storeKey()">
+          [minSize]="minSize()">
         </resizer>
         <div #after>after</div>
       </div>
@@ -212,8 +241,6 @@ describe('ResizerComponent', () => {
     afterView = viewChild.required<ElementRef<HTMLElement>>('after');
 
     readonly minSize = input<number>(0);
-    readonly store = input<Store>();
-    readonly storeKey = input<string>('');
 
     getDependentView(): HTMLElement {
       return this.beforeView().nativeElement;

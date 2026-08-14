@@ -38,6 +38,10 @@ class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTester<
   protected override readonly testScroll = false;
   protected override readonly hasTimeControls = true;
   protected override readonly hasFilters = false;
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 0,
+  };
 
   protected override checkTimestampInTable(
     dom: DOMTestHelper<ViewerJankCujsComponent>,

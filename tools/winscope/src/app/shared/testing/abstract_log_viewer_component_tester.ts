@@ -176,6 +176,13 @@ export abstract class AbstractLogViewerComponentTester<
           expect(logComponent.currentIndex()).toBe(30);
         });
 
+        it('shows resizers when sections are expanded', () => {
+          const resizersH = dom.findAll('.resizer:not(.drag-vertical)');
+          expect(resizersH.length).toBe(this.expectedResizers.horizontal);
+          const resizersV = dom.findAll('.resizer.drag-vertical');
+          expect(resizersV.length).toBe(this.expectedResizers.vertical);
+        });
+
         if (this.testProperties) {
           it('renders properties', () => {
             expect(dom.find('.properties-view')).toBeDefined();
@@ -382,6 +389,10 @@ export abstract class AbstractLogViewerComponentTester<
   protected abstract readonly canPropagateProperties: boolean;
   protected abstract readonly hasTimeControls: boolean;
   protected abstract readonly testScroll: boolean;
+  protected abstract readonly expectedResizers: {
+    vertical: number;
+    horizontal: number;
+  };
   protected readonly hasFilters: boolean = true;
   protected readonly propertiesSectionTitle?: string;
   protected readonly propertiesPlaceholder?: string;

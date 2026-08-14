@@ -16,14 +16,10 @@
 
 @use '../shared/styles/viewer_card_style';
 
-.properties {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  position: relative;
+.property-groups:not(.collapsed):not(.empty) {
+  flex: 2;
 }
 
-.properties-view {
-  min-height: 36px;
+.property-groups.empty:not(.collapsed) {
+  flex: 0.2;
 }

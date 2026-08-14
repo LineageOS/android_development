@@ -42,6 +42,10 @@ class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTester<
   protected override readonly propertiesSectionTitle = 'SELECTED TRANSITION';
   protected override readonly propertiesPlaceholder =
     'No current or selected transition.';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 1,
+  };
 
   private readonly transitionTree = new HierarchyTreeBuilder()
     .setId('TransitionTraceEntry')

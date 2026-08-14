@@ -47,6 +47,10 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTester<
   protected override readonly hasTimeControls = true;
   protected override readonly propertiesSectionTitle = 'EVENT DETAILS';
   protected override readonly propertiesPlaceholder = 'No selected entry.';
+  protected override readonly expectedResizers = {
+    vertical: 1,
+    horizontal: 2,
+  };
 
   private hTree = new HierarchyTreeBuilder()
     .setId('AndroidMotionEvent')

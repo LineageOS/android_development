@@ -21,6 +21,7 @@ import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_
 import {HierarchyComponent} from '@app/shared/hierarchy/hierarchy_component';
 import {HierarchyViewerComponent} from '@app/shared/hierarchy/hierarchy_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
+import {ResizerComponent} from '@app/shared/resizer/resizer_component';
 import {TraceType} from '@trace_api/trace_type';
 import {ImeUiData} from '@ui/input_method/ime_ui_data';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
@@ -38,6 +39,7 @@ import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_comp
     HierarchyComponent,
     PropertiesComponent,
     ImeAdditionalPropertiesComponent,
+    ResizerComponent,
   ],
   templateUrl: './viewer_input_method_component.ng.html',
   styleUrls: ['./viewer_input_method_component.scss'],

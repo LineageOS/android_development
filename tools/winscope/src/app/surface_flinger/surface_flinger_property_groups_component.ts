@@ -51,7 +51,8 @@ export class SurfaceFlingerPropertyGroupsComponent {
   readonly collapseButtonClicked = output<void>();
   readonly highlightedIdChange = output<string>();
 
-  readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
 
   getTransformType(transformNode: PropertyTreeNode | undefined): string {
     const typeFlags = transformNode?.formattedValue() ?? 'null';

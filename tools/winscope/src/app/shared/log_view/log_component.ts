@@ -108,7 +108,8 @@ export class LogComponent {
   autoScrollToPosition = true;
   private lastProcessedScrollToIndex: number | undefined = undefined;
 
-  private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   readonly headers = input.required<readonly LogHeader[]>();

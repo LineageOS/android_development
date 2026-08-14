@@ -39,6 +39,10 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
     '.property-groups',
     '.properties resizer',
   ];
+  protected override readonly expectedResizers = {
+    vertical: 1,
+    horizontal: 2,
+  };
 
   protected override executeSpecializedTests() {
     describe('Specialized tests', () => {

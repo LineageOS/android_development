@@ -18,21 +18,42 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: grab;
+}
+
+:host(.drag-horizontal) {
+  width: 8px;
+  margin-left: -4px;
+  margin-right: -4px;
+  z-index: 1;
+  cursor: col-resize;
+}
+
+:host(.drag-vertical) {
+  height: 8px;
+  margin-top: -4px;
+  margin-bottom: -4px;
+  z-index: 1;
+  cursor: row-resize;
 }
 
 .resizer {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  font-size: 18px;
+  line-height: 18px;
 }
 
 .resizer.drag-vertical {
-  height: 8px;
   min-width: fit-content;
 }
 
 .resizer:not(.drag-vertical) {
   transform: rotate(90deg);
-  height: fit-content;
-  min-width: 8px;
+  min-height: fit-content;
 }

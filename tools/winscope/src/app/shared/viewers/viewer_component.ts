@@ -31,7 +31,8 @@ export class ViewerComponent<T> {
   TraceType = TraceType;
   CollapsibleSectionType = CollapsibleSectionType;
 
-  readonly elementRef = inject(ElementRef);
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly inputData = input<T>();
   readonly store = input<PersistentStore>();

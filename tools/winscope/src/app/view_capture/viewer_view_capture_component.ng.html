@@ -24,10 +24,14 @@ limitations under the License.
 
   @let data = inputData();
   @let currStore = store();
+  @let rectsCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.RECTS);
+  @let hierarchyCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY);
+  @let propertiesCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
 
   <rects-view
-    class="rects-view"
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.RECTS)"
+    #rects
+    class="rects-view panel equal-width"
+    [class.collapsed]="rectsCollapsed"
     [title]="rectsTitle"
     [store]="currStore"
     [rects]="data?.rectsToDraw ?? []"
@@ -49,9 +53,20 @@ limitations under the License.
     (highlightedIdChange)="onHighlightedIdChange.emit($event)"
     (optionsChange)="onRectsUserOptionsChange.emit($event)"
   ></rects-view>
+
+  @if (!rectsCollapsed && !hierarchyCollapsed) {
+    <resizer
+      class="small-icon-container"
+      dragAxis="horizontal"
+      [dependentView]="rects.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
   <hierarchy-view
-    class="hierarchy-view"
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY)"
+    #hierarchy
+    class="hierarchy-view panel padded-bottom equal-width"
+    [class.collapsed]="hierarchyCollapsed"
     [nodeRows]="data?.hierarchyNodes ?? []"
     [dependencies]="data?.dependencies ?? []"
     [highlightedItem]="data?.highlightedItem ?? ''"
@@ -68,6 +83,15 @@ limitations under the License.
     (rectShowStateChange)="onRectShowStateChange.emit($event)"
   ></hierarchy-view>
 
+  @if (!propertiesCollapsed && (!hierarchyCollapsed || !rectsCollapsed)) {
+    <resizer
+      class="small-icon-container"
+      dragAxis="horizontal"
+      [dependentView]="properties.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
   <ng-template #vcPropertyGroups let-properties="properties">
     <view-capture-property-groups
       class="vc-property-groups"
@@ -76,8 +100,9 @@ limitations under the License.
   </ng-template>
 
   <properties-view
-    class="properties-view"
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES)"
+    #properties
+    class="properties-view panel padded-bottom equal-width"
+    [class.collapsed]="propertiesCollapsed"
     [userOptions]="data?.propertiesUserOptions ?? {}"
     [nodeRows]="data?.propertyNodes ?? []"
     [curatedProperties]="data?.curatedProperties"

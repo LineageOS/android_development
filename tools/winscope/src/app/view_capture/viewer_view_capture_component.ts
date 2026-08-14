@@ -22,6 +22,7 @@ import {HierarchyComponent} from '@app/shared/hierarchy/hierarchy_component';
 import {HierarchyViewerComponent} from '@app/shared/hierarchy/hierarchy_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
+import {ResizerComponent} from '@app/shared/resizer/resizer_component';
 import {ShadingMode} from '@ui/shared/rects/shading_mode';
 import {UiData} from '@ui/view_capture/ui_data';
 
@@ -38,6 +39,7 @@ import {ViewCapturePropertyGroupsComponent} from './view_capture_property_groups
     RectsComponent,
     HierarchyComponent,
     PropertiesComponent,
+    ResizerComponent,
     ViewCapturePropertyGroupsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
