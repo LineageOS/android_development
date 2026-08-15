@@ -446,3 +446,11 @@ flag {
   description: "Test flag for Treehouse manual QA"
   bug: "545244827"
 }
+
+flag {
+  name: "test_proton_collider"
+  namespace: "gantry"
+  description: "A test flag for experimenting and testing"
+  bug: "456526598"
+  is_fixed_read_only: false
+}
