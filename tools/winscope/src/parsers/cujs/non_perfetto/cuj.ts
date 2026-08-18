@@ -21,7 +21,11 @@ import {Timestamp} from '@common/time/time';
  */
 export declare interface Cuj {
   cujType: number;
+  cujTag?: string;
   startTimestamp: Timestamp;
   endTimestamp: Timestamp;
   canceled: boolean;
+  pid?: number;
+  uid?: number;
+  tid?: number;
 }

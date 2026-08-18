@@ -78,7 +78,16 @@ describe('ParserCujs', () => {
           name: 'cujType',
           value: 'LAUNCHER_APP_CLOSE_TO_HOME',
           formatter: DEFAULT_PROPERTY_FORMATTER,
-          source: PropertySource.TP,
+        },
+        {
+          name: 'cujSliceName',
+          value: 'J<LAUNCHER_APP_CLOSE_TO_HOME>',
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'cujId',
+          value: 5n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
         },
         {
           name: 'ts',
@@ -91,9 +100,88 @@ describe('ParserCujs', () => {
           formatter: TIMESTAMP_NODE_FORMATTER,
         },
         {
+          name: 'dur',
+          value: 800853296n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'status',
+          value: 'completed',
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
           name: 'canceled',
           value: false,
-          source: PropertySource.TP,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'processName',
+          value: 'com.google.android.apps.nexuslauncher',
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'pid',
+          value: 17423n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'layerId',
+          value: 1295n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'uiThreadTid',
+          value: 17423n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'beginVsync',
+          value: 345720n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'endVsync',
+          value: 346421n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'totalFrames',
+          value: 22n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'missedFrames',
+          value: 20n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'missedAppFrames',
+          value: 9n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'missedSfFrames',
+          value: 15n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'missedFramesMaxSuccessive',
+          value: 19n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'sfCallbackMissedFrames',
+          value: 0n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'hwuiCallbackMissedFrames',
+          value: 0n,
+          formatter: DEFAULT_PROPERTY_FORMATTER,
+        },
+        {
+          name: 'frameDurMax',
+          value: 278000000n,
           formatter: DEFAULT_PROPERTY_FORMATTER,
         },
       ])
@@ -112,12 +200,16 @@ describe('ParserCujs', () => {
         SELECT
           1 AS cuj_id,
           upid,
+          process_name,
           'LAUNCHER_APP_SWIPE::CUSTOM_TAG' AS cuj_name,
           ts,
           dur,
           ts_end,
           state,
           layer_id,
+          ui_thread,
+          begin_vsync,
+          end_vsync,
           cuj_slice_name
         FROM android_jank_cuj_with_index
         WHERE id = 0
@@ -125,12 +217,16 @@ describe('ParserCujs', () => {
         SELECT
           2 AS cuj_id,
           upid,
+          process_name,
           'LAUNCHER_APP_SWIPE:CUSTOM_TAG' AS cuj_name,
           ts,
           dur,
           ts_end,
           state,
           layer_id,
+          ui_thread,
+          begin_vsync,
+          end_vsync,
           cuj_slice_name
         FROM android_jank_cuj_with_index
         WHERE id = 1
@@ -138,12 +234,16 @@ describe('ParserCujs', () => {
         SELECT
           3 AS cuj_id,
           upid,
+          process_name,
           'LAUNCHER_APP_CLOSE_TO_HOME' AS cuj_name,
           ts,
           dur,
           ts_end,
           state,
           layer_id,
+          ui_thread,
+          begin_vsync,
+          end_vsync,
           cuj_slice_name
         FROM android_jank_cuj_with_index
         WHERE id = 2;
@@ -156,123 +256,34 @@ describe('ParserCujs', () => {
     });
 
     it('extracts cuj type and tag with double colon delimiter', async () => {
-      const expected = new PropertyTreeBuilder()
-        .setRootId('CujTrace')
-        .setName('cuj')
-        .setIsRoot(true)
-        .setChildren([
-          {
-            name: 'cujType',
-            value: 'LAUNCHER_APP_SWIPE',
-            formatter: DEFAULT_PROPERTY_FORMATTER,
-            source: PropertySource.TP,
-          },
-          {
-            name: 'ts',
-            value: makeRealTimestamp(1754580961363780030n),
-            formatter: TIMESTAMP_NODE_FORMATTER,
-          },
-          {
-            name: 'endTimestamp',
-            value: makeRealTimestamp(1754580961879076985n),
-            formatter: TIMESTAMP_NODE_FORMATTER,
-          },
-          {
-            name: 'canceled',
-            value: false,
-            source: PropertySource.TP,
-            formatter: DEFAULT_PROPERTY_FORMATTER,
-          },
-          {
-            name: 'cujTag',
-            value: 'CUSTOM_TAG',
-            formatter: DEFAULT_PROPERTY_FORMATTER,
-            source: PropertySource.TP,
-          },
-        ])
-        .build();
-      expected.setIsRoot(true);
-
       const entry = assertDefined(entries[0]);
-      expect(await entry.getAllProperties()).toEqual(expected);
+      const properties = await entry.getAllProperties();
+      expect(properties?.getChildByName('cujType')?.getValue()).toBe(
+        'LAUNCHER_APP_SWIPE',
+      );
+      expect(properties?.getChildByName('cujTag')?.getValue()).toBe(
+        'CUSTOM_TAG',
+      );
     });
 
     it('extracts cuj type and tag with single colon delimiter', async () => {
-      const expected = new PropertyTreeBuilder()
-        .setRootId('CujTrace')
-        .setName('cuj')
-        .setIsRoot(true)
-        .setChildren([
-          {
-            name: 'cujType',
-            value: 'LAUNCHER_APP_SWIPE',
-            formatter: DEFAULT_PROPERTY_FORMATTER,
-            source: PropertySource.TP,
-          },
-          {
-            name: 'ts',
-            value: makeRealTimestamp(1754580962747188031n),
-            formatter: TIMESTAMP_NODE_FORMATTER,
-          },
-          {
-            name: 'endTimestamp',
-            value: makeRealTimestamp(1754580963548041327n),
-            formatter: TIMESTAMP_NODE_FORMATTER,
-          },
-          {
-            name: 'canceled',
-            value: false,
-            source: PropertySource.TP,
-            formatter: DEFAULT_PROPERTY_FORMATTER,
-          },
-          {
-            name: 'cujTag',
-            value: 'CUSTOM_TAG',
-            formatter: DEFAULT_PROPERTY_FORMATTER,
-            source: PropertySource.TP,
-          },
-        ])
-        .build();
-      expected.setIsRoot(true);
-
       const entry = assertDefined(entries[1]);
-      expect(await entry.getAllProperties()).toEqual(expected);
+      const properties = await entry.getAllProperties();
+      expect(properties?.getChildByName('cujType')?.getValue()).toBe(
+        'LAUNCHER_APP_SWIPE',
+      );
+      expect(properties?.getChildByName('cujTag')?.getValue()).toBe(
+        'CUSTOM_TAG',
+      );
     });
 
     it('extracts cuj type without tag when delimiter is absent', async () => {
-      const expected = new PropertyTreeBuilder()
-        .setRootId('CujTrace')
-        .setName('cuj')
-        .setIsRoot(true)
-        .setChildren([
-          {
-            name: 'cujType',
-            value: 'LAUNCHER_APP_CLOSE_TO_HOME',
-            formatter: DEFAULT_PROPERTY_FORMATTER,
-            source: PropertySource.TP,
-          },
-          {
-            name: 'ts',
-            value: makeRealTimestamp(1754580962769690133n),
-            formatter: TIMESTAMP_NODE_FORMATTER,
-          },
-          {
-            name: 'endTimestamp',
-            value: makeRealTimestamp(1754580962846408020n),
-            formatter: TIMESTAMP_NODE_FORMATTER,
-          },
-          {
-            name: 'canceled',
-            value: false,
-            source: PropertySource.TP,
-            formatter: DEFAULT_PROPERTY_FORMATTER,
-          },
-        ])
-        .build();
-      expected.setIsRoot(true);
-
       const entry = assertDefined(entries[2]);
-      expect(await entry.getAllProperties()).toEqual(expected);
+      const properties = await entry.getAllProperties();
+      expect(properties?.getChildByName('cujType')?.getValue()).toBe(
+        'LAUNCHER_APP_CLOSE_TO_HOME',
+      );
+      expect(properties?.getChildByName('cujTag')).toBeUndefined();
     });
   });
 });

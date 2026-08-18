@@ -15,16 +15,18 @@
  */
 
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
+import {convertSnakeToCamelCase} from '@common/string_helpers';
 import {MakeTimestampStrategyType} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
-import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
+import {PropertyTreeBuilderFromProto} from '@parsers/helpers/property_tree_builder_from_proto';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TransformToTimestamp} from '@parsers/operations/transform_to_timestamp';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
+import {ColumnType} from '@trace_processor/query_result';
 import {
   initializeTableIfNotExists,
   TraceProcessor,
@@ -57,7 +59,7 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
   }
 
   protected override async preProcessTrace() {
-    const sql = `SELECT RUN_METRIC('android/jank/cujs.sql');
+    const sql = `SELECT RUN_METRIC('android/jank/android_jank_cuj_init.sql');
     CREATE PERFETTO TABLE ${this.getTableName()} AS
       SELECT
         ROW_NUMBER() OVER (ORDER BY ts) - 1 AS id,
@@ -70,6 +72,9 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
         ts_end,
         state,
         layer_id,
+        ui_thread,
+        begin_vsync,
+        end_vsync,
         cuj_slice_name
       FROM android_jank_cuj
     `;
@@ -89,15 +94,22 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
       SELECT
         cuj.cuj_id,
         cuj.upid,
-        cuj.cuj_name AS full_cuj_name,
-        cuj.state as status,
+        process.pid,
+        cuj.process_name,
+        cuj.cuj_slice_name,
+        cuj.layer_id,
+        ui_thread.tid AS ui_thread_tid,
+        cuj.begin_vsync,
+        cuj.end_vsync,
+        cuj.state AS status,
         CASE
           WHEN cuj.cuj_name LIKE '%::%' THEN SUBSTR(cuj.cuj_name, 1, INSTR(cuj.cuj_name, '::') - 1)
           WHEN cuj.cuj_name LIKE '%:%' THEN SUBSTR(cuj.cuj_name, 1, INSTR(cuj.cuj_name, ':') - 1)
           ELSE cuj.cuj_name
         END AS cuj_type,
-        ts,
-        ts_end as end_timestamp,
+        cuj.ts,
+        cuj.dur,
+        cuj.ts_end AS end_timestamp,
         CASE
           WHEN cuj.cuj_name LIKE '%::%' THEN SUBSTR(cuj.cuj_name, INSTR(cuj.cuj_name, '::') + 2)
           WHEN cuj.cuj_name LIKE '%:%' THEN SUBSTR(cuj.cuj_name, INSTR(cuj.cuj_name, ':') + 1)
@@ -115,9 +127,19 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
               OR
               (marker_track.name = cuj.cuj_slice_name AND cuj_state_marker.name GLOB 'FT#cancel*')
             )
-        ) AS canceled
+        ) AS canceled,
+        cm.total_frames,
+        cm.missed_frames,
+        cm.missed_app_frames,
+        cm.missed_sf_frames,
+        cm.missed_frames_max_successive,
+        cm.sf_callback_missed_frames,
+        cm.hwui_callback_missed_frames,
+        cm.frame_dur_max
       FROM ${this.getTableName()} AS cuj
-      LEFT JOIN process ON cuj.upid = process.upid;`;
+      LEFT JOIN process ON cuj.upid = process.upid
+      LEFT JOIN thread AS ui_thread ON cuj.ui_thread = ui_thread.id
+      LEFT JOIN android_jank_cuj_counter_metrics AS cm ON cuj.cuj_id = cm.cuj_id;`;
 
     return this.makeHierarchyTrees(sql);
   }
@@ -130,12 +152,44 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
     const queryResult = await this.traceProcessor.query(sql);
 
     const trees: HierarchyTreeNode[] = [];
+    const columns = [
+      'cuj_type',
+      'cuj_tag',
+      'cuj_slice_name',
+      'cuj_id',
+      'ts',
+      'end_timestamp',
+      'dur',
+      'status',
+      'canceled',
+      'process_name',
+      'pid',
+      'layer_id',
+      'ui_thread_tid',
+      'begin_vsync',
+      'end_vsync',
+      'total_frames',
+      'missed_frames',
+      'missed_app_frames',
+      'missed_sf_frames',
+      'missed_frames_max_successive',
+      'sf_callback_missed_frames',
+      'hwui_callback_missed_frames',
+      'frame_dur_max',
+    ];
 
     for (const it = queryResult.iter({}); it.valid(); it.next()) {
-      const properties = new PropertyTreeBuilderFromQueryRow()
-        .setData(it)
-        .setColumns(['cuj_type', 'ts', 'end_timestamp', 'canceled', 'cuj_tag'])
-        .setConvertColumnToBoolean('canceled')
+      const data: Record<string, ColumnType | boolean> = {};
+      for (const col of columns) {
+        const val = it.get(col) ?? undefined;
+        if (val !== undefined) {
+          data[convertSnakeToCamelCase(col)] =
+            col === 'canceled' ? Boolean(val) : val;
+        }
+      }
+
+      const properties = new PropertyTreeBuilderFromProto()
+        .setData(data)
         .setRootId('CujTrace')
         .setRootName('cuj')
         .build();

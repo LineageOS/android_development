@@ -93,6 +93,21 @@ describe('ParserCujs', () => {
             value: true,
             formatter: DEFAULT_PROPERTY_FORMATTER,
           },
+          {
+            name: 'pid',
+            value: 2806,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'uid',
+            value: 10227,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'tid',
+            value: 3604,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
         ])
         .build();
       expected.setIsRoot(true);
@@ -144,6 +159,21 @@ describe('ParserCujs', () => {
           {
             name: 'canceled',
             value: true,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'pid',
+            value: 1654,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'uid',
+            value: 1000,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'tid',
+            value: 6209,
             formatter: DEFAULT_PROPERTY_FORMATTER,
           },
         ])

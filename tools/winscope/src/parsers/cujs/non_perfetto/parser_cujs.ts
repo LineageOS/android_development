@@ -203,11 +203,20 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
           closingEvent.getChildByName('tag')?.getValue<EventTag>(),
         ) === EventTag.JANK_CUJ_CANCEL_TAG;
 
+      const cujTag = startEvent.getChildByName('cujTag')?.getValue<string>();
+      const pid = startEvent.getChildByName('pid')?.getValue<number>();
+      const uid = startEvent.getChildByName('uid')?.getValue<number>();
+      const tid = startEvent.getChildByName('tid')?.getValue<number>();
+
       const cuj: Cuj = {
         cujType,
+        cujTag,
         'startTimestamp': this.makeCujTimestampObject(startTimestamp),
         'endTimestamp': this.makeCujTimestampObject(closingEventTimestamp),
         canceled,
+        pid,
+        uid,
+        tid,
       };
       cujs.push(cuj);
     }
