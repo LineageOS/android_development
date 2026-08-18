@@ -49,10 +49,6 @@ export class Presenter extends AbstractLogViewerPresenter<
       name: 'Type',
       cssClass: 'jank-cuj-type',
     },
-    tag: {
-      name: 'Tag',
-      cssClass: 'jank-cuj-tag',
-    },
     duration: {
       name: 'Duration',
       cssClass: 'duration right-align',
@@ -80,7 +76,6 @@ export class Presenter extends AbstractLogViewerPresenter<
       new LogHeader(Presenter.COLUMNS.startTime),
       new LogHeader(Presenter.COLUMNS.endTime),
       new LogHeader(Presenter.COLUMNS.type),
-      new LogHeader(Presenter.COLUMNS.tag),
       new LogHeader(Presenter.COLUMNS.duration),
       new LogHeader(Presenter.COLUMNS.status),
     ];
@@ -128,13 +123,19 @@ export class Presenter extends AbstractLogViewerPresenter<
       }
       const duration = timeDiff?.format() ?? Presenter.VALUE_NA;
 
-      const cujType = assertDefined(
+      const cujTypeNode = assertDefined(
         cujNode.getEagerPropertyByName('cujType'),
-      ).formattedValue();
-
-      const cujTag =
-        cujNode.getEagerPropertyByName('cujTag')?.getValue<string>() ||
+      );
+      const cujType =
+        cujTypeNode.formattedValue() ||
+        cujTypeNode.getValue<string>() ||
         Presenter.VALUE_NA;
+
+      const cujTag = cujNode
+        .getEagerPropertyByName('cujTag')
+        ?.getValue<string>();
+
+      const displayedType = cujTag ? `${cujType} (${cujTag})` : cujType;
 
       const fields: LogField[] = [
         new LogField(
@@ -142,8 +143,7 @@ export class Presenter extends AbstractLogViewerPresenter<
           startTs ?? Presenter.VALUE_NA,
         ),
         new LogField(Presenter.COLUMNS.endTime, endTs ?? Presenter.VALUE_NA),
-        new LogField(Presenter.COLUMNS.type, cujType),
-        new LogField(Presenter.COLUMNS.tag, cujTag),
+        new LogField(Presenter.COLUMNS.type, displayedType),
         new LogField(Presenter.COLUMNS.duration, duration),
         new LogField(
           Presenter.COLUMNS.status,

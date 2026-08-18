@@ -16,6 +16,10 @@
 
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {Timestamp} from '@common/time/time';
+import {Timer} from '@common/time/timer';
+import {REAL_TIMESTAMP_FORMATTER_UTC} from '@common/time/timestamp_formatter';
+import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
 import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -25,6 +29,8 @@ import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
+import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {NotifyLogViewCallbackType} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {AbstractLogViewerPresenterTest} from '@ui/shared/log/testing/abstract_log_viewer_presenter_test';
 import {LogHeader} from '@ui/shared/log/ui_data_log';
@@ -50,12 +56,6 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
       header: new LogHeader({
         name: 'Type',
         cssClass: 'jank-cuj-type',
-      }),
-    },
-    {
-      header: new LogHeader({
-        name: 'Tag',
-        cssClass: 'jank-cuj-tag',
       }),
     },
     {
@@ -139,4 +139,50 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
 
 describe('PresenterJankCujsTest', () => {
   new PresenterJankCujsTest().execute();
+
+  it('combines tag into type column when present', async () => {
+    const properties = new PropertyTreeBuilder()
+      .setIsRoot(true)
+      .setRootId('CujTrace')
+      .setName('cuj')
+      .setChildren([
+        {name: 'cujType', value: 'J<BACK_PANEL_ARROW>'},
+        {name: 'cujTag', value: 'LEFT_EDGE'},
+        {name: 'canceled', value: false},
+      ])
+      .build();
+
+    const provider = new PropertiesProviderBuilder()
+      .setEagerProperties(properties)
+      .build();
+
+    const entryNode = new HierarchyTreeBuilderLog()
+      .setRoot(provider)
+      .setChildren([])
+      .build();
+
+    const trace = new TraceBuilder<HierarchyTreeNode>()
+      .setType(TraceType.CUJS)
+      .setEntries([entryNode])
+      .setTimestamps([new Timestamp(100n, REAL_TIMESTAMP_FORMATTER_UTC)])
+      .build();
+
+    const traces = new Traces();
+    traces.addTrace(trace);
+
+    let outputUiData: UiData | undefined;
+    const presenter = new Presenter(
+      trace,
+      new InMemoryStorage(),
+      (data) => (outputUiData = data),
+    );
+    await presenter.onAppEvent(
+      TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+    );
+    await new Timer().wait(() => !outputUiData?.isFetchingData);
+
+    expect(outputUiData?.entries[0].fields[2].value).toBe(
+      'J<BACK_PANEL_ARROW> (LEFT_EDGE)',
+    );
+  });
 });
