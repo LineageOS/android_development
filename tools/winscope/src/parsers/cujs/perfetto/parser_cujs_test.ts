@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {assertDefined} from '@common/assert';
 import {
   makeRealTimestamp,
   timestampEqualityTester,
@@ -24,14 +25,15 @@ import {
   TIMESTAMP_NODE_FORMATTER,
 } from '@trace/formatters';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertySource} from '@tree_node/property_tree_node';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 
+import {ParserCujs} from './parser_cujs';
+
 describe('ParserCujs', () => {
-  let parser: Parser<HierarchyTreeNode>;
+  let parser: ParserCujs;
 
   beforeAll(async () => {
     jasmine.addCustomEqualityTester(timestampEqualityTester);
@@ -40,7 +42,7 @@ describe('ParserCujs', () => {
         TraceType.CUJS,
         'traces/perfetto/cujs.perfetto-trace',
       )
-    ).parser;
+    ).parser as ParserCujs;
   });
 
   it('has expected trace type', () => {
@@ -99,5 +101,178 @@ describe('ParserCujs', () => {
     expected.setIsRoot(true);
 
     expect(await entries[1]?.getAllProperties()).toEqual(expected);
+  });
+
+  describe('extracts cuj type and cuj tag from cuj name', () => {
+    let entries: HierarchyTreeNode[];
+
+    beforeAll(async () => {
+      await parser.query(`
+        CREATE PERFETTO TABLE test_android_jank_cuj_with_tags AS
+        SELECT
+          1 AS cuj_id,
+          upid,
+          'LAUNCHER_APP_SWIPE::CUSTOM_TAG' AS cuj_name,
+          ts,
+          dur,
+          ts_end,
+          state,
+          layer_id,
+          cuj_slice_name
+        FROM android_jank_cuj_with_index
+        WHERE id = 0
+        UNION ALL
+        SELECT
+          2 AS cuj_id,
+          upid,
+          'LAUNCHER_APP_SWIPE:CUSTOM_TAG' AS cuj_name,
+          ts,
+          dur,
+          ts_end,
+          state,
+          layer_id,
+          cuj_slice_name
+        FROM android_jank_cuj_with_index
+        WHERE id = 1
+        UNION ALL
+        SELECT
+          3 AS cuj_id,
+          upid,
+          'LAUNCHER_APP_CLOSE_TO_HOME' AS cuj_name,
+          ts,
+          dur,
+          ts_end,
+          state,
+          layer_id,
+          cuj_slice_name
+        FROM android_jank_cuj_with_index
+        WHERE id = 2;
+      `);
+
+      spyOn(parser, 'getTableName').and.returnValue(
+        'test_android_jank_cuj_with_tags',
+      );
+      entries = await parser.getAllEntries();
+    });
+
+    it('extracts cuj type and tag with double colon delimiter', async () => {
+      const expected = new PropertyTreeBuilder()
+        .setRootId('CujTrace')
+        .setName('cuj')
+        .setIsRoot(true)
+        .setChildren([
+          {
+            name: 'cujType',
+            value: 'LAUNCHER_APP_SWIPE',
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+            source: PropertySource.TP,
+          },
+          {
+            name: 'ts',
+            value: makeRealTimestamp(1754580961363780030n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'endTimestamp',
+            value: makeRealTimestamp(1754580961879076985n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'canceled',
+            value: false,
+            source: PropertySource.TP,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'cujTag',
+            value: 'CUSTOM_TAG',
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+            source: PropertySource.TP,
+          },
+        ])
+        .build();
+      expected.setIsRoot(true);
+
+      const entry = assertDefined(entries[0]);
+      expect(await entry.getAllProperties()).toEqual(expected);
+    });
+
+    it('extracts cuj type and tag with single colon delimiter', async () => {
+      const expected = new PropertyTreeBuilder()
+        .setRootId('CujTrace')
+        .setName('cuj')
+        .setIsRoot(true)
+        .setChildren([
+          {
+            name: 'cujType',
+            value: 'LAUNCHER_APP_SWIPE',
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+            source: PropertySource.TP,
+          },
+          {
+            name: 'ts',
+            value: makeRealTimestamp(1754580962747188031n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'endTimestamp',
+            value: makeRealTimestamp(1754580963548041327n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'canceled',
+            value: false,
+            source: PropertySource.TP,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'cujTag',
+            value: 'CUSTOM_TAG',
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+            source: PropertySource.TP,
+          },
+        ])
+        .build();
+      expected.setIsRoot(true);
+
+      const entry = assertDefined(entries[1]);
+      expect(await entry.getAllProperties()).toEqual(expected);
+    });
+
+    it('extracts cuj type without tag when delimiter is absent', async () => {
+      const expected = new PropertyTreeBuilder()
+        .setRootId('CujTrace')
+        .setName('cuj')
+        .setIsRoot(true)
+        .setChildren([
+          {
+            name: 'cujType',
+            value: 'LAUNCHER_APP_CLOSE_TO_HOME',
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+            source: PropertySource.TP,
+          },
+          {
+            name: 'ts',
+            value: makeRealTimestamp(1754580962769690133n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'endTimestamp',
+            value: makeRealTimestamp(1754580962846408020n),
+            formatter: TIMESTAMP_NODE_FORMATTER,
+          },
+          {
+            name: 'canceled',
+            value: false,
+            source: PropertySource.TP,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+        ])
+        .build();
+      expected.setIsRoot(true);
+
+      const entry = assertDefined(entries[2]);
+      expect(await entry.getAllProperties()).toEqual(expected);
+    });
   });
 });

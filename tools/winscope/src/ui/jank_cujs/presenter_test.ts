@@ -54,6 +54,12 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
     },
     {
       header: new LogHeader({
+        name: 'Tag',
+        cssClass: 'jank-cuj-tag',
+      }),
+    },
+    {
+      header: new LogHeader({
         name: 'Duration',
         cssClass: 'duration right-align',
       }),

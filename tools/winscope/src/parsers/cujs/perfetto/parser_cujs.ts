@@ -92,12 +92,14 @@ export class ParserCujs extends AbstractParser<HierarchyTreeNode> {
         cuj.cuj_name AS full_cuj_name,
         cuj.state as status,
         CASE
+          WHEN cuj.cuj_name LIKE '%::%' THEN SUBSTR(cuj.cuj_name, 1, INSTR(cuj.cuj_name, '::') - 1)
           WHEN cuj.cuj_name LIKE '%:%' THEN SUBSTR(cuj.cuj_name, 1, INSTR(cuj.cuj_name, ':') - 1)
           ELSE cuj.cuj_name
         END AS cuj_type,
         ts,
         ts_end as end_timestamp,
         CASE
+          WHEN cuj.cuj_name LIKE '%::%' THEN SUBSTR(cuj.cuj_name, INSTR(cuj.cuj_name, '::') + 2)
           WHEN cuj.cuj_name LIKE '%:%' THEN SUBSTR(cuj.cuj_name, INSTR(cuj.cuj_name, ':') + 1)
           ELSE NULL
         END AS cuj_tag,
