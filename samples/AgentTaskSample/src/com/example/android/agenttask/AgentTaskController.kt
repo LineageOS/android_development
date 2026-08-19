@@ -92,6 +92,7 @@ data class AgentTaskEventConfig(
     val enabled: Boolean = false,
     val text: String = "",
     val backgroundResId: Int? = null,
+    val backgroundLoggingLabel: String = "",
     val leadingIconResIds: List<Int> = emptyList(),
     val trailingIconResIds: List<Int> = emptyList(),
 )
@@ -642,23 +643,9 @@ class AgentTaskController(
             parts.add("State (Icon: $iconName, Target: $targetName)")
         }
         if (eventConfig.enabled) {
-            val eventBackgroundName =
-                when (eventConfig.backgroundResId) {
-                    R.drawable.ic_pill_animated_background -> "Pill Gradient"
-                    R.drawable.ic_material_theme_background -> "Theme Colors v1"
-                    R.drawable.ic_material_theme_attr_tokens -> "Theme Colors v2"
-                    R.drawable.ic_material_theme_animated_background -> "Theme Colors (Anim)"
-                    R.drawable.ic_tall_striped_background -> "Tall Stripes"
-                    R.drawable.bg_raster_frame2 -> "Light Yellow"
-                    R.drawable.bg_animated_raster -> "Raster (Anim)"
-                    R.drawable.bg_animated_raster_gif -> "Raster GIF (Anim)"
-                    R.drawable.bg_static_raster -> "Raster (Static)"
-                    R.drawable.bg_static_raster_nine -> "Raster 9-Patch (Static)"
-                    null -> "Default"
-                    else -> "Unknown (${eventConfig.backgroundResId})"
-                }
             parts.add(
-                "Event (\"${eventConfig.text}\", Target: $targetName, Bg: $eventBackgroundName)"
+                "Event (\"${eventConfig.text}\", Target: $targetName, " +
+                    "Bg: ${eventConfig.backgroundLoggingLabel})"
             )
         }
 
