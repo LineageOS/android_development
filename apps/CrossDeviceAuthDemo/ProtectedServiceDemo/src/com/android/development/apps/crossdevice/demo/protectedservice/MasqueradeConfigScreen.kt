@@ -83,7 +83,7 @@ fun MasqueradeConfigScreen(
                             expanded = dropdownExpanded
                         )
                     },
-                    modifier = Modifier.menuAnchor().fillMaxWidth(),
+                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
                     label = { Text("Device Type") }
                 )
                 ExposedDropdownMenu(
