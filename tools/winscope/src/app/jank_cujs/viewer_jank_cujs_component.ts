@@ -15,8 +15,13 @@
  */
 
 import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
+import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
+import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
+import {PropertiesComponent} from '@app/shared/properties/properties_component';
+import {ResizerComponent} from '@app/shared/resizer/resizer_component';
 import {UiData} from '@ui/jank_cujs/ui_data';
 
 /**
@@ -25,9 +30,23 @@ import {UiData} from '@ui/jank_cujs/ui_data';
 @Component({
   selector: 'viewer-jank-cujs',
   standalone: true,
-  imports: [LogComponent],
+  imports: [
+    CollapsedSectionsComponent,
+    LogComponent,
+    PropertiesComponent,
+    ResizerComponent,
+  ],
   templateUrl: './viewer_jank_cujs_component.ng.html',
   styleUrls: ['./viewer_jank_cujs_component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class ViewerJankCujsComponent extends LogViewerComponent<UiData> {}
+export class ViewerJankCujsComponent extends LogViewerComponent<UiData> {
+  readonly propertiesTitle = 'SELECTED CUJ';
+  sections = new CollapsibleSections([
+    {
+      type: CollapsibleSectionType.PROPERTIES,
+      label: this.propertiesTitle,
+      isCollapsed: false,
+    },
+  ]);
+}

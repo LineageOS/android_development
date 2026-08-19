@@ -24,6 +24,7 @@ import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceEntry} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {UiData} from '@ui/jank_cujs/ui_data';
 import {LogEntry, LogHeader} from '@ui/shared/log/ui_data_log';
 
@@ -33,15 +34,24 @@ class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTester<
   ViewerJankCujsComponent,
   UiData
 > {
-  protected override readonly testProperties = false;
-  protected override readonly canPropagateProperties = false;
+  protected override readonly testProperties = true;
+  protected override readonly canPropagateProperties = true;
   protected override readonly testScroll = false;
   protected override readonly hasTimeControls = true;
   protected override readonly hasFilters = false;
+  protected override readonly propertiesSectionTitle = 'SELECTED CUJ';
+  protected override readonly propertiesPlaceholder =
+    'No current or selected CUJ.';
   protected override readonly expectedResizers = {
     vertical: 0,
-    horizontal: 0,
+    horizontal: 1,
   };
+
+  private readonly cujProperties = new PropertyTreeBuilder()
+    .setIsRoot(true)
+    .setRootId('CujTrace')
+    .setName('cuj')
+    .build();
 
   protected override checkTimestampInTable(
     dom: DOMTestHelper<ViewerJankCujsComponent>,
@@ -82,13 +92,18 @@ class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTester<
   }
 
   private createMockCujEntry(entry: TraceEntry<HierarchyTreeNode>): LogEntry {
-    return new LogEntry(entry, [
-      this.testField,
-      this.testField,
-      this.testField,
-      this.testField,
-      this.testField,
-    ]);
+    return new LogEntry(
+      entry,
+      [
+        this.testField,
+        this.testField,
+        this.testField,
+        this.testField,
+        this.testField,
+        this.testField,
+      ],
+      async () => this.cujProperties,
+    );
   }
 }
 

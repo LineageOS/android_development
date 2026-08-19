@@ -29,8 +29,6 @@ export class ViewerJankCujs extends AbstractLogViewer<
   UiData,
   Presenter
 > {
-  protected override readonly hasProperties = false;
-
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, ViewerJankCujsComponent, store);
   }
@@ -41,6 +39,6 @@ export class ViewerJankCujs extends AbstractLogViewer<
     store: Store,
     notifyViewCallback: (uiData: UiData) => void,
   ): Presenter {
-    return new Presenter(trace, store, notifyViewCallback);
+    return new Presenter(trace, store, notifyViewCallback, traces);
   }
 }
