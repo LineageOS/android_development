@@ -32,7 +32,7 @@
 
     <application
         android:label="Agent Task Sample"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/Theme.AgentTaskSample"
         android:icon="@mipmap/agent_task_sample_launcher">
 
         <activity
