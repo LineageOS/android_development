@@ -204,15 +204,37 @@ export function populateDefaultDataSourceConfig(
       break;
 
     case UiTraceTarget.CUJ:
+      builder.getOrCreateDataSource('linux.process_stats').fromObject({
+        'target_buffer': 0,
+        'process_stats_config': {
+          'scan_all_processes_on_start': true,
+        },
+      });
+      builder.getOrCreateDataSource('android.packages_list');
       builder.getOrCreateDataSource('linux.ftrace').fromObject({
         'ftrace_config': {
-          'atrace_apps': [
-            '"com.android.systemui"',
-            '"com.google.android.apps.nexuslauncher"',
-            '"com.android.launcher3"',
-            '"system_server"',
+          'atrace_apps': ['"*"'],
+          'atrace_categories': [
+            '"ss"',
+            '"am"',
+            '"wm"',
+            '"view"',
+            '"gfx"',
+            '"input"',
+            '"res"',
+            '"binder_driver"',
+            '"dalvik"',
+            '"aidl"',
+            '"pm"',
+            '"power"',
           ],
-          'atrace_categories': ['"am"', '"view"'],
+          'ftrace_events': [
+            '"ftrace/print"',
+            '"sched/sched_switch"',
+            '"task/task_newtask"',
+            '"task/task_rename"',
+            '"sched/sched_process_exit"',
+          ],
         },
       });
       builder.getOrCreateDataSource('android.surfaceflinger.frametimeline');
