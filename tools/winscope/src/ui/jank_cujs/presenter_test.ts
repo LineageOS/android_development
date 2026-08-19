@@ -175,6 +175,7 @@ describe('PresenterJankCujsTest', () => {
       trace,
       new InMemoryStorage(),
       (data) => (outputUiData = data),
+      traces,
     );
     await presenter.onAppEvent(
       TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),

@@ -15,10 +15,14 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace} from '@trace_api/trace';
+import {TraceType} from '@trace_api/trace_type';
+import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {
   AbstractLogViewerPresenter,
@@ -26,6 +30,15 @@ import {
 } from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {AddCrossTraceLinks} from '@ui/shared/operations/add_cross_trace_links';
+import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
+import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  CrossTraceLinkDef,
+  PropertyNameCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
 
 import {CujStatus, UiData} from './ui_data';
 
@@ -63,12 +76,58 @@ export class Presenter extends AbstractLogViewerPresenter<
     LogEntry<HierarchyTreeNode>
   >();
 
+  private readonly surfaceFlingerTrace?: Trace<HierarchyTreeNode>;
+  private readonly layerIdToName = new Map<number, string>();
+
   constructor(
     trace: Trace<HierarchyTreeNode>,
     store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiData>,
+    traces: Traces = new Traces(),
   ) {
-    super(trace, store, notifyViewCallback, UiData.createEmpty());
+    super(trace, store, notifyViewCallback, UiData.createEmpty(), traces);
+    this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
+    this.crossTraceResolver = new CrossTraceLinkResolver(
+      this.crossTraceLinkDefs,
+    );
+    this.propertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy<UserOptions>('jankCujsOpts', {}, store),
+      new TextFilter(),
+      [],
+      [
+        new AddCrossTraceLinks(this.crossTraceLinkDefs, this.traces, () => {
+          const activeIndex =
+            this.uiData.selectedIndex ?? this.uiData.currentIndex;
+          if (activeIndex === undefined) {
+            return undefined;
+          }
+          return this.uiData.entries[activeIndex]?.traceEntry.getTimestamp();
+        }),
+      ],
+    );
+  }
+
+  protected override async initializeTraceSpecificData() {
+    if (this.surfaceFlingerTrace) {
+      const layersIdAndName = await this.surfaceFlingerTrace.customQuery(
+        new SfLayersIdAndNameQuery(),
+      );
+      layersIdAndName.forEach((value) => {
+        this.layerIdToName.set(value.id, value.name);
+      });
+    }
+  }
+
+  private get crossTraceLinkDefs(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['layerId'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerId',
+        this.layerIdToName,
+        (value) => this.layerIdToName.has(Number(value)),
+      ),
+    ];
   }
 
   protected override makeHeaders(): LogHeader[] {
@@ -152,7 +211,11 @@ export class Presenter extends AbstractLogViewerPresenter<
           statusIconColor,
         ),
       ];
-      cujs.push(new LogEntry(entry, fields));
+      cujs.push(
+        new LogEntry(entry, fields, async () => {
+          return await cujNode.getAllProperties();
+        }),
+      );
     }
 
     return cujs;
