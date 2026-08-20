@@ -172,31 +172,37 @@ fun AgentTaskDashboard(
         listOf(
             BackgroundOption(null, "Default (Null)"),
             BackgroundOption(
-                R.drawable.ic_pill_animated_background,
-                "Gradient (AVD)",
+                R.drawable.bg_pill_animated_rainbow,
+                "Rainbow (AVD)",
                 isAnimated = true,
                 selectedTextColor = Color.White,
             ),
             BackgroundOption(
-                R.drawable.ic_material_theme_background,
+                R.drawable.bg_material_theme_accent,
+                "System Accent",
+                isAnimated = false,
+                selectedTextColor = Color.Black,
+            ),
+            BackgroundOption(
+                R.drawable.bg_material_theme_system_tokens,
                 "Theme Colors v1",
                 isAnimated = false,
                 selectedTextColor = Color.White,
             ),
             BackgroundOption(
-                R.drawable.ic_material_theme_attr_tokens,
+                R.drawable.bg_material_theme_attr_tokens,
                 "Theme Colors v2",
                 isAnimated = false,
                 selectedTextColor = Color.White,
             ),
             BackgroundOption(
-                R.drawable.ic_material_theme_animated_background,
+                R.drawable.bg_material_theme_animated,
                 "Theme Colors (Anim)",
                 isAnimated = true,
                 selectedTextColor = Color.White,
             ),
             BackgroundOption(
-                R.drawable.ic_tall_striped_background,
+                R.drawable.bg_tall_stripes,
                 "Tall Stripes",
                 isAnimated = false,
                 selectedTextColor = Color.Black,
@@ -293,6 +299,7 @@ fun AgentTaskDashboard(
                 enabled = true,
                 text = eventText,
                 backgroundResId = selectedBackgroundOption.resId,
+                backgroundLoggingLabel = selectedBackgroundOption.label,
                 leadingIconResIds = selectedLeadingIconResIds,
                 trailingIconResIds = selectedTrailingIconResIds,
             )
