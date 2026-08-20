@@ -121,7 +121,7 @@ fun AgentTaskDashboard(
     var shouldLoopStateAnimation by remember { mutableStateOf(false) }
     var shouldInterruptPreviousAnimation by remember { mutableStateOf(true) }
 
-    var eventText by remember { mutableStateOf("Running agent task...") }
+    var eventText by remember { mutableStateOf("Running agent task") }
     var whisperText by remember { mutableStateOf("Screen Whisper!") }
 
     var targetAppExpanded by remember { mutableStateOf(false) }
