@@ -15,12 +15,11 @@
     limitations under the License.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     android:width="120dp"
     android:height="40dp"
     android:viewportWidth="120"
     android:viewportHeight="40">
     <path
-        android:fillColor="?androidprv:attr/colorAccent"
+        android:fillColor="@color/system_primary_container"
         android:pathData="M 0,0 L 120,0 L 120,40 L 0,40 Z" />
 </vector>
