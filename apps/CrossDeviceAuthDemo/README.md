@@ -55,8 +55,8 @@ Before any cross-device authentication can occur, `SimpleCompanionDemo` on both
 devices establishes the companion association and underlying system transport:
 
 1.  **CDM Association**: Pairs the devices via
-    `CompanionDeviceManager.associate(...)` with `remoteAiAgentSupported=true`
-    and `CompanionDeviceManager.requestDeviceTrustPairing(...)` with one of the
+    `CompanionDeviceManager.associate(...)` and
+    `CompanionDeviceManager.requestDeviceTrustPairing(...)` with one of the
     supported trust types like
     `CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION`.
 2.  **DeviceId Registration**: Registers the associated device ID via
