@@ -34,6 +34,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -119,7 +121,7 @@ fun AgentTaskDashboard(
     var shouldLoopStateAnimation by remember { mutableStateOf(false) }
     var shouldInterruptPreviousAnimation by remember { mutableStateOf(true) }
 
-    var eventText by remember { mutableStateOf("Running agent task...") }
+    var eventText by remember { mutableStateOf("Running agent task") }
     var whisperText by remember { mutableStateOf("Screen Whisper!") }
 
     var targetAppExpanded by remember { mutableStateOf(false) }
@@ -599,7 +601,11 @@ fun AgentTaskDashboard(
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(bottom = 16.dp, start = 8.dp, end = 8.dp)
-                        .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant,
+                            RoundedCornerShape(8.dp),
+                        )
                         .padding(8.dp)
             ) {
                 Text(
@@ -952,7 +958,7 @@ private fun OperationOutcomeCard(outcome: OperationOutcome) {
         modifier =
             Modifier.fillMaxWidth()
                 .heightIn(min = 50.dp)
-                .background(Color(0xFFF5F5F5))
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -985,10 +991,10 @@ private fun OperationOutcomeCard(outcome: OperationOutcome) {
                 fontWeight = FontWeight.Bold,
                 color =
                     when (outcome.status) {
-                        OperationStatus.SUCCESS -> Color(0xFF007F00)
-                        OperationStatus.ERROR -> Color(0xFF7F0000)
-                        OperationStatus.IN_PROGRESS -> Color(0xFF00007F)
-                        OperationStatus.IDLE -> Color.Gray
+                        OperationStatus.SUCCESS -> SuccessColor
+                        OperationStatus.ERROR -> MaterialTheme.colorScheme.error
+                        OperationStatus.IN_PROGRESS -> MaterialTheme.colorScheme.tertiary
+                        OperationStatus.IDLE -> MaterialTheme.colorScheme.outline
                     },
             )
         }
@@ -1029,7 +1035,7 @@ private fun OperationOutcomeCard(outcome: OperationOutcome) {
         if (outcome.status == OperationStatus.ERROR && outcome.errorMessage != null) {
             Text(
                 text = "Error Message: ${outcome.errorMessage}",
-                color = Color(0xFF7F0000),
+                color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier.fillMaxWidth(),
@@ -1039,7 +1045,7 @@ private fun OperationOutcomeCard(outcome: OperationOutcome) {
         if (outcome.timestamp.isNotEmpty()) {
             Text(
                 text = "Last updated: ${outcome.timestamp}",
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.outline,
                 fontSize = 11.sp,
                 modifier = Modifier.align(Alignment.End),
             )
@@ -1057,9 +1063,9 @@ private fun StatusText(label: String, value: Boolean?) {
         }
     val color =
         when (value) {
-            true -> Color(0xFF007F00)
-            false -> Color(0xFF7F0000)
-            null -> Color.Gray
+            true -> SuccessColor
+            false -> MaterialTheme.colorScheme.error
+            null -> MaterialTheme.colorScheme.outline
         }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1067,6 +1073,11 @@ private fun StatusText(label: String, value: Boolean?) {
         Text(text = statusString, color = color, fontWeight = FontWeight.Bold)
     }
 }
+
+private val SuccessColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = if (isSystemInDarkTheme()) Color(0xFF81C784) else Color(0xFF007F00)
 
 private fun Modifier.draw9Patch(context: Context, @DrawableRes ninePatchRes: Int) =
     this.drawWithCache {

@@ -24,10 +24,15 @@ import android.view.WindowInsetsController
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
 
 class MainActivity : ComponentActivity() {
@@ -46,7 +51,22 @@ class MainActivity : ComponentActivity() {
         displayReceivedIconBounds(intent)
 
         setContent {
-            MaterialTheme {
+            val isDarkTheme = isSystemInDarkTheme()
+            val context = LocalContext.current
+            val colorScheme =
+                if (isDarkTheme) dynamicDarkColorScheme(context)
+                else dynamicLightColorScheme(context)
+
+            DisposableEffect(isDarkTheme) {
+                val insetsController = window.insetsController
+                insetsController?.setSystemBarsAppearance(
+                    if (isDarkTheme) 0 else WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                )
+                onDispose {}
+            }
+
+            MaterialTheme(colorScheme = colorScheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -98,14 +118,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-
-        // Ensure status bar icons are dark (for light background)
-        // Force decor view creation to avoid NPE in PhoneWindow.getInsetsController
-        val decor = window.decorView
-        window.insetsController?.setSystemBarsAppearance(
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-        )
     }
 
     override fun onNewIntent(intent: Intent) {

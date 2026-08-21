@@ -97,7 +97,11 @@ public class Monkey {
     /** Data of current argument */
     private String mCurArgData;
 
-    /** Running in verbose output mode? 1= verbose, 2=very verbose */
+    /**
+     * The verbose output level that Monkey is running in.
+     *
+     * More log messages will be generated when the number is higher.
+     */
     private int mVerbose;
 
     /** Ignore any application crashes while running? */

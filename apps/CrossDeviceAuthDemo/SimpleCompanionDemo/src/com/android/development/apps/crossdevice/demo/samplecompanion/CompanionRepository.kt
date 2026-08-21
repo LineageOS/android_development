@@ -218,7 +218,6 @@ class CompanionRepository @Inject constructor(
 
         Log.i(TAG, "Initiating CDM association request")
         val request = AssociationRequest.Builder()
-            .setRemoteAiAgentSupported(true)
             .build()
 
         companionDeviceManager!!.associate(
