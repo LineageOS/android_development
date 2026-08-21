@@ -120,7 +120,7 @@ adb shell cat /sys/fs/cgroup/apps/uid_10274/pid_11672/memory.stat | head -n 10
 3.  Tap **Allocate Java Memory (10MB)** several times.
 4.  Read `memory.current` again. You should see it increase by approximately
     10MB for each tap.
-5.  Tap **Allocate Bitmaps**. Check `memory.stat` to see `anon` increase.
+5.  Tap **Leak Bitmaps**. Check `memory.stat` to see `anon` increase.
 
 ## Proactive Reclaim with `memory.reclaim`
 

@@ -135,31 +135,28 @@ usually only) swap device.
     the amount of **compressed** data currently stored in ZRAM.
 
 -   **Compression Ratio**: To see how effective the compression is, compare the
-    original size of the data to its compressed size on the ZRAM device.
+    original uncompressed size of the data (`in swap`) to its compressed size
+    (`physical used`).
 
     ```bash
-    # Original (uncompressed) size of stored data
-    adb shell cat /sys/block/zram0/orig_data_size
-    # 524288000 (500 MB)
-
-    # Compressed size of stored data
-    adb shell cat /sys/block/zram0/compr_data_size
-    # 104857600 (100 MB)
+    adb shell dumpsys meminfo | grep -i zram
+    # ZRAM:   370,708K physical used for 1,462,972K in swap (5,910,748K total swap)
     ```
 
-    In this hypothetical example, the data is compressed at a **5:1 ratio**. The
+    In this example, 1,462,972 KB of data was compressed down to 370,708 KB of
+    physical RAM, achieving approximately a **3.95:1 compression ratio**. The
     actual compression ratio depends on the entropy in the uncompressed data.
 
 -   **Physical RAM Overhead**: ZRAM itself uses RAM to manage the compressed
     blocks.
 
     ```bash
-    adb shell cat /sys/block/zram0/mem_used_total
-    # 115343360 (110 MB)
+    adb shell dumpsys meminfo | grep -i zram
+    # ZRAM:   370,708K physical used for 1,462,972K in swap (5,910,748K total swap)
     ```
 
-    This is the actual amount of physical RAM currently occupied by the ZRAM
-    device (compressed data + metadata).
+    `370,708K physical used` (~370.7 MB) is the actual amount of physical RAM
+    currently occupied by the ZRAM device (compressed data + metadata).
 
 #### Exercise: ZRAM Compression Ratios
 
@@ -393,7 +390,26 @@ adb shell perfetto -c /data/misc/perfetto-configs/swap_eviction.pbtxt --txt -o /
 
 ### 5. Analyze the Trace in Perfetto
 
-Open the trace at [ui.perfetto.dev](https://ui.perfetto.dev).
+The trace is configured with `duration_ms: 120000` (2 minutes) and will stop
+automatically.
+
+1.  Wait for the 2-minute trace to finish, or stop it early using the PID
+    printed when starting the trace:
+
+    ```bash
+    # Option A: Stop using the specific PID output when starting Perfetto
+    adb shell kill <PID>
+    # Option B: Stop any active Perfetto trace via pkill
+    adb shell pkill -INT perfetto
+    ```
+
+2.  Pull the recorded trace file to your host machine:
+
+    ```bash
+    adb pull /data/misc/perfetto-traces/swap_exercise.perfetto-trace .
+    ```
+
+3.  Open the trace at [ui.perfetto.dev](https://ui.perfetto.dev).
 
 #### Observe Faults and Swap
 
@@ -444,11 +460,27 @@ Later, as we "thrash" the page cache, we see spikes in `pgmajfault` and
 
 #### Observe Page Cache Eviction
 
-To find page cache events in Perfetto: 1. In the search bar, type
-`mm_filemap_add_to_page_cache`. 2. Events will appear as slices in the **Ftrace
-Events** tracks (one track per CPU). 3. Expand the **MemoryLab** process. If
-ftrace is correctly configured, you can see filemap activity correlated with the
-process's threads.
+To find page cache events in Perfetto:
+
+1. **Via the Visual Timeline:**
+   * In the left panel track list, locate the **Ftrace Events** track group.
+   * Expand **Ftrace Events**.
+   * Expand the **MemoryLab** process track to correlate filemap activity directly with app threads.
+
+2. **Via the Query (SQL) Tab**
+   * Click **Query (SQL)** on the left sidebar.
+   * Run the following query:
+     ```sql
+     SELECT
+       e.ts / 1e9 AS time_sec,
+       p.name AS process_name,
+       p.pid,
+       e.name AS event_name
+     FROM ftrace_event e
+     JOIN thread t ON e.utid = t.utid
+     JOIN process p ON t.upid = p.upid
+     WHERE e.name = 'mm_filemap_add_to_page_cache';
+     ```
 
 ![Perfetto showing page cache events in ftrace](images/system-wide-memory/perfetto-ftrace.png)
 
