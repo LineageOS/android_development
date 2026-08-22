@@ -67,7 +67,12 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         if (eventEnabled) {
             postEventNotification(eventIcon, eventText, pendingIntent, agentInteractionFlags)
         } else {
-            postStateNotification(stateIcon, contentDescription, pendingIntent)
+            postStateNotification(
+                stateIcon,
+                contentDescription,
+                pendingIntent,
+                agentInteractionFlags,
+            )
         }
     }
 
@@ -75,6 +80,7 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         stateIcon: Icon,
         contentDescription: String,
         pendingIntent: PendingIntent?,
+        agentInteractionFlags: Int,
     ) {
         val notification =
             Notification.Builder(context, STATE_CHANNEL_ID)
@@ -83,6 +89,7 @@ class AgentTaskNotificationsHandler(private val context: Context) {
                 .setContentText(contentDescription)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
+                .setAgentInteractionFlags(agentInteractionFlags)
                 .build()
         notificationManager.notify(NOTIFICATION_ID_STATE, notification)
     }
