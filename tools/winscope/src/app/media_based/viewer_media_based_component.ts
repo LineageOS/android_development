@@ -41,7 +41,6 @@ import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {Size} from '@common/geometry/size';
 import {Timer} from '@common/time/timer';
-import {globalConfig} from '@compat/global_config';
 import {DeploymentLocation, getDeploymentLocation} from '@compat/location';
 
 import {MediaBasedFrame} from '@trace/media_based/media_based_frame';

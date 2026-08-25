@@ -1107,16 +1107,20 @@ describe('RectsComponent', () => {
     await dom.whenStable();
     await dom.whenRenderingDone();
     const warning = dom.get('.warning-message');
-    warning.checkText('3D view unable to render.');
+    warning.checkText('3D view unable to render');
+    const links = warning.findAll('a');
+    expect(links[0]?.getHTMLElement().getAttribute('href') ?? null).toBe(
+      component.webglHelp?.url ?? null,
+    );
   });
 
-  it('copies Chrome flag URL to clipboard', async () => {
+  it('copies terminal command to clipboard', async () => {
     component.webglUnsupported.set(true);
     await dom.whenStable();
     await dom.whenRenderingDone();
     await dom.findAndClick('.copy-flag-button');
     expect(mockCopyText).toHaveBeenCalledOnceWith(
-      'chrome://flags/#enable-unsafe-swiftshader',
+      'google-chrome --enable-unsafe-swiftshader',
     );
   });
 
