@@ -171,6 +171,10 @@ device.
 *Note: Use the `--reset-pairing` flag if you want to clear existing Bluetooth
 pairings and CDM associations before installing.*
 
+*Note: Use the `--multiuser` flag to configure a managed Work Profile with TestDPC
+as the profile owner, automatically bypass manual setup wizard steps, and install
+the demo apps across both personal and work profiles.*
+
 --------------------------------------------------------------------------------
 
 ## 4. How to Run the Demo

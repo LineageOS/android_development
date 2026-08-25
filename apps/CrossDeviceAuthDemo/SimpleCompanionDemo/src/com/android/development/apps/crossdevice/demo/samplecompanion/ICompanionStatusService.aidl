@@ -38,4 +38,6 @@ interface ICompanionStatusService {
     List<AssociationInfo> getAssociations();
     // Sets the role of the agent app.
     void setAgentRole(int role);
+    // Ensures the transport is connected and attached to CDM for the given associationId
+    boolean ensureTransportConnected(int associationId, String macAddress);
 }
