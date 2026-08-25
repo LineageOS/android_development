@@ -23,5 +23,8 @@
         <permission name="android.permission.DELIVER_COMPANION_MESSAGES"/>
         <permission name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE"/>
         <permission name="android.permission.BLUETOOTH_PRIVILEGED"/>
+        <permission name="android.permission.INTERACT_ACROSS_USERS"/>
+        <permission name="android.permission.INTERACT_ACROSS_USERS_FULL"/>
+        <permission name="android.permission.MANAGE_COMPANION_DEVICES"/>
     </privapp-permissions>
 </permissions>

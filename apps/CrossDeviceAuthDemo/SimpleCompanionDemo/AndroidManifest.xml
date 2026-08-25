@@ -25,6 +25,16 @@
     <uses-permission android:name="android.permission.DELIVER_COMPANION_MESSAGES" />
     <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
     <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    <uses-permission android:name="android.permission.MANAGE_COMPANION_DEVICES" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <queries>
+        <package android:name="com.android.development.apps.crossdevice.demo.agentsource" />
+        <package android:name="com.android.development.apps.crossdevice.demo.agenttarget" />
+        <package android:name="com.android.development.apps.crossdevice.demo.protectedservice" />
+    </queries>
 
     <uses-feature android:name="android.software.companion_device_setup" android:required="true" />
 
@@ -47,6 +57,7 @@
             android:name=".SimpleCompanionService"
             android:label="Simple Companion Service"
             android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE"
+            android:singleUser="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.companion.CompanionDeviceService" />
@@ -56,6 +67,7 @@
         <service
             android:name=".CompanionStatusService"
             android:label="Companion Status Service"
+            android:singleUser="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.android.development.apps.crossdevice.demo.samplecompanion.CompanionStatusService" />

@@ -20,6 +20,9 @@ import android.companion.ActionRequest
 import android.companion.AssociationInfo
 import android.companion.CompanionDeviceManager
 import android.companion.CompanionDeviceService
+import android.content.Intent
+import android.content.IntentSender
+import android.os.UserHandle
 import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -45,19 +48,18 @@ class SimpleCompanionService : Hilt_SimpleCompanionService() {
 
     @Inject lateinit var transportRepository: CompanionTransportRepository
     @Inject lateinit var companionRepository: CompanionRepository
-    @Inject lateinit var companionDeviceManager: CompanionDeviceManager
 
     override fun onCreate() {
         super.onCreate()
         Log.i(TAG, "SimpleCompanionService onCreate")
 
-        val associations = companionDeviceManager?.myAssociations ?: emptyList()
+        val associations = transportRepository.getAllAssociationsAcrossUsers()
         if (associations.isEmpty()) {
-            Log.w(TAG, "No companion associations configured for package")
+            Log.w(TAG, "No companion associations configured for package across users")
         } else {
             for (assoc in associations) {
                 if (assoc.deviceId == null) {
-                    Log.e(TAG, "Association ${assoc.id} is missing DeviceId")
+                    Log.e(TAG, "Association ${assoc.id} (user ${assoc.userId}) is missing DeviceId")
                 }
             }
         }
@@ -100,16 +102,18 @@ class SimpleCompanionService : Hilt_SimpleCompanionService() {
     }
 
     private fun observeAllAssociations() {
-        val associations = companionDeviceManager?.myAssociations ?: emptyList()
+        val associations = transportRepository.getAllAssociationsAcrossUsers()
         Log.i(TAG, "observeAllAssociations count: ${associations.size}")
 
         for (assoc in associations) {
             val macAddress = assoc.deviceMacAddress?.toString()
             if (!macAddress.isNullOrEmpty()) {
                 try {
-                    companionDeviceManager?.startObservingDevicePresence(macAddress)
+                    val userContext = createContextAsUser(UserHandle.of(assoc.userId), 0)
+                    val cdm = userContext.getSystemService(CompanionDeviceManager::class.java)
+                    cdm?.startObservingDevicePresence(macAddress)
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed startObservingDevicePresence for $macAddress", e)
+                    Log.e(TAG, "Failed startObservingDevicePresence for $macAddress (assoc=${assoc.id}, user=${assoc.userId})", e)
                 }
             }
         }
@@ -117,12 +121,12 @@ class SimpleCompanionService : Hilt_SimpleCompanionService() {
 
     override fun onTrustPairingResponsePending(
         associationInfo: AssociationInfo,
-        intentSender: android.content.IntentSender
+        intentSender: IntentSender
     ) {
         Log.i(TAG, "onTrustPairingResponsePending for association: ${associationInfo.id}")
         try {
-            val fillInIntent = android.content.Intent().apply {
-                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            val fillInIntent = Intent().apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             intentSender.sendIntent(
                 /* context= */ this,

@@ -19,15 +19,20 @@ package com.android.development.apps.crossdevice.demo.samplecompanion
 import android.companion.AssociationInfo
 import android.companion.AssociationRequest
 import android.companion.CompanionDeviceManager
+import android.companion.DeviceId
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
+import android.content.ServiceConnection
+import android.os.IBinder
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,30 +41,46 @@ import javax.inject.Singleton
 class CompanionRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val companionDeviceManager: CompanionDeviceManager,
-    private val transportRepository: CompanionTransportRepository,
 ) {
     private val TAG = "CompanionRepository"
+    private val backgroundExecutor = Executors.newSingleThreadExecutor()
+
+    private var companionStatusService: ICompanionStatusService? = null
+    private var isStatusServiceBound = false
+
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            companionStatusService = ICompanionStatusService.Stub.asInterface(service)
+            isStatusServiceBound = true
+            Log.i(TAG, "Bound to CompanionStatusService")
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            companionStatusService = null
+            isStatusServiceBound = false
+            Log.i(TAG, "Unbound from CompanionStatusService")
+        }
+    }
 
     private val _associations = MutableStateFlow<List<AssociationInfo>>(emptyList())
     val associations: StateFlow<List<AssociationInfo>> = _associations.asStateFlow()
 
     init {
-        startCompanionService()
+        bindCompanionStatusService()
         refreshAssociations()
     }
 
-    /**
-     * Starts the SimpleCompanionService, responsible for handling system data transport and
-     * observing device presence.
-     */
-    fun startCompanionService() {
-        Log.i(TAG, "Starting SimpleCompanionService")
-
+    private fun bindCompanionStatusService() {
+        val intent = Intent().apply {
+            component = ComponentName(
+                "com.android.development.apps.crossdevice.demo.samplecompanion",
+                "com.android.development.apps.crossdevice.demo.samplecompanion.CompanionStatusService"
+            )
+        }
         try {
-            val intent = Intent(context, SimpleCompanionService::class.java)
-            context.startService(intent)
+            context.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to start SimpleCompanionService", e)
+            Log.e(TAG, "Failed to bind CompanionStatusService", e)
         }
     }
 
@@ -79,7 +100,7 @@ class CompanionRepository @Inject constructor(
             for (assoc in list) {
                 if (assoc.deviceId == null && assoc.deviceMacAddress != null) {
                     try {
-                        val deviceId = android.companion.DeviceId.Builder()
+                        val deviceId = DeviceId.Builder()
                             .setMacAddress(assoc.deviceMacAddress)
                             .setCustomId(assoc.id.toString())
                             .build()
@@ -143,17 +164,25 @@ class CompanionRepository @Inject constructor(
             return
         }
 
-        startCompanionService()
-        transportRepository.ensureTransportConnected(
-            associationId = associationId,
-            macAddress = macAddress,
-            onResult = { connected ->
-                if (!connected) {
-                    Log.w(TAG, "Transport connection not confirmed for assoc=$associationId, attempting trust pairing anyway")
+        bindCompanionStatusService()
+
+        backgroundExecutor.execute {
+            var connected = false
+            try {
+                if (companionStatusService != null) {
+                    connected = companionStatusService!!.ensureTransportConnected(associationId, macAddress)
+                } else {
+                    Log.w(TAG, "CompanionStatusService not bound yet, attempting trust pairing anyway")
                 }
-                executeTrustPairing(associationId, executor, onIntentSender, onSuccess, onFailure)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to ensure transport connected via CompanionStatusService", e)
             }
-        )
+
+            if (!connected) {
+                Log.w(TAG, "Transport connection not confirmed for assoc=$associationId, attempting trust pairing anyway")
+            }
+            executeTrustPairing(associationId, executor, onIntentSender, onSuccess, onFailure)
+        }
     }
 
     private fun executeTrustPairing(
