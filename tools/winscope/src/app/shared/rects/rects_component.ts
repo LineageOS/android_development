@@ -51,6 +51,7 @@ import {assertDefined} from '@common/assert';
 import {Distance} from '@common/geometry/distance';
 import {MouseEventButton} from '@common/mouse_event_button';
 import {Store} from '@common/store/store';
+import {getWebglUnsupportedHelp, WebglUnsupportedHelp} from '@compat/env/warnings';
 import {getFullShadeIconUrl, getPartialShadeIconUrl} from '@compat/icons';
 import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
@@ -123,6 +124,7 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   readonly legendExpanded = signal(false);
   readonly webglUnsupported = signal(false);
+  readonly webglHelp = getWebglUnsupportedHelp();
   private readonly panning = signal(false);
   private readonly defaultRectType = signal<TraceRectType | undefined>(
     undefined,
