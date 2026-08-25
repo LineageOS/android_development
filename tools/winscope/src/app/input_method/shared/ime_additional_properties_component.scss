@@ -17,10 +17,6 @@
 @use '../../shared/styles/selected_element';
 @use '../../shared/styles/viewer_card_inner';
 
-:host collapsible-section-title {
-  padding-bottom: 8px;
-}
-
 .additional-properties-content {
   height: 0;
   flex-grow: 1;

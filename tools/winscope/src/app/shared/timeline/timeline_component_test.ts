@@ -1212,25 +1212,39 @@ describe('TimelineComponent', () => {
   });
 
   it('shows screen recording placeholder in expanded timeline overlay', async () => {
-    spyOn(
-      component.timelineData(),
-      'searchCorrespondingScreenRecordingTimeSeconds',
-    ).and.returnValue(undefined);
     await loadAllTraces();
     await openExpandedTimeline();
+    component.frameCanvasEntry.set(undefined);
+    await dom.whenStable();
     await dom.whenRenderingDone();
     dom.get('.no-video-message').checkText('No screen recording frame to show');
-  });
-
-  it('shows screen recording video in expanded timeline overlay', async () => {
-    await loadAllTraces();
-    await openExpandedTimeline();
-    await dom.whenRenderingDone();
-    expect(dom.find('#video-content #video')).toBeDefined();
     expect(dom.find('#frameCanvasElementTimeline')).toBeUndefined();
   });
 
-  it('shows screen recording canvas in expanded timeline overlay', async () => {
+  it('shows screen recording canvas in expanded timeline overlay for corresponding entry', async () => {
+    const frame = jasmine.createSpyObj<ImageBitmap>('frame', [], {
+      width: 4,
+      height: 10,
+    });
+    const canvasEntry = new CanvasEntry(frame);
+    const drawSpy = spyOn(
+      assertDefined(await canvasEntry.getFrame()),
+      'tryDrawOnCanvas',
+    );
+    const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
+      .setType(TraceType.SCREEN_RECORDING)
+      .setTimestamps([time110])
+      .setEntries([canvasEntry])
+      .build();
+
+    await loadAllTraces(true, srTrace);
+    await openExpandedTimeline();
+    await dom.whenRenderingDone();
+    expect(dom.find('#frameCanvasElementTimeline')).toBeDefined();
+    expect(drawSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows screen recording canvas in expanded timeline overlay with prefetched entry', async () => {
     await loadAllTraces();
     await openExpandedTimeline();
     await dom.whenRenderingDone();
@@ -1257,16 +1271,8 @@ describe('TimelineComponent', () => {
       }),
     );
     await dom.whenStable();
-    expect(dom.find('#video-content #video')).toBeUndefined();
     expect(dom.find('#frameCanvasElementTimeline')).toBeDefined();
     expect(drawSpy).toHaveBeenCalledTimes(1);
-
-    await component.onWinscopeEvent(
-      new TracePositionUpdate(position110, undefined),
-    );
-    await dom.whenStable();
-    expect(dom.find('#video-content #video')).toBeDefined();
-    expect(dom.find('#frameCanvasElementTimeline')).toBeUndefined();
   });
 
   it('updates seek position based on trace position update', async () => {
@@ -2014,7 +2020,6 @@ describe('TimelineComponent', () => {
   function resetDom(store: Store) {
     const fixture = TestBed.createComponent(TimelineComponent);
     component = fixture.componentInstance;
-    spyOn<any>(component, 'isExperimental').and.returnValue(false);
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('timelineData', new TimelineData());
     dom.setComponentInput('allTraces', new Traces());

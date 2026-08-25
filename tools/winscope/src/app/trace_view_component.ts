@@ -305,7 +305,10 @@ export class TraceViewComponent
 
   getTitle(viewer: AngularViewer): string {
     const traces = viewer.getTraces();
-    const isDump = traces.length === 1 && traces.at(0)?.isDump();
+    const isDump =
+      viewer.getViewType() === ViewType.TRACE_TAB &&
+      traces.length === 1 &&
+      traces[0].isDump();
     return viewer.getTitle() + (isDump ? ' Dump' : '');
   }
 

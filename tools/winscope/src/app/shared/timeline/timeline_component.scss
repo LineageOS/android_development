@@ -144,8 +144,7 @@
   align-items: center;
 }
 
-#frameCanvasElementTimeline,
-#video {
+#frameCanvasElementTimeline {
   max-width: 100%;
   max-height: calc(60vh - 4px);
 }
@@ -155,7 +154,6 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
-
 
 .no-video-message {
   padding: 1rem;

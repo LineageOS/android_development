@@ -19,7 +19,6 @@ import {ComponentTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {UserNotifier} from '@services/user_notifier';
-import {timestampToVideoTimeSeconds} from '@trace/media_based/helpers';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
@@ -289,35 +288,6 @@ export class TimelineData {
 
   updateCurrentScreenRecordingTrace(value: Trace<MediaBasedTraceEntry>) {
     this.currentScreenRecordingTrace = value;
-  }
-
-  searchCorrespondingScreenRecordingTimeSeconds(
-    position: TracePosition,
-  ): number | undefined {
-    const trace = this.traces.getTrace(TraceType.SCREEN_RECORDING);
-    if (!trace) {
-      return undefined;
-    }
-
-    const firstTimestamp = trace.getEntry(0).getTimestamp();
-    const logger = getLogger('TimelineData');
-    let entry;
-    try {
-      entry = findCorrespondingEntry(trace, position);
-    } catch (e) {
-      logger.warn(
-        `Could not find corresponding entry: ${(e as Error).message}`,
-      );
-      Analytics.Error.logFrameMapError((e as Error).message);
-    }
-    if (!entry) {
-      return undefined;
-    }
-
-    return timestampToVideoTimeSeconds(
-      firstTimestamp.getValueNs(),
-      entry.getTimestamp().getValueNs(),
-    );
   }
 
   hasTimestamps(): boolean {

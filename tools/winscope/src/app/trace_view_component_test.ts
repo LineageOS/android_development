@@ -36,6 +36,7 @@ import {checkTooltips, DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeZeroTimestamp} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
+import {Trace} from '@trace_api/trace';
 import {ActiveTraceChanged, TraceEntryMetadata} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -125,6 +126,20 @@ describe('TraceViewComponent', () => {
   it('creates viewer tabs', () => {
     const tabs = getTabs();
     expect(tabs.length).toBe(3);
+    tabs[0].checkText('Title0');
+    tabs[1].checkText('Title1 Dump');
+  });
+
+  it('does not append Dump to title for non-trace tabs', async () => {
+    const dumpTrace = new TraceBuilder<object>()
+      .setType(TraceType.SEARCH)
+      .setEntries([{}])
+      .setTimestamps([makeZeroTimestamp()])
+      .build();
+    await setInputsForGlobalTab(dumpTrace);
+
+    const tabs = getTabs();
+    expect(tabs.length).toBe(2);
     tabs[0].checkText('Title0');
     tabs[1].checkText('Title1 Dump');
   });
@@ -484,10 +499,10 @@ describe('TraceViewComponent', () => {
     await dom.findAndClick('.filter-presets');
   }
 
-  async function setInputsForGlobalTab() {
+  async function setInputsForGlobalTab(traceSearch?: Trace<unknown>) {
     resetDom();
     dom.setComponentInput('viewers', [
-      new ViewerStub('Title0', 'Content0', undefined, ViewType.GLOBAL_SEARCH),
+      new ViewerStub('Title0', 'Content0', traceSearch, ViewType.GLOBAL_SEARCH),
       new ViewerStub('Title1', 'Content1', traceWm, ViewType.TRACE_TAB),
     ]);
     dom.setComponentInput('store', store);

@@ -46,8 +46,6 @@ limitations under the License.
         <div id="video-content">
           @if (frameCanvasEntry() !== undefined) {
             <canvas id="frameCanvasElementTimeline" #frameCanvasElementTimeline></canvas>
-          } @else if (videoUrl() !== undefined && getVideoCurrentTime() !== undefined) {
-            <video id="video" [currentTime]="getVideoCurrentTime()" [src]="videoUrl()"></video>
           } @else {
             <div class="no-video-message">
               <p>No screen recording frame to show.</p>

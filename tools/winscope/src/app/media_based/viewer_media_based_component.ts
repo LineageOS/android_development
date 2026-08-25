@@ -41,7 +41,7 @@ import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {Size} from '@common/geometry/size';
 import {Timer} from '@common/time/timer';
-import {DeploymentLocation, getDeploymentLocation} from '@compat/location';
+import {globalConfig} from '@compat/global_config';
 
 import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
@@ -274,7 +274,7 @@ export class ViewerMediaBasedComponent {
   }
 
   onVideoSeeked() {
-    if (!this.isExperimental() || !this.isOverlayFrameActive) {
+    if (!this.isOverlayFrameActive) {
       this.keepCanvasAlive = false;
       this.changeDetectorRef.detectChanges();
     }
@@ -298,7 +298,7 @@ export class ViewerMediaBasedComponent {
     // showing the correct frame so we skip drawing the canvas frame.
     if (
       entry.frameData !== undefined &&
-      (!this.isExperimental() || this.isVideoSeeked(entry.videoTimeSeconds))
+      this.isVideoSeeked(entry.videoTimeSeconds)
     ) {
       this.isOverlayFrameActive = false;
       return;
@@ -450,10 +450,5 @@ export class ViewerMediaBasedComponent {
       this.elementRef.nativeElement.querySelector<HTMLElement>('.container') ??
       undefined
     );
-  }
-
-  private isExperimental(): boolean {
-    const hostname = location.hostname;
-    return getDeploymentLocation(hostname) !== DeploymentLocation.PROD;
   }
 }
