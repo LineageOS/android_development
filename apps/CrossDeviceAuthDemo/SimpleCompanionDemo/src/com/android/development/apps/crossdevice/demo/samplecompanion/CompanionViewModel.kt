@@ -32,7 +32,8 @@ import javax.inject.Inject
 /** UI state for SimpleCompanionDemo. */
 data class CompanionUiState(
     val associations: List<AssociationInfo> = emptyList(),
-    val status: String = "Idle"
+    val status: String = "Idle",
+    val isTrustPairingEnabled: Boolean = true
 )
 
 /** ViewModel managing UI state and device association requests for SimpleCompanionDemo. */
@@ -41,13 +42,20 @@ class CompanionViewModel @Inject constructor(
     private val repository: CompanionRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(CompanionUiState())
+    private val _uiState = MutableStateFlow(
+        CompanionUiState(isTrustPairingEnabled = repository.isTrustPairingEnabled())
+    )
     val uiState: StateFlow<CompanionUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
             repository.associations.collect { assocList ->
-                _uiState.update { it.copy(associations = assocList) }
+                _uiState.update {
+                    it.copy(
+                        associations = assocList,
+                        isTrustPairingEnabled = repository.isTrustPairingEnabled()
+                    )
+                }
             }
         }
         refreshAssociations()

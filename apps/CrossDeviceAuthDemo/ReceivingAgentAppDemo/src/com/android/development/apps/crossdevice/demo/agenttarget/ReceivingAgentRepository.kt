@@ -76,6 +76,7 @@ class ReceivingAgentRepository @Inject constructor(
 
         override fun onServiceDisconnected(name: ComponentName?) {
             Log.i(TAG, "Unbound from CompanionStatusService")
+            bindServices()
         }
     }
 
