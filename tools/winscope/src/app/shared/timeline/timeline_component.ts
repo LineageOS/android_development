@@ -26,7 +26,6 @@ import {
   inject,
   input,
   output,
-  resource,
   signal,
   Signal,
   viewChild,
@@ -49,7 +48,6 @@ import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {MatSelect, MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {DomSanitizer, SafeUrl} from '@angular/platform-browser';
 import {ExpandedTimelineComponent} from '@app/shared/timeline/expanded_timeline/expanded_timeline_component';
 import {
   HoverPositionUpdate,
@@ -67,8 +65,6 @@ import {TimeRange, Timestamp} from '@common/time/time';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {UserTimestamp} from '@common/time/user_timestamp';
 import {getLogger} from '@compat/logging';
-import {objectUrlFromSafeSource, unwrapSafeUrl} from '@compat/safevalues';
-import {DeploymentLocation, getDeploymentLocation} from '@compat/location';
 import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {
@@ -77,7 +73,6 @@ import {
 } from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
-import {SeekDirection} from '@trace/media_based/seek_direction';
 import {Thumbnail} from '@trace/media_based/thumbnail';
 import {PlaybackPrefetchedEntries} from '@trace_api/playback_prefetched_entries';
 import {Trace} from '@trace_api/trace';
@@ -189,7 +184,6 @@ export class TimelineComponent
   readonly currentScreenRecordingTrace = signal<
     Trace<MediaBasedTraceEntry> | undefined
   >(undefined);
-  readonly videoUrl = signal<SafeUrl | string | undefined>(undefined);
   readonly sortedTraces = signal<Array<Trace<unknown>>>([]);
   readonly bookmarks = signal<Timestamp[]>([]);
   readonly isDisabled = signal(false);
@@ -235,7 +229,6 @@ export class TimelineComponent
     this.updateCollapsedTimelineHeight();
   });
 
-  private sanitizer = inject(DomSanitizer);
   private changeDetectorRef = inject(ChangeDetectorRef);
   private elementRef: ElementRef<HTMLElement> = inject(ElementRef);
 
@@ -313,14 +306,6 @@ export class TimelineComponent
 
   setEmitEvent(callback: EmitEvent) {
     this.emitEvent = callback;
-  }
-
-  getVideoCurrentTime(): number | undefined {
-    const videoCurrTime =
-      this.timelineData().searchCorrespondingScreenRecordingTimeSeconds(
-        this.getCurrentTracePosition(),
-      );
-    return videoCurrTime;
   }
 
   getCurrentTracePosition(): TracePosition {
@@ -896,7 +881,6 @@ export class TimelineComponent
     prefetched?: PlaybackPrefetchedEntries,
   ) {
     if (prefetched?.screenRecording) {
-      this.videoUrl.set(undefined);
       const frame = await prefetched.screenRecording.getValue();
       this.frameCanvasEntry.set(frame);
       return;
@@ -918,29 +902,17 @@ export class TimelineComponent
       this.thumbnail.set(video.thumbnail);
     }
 
-    if (this.isExperimental()) {
-      const currentPosition = this.timelineData().getCurrentPosition();
-      if (currentPosition) {
-        const correspondingSrEntry = findCorrespondingEntry(
-          currentSRTrace,
-          currentPosition,
-        );
-        if (correspondingSrEntry) {
-          const entry = await correspondingSrEntry.getValue();
-          this.frameCanvasEntry.set(entry);
-          return;
-        }
-      }
+    const currentPosition = this.timelineData().getCurrentPosition();
+    if (!currentPosition) {
       return;
     }
-
-    if (srChanged || !this.videoUrl()) {
-      const video = await currentSRTrace.getEntry(0).getValue();
-      if (video.frameData !== undefined) {
-        this.videoUrl.set(
-          this.sanitizer.bypassSecurityTrustUrl(unwrapSafeUrl(objectUrlFromSafeSource(video.frameData))),
-        );
-      }
+    const correspondingSrEntry = findCorrespondingEntry(
+      currentSRTrace,
+      currentPosition,
+    );
+    if (correspondingSrEntry) {
+      const entry = await correspondingSrEntry.getValue();
+      this.frameCanvasEntry.set(entry);
     }
   }
 
@@ -1056,10 +1028,5 @@ export class TimelineComponent
       ].includes(currentTabTraceType);
     const activeTraceType = this.timelineData().getActiveTrace()?.type;
     return filterableTableVisible && currentTabTraceType === activeTraceType;
-  }
-
-  private isExperimental(): boolean {
-    const hostname = location.hostname;
-    return getDeploymentLocation(hostname) !== DeploymentLocation.PROD;
   }
 }

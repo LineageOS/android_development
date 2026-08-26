@@ -269,10 +269,34 @@ export class LogPresenter<Entry extends LogEntry> {
       );
     }
 
-    const filteredIndex = this.originalIndicesOfAllEntries.findIndex(
-      (i) => i === originalIndex,
-    );
-    return filteredIndex !== -1 ? filteredIndex : fallback;
+    let closestGreaterIdx: number | undefined;
+    let minGreaterDiff = Infinity;
+    let closestSmallerIdx: number | undefined;
+    let minSmallerDiff = Infinity;
+
+    for (let idx = 0; idx < this.originalIndicesOfAllEntries.length; idx++) {
+      const orig = this.originalIndicesOfAllEntries[idx];
+      if (orig === originalIndex) {
+        return idx;
+      }
+      if (orig > originalIndex) {
+        const diff = orig - originalIndex;
+        if (diff < minGreaterDiff) {
+          minGreaterDiff = diff;
+          closestGreaterIdx = idx;
+        }
+      } else {
+        const diff = originalIndex - orig;
+        if (diff < minSmallerDiff) {
+          minSmallerDiff = diff;
+          closestSmallerIdx = idx;
+        }
+      }
+    }
+    if (exactMatch) {
+      return undefined;
+    }
+    return closestGreaterIdx ?? closestSmallerIdx ?? fallback;
   }
 
   private applyArrowPressSearch(isDown: boolean) {

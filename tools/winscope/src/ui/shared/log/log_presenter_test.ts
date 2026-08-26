@@ -363,17 +363,119 @@ describe('LogPresenter', () => {
   });
 
   describe('non time-ordered entries', () => {
-    it('applies trace position update', async () => {
+    beforeEach(async () => {
       testEntries = await buildTestEntries();
       presenter = new LogPresenter(false);
       presenter.setAllEntries([testEntries[3]].concat(testEntries.slice(0, 3)));
       checkIndices({});
 
+      stringFilter = new LogTextFilter(
+        new TextFilter('stringValue', [FilterFlag.KEEP_ONLY_MATCHES]),
+      );
+      numberFilter = new LogSelectFilter(['0', '1', '2', '3']);
+      headers = [
+        new LogHeader(STRING_COLUMN, stringFilter),
+        new LogHeader(NUMBER_COLUMN, numberFilter),
+        new LogHeader(TIMESTAMP_COLUMN),
+      ];
+    });
+
+    it('applies trace position update', async () => {
       presenter.applyTracePositionUpdate(trace.getEntry(1));
       checkIndices({selected: 2, scroll: 2, current: 2});
 
       presenter.applyTracePositionUpdate(trace.getEntry(3));
       checkIndices({selected: 0, scroll: 0, current: 0});
+    });
+
+    it('maps to closest entry when target entry is filtered out', () => {
+      stringFilter = new LogTextFilter(
+        new TextFilter('stringValue', [FilterFlag.KEEP_ONLY_MATCHES]),
+      );
+      headers = [
+        new LogHeader(STRING_COLUMN, stringFilter),
+        new LogHeader(NUMBER_COLUMN),
+        new LogHeader(TIMESTAMP_COLUMN),
+      ];
+      presenter.setHeaders(headers);
+      expect(presenter.getFilteredEntries()).toEqual([
+        testEntries[0],
+        testEntries[2],
+      ]);
+
+      // Entry 1 is filtered out; closest next entry is entry 2 (filtered index 1)
+      presenter.applyTracePositionUpdate(trace.getEntry(1));
+      checkIndices({selected: 1, scroll: 1, current: 1});
+
+      // Entry 3 is filtered out; closest entry is entry 2 (filtered index 1)
+      presenter.applyTracePositionUpdate(trace.getEntry(3));
+      checkIndices({selected: 1, scroll: 1, current: 1});
+    });
+
+    it('maps to closest entry when entries are in reverse order', () => {
+      presenter.setAllEntries([testEntries[2], testEntries[0]]);
+      headers = [
+        new LogHeader(STRING_COLUMN, stringFilter),
+        new LogHeader(NUMBER_COLUMN),
+        new LogHeader(TIMESTAMP_COLUMN),
+      ];
+      presenter.setHeaders(headers);
+      expect(presenter.getFilteredEntries()).toEqual([
+        testEntries[2],
+        testEntries[0],
+      ]);
+
+      // Target entry 3: closest smaller is entry 2 at filtered index 0
+      presenter.applyTracePositionUpdate(trace.getEntry(3));
+      checkIndices({selected: 0, scroll: 0, current: 0});
+
+      // Target entry 1: closest greater is entry 2 at filtered index 0
+      presenter.applyTracePositionUpdate(trace.getEntry(1));
+      checkIndices({selected: 0, scroll: 0, current: 0});
+    });
+
+    it('maps to closest greater entry among multiple candidates', () => {
+      // Target 1: both entry 2 (diff 1) and entry 3 (diff 2) are greater,
+      // so closest is entry 2 at index 0
+      presenter.setAllEntries([testEntries[2], testEntries[3]]);
+      presenter.applyTracePositionUpdate(trace.getEntry(1));
+      checkIndices({selected: 0, scroll: 0, current: 0});
+
+      // Target 1: both greater, closest is entry 2 at index 1
+      presenter.setAllEntries([testEntries[3], testEntries[2]]);
+      presenter.applyTracePositionUpdate(trace.getEntry(1));
+      checkIndices({selected: 1, scroll: 1, current: 1});
+    });
+
+    it('maps to closest smaller entry among multiple candidates', () => {
+      // Target 3: both entry 0 (diff 3) and entry 1 (diff 2) are smaller,
+      // so closest is entry 1 at index 1
+      presenter.setAllEntries([testEntries[0], testEntries[1]]);
+      presenter.applyTracePositionUpdate(trace.getEntry(3));
+      checkIndices({selected: 1, scroll: 1, current: 1});
+
+      // Target 3: both smaller, closest is entry 1 at index 0
+      presenter.setAllEntries([testEntries[1], testEntries[0]]);
+      presenter.applyTracePositionUpdate(trace.getEntry(3));
+      checkIndices({selected: 0, scroll: 0, current: 0});
+    });
+
+    it('retains selected index on filter only if entry still available', () => {
+      presenter.applyLogEntryClick(3);
+      checkIndices({selected: 3});
+      updateStringFilter('stringValue');
+
+      checkIndices({selected: 1, scroll: 1});
+      updateStringFilter('');
+      checkIndices({selected: 3, scroll: 3});
+
+      presenter.applyLogEntryClick(2);
+      checkIndices({selected: 2});
+      updateStringFilter('stringValue');
+
+      checkIndices({});
+      updateStringFilter('');
+      checkIndices({});
     });
   });
 

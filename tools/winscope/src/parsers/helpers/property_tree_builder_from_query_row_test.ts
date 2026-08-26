@@ -92,4 +92,24 @@ describe('PropertyTreeBuilderFromQueryRow', () => {
       .build();
     expect(tree).toEqual(expectedRoot);
   });
+
+  it('sets custom property source', () => {
+    const expectedRoot = new PropertyTreeBuilder()
+      .setRootId('1')
+      .setName('rootName')
+      .setIsRoot(true)
+      .setSource(PropertySource.PROTO)
+      .setChildren([
+        {name: 'testProp', value: 1n},
+        {name: 'otherProp', value: 'test_value'},
+      ])
+      .build();
+
+    const tree = builder
+      .setColumns(columns)
+      .setSource(PropertySource.PROTO)
+      .setData(spyRow)
+      .build();
+    expect(tree).toEqual(expectedRoot);
+  });
 });

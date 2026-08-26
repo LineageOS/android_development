@@ -20,11 +20,18 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothServerSocket
 import android.bluetooth.BluetoothSocket
 import android.companion.ActionRequest
+import android.companion.ActionResult
 import android.companion.AssociationInfo
 import android.companion.CompanionDeviceManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.content.pm.PackageManager.PackageInfoFlags
+import android.os.UserHandle
+import android.os.UserManager
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.FilterInputStream
 import java.io.FilterOutputStream
 import java.io.IOException
@@ -52,13 +59,17 @@ import kotlinx.coroutines.flow.asStateFlow
 class CompanionTransportRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val bluetoothAdapter: BluetoothAdapter,
-    private val companionDeviceManager: CompanionDeviceManager,
 ) {
     private val TAG = "CompanionTransportRepo"
 
     companion object {
-        val SYSTEM_TRANSPORT_UUID: UUID =
-            UUID.fromString("6a4f9a06-a67b-4861-a1e6-42d76f08147d")
+        val SYSTEM_TRANSPORT_UUID: UUID = CompanionConstants.SYSTEM_TRANSPORT_UUID
+
+        /** Magic 4-byte header ("CDMT") sent by connecting client during RFCOMM handshake. */
+        private const val HANDSHAKE_MAGIC_CLIENT: Int = 0x43444D54
+
+        /** Magic 4-byte header ("CDMA") sent by server to acknowledge RFCOMM handshake. */
+        private const val HANDSHAKE_MAGIC_SERVER: Int = 0x43444D41
 
         private const val PACKAGE_AGENT_SOURCE =
             "com.android.development.apps.crossdevice.demo.agentsource"
@@ -77,9 +88,41 @@ class CompanionTransportRepository @Inject constructor(
     private var onAttachTransportDelegate: ((Int, InputStream, OutputStream) -> Unit)? = null
     private var onDetachTransportDelegate: ((Int) -> Unit)? = null
 
+    /** Returns all CDM associations across all user profiles on this device. */
+    fun getAllAssociationsAcrossUsers(): List<AssociationInfo> {
+        val result = mutableListOf<AssociationInfo>()
+        val userManager = context.getSystemService(UserManager::class.java)
+        val users = userManager?.userProfiles ?: listOf(context.user)
+        for (u in users) {
+            try {
+                val userContext = if (u.identifier == context.userId) context else {
+                    context.createContextAsUser(u, 0)
+                }
+                val cdm = userContext.getSystemService(CompanionDeviceManager::class.java)
+                val list = cdm?.myAssociations ?: emptyList()
+                result.addAll(list)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to get associations for user ${u.identifier}: ${e.message}")
+            }
+        }
+        return result
+    }
+
     /** Sets the agent role from [ICompanionStatusService]. */
     fun setAgentRole(role: Int) {
         _agentRole.value = role
+        if (role == ICompanionStatusService.ROLE_INITIATOR) {
+            executor.execute {
+                val associations = getAllAssociationsAcrossUsers()
+                Log.i(TAG, "setAgentRole INITIATOR: ensuring transports connected for ${associations.size} associations")
+                for (assoc in associations) {
+                    val mac = assoc.deviceMacAddress?.toString()
+                    if (!mac.isNullOrEmpty()) {
+                        connectToDevice(mac, assoc.id)
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -93,8 +136,12 @@ class CompanionTransportRepository @Inject constructor(
         }
 
         val pm = context.packageManager
-        val hasSource = runCatching { pm.getPackageInfo(PACKAGE_AGENT_SOURCE, 0) }.isSuccess
-        val hasTarget = runCatching { pm.getPackageInfo(PACKAGE_AGENT_TARGET, 0) }.isSuccess
+        val hasSource = runCatching {
+            pm.getPackageInfo(PACKAGE_AGENT_SOURCE, PackageInfoFlags.of(PackageManager.MATCH_ANY_USER.toLong()))
+        }.isSuccess
+        val hasTarget = runCatching {
+            pm.getPackageInfo(PACKAGE_AGENT_TARGET, PackageInfoFlags.of(PackageManager.MATCH_ANY_USER.toLong()))
+        }.isSuccess
 
         if (hasSource && hasTarget) {
             Log.wtf(
@@ -207,15 +254,19 @@ class CompanionTransportRepository @Inject constructor(
                 if (request.operation == ActionRequest.OP_ACTIVATE) {
                     val role = getEffectiveAgentRole()
                     Log.i(TAG, "handleActionRequest OP_ACTIVATE: effectiveAgentRole=$role")
-                    if (role == ICompanionStatusService.ROLE_INITIATOR) {
-                        val macAddress = associationInfo.deviceMacAddress?.toString()
+                    val macAddress = associationInfo.deviceMacAddress?.toString()
+                    val existingSocket = activeTransports[associationInfo.id]
+                    if (existingSocket != null && existingSocket.isConnected) {
+                        Log.i(TAG, "handleActionRequest OP_ACTIVATE: transport already active for assoc=${associationInfo.id}, notifying ACTIVATED")
+                        notifyActionResult(associationInfo.id, ActionRequest.REQUEST_TRANSPORT, ActionResult.RESULT_ACTIVATED)
+                    } else if (role == ICompanionStatusService.ROLE_INITIATOR || role == ICompanionStatusService.ROLE_UNKNOWN) {
                         if (!macAddress.isNullOrEmpty()) {
                             connectToDevice(macAddress, associationInfo.id)
                         }
                     } else {
                         Log.i(
                             TAG,
-                            "Role is RESPONDER or UNKNOWN ($role); relying on ServerThread listener",
+                            "Role is RESPONDER ($role); relying on ServerThread listener",
                         )
                     }
                 } else if (request.operation == ActionRequest.OP_DEACTIVATE) {
@@ -235,7 +286,17 @@ class CompanionTransportRepository @Inject constructor(
         val existingSocket = activeTransports[associationId]
         if (existingSocket != null && existingSocket.isConnected) {
             Log.i(TAG, "Transport already active for assoc=$associationId")
+            notifyActionResult(associationId, ActionRequest.REQUEST_TRANSPORT, ActionResult.RESULT_ACTIVATED)
             return
+        }
+
+        // Close any other active transport connected to this same MAC address
+        // to avoid RFCOMM socket collisions on the remote device's Bluetooth server
+        for ((otherAssocId, otherSocket) in activeTransports.toList()) {
+            if (otherAssocId != associationId && otherSocket.remoteDevice.address.equals(macAddress, ignoreCase = true)) {
+                Log.i(TAG, "Closing previous transport for assoc=$otherAssocId before connecting assoc=$associationId")
+                detachTransportInternal(otherAssocId)
+            }
         }
 
         try {
@@ -245,14 +306,44 @@ class CompanionTransportRepository @Inject constructor(
                 return
             }
 
-            Log.i(TAG, "Connecting secure socket to ${device.address}")
+            val allAssocs = getAllAssociationsAcrossUsers()
+            val assocInfo = allAssocs.find { it.id == associationId }
+            val targetUserId = assocInfo?.userId ?: context.userId
+
+            Log.i(TAG, "Connecting secure socket to ${device.address} for assoc=$associationId (userId=$targetUserId)")
             val socket = device.createRfcommSocketToServiceRecord(SYSTEM_TRANSPORT_UUID)
             socket.connect()
 
-            Log.i(TAG, "Connected successfully to ${device.address}")
+            // Perform handshake exchange to negotiate association mapping
+            val outStream = DataOutputStream(socket.outputStream)
+            outStream.writeInt(HANDSHAKE_MAGIC_CLIENT)
+            outStream.writeInt(targetUserId)
+            outStream.flush()
+
+            val inStream = DataInputStream(socket.inputStream)
+            val respMagic = inStream.readInt()
+            val remoteAssocId = inStream.readInt()
+            Log.i(TAG, "Handshake completed with remote device: respMagic=$respMagic, remoteAssocId=$remoteAssocId for local assoc=$associationId")
+
+            Log.i(TAG, "Connected successfully to ${device.address} for assoc=$associationId")
             attachTransport(socket, associationId)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to connect to remote device $macAddress: ${e.message}")
+            Log.e(TAG, "Failed to connect to remote device $macAddress for assoc=$associationId", e)
+            notifyActionResult(associationId, ActionRequest.REQUEST_TRANSPORT, ActionResult.RESULT_FAILED_TO_ACTIVATE)
+        }
+    }
+
+    private fun notifyActionResult(associationId: Int, action: Int, resultCode: Int) {
+        try {
+            val allAssocs = getAllAssociationsAcrossUsers()
+            val assoc = allAssocs.find { it.id == associationId }
+            val userId = assoc?.userId ?: context.userId
+            val userContext = context.createContextAsUser(UserHandle.of(userId), 0)
+            val cdm = userContext.getSystemService(CompanionDeviceManager::class.java)
+            cdm?.notifyActionResult(associationId, ActionResult.Builder(action, resultCode).build())
+            Log.i(TAG, "notifyActionResult: assoc=$associationId, action=$action, result=$resultCode (userId=$userId)")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to notifyActionResult for assoc=$associationId", e)
         }
     }
 
@@ -285,10 +376,12 @@ class CompanionTransportRepository @Inject constructor(
 
             onAttachTransportDelegate?.invoke(associationId, monitoredInput, monitoredOutput)
             activeTransports[associationId] = socket
+            notifyActionResult(associationId, ActionRequest.REQUEST_TRANSPORT, ActionResult.RESULT_ACTIVATED)
 
             Log.i(TAG, "Transport attached successfully for assoc=$associationId")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to attach system data transport for assoc=$associationId", e)
+            notifyActionResult(associationId, ActionRequest.REQUEST_TRANSPORT, ActionResult.RESULT_FAILED_TO_ACTIVATE)
 
             try {
                 socket.close()
@@ -314,6 +407,8 @@ class CompanionTransportRepository @Inject constructor(
 
         try {
             onDetachTransportDelegate?.invoke(associationId)
+            notifyActionResult(associationId, ActionRequest.REQUEST_TRANSPORT, ActionResult.RESULT_DEACTIVATED)
+            notifyActionResult(associationId, ActionRequest.REQUEST_TRANSPORT, ActionResult.RESULT_FAILED_TO_ACTIVATE)
 
             Log.i(TAG, "Transport detached successfully for assoc=$associationId")
         } catch (e: Exception) {
@@ -337,42 +432,61 @@ class CompanionTransportRepository @Inject constructor(
      */
     fun onDeviceDisappeared(associationInfo: AssociationInfo) {
         Log.i(TAG, "onDeviceDisappeared: assoc=${associationInfo.id}")
-
-        detachTransport(associationInfo.id)
+        val socket = activeTransports[associationInfo.id]
+        if (socket == null || !socket.isConnected) {
+            detachTransport(associationInfo.id)
+        } else {
+            Log.i(TAG, "onDeviceDisappeared: socket for assoc=${associationInfo.id} is still connected, keeping active")
+        }
     }
 
     private fun handleIncomingConnection(socket: BluetoothSocket) {
-        val associations = companionDeviceManager.myAssociations ?: emptyList()
-        if (associations.isEmpty()) {
-            Log.e(TAG, "No associations found, closing incoming socket")
+        try {
+            val inStream = DataInputStream(socket.inputStream)
+            val magic = inStream.readInt()
+            if (magic != HANDSHAKE_MAGIC_CLIENT) {
+                Log.w(TAG, "Incoming socket did not match handshake magic ($magic), closing socket")
+                try { socket.close() } catch (ce: Exception) {}
+                return
+            }
+            val remoteUserId = inStream.readInt()
+            val remoteMac = socket.remoteDevice.address
 
-            try {
-                socket.close()
-            } catch (e: IOException) {}
-            return
-        }
+            val allAssocs = getAllAssociationsAcrossUsers()
+            if (allAssocs.isEmpty()) {
+                Log.e(TAG, "No associations found across users, closing incoming socket")
+                try { socket.close() } catch (ce: Exception) {}
+                return
+            }
 
-        val remoteMac = socket.remoteDevice.address
-        val associationInfo =
-            associations.find {
+            val matchedAssoc = allAssocs.find {
+                it.userId == remoteUserId && it.deviceMacAddress?.toString().equals(remoteMac, ignoreCase = true)
+            } ?: allAssocs.find {
                 it.deviceMacAddress?.toString().equals(remoteMac, ignoreCase = true)
-            } ?: associations[0]
+            } ?: allAssocs.first()
 
-        val existingSocket = activeTransports[associationInfo.id]
-        if (existingSocket != null && existingSocket.isConnected) {
-            Log.i(
-                TAG,
-                "Transport already active and healthy for assoc=${associationInfo.id}; ignoring duplicate incoming socket from remoteMac=$remoteMac",
-            )
+            // If there is an existing transport for this association or remote MAC, cleanly replace it
+            for ((otherAssocId, otherSocket) in activeTransports.toList()) {
+                if (otherAssocId == matchedAssoc.id || otherSocket.remoteDevice.address.equals(remoteMac, ignoreCase = true)) {
+                    Log.i(
+                        TAG,
+                        "Replacing previous transport for assoc=$otherAssocId from remoteMac=$remoteMac with new incoming socket for assoc=${matchedAssoc.id}",
+                    )
+                    detachTransportInternal(otherAssocId)
+                }
+            }
 
-            try {
-                socket.close()
-            } catch (e: IOException) {}
-            return
+            val outStream = DataOutputStream(socket.outputStream)
+            outStream.writeInt(HANDSHAKE_MAGIC_SERVER)
+            outStream.writeInt(matchedAssoc.id)
+            outStream.flush()
+
+            Log.i(TAG, "Incoming socket matched assoc=${matchedAssoc.id} (user ${matchedAssoc.userId}) from remoteMac=$remoteMac")
+            attachTransport(socket, matchedAssoc.id)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error negotiating incoming socket handshake", e)
+            try { socket.close() } catch (ce: Exception) {}
         }
-
-        Log.i(TAG, "Incoming socket matched assoc=${associationInfo.id} from remoteMac=$remoteMac")
-        attachTransport(socket, associationInfo.id)
     }
 
     private inner class ServerThread : Thread("CompanionTransportRepo-ServerThread") {

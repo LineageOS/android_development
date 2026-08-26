@@ -112,7 +112,7 @@ limitations under the License.
       @let dumpCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
       <surface-flinger-property-groups
         #propertyGroups
-        class="property-groups panel padded-bottom"
+        class="property-groups panel padded-bottom multi-view-panel"
         [class.empty]="!data?.curatedProperties && !dumpCollapsed"
         [class.collapsed]="curatedCollapsed"
         [class.disabled-component]="isDisabled"

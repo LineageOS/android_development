@@ -14,10 +14,6 @@
  * limitations under the License.
  */
 
-.padded-title {
-  padding-bottom: 8px;
-}
-
 .placeholder-text {
   padding: 8px 12px;
 }
@@ -31,6 +27,7 @@
   padding: 0px 6px 0px 0px;
   overflow-x: auto;
   overflow-y: hidden;
+  flex-shrink: 0;
 }
 
 .view-controls {

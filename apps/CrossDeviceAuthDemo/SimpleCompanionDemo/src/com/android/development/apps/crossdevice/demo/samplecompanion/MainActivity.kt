@@ -131,8 +131,11 @@ class MainActivity : Hilt_MainActivity() {
                 .build()
 
             val data = AdvertiseData.Builder()
+                .addServiceUuid(ParcelUuid(CompanionConstants.SYSTEM_TRANSPORT_UUID))
+                .build()
+
+            val scanResponse = AdvertiseData.Builder()
                 .setIncludeDeviceName(true)
-                .addServiceUuid(ParcelUuid(CompanionTransportRepository.SYSTEM_TRANSPORT_UUID))
                 .build()
 
             val callback = object : AdvertiseCallback() {
@@ -146,7 +149,7 @@ class MainActivity : Hilt_MainActivity() {
             }
             advertiseCallback = callback
 
-            advertiser.startAdvertising(settings, data, callback)
+            advertiser.startAdvertising(settings, data, scanResponse, callback)
             Log.i(TAG, "Requested BLE advertising start for Companion discovery")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start BLE advertising", e)
