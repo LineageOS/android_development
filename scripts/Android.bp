@@ -41,7 +41,10 @@ python_test_host {
         "stack_core.py",
     ],
     data: [
-        ":llvm-tools",
+        ":llvm-cxxfilt",
+        ":llvm-objcopy",
+        ":llvm-strip",
+        ":llvm-symbolizer",
     ],
     libs: ["python-symbol"],
     test_options: {
