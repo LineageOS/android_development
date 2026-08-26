@@ -27,12 +27,15 @@ if [ ! -f "${ANDROID_BUILD_TOP}/build/envsetup.sh" ]; then
 fi
 
 # Automated Privileged Installation Script for CrossDeviceAuthDemo (4-APK Refactored)
-# Usage: ./install_demo.sh -r <originator|verifier> [-s <device_serial>] [--reset-pairing] [--multiuser]
+# Usage: ./install_demo.sh -r <originator|verifier> [-s <device_serial>]
+#                          [--user <user_id>] [--reset-pairing] [--workprofile]
 
 SERIAL=""
 RESET_PAIRING=false
-MULTIUSER=false
+WORKPROFILE=false
 ROLE=""
+TARGET_USER=0
+USER_EXPLICIT=false
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -56,16 +59,30 @@ while [[ $# -gt 0 ]]; do
       fi
       shift 2
       ;;
+    --user)
+      if [[ -z "$2" || "$2" == --* ]]; then
+        echo "Error: --user requires a user ID argument."
+        exit 1
+      fi
+      if ! [[ "$2" =~ ^[0-9]+$ ]]; then
+        echo "Error: --user requires an integer user ID, got '$2'."
+        exit 1
+      fi
+      TARGET_USER="$2"
+      USER_EXPLICIT=true
+      shift 2
+      ;;
     --reset-pairing)
       RESET_PAIRING=true
       shift
       ;;
-    --multiuser)
-      MULTIUSER=true
+    --workprofile)
+      WORKPROFILE=true
       shift
       ;;
     *)
-      echo "Usage: $0 -r <originator|verifier> [-s <device_serial>] [--reset-pairing] [--multiuser]"
+      echo "Usage: $0 -r <originator|verifier> [-s <device_serial>] [--user <user_id>]" \
+           "[--reset-pairing] [--workprofile]"
       exit 1
       ;;
   esac
@@ -73,7 +90,8 @@ done
 
 if [ -z "$ROLE" ]; then
   echo "Error: Device role is required."
-  echo "Usage: $0 -r <originator|verifier> [-s <device_serial>] [--reset-pairing] [--multiuser]"
+  echo "Usage: $0 -r <originator|verifier> [-s <device_serial>] [--user <user_id>]" \
+       "[--reset-pairing] [--workprofile]"
   exit 1
 fi
 
@@ -92,6 +110,15 @@ if [ -z "$SERIAL" ]; then
     adb devices
     exit 1
   fi
+fi
+
+if [ "$USER_EXPLICIT" = true ]; then
+  echo "--> Validating user ${TARGET_USER} exists on device..."
+  if ! adb ${SERIAL} shell pm list users 2>/dev/null | grep -q -E "UserInfo\{${TARGET_USER}:"; then
+    echo "Error: User '${TARGET_USER}' does not exist on device."
+    exit 1
+  fi
+  echo "--> User ${TARGET_USER} verified."
 fi
 
 # Step A: Verify and configure root remount privileges
@@ -220,12 +247,13 @@ for apk in "$PROTECTED_APK" "$COMPANION_APK"; do
 done
 
 TESTDPC_APK_FILE=""
-if [ "$MULTIUSER" = true ]; then
+if [ "$WORKPROFILE" = true ]; then
   TESTDPC_APK_FILE=$(find_testdpc_apk || true)
   if [ -z "$TESTDPC_APK_FILE" ] || [ ! -f "$TESTDPC_APK_FILE" ]; then
     if ! adb ${SERIAL} shell pm path com.afwsamples.testdpc >/dev/null 2>&1; then
       echo "Error: TestDPC APK not found."
-      echo "Please build TestDPC (e.g. m TestDPC) or set TESTDPC_APK=/path/to/TestDPC.apk or place TestDPC.apk in ${SCRIPT_DIR}."
+      echo "Please build TestDPC (e.g. m TestDPC) or set TESTDPC_APK=/path/to/TestDPC.apk" \
+           "or place TestDPC.apk in ${SCRIPT_DIR}."
       exit 1
     fi
   fi
@@ -270,22 +298,27 @@ while [ "$(adb ${SERIAL} shell getprop sys.boot_completed 2>/dev/null | tr -d '\
 done
 sleep 5
 
-# Step E: Install the Agent App based on Role (and configure multi-user if --multiuser)
+# Step E: Install the Agent App based on Role (and configure work profile if --workprofile)
 PARENT_USER=0
 WORK_USER_ID=""
 
-if [ "$MULTIUSER" = true ]; then
-  echo "--> Multi-user mode enabled. Setting up Work Profile and TestDPC..."
+if [ "$WORKPROFILE" = true ]; then
+  echo "--> Work profile mode enabled. Setting up Work Profile and TestDPC..."
 
-  # Detect parent user (human user on standard or HSUM devices)
-  PARENT_USER=$(adb ${SERIAL} shell am get-current-user 2>/dev/null | tr -d '\r\n')
-  if [ -z "$PARENT_USER" ] || ! [[ "$PARENT_USER" =~ ^[0-9]+$ ]]; then
-    PARENT_USER=$(adb ${SERIAL} shell cmd user get-main-user 2>/dev/null | grep -E "^[0-9]+$" | tr -d '\r\n')
+  if [ "$USER_EXPLICIT" = true ]; then
+    PARENT_USER="${TARGET_USER}"
+  else
+    # Detect parent user (human user on standard or HSUM devices)
+    PARENT_USER=$(adb ${SERIAL} shell am get-current-user 2>/dev/null | tr -d '\r\n')
+    if [ -z "$PARENT_USER" ] || ! [[ "$PARENT_USER" =~ ^[0-9]+$ ]]; then
+      PARENT_USER=$(adb ${SERIAL} shell cmd user get-main-user 2>/dev/null | \
+        grep -E "^[0-9]+$" | tr -d '\r\n')
+    fi
+    if [ -z "$PARENT_USER" ] || ! [[ "$PARENT_USER" =~ ^[0-9]+$ ]]; then
+      PARENT_USER=0
+    fi
   fi
-  if [ -z "$PARENT_USER" ] || ! [[ "$PARENT_USER" =~ ^[0-9]+$ ]]; then
-    PARENT_USER=0
-  fi
-  echo "--> Detected parent user ID: ${PARENT_USER}"
+  echo "--> Target parent user ID: ${PARENT_USER}"
 
   # Install TestDPC app to parent profile
   if [ -n "$TESTDPC_APK_FILE" ] && [ -f "$TESTDPC_APK_FILE" ]; then
@@ -402,27 +435,48 @@ if [ "$MULTIUSER" = true ]; then
   fi
 
 else
-  # Single-user mode (default behavior)
+  # Arbitrary user mode (target user: ${TARGET_USER})
+  if [ "${TARGET_USER}" -ne 0 ]; then
+    echo "--> Starting user ${TARGET_USER}..."
+    adb ${SERIAL} shell am start-user -w "${TARGET_USER}" || true
+    adb ${SERIAL} shell settings put secure --user "${TARGET_USER}" user_setup_complete 1 || true
+    adb ${SERIAL} shell am start --user "${TARGET_USER}" -a com.android.setupwizard.FOUR_CORNER_EXIT \
+      2>/dev/null || true
+    adb ${SERIAL} shell wm dismiss-keyguard 2>/dev/null || true
+  fi
+
+  echo "--> Ensuring privileged demo apps are installed for user ${TARGET_USER}..."
+  adb ${SERIAL} shell pm install-existing --user "${TARGET_USER}" \
+    com.android.development.apps.crossdevice.demo.protectedservice || true
+  adb ${SERIAL} shell pm install-existing --user "${TARGET_USER}" \
+    com.android.development.apps.crossdevice.demo.samplecompanion || true
+
   if [ "$ROLE" = "originator" ]; then
     if [ ! -f "$ORIGINATOR_APK" ]; then
       echo "Error: SendingAgentAppDemo APK not found at $ORIGINATOR_APK"
       echo "Please build with: m SendingAgentAppDemo"
       exit 1
     fi
-    echo "--> Installing SendingAgentAppDemo (Source)..."
-    until adb ${SERIAL} install -r -d -t -g "${ORIGINATOR_APK}"; do
+    echo "--> Installing SendingAgentAppDemo (Source) for user ${TARGET_USER}..."
+    until adb ${SERIAL} install -r -d -t -g --user "${TARGET_USER}" "${ORIGINATOR_APK}" \
+      2>/dev/null || adb ${SERIAL} install -r -d -t -g "${ORIGINATOR_APK}"; do
       sleep 2
     done
+    adb ${SERIAL} shell pm install-existing --user "${TARGET_USER}" \
+      com.android.development.apps.crossdevice.demo.agentsource || true
   elif [ "$ROLE" = "verifier" ]; then
     if [ ! -f "$VERIFIER_APK" ]; then
       echo "Error: ReceivingAgentAppDemo APK not found at $VERIFIER_APK"
       echo "Please build with: m ReceivingAgentAppDemo"
       exit 1
     fi
-    echo "--> Installing ReceivingAgentAppDemo (Target)..."
-    until adb ${SERIAL} install -r -d -t -g "${VERIFIER_APK}"; do
+    echo "--> Installing ReceivingAgentAppDemo (Target) for user ${TARGET_USER}..."
+    until adb ${SERIAL} install -r -d -t -g --user "${TARGET_USER}" "${VERIFIER_APK}" \
+      2>/dev/null || adb ${SERIAL} install -r -d -t -g "${VERIFIER_APK}"; do
       sleep 2
     done
+    adb ${SERIAL} shell pm install-existing --user "${TARGET_USER}" \
+      com.android.development.apps.crossdevice.demo.agenttarget || true
   fi
 fi
 
@@ -433,45 +487,66 @@ echo "--> Authorizing Bluetooth and Location permissions..."
 PROTECTED_SERVICE="com.android.development.apps.crossdevice.demo.protectedservice"
 COMPANION="com.android.development.apps.crossdevice.demo.samplecompanion"
 
-if [ "$MULTIUSER" = true ]; then
+if [ "$WORKPROFILE" = true ]; then
   TARGET_USERS=("${PARENT_USER}" "${WORK_USER_ID}")
   for u in "${TARGET_USERS[@]}"; do
     echo "--> Granting permissions for user ${u}..."
-    adb ${SERIAL} shell pm grant --user "$u" ${COMPANION} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Companion (user $u)"
-    adb ${SERIAL} shell pm grant --user "$u" ${COMPANION} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Companion (user $u)"
-    adb ${SERIAL} shell pm grant --user "$u" ${COMPANION} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Companion (user $u)"
+    adb ${SERIAL} shell pm grant --user "$u" ${COMPANION} android.permission.BLUETOOTH_ADVERTISE \
+      || echo "Failed to grant BLUETOOTH_ADVERTISE (user $u)"
+    adb ${SERIAL} shell pm grant --user "$u" ${COMPANION} android.permission.BLUETOOTH_SCAN \
+      || echo "Failed to grant BLUETOOTH_SCAN (user $u)"
+    adb ${SERIAL} shell pm grant --user "$u" ${COMPANION} android.permission.BLUETOOTH_CONNECT \
+      || echo "Failed to grant BLUETOOTH_CONNECT (user $u)"
 
     if [ "$ROLE" = "originator" ]; then
       AGENT="com.android.development.apps.crossdevice.demo.agentsource"
-      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Agent (user $u)"
-      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Agent (user $u)"
-      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Agent (user $u)"
+      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_ADVERTISE \
+        || echo "Failed to grant BLUETOOTH_ADVERTISE (user $u)"
+      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_SCAN \
+        || echo "Failed to grant BLUETOOTH_SCAN (user $u)"
+      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_CONNECT \
+        || echo "Failed to grant BLUETOOTH_CONNECT (user $u)"
     elif [ "$ROLE" = "verifier" ]; then
       AGENT="com.android.development.apps.crossdevice.demo.agenttarget"
-      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Agent (user $u)"
-      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Agent (user $u)"
-      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Agent (user $u)"
-      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.CAMERA || echo "Failed to grant CAMERA to Agent (user $u)"
+      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_ADVERTISE \
+        || echo "Failed to grant BLUETOOTH_ADVERTISE (user $u)"
+      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_SCAN \
+        || echo "Failed to grant BLUETOOTH_SCAN (user $u)"
+      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.BLUETOOTH_CONNECT \
+        || echo "Failed to grant BLUETOOTH_CONNECT (user $u)"
+      adb ${SERIAL} shell pm grant --user "$u" ${AGENT} android.permission.CAMERA \
+        || echo "Failed to grant CAMERA (user $u)"
     fi
   done
 else
-  # Grant to Companion
-  adb ${SERIAL} shell pm grant ${COMPANION} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Companion"
-  adb ${SERIAL} shell pm grant ${COMPANION} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Companion"
-  adb ${SERIAL} shell pm grant ${COMPANION} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Companion"
+  echo "--> Granting permissions for user ${TARGET_USER}..."
+  adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${COMPANION} \
+    android.permission.BLUETOOTH_ADVERTISE || \
+    echo "Failed to grant BLUETOOTH_ADVERTISE to Companion"
+  adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${COMPANION} \
+    android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Companion"
+  adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${COMPANION} \
+    android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Companion"
 
   # Grant to Agents
   if [ "$ROLE" = "originator" ]; then
     AGENT="com.android.development.apps.crossdevice.demo.agentsource"
-    adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Agent"
-    adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Agent"
-    adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Agent"
+    adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${AGENT} \
+      android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Agent"
+    adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${AGENT} \
+      android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Agent"
+    adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${AGENT} \
+      android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Agent"
   elif [ "$ROLE" = "verifier" ]; then
     AGENT="com.android.development.apps.crossdevice.demo.agenttarget"
-    adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Agent"
-    adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Agent"
-    adb ${SERIAL} shell pm grant ${AGENT} android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Agent"
-    adb ${SERIAL} shell pm grant ${AGENT} android.permission.CAMERA || echo "Failed to grant CAMERA to Agent"
+    adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${AGENT} \
+      android.permission.BLUETOOTH_ADVERTISE || echo "Failed to grant BLUETOOTH_ADVERTISE to Agent"
+    adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${AGENT} \
+      android.permission.BLUETOOTH_SCAN || echo "Failed to grant BLUETOOTH_SCAN to Agent"
+    adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${AGENT} \
+      android.permission.BLUETOOTH_CONNECT || echo "Failed to grant BLUETOOTH_CONNECT to Agent"
+    adb ${SERIAL} shell pm grant --user "${TARGET_USER}" ${AGENT} \
+      android.permission.CAMERA || echo "Failed to grant CAMERA to Agent"
   fi
 fi
 
@@ -480,11 +555,14 @@ if [ "$RESET_PAIRING" = true ]; then
   adb ${SERIAL} root
   sleep 1
   if adb ${SERIAL} shell service check companiondevice | grep -q "Service companiondevice: found"; then
-    if [ "$MULTIUSER" = true ]; then
-      adb ${SERIAL} shell cmd companiondevice disassociate-all "${PARENT_USER}" || echo "Failed to disassociate CDM for user ${PARENT_USER}"
-      adb ${SERIAL} shell cmd companiondevice disassociate-all "${WORK_USER_ID}" || echo "Failed to disassociate CDM for user ${WORK_USER_ID}"
+    if [ "$WORKPROFILE" = true ]; then
+      adb ${SERIAL} shell cmd companiondevice disassociate-all "${PARENT_USER}" || \
+        echo "Failed to disassociate CDM for user ${PARENT_USER}"
+      adb ${SERIAL} shell cmd companiondevice disassociate-all "${WORK_USER_ID}" || \
+        echo "Failed to disassociate CDM for user ${WORK_USER_ID}"
     else
-      adb ${SERIAL} shell cmd companiondevice disassociate-all 0 || echo "Failed to disassociate CDM"
+      adb ${SERIAL} shell cmd companiondevice disassociate-all "${TARGET_USER}" || \
+        echo "Failed to disassociate CDM for user ${TARGET_USER}"
     fi
   else
     echo "companiondevice service not found or not ready, skipping CDM reset"
@@ -495,9 +573,10 @@ if [ "$RESET_PAIRING" = true ]; then
 fi
 
 echo "===================================================="
-if [ "$MULTIUSER" = true ]; then
-  echo " SUCCESS: Multi-user installation completed successfully! (Role: $ROLE, Users: ${PARENT_USER}, ${WORK_USER_ID})"
+if [ "$WORKPROFILE" = true ]; then
+  echo " SUCCESS: Work profile installation completed successfully!" \
+       "(Role: $ROLE, Users: ${PARENT_USER}, ${WORK_USER_ID})"
 else
-  echo " SUCCESS: Ported system installation completed successfully! (Role: $ROLE)"
+  echo " SUCCESS: Installation completed successfully! (Role: $ROLE, User: ${TARGET_USER})"
 fi
 echo "===================================================="

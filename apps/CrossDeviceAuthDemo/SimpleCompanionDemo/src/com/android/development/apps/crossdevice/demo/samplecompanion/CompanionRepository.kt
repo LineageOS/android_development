@@ -25,6 +25,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.os.IBinder
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -131,6 +132,23 @@ class CompanionRepository @Inject constructor(
     }
 
     /**
+     * Checks if trust pairing can be initiated from this device.
+     *
+     * Trust pairing requires an active outbound transport connection, which is only performed by
+     * the originating (sending app) device in this demo.
+     */
+    fun isTrustPairingEnabled(): Boolean {
+        val pm = context.packageManager
+        val hasTarget = runCatching {
+            pm.getPackageInfo(
+                CompanionConstants.PACKAGE_AGENT_TARGET,
+                PackageManager.PackageInfoFlags.of(PackageManager.MATCH_ANY_USER.toLong())
+            )
+        }.isSuccess
+        return !hasTarget
+    }
+
+    /**
      * Requests CDM device trust pairing with [CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION]
      * for the given [associationId].
      */
@@ -141,6 +159,11 @@ class CompanionRepository @Inject constructor(
         onSuccess: (AssociationInfo) -> Unit,
         onFailure: (String) -> Unit
     ) {
+        if (!isTrustPairingEnabled()) {
+            onFailure("Trust pairing must be initiated from the originating (sending) device.")
+            return
+        }
+
         if (companionDeviceManager == null) {
             onFailure("CompanionDeviceManager not available")
             return
@@ -152,7 +175,8 @@ class CompanionRepository @Inject constructor(
             return
         }
 
-        if (assoc.isTrusted && assoc.trustTypes != null && assoc.trustTypes.contains(CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION)) {
+        if (assoc.isTrusted && assoc.trustTypes != null
+                && assoc.trustTypes.contains(CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION)) {
             Log.i(TAG, "Association $associationId is already trusted with screen automation")
             onSuccess(assoc)
             return
