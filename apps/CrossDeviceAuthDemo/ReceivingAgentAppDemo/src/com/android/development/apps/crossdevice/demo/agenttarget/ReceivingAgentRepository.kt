@@ -115,11 +115,11 @@ class ReceivingAgentRepository @Inject constructor(
     /**
      * Verifies the given [tokenStr] using the ProtectedService.
      */
-    fun verifyToken(tokenStr: String, callback: (Boolean, String?) -> Unit) {
+    fun verifyToken(tokenStr: String, callback: (Boolean, String?, String?) -> Unit) {
         val uuid = try {
             UUID.fromString(tokenStr)
         } catch (e: Exception) {
-            callback(false, "Invalid UUID format")
+            callback(false, "Invalid UUID format", null)
             return
         }
 
@@ -135,15 +135,19 @@ class ReceivingAgentRepository @Inject constructor(
     private fun attemptVerification(
         tokenBytes: ByteArray,
         attemptsRemaining: Int,
-        callback: (Boolean, String?) -> Unit
+        callback: (Boolean, String?, String?) -> Unit
     ) {
         try {
             protectedService!!.useProtectedService(
                 tokenBytes,
                 object : IProtectedServiceCallback.Stub() {
-                    override fun onVerificationResult(success: Boolean, errorMsg: String?) {
+                    override fun onVerificationResult(
+                        success: Boolean,
+                        errorMsg: String?,
+                        authenticatedMessage: String?
+                    ) {
                         if (success || attemptsRemaining <= 1) {
-                            callback(success, errorMsg)
+                            callback(success, errorMsg, authenticatedMessage)
                         } else {
                             Log.i(TAG, "Verification payload not cached yet, retrying in 500ms (attempts left: ${attemptsRemaining - 1})")
                             Handler(Looper.getMainLooper()).postDelayed({
@@ -155,7 +159,7 @@ class ReceivingAgentRepository @Inject constructor(
             )
         } catch (e: Exception) {
             Log.e(TAG, "Remote call failed", e)
-            callback(false, e.message ?: "Remote call failed")
+            callback(false, e.message ?: "Remote call failed", null)
         }
     }
 
