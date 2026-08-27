@@ -31,6 +31,7 @@ data class ReceivingAgentUiState(
     val token: String? = null,
     val verificationResult: String? = null,
     val verificationError: String? = null,
+    val authenticatedMessage: String? = null,
     val isProtectedServiceBound: Boolean = false
 )
 
@@ -66,7 +67,8 @@ class ReceivingAgentViewModel @Inject constructor(
             it.copy(
                 token = null,
                 verificationResult = null,
-                verificationError = null
+                verificationError = null,
+                authenticatedMessage = null
             )
         }
     }
@@ -79,23 +81,26 @@ class ReceivingAgentViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 verificationResult = "Verifying...",
-                verificationError = null
+                verificationError = null,
+                authenticatedMessage = null
             )
         }
 
-        repository.verifyToken(currentToken) { success, errorMsg ->
+        repository.verifyToken(currentToken) { success, errorMsg, authenticatedMessage ->
             if (success) {
                 _uiState.update {
                     it.copy(
                         verificationResult = "Access Granted!",
-                        verificationError = null
+                        verificationError = null,
+                        authenticatedMessage = authenticatedMessage
                     )
                 }
             } else {
                 _uiState.update {
                     it.copy(
                         verificationResult = "Access Denied",
-                        verificationError = errorMsg
+                        verificationError = errorMsg,
+                        authenticatedMessage = null
                     )
                 }
             }
