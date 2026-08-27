@@ -64,32 +64,13 @@ class SimpleCompanionService : Hilt_SimpleCompanionService() {
             }
         }
 
-        transportRepository.registerTransportAttachmentDelegate(
-            onAttach = { id, inStream, outStream ->
-                try {
-                    attachSystemDataTransport(id, inStream, outStream)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed attachSystemDataTransport for assoc=$id", e)
-                }
-            },
-            onDetach = { id ->
-                try {
-                    detachSystemDataTransport(id)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed detachSystemDataTransport for assoc=$id", e)
-                }
-            },
-        )
         transportRepository.startServer()
         observeAllAssociations()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-
-        transportRepository.unregisterTransportAttachmentDelegate()
-        transportRepository.stopServer()
-        transportRepository.detachAllTransports()
+        Log.i(TAG, "SimpleCompanionService onDestroy (transports and server maintained by CompanionTransportRepository)")
     }
 
     // Handle Action Requests from CDM
@@ -102,18 +83,21 @@ class SimpleCompanionService : Hilt_SimpleCompanionService() {
     }
 
     private fun observeAllAssociations() {
-        val associations = transportRepository.getAllAssociationsAcrossUsers()
-        Log.i(TAG, "observeAllAssociations count: ${associations.size}")
+        val associations = transportRepository.getMyAssociations()
+        Log.i(TAG, "observeAllAssociations count: ${associations.size} (user $userId)")
 
+        val cdm = getSystemService(CompanionDeviceManager::class.java)
         for (assoc in associations) {
             val macAddress = assoc.deviceMacAddress?.toString()
             if (!macAddress.isNullOrEmpty()) {
                 try {
-                    val userContext = createContextAsUser(UserHandle.of(assoc.userId), 0)
-                    val cdm = userContext.getSystemService(CompanionDeviceManager::class.java)
                     cdm?.startObservingDevicePresence(macAddress)
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed startObservingDevicePresence for $macAddress (assoc=${assoc.id}, user=${assoc.userId})", e)
+                    Log.e(
+                        TAG,
+                        "Failed startObservingDevicePresence for $macAddress (assoc=${assoc.id})",
+                        e,
+                    )
                 }
             }
         }

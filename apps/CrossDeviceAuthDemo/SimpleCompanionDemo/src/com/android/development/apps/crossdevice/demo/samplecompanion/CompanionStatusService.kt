@@ -46,7 +46,12 @@ class CompanionStatusService : Hilt_CompanionStatusService() {
 
             val token = Binder.clearCallingIdentity()
             try {
-                val userContext = createContextAsUser(UserHandle.of(callingUserId), 0)
+                val userContext =
+                    if (callingUserId == this@CompanionStatusService.userId) {
+                        this@CompanionStatusService
+                    } else {
+                        createContextAsUser(UserHandle.of(callingUserId), 0)
+                    }
                 val cdm = userContext.getSystemService(CompanionDeviceManager::class.java)
                 val list = cdm?.myAssociations ?: emptyList()
                 Log.i(TAG, "Returning ${list.size} associations for userId=$callingUserId")

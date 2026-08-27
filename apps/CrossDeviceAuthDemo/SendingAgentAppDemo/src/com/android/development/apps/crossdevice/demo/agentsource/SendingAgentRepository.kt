@@ -100,6 +100,7 @@ class SendingAgentRepository @Inject constructor(
             isCompanionBound = false
 
             Log.i(TAG, "Unbound from CompanionStatusService")
+            bindServices()
         }
     }
 
@@ -139,6 +140,9 @@ class SendingAgentRepository @Inject constructor(
      * Loads associations from the CompanionStatusService.
      */
     fun loadAssociations() {
+        if (!isCompanionBound || companionStatusService == null) {
+            bindServices()
+        }
         if (isCompanionBound && companionStatusService != null) {
             try {
                 _associations.value = companionStatusService!!.associations

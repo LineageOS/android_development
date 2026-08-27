@@ -23,5 +23,25 @@ object CompanionConstants {
     /**
      * Standard UUID used for RFCOMM Bluetooth socket communication between companion devices.
      */
-    val SYSTEM_TRANSPORT_UUID: UUID = UUID.fromString("6a4f9a06-a67b-4861-a1e6-42d76f08147d")
+    const val BASE_UUID_STRING: String = "6a4f9a06-a67b-4861-a1e6-42d76f08147d"
+    val SYSTEM_TRANSPORT_UUID: UUID = UUID.fromString(BASE_UUID_STRING)
+
+    const val PACKAGE_AGENT_SOURCE: String =
+        "com.android.development.apps.crossdevice.demo.agentsource"
+    const val PACKAGE_AGENT_TARGET: String =
+        "com.android.development.apps.crossdevice.demo.agenttarget"
+
+    /**
+     * Deterministically derives a unique RFCOMM Service UUID for a given [userId].
+     *
+     * - For userId 0 (primary user), this returns [SYSTEM_TRANSPORT_UUID] unchanged (0x...147d).
+     * - For any other userId, it offsets the lowest 16 bits of the least significant 64 bits
+     *   by [userId], ensuring each user has a dedicated RFCOMM server/client channel without collisions.
+     */
+    fun getTransportUuidForUser(userId: Int): UUID {
+        val mostSig = SYSTEM_TRANSPORT_UUID.mostSignificantBits
+        val baseLeast = SYSTEM_TRANSPORT_UUID.leastSignificantBits and -0x10000L
+        val offset = (0x147dL + (userId and 0xFFFF)) and 0xFFFFL
+        return UUID(mostSig, baseLeast or offset)
+    }
 }

@@ -251,7 +251,10 @@ private fun CompanionScreen(
             Text("No associations found")
         } else {
             uiState.associations.forEach { assoc ->
-                val hasScreenAutomationTrust = assoc.isTrusted && (assoc.trustTypes?.contains(android.companion.CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION) == true)
+                val hasScreenAutomationTrust = assoc.isTrusted
+                        && (assoc.trustTypes?.contains(
+                            android.companion.CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION
+                        ) == true)
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("Device: ${assoc.displayName ?: "Unknown"}")
@@ -261,17 +264,28 @@ private fun CompanionScreen(
                         Text("Trust Types: ${assoc.trustTypes?.joinToString() ?: "None"}")
                         Spacer(modifier = Modifier.height(8.dp))
                         if (!hasScreenAutomationTrust) {
-                            Button(
-                                onClick = {
-                                    viewModel.requestTrustPairing(assoc.id, mainExecutor) { intentSender ->
-                                        trustPairingLauncher.launch(
-                                            IntentSenderRequest.Builder(intentSender).build()
-                                        )
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Enable Screen Automation Trust")
+                            if (uiState.isTrustPairingEnabled) {
+                                Button(
+                                    onClick = {
+                                        viewModel.requestTrustPairing(
+                                            assoc.id, mainExecutor
+                                        ) { intentSender ->
+                                            trustPairingLauncher.launch(
+                                                IntentSenderRequest.Builder(intentSender).build()
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Enable Screen Automation Trust")
+                                }
+                            } else {
+                                Text(
+                                    text = "To enable trust, initiate trust pairing from the " +
+                                        "originating (sending) device.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                         }
