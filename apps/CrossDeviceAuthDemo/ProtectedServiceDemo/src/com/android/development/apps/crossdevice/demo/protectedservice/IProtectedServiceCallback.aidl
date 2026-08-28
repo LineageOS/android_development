@@ -18,5 +18,9 @@ package com.android.development.apps.crossdevice.demo.protectedservice;
 
 /** AIDL callback interface for returning authentication verification results. */
 interface IProtectedServiceCallback {
-    void onVerificationResult(boolean success, String errorMsg);
+    void onVerificationResult(
+        boolean success,
+        String errorMsg,
+        String authenticatedMessage
+    );
 }

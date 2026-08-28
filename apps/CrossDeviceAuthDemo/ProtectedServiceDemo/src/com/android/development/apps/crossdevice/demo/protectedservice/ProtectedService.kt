@@ -32,6 +32,7 @@ import android.companion.AssociationInfo
 import android.os.OutcomeReceiver
 import android.os.Binder
 import android.os.RemoteException
+import android.os.UserHandle
 import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import java.nio.ByteBuffer
@@ -66,7 +67,7 @@ class ProtectedService : Hilt_ProtectedService() {
             val callingPackages = packageManager.getPackagesForUid(callingUid)
             if (callingPackages.isNullOrEmpty()) {
                 try {
-                    callback.onVerificationResult(false, "Unknown calling package")
+                    callback.onVerificationResult(false, "Unknown calling package", null)
                 } catch (e: RemoteException) {
                     Log.e(TAG, "Failed to call callback", e)
                 }
@@ -101,8 +102,21 @@ class ProtectedService : Hilt_ProtectedService() {
 
                         logStore.addLog(formatLog("SUCCESS: Access granted."))
                         logStore.setAuthResult(true, requestUuid)
+                        val messageStr = if (result.toString().startsWith("android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage@")) {
+                            "CrossDeviceAuthenticatedMessage(\n" +
+                                "  deviceId=${result.sourceDeviceId},\n" +
+                                "  callingPackage=${result.callingPackage.packageName},\n" +
+                                "  userId=${result.callingPackage.user.identifier},\n" +
+                                "  callingPackageInForeground=${result.isCallingPackageInForeground},\n" +
+                                "  isDeviceSecure=${result.isDeviceSecure},\n" +
+                                "  isDeviceLocked=${result.isDeviceLocked},\n" +
+                                "  timestamp=${result.timestamp}\n" +
+                                ")"
+                        } else {
+                            result.toString()
+                        }
                         try {
-                            callback.onVerificationResult(true, "")
+                            callback.onVerificationResult(true, "", messageStr)
                         } catch (e: RemoteException) {
                             Log.e(TAG, "Failed to call callback", e)
                         }
@@ -117,7 +131,7 @@ class ProtectedService : Hilt_ProtectedService() {
                         logStore.addLog(formatLog("FAILURE: Access denied (${error.message})"))
                         logStore.setAuthResult(false, requestUuid)
                         try {
-                            callback.onVerificationResult(false, error.message ?: "Unknown error")
+                            callback.onVerificationResult(false, error.message ?: "Unknown error", null)
                         } catch (e: RemoteException) {
                             Log.e(TAG, "Failed to call callback", e)
                         }
@@ -129,6 +143,7 @@ class ProtectedService : Hilt_ProtectedService() {
         // Do not do this in a real implementation. This is for demo purposes only using the "masquerade" feature.
         override fun requestRemoteProtectedServiceAccess(deviceId: DeviceId, callback: IProtectedServiceRequestCallback) {
             val callingUid = Binder.getCallingUid()
+            val callingUserId = UserHandle.getUserId(callingUid)
             val callingPackages = packageManager.getPackagesForUid(callingUid)
             if (callingPackages.isNullOrEmpty()) {
                 try {
@@ -141,7 +156,7 @@ class ProtectedService : Hilt_ProtectedService() {
 
             val callingPackage = callingPackages[0]
 
-            Log.i(TAG, "requestRemoteProtectedServiceAccess called by package: $callingPackage for device: $deviceId")
+            Log.i(TAG, "requestRemoteProtectedServiceAccess called by package: $callingPackage for device: $deviceId, userId: $callingUserId")
 
             val config = masqueradeRepository.getMasqueradeConfig()
             Log.i(TAG, "requestRemoteProtectedServiceAccess: isEnabled=${config.isEnabled}, deviceType=${config.deviceType}")
@@ -159,6 +174,7 @@ class ProtectedService : Hilt_ProtectedService() {
                     .setDeviceAutomotive(config.deviceType == DeviceType.AUTOMOTIVE)
                     .setDeviceXrPeripheral(config.deviceType == DeviceType.XR)
                     .setCurrentSignatures(getAppSignatures(this@ProtectedService, targetPkg))
+                    .setUserId(callingUserId)
                     .build()
 
                 authPolicyManager.createTestCrossDeviceAuthenticationRequest(
