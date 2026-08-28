@@ -17,6 +17,7 @@
 package com.example.android.agenttask
 
 import android.app.PendingIntent
+import android.app.personalcontext.hint.UserInputHint as AppUserInputHint
 import android.app.personalcontext.insight.ActionableInsight
 import android.app.personalcontext.insight.InsightActionDetails
 import android.app.personalcontext.insight.InsightDisplayDetails
@@ -47,7 +48,7 @@ class AgentContextUnderstanderService : ContextUnderstanderService() {
         // Extract the user input text from triggering hints if available
         var whisperText = DEFAULT_WHISPER_TEXT
         for (hint in request.hints) {
-            if (hint is UserInputHint) {
+            if (hint is AppUserInputHint) {
                 val text = hint.userInputText?.text?.toString()
                 if (!text.isNullOrBlank()) {
                     whisperText = text
