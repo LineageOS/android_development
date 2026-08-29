@@ -38,7 +38,8 @@
                 android:propertyName="rotation"
                 android:valueFrom="0"
                 android:valueTo="360"
-                android:valueType="floatType" />
+                android:valueType="floatType"
+                android:interpolator="@android:anim/linear_interpolator" />
         </aapt:attr>
     </target>
 </animated-vector>
