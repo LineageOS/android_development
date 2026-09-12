@@ -17,13 +17,13 @@
 package com.example.android.agenttask
 
 import android.app.PendingIntent
+import android.app.personalcontext.PersonalContextManager
 import android.app.personalcontext.hint.UserInputHint as AppUserInputHint
 import android.app.personalcontext.insight.ActionableInsight
 import android.app.personalcontext.insight.InsightActionDetails
 import android.app.personalcontext.insight.InsightDisplayDetails
 import android.app.personalcontext.insight.ScreenWhisperInsight
 import android.content.Intent
-import android.service.personalcontext.PersonalContextManager
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.UserInputHint
 import android.service.personalcontext.understander.ContextUnderstanderService

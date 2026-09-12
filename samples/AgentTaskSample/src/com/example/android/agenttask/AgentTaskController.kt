@@ -208,11 +208,6 @@ class AgentTaskController(
             }
         }
 
-    fun setUnderstanderEnabled(enabled: Boolean) {
-        uiState = uiState.copy(isUnderstanderEnabled = enabled)
-        screenWhispersController.setUnderstanderEnabled(enabled)
-    }
-
     fun triggerScreenWhisper(text: String) {
         screenWhispersController.triggerScreenWhisper(text)
     }
