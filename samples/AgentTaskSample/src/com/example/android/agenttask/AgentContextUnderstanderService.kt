@@ -16,6 +16,7 @@
 
 package com.example.android.agenttask
 
+import android.app.Flags
 import android.app.PendingIntent
 import android.app.personalcontext.PersonalContextManager
 import android.app.personalcontext.hint.UserInputHint as AppUserInputHint
@@ -29,6 +30,7 @@ import android.service.personalcontext.hint.UserInputHint
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.service.personalcontext.understander.UnderstandRequest
 import android.service.personalcontext.understander.UnderstandResult
+import androidx.annotation.RequiresFlag
 
 /**
  * Sample implementation of [ContextUnderstanderService] demonstrating how an agent receives context
@@ -58,17 +60,20 @@ class AgentContextUnderstanderService : ContextUnderstanderService() {
         }
 
         // Build a Screen Whisper insight if the destination was requested
-        if ((request.destinations and PersonalContextManager.DESTINATION_SCREEN_WHISPER) != 0) {
-            val whisperInsight = createWhisperInsight(whisperText)
-            builder.setResponseForDestination(
-                PersonalContextManager.DESTINATION_SCREEN_WHISPER,
-                whisperInsight,
-            )
+        if (Flags.statusBarAgentIcon()) {
+            if ((request.destinations and PersonalContextManager.DESTINATION_SCREEN_WHISPER) != 0) {
+                val whisperInsight = createWhisperInsight(whisperText)
+                builder.setResponseForDestination(
+                    PersonalContextManager.DESTINATION_SCREEN_WHISPER,
+                    whisperInsight,
+                )
+            }
         }
 
         return builder.build()
     }
 
+    @RequiresFlag(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     private fun createWhisperInsight(text: String): ScreenWhisperInsight {
         val displayDetails = InsightDisplayDetails.Builder(text).build()
         val actionDetails =

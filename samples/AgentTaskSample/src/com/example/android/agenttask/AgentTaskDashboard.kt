@@ -17,6 +17,7 @@
 package com.example.android.agenttask
 
 import android.agenticon.AgentTaskEvent
+import android.app.Flags
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -594,8 +595,20 @@ fun AgentTaskDashboard(
         }
 
         if (advancedIconsExpanded) {
-            val maxLeading = remember { AgentTaskEvent.getMaxAllowedLeadingIcons() }
-            val maxTrailing = remember { AgentTaskEvent.getMaxAllowedTrailingIcons() }
+            val maxLeading = remember {
+                if (Flags.statusBarAgentIcon()) {
+                    AgentTaskEvent.getMaxAllowedLeadingIcons()
+                } else {
+                    0
+                }
+            }
+            val maxTrailing = remember {
+                if (Flags.statusBarAgentIcon()) {
+                    AgentTaskEvent.getMaxAllowedTrailingIcons()
+                } else {
+                    0
+                }
+            }
 
             Column(
                 modifier =
