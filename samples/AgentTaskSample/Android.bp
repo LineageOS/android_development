@@ -24,6 +24,8 @@ android_app {
     manifest: "AndroidManifest.xml",
 
     static_libs: [
+        "android.app.flags-aconfig-java",
+        "androidx.annotation_annotation",
         "androidx.activity_activity-compose",
         "androidx.compose.runtime_runtime",
         "androidx.compose.foundation_foundation",

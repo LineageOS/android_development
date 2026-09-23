@@ -20,6 +20,7 @@ import android.agenticon.AgentTaskEvent
 import android.agenticon.AgentTaskOutcome
 import android.agenticon.AgentTaskState
 import android.agenticon.AgentTaskUpdate
+import android.app.Flags
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.StatusBarManager
@@ -174,6 +175,9 @@ class AgentTaskController(
     private val outcomeReceiver =
         object : OutcomeReceiver<AgentTaskOutcome, Throwable> {
             override fun onResult(result: AgentTaskOutcome) {
+                if (!Flags.statusBarAgentIcon()) {
+                    return
+                }
                 scope.launch(Dispatchers.IO) {
                     val bounds =
                         context.display?.displayId?.let { displayId ->
@@ -239,6 +243,9 @@ class AgentTaskController(
 
     /** Refreshes the status indicators from the StatusBarManager. */
     fun refreshStatus() {
+        if (!Flags.statusBarAgentIcon()) {
+            return
+        }
         scope.launch(Dispatchers.IO) {
             val activityEnabled = isAgentTaskActivityEnabled()
             val understanderEnabled = screenWhispersController.isUnderstanderEnabled()
@@ -288,6 +295,9 @@ class AgentTaskController(
         actionConfig: AgentTaskActionConfig = AgentTaskActionConfig(),
         notificationConfig: AgentTaskNotificationConfig = AgentTaskNotificationConfig(),
     ) {
+        if (!Flags.statusBarAgentIcon()) {
+            return
+        }
         val sbm = statusBarManager ?: return
 
         val summary =
@@ -456,6 +466,10 @@ class AgentTaskController(
 
     /** Clears the active agent task space. */
     fun clearAgentTask() {
+        if (!Flags.statusBarAgentIcon()) {
+            return
+        }
+
         val sbm = statusBarManager ?: return
 
         uiState =

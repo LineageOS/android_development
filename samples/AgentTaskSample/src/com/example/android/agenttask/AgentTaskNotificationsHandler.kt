@@ -16,6 +16,7 @@
 
 package com.example.android.agenttask
 
+import android.app.Flags
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -82,6 +83,9 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         pendingIntent: PendingIntent?,
         agentInteractionFlags: Int,
     ) {
+        if (!Flags.statusBarAgentIcon()) {
+            return
+        }
         val notification =
             Notification.Builder(context, STATE_CHANNEL_ID)
                 .setSmallIcon(stateIcon)
@@ -100,6 +104,9 @@ class AgentTaskNotificationsHandler(private val context: Context) {
         pendingIntent: PendingIntent?,
         agentInteractionFlags: Int,
     ) {
+        if (!Flags.statusBarAgentIcon()) {
+            return
+        }
         val icon = eventIcon ?: Icon.createWithResource(context, R.drawable.ic_agent_task)
         val notification =
             Notification.Builder(context, EVENT_CHANNEL_ID)
