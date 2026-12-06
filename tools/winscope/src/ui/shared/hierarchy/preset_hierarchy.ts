@@ -14,23 +14,14 @@
  * limitations under the License.
  */
 
-import {FilterFlag} from '@common/filter_flag';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
-import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
-export class TextFilterValues {
-  private constructor(
-    public filterString: string,
-    public flags: FilterFlag[],
-  ) {}
-
-  static fromTextFilter(textFilter: TextFilter) {
-    return new TextFilterValues(textFilter.filterString, textFilter.flags);
-  }
-}
-
-export interface PresetHierarchy {
+/**
+ * An interface for preset hierarchy.
+ */
+export declare interface PresetHierarchy {
   hierarchyUserOptions: UserOptions;
   hierarchyFilter: TextFilterValues;
   propertiesUserOptions: UserOptions;

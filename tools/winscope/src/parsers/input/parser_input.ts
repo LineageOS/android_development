@@ -14,18 +14,25 @@
  * limitations under the License.
  */
 
-import {assertDefined, assertTrue} from '@common/assert';
+import {assertDefined} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {Timestamp} from '@common/time/time';
+import {
+  AbstractInputEventParser,
+  InputEventVsyncIdQuery,
+} from '@parsers/input/abstract_input_event_parser';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
+import {VsyncIdQuery} from '@trace_api/custom_queries/vsync_id_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {FileReader} from '@trace_api/file_reader';
 import {EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
+import {Trace} from '@trace_api/trace';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
 import {QueryResult, QueryResults} from '@trace_processor/query_result';
 import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
+import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 type OriginalTraceIndex = number;
@@ -121,6 +128,14 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
     return TraceType.INPUT_EVENT_MERGED;
   }
 
+  getTableName(): string {
+    throw new Error('Not implemented');
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    throw new Error('Not implemented');
+  }
+
   getRealToMonotonicTimeOffsetNs(): bigint | undefined {
     return undefined;
   }
@@ -149,50 +164,49 @@ export class ParserInput implements Parser<HierarchyTreeNode>, FileReader {
     return this.timestamps;
   }
 
-  async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VSYNCID, async () => {
-        assertTrue(entriesRange.start < entriesRange.end);
+  async customQuery<Q>(query: CustomQuery<Q>): Promise<Q> {
+    if (query instanceof VsyncIdQuery) {
+      const entriesRange = {
+        start: 0,
+        end: this.getLengthEntries(),
+      };
+      if (entriesRange.start >= entriesRange.end) {
+        return [] as unknown as Q;
+      }
 
-        const {keyRange, motionRange} = this.getSubTraceRanges(entriesRange);
+      const {keyRange, motionRange} = this.getSubTraceRanges(entriesRange);
 
-        let keyResult: bigint[] = [];
-        if (keyRange !== undefined) {
-          keyResult =
-            (await this.parserKey?.customQuery(
-              CustomQueryType.VSYNCID,
-              keyRange,
-            )) ?? [];
+      let keyResult: bigint[] = [];
+      if (keyRange !== undefined && this.parserKey) {
+        const p = this.parserKey as AbstractInputEventParser;
+        keyResult =
+          (await p.customQuery(new InputEventVsyncIdQuery(keyRange))) ?? [];
+      }
+
+      let motionResult: bigint[] = [];
+      if (motionRange !== undefined && this.parserMotion) {
+        const p = this.parserMotion as AbstractInputEventParser;
+        motionResult =
+          (await p.customQuery(new InputEventVsyncIdQuery(motionRange))) ?? [];
+      }
+
+      const mergedResult: bigint[] = [];
+      let curKeyIndex = 0;
+      let curMotionIndex = 0;
+      for (let i = entriesRange.start; i < entriesRange.end; i++) {
+        if (
+          assertDefined(this.mergedEntryIndexMap)[i][1] ===
+          TraceType.INPUT_KEY_EVENT
+        ) {
+          mergedResult.push(keyResult[curKeyIndex++]);
+        } else {
+          mergedResult.push(motionResult[curMotionIndex++]);
         }
+      }
 
-        let motionResult: bigint[] = [];
-        if (motionRange !== undefined) {
-          motionResult =
-            (await this.parserMotion?.customQuery(
-              CustomQueryType.VSYNCID,
-              motionRange,
-            )) ?? [];
-        }
-
-        const mergedResult: bigint[] = [];
-        let curKeyIndex = 0;
-        let curMotionIndex = 0;
-        for (let i = entriesRange.start; i < entriesRange.end; i++) {
-          if (
-            assertDefined(this.mergedEntryIndexMap)[i][1] ===
-            TraceType.INPUT_KEY_EVENT
-          ) {
-            mergedResult.push(keyResult[curKeyIndex++]);
-          } else {
-            mergedResult.push(motionResult[curMotionIndex++]);
-          }
-        }
-        return mergedResult;
-      })
-      .getResult();
+      return mergedResult as unknown as Q;
+    }
+    throw NOT_IMPLEMENTED_ERROR;
   }
 
   // Given the entries range for the merged trace, get the entries ranges for

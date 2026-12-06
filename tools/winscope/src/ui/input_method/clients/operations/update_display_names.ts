@@ -17,6 +17,9 @@
 import {Operation} from '@tree_node/operation';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 
+/**
+ * An operation to update the display names of the client nodes.
+ */
 export class UpdateDisplayNames implements Operation<UiHierarchyTreeNode> {
   apply(node: UiHierarchyTreeNode): void {
     const client = node.findDfs((node) => node.name === 'client');

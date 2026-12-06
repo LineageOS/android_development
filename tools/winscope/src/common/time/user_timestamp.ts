@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import {assertTrue} from '@common/assert';
+
 /**
  * Utility functions for working with timestamps.
  */
@@ -27,6 +29,8 @@ const ISO_TIMESTAMP_REGEX =
 const ELAPSED_TIME_REGEX =
   /^(?=.)([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?([0-9]+ns)?$/;
 const NS_TIME_REGEX = /^\s*[0-9]+(\s?ns)?\s*$/;
+const FILENAME_TIME_REGEX =
+  /_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$/;
 
 /**
  * Represents a timestamp string provided by a user.
@@ -68,9 +72,11 @@ export class UserTimestamp {
   }
 
   /**
-   * Checks if a string is in real date and time format (YYYY-MM-DD, HH:mm:ss.ns).
+   * Checks if a string is in real date and time format (YYYY-MM-DD,
+   * HH:mm:ss.ns).
    *
-   * @return True if the string is in real date and time format, false otherwise.
+   * @return True if the string is in real date and time format, false
+   *     otherwise.
    */
   isRealDateTimeFormat(): boolean {
     return REAL_DATE_TIME_REGEX.test(this.timestampHuman);
@@ -86,9 +92,22 @@ export class UserTimestamp {
   }
 
   /**
+   * Adds or replaces filename format timestamp (_YYYY-MM-DD_HH_MM) with new
+   * value.
+   *
+   * @return String with replaced timestamp.
+   */
+  addOrReplaceFilenameFormatTimestamp(newTs: string): string {
+    const newValue = '_' + newTs;
+    assertTrue(FILENAME_TIME_REGEX.test(newValue));
+    return this.timestampHuman.replace(FILENAME_TIME_REGEX, '') + newValue;
+  }
+
+  /**
    * Checks if a string is in a human-readable real timestamp format.
    *
-   * @return True if the string is in a human-readable real timestamp format, false otherwise.
+   * @return True if the string is in a human-readable real timestamp format,
+   *     false otherwise.
    */
   isHumanRealTimestampFormat(): boolean {
     return (

@@ -14,10 +14,29 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, Inject, input, OnDestroy, OnInit, output, signal,} from '@angular/core';
+import {ClipboardModule} from '@angular/cdk/clipboard';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  OnInit,
+  output,
+  signal,
+  Signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import {MatButtonModule, MatIconButton} from '@angular/material/button';
-import {MatButtonToggleChange, MatButtonToggleModule,} from '@angular/material/button-toggle';
+import {
+  MatButtonToggleChange,
+  MatButtonToggleModule,
+} from '@angular/material/button-toggle';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIcon, MatIconModule, MatIconRegistry} from '@angular/material/icon';
@@ -30,8 +49,11 @@ import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
 import {assertDefined} from '@common/assert';
 import {Distance} from '@common/geometry/distance';
+import {MouseEventButton} from '@common/mouse_event_button';
 import {Store} from '@common/store/store';
-import {getRootUrl} from '@common/window';
+import {getWebglUnsupportedHelp, WebglUnsupportedHelp} from '@compat/env/warnings';
+import {getFullShadeIconUrl, getPartialShadeIconUrl} from '@compat/icons';
+import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
@@ -43,11 +65,13 @@ import {ShadingMode} from '@ui/shared/rects/shading_mode';
 import {UiRect} from '@ui/shared/rects/ui_rect';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+const MINI_RECTS_CANVAS: string = 'miniRectsCanvas';
+
 @Component({
   selector: 'rects-view',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     MatButtonModule,
     MatButtonToggleModule,
     MatDividerModule,
@@ -57,63 +81,51 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
     MatInputModule,
     MatSliderModule,
     MatTooltipModule,
+    ClipboardModule,
     CollapsibleSectionTitleComponent,
     UserOptionsComponent,
   ],
   templateUrl: './rects_component.ng.html',
   styleUrls: ['./rects_component.scss'],
+  host: {
+    '(wheel)': 'onScroll($event)',
+    '(window:resize)': 'onResize()',
+  },
 })
 export class RectsComponent implements OnInit, OnDestroy {
   Analytics = Analytics;
 
-  title = input.required<string>();
-  rects = input.required<UiRect[]>();
-  displays = input.required<DisplayIdentifier[]>();
-  shadingModes = input.required<ShadingMode[]>();
-  userOptions = input.required<UserOptions>();
-  dependencies = input.required<TraceType[]>();
+  readonly title = input.required<string>();
+  readonly rects = input.required<readonly UiRect[]>();
+  readonly displays = input.required<readonly DisplayIdentifier[]>();
+  readonly shadingModes = input.required<readonly ShadingMode[]>();
+  readonly userOptions = input.required<UserOptions>();
+  readonly dependencies = input.required<readonly TraceType[]>();
 
-  zoomFactor = input(1);
-  store = input<Store>();
-  miniRects = input<UiRect[]>();
-  highlightedItem = input('');
-  groupLabel = input('Displays');
-  isStackBased = input(false);
-  rectSpec = input<RectSpec>();
-  allRectSpecs = input<RectSpec[]>();
-  pinnedIds = input<string[]>([]);
-  isDarkMode = input(false);
+  readonly zoomFactor = input(1);
+  readonly store = input<Store>();
+  readonly hasMiniRects = input(false);
+  readonly miniRectsTitle = input<string>();
+  readonly miniRects = input<readonly UiRect[]>([]);
+  readonly highlightedItem = input('');
+  readonly groupLabel = input('Displays');
+  readonly isStackBased = input(false);
+  readonly rectSpec = input<RectSpec>();
+  readonly allRectSpecs = input<readonly RectSpec[]>();
+  readonly pinnedIds = input<readonly string[]>([]);
+  readonly isDarkMode = input(false);
 
-  collapseButtonClicked = output();
+  readonly collapseButtonClicked = output();
   readonly rectsDblClick = output<string>();
   readonly miniRectsDblClick = output<void>();
   readonly rectTypeButtonClick = output<TraceRectType>();
   readonly highlightedIdChange = output<string>();
   readonly optionsChange = output<UserOptions>();
 
-  legendExpanded = false;
-  private internalRects: UiRect[] = [];
-  private internalMiniRects?: UiRect[];
-  private storeKeyZSpacingFactor = '';
-  private storeKeyShadingMode = '';
-  private storeKeySelectedDisplays = '';
-  private internalDisplays: DisplayIdentifier[] | undefined;
-  private internalHighlightedItem = '';
-  currentDisplays: DisplayIdentifier[] = [];
-  largeRectsMapper3d = new Mapper3D();
-  private miniRectsMapper3d = new Mapper3D();
-  private largeRectsCanvas?: Canvas;
-  private miniRectsCanvas?: Canvas;
-  private resizeObserver = new ResizeObserver((_) => {
-    this.updateLargeRectsPosition();
-  });
-  private largeRectsCanvasElement?: HTMLCanvasElement;
-  private miniRectsCanvasElement?: HTMLCanvasElement;
-  private largeRectsLabelsElement?: HTMLElement;
-  private mouseMoveListener = (event: MouseEvent) => this.onMouseMove(event);
-  private mouseUpListener = () => this.onMouseUp();
-  private panning = false;
-
+  readonly legendExpanded = signal(false);
+  readonly webglUnsupported = signal(false);
+  readonly webglHelp = getWebglUnsupportedHelp();
+  private readonly panning = signal(false);
   private readonly defaultRectType = signal<TraceRectType | undefined>(
     undefined,
   );
@@ -125,25 +137,52 @@ export class RectsComponent implements OnInit, OnDestroy {
     );
   });
 
+  readonly noRectsPlaceholder = computed(() => {
+    return `No ${
+      this.dependencies().length > 0
+        ? TRACE_INFO[this.dependencies()[0]].name + ' rects'
+        : 'rects'
+    } found.`;
+  });
+
+  readonly miniRectsCanvasElementRef: Signal<
+    ElementRef<HTMLCanvasElement> | undefined
+  > = viewChild<ElementRef<HTMLCanvasElement>>(MINI_RECTS_CANVAS);
+
+  private internalRects: UiRect[] = [];
+  private internalMiniRects?: UiRect[];
+  private storeKeyZSpacingFactor = '';
+  private storeKeyShadingMode = '';
+  private storeKeySelectedDisplays = '';
+  private internalDisplays: DisplayIdentifier[] | undefined;
+  private internalHighlightedItem = '';
+  readonly currentDisplays = signal<DisplayIdentifier[]>([]);
+  largeRectsMapper3d = new Mapper3D();
+  private miniRectsMapper3d = new Mapper3D();
+  private largeRectsCanvas?: Canvas;
+  private miniRectsCanvas?: Canvas;
+  private largeRectsCanvasElement?: HTMLCanvasElement;
+  private miniRectsCanvasElement?: HTMLCanvasElement;
+  private largeRectsLabelsElement?: HTMLElement;
+  private mouseMoveListener = (event: MouseEvent) => this.onMouseMove(event);
+  private mouseUpListener = () => this.onMouseUp();
+  private activeDragButton?: number;
+  private resizeObserver?: ResizeObserver;
+
   private static readonly ZOOM_SCROLL_RATIO = 0.3;
 
-  constructor(
-    @Inject(ElementRef) private elementRef: ElementRef<HTMLElement>,
-    @Inject(MatIconRegistry) private matIconRegistry: MatIconRegistry,
-    @Inject(DomSanitizer) private domSanitizer: DomSanitizer,
-    @Inject(ChangeDetectorRef) private changeDetectorRef: ChangeDetectorRef,
-  ) {
-    this.matIconRegistry.addSvgIcon(
-      'cube_full_shade',
-      this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'cube_full_shade.svg',
-      ),
-    );
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly logger: Logger = getLogger('RectsComponent');
+  private readonly matIconRegistry = inject(MatIconRegistry);
+  private readonly domSanitizer = inject(DomSanitizer);
+  private changeDetectorRef = inject(ChangeDetectorRef);
+
+  constructor() {
+    this.matIconRegistry.addSvgIcon('cube_full_shade', this.domSanitizer.bypassSecurityTrustResourceUrl(getFullShadeIconUrl()));
     this.matIconRegistry.addSvgIcon(
       'cube_partial_shade',
-      this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'cube_partial_shade.svg',
-      ),
+      this.domSanitizer.bypassSecurityTrustResourceUrl(getPartialShadeIconUrl()),
     );
 
     const initialStoreKeysEffect = effect(() => {
@@ -155,7 +194,7 @@ export class RectsComponent implements OnInit, OnDestroy {
     });
 
     effect(() => {
-      const rects = this.rects();
+      const rects = [...this.rects()];
       const rectsChanged = this.internalRects !== rects;
       const shouldUpdateBoundingBox =
         this.internalRects.length === 0 && rects.length > 0;
@@ -164,7 +203,7 @@ export class RectsComponent implements OnInit, OnDestroy {
         this.largeRectsMapper3d.setRects(this.internalRects);
       }
 
-      const displays = this.displays();
+      const displays = [...this.displays()];
       const displaysChanged =
         !this.internalDisplays ||
         this.internalDisplays.length !== displays.length ||
@@ -198,15 +237,55 @@ export class RectsComponent implements OnInit, OnDestroy {
     });
 
     effect(() => {
-      const pinnedIds = this.pinnedIds();
+      const pinnedIds = [...this.pinnedIds()];
       this.largeRectsMapper3d.setPinnedIds(pinnedIds);
       this.updateLargeRectsColors();
     });
 
     effect(() => {
-      const miniRects = this.miniRects();
+      if (this.miniRectsCanvasElement || this.webglUnsupported()) {
+        return;
+      }
+      const miniRectsCanvasElement =
+        this.miniRectsCanvasElementRef()?.nativeElement;
+      if (!miniRectsCanvasElement) {
+        return;
+      }
+      this.miniRectsCanvasElement = miniRectsCanvasElement;
+      try {
+        this.miniRectsCanvas = new Canvas(
+          miniRectsCanvasElement,
+          undefined,
+          () => this.isDarkMode(),
+        );
+        const gl = this.miniRectsCanvas.renderer.getContext();
+        if (!gl || (gl.isContextLost && gl.isContextLost())) {
+          this.logger.warn('miniRectsCanvas WebGL context is null or lost.');
+          queueMicrotask(() => {
+            this.webglUnsupported.set(true);
+          });
+          return;
+        }
+      } catch (e) {
+        this.logger.error('Error initializing miniRectsCanvas:', e);
+        if (e instanceof Error && /WebGL/i.test(e.message)) {
+          this.logger.warn(
+            'WebGL error detected in miniRectsCanvas catch block: ' + e.message,
+          );
+          queueMicrotask(() => {
+            this.webglUnsupported.set(true);
+          });
+          return;
+        }
+        throw e;
+      }
+    });
+
+    effect(() => {
+      const miniRects = [...this.miniRects()];
+      const hasMiniRects = this.hasMiniRects();
       const isDarkMode = this.isDarkMode();
-      if (miniRects && (miniRects.length > 0 || isDarkMode)) {
+      if (hasMiniRects && (miniRects.length > 0 || isDarkMode)) {
         this.internalMiniRects = miniRects;
         this.drawMiniRects();
       }
@@ -218,7 +297,7 @@ export class RectsComponent implements OnInit, OnDestroy {
     });
 
     const allowedShadingModesEffect = effect(() => {
-      this.largeRectsMapper3d.setAllowedShadingModes(this.shadingModes());
+      this.largeRectsMapper3d.setAllowedShadingModes([...this.shadingModes()]);
       allowedShadingModesEffect.destroy();
     });
 
@@ -249,12 +328,33 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    let lastWidth = 0;
+    let lastHeight = 0;
+    this.resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const {width, height} = entry.contentRect;
+        if (width === 0 && height === 0) {
+          continue;
+        }
+        if (lastWidth === 0 && lastHeight === 0) {
+          lastWidth = width;
+          lastHeight = height;
+          continue;
+        }
+        if (width !== lastWidth || height !== lastHeight) {
+          lastWidth = width;
+          lastHeight = height;
+          this.onResize();
+        }
+      }
+    });
+    this.resizeObserver.observe(this.elementRef.nativeElement);
+
     const canvasContainer = assertDefined(
       this.elementRef.nativeElement.querySelector<HTMLElement>(
         '.rects-content',
       ),
     );
-    this.resizeObserver.observe(canvasContainer);
 
     this.largeRectsCanvasElement = assertDefined(
       canvasContainer.querySelector<HTMLCanvasElement>('.large-rects-canvas'),
@@ -262,26 +362,48 @@ export class RectsComponent implements OnInit, OnDestroy {
     this.largeRectsLabelsElement = assertDefined(
       canvasContainer.querySelector<HTMLElement>('.large-rects-labels'),
     );
-    this.largeRectsCanvas = new Canvas(
-      this.largeRectsCanvasElement,
-      this.largeRectsLabelsElement,
-      () => this.isDarkMode(),
-      (id) => this.highlightedIdChange.emit(id),
+
+    try {
+      this.largeRectsCanvas = new Canvas(
+        this.largeRectsCanvasElement,
+        this.largeRectsLabelsElement,
+        () => this.isDarkMode(),
+        (id) => this.onLabelClick(id),
+      );
+      const gl = this.largeRectsCanvas.renderer.getContext();
+      if (!gl || (gl.isContextLost && gl.isContextLost())) {
+        this.logger.warn('WebGL context is null or lost.');
+        this.webglUnsupported.set(true);
+        return;
+      }
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) {
+        this.logger.debug(
+          'WebGL Renderer: ' + gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+        );
+      } else {
+        this.logger.debug('WebGL Renderer: ' + gl.getParameter(gl.RENDERER));
+      }
+    } catch (e) {
+      this.logger.error('Error initializing largeRectsCanvas:', e);
+      if (e instanceof Error && /WebGL/i.test(e.message)) {
+        this.logger.warn(
+          'WebGL error detected in largeRectsCanvas catch block: ' + e.message,
+        );
+        this.webglUnsupported.set(true);
+        return;
+      }
+      throw e;
+    }
+
+    this.largeRectsCanvasElement.addEventListener('mousedown', (event) =>
+      this.onCanvasMouseDown(event),
     );
-    this.largeRectsCanvasElement.addEventListener('mousedown', () =>
-      this.onCanvasMouseDown(),
+    this.largeRectsLabelsElement.addEventListener('mousedown', (event) =>
+      this.onCanvasMouseDown(event),
     );
 
     this.largeRectsMapper3d.increaseZoomFactor(this.zoomFactor() - 1);
-
-    this.miniRectsCanvasElement = canvasContainer.querySelector(
-      '.mini-rects-canvas',
-    )! as HTMLCanvasElement;
-    this.miniRectsCanvas = new Canvas(
-      this.miniRectsCanvasElement,
-      undefined,
-      () => this.isDarkMode(),
-    );
   }
 
   ngOnDestroy() {
@@ -308,8 +430,12 @@ export class RectsComponent implements OnInit, OnDestroy {
       return;
     }
 
+    let currentDisplays: DisplayIdentifier[];
+    untracked(() => {
+      currentDisplays = this.currentDisplays();
+    });
     const curr = this.internalDisplays.filter((display) =>
-      this.currentDisplays.some((curr) => curr.displayId === display.displayId),
+      currentDisplays.some((curr) => curr.displayId === display.displayId),
     );
     if (curr.length > 0) {
       this.updateCurrentDisplays(curr);
@@ -354,21 +480,28 @@ export class RectsComponent implements OnInit, OnDestroy {
 
   private updateDisplaysFromStore(store: Store): boolean {
     const storedSelectedDisplays = store.get(this.storeKeySelectedDisplays);
-    if (storedSelectedDisplays !== undefined) {
-      const storedIds: Array<number | string> = JSON.parse(
-        storedSelectedDisplays,
-      );
-      const displays = assertDefined(this.internalDisplays).filter(
-        (display) => {
-          return storedIds.some((id) => display.displayId === id);
-        },
-      );
-      if (displays.length > 0) {
-        this.updateCurrentDisplays(displays, false);
-        return true;
-      }
+    if (!storedSelectedDisplays) {
+      return false;
     }
-    return false;
+    const storedIds: Array<number | string> = JSON.parse(
+      storedSelectedDisplays,
+    ) as Array<number | string>;
+    const displays = assertDefined(this.internalDisplays).filter((display) => {
+      return storedIds.some((id) => display.displayId === id);
+    });
+    if (displays.length === 0) {
+      return false;
+    }
+    const hasRects = displays.some((display) =>
+      this.internalRects.some(
+        (rect) => !rect.isDisplay && rect.groupId === display.groupId,
+      ),
+    );
+    if (!hasRects) {
+      return false;
+    }
+    this.updateCurrentDisplays(displays, false);
+    return true;
   }
 
   onSeparationSliderChange(factor: number) {
@@ -393,7 +526,6 @@ export class RectsComponent implements OnInit, OnDestroy {
     this.redrawLargeRectsAndLabels(true);
   }
 
-  @HostListener('wheel', ['$event'])
   onScroll(event: WheelEvent) {
     if ((event.target as HTMLElement).className === 'large-rects-canvas') {
       event.preventDefault();
@@ -407,19 +539,39 @@ export class RectsComponent implements OnInit, OnDestroy {
     }
   }
 
-  onCanvasMouseDown() {
+  onResize() {
+    this.updateLargeRectsPosition();
+    if (this.hasMiniRects()) {
+      this.drawMiniRects();
+    }
+  }
+
+  onCanvasMouseDown(event: MouseEvent) {
+    this.activeDragButton = event.button;
+    this.panning.set(false);
     document.addEventListener('mousemove', this.mouseMoveListener);
     document.addEventListener('mouseup', this.mouseUpListener);
   }
 
   onMouseMove(event: MouseEvent) {
-    this.panning = true;
-    const distance: Distance = {dx: event.movementX, dy: event.movementY};
-    this.largeRectsMapper3d.addPanScreenDistance(distance);
-    this.updateLargeRectsPosition();
+    this.panning.set(true);
+    if (
+      this.activeDragButton === MouseEventButton.AUXILIARY ||
+      this.activeDragButton === MouseEventButton.SECONDARY
+    ) {
+      const currentRotation = this.largeRectsMapper3d.getCameraRotationFactor();
+      const newRotation = currentRotation + event.movementX * 0.005;
+      this.largeRectsMapper3d.setCameraRotationFactor(newRotation);
+      this.updateLargeRectsPositionAndLabels();
+    } else {
+      const distance: Distance = {dx: event.movementX, dy: event.movementY};
+      this.largeRectsMapper3d.addPanScreenDistance(distance);
+      this.updateLargeRectsPosition();
+    }
   }
 
   onMouseUp() {
+    this.activeDragButton = undefined;
     document.removeEventListener('mousemove', this.mouseMoveListener);
     document.removeEventListener('mouseup', this.mouseUpListener);
   }
@@ -441,7 +593,9 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   getSelectTriggerValue(): string {
-    return this.currentDisplays.map((d) => d.name).join(', ');
+    return this.currentDisplays()
+      .map((d) => d.name)
+      .join(', ');
   }
 
   onOnlyButtonClick(event: MouseEvent, selected: DisplayIdentifier) {
@@ -452,8 +606,8 @@ export class RectsComponent implements OnInit, OnDestroy {
   }
 
   onRectClick(event: MouseEvent) {
-    if (this.panning) {
-      this.panning = false;
+    if (this.panning()) {
+      this.panning.set(false);
       return;
     }
     event.preventDefault();
@@ -462,6 +616,14 @@ export class RectsComponent implements OnInit, OnDestroy {
     if (id !== undefined) {
       this.notifyHighlightedItem(id);
     }
+  }
+
+  onLabelClick(id: string) {
+    if (this.panning()) {
+      this.panning.set(false);
+      return;
+    }
+    this.notifyHighlightedItem(id);
   }
 
   onRectDblClick(event: MouseEvent) {
@@ -513,12 +675,13 @@ export class RectsComponent implements OnInit, OnDestroy {
   onRectTypeButtonClicked(event: MatButtonToggleChange) {
     const spec: RectSpec = event.value;
     this.rectTypeButtonClick.emit(spec.type);
+    (document.activeElement as HTMLElement)?.blur();
   }
 
   showExpandButton(options: HTMLElement): boolean {
     return (
       options.scrollHeight > options.clientHeight ||
-      (this.legendExpanded && options.scrollHeight > 24)
+      (this.legendExpanded() && options.scrollHeight > 24)
     );
   }
 
@@ -545,7 +708,9 @@ export class RectsComponent implements OnInit, OnDestroy {
         JSON.stringify(displays.map((d) => d.displayId)),
       );
     }
-    this.currentDisplays = displays;
+    untracked(() => {
+      this.currentDisplays.set(displays);
+    });
     const groupIds = displays.map((d) => d.groupId);
     this.largeRectsMapper3d.setCurrentGroupIds(groupIds);
   }
@@ -628,7 +793,7 @@ export class RectsComponent implements OnInit, OnDestroy {
       this.miniRectsMapper3d.resetToOrthogonalState();
       this.miniRectsMapper3d.setRects(this.internalMiniRects);
 
-      const scene = this.miniRectsMapper3d.computeScene(true);
+      const scene = this.miniRectsMapper3d.computeScene(true, false);
       this.miniRectsCanvas.updateViewPosition(
         scene.camera,
         scene.boundingBox,
@@ -637,12 +802,6 @@ export class RectsComponent implements OnInit, OnDestroy {
       this.miniRectsCanvas.updateRects(scene.rects);
       this.miniRectsCanvas.updateLabels(scene.labels);
       this.miniRectsCanvas.renderView();
-
-      // Canvas internally sets these values to 100%. They need to be reset afterwards
-      if (this.miniRectsCanvasElement) {
-        this.miniRectsCanvasElement.style.width = '30%';
-        this.miniRectsCanvasElement.style.height = '30%';
-      }
     }
   }
 

@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +50,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.ValueKey
 import com.android.compose.grid.VerticalGrid
+import com.android.compose.modifiers.thenIf
 import com.android.mechanics.compose.modifier.verticalFadeContentReveal
 import com.android.mechanics.compose.modifier.verticalTactileSurfaceReveal
 import kotlin.math.abs
@@ -120,8 +120,6 @@ object QuickSettingsGrid {
     }
 }
 
-class RevealEffectConfig(val deltaY: Float)
-
 /**
  * Display all [tiles] as a grid with [nColumns] columns. The tiles will be expanded if [isExpanded]
  * is true.
@@ -131,20 +129,12 @@ fun ContentScope.QuickSettingsGrid(
     tiles: List<QuickSettingsTileViewModel>,
     nColumns: Int,
     isExpanded: Boolean,
-    revealEffect: Boolean,
     expansionProgress: () -> Float,
     modifier: Modifier = Modifier,
+    revealEffect: Boolean = false,
     nRowsTarget: Int? = null,
 ) {
     val tileHeight = tileHeight(isExpanded)
-    val density = LocalDensity.current
-    val revealEffectConfig =
-        remember(revealEffect, density) {
-            if (!revealEffect) return@remember null
-            RevealEffectConfig(
-                deltaY = with(density) { QuickSettingsGrid.Dimensions.Spacing.toPx() }
-            )
-        }
 
     Column(modifier) {
         VerticalGrid(
@@ -158,8 +148,8 @@ fun ContentScope.QuickSettingsGrid(
                         viewModel = tile,
                         height = tileHeight,
                         expansionProgress = expansionProgress,
-                        revealEffectConfig = revealEffectConfig,
                         tileId = i,
+                        revealEffect = revealEffect,
                     )
                 }
             }
@@ -190,9 +180,9 @@ private fun ContentScope.Tile(
     viewModel: QuickSettingsTileViewModel,
     height: Dp,
     expansionProgress: () -> Float,
-    revealEffectConfig: RevealEffectConfig?,
     tileId: Int,
     modifier: Modifier = Modifier,
+    revealEffect: Boolean = false,
 ) {
     val isActive = viewModel.isActive
     val icon = viewModel.icon
@@ -213,14 +203,9 @@ private fun ContentScope.Tile(
         modifier =
             modifier
                 .element(viewModel.key)
-                .then(
-                    if (revealEffectConfig != null) {
-                        Modifier.verticalTactileSurfaceReveal(
-                            deltaY = revealEffectConfig.deltaY,
-                            label = "tile($tileId)",
-                        )
-                    } else Modifier
-                )
+                .thenIf(revealEffect) {
+                    Modifier.verticalTactileSurfaceReveal(label = "tile($tileId)")
+                }
                 .fillMaxWidth()
                 // Note: This height modifier is what is setting the size of this tile when idle,
                 // but during transitions the height is actually interpolated and constrained by
@@ -229,14 +214,9 @@ private fun ContentScope.Tile(
                 .clip(QuickSettingsGrid.Shapes.Tile)
                 .clickable(onClick = viewModel.onClick)
                 .drawBehind { drawRect(backgroundColor.value) }
-                .then(
-                    if (revealEffectConfig != null) {
-                        Modifier.verticalFadeContentReveal(
-                            deltaY = revealEffectConfig.deltaY,
-                            label = "tile($tileId)",
-                        )
-                    } else Modifier
-                ),
+                .thenIf(revealEffect) {
+                    Modifier.verticalFadeContentReveal(label = "tile($tileId)")
+                },
         contents =
             remember(icon, title, description, contentColor, showChevron, expansionProgress) {
                 tileContents(

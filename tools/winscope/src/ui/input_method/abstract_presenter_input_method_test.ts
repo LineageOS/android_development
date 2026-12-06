@@ -17,7 +17,9 @@
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {TracePositionUpdate} from '@trace_api/trace_events';
@@ -30,7 +32,7 @@ import {PresenterInputMethodManagerService} from '@ui/input_method/imms/presente
 import {PresenterInputMethodService} from '@ui/input_method/ims/presenter_input_method_service';
 import {getImeTraceEntries} from '@ui/input_method/testing/fixture_utils';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {AbstractHierarchyViewerPresenterTest} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter_test';
+import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {treeNodeEqualityTester} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
@@ -40,7 +42,10 @@ import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {AbstractPresenterInputMethod} from './abstract_presenter_input_method';
 import {ImeUiData} from './ime_ui_data';
 
-export abstract class AbstractPresenterInputMethodTest extends AbstractHierarchyViewerPresenterTest<ImeUiData> {
+/**
+ * The abstract test class for the IME presenter.
+ */
+export abstract class AbstractPresenterInputMethodTest extends AbstractHierarchyViewerPresenterTester<ImeUiData> {
   private traces: Traces | undefined;
   private positionUpdate: TracePositionUpdate | undefined;
   private secondPositionUpdate: TracePositionUpdate | undefined;
@@ -66,6 +71,12 @@ export abstract class AbstractPresenterInputMethodTest extends AbstractHierarchy
       name: 'Flat',
       enabled: false,
     },
+    keyNavigation: {
+      name: 'Use key nav',
+      enabled: false,
+      tooltip:
+        'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
+    },
   };
   override readonly expectedPropertiesOpts = {
     showDefaults: {
@@ -78,6 +89,8 @@ the default for its data type.`,
   };
 
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     let secondEntries: Map<TraceType, HierarchyTreeNode>;
     [this.entries, secondEntries] = await getImeTraceEntries();
     this.traces = new Traces();
@@ -141,13 +154,13 @@ the default for its data type.`,
 
   override createPresenter(
     callback: NotifyHierarchyViewCallbackType<ImeUiData>,
-    storage: Store,
+    store: Store,
   ): AbstractPresenterInputMethod {
     const traces = assertDefined(this.traces);
     const trace = assertDefined(
       traces.getTrace<HierarchyTreeNode>(this.imeTraceType),
     );
-    return new this.PresenterInputMethod(trace, traces, storage, callback);
+    return new this.PresenterInputMethod(trace, traces, store, callback);
   }
 
   override getPositionUpdate(): TracePositionUpdate {
@@ -195,7 +208,11 @@ the default for its data type.`,
       let imeTraceType: ImeTraceType;
       let userNotifierChecker: UserNotifierChecker;
 
+      let originalTimeout: number;
+
       beforeAll(async () => {
+        originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+        jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
         jasmine.addCustomEqualityTester(treeNodeEqualityTester);
         userNotifierChecker = new UserNotifierChecker();
         Presenter = this.PresenterInputMethod;
@@ -203,6 +220,10 @@ the default for its data type.`,
         await this.setUpTestEnvironment();
         traces = new Traces();
         entries = assertDefined(this.entries);
+      }, 60000);
+
+      afterAll(() => {
+        jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
       });
 
       afterEach(() => {

@@ -15,10 +15,11 @@
  */
 import {assertTrue} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {ProgressListener} from '@messaging/progress_listener';
 import {makeWarningInvalidLegacyTrace} from '@parsers/helpers/warnings';
 import {UserNotifier} from '@services/user_notifier';
 import {TraceFile} from '@trace_api/trace_file';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Subject} from 'rxjs';
 
 import {FileReaderConstructor} from './file_reader_constructor';
 import {LegacyFileReader} from './legacy_file_reader';
@@ -26,7 +27,8 @@ import {ProcessedFiles} from './processed_files';
 
 /**
  * Factory for creating legacy file readers.
- * Used by {@link FileLoader} to instantiate readers capable of parsing a specific {@link TraceFile}.
+ * Used by {@link FileLoader} to instantiate readers capable of parsing a
+ * specific {@link TraceFile}.
  */
 export class LegacyFileReaderFactory {
   private readonly constructors: FileReaderConstructor[] = [];
@@ -39,16 +41,16 @@ export class LegacyFileReaderFactory {
   async processFiles(
     traceFiles: TraceFile[],
     timestampConverter: ParserTimestampConverter,
-    progressListener?: ProgressListener,
+    progressSubject?: Subject<ProgressUpdate>,
   ): Promise<ProcessedFiles<LegacyFileReader>> {
     const supportedFiles: LegacyFileReader[] = [];
     const unsupportedFiles: TraceFile[] = [];
 
     for (const [index, traceFile] of traceFiles.entries()) {
-      progressListener?.onProgressUpdate(
-        'Parsing proto files',
-        (index / traceFiles.length) * 100,
-      );
+      progressSubject?.next({
+        message: 'Parsing proto files',
+        percentage: (index / traceFiles.length) * 100,
+      });
 
       let hasFoundFileReader = false;
 

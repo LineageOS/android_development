@@ -19,7 +19,7 @@ import {TraceType} from '@trace_api/trace_type';
 /**
  * Represents the files that were requested and collected from the device.
  */
-export interface AdbFiles {
+export declare interface AdbFiles {
   requested: RequestedTraceTypes[];
   collected: File[];
 }
@@ -27,7 +27,7 @@ export interface AdbFiles {
 /**
  * Represents the trace types that were requested from the device.
  */
-export interface RequestedTraceTypes {
+export declare interface RequestedTraceTypes {
   name: string;
   types: TraceType[];
 }

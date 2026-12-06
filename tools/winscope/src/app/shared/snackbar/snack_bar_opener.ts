@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {Inject, Injectable, NgZone} from '@angular/core';
+import {inject, Injectable, NgZone} from '@angular/core';
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {assertDefined} from '@common/assert';
 import {NotificationType, UserNotification} from '@messaging/user_notification';
@@ -33,10 +33,14 @@ export class SnackBarOpener implements UserNotificationListener {
   private isOpen = false;
   private queue: Messages[] = [];
 
-  constructor(
-    @Inject(NgZone) private ngZone: NgZone,
-    @Inject(MatSnackBar) private snackBar: MatSnackBar,
-  ) {}
+  clear() {
+    this.isOpen = false;
+    this.queue = [];
+    this.snackBar.dismiss();
+  }
+
+  private ngZone = inject(NgZone);
+  private snackBar = inject(MatSnackBar);
 
   onNotifications(notifications: UserNotification[]) {
     const messages = this.convertNotificationsToMessages(notifications);
@@ -76,9 +80,9 @@ export class SnackBarOpener implements UserNotificationListener {
 
       if (countCropped > 0) {
         messages.push(
-          `... (cropped ${countCropped} '${groupedWarnings[0].descriptor}' message${
-            countCropped > 1 ? 's' : ''
-          })`,
+          `... (cropped ${countCropped} '${
+            groupedWarnings[0].descriptor
+          }' message${countCropped > 1 ? 's' : ''})`,
         );
       }
     }
@@ -104,7 +108,8 @@ export class SnackBarOpener implements UserNotificationListener {
   private displayMessages(messages: Messages) {
     this.ngZone.run(() => {
       // The snackbar needs to be opened within ngZone,
-      // otherwise it will first display on the left and then will jump to the center
+      // otherwise it will first display on the left and then will jump to the
+      // center
       this.isOpen = true;
       const ref = this.snackBar.openFromComponent(SnackBarComponent, {
         data: messages,

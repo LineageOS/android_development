@@ -1,0 +1,346 @@
+<!--
+Copyright (C) 2026 The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<mat-toolbar class="toolbar">
+  <div class="horizontal-align vertical-align fixed logo">
+    <img class="app-title" [src]="logoUrl()" />
+    @if (isBeta()) {
+      <span class="beta-tag">BETA</span>
+    }
+  </div>
+
+  <div class="horizontal-align vertical-align icon-actions small-icon-container">
+    @let showDataLoaded = showDataLoadedElements();
+    @let connectionStateValue = connectionState();
+
+    @if (connectionStateValue !== ExternalTraceConnectionState.DISCONNECTED) {
+      @if (connectionStateValue === ExternalTraceConnectionState.CONNECTED) {
+        <div class="external-processor-status connected horizontal-align vertical-align">
+          <span class="status-pulse connected"></span>
+          <span class="status-text mat-body-2">Connected to external trace processor</span>
+        </div>
+        <button
+          mat-stroked-button
+          color="warn"
+          matTooltip="Disconnect and return to the home page"
+          class="disconnect-external-processor horizontal-align vertical-align"
+          (click)="disconnectExternalProcessorClick.emit()"
+        >
+          <mat-icon class="material-symbols-outlined">link_off</mat-icon>
+          <span>Disconnect</span>
+        </button>
+      }
+      @if (connectionStateValue === ExternalTraceConnectionState.CONNECTING) {
+        <div class="external-processor-status connecting horizontal-align vertical-align">
+          <div class="spinner-container mini">
+            <div class="ring-spinner mini"></div>
+          </div>
+          <span class="status-text mat-body-2">Connecting to external trace processor...</span>
+        </div>
+      }
+      @if (connectionStateValue === ExternalTraceConnectionState.RECONNECTING) {
+        <div class="external-processor-status reconnecting horizontal-align vertical-align">
+          <div class="spinner-container mini">
+            <div class="ring-spinner mini"></div>
+          </div>
+          <span class="status-text mat-body-2">Reconnecting to external trace processor...</span>
+        </div>
+        <button
+          mat-stroked-button
+          color="warn"
+          matTooltip="Disconnect and return to the home page"
+          class="disconnect-external-processor horizontal-align vertical-align"
+          (click)="disconnectExternalProcessorClick.emit()"
+        >
+          <mat-icon class="material-symbols-outlined">link_off</mat-icon>
+          <span>Disconnect</span>
+        </button>
+      }
+      @if (connectionStateValue === ExternalTraceConnectionState.ERROR) {
+        <div class="external-processor-status error horizontal-align vertical-align">
+          <span class="status-pulse error"></span>
+          <span class="status-text mat-body-2">Connection lost</span>
+          <button
+            matTooltip="Retry connection to external trace processor"
+            class="retry-external-processor-mini horizontal-align vertical-align"
+            (click)="retryExternalProcessorClick.emit()"
+          >
+            <mat-icon class="material-symbols-outlined">sync</mat-icon>
+          </button>
+        </div>
+        <button
+          mat-stroked-button
+          color="warn"
+          matTooltip="Disconnect and return to the home page"
+          class="disconnect-external-processor horizontal-align vertical-align"
+          (click)="disconnectExternalProcessorClick.emit()"
+        >
+          <mat-icon class="material-symbols-outlined">link_off</mat-icon>
+          <span>Disconnect</span>
+        </button>
+      }
+    }
+
+    @if (showDataLoaded) {
+      <ng-container [ngTemplateOutlet]="downloadFilesSection"></ng-container>
+    }
+
+    @if (showDataLoaded) {
+      <div class="icon-divider toolbar-icon-divider"></div>
+    }
+    @if (
+      showDataLoaded &&
+      allTracesAreDumps() &&
+      connectionStateValue !== ExternalTraceConnectionState.CONNECTED
+    ) {
+      <button
+        color="primary"
+        mat-icon-button
+        matTooltip="Refresh dumps"
+        class="refresh-dumps"
+        (click)="refreshDumpsButtonClick.emit()"
+      >
+        <mat-icon class="material-symbols-outlined">refresh</mat-icon>
+      </button>
+    }
+    @if (showDataLoaded && connectionStateValue !== ExternalTraceConnectionState.CONNECTED) {
+      <button
+        mat-icon-button
+        matTooltip="Upload or collect new trace"
+        class="upload-new"
+        (click)="uploadNewButtonClick.emit()"
+      >
+        <mat-icon class="material-symbols-outlined">upload</mat-icon>
+      </button>
+    }
+
+    <button mat-icon-button matTooltip="Shortcuts" class="shortcuts" (click)="openShortcutsPanel()">
+      <mat-icon>keyboard_command_key</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
+      matTooltip="Documentation"
+      class="documentation"
+      (click)="goToDocumentation()"
+    >
+      <mat-icon>menu_book</mat-icon>
+    </button>
+
+    @if (showDataLoaded) {
+      <button
+        mat-icon-button
+        matTooltip="User guide"
+        class="user-guide-btn"
+        (click)="userGuideBtnClick.emit()"
+      >
+        <mat-icon>help_outline</mat-icon>
+      </button>
+    }
+
+    <button mat-icon-button class="report-bug" matTooltip="Report bug" (click)="goToBuganizer()">
+      <mat-icon>bug_report</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
+      class="dark-mode"
+      matTooltip="Switch to {{ isDarkModeOn() ? 'light' : 'dark' }} mode"
+      (click)="toggleDarkMode.emit()"
+    >
+      <mat-icon> {{ isDarkModeOn() ? 'dark_mode' : 'light_mode' }} </mat-icon>
+    </button>
+
+    @let canShare = canShareLink();
+
+    <div
+      class="share-btn-wrapper"
+      matTooltip="Share functionality is not available for the provided traces"
+      [matTooltipDisabled]="canShare"
+    >
+      <button
+        mat-icon-button
+        matTooltip="Share"
+        class="share-btn"
+        [disabled]="!canShare"
+
+        [matMenuTriggerFor]="shareMenu"
+      >
+        <mat-icon>share</mat-icon>
+      </button>
+    </div>
+    <mat-menu #shareMenu="matMenu" (click)="$event.stopPropagation()">
+      <div class="share-menu-content" (click)="$event.stopPropagation()">
+        @if (showShareOptionsContainer()) {
+          <div class="share-options">
+            <p class="mat-subheading-2" style="margin: 0 0 8px">Select what to share</p>
+            @if (canShareLocation()) {
+              <div class="share-option">
+                <mat-checkbox
+                  [checked]="shareLocation()"
+                  (change)="shareLocation.set($event.checked)"
+                >
+                  Current location</mat-checkbox
+                >
+                <mat-icon
+                  class="info-icon"
+                  matTooltip="Shares the active position in the timeline and the tab of the active trace being viewed. The shared URL will jump to this trace and timestamp when opened."
+                  >info_outline</mat-icon
+                >
+              </div>
+            }
+            @if (canShareBookmarks()) {
+              <div class="share-option">
+                <mat-checkbox
+                  [checked]="shareBookmarks()"
+                  (change)="shareBookmarks.set($event.checked)"
+                >
+                  Bookmarks</mat-checkbox
+                >
+                <mat-icon
+                  class="info-icon"
+                  matTooltip="Shares any bookmarks you have added to the timeline."
+                  >info_outline</mat-icon
+                >
+              </div>
+            }
+            @if (canShareQueries()) {
+              <div class="share-option">
+                <mat-checkbox
+                  [checked]="shareSearchQueries()"
+                  (change)="shareSearchQueries.set($event.checked)"
+                >
+                  Search queries</mat-checkbox
+                >
+                <mat-icon class="info-icon" matTooltip="Shares your search queries and results."
+                  >info_outline</mat-icon
+                >
+              </div>
+            }
+          </div>
+          <mat-divider></mat-divider>
+        }
+
+        @let shareLink = generatedShareLink();
+
+        <div class="share-link-container">
+          <mat-form-field class="share-link-field" subscriptSizing="dynamic">
+            <mat-label>Shareable link</mat-label>
+            <input matInput readonly [value]="shareLink" />
+          </mat-form-field>
+
+          <button
+            mat-icon-button
+            [cdkCopyToClipboard]="shareLink"
+            matTooltip="Copy link"
+            [disabled]="!shareLink"
+          >
+            <mat-icon>content_copy</mat-icon>
+          </button>
+        </div>
+      </div>
+    </mat-menu>
+  </div>
+</mat-toolbar>
+
+<ng-template #downloadFilesSection>
+  @let parsingWarning = traceParsingWarning();
+  @let isEditing = isEditingFilename();
+  @let download = downloadProgress();
+  @let showFileWarningStyle = download === undefined && !isEditing && parsingWarning !== undefined;
+  <div class="download-files-section">
+    <div class="file-descriptor vertical-align" [class.file-warning]="showFileWarningStyle">
+      @if (showCrossToolSyncButton) {
+        <button
+          mat-icon-button
+          [matTooltip]="crossToolSyncTooltip"
+          class="cross-tool-sync-button"
+          (click)="onCrossToolSyncButtonClick()"
+          [color]="crossToolSyncButtonColor"
+        >
+          <mat-icon class="material-symbols-outlined">cloud_sync</mat-icon>
+        </button>
+      }
+      @if (parsingWarning) {
+        <mat-icon
+          [matTooltip]="parsingWarning"
+          class="warning-icon fixed"
+          matTooltipClass="multline-tooltip"
+          >warning</mat-icon
+        >
+      }
+      @if (!isEditing) {
+        <span class="download-file-info text-no-overflow mat-body-2">
+          {{ filename() + '.zip' }}
+        </span>
+      } @else {
+        <mat-form-field
+          class="file-name-input-field"
+          subscriptSizing="dynamic"
+          floatLabel="always"
+          (keydown.esc)="trySubmitFilename()"
+          (keydown.enter)="trySubmitFilename()"
+          (focusout)="trySubmitFilename()"
+          matTooltip="Allowed: A-Z a-z 0-9 . _ - #"
+        >
+          <mat-label>Edit file name</mat-label>
+          <input
+            matInput
+            class="right-align"
+            [value]="filename()"
+            (input)="filename.set($any($event.target).value)"
+          />
+          <span matTextSuffix>.zip</span>
+        </mat-form-field>
+      }
+      @if (isEditing) {
+        <button
+          mat-icon-button
+          class="check-button"
+          matTooltip="Submit file name"
+          (click)="trySubmitFilename()"
+        >
+          <mat-icon>check</mat-icon>
+        </button>
+      } @else {
+        <button
+          mat-icon-button
+          class="edit-button"
+          matTooltip="Edit file name"
+          (click)="isEditingFilename.set(true)"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+      }
+      <button
+        mat-icon-button
+        [disabled]="isEditing || connectionStateValue === ExternalTraceConnectionState.CONNECTED"
+        class="save-button"
+        [matTooltip]="
+          connectionStateValue === ExternalTraceConnectionState.CONNECTED
+            ? 'Downloading traces is not supported when connected to an external trace processor.'
+            : 'Download all traces'
+        "
+        (click)="downloadTracesButtonClick.emit()"
+      >
+        <mat-icon class="material-symbols-outlined">download</mat-icon>
+      </button>
+    </div>
+    @if (download !== undefined) {
+      <mat-progress-bar mode="determinate" [value]="download"> </mat-progress-bar>
+    }
+  </div>
+</ng-template>

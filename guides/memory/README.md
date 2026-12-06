@@ -25,33 +25,53 @@ After completing this guide, you will be able to:
   the entire system.
 - Understand system-wide memory pressure indicators like Pressure Stall
   Information (PSI) and monitor Low Memory Killer (LMK) activity.
+- Observe kernel-level reclaim activity, including ZRAM swap and page cache
+  eviction.
 
 ## Guide Structure
 
 This guide is organized into the following sections, designed to be read sequentially:
 
-1. **[Fundamental Concepts](concepts.md)**: The core technical principles of
-   Android memory.
-2. **[Quick Assessment Tools](tools-overview.md)**: Using `meminfo`, `showmap`,
-   and `procstats` for rapid triage.
-3. **[Analyzing Java Memory](java-memory.md)**: Deep dives into the Java heap
-   with AHAT.
-4. **[Analyzing Native Memory](native-memory.md)**: Profiling C/C++ memory with
-   Perfetto and `heapprofd`.
-5. **[App Code is Memory](app-code.md)**: Understanding how class loading and
-   dex bloat impact RAM.
-6. **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
-   stacks.
-7. **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring the
-   kernel, LMK, and system pressure.
+1.  **[Fundamental Concepts](concepts.md)**: The core technical principles of
+    Android memory.
+2.  **[Quick Assessment Tools](tools-overview.md)**: Using `meminfo`, `showmap`,
+    and `procstats` for rapid triage.
+3.  **[Analyzing Java Memory](java-memory.md)**: Deep dives into the Java heap
+    with AHAT.
+4.  **[Bitmaps and Memory](bitmaps.md)**: Understanding how images impact RAM
+    and using tools to profile them.
+5.  **[Analyzing Native Memory](native-memory.md)**: Profiling C/C++ memory with
+    Perfetto and `heapprofd`.
+6.  **[WebView and Memory](webview-memory.md)**: Understanding the multi-process
+    architecture and memory footprint of WebViews.
+7.  **[App Code is Memory](app-code.md)**: Understanding how class loading and
+    dex bloat impact RAM.
+8.  **[Threads and Memory](threads.md)**: Analyzing the cost of native thread
+    stacks.
+9.  **[Memory Locality and Performance](locality.md)**: Understanding how data
+    access patterns affect CPU performance.
+10. **[Service Bindings and Process States](service-bindings.md)**: Understanding
+    how cross-process dependencies affect OOM scores.
+11. **[System-wide Troubleshooting](system-wide-memory.md)**: Monitoring PSI,
+    LMK, ZRAM swap, and page cache eviction.
+12. **[Memory Reclaim: Eviction and Swap](reclaim.md)**: Understanding memcg,
+    charge, and proactive reclaim with `memory.reclaim`.
+13. **[kswapd and lmkd Interaction](kswapd-lmkd-interaction.md)**: Understanding how kswapd and lmkd work together under pressure.
 
 ## Getting Started: Device Setup
 
-To follow the hands-on exercises in this guide, you should have an Android device with root access connected to your development machine.
+To follow the hands-on exercises in this guide, you should have an Android
+device with root access connected to your development machine.
 
-**If you are using acloud:**
+**If you are using a physical device:** Ensure your device is running a
+**userdebug** build, and enable USB debugging.
 
-You can create a virtual Cuttlefish device suitable for testing:
+**If you'd rather use a virtual device:**
+
+Most of the exercises in this guide can be completed using an emulator.
+
+Cuttlefish is a configurable Android virtual device that is part of the Android
+Open Source Project. You can create a virtual device by following these steps:
 
 ```bash
 source build/envsetup.sh
@@ -59,14 +79,12 @@ lunch aosp_cf_arm64_phone-trunk_staging-userdebug
 acloud create --build-target aosp_cf_arm64_phone-trunk_staging-userdebug --local-image
 ```
 
-**If you are using a physical device:** Ensure your device is running a
-**userdebug** build, and enable USB debugging.
+**Ensure Root Access:** Most of the tools used in this guide require elevated
+privileges. Regardless of what device you are using, verify that your device is
+connected and rooted:
 
-**Ensure Root Access:**
-Most of the tools used in this guide require elevated privileges. Verify your device is connected and rooted:
 ```bash
-adb root
-adb wait-for-device
+adb root && adb wait-for-device
 ```
 
 ---

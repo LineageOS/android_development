@@ -17,10 +17,24 @@
 import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {makeWarningDuplicateLayerIds, makeWarningMissingLayerIds, makeWarningRecursiveLayerIds,} from '@parsers/helpers/warnings';
-import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
-import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/test_utils';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
+import {
+  makeWarningDuplicateLayerIds,
+  makeWarningMissingLayerIds,
+  makeWarningRecursiveLayerIds,
+} from '@parsers/helpers/warnings';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
+import {
+  ColumnType,
+  QueryResult,
+  RowIterator,
+} from '@trace_processor/query_result';
+import {
+  makeSpyQueryResult,
+  makeSpyRowIterator,
+  setupMockIteratorWithRows,
+} from '@trace_processor/testing/test_utils';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
@@ -31,6 +45,11 @@ import {makeEntryHierarchyTrees as sfMakeEntryHierarchyTrees} from './entry_hier
 import {RectExtractor} from './rect_extractor';
 
 describe('EntryHierarchyTreeFactory', () => {
+  beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
+  });
+
   const traceProcessor = jasmine.createSpyObj<TraceProcessor>(
     'traceProcessor',
     ['query'],
@@ -231,6 +250,7 @@ describe('EntryHierarchyTreeFactory', () => {
       snapshotIter.get.withArgs('arg_set_id').and.returnValue(1n);
       snapshotIter.get.withArgs('id').and.returnValue(100n);
     });
+
     it('handles missing layer ids', () => {
       const rows = [
         defaultLayerData({
@@ -356,9 +376,7 @@ describe('EntryHierarchyTreeFactory', () => {
 
   function defaultLayerData(
     overrides: {[key: string]: ColumnType | null} = {},
-  ): {
-    [key: string]: ColumnType | null;
-  } {
+  ): {[key: string]: ColumnType | null} {
     const defaults = {
       snapshot_id: 1n,
       id: 0n,
@@ -378,9 +396,7 @@ describe('EntryHierarchyTreeFactory', () => {
 
   function defaultSnapshotData(
     overrides: {[key: string]: ColumnType | null} = {},
-  ): {
-    [key: string]: ColumnType | null;
-  } {
+  ): {[key: string]: ColumnType | null} {
     const defaults = {
       id: 1n,
       arg_set_id: 1n,

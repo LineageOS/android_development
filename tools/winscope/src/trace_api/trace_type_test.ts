@@ -14,7 +14,14 @@
  * limitations under the License.
  */
 
-import {compareByDisplayOrder, compareByUiPipelineOrder, getReasonForNoTraceVisualization, isTraceTypeWithViewer, supportsPlayback, TraceType,} from './trace_type';
+import {
+  compareByDisplayOrder,
+  compareByUiPipelineOrder,
+  getReasonForNoTraceVisualization,
+  isTraceTypeWithViewer,
+  supportsPlayback,
+  TraceType,
+} from './trace_type';
 
 describe('TraceType', () => {
   it('supportsPlayback', () => {

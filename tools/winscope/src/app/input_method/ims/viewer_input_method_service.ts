@@ -18,40 +18,33 @@ import {ViewerInputMethodComponent} from '@app/input_method/shared/viewer_input_
 import {AbstractHierarchyViewer} from '@app/shared/abstract_hierarchy_viewer';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
-import {ImeTraceType, TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {ImeUiData} from '@ui/input_method/ime_ui_data';
 import {PresenterInputMethodService} from '@ui/input_method/ims/presenter_input_method_service';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
 
+/**
+ * Viewer for the Input Method Service trace.
+ */
 export class ViewerInputMethodService extends AbstractHierarchyViewer<
   HierarchyTreeNode,
   ImeUiData,
   PresenterInputMethodService
 > {
-  static readonly DEPENDENCIES: ImeTraceType[] = [
-    TraceType.INPUT_METHOD_SERVICE,
-  ];
-
   protected override readonly hasRects = false;
 
-  constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, storage: Store) {
-    super(trace, traces, ViewerInputMethodComponent, storage);
+  constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
+    super(trace, traces, ViewerInputMethodComponent, store);
   }
 
-  override createPresenter(
+  protected override createPresenter(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     imeUiCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
-    return new PresenterInputMethodService(
-      trace,
-      traces,
-      storage,
-      imeUiCallback,
-    );
+    return new PresenterInputMethodService(trace, traces, store, imeUiCallback);
   }
 
   protected override addViewerSpecificListeners(

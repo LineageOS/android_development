@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="120dp"
+            android:height="40dp"
+            android:viewportWidth="120"
+            android:viewportHeight="40">
+            <group>
+                <clip-path android:pathData="M 0,0 L 120,0 L 120,40 L 0,40 Z" />
+
+                <!-- Base background color token -->
+                <path
+                    android:fillColor="@android:color/system_accent1_900"
+                    android:pathData="M 0,0 L 120,0 L 120,40 L 0,40 Z" />
+
+                <!-- Group 1: Primary slanted stripes sliding left/right -->
+                <group
+                    android:name="group_stripe_1"
+                    android:pivotX="60"
+                    android:pivotY="20"
+                    android:translateX="0">
+                    <path
+                        android:fillColor="@android:color/system_accent1_500"
+                        android:pathData="M -30,-10 L 0,-10 L -20,50 L -50,50 Z" />
+                    <path
+                        android:fillColor="@android:color/system_accent1_200"
+                        android:pathData="M 25,-10 L 55,-10 L 35,50 L 5,50 Z" />
+                    <path
+                        android:fillColor="@android:color/system_accent2_500"
+                        android:pathData="M 80,-10 L 110,-10 L 90,50 L 60,50 Z" />
+                    <path
+                        android:fillColor="@android:color/system_accent1_500"
+                        android:pathData="M 135,-10 L 165,-10 L 145,50 L 115,50 Z" />
+                </group>
+
+                <!-- Group 2: Counter-moving stripes with opposite angle and vertical float -->
+                <group
+                    android:name="group_stripe_2"
+                    android:pivotX="60"
+                    android:pivotY="20"
+                    android:translateX="0">
+                    <path
+                        android:fillColor="@android:color/system_accent2_500"
+                        android:fillAlpha="0.7"
+                        android:pathData="M -10,-10 L -40,-10 L -20,50 L 10,50 Z" />
+                    <path
+                        android:fillColor="@android:color/system_accent1_200"
+                        android:fillAlpha="0.7"
+                        android:pathData="M 45,-10 L 15,-10 L 35,50 L 65,50 Z" />
+                    <path
+                        android:fillColor="@android:color/system_accent1_500"
+                        android:fillAlpha="0.7"
+                        android:pathData="M 100,-10 L 70,-10 L 90,50 L 120,50 Z" />
+                    <path
+                        android:fillColor="@android:color/system_accent1_900"
+                        android:fillAlpha="0.5"
+                        android:pathData="M 155,-10 L 125,-10 L 145,50 L 175,50 Z" />
+                </group>
+
+                <!-- Group 3: Morphing wave ribbon stripes -->
+                <group
+                    android:name="group_stripe_3"
+                    android:pivotX="60"
+                    android:pivotY="20"
+                    android:translateX="0">
+                    <path
+                        android:name="morph_stripe_1"
+                        android:fillColor="@android:color/system_accent1_200"
+                        android:fillAlpha="0.8"
+                        android:pathData="M -5,-10 C 10,-10 15,-10 30,-10 L 20,50 C 5,50 0,50 -15,50 Z" />
+                    <path
+                        android:name="morph_stripe_2"
+                        android:fillColor="@android:color/system_accent2_500"
+                        android:fillAlpha="0.8"
+                        android:pathData="M 55,-10 C 70,-10 75,-10 90,-10 L 80,50 C 65,50 60,50 45,50 Z" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <!-- Animation Target 1: Primary Stripe Group -->
+    <target android:name="group_stripe_1">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:duration="3000"
+                    android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                    android:propertyName="translateX"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="-30"
+                    android:valueTo="30"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="2200"
+                    android:interpolator="@android:anim/decelerate_interpolator"
+                    android:propertyName="scaleX"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="0.85"
+                    android:valueTo="1.15"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="4000"
+                    android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                    android:propertyName="rotation"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="-4"
+                    android:valueTo="4"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- Animation Target 2: Counter-Moving Stripe Group -->
+    <target android:name="group_stripe_2">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:duration="3600"
+                    android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                    android:propertyName="translateX"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="35"
+                    android:valueTo="-35"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="2500"
+                    android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                    android:propertyName="translateY"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="-6"
+                    android:valueTo="6"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="3100"
+                    android:interpolator="@android:anim/decelerate_interpolator"
+                    android:propertyName="scaleY"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="1.1"
+                    android:valueTo="0.9"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- Animation Target 3: Morphing Ribbon Group Translation & Rotation -->
+    <target android:name="group_stripe_3">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:duration="2800"
+                    android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                    android:propertyName="translateX"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="-25"
+                    android:valueTo="25"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="3200"
+                    android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                    android:propertyName="rotation"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="6"
+                    android:valueTo="-6"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- Animation Target 4: Morphing Stripe 1 Path Data -->
+    <target android:name="morph_stripe_1">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="2400"
+                android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                android:propertyName="pathData"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse"
+                android:valueFrom="M -5,-10 C 10,-10 15,-10 30,-10 L 20,50 C 5,50 0,50 -15,50 Z"
+                android:valueTo="M -15,-10 C 10,-5 20,-15 40,-10 L 10,50 C -5,45 -10,55 -25,50 Z"
+                android:valueType="pathType" />
+        </aapt:attr>
+    </target>
+
+    <!-- Animation Target 5: Morphing Stripe 2 Path Data -->
+    <target android:name="morph_stripe_2">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="2900"
+                android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                android:propertyName="pathData"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse"
+                android:valueFrom="M 55,-10 C 70,-10 75,-10 90,-10 L 80,50 C 65,50 60,50 45,50 Z"
+                android:valueTo="M 45,-10 C 65,-5 75,-15 95,-10 L 70,50 C 55,45 50,55 35,50 Z"
+                android:valueType="pathType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

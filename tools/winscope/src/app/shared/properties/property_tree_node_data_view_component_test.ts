@@ -15,10 +15,16 @@
  */
 import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
-import {DEFAULT_PROPERTY_FORMATTER, FixedStringFormatter, HEX_FORMATTER, TIMESTAMP_NODE_FORMATTER,} from '@trace/formatters';
+import {
+  DEFAULT_PROPERTY_FORMATTER,
+  FixedStringFormatter,
+  HEX_FORMATTER,
+  TIMESTAMP_NODE_FORMATTER,
+} from '@trace/formatters';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {DiffType} from '@ui/shared/tree/diff_type';
@@ -27,6 +33,10 @@ import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 import {PropertyTreeNodeDataViewComponent} from './property_tree_node_data_view_component';
 
 describe('PropertyTreeNodeDataViewComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: PropertyTreeNodeDataViewComponent;
   let dom: DOMTestHelper<PropertyTreeNodeDataViewComponent>;
 
@@ -34,7 +44,7 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         MatButtonModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         PropertyTreeNodeDataViewComponent,
       ],
     }).compileComponents();
@@ -47,9 +57,9 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('can emit timestamp', () => {
+  it('can emit timestamp', async () => {
     const spy = spyOn(component.timestampClick, 'emit');
-    const ts = makeRealTimestamp(1659126889102158832n);
+    const ts = makeRealTimestamp(BigInt('1659126889102158832'));
     const node = UiPropertyTreeNode.from(
       new PropertyTreeBuilder()
         .setRootId('test node')
@@ -59,16 +69,16 @@ describe('PropertyTreeNodeDataViewComponent', () => {
         .build(),
     );
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    dom.get('.time').findAndClick('.time-button');
+    await dom.get('.time').findAndClick('link-data-view button');
 
     expect(spy).toHaveBeenCalledOnceWith(
       new TimestampClickDetail(undefined, ts),
     );
   });
 
-  it('can emit propagatable node', () => {
+  it('can emit propagatable node', async () => {
     const spy = spyOn(component.propagatePropertyClick, 'emit');
     const node = UiPropertyTreeNode.from(
       new PropertyTreeBuilder()
@@ -80,15 +90,15 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     );
     node.setCanPropagate(true);
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
 
-    const button = dom.get('.inline button');
+    const button = dom.get('link-data-view button');
     button.checkTextExact('0x3039');
-    button.click();
+    await button.click();
     expect(spy).toHaveBeenCalledOnceWith(node);
   });
 
-  it('renders diff values parts', () => {
+  it('renders diff values parts', async () => {
     const node = UiPropertyTreeNode.from(
       new PropertyTreeBuilder()
         .setRootId('test node')
@@ -103,7 +113,7 @@ describe('PropertyTreeNodeDataViewComponent', () => {
       {isOld: true, isNew: false, value: 'f3'},
     ]);
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const diffValueParts = dom.get('.diff-value-parts');
     diffValueParts.checkTextExact('f1 | f2 | f3');
@@ -112,7 +122,7 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     diffValueParts.get('s.old-value').checkTextExact('f3');
   });
 
-  it('shows old value if diff parts not available', () => {
+  it('shows old value if diff parts not available', async () => {
     const node = UiPropertyTreeNode.from(
       new PropertyTreeBuilder()
         .setRootId('test node')
@@ -124,20 +134,20 @@ describe('PropertyTreeNodeDataViewComponent', () => {
     node.setDiff(DiffType.MODIFIED);
     node.setOldValue('54321');
     dom.setComponentInput('node', node);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.new-value').checkTextExact('12345');
     dom.get('s.old-value').checkTextExact('54321');
   });
 
-  it('adds correct css class for property value', () => {
-    checkValueClass('number', true, 12345);
-    checkValueClass('null');
-    checkValueClass('true');
-    checkValueClass('false');
-    checkValueClass('test', false);
+  it('adds correct css class for property value', async () => {
+    await checkValueClass('number', true, 12345);
+    await checkValueClass('null');
+    await checkValueClass('true');
+    await checkValueClass('false');
+    await checkValueClass('test', false);
   });
 
-  function checkValueClass(
+  async function checkValueClass(
     valueClass: string,
     hasClass = true,
     value?: number,
@@ -154,7 +164,7 @@ describe('PropertyTreeNodeDataViewComponent', () => {
       .build();
     const uiNode = UiPropertyTreeNode.from(node);
     dom.setComponentInput('node', uiNode);
-    dom.detectChanges();
+    await dom.whenStable();
     const valueElement = dom.get('.new-value');
     valueElement.checkTextExact(propertyValue.toString());
     ['null', 'true', 'false', 'number'].forEach((c) => {

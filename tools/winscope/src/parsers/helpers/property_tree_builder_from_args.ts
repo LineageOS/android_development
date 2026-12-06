@@ -14,12 +14,29 @@
  * limitations under the License.
  */
 
-import {assertBigIntOrUndefined, assertDefined, assertNumberOrUndefined, assertString, assertStringOrUndefined,} from '@common/assert';
+import {
+  assertBigIntOrUndefined,
+  assertDefined,
+  assertNumberOrUndefined,
+  assertString,
+  assertStringOrUndefined,
+} from '@common/assert';
 import {convertSnakeToCamelCase} from '@common/string_helpers';
+import {
+  getDefaultValue,
+  LeafValue,
+  stripEnumPrefix,
+} from '@trace/proto_utils/field_value_helpers';
+import {
+  TamperedMessageType,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
 import {RowIterator} from '@trace_processor/query_result';
-import {getDefaultValue, LeafValue, stripEnumPrefix,} from '@trace/proto_utils/field_value_helpers';
-import {TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
-import {PropertySource, PropertyTreeNode, PropertyValue,} from '@tree_node/property_tree_node';
+import {
+  PropertySource,
+  PropertyTreeNode,
+  PropertyValue,
+} from '@tree_node/property_tree_node';
 import {PropertyTreeNodeFactory} from '@tree_node/property_tree_node_factory';
 
 import {AbstractPropertyTreeBuilder} from './abstract_property_tree_builder';

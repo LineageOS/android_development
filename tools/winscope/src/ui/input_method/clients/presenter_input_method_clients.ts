@@ -26,48 +26,47 @@ import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hie
 import {HierarchyPresenter} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {TableProperties} from '@ui/shared/hierarchy/table_properties';
 import {UpdateSfSubtreeDisplayNames} from '@ui/shared/hierarchy/update_sf_subtree_display_names';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeFlatOption,
+  makeKeyNavigationOption,
+  makeShowOnlyVisibleOption,
+  makeSimplifyNamesOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
 
+/**
+ * The presenter for the InputMethodClients trace.
+ */
 export class PresenterInputMethodClients extends AbstractPresenterInputMethod {
-  protected override hierarchyPresenter = new HierarchyPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'ImeHierarchyOptions',
-      {
-        simplifyNames: {
-          name: 'Simplify names',
-          enabled: true,
-        },
-        showOnlyVisible: {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
-        flat: {
-          name: 'Flat',
-          enabled: false,
-        },
-      },
-      this.storage,
-    ),
-    new TextFilter(),
-    [],
-    true,
-    false,
-    this.getHierarchyTreeNameStrategy,
-    [
-      [TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]],
-      [TraceType.INPUT_METHOD_CLIENTS, [new UpdateDisplayNames()]],
-    ],
-  );
   constructor(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     notifyViewCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
-    super(trace, traces, storage, notifyViewCallback);
+    super(trace, traces, store, notifyViewCallback);
+    this.hierarchyPresenter = new HierarchyPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'ImeHierarchyOptions',
+        {
+          'simplifyNames': makeSimplifyNamesOption(),
+          'showOnlyVisible': makeShowOnlyVisibleOption(),
+          'flat': makeFlatOption(),
+          'keyNavigation': makeKeyNavigationOption(),
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
+      true,
+      false,
+      this.getHierarchyTreeNameStrategy,
+      [
+        [TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]],
+        [TraceType.INPUT_METHOD_CLIENTS, [new UpdateDisplayNames()]],
+      ],
+    );
   }
 
   protected override getHierarchyTableProperties(): TableProperties {
@@ -84,14 +83,8 @@ export class PresenterInputMethodClients extends AbstractPresenterInputMethod {
       ?.getChildByName('packageName')
       ?.formattedValue();
     return {
-      ...new ImClientsTableProperties(curId, packageName),
+      'inputMethodId': curId,
+      'packageName': packageName,
     };
   }
-}
-
-class ImClientsTableProperties {
-  constructor(
-    public inputMethodId: string | undefined,
-    public packageName: string | undefined,
-  ) {}
 }

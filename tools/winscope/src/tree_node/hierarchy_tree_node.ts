@@ -16,11 +16,14 @@
 
 import {Warning} from '@common/warning';
 
-import {PropertiesProvider} from './properties_provider';
+import {PropertiesProvider, PropertiesProviderDto} from './properties_provider';
 import {PropertyTreeNode} from './property_tree_node';
-import {TraceRect} from './trace_rect';
+import {TraceRect, TraceRectDto} from './trace_rect';
 import {TreeNode} from './tree_node';
 
+/**
+ * An abstract node in a hierarchy tree.
+ */
 export abstract class DataHierarchyTreeNode extends TreeNode {
   abstract getAllProperties(): Promise<PropertyTreeNode>;
   abstract getEagerPropertyByName(name: string): PropertyTreeNode | undefined;
@@ -42,14 +45,87 @@ export class HierarchyTreeNode extends DataHierarchyTreeNode {
   private zParent: HierarchyTreeNode | undefined;
   private parent: this | undefined;
   private readonly relativeChildren: HierarchyTreeNode[] = [];
-  private readonly warnings: Warning[] = [];
 
   constructor(
     id: string,
     name: string,
     private readonly propertiesProvider: PropertiesProvider,
+    private readonly warnings: Warning[] = [],
   ) {
     super(id, name);
+  }
+
+  toDto(): HierarchyTreeNodeDto {
+    return {
+      id: this.id,
+      name: this.name,
+      propertiesProvider: this.propertiesProvider.toDto(),
+      rects: this.rects,
+      secondaryRects: this.secondaryRects,
+      zParentId: this.zParent?.id,
+      relativeChildrenIds: this.relativeChildren.map((c) => c.id),
+      warnings: this.warnings,
+      children: this.getAllChildren().map((child) => child.toDto()),
+    };
+  }
+
+  static fromDto(dto: HierarchyTreeNodeDto): HierarchyTreeNode {
+    const nodesMap = new Map<string, HierarchyTreeNode>();
+
+    const reconstructNode = (
+      nodeDto: HierarchyTreeNodeDto,
+    ): HierarchyTreeNode => {
+      const node = new HierarchyTreeNode(
+        nodeDto.id,
+        nodeDto.name,
+        PropertiesProvider.fromDto(nodeDto.propertiesProvider),
+        nodeDto.warnings ?? [],
+      );
+      node.setRects((nodeDto.rects || []).map((r) => TraceRect.fromDto(r)));
+      node.setSecondaryRects(
+        (nodeDto.secondaryRects || []).map((r) => TraceRect.fromDto(r)),
+      );
+      nodesMap.set(node.id, node);
+
+      node.children = nodeDto.children.map((childDto) => {
+        const childNode = reconstructNode(childDto);
+        childNode.setParent(node);
+        return childNode;
+      });
+      return node;
+    };
+
+    const rootNode = reconstructNode(dto);
+
+    const setZRelationships = (nodeDto: HierarchyTreeNodeDto) => {
+      const node = nodesMap.get(nodeDto.id);
+      if (node) {
+        if (nodeDto.zParentId) {
+          const zParent = nodesMap.get(nodeDto.zParentId);
+          if (zParent) {
+            node.setZParent(zParent);
+          }
+        }
+        if (nodeDto.relativeChildrenIds) {
+          for (const childId of nodeDto.relativeChildrenIds) {
+            const relativeChild = nodesMap.get(childId);
+            if (relativeChild) {
+              node.addRelativeChild(relativeChild);
+            }
+          }
+        }
+      }
+
+      if (nodeDto.children) {
+        for (const childDto of nodeDto.children) {
+          setZRelationships(childDto);
+        }
+      }
+    };
+
+    setZRelationships(dto);
+
+    return rootNode;
   }
 
   override async getAllProperties(): Promise<PropertyTreeNode> {
@@ -121,4 +197,22 @@ export class HierarchyTreeNode extends DataHierarchyTreeNode {
   addWarning(warning: Warning) {
     this.warnings.push(warning);
   }
+}
+
+/**
+ * Data Transfer Object (DTO) representation of a HierarchyTreeNode.
+ *
+ * Required for sending nodes to/from worker threads maintaining stable
+ * property names.
+ */
+export declare interface HierarchyTreeNodeDto {
+  id: string;
+  name: string;
+  propertiesProvider: PropertiesProviderDto;
+  children: HierarchyTreeNodeDto[];
+  rects?: TraceRectDto[];
+  secondaryRects?: TraceRectDto[];
+  zParentId?: string;
+  relativeChildrenIds?: string[];
+  warnings?: Warning[];
 }

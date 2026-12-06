@@ -22,12 +22,29 @@ import {getLogger, Logger} from '@compat/logging';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {Trace} from '@trace_api/trace';
-import {InitializeTraceSearchRequest, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest,} from '@trace_api/trace_events';
+import {
+  InitializeTraceSearchRequest,
+  TraceAddRequest,
+  TracePositionUpdate,
+  TraceRemoveRequest,
+  TraceSearchFailed,
+  TraceSearchInitialized,
+  TraceSearchRequest,
+  UpdateSearchTraceRequest,
+} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
-import {ActiveSearchQueriesUpdate} from '@ui/shared/events/misc_events';
-import {LogFilterChangeDetail, LogTextFilterChangeDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {
+  ActiveSearchQueriesUpdate,
+  DarkModeToggled,
+} from '@ui/shared/events/misc_events';
+import {
+  LogFilterChangeDetail,
+  LogHeader,
+  LogTextFilterChangeDetail,
+} from '@ui/shared/log/ui_data_log';
+import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {SearchResultPresenter} from './search_result_presenter';
 import {CurrentSearch, ListedSearch, SearchResult, UiData} from './ui_data';
@@ -36,8 +53,12 @@ interface ActiveSearch {
   search: CurrentSearch;
   trace?: Trace<QueryResult>;
   resultPresenter?: SearchResultPresenter;
+  tsColumn?: string;
 }
 
+/**
+ * A presenter for the search module.
+ */
 export class Presenter {
   private emitWinscopeEvent: EmitEvent = () => Promise.resolve();
   private uiData = UiData.createEmpty();
@@ -45,12 +66,12 @@ export class Presenter {
   private activeSearches: ActiveSearch[] = [];
   private savedSearches: {searches: ListedSearch[]};
   private recentSearches: {searches: ListedSearch[]};
-  private viewerElement: HTMLElement | undefined;
   private runningSearch: CurrentSearch | undefined;
+  private readonly pendingTsColumns = new Map<number, string>();
 
   constructor(
     private traces: Traces,
-    private storage: Store,
+    private store: Store,
     private readonly notifyViewCallback: (uiData: UiData) => void,
     private readonly timestampConverter: TimestampConverter,
     private readonly logger: Logger = getLogger('Presenter'),
@@ -58,17 +79,18 @@ export class Presenter {
     this.savedSearches = createPersistentStoreProxy<{searches: ListedSearch[]}>(
       'savedSearches',
       {searches: []},
-      this.storage,
+      this.store,
     );
     this.recentSearches = createPersistentStoreProxy<{
       searches: ListedSearch[];
-    }>('recentSearches', {searches: []}, this.storage);
+    }>('recentSearches', {searches: []}, this.store);
     this.uiData.savedSearches = this.savedSearches.searches.map(
       (s) => new ListedSearch(s.query, s.name, s.timeMs),
     );
     this.uiData.recentSearches = this.recentSearches.searches.map(
       (s) => new ListedSearch(s.query, s.name, s.timeMs),
     );
+    this.uiData.isDarkMode = this.store.get('dark-mode') === 'true';
     this.addSearch();
   }
 
@@ -81,8 +103,8 @@ export class Presenter {
   }
 
   notifyViewChanged() {
-    // Create a shallow copy of the data, otherwise the Angular OnPush change detection strategy
-    // won't detect the new input
+    // Create a shallow copy of the data, otherwise the Angular OnPush change
+    // detection strategy won't detect the new input
     const copy = Object.assign({}, this.uiData);
     this.notifyViewCallback(copy);
   }
@@ -97,6 +119,8 @@ export class Presenter {
         return await this.onTraceAddRequest(event as TraceAddRequest);
       case TraceSearchFailed:
         return this.onTraceSearchFailed();
+      case DarkModeToggled:
+        return await this.onDarkModeToggled(event as DarkModeToggled);
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
@@ -106,9 +130,14 @@ export class Presenter {
     }
   }
 
+  private async onDarkModeToggled(event: DarkModeToggled) {
+    this.uiData.isDarkMode = event.isDarkMode;
+    this.notifyViewChanged();
+  }
+
   async onGlobalSearchSectionClick() {
     if (!this.uiData.initialized) {
-      this.emitWinscopeEvent(new InitializeTraceSearchRequest());
+      await this.emitWinscopeEvent(new InitializeTraceSearchRequest());
     }
   }
 
@@ -116,7 +145,7 @@ export class Presenter {
     const activeSearch = assertDefined(this.findActiveSearch(uid));
     this.resetActiveSearch(activeSearch, query);
     this.runningSearch = activeSearch.search;
-    this.emitWinscopeEvent(new TraceSearchRequest(query));
+    await this.emitWinscopeEvent(new TraceSearchRequest(query));
   }
 
   addSearch(query?: string) {
@@ -186,6 +215,47 @@ export class Presenter {
     return this.findResultPresenter(uid)?.onArrowUpPress();
   }
 
+  async onToggleValuesAsTimestamps(uid: number, header: LogHeader) {
+    const presenter = this.findResultPresenter(uid);
+    if (!presenter) {
+      return;
+    }
+    const wasTimestamp = presenter.isTsColumn(header.spec.name);
+    await presenter.onToggleValuesAsTimestamps(header);
+    const isTimestampNow = presenter.isTsColumn(header.spec.name);
+    if (wasTimestamp && !isTimestampNow) {
+      const activeSearch = this.findActiveSearch(uid);
+      if (
+        activeSearch?.trace !== undefined &&
+        activeSearch.tsColumn === header.spec.name
+      ) {
+        this.pendingTsColumns.set(uid, '');
+        await this.emitWinscopeEvent(
+          new UpdateSearchTraceRequest(activeSearch.trace, ''),
+        );
+      }
+    }
+  }
+
+  async onToggleValuesAsTraceTimestamps(uid: number, header: LogHeader) {
+    const activeSearch = assertDefined(this.findActiveSearch(uid));
+    if (!activeSearch.trace) {
+      return;
+    }
+    const setNewCol = activeSearch.tsColumn !== header.spec.name;
+    const columnName = setNewCol ? header.spec.name : '';
+    if (setNewCol) {
+      const resultPresenter = this.findResultPresenter(uid);
+      if (resultPresenter && !resultPresenter.isTsColumn(header.spec.name)) {
+        await resultPresenter.onToggleValuesAsTimestamps(header);
+      }
+    }
+    this.pendingTsColumns.set(uid, columnName);
+    await this.emitWinscopeEvent(
+      new UpdateSearchTraceRequest(activeSearch.trace, columnName),
+    );
+  }
+
   private onTraceSearchFailed() {
     this.runningSearch = undefined;
     this.uiData.lastTraceFailed = true;
@@ -207,12 +277,15 @@ export class Presenter {
     this.recentSearches.searches = this.uiData.recentSearches;
 
     const activeSearch = assertDefined(
-      this.findActiveSearch(assertDefined(this.runningSearch?.uid)),
+      this.runningSearch
+        ? this.findActiveSearch(this.runningSearch.uid)
+        : this.activeSearches.find((s) => s.search.query === traceQuery),
     );
+    const oldPresenter = activeSearch.resultPresenter;
     this.resetActiveSearch(activeSearch, traceQuery);
     this.runningSearch = undefined;
     this.notifyViewChanged();
-    this.initializeResultPresenter(activeSearch, newTrace);
+    await this.initializeResultPresenter(activeSearch, newTrace, oldPresenter);
   }
 
   private updateCurrentSearches() {
@@ -243,29 +316,34 @@ export class Presenter {
   private async initializeResultPresenter(
     activeSearch: ActiveSearch,
     newTrace: Trace<QueryResult>,
+    oldPresenter?: SearchResultPresenter,
   ) {
     activeSearch.trace = newTrace;
+    const tsColumn = this.pendingTsColumns.get(activeSearch.search.uid) ?? 'ts';
+    this.pendingTsColumns.delete(activeSearch.search.uid);
+    activeSearch.tsColumn = tsColumn;
+
     const firstEntry =
       newTrace.lengthEntries > 0 ? newTrace.getEntry(0) : undefined;
 
     // assume all received timestamps are elapsed from boottime
     const makeTimestampStrategy = (valueNs: bigint) =>
       this.timestampConverter.makeTimestampFromBootTimeNs(valueNs);
-
     const presenter = new SearchResultPresenter(
       newTrace,
+      this.store,
       (result: SearchResult) => {
-        if (activeSearch.search.result) {
-          activeSearch.search.result.scrollToIndex = result.scrollToIndex;
-          activeSearch.search.result.selectedIndex = result.selectedIndex;
-        } else {
-          activeSearch.search.result = result;
-        }
+        activeSearch.search.result = result;
         this.updateCurrentSearches();
       },
       makeTimestampStrategy,
       firstEntry ? await firstEntry.getValue() : undefined,
+      tsColumn,
     );
+    if (oldPresenter) {
+      presenter.setCustomTsColumns(oldPresenter.getCustomTsColumns());
+      presenter.setCustomNonTsColumns(oldPresenter.getCustomNonTsColumns());
+    }
     presenter.setEmitEvent(async (event) => this.emitWinscopeEvent(event));
     activeSearch.resultPresenter = presenter;
 

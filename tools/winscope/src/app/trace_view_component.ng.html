@@ -14,16 +14,19 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-<div class="overlay-container" [style.pointer-events]="'all'"></div>
+<div class="overlay-container" [style.pointer-events]="'all'">
+  <ng-container #overlayContainer></ng-container>
+</div>
 <div class="header-items-wrapper">
   <div class="trace-tabs-wrapper header-items-wrapper">
     <nav mat-tab-nav-bar [tabPanel]="tabPanel" class="tabs-navigation-bar">
-      @for (tab of tabs; track tab; let isLast = $last) {
+      @for (tab of tabs(); track tab; let isLast = $last) {
         <a
           mat-tab-link
           [active]="isCurrentActiveTab(tab)"
           [class.active]="isCurrentActiveTab(tab)"
-          (click)="onTabClick(tab)"
+          (click)="onTabClick($event, tab)"
+          [cdkContextMenuTriggerFor]="tabContextMenu"
           (focus)="$any($event.target).blur()"
           [class.last]="isLast"
           class="tab text-no-overflow"
@@ -41,40 +44,64 @@ limitations under the License.
             </mat-icon>
             <span class="tab-title"> {{ getTitle(tab.viewer) }} </span>
           </div>
-          @if (showTraceTypesWithParsingErrorsWarning(tab)) {
+          @let warning = getTraceParsingErrorWarning(tab);
+          @if (warning.length > 0) {
             <mat-icon
               class="warning-icon"
               [style]="{marginLeft: '0.5rem'}"
-              [matTooltip]="traceTypesWithParsingErrorsWarningTooltip"
+              [matTooltip]="warning"
               matTooltipClass="multline-tooltip"
               matTooltipPosition="above"
               >warning</mat-icon
             >
           }
         </a>
+        <ng-template #tabContextMenu>
+          <div class="context-menu" cdkMenu>
+            <div class="context-menu-item-container">
+              <span class="context-menu-item" (click)="setActiveTrace(tab)" cdkMenuItem
+                >Set as active timeline</span
+              >
+            </div>
+          </div>
+        </ng-template>
       }
     </nav>
   </div>
 
-  <button
-    [disabled]="!currentTabHasFilterPresets()"
-    mat-flat-button
-    cdkOverlayOrigin
-    #filterPresetsTrigger="cdkOverlayOrigin"
-    color="primary"
-    class="filter-presets"
-    (click)="onFilterPresetsClick()"
-  >
-    <span class="filter-presets-label">
-      <mat-icon class="material-symbols-outlined">save</mat-icon>
-      <span> Filter Presets </span>
-    </span>
-  </button>
+  <div class="tab-settings-container">
+    <button
+      [disabled]="!currentTabHasFilterPresets()"
+      mat-flat-button
+      cdkOverlayOrigin
+      #filterPresetsTrigger="cdkOverlayOrigin"
+      color="primary"
+      class="tab-settings filter-presets no-touch-target-button"
+      (click)="onFilterPresetsClick()"
+    >
+      <span class="tab-settings-label">
+        <mat-icon class="material-symbols-outlined icon-small">save</mat-icon>
+        <span> Filter Presets </span>
+      </span>
+    </button>
+    <button
+      [disabled]="!currentTabHasExportToCsv()"
+      mat-flat-button
+      color="primary"
+      class="tab-settings export-to-csv no-touch-target-button"
+      (click)="onExportToCsvClick()"
+    >
+      <span class="tab-settings-label">
+        <mat-icon class="material-symbols-outlined icon-small">download</mat-icon>
+        <span> Export to CSV </span>
+      </span>
+    </button>
+  </div>
 
   <ng-template
     cdkConnectedOverlay
     [cdkConnectedOverlayOrigin]="filterPresetsTrigger"
-    [cdkConnectedOverlayOpen]="isFilterPresetsPanelOpen"
+    [cdkConnectedOverlayOpen]="isFilterPresetsPanelOpen()"
     [cdkConnectedOverlayHasBackdrop]="true"
     cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
     (backdropClick)="onFilterPresetsClick()"
@@ -140,4 +167,4 @@ limitations under the License.
 </div>
 <mat-divider></mat-divider>
 <mat-tab-nav-panel #tabPanel></mat-tab-nav-panel>
-<div class="trace-view-content"></div>
+<div class="trace-view-content"><ng-container #traceViewContentContainer></ng-container></div>

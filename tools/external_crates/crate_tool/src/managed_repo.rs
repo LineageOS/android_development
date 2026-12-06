@@ -21,7 +21,7 @@ use std::{
     process::Command,
 };
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use crates_index::DependencyKind;
 use crates_io_util::{
     CratesIoIndex, DependencyDiffer, FeatureResolver, GetVersion, ParsedVersion, ParsedVersionReq,
@@ -205,10 +205,15 @@ impl ManagedRepo {
                     // This is a no-op because our dependency code only considers normal deps anyway.
                     // TODO: Fix the deps code.
                     if matches!(dep.kind(), DependencyKind::Dev) {
-                        println!("    But this is a dev dependency, probably only needed if you want to run the tests");
+                        println!(
+                            "    But this is a dev dependency, probably only needed if you want to run the tests"
+                        );
                     }
                     if dep.is_optional() {
-                        println!("    But this is an optional dependency, used by the following features: {}", dep.features().join(", "));
+                        println!(
+                            "    But this is an optional dependency, used by the following features: {}",
+                            dep.features().join(", ")
+                        );
                     }
                     continue;
                 }
@@ -224,7 +229,10 @@ impl ManagedRepo {
                 }
                 if !has_matching_version || versions.len() > 1 {
                     if has_matching_version {
-                        println!("  Dep {} has multiple versions available. You may need to override the default choice in cargo_embargo.json", dep.crate_name());
+                        println!(
+                            "  Dep {} has multiple versions available. You may need to override the default choice in cargo_embargo.json",
+                            dep.crate_name()
+                        );
                     }
                     for (_, dep_crate) in versions {
                         println!(
@@ -251,8 +259,15 @@ impl ManagedRepo {
         }
         Ok(())
     }
+
     /// Imports a new crate to the managed repo.
-    pub fn import(&self, crate_name: &str, version: &str, autoconfig: bool) -> Result<()> {
+    pub fn import(
+        &self,
+        crate_name: &str,
+        version: &str,
+        autoconfig: bool,
+        verbose: bool,
+    ) -> Result<()> {
         if self.contains(crate_name) {
             bail!("Crate already imported at {}", self.managed_dir_for(crate_name));
         }
@@ -297,7 +312,7 @@ impl ManagedRepo {
         println!("  Creating cargo_embargo.json and Android.bp");
         if autoconfig {
             // TODO: Copy to a temp dir, because otherwise we might run cargo and create/modify Cargo.lock.
-            cargo_embargo_autoconfig(&managed_dir)?
+            cargo_embargo_autoconfig(&managed_dir, verbose)?
                 .success_or_error()
                 .context("Failed to generate cargo_embargo.json with 'cargo_embargo autoconfig'")?;
         } else {
@@ -336,7 +351,7 @@ We apologize for the inconvenience."#,
                 krate.name()
             );
         } else {
-            self.regenerate([&crate_name].iter(), true, false)?;
+            self.regenerate([&crate_name].iter(), true, false, verbose)?;
             println!(
                 "Please edit {} and run 'regenerate' for this crate",
                 managed_dir.rel().join("cargo_embargo.json").display()
@@ -345,6 +360,7 @@ We apologize for the inconvenience."#,
 
         Ok(())
     }
+
     /// Regenerates the data for a list of crates.
     /// If `run_cargo_embargo` is false, the Android.bp is not updated, but all other metadata is.
     pub fn regenerate<T: AsRef<str>>(
@@ -352,13 +368,14 @@ We apologize for the inconvenience."#,
         crates: impl Iterator<Item = T>,
         run_cargo_embargo: bool,
         update_imports: bool,
+        verbose: bool,
     ) -> Result<()> {
         let pseudo_crate = self.pseudo_crate().vendor()?;
         for crate_name in crates {
             println!("Regenerating {}", crate_name.as_ref());
             let mc = self.managed_crate_for(crate_name.as_ref())?;
             // TODO: Don't give up if there's a failure.
-            mc.regenerate(&pseudo_crate, run_cargo_embargo, update_imports)?;
+            mc.regenerate(&pseudo_crate, run_cargo_embargo, update_imports, verbose)?;
         }
 
         pseudo_crate.regenerate_crate_list()?;
@@ -373,14 +390,21 @@ We apologize for the inconvenience."#,
         let managed_dirs = self.all_crate_names()?;
 
         if deps != managed_dirs {
-            return Err(anyhow!("Deps in pseudo_crate/Cargo.toml don't match directories in {}\nDirectories not in Cargo.toml: {}\nCargo.toml deps with no directory: {}",
-                self.managed_dir(), managed_dirs.difference(&deps).join(", "), deps.difference(&managed_dirs).join(", ")));
+            return Err(anyhow!(
+                "Deps in pseudo_crate/Cargo.toml don't match directories in {}\nDirectories not in Cargo.toml: {}\nCargo.toml deps with no directory: {}",
+                self.managed_dir(),
+                managed_dirs.difference(&deps).join(", "),
+                deps.difference(&managed_dirs).join(", ")
+            ));
         }
 
         let crate_list = pseudo_crate.read_crate_list("crate-list.txt")?;
         if !deps.is_subset(&crate_list) {
-            bail!("Deps in pseudo_crate/Cargo.toml don't match deps in crate-list.txt\nCargo.toml: {}\ncrate-list.txt: {}",
-                deps.iter().join(", "), crate_list.iter().join(", "));
+            bail!(
+                "Deps in pseudo_crate/Cargo.toml don't match deps in crate-list.txt\nCargo.toml: {}\ncrate-list.txt: {}",
+                deps.iter().join(", "),
+                crate_list.iter().join(", ")
+            );
         }
 
         let expected_deleted_crates =
@@ -505,7 +529,9 @@ We apologize for the inconvenience."#,
                 {
                     println!("  Not semver-compatible, even by relaxed standards");
                 } else {
-                    println!("  Semver-compatible, but only by relaxed standards since major version is 0");
+                    println!(
+                        "  Semver-compatible, but only by relaxed standards since major version is 0"
+                    );
                 }
             }
             let diff = dep_differ.diff(version);
@@ -528,7 +554,9 @@ We apologize for the inconvenience."#,
                         dep.requirement()
                     );
                     if !diff.is_added(dep) {
-                        println!("    But the current version has the same dependency, and it seems to work");
+                        println!(
+                            "    But the current version has the same dependency, and it seems to work"
+                        );
                     } else {
                         continue;
                     }
@@ -547,7 +575,9 @@ We apologize for the inconvenience."#,
                             dep_crate.path()
                         );
                         if !diff.is_changed(dep) {
-                            println!("    But the current version has the same dependency and it seems to work.")
+                            println!(
+                                "    But the current version has the same dependency and it seems to work."
+                            )
                         }
                     }
                 }
@@ -663,12 +693,14 @@ We apologize for the inconvenience."#,
 
         Ok(())
     }
+
     /// Update a crate to a newer version.
     pub fn update(
         &self,
         crate_name: impl AsRef<str>,
         version: impl AsRef<str>,
         allow_older: bool,
+        verbose: bool,
     ) -> Result<()> {
         let crate_name = crate_name.as_ref();
         let version = Version::parse(version.as_ref())?;
@@ -677,8 +709,23 @@ We apologize for the inconvenience."#,
         let managed_crate = self.managed_crate_for(crate_name)?;
         let android_version = managed_crate.android_version();
 
+        if let Some(config) = managed_crate.config().not_updateable() {
+            let is_major_update =
+                !android_version.is_upgradable_to(&version, SemverCompatibilityRule::Strict);
+            if !config.minor_version_allowed || is_major_update {
+                return Err(anyhow!(
+                    "Crate {} is marked as not updateable in {}: {}",
+                    crate_name,
+                    crate_config::CONFIG_FILE_NAME,
+                    config.reason
+                ));
+            }
+        }
+
         if !allow_older && *android_version >= version {
-            return Err(anyhow!("The requested version {version} of {crate_name} is not younger than the current version {android_version}. If this is intentional, please pass the flag --allow-older."));
+            return Err(anyhow!(
+                "The requested version {version} of {crate_name} is not younger than the current version {android_version}. If this is intentional, please pass the flag --allow-older."
+            ));
         }
 
         let mut crate_updates = vec![NameAndVersion::new(crate_name.to_string(), version.clone())];
@@ -724,7 +771,7 @@ We apologize for the inconvenience."#,
         for nv in &crate_updates {
             pseudo_crate.cargo_add(nv)?;
         }
-        self.regenerate(crate_updates.iter().map(|nv| nv.name()), true, false)?;
+        self.regenerate(crate_updates.iter().map(|nv| nv.name()), true, false, verbose)?;
         Ok(())
     }
     /// Initialize a new managed repository by creating the necessary directories,

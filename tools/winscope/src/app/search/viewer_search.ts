@@ -28,13 +28,14 @@ import {ViewType} from '@ui/shared/viewers/viewer';
 
 import {ViewerSearchComponent} from './viewer_search_component';
 
+/**
+ * Viewer for the Search trace.
+ */
 export class ViewerSearch extends AbstractViewer<
   QueryResult,
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.SEARCH];
-
   private traces: Traces | undefined;
 
   constructor(
@@ -43,6 +44,7 @@ export class ViewerSearch extends AbstractViewer<
     timestampConverter: TimestampConverter,
   ) {
     super(undefined, traces, ViewerSearchComponent, store, timestampConverter);
+    this.traces = traces;
   }
 
   override getTraces(): Array<Trace<QueryResult>> {
@@ -80,6 +82,15 @@ export class ViewerSearch extends AbstractViewer<
     });
     component.onResultTimestampClick.subscribe(async (event) => {
       await this.presenter.onTimestampClick(event.uid, event.detail);
+    });
+    component.onToggleValuesAsTimestamps.subscribe(async (event) => {
+      await this.presenter.onToggleValuesAsTimestamps(event.uid, event.detail);
+    });
+    component.onToggleValuesAsTraceTimestamps.subscribe(async (event) => {
+      await this.presenter.onToggleValuesAsTraceTimestamps(
+        event.uid,
+        event.detail,
+      );
     });
     component.onArrowDownPress.subscribe(async (event) => {
       await this.presenter.onArrowDownPress(event);

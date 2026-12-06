@@ -20,6 +20,9 @@ import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
 import {AddDiffs} from './add_diffs';
 import {DiffType} from './diff_type';
 
+/**
+ * An abstract class that adds diffs to a tree.
+ */
 export abstract class AbstractAddDiffsTest<T extends UiTreeNode> {
   protected readonly treeEqualityTester = treeNodeEqualityTester;
 

@@ -15,6 +15,7 @@
  */
 
 import {Timestamp} from '@common/time/time';
+import {ColumnType} from '@trace_api/column_type';
 import {TraceEntry} from '@trace_api/trace';
 import {LazyPropertiesStrategyType} from '@tree_node/properties_provider';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
@@ -24,29 +25,40 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {LogFilter} from './log_filters';
 
+/**
+ * An interface for UI data log.
+ */
 export interface UiDataLog {
+  headers: LogHeader[];
   entries: LogEntry[];
   selectedIndex: undefined | number;
   scrollToIndex: undefined | number;
   currentIndex: undefined | number;
   isFetchingData: boolean;
   checkScrollViewportCount: number;
-
-  headers: LogHeader[];
   propertyNodes?: Array<FlattenedTreeRow<UiPropertyTreeNode>> | undefined;
   propertiesUserOptions?: UserOptions;
   propertiesFilter?: TextFilter;
   isDarkMode?: boolean;
+  searchMatches?: number[];
 }
 
-export interface ColumnSpec {
+/**
+ * An interface for column specification.
+ */
+export declare interface ColumnSpec {
   name: string;
   cssClass: string;
-  columnType?: number;
+  columnType?: ColumnType;
   canCopy?: boolean;
   canFilterBySingleOption?: boolean;
+
+  makeLogFilter?(): LogFilter|undefined;
 }
 
+/**
+ * A class for log header.
+ */
 export class LogHeader {
   constructor(
     public spec: ColumnSpec,
@@ -54,13 +66,63 @@ export class LogHeader {
   ) {}
 }
 
-export interface LogEntry {
-  traceEntry: TraceEntry<unknown>;
-  fields: LogField[];
-  getPropertiesTree: LazyPropertiesStrategyType | undefined;
-  formatForClipboard?: (timeOnly: boolean) => string;
+/**
+ * An class for log entry.
+ */
+export class LogEntry<T = unknown> {
+  readonly traceEntry: TraceEntry<T>;
+  readonly fields: LogField[];
+  readonly getPropertiesTree: LazyPropertiesStrategyType | undefined;
+  private readonly columnDenylistForCopy: ColumnType[];
+
+  constructor(
+    traceEntry: TraceEntry<T>,
+    fields: LogField[],
+    getPropertiesTree?: LazyPropertiesStrategyType,
+    columnDenylistForCopy: ColumnType[] = [],
+  ) {
+    this.traceEntry = traceEntry;
+    this.fields = fields;
+    this.getPropertiesTree = getPropertiesTree;
+    this.columnDenylistForCopy = columnDenylistForCopy;
+  }
+
+  formatForClipboard(timeOnly: boolean): string {
+    const timestamp = this.traceEntry.getTimestamp().format(timeOnly);
+
+    const fieldValues = this.fields
+      .filter(
+        (field) =>
+          field.spec.columnType === undefined ||
+          !this.columnDenylistForCopy.includes(field.spec.columnType),
+      )
+      .map((field) => {
+        const value = field.value;
+        let stringValue: string;
+        if (Array.isArray(value)) {
+          stringValue = value
+            .map((item) => {
+              if (typeof item === 'string') {
+                return item;
+              }
+              return item.propertyValue;
+            })
+            .join('');
+        } else {
+          stringValue = field.format(timeOnly);
+        }
+
+        return stringValue.replace(/\n/g, '\t');
+      });
+
+    const allColumns: string[] = [timestamp, ...fieldValues];
+    return allColumns.join('\t');
+  }
 }
 
+/**
+ * A class for log field.
+ */
 export class LogField {
   constructor(
     readonly spec: ColumnSpec,
@@ -75,6 +137,11 @@ export class LogField {
     if (this.value instanceof Timestamp) {
       return this.value.format(timeOnly);
     }
+    if (Array.isArray(this.value)) {
+      return this.value
+        .map((item) => (typeof item === 'string' ? item : item.propertyValue))
+        .join('');
+    }
     return this.value.toString();
   }
 
@@ -83,14 +150,40 @@ export class LogField {
   }
 }
 
+/**
+ * A type for log field value.
+ */
 export type LogFieldValue =
   | string
   | number
   | Timestamp
   | Array<string | ClickableProperty>;
 
+/**
+ * An interface for clickable property.
+ */
 export interface ClickableProperty {
   propertyValue: string;
   tooltip: string | undefined;
-  onClick: () => void;
+  onClick: () => void | Promise<void>;
+}
+
+/**
+ * A class for log filter change detail.
+ */
+export class LogFilterChangeDetail {
+  constructor(
+    public header: LogHeader,
+    public value: string[],
+  ) {}
+}
+
+/**
+ * A class for log text filter change detail.
+ */
+export class LogTextFilterChangeDetail {
+  constructor(
+    public header: LogHeader,
+    public filter: TextFilter,
+  ) {}
 }

@@ -16,18 +16,21 @@
 
 import {assertDefined} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {queryArgsForEntry} from '@parsers/perfetto/query_helpers';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessor} from '@trace_processor/trace_processor';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 import {HierarchyTreeFactory} from './hierarchy_tree_factory';
 import {makeOperations} from './operations_factory';
 
+/**
+ * A parser for input method manager service.
+ */
 export class ParserInputMethodManagerService extends AbstractParser<HierarchyTreeNode> {
   private readonly entryField = assertDefined(
     assertDefined(
@@ -35,7 +38,7 @@ export class ParserInputMethodManagerService extends AbstractParser<HierarchyTre
         .getType('perfetto.protos.TracePacket')
         ?.fields['winscopeExtensions']?.resolve(),
     ).fields[
-      '.perfetto.protos.WinscopeExtensionsImpl.inputmethodManagerService'
+      '.com.android.internal.FrameworksBaseWinscopeExtensions.inputmethodManagerService'
     ],
   );
   private readonly managerServiceField = assertDefined(
@@ -86,7 +89,7 @@ export class ParserInputMethodManagerService extends AbstractParser<HierarchyTre
     return 'android.winscope.inputmethod';
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'android_inputmethod_manager_service';
   }
 }

@@ -16,22 +16,32 @@
 
 import {assertTrue} from '@common/assert';
 import {startsWithMagicNumber} from '@common/magic_number_helpers';
-import {Sample} from 'mp4box';
+import {type Sample} from 'mp4box';
 
-import {extractSamplesFromMp4Track, parseLongFromBuffer, ParserResult, ScreenRecordingParser, WINSCOPE_MAGIC_STRING,} from './helpers';
+import {
+  extractSamplesFromMp4Track,
+  parseLongFromBuffer,
+  ParserResult,
+  ScreenRecordingParser,
+  WINSCOPE_MAGIC_STRING,
+} from './helpers';
 
-// Metadata v3 is written sample-by-sample. Each sample contains:
-// - Realtime-to-elapsed time offset in ns (8B little endian)
-// - Elapsed time accounting for elapsed-to-monotonic offset in ns (8B little endian)
-
-// The first sample also contains the following data preceding the above:
-// - Winscope magic string (#VV1NSC0PET1ME2#, 16B)
-// - Metadata version number (4B little endian)
-
+/**
+ * A parser for screen recordings that uses the metadata v3 to determine the
+ * timestamps.
+ * Metadata v3 is written sample-by-sample. Each sample contains:
+ * - Realtime-to-elapsed time offset in ns (8B little endian)
+ * - Elapsed time accounting for elapsed-to-monotonic offset in ns (8B little
+ * endian)
+ *
+ * The first sample also contains the following data preceding the above:
+ * - Winscope magic string (#VV1NSC0PET1ME2#, 16B)
+ * - Metadata version number (4B little endian)
+ */
 export class ParserMetadataV3 implements ScreenRecordingParser {
   async parse(videoData: Uint8Array): Promise<ParserResult> {
-    // do not set boot time offset as it is more accurate to use the updated offsets
-    // from each sample
+    // do not set boot time offset as it is more accurate to use the updated
+    // offsets from each sample
 
     const samples = await extractSamplesFromMp4Track(videoData, (info) => {
       assertTrue(info.videoTracks.length === 1);
@@ -41,6 +51,9 @@ export class ParserMetadataV3 implements ScreenRecordingParser {
 
     const timestamps: bigint[] = [];
     samples.forEach((sample: Sample) => {
+      if (!sample.data) {
+        throw new Error('Sample data is undefined');
+      }
       let offset = 0;
       if (startsWithMagicNumber(sample.data, WINSCOPE_MAGIC_STRING)) {
         // magic string + version number (int)

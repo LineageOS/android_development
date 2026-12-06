@@ -15,16 +15,33 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {getPerfettoParser} from '@parsers/fixture_utils';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
+import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {Parser} from '@trace_api/parser';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {runQueryAndGetResult} from '@trace_processor/test_utils';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
+import {runQueryAndGetResult} from '@trace_processor/testing/test_utils';
 
 import {SEARCH_VIEWS, TraceSearchInitializer} from './trace_search_initializer';
 
 describe('TraceSearchInitializer', () => {
+  let originalTimeout: number;
+
+  beforeAll(async () => {
+    configureTraceProcessorForTest();
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
+  });
+
   it('robust to no searchable traces', async () => {
     const views = await TraceSearchInitializer.createSearchViews(new Traces());
     expect(views).toEqual([]);

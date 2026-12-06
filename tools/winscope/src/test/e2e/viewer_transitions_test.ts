@@ -13,22 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {browser, by, element, ElementFinder} from 'protractor';
+import {By, WebDriver, WebElement} from 'selenium-webdriver';
 
-import {changeRealTimestampInWinscope, checkFinalNsTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByIndex, checkItemInPropertiesTreeByName, checkSelectFilter, checkWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {changeRealTimestampInWinscope, checkFinalNsTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByIndex, checkItemInPropertiesTreeByName, checkSelectFilter, checkWinscopeRealTimestamp, getDriver, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Transitions', () => {
   const viewerSelector = 'viewer-transitions';
   const totalEntries = 5;
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'traces/perfetto/shell_transitions_trace.perfetto-trace',
+      ['traces/perfetto/shell_transitions_trace.perfetto-trace'],
       'Transitions',
       viewerSelector,
     );
@@ -40,11 +42,11 @@ describe('Viewer Transitions', () => {
     await checkCurrentEntry();
     await checkSelectedEntry();
 
-    let entry = getEntryForTimeButtonChecks();
-    await entry.element(by.css('.send-time .time-button')).click();
+    let entry = await getEntryForTimeButtonChecks();
+    await (await entry.findElement(By.css('.send-time .time-button'))).click();
     await checkWinscopeRealTimestamp('14:30:26.515');
-    entry = getEntryForTimeButtonChecks();
-    await entry.element(by.css('.dispatch-time button')).click();
+    entry = await getEntryForTimeButtonChecks();
+    await (await entry.findElement(By.css('.dispatch-time button'))).click();
     await checkWinscopeRealTimestamp('14:30:26.522');
 
     await checkFilter('.transition-type', ['TO_FRONT'], 1);
@@ -58,12 +60,24 @@ describe('Viewer Transitions', () => {
     await checkFilter('.status', ['MERGED'], 1);
   });
 
-  function getEntryForTimeButtonChecks() {
-    return element(by.css(`${viewerSelector} .scroll .entry[item-id="1"]`));
+  async function getEntryForTimeButtonChecks() {
+    return await driver.findElement(
+      By.css(`${viewerSelector} .scroll .entry[item-id="1"]`),
+    );
   }
 
   async function checkCurrentEntry() {
-    const current = element(by.css(`${viewerSelector} .scroll .current`));
+    const locator = By.css(`${viewerSelector} .scroll .current`);
+    await driver.wait(
+      async () => {
+        const current = await driver.findElement(locator);
+        const id = await current.findElement(By.css('.transition-id'));
+        return (await id.getText()) === '33';
+      },
+      1000,
+      `Current entry not transition 33`,
+    );
+    const current = await driver.findElement(locator);
     await checkEntryColumns(current, [
       '33',
       'TO_FRONT',
@@ -88,11 +102,14 @@ describe('Viewer Transitions', () => {
   }
 
   async function checkSelectedEntry() {
-    const transition35 = element
-      .all(by.css(`${viewerSelector} .scroll .entry`))
-      .get(3);
+    const entries = await driver.findElements(
+      By.css(`${viewerSelector} .scroll .entry`),
+    );
+    const transition35 = entries[3];
     await transition35.click();
-    const selected = element(by.css(`${viewerSelector} .scroll .selected`));
+    const selected = await driver.findElement(
+      By.css(`${viewerSelector} .scroll .selected`),
+    );
     await checkEntryColumns(selected, [
       '35',
       'OPEN',
@@ -116,34 +133,32 @@ describe('Viewer Transitions', () => {
     );
   }
 
-  async function checkEntryColumns(entry: ElementFinder, columns: string[]) {
-    expect(await entry.isPresent()).toBeTruthy();
-
-    const id = entry.element(by.css('.transition-id'));
+  async function checkEntryColumns(entry: WebElement, columns: string[]) {
+    const id = await entry.findElement(By.css('.transition-id'));
     expect(await id.getText()).toBe(columns[0]);
 
-    const type = entry.element(by.css('.transition-type'));
+    const type = await entry.findElement(By.css('.transition-type'));
     expect(await type.getText()).toBe(columns[1]);
 
-    const sendTime = entry.element(by.css('.send-time'));
+    const sendTime = await entry.findElement(By.css('.send-time'));
     expect(await sendTime.getText()).toBe(columns[2]);
 
-    const dispatchTime = entry.element(by.css('.dispatch-time'));
+    const dispatchTime = await entry.findElement(By.css('.dispatch-time'));
     expect(await dispatchTime.getText()).toBe(columns[3]);
 
-    const duration = entry.element(by.css('.duration'));
+    const duration = await entry.findElement(By.css('.duration'));
     expect(await duration.getText()).toBe(columns[4]);
 
-    const handler = entry.element(by.css('.handler'));
+    const handler = await entry.findElement(By.css('.handler'));
     expect(await handler.getText()).toBe(columns[5]);
 
-    const participants = entry.element(by.css('.participants'));
+    const participants = await entry.findElement(By.css('.participants'));
     expect(await participants.getText()).toBe(columns[6]);
 
-    const flags = entry.element(by.css('.flags'));
+    const flags = await entry.findElement(By.css('.flags'));
     expect(await flags.getText()).toBe(columns[7]);
 
-    const status = entry.element(by.css('.status'));
+    const status = await entry.findElement(By.css('.status'));
     expect(await status.getText()).toBe(columns[8]);
   }
 

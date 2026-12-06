@@ -17,7 +17,6 @@
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {CdkMenuModule} from '@angular/cdk/menu';
-import {ChangeDetectionStrategy} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -25,41 +24,65 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {MatSelectModule} from '@angular/material/select';
+import {MatSelect, MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
-import {MatDrawer, MatDrawerContainer, MatDrawerContent,} from '@app/shared/bottomnav/bottom_drawer_component';
-import {CanvasDrawer} from '@app/shared/timeline/expanded-timeline/canvas_drawer';
-import {DefaultTimelineRowComponent} from '@app/shared/timeline/expanded-timeline/default_timeline_row_component';
-import {ExpandedTimelineComponent} from '@app/shared/timeline/expanded-timeline/expanded_timeline_component';
-import {TransitionTimelineComponent} from '@app/shared/timeline/expanded-timeline/transition_timeline_component';
-import {MiniTimelineDrawerImpl} from '@app/shared/timeline/mini-timeline/drawer/mini_timeline_drawer_impl';
-import {MiniTimelineComponent} from '@app/shared/timeline/mini-timeline/mini_timeline_component';
-import {SliderComponent} from '@app/shared/timeline/mini-timeline/slider_component';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {
+  MatDrawer,
+  MatDrawerContainer,
+  MatDrawerContent,
+} from '@app/shared/bottomnav/bottom_drawer_component';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
+import {DefaultTimelineRowComponent} from '@app/shared/timeline/expanded_timeline/default_timeline_row_component';
+import {ExpandedTimelineComponent} from '@app/shared/timeline/expanded_timeline/expanded_timeline_component';
+import {TransitionTimelineComponent} from '@app/shared/timeline/expanded_timeline/transition_timeline_component';
+import {MiniTimelineComponent} from '@app/shared/timeline/mini_timeline/mini_timeline_component';
+import {SliderComponent} from '@app/shared/timeline/mini_timeline/slider_component';
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
 import {checkTooltips, DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
 import {TimeRange} from '@common/time/time';
+import {Timer} from '@common/time/timer';
 import {WinscopeEvent} from '@messaging/winscope_event';
+import {
+  CanvasEntry,
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
+import {SeekDirection} from '@trace/media_based/seek_direction';
+import {Thumbnail} from '@trace/media_based/thumbnail';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
 import {Trace, TraceEntry} from '@trace_api/trace';
-import {ActiveTraceChanged, InitializeTraceSearchRequest, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchInitialized, TraceSearchRequest,} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  InitializeTraceSearchRequest,
+  TraceAddRequest,
+  TracePositionUpdate,
+  TraceRemoveRequest,
+  TraceSearchCompleted,
+  TraceSearchInitialized,
+  TraceSearchRequest,
+} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
-import {makeSearchTraceSpies} from '@trace_processor/test_utils';
-import {CanvasEntry, MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
-import {Thumbnail} from '@trace/media_based/thumbnail';
+import {makeSearchTraceSpies} from '@trace_processor/testing/test_utils';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {BookmarksChanged} from '@ui/shared/events/misc_events';
-import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
+import {
+  PlaybackSpeedChange,
+  PlaybackStateChangeHandled,
+  PlaybackStateChangeRequest,
+} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
+import {TabbedViewSwitched} from '@ui/shared/viewers/tabbed_view_events';
+import {Viewer, ViewType} from '@ui/shared/viewers/viewer';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 
@@ -67,20 +90,24 @@ import {PlaybackControlsComponent} from './playback_component';
 import {TimelineComponent} from './timeline_component';
 
 describe('TimelineComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   const converter = makeConverterZeroRteOffsets();
 
-  const time90 = converter.makeTimestampFromRealNs(90n);
-  const time100 = converter.makeTimestampFromRealNs(100n);
-  const time101 = converter.makeTimestampFromRealNs(101n);
-  const time105 = converter.makeTimestampFromRealNs(105n);
-  const time110 = converter.makeTimestampFromRealNs(110n);
-  const time112 = converter.makeTimestampFromRealNs(112n);
+  const time90 = converter.makeTimestampFromRealNs(BigInt(90));
+  const time100 = converter.makeTimestampFromRealNs(BigInt(100));
+  const time101 = converter.makeTimestampFromRealNs(BigInt(101));
+  const time105 = converter.makeTimestampFromRealNs(BigInt(105));
+  const time110 = converter.makeTimestampFromRealNs(BigInt(110));
+  const time112 = converter.makeTimestampFromRealNs(BigInt(112));
 
-  const time2000 = converter.makeTimestampFromRealNs(2000n);
-  const time3000 = converter.makeTimestampFromRealNs(3000n);
-  const time4000 = converter.makeTimestampFromRealNs(4000n);
-  const time6000 = converter.makeTimestampFromRealNs(6000n);
-  const time8000 = converter.makeTimestampFromRealNs(8000n);
+  const time2000 = converter.makeTimestampFromRealNs(BigInt(2000));
+  const time3000 = converter.makeTimestampFromRealNs(BigInt(3000));
+  const time4000 = converter.makeTimestampFromRealNs(BigInt(4000));
+  const time6000 = converter.makeTimestampFromRealNs(BigInt(6000));
+  const time8000 = converter.makeTimestampFromRealNs(BigInt(8000));
 
   const position90 = TracePosition.fromTimestamp(time90);
   const position100 = TracePosition.fromTimestamp(time100);
@@ -105,7 +132,7 @@ describe('TimelineComponent', () => {
         MatSelectModule,
         MatTooltipModule,
         ReactiveFormsModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         DragDropModule,
         ClipboardModule,
         CdkMenuModule,
@@ -122,24 +149,24 @@ describe('TimelineComponent', () => {
         TransitionTimelineComponent,
         PlaybackControlsComponent,
       ],
-    })
-      .overrideComponent(TimelineComponent, {
-        set: {changeDetection: ChangeDetectionStrategy.Default},
-      })
-      .compileComponents();
+    }).compileComponents();
     resetDom(new InMemoryStorage());
+  });
+
+  afterEach(() => {
+    dom.destroy();
   });
 
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
 
-  it('can be expanded', () => {
+  it('can be expanded', async () => {
     const traces = new TracesBuilder()
       .setTimestamps(TraceType.SURFACE_FLINGER, [time100, time110])
       .build();
-    component.timelineData().initialize(traces, undefined, converter);
-    dom.detectChanges();
+    await component.timelineData().initialize(traces, undefined, converter);
+    await dom.whenStable();
 
     // initially not expanded
     let expandedTimelineElement = dom.findByDirective(
@@ -153,23 +180,23 @@ describe('TimelineComponent', () => {
       isExpanded = (event as ExpandedTimelineToggled).isTimelineExpanded;
     });
 
-    const button = dom.findAndClick(`.${component.TOGGLE_BUTTON_CLASS}`);
+    const button = await dom.findAndClick(`.${component.TOGGLE_BUTTON_CLASS}`);
     expandedTimelineElement = dom.findByDirective(ExpandedTimelineComponent);
     expect(expandedTimelineElement).toBeDefined();
     expect(isExpanded).toBeTrue();
 
-    button.click();
+    await button.click();
     expandedTimelineElement = dom.findByDirective(ExpandedTimelineComponent);
     expect(expandedTimelineElement).toBeUndefined();
     expect(isExpanded).toBeFalse();
   });
 
-  it('handles empty traces', () => {
+  it('handles empty traces', async () => {
     const traces = new TracesBuilder()
       .setEntries(TraceType.SURFACE_FLINGER, [])
       .build();
-    component.timelineData().initialize(traces, undefined, converter);
-    dom.detectChanges();
+    await component.timelineData().initialize(traces, undefined, converter);
+    await dom.whenStable();
 
     expect(dom.find('.time-selector')).toBeUndefined();
     expect(dom.find('.trace-selector')).toBeUndefined();
@@ -178,16 +205,17 @@ describe('TimelineComponent', () => {
     errorMessageContainer.checkText('No timeline to show!');
     errorMessageContainer.checkText('All loaded traces contain no timestamps.');
 
-    checkNoTimelineNavigation();
+    await checkNoTimelineNavigation();
   });
 
   it('handles some empty traces and some with one timestamp', async () => {
     await loadTracesWithOneTimestamp();
 
     expect(dom.find('#time-selector')).toBeDefined();
-    const shownSelection = dom.get('#trace-selector .shown-selection');
-    shownSelection.checkInnerHTML('Window Manager');
-    shownSelection.checkInnerHTML('Surface Flinger', false);
+    const shownSelection = dom.get('.trace-selector .shown-selection');
+    const icons = shownSelection.findAll('.trace-icon');
+    expect(icons.length).toBe(1);
+    await checkTooltips(icons, ['Window Manager']);
 
     const errorMessageContainer = dom.get('.no-timeline-msg');
     errorMessageContainer.checkText('No timeline to show!');
@@ -195,31 +223,34 @@ describe('TimelineComponent', () => {
       'Only a single timestamp has been recorded.',
     );
 
-    checkNoTimelineNavigation();
+    await checkNoTimelineNavigation();
   });
 
   it('processes active trace input and updates selected traces', async () => {
-    loadAllTraces();
-    dom.detectChanges();
+    await loadAllTraces();
 
     const nextEntryButton = dom.get(nextEntrySelector);
     const prevEntryButton = dom.get(prevEntrySelector);
 
     component.selectedTraces.set([getLoadedTrace(TraceType.SURFACE_FLINGER)]);
-    dom.detectChanges();
-    checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
+    await dom.whenStable();
+    await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
 
     // setting same trace as active does not affect selected traces
     await updateActiveTrace(TraceType.SURFACE_FLINGER);
     expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
-    checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
+    await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
 
     await updateActiveTrace(TraceType.SCREEN_RECORDING);
     expectSelectedTraceTypes([
       TraceType.SURFACE_FLINGER,
       TraceType.SCREEN_RECORDING,
     ]);
-    testCurrentTimestampOnButtonClick(prevEntryButton, position110, 110n);
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position110,
+      BigInt(110),
+    );
 
     await updateActiveTrace(TraceType.WINDOW_MANAGER);
     expectSelectedTraceTypes([
@@ -227,7 +258,7 @@ describe('TimelineComponent', () => {
       TraceType.SCREEN_RECORDING,
       TraceType.WINDOW_MANAGER,
     ]);
-    checkActiveTraceWindowManager(nextEntryButton, prevEntryButton);
+    await checkActiveTraceWindowManager(nextEntryButton, prevEntryButton);
 
     await updateActiveTrace(TraceType.PROTO_LOG);
     expectSelectedTraceTypes([
@@ -236,7 +267,11 @@ describe('TimelineComponent', () => {
       TraceType.WINDOW_MANAGER,
       TraceType.PROTO_LOG,
     ]);
-    testCurrentTimestampOnButtonClick(nextEntryButton, position100, 100n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position100,
+      BigInt(100),
+    );
     checkActiveTraceHasOneEntry(nextEntryButton, prevEntryButton);
 
     // setting active trace that is already selected does not affect selection
@@ -247,7 +282,11 @@ describe('TimelineComponent', () => {
       TraceType.WINDOW_MANAGER,
       TraceType.PROTO_LOG,
     ]);
-    testCurrentTimestampOnButtonClick(nextEntryButton, position110, 110n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position110,
+      BigInt(110),
+    );
     checkActiveTraceHasOneEntry(nextEntryButton, prevEntryButton);
   });
 
@@ -257,14 +296,14 @@ describe('TimelineComponent', () => {
       .build();
 
     const timelineData = component.timelineData();
-    timelineData.initialize(traces, undefined, converter);
+    await timelineData.initialize(traces, undefined, converter);
     timelineData.setPosition(position100);
-    dom.detectChanges();
+    await dom.whenStable();
     const nextEntryButton = dom.get(nextEntrySelector);
     const prevEntryButton = dom.get(prevEntrySelector);
     expect(timelineData.getActiveTrace()).toBeUndefined();
     expect(timelineData.getCurrentPosition()?.timestamp.getValueNs()).toEqual(
-      100n,
+      BigInt(100),
     );
 
     prevEntryButton.checkDisabled(true);
@@ -272,17 +311,32 @@ describe('TimelineComponent', () => {
   });
 
   it('handles ActiveTraceChanged event', async () => {
-    loadSfWmTraces();
-    dom.detectChanges();
+    await loadSfWmTraces();
 
     const nextEntryButton = dom.get(nextEntrySelector);
     const prevEntryButton = dom.get(prevEntrySelector);
-    const spy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');
+    await checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
 
-    await updateActiveTrace(TraceType.SURFACE_FLINGER);
-    dom.detectChanges();
-    checkActiveTraceSurfaceFlinger(nextEntryButton, prevEntryButton);
+    // Initially both SF and WM are selected
+    expectSelectedTraceTypes([
+      TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
+    ]);
+
+    await dom.openMatSelect();
+    const matOptions = dom.getMatSelectPanel().findAll('mat-option');
+    await matOptions[1].click();
+    expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
+
+    const spy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');
+    await updateActiveTrace(TraceType.WINDOW_MANAGER);
+    await checkActiveTraceWindowManager(nextEntryButton, prevEntryButton);
     expect(spy).toHaveBeenCalled();
+
+    expectSelectedTraceTypes([
+      TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
+    ]);
   });
 
   it('updates trace selection using selector', async () => {
@@ -294,7 +348,7 @@ describe('TimelineComponent', () => {
       TraceType.PROTO_LOG,
       TraceType.VIEW_CAPTURE,
     ];
-    loadAllTraces();
+    await loadAllTraces();
     const [spyQueryResult] = makeSearchTraceSpies(time100);
     const searchTrace = new TraceBuilder<QueryResult>()
       .setEntries([spyQueryResult])
@@ -324,7 +378,7 @@ describe('TimelineComponent', () => {
       expect(matOptions[i].getHTMLElement().ariaDisabled).toBe('false');
     }
 
-    matOptions[3].click();
+    await matOptions[3].click();
     const expectedTypes = [
       TraceType.SEARCH,
       TraceType.SCREEN_RECORDING,
@@ -334,7 +388,7 @@ describe('TimelineComponent', () => {
     ];
     expectSelectedTraceTypes(expectedTypes);
     const traceIcons = dom
-      .findAll('#trace-selector .shown-selection .mat-icon')
+      .findAll('.trace-selector .shown-selection .mat-icon')
       .slice(1);
     traceIcons.forEach((el, index) => {
       const expectedType = expectedTypes[index];
@@ -348,9 +402,9 @@ describe('TimelineComponent', () => {
       'View Capture Test Window',
     ]);
 
-    matOptions[3].click();
+    await matOptions[3].click();
     expectSelectedTraceTypes(allTraceTypes);
-    const newIcons = dom.findAll('#trace-selector .shown-selection .mat-icon');
+    const newIcons = dom.findAll('.trace-selector .shown-selection .mat-icon');
     expect(
       Array.from(newIcons)
         .map((icon) => icon.getText())
@@ -359,7 +413,7 @@ describe('TimelineComponent', () => {
   });
 
   it('update name and disables option for dumps', async () => {
-    loadAllTraces(false);
+    await loadAllTraces(false);
     await dom.openMatSelect();
 
     const matOptions = dom.getMatSelectPanel().findAll('.mat-mdc-option'); // [WM, SF, SR, ProtoLog, VC]
@@ -374,110 +428,150 @@ describe('TimelineComponent', () => {
     matOptions[4].checkText('View Capture Test Window');
   });
 
-  it('next button disabled if no next entry', () => {
-    loadSfWmTraces();
+  it('next button disabled if no next entry', async () => {
+    await loadSfWmTraces();
     const timelineData = component.timelineData();
 
     expect(timelineData.getCurrentPosition()?.timestamp.getValueNs()).toEqual(
-      100n,
+      BigInt(100),
     );
 
     const nextEntryButton = dom.get(nextEntrySelector);
     nextEntryButton.checkDisabled(false);
 
     timelineData.setPosition(position90);
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     nextEntryButton.checkDisabled(false);
 
     timelineData.setPosition(position110);
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     nextEntryButton.checkDisabled(true);
 
     timelineData.setPosition(position112);
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     nextEntryButton.checkDisabled(true);
   });
 
-  it('prev button disabled if no prev entry', () => {
-    loadSfWmTraces();
+  it('prev button disabled if no prev entry', async () => {
+    await loadSfWmTraces();
     const timelineData = component.timelineData();
 
     expect(timelineData.getCurrentPosition()?.timestamp.getValueNs()).toEqual(
-      100n,
+      BigInt(100),
     );
     const prevEntryButton = dom.get(prevEntrySelector);
     prevEntryButton.checkDisabled(true);
 
     timelineData.setPosition(position90);
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     prevEntryButton.checkDisabled(true);
 
     timelineData.setPosition(position110);
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     prevEntryButton.checkDisabled(false);
 
     timelineData.setPosition(position112);
-    dom.detectChanges();
+    await dom.markForCheckAndWaitStable();
     prevEntryButton.checkDisabled(false);
   });
 
   it('next button enabled for different active viewers', async () => {
-    loadSfWmTraces();
+    await loadSfWmTraces();
     const nextEntryButton = dom.get(nextEntrySelector);
     nextEntryButton.checkDisabled(false);
 
     await updateActiveTrace(TraceType.WINDOW_MANAGER);
-    dom.detectChanges();
     nextEntryButton.checkDisabled(false);
   });
 
-  it('changes timestamp on next entry button press', () => {
-    loadSfWmTraces();
+  it('changes timestamp on next entry button press', async () => {
+    await loadSfWmTraces();
 
     expect(
       component.timelineData().getCurrentPosition()?.timestamp.getValueNs(),
-    ).toBe(100n);
+    ).toBe(BigInt(100));
     const nextEntryButton = dom.get(nextEntrySelector);
 
-    testCurrentTimestampOnButtonClick(nextEntryButton, position105, 110n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position105,
+      BigInt(110),
+    );
 
-    testCurrentTimestampOnButtonClick(nextEntryButton, position100, 110n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position100,
+      BigInt(110),
+    );
 
-    testCurrentTimestampOnButtonClick(nextEntryButton, position90, 100n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position90,
+      BigInt(100),
+    );
 
     // No change when we are already on the last timestamp of the active trace
-    testCurrentTimestampOnButtonClick(nextEntryButton, position110, 110n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position110,
+      BigInt(110),
+    );
 
     // No change when we are after the last entry of the active trace
-    testCurrentTimestampOnButtonClick(nextEntryButton, position112, 112n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position112,
+      BigInt(112),
+    );
   });
 
-  it('changes timestamp on previous entry button press', () => {
-    loadSfWmTraces();
+  it('changes timestamp on previous entry button press', async () => {
+    await loadSfWmTraces();
 
     expect(
       component.timelineData().getCurrentPosition()?.timestamp.getValueNs(),
-    ).toBe(100n);
+    ).toBe(BigInt(100));
     const prevEntryButton = dom.get(prevEntrySelector);
 
     // In this state we are already on the first entry at timestamp 100, so
-    // there is no entry to move to before and we just don't update the timestamp
-    testCurrentTimestampOnButtonClick(prevEntryButton, position105, 105n);
+    // there is no entry to move to before and we just don't update the
+    // timestamp
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position105,
+      BigInt(105),
+    );
 
-    testCurrentTimestampOnButtonClick(prevEntryButton, position110, 100n);
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position110,
+      BigInt(100),
+    );
 
     // Active entry here should be 110 so moving back means moving to 100.
-    testCurrentTimestampOnButtonClick(prevEntryButton, position112, 100n);
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position112,
+      BigInt(100),
+    );
 
     // No change when we are already on the first timestamp of the active trace
-    testCurrentTimestampOnButtonClick(prevEntryButton, position100, 100n);
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position100,
+      BigInt(100),
+    );
 
     // No change when we are before the first entry of the active trace
-    testCurrentTimestampOnButtonClick(prevEntryButton, position90, 90n);
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position90,
+      BigInt(90),
+    );
   });
 
   it('performs expected action on arrow key press depending on input form focus', async () => {
-    loadSfWmTraces();
+    await loadSfWmTraces();
 
     const spyNextEntry = spyOn(component, 'moveToNextEntry');
     const spyPrevEntry = spyOn(component, 'moveToPreviousEntry');
@@ -488,63 +582,68 @@ describe('TimelineComponent', () => {
     const formElement = dom.get('.time-input input').getHTMLElement();
     const focusInEvent = new FocusEvent('focusin');
     Object.defineProperty(focusInEvent, 'target', {value: formElement});
-    dom.dispatchEventInDocument(focusInEvent);
+    await dom.dispatchEventInDocument(focusInEvent);
 
     await dom.keydownArrowLeft(true);
     expect(spyPrevEntry).not.toHaveBeenCalled();
 
     const focusOutEvent = new FocusEvent('focusout');
     Object.defineProperty(focusOutEvent, 'target', {value: formElement});
-    dom.dispatchEventInDocument(focusOutEvent);
+    await dom.dispatchEventInDocument(focusOutEvent);
 
-    dom.keydownArrowLeft(true);
+    await dom.keydownArrowLeft(true);
     expect(spyPrevEntry).toHaveBeenCalled();
   });
 
-  it('updates position based on ns input field', () => {
-    loadSfWmTraces();
+  it('updates position based on ns input field', async () => {
+    await loadSfWmTraces();
 
     expect(
       component.timelineData().getCurrentPosition()?.timestamp.getValueNs(),
-    ).toBe(100n);
+    ).toBe(BigInt(100));
 
     const timeInputField = dom.get('.time-input.nano');
 
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position105,
       '110 ns',
-      110n,
+      BigInt(110),
     );
 
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position100,
       '110 ns',
-      110n,
+      BigInt(110),
     );
 
-    testCurrentTimestampOnTimeInput(timeInputField, position90, '100 ns', 100n);
+    await testCurrentTimestampOnTimeInput(
+      timeInputField,
+      position90,
+      '100 ns',
+      BigInt(100),
+    );
 
     // No change when we are already on the last timestamp of the active trace
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position110,
       '110 ns',
-      110n,
+      BigInt(110),
     );
 
     // No change when we are after the last entry of the active trace
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position112,
       '112 ns',
-      112n,
+      BigInt(112),
     );
   });
 
-  it('treats small ns values as boottime and uses makeTimestampFromBootTimeNs', () => {
-    loadSfWmTraces();
+  it('treats small ns values as boottime and uses makeTimestampFromBootTimeNs', async () => {
+    await loadSfWmTraces();
 
     const timeInputField = dom.get('.time-input.nano');
     const spy = spyOn(
@@ -552,99 +651,105 @@ describe('TimelineComponent', () => {
       'makeTimestampFromBootTimeNs',
     ).and.callThrough();
 
-    testCurrentTimestampOnTimeInput(timeInputField, position105, '10 ns', 90n);
+    await testCurrentTimestampOnTimeInput(
+      timeInputField,
+      position105,
+      '10 ns',
+      BigInt(90),
+    );
 
-    expect(spy).toHaveBeenCalledWith(10n);
+    expect(spy).toHaveBeenCalledWith(BigInt(10));
   });
 
-  it('updates position based on human time input field using date time format', () => {
-    loadSfWmTraces();
+  it('updates position based on human time input field using date time format', async () => {
+    await loadSfWmTraces();
 
     expect(
       component.timelineData().getCurrentPosition()?.timestamp.getValueNs(),
-    ).toBe(100n);
+    ).toBe(BigInt(100));
 
     const timeInputField = dom.get('.time-input.human');
 
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position105,
       '1970-01-01, 00:00:00.000000110',
-      110n,
+      BigInt(110),
     );
 
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position100,
       '1970-01-01, 00:00:00.000000110',
-      110n,
+      BigInt(110),
     );
 
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position90,
       '1970-01-01, 00:00:00.000000100',
-      100n,
+      BigInt(100),
     );
 
-    // No change when we are already on the last timestamp of the active trace
-    testCurrentTimestampOnTimeInput(
+    // No change when we are already on the last timestamp of the active
+    // trace
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position110,
       '1970-01-01, 00:00:00.000000110',
-      110n,
+      BigInt(110),
     );
 
     // No change when we are after the last entry of the active trace
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position112,
       '1970-01-01, 00:00:00.000000112',
-      112n,
+      BigInt(112),
     );
   });
 
-  it('updates position based on human time input field using ISO timestamp format', () => {
-    loadSfWmTraces();
+  it('updates position based on human time input field using ISO timestamp format', async () => {
+    await loadSfWmTraces();
 
     expect(
       component.timelineData().getCurrentPosition()?.timestamp.valueOf(),
-    ).toBe(100n);
+    ).toBe(BigInt(100));
 
     const timeInputField = dom.get('.time-input.human');
 
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position90,
       '1970-01-01T00:00:00.000000100',
-      100n,
+      BigInt(100),
     );
   });
 
-  it('updates position based on human time input field using time-only format', () => {
-    loadSfWmTraces();
+  it('updates position based on human time input field using time-only format', async () => {
+    await loadSfWmTraces();
 
     expect(
       component.timelineData().getCurrentPosition()?.timestamp.valueOf(),
-    ).toBe(100n);
+    ).toBe(BigInt(100));
 
     const timeInputField = dom.get('.time-input.human');
 
-    testCurrentTimestampOnTimeInput(
+    await testCurrentTimestampOnTimeInput(
       timeInputField,
       position105,
       '00:00:00.000000110',
-      110n,
+      BigInt(110),
     );
   });
 
-  it('sets initial zoom of mini timeline from first non-SR viewer to end of all traces', () => {
-    loadAllTraces();
+  it('sets initial zoom of mini timeline from first non-SR viewer to end of all traces', async () => {
+    await loadAllTraces();
     expect(component.initialZoom).toEqual(new TimeRange(time100, time112));
   });
 
   it('stores manual trace deselection and applies on new load', async () => {
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -653,9 +758,9 @@ describe('TimelineComponent', () => {
       TraceType.VIEW_CAPTURE,
     ]);
     await dom.openMatSelect();
-    clickTraceFromSelectPanel(2);
-    clickTraceFromSelectPanel(3);
-    clickTraceFromSelectPanel(4);
+    await clickTraceFromSelectPanel(2);
+    await clickTraceFromSelectPanel(3);
+    await clickTraceFromSelectPanel(4);
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -663,20 +768,22 @@ describe('TimelineComponent', () => {
 
     const store = component.store();
     resetDom(store);
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
     ]);
 
-    clickTraceFromSelectPanel(2);
+    await dom.openMatSelect();
+    await clickTraceFromSelectPanel(2);
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
+      TraceType.WINDOW_MANAGER,
     ]);
 
     resetDom(store);
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -685,7 +792,7 @@ describe('TimelineComponent', () => {
   });
 
   it('does not apply stored trace deselection on active trace', async () => {
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -695,8 +802,8 @@ describe('TimelineComponent', () => {
     ]);
     await updateActiveTrace(TraceType.PROTO_LOG);
     await dom.openMatSelect();
-    clickTraceFromSelectPanel(1);
-    clickTraceFromSelectPanel(4);
+    await clickTraceFromSelectPanel(1);
+    await clickTraceFromSelectPanel(4);
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.WINDOW_MANAGER,
@@ -705,7 +812,7 @@ describe('TimelineComponent', () => {
 
     const store = component.store();
     resetDom(store);
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -715,26 +822,23 @@ describe('TimelineComponent', () => {
   });
 
   it('does not apply stored trace deselection if only one timestamp available', async () => {
-    loadAllTraces();
+    await loadAllTraces();
     await updateActiveTrace(TraceType.PROTO_LOG);
     await dom.openMatSelect();
-    clickTraceFromSelectPanel(2);
+    await clickTraceFromSelectPanel(2);
 
     const store = component.store();
     resetDom(store);
     await loadTracesWithOneTimestamp();
 
-    const shownSelection = dom.get('#trace-selector .shown-selection');
-    expect(shownSelection.getHTMLElement().innerHTML).toContain(
-      'Window Manager',
-    );
-    expect(shownSelection.getHTMLElement().innerHTML).not.toContain(
-      'Surface Flinger',
-    );
+    const shownSelection = dom.get('.trace-selector .shown-selection');
+    const icons = shownSelection.findAll('.trace-icon');
+    expect(icons.length).toBe(1);
+    await checkTooltips(icons, ['Window Manager']);
   });
 
   it('does not store traces based on active view trace type', async () => {
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -743,15 +847,15 @@ describe('TimelineComponent', () => {
       TraceType.VIEW_CAPTURE,
     ]);
     await dom.openMatSelect();
-    clickTraceFromSelectPanel(3);
-    clickTraceFromSelectPanel(4);
+    await clickTraceFromSelectPanel(3);
+    await clickTraceFromSelectPanel(4);
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
       TraceType.WINDOW_MANAGER,
     ]);
     await updateActiveTrace(TraceType.PROTO_LOG);
-    dom.detectChanges();
+    await dom.whenStable();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -761,7 +865,7 @@ describe('TimelineComponent', () => {
 
     const store = component.store();
     resetDom(store);
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -770,7 +874,7 @@ describe('TimelineComponent', () => {
   });
 
   it('applies stored trace deselection between non-consecutive applicable sessions', async () => {
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -779,8 +883,8 @@ describe('TimelineComponent', () => {
       TraceType.VIEW_CAPTURE,
     ]);
     await dom.openMatSelect();
-    clickTraceFromSelectPanel(3);
-    clickTraceFromSelectPanel(4);
+    await clickTraceFromSelectPanel(3);
+    await clickTraceFromSelectPanel(4);
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -789,14 +893,14 @@ describe('TimelineComponent', () => {
 
     const store = component.store();
     resetDom(store);
-    loadSfWmTraces();
+    await loadSfWmTraces();
     expectSelectedTraceTypes([
       TraceType.SURFACE_FLINGER,
       TraceType.WINDOW_MANAGER,
     ]);
 
     resetDom(store);
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -805,18 +909,18 @@ describe('TimelineComponent', () => {
   });
 
   it('shows all traces in new session that were not present (so not deselected) in previous session', async () => {
-    loadSfWmTraces();
+    await loadSfWmTraces();
     expectSelectedTraceTypes([
       TraceType.SURFACE_FLINGER,
       TraceType.WINDOW_MANAGER,
     ]);
     await dom.openMatSelect();
-    clickTraceFromSelectPanel(1);
+    await clickTraceFromSelectPanel(1);
     expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
 
     const store = component.store();
     resetDom(store);
-    loadAllTraces();
+    await loadAllTraces();
     expectSelectedTraceTypes([
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
@@ -825,85 +929,103 @@ describe('TimelineComponent', () => {
     ]);
   });
 
-  it('toggles bookmark of current position', () => {
-    loadSfWmTraces();
+  it('force closes trace selector on close from outside click', async () => {
+    await loadAllTraces();
+    await dom.openMatSelect();
+    const matSelect = assertDefined(dom.findByDirective(MatSelect));
+    const spy = spyOn(matSelect, 'close').and.callThrough();
+
+    await dom.clickBackdrop();
+    expect(spy).toHaveBeenCalled();
+
+    spy.calls.reset();
+    await dom.openMatSelect();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('toggles bookmark of current position', async () => {
+    await loadSfWmTraces();
     const emitEventSpy = jasmine.createSpy('emitEvent');
     component.setEmitEvent(emitEventSpy);
 
-    expect(component.bookmarks).toEqual([]);
+    expect(component.bookmarks()).toEqual([]);
     expect(component.currentPositionBookmarked()).toBeFalse();
 
-    const bookmarkIcon = dom.findAndClick('.bookmark-icon');
+    const bookmarkIcon = await dom.findAndClick('.bookmark-icon');
 
-    expect(component.bookmarks).toEqual([time100]);
+    expect(component.bookmarks()).toEqual([time100]);
     expect(component.currentPositionBookmarked()).toBeTrue();
     let event = emitEventSpy.calls.mostRecent().args[0];
     expect(event).toBeInstanceOf(BookmarksChanged);
     expect(event.bookmarks).toEqual([time100]);
 
-    bookmarkIcon.click();
-    expect(component.bookmarks).toEqual([]);
+    await bookmarkIcon.click();
+    expect(component.bookmarks()).toEqual([]);
     expect(component.currentPositionBookmarked()).toBeFalse();
     event = emitEventSpy.calls.mostRecent().args[0];
     expect(event).toBeInstanceOf(BookmarksChanged);
     expect(event.bookmarks).toEqual([]);
   });
 
-  it('toggles same bookmark if click within range', () => {
-    loadTracesWithLargeTimeRange();
+  it('toggles same bookmark if click within range', async () => {
+    await loadTracesWithLargeTimeRange();
 
-    expect(component.bookmarks.length).toBe(0);
+    expect(component.bookmarks().length).toBe(0);
 
-    openContextMenu();
-    clickToggleBookmarkOption();
-    expect(component.bookmarks.length).toBe(1);
+    await openContextMenu();
+    await clickToggleBookmarkOption();
+    expect(component.bookmarks().length).toBe(1);
 
     // click within marker y-pos, x-pos close enough to remove bookmark
-    openContextMenu(5);
-    clickToggleBookmarkOption();
-    expect(component.bookmarks.length).toBe(0);
+    await openContextMenu(5);
+    await clickToggleBookmarkOption();
+    expect(component.bookmarks().length).toBe(0);
 
-    openContextMenu();
-    clickToggleBookmarkOption();
-    expect(component.bookmarks.length).toBe(1);
+    await openContextMenu();
+    await clickToggleBookmarkOption();
+    expect(component.bookmarks().length).toBe(1);
 
     // click within marker y-pos, x-pos too large so new bookmark added
-    openContextMenu(20);
-    clickToggleBookmarkOption();
-    expect(component.bookmarks.length).toBe(2);
+    await openContextMenu(20);
+    await clickToggleBookmarkOption();
+    expect(component.bookmarks().length).toBe(2);
 
-    openContextMenu(20);
-    clickToggleBookmarkOption();
-    expect(component.bookmarks.length).toBe(1);
+    await openContextMenu(20);
+    await clickToggleBookmarkOption();
+    expect(component.bookmarks().length).toBe(1);
 
     // click below marker y-pos, x-pos now too large so new bookmark added
-    openContextMenu(5, true);
-    clickToggleBookmarkOption();
-    expect(component.bookmarks.length).toBe(2);
+    await openContextMenu(5, true);
+    await clickToggleBookmarkOption();
+    expect(component.bookmarks().length).toBe(2);
   });
 
-  it('removes all bookmarks', () => {
-    loadSfWmTraces();
+  it('removes all bookmarks', async () => {
+    await loadSfWmTraces();
     const emitEventSpy = jasmine.createSpy('emitEvent');
     component.setEmitEvent(emitEventSpy);
 
-    component.bookmarks = [time100, time101, time112];
-    dom.detectChanges();
+    component.bookmarks.set([time100, time101, time112]);
+    await dom.whenStable();
 
-    openContextMenu();
-    clickRemoveAllBookmarksOption();
-    expect(component.bookmarks).toEqual([]);
+    await openContextMenu();
+    await clickRemoveAllBookmarksOption();
+    expect(component.bookmarks()).toEqual([]);
     const event = emitEventSpy.calls.mostRecent().args[0];
     expect(event).toBeInstanceOf(BookmarksChanged);
     expect(event.bookmarks).toEqual([]);
   });
 
   it('updates active trace then trace position on mini timeline click', async () => {
-    loadAllTraces();
+    await loadAllTraces();
 
     let firstEvent: WinscopeEvent | undefined;
     let activeTrace: Trace<unknown> | undefined;
     let position: TracePosition | undefined;
+    let positionResolve: () => void;
+    const positionPromise = new Promise<void>((resolve) => {
+      positionResolve = resolve;
+    });
     component.setEmitEvent(async (event: WinscopeEvent) => {
       if (!firstEvent) {
         expect(event).toBeInstanceOf(ActiveTraceChanged);
@@ -912,159 +1034,230 @@ describe('TimelineComponent', () => {
       } else {
         expect(event).toBeInstanceOf(TracePositionUpdate);
         position = (event as TracePositionUpdate).position;
+        positionResolve();
       }
     });
     const miniTimelineComponent = assertDefined(component.miniTimeline());
     const trace = assertDefined(
       component
         .timelineData()
-        .getTraces()
         .getTrace<HierarchyTreeNode>(TraceType.WINDOW_MANAGER),
+    );
+    spyOn(CanvasRenderingContext2D.prototype, 'isPointInPath').and.returnValue(
+      false,
     );
     spyOn(
       assertDefined(miniTimelineComponent.drawer),
       'getTraceClicked',
-    ).and.returnValue(Promise.resolve(trace));
+    ).and.returnValue(trace);
     const canvas = miniTimelineComponent.getCanvas();
     canvas.dispatchEvent(new MouseEvent('mousedown'));
-    await dom.detectChangesAndWaitStable();
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
+    await positionPromise;
 
     expect(activeTrace).toEqual(trace);
     expect(position).toBeDefined();
   });
 
   it('adds/removes trace and redraws timeline', async () => {
-    loadSfWmTraces();
-    const initialTraces = component.sortedTraces.slice();
+    await loadSfWmTraces();
+    const initialTraces = component.sortedTraces().slice();
 
     await dom.openMatSelect();
-    dom.getMatSelectPanel().findAndClickByIndex('mat-option', 1);
+    await dom.getMatSelectPanel().findAndClickByIndex('mat-option', 1);
     expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
 
     const spy = spyOn(assertDefined(component.miniTimeline()?.drawer), 'draw');
     const trace = makeEmptyTrace<HierarchyTreeNode>(TraceType.SEARCH);
 
     await component.onWinscopeEvent(new TraceAddRequest(trace));
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(component.sortedTraces).not.toEqual(initialTraces);
-    expect(component.sortedTraces[0]).toEqual(trace);
+    expect(component.sortedTraces()).not.toEqual(initialTraces);
+    expect(component.sortedTraces()[0]).toEqual(trace);
     expectSelectedTraceTypes([TraceType.SEARCH, TraceType.SURFACE_FLINGER]);
 
     await component.onWinscopeEvent(new TraceRemoveRequest(trace));
-    dom.detectChanges();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledTimes(2);
-    expect(component.sortedTraces).toEqual(initialTraces);
+    expect(component.sortedTraces()).toEqual(initialTraces);
     expectSelectedTraceTypes([TraceType.SURFACE_FLINGER]);
   });
 
   it('disables or enables timeline on winscope events', async () => {
-    loadSfWmTraces();
+    await loadSfWmTraces();
     checkTimelineEnabled();
 
     await component.onWinscopeEvent(new InitializeTraceSearchRequest());
+    await dom.whenStable();
     checkTimelineDisabled();
     await component.onWinscopeEvent(new TraceSearchInitialized([]));
+    await dom.whenStable();
     checkTimelineEnabled();
 
     await component.onWinscopeEvent(new TraceSearchRequest(''));
+    await dom.whenStable();
     checkTimelineDisabled();
     await component.onWinscopeEvent(new TraceSearchCompleted());
+    await dom.whenStable();
     checkTimelineEnabled();
   });
 
-  it('does not handle arrow key presses if component disabled', () => {
-    loadSfWmTraces();
-    component.isDisabled = true;
-    dom.detectChanges();
-
-    const spyNextEntry = spyOn(component, 'moveToNextEntry');
-    dom.keydownArrowRight(true);
-    expect(spyNextEntry).not.toHaveBeenCalled();
+  it('does not handle arrow key presses if component disabled', async () => {
+    await loadSfWmTraces();
+    component.isDisabled.set(true);
+    await dom.whenStable();
+    await checkArrowPressesDisabled();
   });
 
-  it('redraws both timelines on scroll', () => {
-    loadSfWmTraces();
-    openExpandedTimeline();
+  it('does not handle arrow key presses if current tab has log table and active trace matches current tab', async () => {
+    await loadAllTraces();
+    const mockViewer = {
+      getTraces: () => {
+        return [getLoadedTrace(TraceType.PROTO_LOG)];
+      },
+      getViewType: () => ViewType.TRACE_TAB,
+    } as Viewer;
+    await component.onWinscopeEvent(new TabbedViewSwitched(mockViewer));
+    await dom.whenStable();
+    await updateActiveTrace(TraceType.PROTO_LOG);
+    await checkArrowPressesDisabled();
+  });
+
+  it('redraws both timelines on scroll', async () => {
+    await loadSfWmTraces();
+    await openExpandedTimeline();
     dom.get('single-timeline').getHTMLElement().style.maxWidth = '500px';
+    dom.markForCheck();
     dom.detectChanges();
-    const expandedDrawSpy = spyOn(CanvasDrawer.prototype, 'drawRect');
-    const miniDrawSpy = spyOn(MiniTimelineDrawerImpl.prototype, 'draw');
+    await dom.whenStable();
+    await dom.whenRenderingDone();
+
+    const drawRectSpies = dom
+      .findAllByDirective(DefaultTimelineRowComponent)
+      .map((row) => {
+        return spyOn(row.canvasDrawer, 'drawRect');
+      });
+    const miniDrawSpy = spyOn(
+      assertDefined(component.miniTimeline()?.drawer),
+      'draw',
+    );
 
     // scroll from expanded timeline
     const wheelEvent = new WheelEvent('wheel');
     spyOnProperty(wheelEvent, 'deltaY').and.returnValue(-200);
     spyOnProperty(wheelEvent, 'deltaX').and.returnValue(0);
     spyOnProperty(wheelEvent, 'y').and.returnValue(10);
-    dom.get('single-timeline').dispatchEvent(wheelEvent);
-    expect(expandedDrawSpy).toHaveBeenCalledTimes(5); // 3 entries total + 2 selected
+    dispatchEventAndDetectChanges(dom.get('single-timeline'), wheelEvent);
+    expect(
+      drawRectSpies.reduce((tot, spy) => {
+        return (tot += spy.calls.count());
+      }, 0),
+    ).toEqual(5); // 3 entries total + 2 selected
     expect(miniDrawSpy).toHaveBeenCalledTimes(1); // all on one canvas so spy called once
 
     // scroll from mini timeline
-    expandedDrawSpy.calls.reset();
+    await dom.whenRenderingDone();
+    drawRectSpies.forEach((spy) => spy.calls.reset());
     miniDrawSpy.calls.reset();
     spyOnProperty(wheelEvent, 'target').and.returnValue(
       dom.get('#mini-timeline-canvas').getHTMLElement(),
     );
-    dom.get('mini-timeline').dispatchEvent(wheelEvent);
-    expect(expandedDrawSpy).toHaveBeenCalledTimes(4); // 2 entries total + 2 selected
+
+    dispatchEventAndDetectChanges(dom.get('mini-timeline'), wheelEvent);
+    expect(
+      drawRectSpies.reduce((tot, spy) => {
+        return (tot += spy.calls.count());
+      }, 0),
+    ).toEqual(4); // 2 entries total + 2 selected
     expect(miniDrawSpy).toHaveBeenCalledTimes(1);
+    await dom.whenRenderingDone();
   });
 
-  it('redraws both timelines on new position from expanded timeline click', () => {
-    loadSfWmTraces();
-    openExpandedTimeline();
-    const expandedDrawSpy = spyOn(CanvasDrawer.prototype, 'drawRect');
-    const miniDrawSpy = spyOn(MiniTimelineDrawerImpl.prototype, 'draw');
+  it('redraws both timelines on new position from expanded timeline click', async () => {
+    await loadSfWmTraces();
+    await dom.whenRenderingDone();
+    await openExpandedTimeline();
+    await dom.whenRenderingDone();
+
+    const drawRectSpies = dom
+      .findAllByDirective(DefaultTimelineRowComponent)
+      .map((row) => {
+        return spyOn(row.canvasDrawer, 'drawRect');
+      });
+    const miniDrawSpy = spyOn(
+      assertDefined(component.miniTimeline()?.drawer),
+      'draw',
+    );
 
     const clickEvent = new MouseEvent('mousedown');
     spyOnProperty(clickEvent, 'offsetX').and.returnValue(0);
     spyOnProperty(clickEvent, 'offsetY').and.returnValue(0);
-    dom.get('single-timeline #canvas').dispatchEvent(clickEvent);
-    expect(expandedDrawSpy).toHaveBeenCalledTimes(3); // redraws SF timeline row
+    dispatchEventAndDetectChanges(
+      dom.get('single-timeline #canvas'),
+      clickEvent,
+    );
+    expect(
+      drawRectSpies.reduce((tot, spy) => {
+        return (tot += spy.calls.count());
+      }, 0),
+    ).toEqual(3); // redraws SF timeline row
     expect(miniDrawSpy).toHaveBeenCalledTimes(1); // all on one canvas so spy called once
   });
 
-  it('does not show screen recording content in expanded timeline overlay', () => {
-    loadSfWmTraces();
-    openExpandedTimeline();
+  it('does not show screen recording content in expanded timeline overlay', async () => {
+    await loadSfWmTraces();
+    await openExpandedTimeline();
     expect(dom.find('#video-content')).toBeUndefined();
   });
 
-  it('shows screen recording placeholder in expanded timeline overlay', () => {
-    loadAllTraces();
-    openExpandedTimeline();
+  it('shows screen recording placeholder in expanded timeline overlay', async () => {
+    await loadAllTraces();
+    await openExpandedTimeline();
+    component.frameCanvasEntry.set(undefined);
+    await dom.whenStable();
+    await dom.whenRenderingDone();
     dom.get('.no-video-message').checkText('No screen recording frame to show');
-  });
-
-  it('shows screen recording video in expanded timeline overlay', async () => {
-    loadAllTraces();
-    await dom.whenStable();
-
-    openExpandedTimeline();
-    await dom.whenStable();
-    await dom.whenRenderingDone();
-    expect(dom.find('#video-content #video')).toBeDefined();
     expect(dom.find('#frameCanvasElementTimeline')).toBeUndefined();
   });
 
-  it('shows screen recording canvas in expanded timeline overlay', async () => {
-    loadAllTraces();
-    await dom.whenStable();
+  it('shows screen recording canvas in expanded timeline overlay for corresponding entry', async () => {
+    const frame = jasmine.createSpyObj<ImageBitmap>('frame', [], {
+      width: 4,
+      height: 10,
+    });
+    const canvasEntry = new CanvasEntry(frame);
+    const drawSpy = spyOn(
+      assertDefined(await canvasEntry.getFrame()),
+      'tryDrawOnCanvas',
+    );
+    const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
+      .setType(TraceType.SCREEN_RECORDING)
+      .setTimestamps([time110])
+      .setEntries([canvasEntry])
+      .build();
 
-    openExpandedTimeline();
-    await dom.whenStable();
+    await loadAllTraces(true, srTrace);
+    await openExpandedTimeline();
     await dom.whenRenderingDone();
-    expect(dom.find('#video-content #video')).toBeDefined();
-    expect(dom.find('#frameCanvasElementTimeline')).toBeUndefined();
+    expect(dom.find('#frameCanvasElementTimeline')).toBeDefined();
+    expect(drawSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows screen recording canvas in expanded timeline overlay with prefetched entry', async () => {
+    await loadAllTraces();
+    await openExpandedTimeline();
+    await dom.whenRenderingDone();
 
     const frame = jasmine.createSpyObj<ImageBitmap>('frame', [], {
       width: 4,
       height: 10,
     });
     const canvasEntry = new CanvasEntry(frame);
-    const drawSpy = spyOn(canvasEntry.frame, 'tryDrawOnCanvas');
+    const drawSpy = spyOn(
+      assertDefined(await canvasEntry.getFrame()),
+      'tryDrawOnCanvas',
+    );
     const mockSrEntry = jasmine.createSpyObj<
       TraceEntry<MediaBasedTraceEntry, Promise<CanvasEntry>>
     >('entry', ['getValue']);
@@ -1077,19 +1270,13 @@ describe('TimelineComponent', () => {
         screenRecording: mockSrEntry,
       }),
     );
-    expect(dom.find('#video-content #video')).toBeUndefined();
+    await dom.whenStable();
     expect(dom.find('#frameCanvasElementTimeline')).toBeDefined();
     expect(drawSpy).toHaveBeenCalledTimes(1);
-
-    await component.onWinscopeEvent(
-      new TracePositionUpdate(position110, undefined),
-    );
-    expect(dom.find('#video-content #video')).toBeDefined();
-    expect(dom.find('#frameCanvasElementTimeline')).toBeUndefined();
   });
 
   it('updates seek position based on trace position update', async () => {
-    loadAllTraces();
+    await loadAllTraces();
     expect(component.getCurrentTracePosition().timestamp).toEqual(time100);
 
     await component.onWinscopeEvent(
@@ -1107,15 +1294,17 @@ describe('TimelineComponent', () => {
     expect(component.getCurrentTracePosition().timestamp).toEqual(time100);
   });
 
-  it('shows hover timestamp', () => {
-    loadSfWmTraces();
+  it('shows hover timestamp', async () => {
+    await loadSfWmTraces();
     const hoverPreview = dom.get('.hover-preview').getHTMLElement();
     expect(hoverPreview.style.display).toBe('none');
 
-    const ts = converter.makeTimestampFromRealNs(5025789000000n);
+    const ts = converter.makeTimestampFromRealNs(BigInt(5025789000000));
     const miniTimeline = assertDefined(component.miniTimeline());
     miniTimeline.onHoverPositionUpdate.emit({posX: 10, ts, xRatio: 0.1});
-    dom.detectChanges();
+    // the HoverPreviewComponent optionally skips the 35ms setTimeout if the
+    // caching is hit. If not, it sets a 35ms timer. to test we need the sleep
+    await new Timer(40, 40).sleepMs();
 
     expect(hoverPreview.style.display).not.toBe('none');
     const hoverTs = dom.get('.hover-timestamp');
@@ -1124,16 +1313,8 @@ describe('TimelineComponent', () => {
   });
 
   it('shows hover video thumbnail', async () => {
-    const thumbnail = new Thumbnail(10, 2, 4, new Blob(), 2, 40);
-    const entry = new VideoEntry(new Blob(), 0, thumbnail);
-    const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
-      .setType(TraceType.SCREEN_RECORDING)
-      .setDescriptors(['mock_screen_recording'])
-      .setTimestamps([time100, time105, time110])
-      .setEntries([entry, entry, entry])
-      .build();
-    loadAllTraces(undefined, srTrace);
-    await dom.whenStable();
+    await setUpMockThumbnail();
+
     const hoverPreview = dom.get('.hover-preview').getHTMLElement();
     expect(hoverPreview.style.display).toBe('none');
 
@@ -1143,39 +1324,139 @@ describe('TimelineComponent', () => {
       ts: time105,
       xRatio: 0.5,
     });
-    dom.detectChanges();
+    await dom.whenStable();
 
     expect(hoverPreview.style.display).not.toBe('none');
-    const thumbnailVideo = dom.get('#thumbnail-video').getHTMLElement();
-    expect(thumbnailVideo.style.backgroundImage).toMatch(/url\("blob:.*"\)/);
-    expect(thumbnailVideo.style.backgroundSize).toEqual('1500px 75px');
-    expect(thumbnailVideo.style.backgroundPosition).toEqual('-450px 0px');
+    const thumbnailExact = dom.get('#thumbnail-video').getHTMLElement();
+    expect(thumbnailExact.style.width).toEqual('150px');
+    expect(thumbnailExact.style.height).toEqual('300px');
 
-    openExpandedTimeline();
+    await openExpandedTimeline();
     expect(dom.find('#thumbnail-video')).toBeUndefined();
+  });
+
+  it('passes correct seek direction to drawFrame when scrubbing', async () => {
+    const mockThumbnail = await setUpMockThumbnail();
+    const miniTimeline = assertDefined(component.miniTimeline());
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 10,
+      ts: time105,
+      xRatio: 0.5,
+    });
+    await dom.whenStable();
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 15,
+      ts: time110,
+      xRatio: 0.7,
+    });
+    await dom.whenStable();
+    const element = dom
+      .get('#thumbnail-video')
+      .getHTMLElement<HTMLCanvasElement>();
+    expect(mockThumbnail.drawFrame).toHaveBeenCalledWith(
+      element,
+      1,
+      SeekDirection.FORWARDS,
+    );
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 5,
+      ts: time100,
+      xRatio: 0.2,
+    });
+    await dom.whenStable();
+    expect(mockThumbnail.drawFrame).toHaveBeenCalledWith(
+      element,
+      0,
+      SeekDirection.BACKWARDS,
+    );
+  });
+
+  it('bypasses debounce for cached frames and applies it for uncached ones', async () => {
+    const mockThumbnail = await setUpMockThumbnail();
+    mockThumbnail.isFrameCached.and.callFake((index: number) => index === 1);
+
+    const miniTimeline = assertDefined(component.miniTimeline());
+
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 10,
+      ts: time105,
+      xRatio: 0.5,
+    });
+    await dom.whenStable();
+    expect(mockThumbnail.drawFrame).toHaveBeenCalledWith(
+      jasmine.anything(),
+      1,
+      jasmine.anything(),
+    );
+
+    mockThumbnail.drawFrame.calls.reset();
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 20,
+      ts: time110,
+      xRatio: 0.8,
+    });
+    await new Timer(5, 5).sleepMs();
+    expect(mockThumbnail.drawFrame).not.toHaveBeenCalled();
+
+    await new Timer(80, 80).sleepMs();
+    await dom.whenStable();
+    expect(mockThumbnail.drawFrame).toHaveBeenCalledWith(
+      jasmine.anything(),
+      2,
+      jasmine.anything(),
+    );
+  });
+
+  it('displays slow frame loading banner only when drawing exceeds 250ms', async () => {
+    let resolveDrawPromise: (val: boolean) => void = () => {};
+    const mockThumbnail = await setUpMockThumbnail();
+
+    mockThumbnail.drawFrame.and.returnValue(
+      new Promise<boolean>((resolve) => {
+        resolveDrawPromise = resolve;
+      }),
+    );
+
+    const miniTimeline = assertDefined(component.miniTimeline());
+    miniTimeline.onHoverPositionUpdate.emit({
+      posX: 10,
+      ts: time105,
+      xRatio: 0.5,
+    });
+    expect(dom.find('.slow-frame-loading-banner')).toBeUndefined();
+
+    await new Timer(500, 500).sleepMs();
+    expect(dom.find('.slow-frame-loading-banner')).toBeDefined();
+
+    resolveDrawPromise(true);
+    await dom.whenStable();
+    expect(dom.find('.slow-frame-loading-banner')).toBeUndefined();
   });
 
   describe('playback controls', () => {
     let emitEventSpy: jasmine.Spy;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       dom.setComponentInput('initialTabTraceType', TraceType.SURFACE_FLINGER);
-      loadSfWmTraces();
-
+      await loadSfWmTraces();
       emitEventSpy = jasmine.createSpy('emitEvent');
       component.setEmitEvent(emitEventSpy);
     });
 
-    it('disables timeline component on playback initialization', () => {
-      component.playbackState = PlaybackState.PAUSED;
-      dom.keydownSpace();
-      expect(component.isDisabled).toEqual(true);
+    it('disables timeline component on playback initialization', async () => {
+      component.playbackState.set(PlaybackState.PAUSED);
+      await dom.whenStable();
+      await dom.keydownSpace();
+      expect(component.isDisabled()).toEqual(true);
     });
 
-    it('starts playback on space click', () => {
-      component.playbackState = PlaybackState.PAUSED;
-
-      dom.keydownSpace();
+    it('starts playback on space click', async () => {
+      component.playbackState.set(PlaybackState.PAUSED);
+      await dom.whenStable();
+      await dom.keydownSpace();
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
         new PlaybackStateChangeRequest(
@@ -1193,8 +1474,9 @@ describe('TimelineComponent', () => {
       await component.onWinscopeEvent(
         new PlaybackStateChangeHandled(PlaybackState.PAUSED),
       );
+      await dom.whenStable();
 
-      dom.keydownSpace();
+      await dom.keydownSpace();
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
         new PlaybackStateChangeRequest(
@@ -1205,10 +1487,10 @@ describe('TimelineComponent', () => {
       );
     });
 
-    it('stops playback on space click if already playing', () => {
-      component.playbackState = PlaybackState.FORWARDS;
-
-      dom.keydownSpace();
+    it('stops playback on space click if already playing', async () => {
+      component.playbackState.set(PlaybackState.FORWARDS);
+      await dom.whenStable();
+      await dom.keydownSpace();
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
         new PlaybackStateChangeRequest(
@@ -1218,8 +1500,8 @@ describe('TimelineComponent', () => {
       );
     });
 
-    it('starts playing backwards on media track previous click', () => {
-      dom.keydownMediaTrackPrevious(true);
+    it('starts playing backwards on media track previous click', async () => {
+      await dom.keydownMediaTrackPrevious(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
         new PlaybackStateChangeRequest(
@@ -1230,9 +1512,10 @@ describe('TimelineComponent', () => {
       );
     });
 
-    it('changes playback direction to backwards on media track previous click', () => {
-      component.playbackState = PlaybackState.FORWARDS;
-      dom.keydownMediaTrackPrevious(true);
+    it('changes playback direction to backwards on media track previous click', async () => {
+      component.playbackState.set(PlaybackState.FORWARDS);
+      await dom.whenStable();
+      await dom.keydownMediaTrackPrevious(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
         new PlaybackStateChangeRequest(
@@ -1243,15 +1526,15 @@ describe('TimelineComponent', () => {
       );
     });
 
-    it('does not send event on media track previous click if already playing backwards', () => {
-      dom.keydownMediaTrackPrevious(true);
+    it('does not send event on media track previous click if already playing backwards', async () => {
+      await dom.keydownMediaTrackPrevious(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
-      dom.keydownMediaTrackPrevious(true);
+      await dom.keydownMediaTrackPrevious(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('starts playing forwards on media track next click', () => {
-      dom.keydownMediaTrackNext(true);
+    it('starts playing forwards on media track next click', async () => {
+      await dom.keydownMediaTrackNext(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
         new PlaybackStateChangeRequest(
@@ -1262,9 +1545,10 @@ describe('TimelineComponent', () => {
       );
     });
 
-    it('changes playback direction to forwards on media track next click', () => {
-      component.playbackState = PlaybackState.BACKWARDS;
-      dom.keydownMediaTrackNext(true);
+    it('changes playback direction to forwards on media track next click', async () => {
+      component.playbackState.set(PlaybackState.BACKWARDS);
+      await dom.whenStable();
+      await dom.keydownMediaTrackNext(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       expect(emitEventSpy).toHaveBeenCalledWith(
         new PlaybackStateChangeRequest(
@@ -1275,42 +1559,34 @@ describe('TimelineComponent', () => {
       );
     });
 
-    it('does not send event on media track next click if already playing backwards', () => {
-      dom.keydownMediaTrackNext(true);
+    it('does not send event on media track next click if already playing backwards', async () => {
+      await dom.keydownMediaTrackNext(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
-      dom.keydownMediaTrackNext(true);
+      await dom.keydownMediaTrackNext(true);
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('does not handle arrow key presses if playback is playing', () => {
-      component.playbackState = PlaybackState.FORWARDS;
-      dom.detectChanges();
-
-      const spyNextEntry = spyOn(component, 'moveToNextEntry');
-      const spyPrevEntry = spyOn(component, 'moveToPreviousEntry');
-
-      dom.keydownArrowRight(true);
-      expect(spyNextEntry).not.toHaveBeenCalled();
-
-      dom.keydownArrowLeft(true);
-      expect(spyPrevEntry).not.toHaveBeenCalled();
+    it('does not handle arrow key presses if playback is playing', async () => {
+      component.playbackState.set(PlaybackState.FORWARDS);
+      await dom.whenStable();
+      await checkArrowPressesDisabled();
     });
 
     it('prev and next button disabled on playback active', async () => {
       await updateActiveTrace(TraceType.WINDOW_MANAGER);
       const prevEntryButton = dom.get(prevEntrySelector);
       const nextEntryButton = dom.get(nextEntrySelector);
-      nextEntryButton.click();
+      await nextEntryButton.click();
       prevEntryButton.checkDisabled(false);
       nextEntryButton.checkDisabled(false);
 
-      component.playbackState = PlaybackState.FORWARDS;
-      dom.detectChanges();
+      component.playbackState.set(PlaybackState.FORWARDS);
+      await dom.markForCheckAndWaitStable();
       prevEntryButton.checkDisabled(true);
       nextEntryButton.checkDisabled(true);
 
-      component.playbackState = PlaybackState.PAUSED;
-      dom.detectChanges();
+      component.playbackState.set(PlaybackState.PAUSED);
+      await dom.markForCheckAndWaitStable();
       prevEntryButton.checkDisabled(false);
       nextEntryButton.checkDisabled(false);
     });
@@ -1331,20 +1607,21 @@ describe('TimelineComponent', () => {
       const emitEventSpy = jasmine.createSpy('emitEvent');
       component.setEmitEvent(emitEventSpy);
 
-      dom.findAndClick('playback-controls #start-playback-button');
+      await dom.findAndClick('playback-controls #start-playback-button');
       const event = emitEventSpy.calls.mostRecent().args[0];
       expect(event.state).toEqual(PlaybackState.FORWARDS);
       await component.onWinscopeEvent(
         new PlaybackStateChangeHandled(event.state),
       );
-      expect(component.playbackState).toEqual(event.state);
+      await dom.whenStable();
+      expect(component.playbackState()).toEqual(event.state);
     });
 
-    it('emits PlaybackStateChangeRequest event on a playback button clicked', () => {
+    it('emits PlaybackStateChangeRequest event on a playback button clicked', async () => {
       const emitEventSpy = jasmine.createSpy('emitEvent');
       component.setEmitEvent(emitEventSpy);
 
-      dom.findAndClick('playback-controls #start-playback-button');
+      await dom.findAndClick('playback-controls #start-playback-button');
       expect(emitEventSpy).toHaveBeenCalledTimes(1);
       const event = emitEventSpy.calls.mostRecent().args[0];
       expect(event).toBeInstanceOf(PlaybackStateChangeRequest);
@@ -1369,15 +1646,15 @@ describe('TimelineComponent', () => {
       );
     });
 
-    it('emits PlaybackStateChangeRequest event with current index of trace', () => {
-      checkIndexOfStateChangeRequest(1, 1);
+    it('emits PlaybackStateChangeRequest event with current index of trace', async () => {
+      await checkIndexOfStateChangeRequest(1, 1);
     });
 
-    it('emits PlaybackStateChangeRequest event with first index of trace if no current entry found', () => {
-      checkIndexOfStateChangeRequest(undefined, 0);
+    it('emits PlaybackStateChangeRequest event with first index of trace if no current entry found', async () => {
+      await checkIndexOfStateChangeRequest(undefined, 0);
     });
 
-    function checkIndexOfStateChangeRequest(
+    async function checkIndexOfStateChangeRequest(
       currentIndex: number | undefined,
       expectedIndex: number,
     ) {
@@ -1395,13 +1672,13 @@ describe('TimelineComponent', () => {
           currentIndex !== undefined ? trace.getEntry(currentIndex) : undefined,
         );
 
-      dom.findAndClick('playback-controls #start-playback-button');
+      await dom.findAndClick('playback-controls #start-playback-button');
       const event = emitEventSpy.calls.mostRecent().args[0];
       expect(event.currentTraceIndex).toEqual(expectedIndex);
     }
   });
 
-  function loadSfWmTraces(c = component, domHelper = dom) {
+  async function loadSfWmTraces(c = component, domHelper = dom) {
     const traces = new TracesBuilder()
       .setTimestamps(TraceType.SURFACE_FLINGER, [time100, time110])
       .setTimestamps(TraceType.WINDOW_MANAGER, [
@@ -1413,13 +1690,19 @@ describe('TimelineComponent', () => {
       .build();
 
     const timelineData = c.timelineData();
-    timelineData.initialize(traces, undefined, converter);
+    await timelineData.initialize(traces, undefined, converter);
     timelineData.setPosition(position100);
-    domHelper.setComponentInput('allTraces', c.timelineData().getTraces());
-    domHelper.detectChanges();
+    const allTraces = new Traces();
+    c.timelineData()
+      .getTraces()
+      .forEach((trace) => {
+        allTraces.addTrace(trace);
+      });
+    domHelper.setComponentInput('allTraces', allTraces);
+    await domHelper.whenStable();
   }
 
-  function loadAllTraces(
+  async function loadAllTraces(
     loadAllTraces = true,
     srTrace?: Trace<MediaBasedTraceEntry>,
   ) {
@@ -1445,7 +1728,7 @@ describe('TimelineComponent', () => {
           ['mock_screen_recording'],
         )
         .setEntries(TraceType.SCREEN_RECORDING, [
-          new VideoEntry(new Blob(), 0),
+          new VideoEntry(new Blob([], {type: 'video/mp4'}), 0),
         ]);
     }
 
@@ -1467,14 +1750,14 @@ describe('TimelineComponent', () => {
       });
     }
 
-    component
+    await component
       .timelineData()
       .initialize(timelineDataTraces, undefined, converter);
     dom.setComponentInput('allTraces', traces);
-    dom.detectChanges();
+    await dom.whenStable();
   }
 
-  function loadTracesWithLargeTimeRange() {
+  async function loadTracesWithLargeTimeRange() {
     const traces = new TracesBuilder()
       .setTimestamps(TraceType.SURFACE_FLINGER, [
         time100,
@@ -1491,15 +1774,22 @@ describe('TimelineComponent', () => {
       .build();
 
     const timelineData = component.timelineData();
-    timelineData.initialize(traces, undefined, converter);
+    await timelineData.initialize(traces, undefined, converter);
     timelineData.setPosition(position100);
-    dom.setComponentInput('allTraces', timelineData.getTraces());
-    dom.detectChanges();
+    const allTraces = new Traces();
+    component
+      .timelineData()
+      .getTraces()
+      .forEach((trace) => {
+        allTraces.addTrace(trace);
+      });
+    dom.setComponentInput('allTraces', allTraces);
+    await dom.whenStable();
   }
 
   function getLoadedTrace(type: TraceType): Trace<unknown> {
     const timelineData = component.timelineData();
-    return assertDefined(timelineData.getTraces().getTrace(type));
+    return assertDefined(timelineData.getTrace(type));
   }
 
   async function loadTracesWithOneTimestamp(c = component, domHelper = dom) {
@@ -1507,42 +1797,41 @@ describe('TimelineComponent', () => {
       .setTimestamps(TraceType.SURFACE_FLINGER, [])
       .setTimestamps(TraceType.WINDOW_MANAGER, [time100])
       .build();
-    c.timelineData().initialize(traces, undefined, converter);
+    await c.timelineData().initialize(traces, undefined, converter);
     domHelper.setComponentInput('allTraces', traces);
-    await domHelper.detectChangesAndWaitStable();
-    domHelper.detectChanges();
+    await domHelper.whenStable();
   }
 
   async function updateActiveTrace(type: TraceType) {
     const trace = getLoadedTrace(type);
     component.timelineData().trySetActiveTrace(trace);
-
     await component.onWinscopeEvent(new ActiveTraceChanged(trace));
+    await dom.whenStable();
   }
 
   function expectSelectedTraceTypes(
     expected: TraceType[],
     c: TimelineComponent = component,
   ) {
-    const actual = c.selectedTraces().map((trace) => trace.type);
-    expect(actual).toEqual(expected);
+    const actualSelected = c.selectedTraces().map((trace) => trace.type);
+    expect(actualSelected).toEqual(expected);
   }
 
-  function testCurrentTimestampOnButtonClick(
+  async function testCurrentTimestampOnButtonClick(
     button: DOMTestHelper<TimelineComponent>,
     pos: TracePosition,
     expectedNs: bigint,
   ) {
     const timelineData = component.timelineData();
     timelineData.setPosition(pos);
-    dom.detectChanges();
-    button.click();
+    await dom.markForCheckAndWaitStable();
+    await button.click();
     expect(timelineData.getCurrentPosition()?.timestamp.getValueNs()).toEqual(
       expectedNs,
     );
   }
 
-  function testCurrentTimestampOnTimeInput(
+  async function testCurrentTimestampOnTimeInput(
     inputField: DOMTestHelper<TimelineComponent>,
     pos: TracePosition,
     textInput: string,
@@ -1550,43 +1839,63 @@ describe('TimelineComponent', () => {
   ) {
     const timelineData = component.timelineData();
     timelineData.setPosition(pos);
-    dom.detectChanges();
+    await dom.whenStable();
 
     inputField.updateValue(textInput);
-    inputField.dispatchEvent(new Event('change'));
+    await inputField.dispatchEvent(new Event('change'));
 
     expect(timelineData.getCurrentPosition()?.timestamp.getValueNs()).toEqual(
       expectedNs,
     );
   }
 
-  function clickTraceFromSelectPanel(index: number) {
-    dom.getMatSelectPanel().findAndClickByIndex('mat-option', index);
+  async function clickTraceFromSelectPanel(index: number) {
+    await dom.getMatSelectPanel().findAndClickByIndex('mat-option', index);
   }
 
-  function checkActiveTraceSurfaceFlinger(
+  async function checkActiveTraceSurfaceFlinger(
     nextEntryButton: DOMTestHelper<TimelineComponent>,
     prevEntryButton: DOMTestHelper<TimelineComponent>,
   ) {
-    testCurrentTimestampOnButtonClick(prevEntryButton, position110, 100n);
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position110,
+      BigInt(100),
+    );
     prevEntryButton.checkDisabled(true);
     nextEntryButton.checkDisabled(false);
-    testCurrentTimestampOnButtonClick(nextEntryButton, position100, 110n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position100,
+      BigInt(110),
+    );
     prevEntryButton.checkDisabled(false);
     nextEntryButton.checkDisabled(true);
   }
 
-  function checkActiveTraceWindowManager(
+  async function checkActiveTraceWindowManager(
     nextEntryButton: DOMTestHelper<TimelineComponent>,
     prevEntryButton: DOMTestHelper<TimelineComponent>,
   ) {
-    testCurrentTimestampOnButtonClick(prevEntryButton, position90, 90n);
+    await testCurrentTimestampOnButtonClick(
+      prevEntryButton,
+      position90,
+      BigInt(90),
+    );
     prevEntryButton.checkDisabled(true);
     nextEntryButton.checkDisabled(false);
-    testCurrentTimestampOnButtonClick(nextEntryButton, position90, 101n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position90,
+      BigInt(101),
+    );
     prevEntryButton.checkDisabled(false);
     nextEntryButton.checkDisabled(false);
-    testCurrentTimestampOnButtonClick(nextEntryButton, position110, 112n);
+    await testCurrentTimestampOnButtonClick(
+      nextEntryButton,
+      position110,
+      BigInt(112),
+    );
     prevEntryButton.checkDisabled(false);
     nextEntryButton.checkDisabled(true);
   }
@@ -1599,7 +1908,7 @@ describe('TimelineComponent', () => {
     nextEntryButton.checkDisabled(true);
   }
 
-  function checkNoTimelineNavigation() {
+  async function checkNoTimelineNavigation() {
     // no expand button
     expect(dom.find(`.${component.TOGGLE_BUTTON_CLASS}`)).toBeUndefined();
 
@@ -1611,14 +1920,14 @@ describe('TimelineComponent', () => {
     const spyNextEntry = spyOn(component, 'moveToNextEntry');
     const spyPrevEntry = spyOn(component, 'moveToPreviousEntry');
 
-    dom.keydownArrowRight(true);
+    await dom.keydownArrowRight(true);
     expect(spyNextEntry).not.toHaveBeenCalled();
 
-    dom.keydownArrowLeft(true);
+    await dom.keydownArrowLeft(true);
     expect(spyPrevEntry).not.toHaveBeenCalled();
   }
 
-  function openContextMenu(xOffset = 0, clickBelowMarker = false) {
+  async function openContextMenu(xOffset = 0, clickBelowMarker = false) {
     const miniTimelineCanvas = dom.get('#mini-timeline-canvas');
     const canvasEl = miniTimelineCanvas.getHTMLElement();
     const yOffset = clickBelowMarker
@@ -1632,17 +1941,17 @@ describe('TimelineComponent', () => {
     spyOnProperty(event, 'offsetY').and.returnValue(
       canvasEl.offsetTop + yOffset,
     );
-    miniTimelineCanvas.dispatchEvent(event);
+    await miniTimelineCanvas.dispatchEvent(event);
   }
 
-  function clickToggleBookmarkOption() {
+  async function clickToggleBookmarkOption() {
     const menu = dom.getInDocument('.context-menu');
-    menu.findAndClick('.context-menu-item');
+    await menu.findAndClick('.context-menu-item');
   }
 
-  function clickRemoveAllBookmarksOption() {
+  async function clickRemoveAllBookmarksOption() {
     const menu = dom.getInDocument('.context-menu');
-    menu.findAndClickByIndex('.context-menu-item', 1);
+    await menu.findAndClickByIndex('.context-menu-item', 1);
   }
 
   function checkTimelineEnabled() {
@@ -1655,8 +1964,57 @@ describe('TimelineComponent', () => {
     expect(dom.find('.disabled-message')).toBeDefined();
   }
 
-  function openExpandedTimeline() {
-    dom.findAndClick(`.${component.TOGGLE_BUTTON_CLASS}`);
+  async function checkArrowPressesDisabled() {
+    const spyNextEntry = spyOn(component, 'moveToNextEntry');
+    const spyPrevEntry = spyOn(component, 'moveToPreviousEntry');
+
+    await dom.keydownArrowRight(true);
+    expect(spyNextEntry).not.toHaveBeenCalled();
+
+    await dom.keydownArrowLeft(true);
+    expect(spyPrevEntry).not.toHaveBeenCalled();
+  }
+
+  async function openExpandedTimeline() {
+    await dom.findAndClick(`.${component.TOGGLE_BUTTON_CLASS}`);
+  }
+
+  async function setUpMockThumbnail() {
+    const mockThumbnail = jasmine.createSpyObj<Thumbnail>('thumbnail', [
+      'getThumbWidth',
+      'getThumbHeight',
+      'drawFrame',
+      'isFrameCached',
+    ]);
+    mockThumbnail.getThumbWidth.and.returnValue(Promise.resolve(150));
+    mockThumbnail.getThumbHeight.and.returnValue(Promise.resolve(300));
+    mockThumbnail.drawFrame.and.returnValue(Promise.resolve(true));
+    mockThumbnail.isFrameCached.and.returnValue(true);
+
+    const entry = new VideoEntry(
+      new Blob([], {type: 'video/mp4'}),
+      0,
+      undefined,
+      mockThumbnail,
+    );
+    const srTrace = new TraceBuilder<MediaBasedTraceEntry>()
+      .setType(TraceType.SCREEN_RECORDING)
+      .setDescriptors(['mock_screen_recording'])
+      .setTimestamps([time100, time105, time110])
+      .setEntries([entry, entry, entry])
+      .build();
+    await loadAllTraces(undefined, srTrace);
+    await dom.whenStable();
+
+    return mockThumbnail;
+  }
+
+  function dispatchEventAndDetectChanges(
+    domHelper: DOMTestHelper<unknown>,
+    event: Event,
+  ) {
+    domHelper.getHTMLElement().dispatchEvent(event);
+    domHelper.detectChanges();
   }
 
   function resetDom(store: Store) {

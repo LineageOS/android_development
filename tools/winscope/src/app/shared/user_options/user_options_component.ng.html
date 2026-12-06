@@ -14,25 +14,17 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-@let options = userOptions();
-@for (option of objectKeys(options); track option) {
-  <button
-    mat-flat-button
-    [color]="getUserOptionButtonColor(options[option])"
-    [disabled]="options[option].isUnavailable"
-    [class.not-enabled]="!options[option].enabled"
-    class="user-option"
-    [style.cursor]="'pointer'"
-    (click)="onUserOptionChange(options[option])"
-  >
-    <span class="user-option-label" [class.with-chip]="!!options[option].chip">
-      <span> {{ options[option].name }} </span>
-      @if (options[option].chip) {
-        <div class="user-option-chip">{{ options[option].chip.short }}</div>
-      }
-      @if (options[option].icon) {
-        <mat-icon class="material-symbols-outlined"> {{ options[option].icon }} </mat-icon>
-      }
-    </span>
-  </button>
+@for (option of optionsList(); track option.key) {
+  <user-option
+    class="user-option-wrapper"
+    [name]="option.name"
+    [enabled]="option.enabled"
+    [tooltip]="option.tooltip"
+    [isUnavailable]="option.isUnavailable ?? false"
+    [chip]="option.chip"
+    [icon]="option.icon"
+    (enabledChange)="onOptionChange(option.key, $event)"
+    [traceType]="traceType()"
+    [logCallback]="logCallback()"
+  ></user-option>
 }

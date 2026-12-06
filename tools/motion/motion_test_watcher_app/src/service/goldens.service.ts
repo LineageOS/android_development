@@ -16,19 +16,18 @@
 
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Inject, Injectable, InjectionToken } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { Observable, throwError } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 
-import { GerritLinkPair, MotionGolden, MotionGoldenData, PresubmitTest, DataSource } from '../model/golden';
+import { GerritLinkPair, MotionGolden, MotionGoldenData, PresubmitTest, PresubmitTestResponse, DataSource } from '../model/golden';
 import { TestResult } from '../model/enums';
 import { RecordedMotion } from '../model/recorded-motion';
 import { Timeline } from '../model/timeline';
 import { VideoSource } from '../model/video-source';
 import { checkNotNull } from '../util/preconditions';
 import { recordedFeatureFactory } from '../model/feature';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ErrorService } from './error.service';
-import { Error as AppError } from '../model/error';
+import { AppError } from '../model/error';
 import { ApiResponse, BatchUpdateResult, UpdateResult } from '../model/api-response';
 
 export const ACCESS_TOKEN = new InjectionToken<string>('token');
@@ -40,9 +39,8 @@ export class GoldensService {
   private defaultHeaders: { [header: string]: string };
 
   constructor(
-    private http: HttpClient,
-    private snackBar: MatSnackBar,
-    private errorService: ErrorService,
+    private readonly http: HttpClient,
+    private readonly errorService: ErrorService,
     @Inject(ACCESS_TOKEN) config: string,
     @Inject(SERVICE_PORT) port: string
   ) {
@@ -65,124 +63,134 @@ export class GoldensService {
     );
   }
 
-  getPresubmitTestArtifacts(invocation_id: string): Observable<PresubmitTest[]> {
+  getPresubmitTestArtifacts(invocation_id: string, page_token?: string): Observable<PresubmitTestResponse> {
+    const url = `${this.serverRoot}/service/presubmit/tests`;
     return this.http
-      .post<ApiResponse<PresubmitTest[]>>(
-        `${this.serverRoot}/service/presubmit/tests`,
-        { invocation_id },
+      .post<ApiResponse<PresubmitTestResponse>>(
+        url,
+        { invocation_id, page_token },
         { headers: this.getHeaders() }
       )
       .pipe(
-        map(response => this.unwrapResponse(response, [])),
-        catchError(this.handleError<PresubmitTest[]>('getPresubmitTestArtifacts', []))
+        map(response => this.unwrapResponse(response, { tests: [], nextPageToken: undefined }, url)),
+        catchError(this.handleError<PresubmitTestResponse>('getPresubmitTestArtifacts', url))
       );
   }
 
   getPresubmitTestArtifactsForTestName(resource_id: string): Observable<MotionGolden | null> {
+    const url = `${this.serverRoot}/service/presubmit/artifact`;
     return this.http
       .post<ApiResponse<MotionGolden>>(
-        `${this.serverRoot}/service/presubmit/artifact`,
+        url,
         { resource_id },
         { headers: this.getHeaders() }
       )
       .pipe(
-        map(response => this.unwrapResponse(response, null)),
-        catchError(this.handleError<MotionGolden | null>('getPresubmitTestArtifactsForTestName', null))
+        map(response => this.unwrapResponse(response, null, url)),
+        catchError(this.handleError<MotionGolden | null>('getPresubmitTestArtifactsForTestName', url))
       );
   }
 
   getActualGoldenData(golden: MotionGolden): Observable<MotionGoldenData> {
+    const url = golden.actualUrl;
     return this.http
-      .get<MotionGoldenData>(`${golden.actualUrl}`, {
+      .get<MotionGoldenData>(url, {
         headers: this.defaultHeaders,
       })
       .pipe(
-        catchError(this.handleError<MotionGoldenData>('getActualGoldenData'))
+        catchError(this.handleError<MotionGoldenData>('getActualGoldenData', url))
       );
   }
 
   getExpectedGoldenData(golden: MotionGolden): Observable<MotionGoldenData> {
+    const url = golden.expectedUrl;
     return this.http
-      .get<MotionGoldenData>(`${golden.expectedUrl}`, {
+      .get<MotionGoldenData>(url, {
         headers: this.defaultHeaders,
       })
       .pipe(
-        catchError(this.handleError<MotionGoldenData>('getExpectedGoldenData'))
+        catchError(this.handleError<MotionGoldenData>('getExpectedGoldenData', url))
       );
   }
 
   refreshGoldens(clear: boolean): Observable<MotionGolden[]> {
+    const url = `${this.serverRoot}/service/goldens/refresh`;
     return this.http
       .post<ApiResponse<MotionGolden[]>>(
-        `${this.serverRoot}/service/goldens/refresh`,
+        url,
         { clear },
         { headers: this.getHeaders() }
       )
       .pipe(
-        map(response => this.unwrapResponse(response, [])),
-        catchError(this.handleError<MotionGolden[]>('refreshGoldens', []))
+        map(response => this.unwrapResponse(response, [], url)),
+        catchError(this.handleError<MotionGolden[]>('refreshGoldens', url))
       );
   }
 
   switchMode(mode: string): Observable<MotionGolden[] | PresubmitTest[]> {
+    const url = `${this.serverRoot}/service/config/mode`;
     return this.http
       .post<ApiResponse<MotionGolden[] | PresubmitTest[]>>(
-        `${this.serverRoot}/service/config/mode`,
+        url,
         { mode },
         { headers: this.getHeaders() }
       )
       .pipe(
-        map(response => this.unwrapResponse(response, [])),
-        catchError(this.handleError<MotionGolden[] | PresubmitTest[]>('switchMode', []))
+        map(response => this.unwrapResponse(response, [], url)),
+        catchError(this.handleError<MotionGolden[] | PresubmitTest[]>('switchMode', url))
       );
   }
 
   updateGolden(golden: MotionGolden): Observable<UpdateResult | null> {
+    const url = `${this.serverRoot}/service/goldens/update?id=${golden.id}`;
     return this.http
       .put<ApiResponse<UpdateResult>>(
-        `${this.serverRoot}/service/goldens/update?id=${golden.id}`,
+        url,
         {},
-        { headers: this.defaultHeaders }
+        { headers: this.getHeaders() }
       )
       .pipe(
-        map(response => this.unwrapResponse(response, null)),
-        catchError(this.handleError<UpdateResult | null>('updateGolden', null))
+        map(response => this.unwrapResponse(response, null, url)),
+        catchError(this.handleError<UpdateResult | null>('updateGolden', url))
       );
   }
 
   updateSelectedGoldens(selectedGoldenIds: string[]): Observable<BatchUpdateResult | null> {
+    const url = `${this.serverRoot}/service/goldens/batch-update`;
     return this.http
       .put<ApiResponse<BatchUpdateResult>>(
-        `${this.serverRoot}/service/goldens/batch-update`,
+        url,
         { selectedGoldenIds },
-        { headers: this.defaultHeaders }
+        { headers: this.getHeaders() }
       )
       .pipe(
-        map(response => this.unwrapResponse(response, null)),
-        catchError(this.handleError<BatchUpdateResult | null>('updateSelectedGoldens', null))
+        map(response => this.unwrapResponse(response, null, url)),
+        catchError(this.handleError<BatchUpdateResult | null>('updateSelectedGoldens', url))
       );
   }
 
   getTestModes(): Observable<string[]> {
+    const url = `${this.serverRoot}/service/config/modes`;
     return this.http
       .get<ApiResponse<string[]>>(
-        `${this.serverRoot}/service/config/modes`,
+        url,
         { headers: this.getHeaders() }
       )
       .pipe(
-        map(response => this.unwrapResponse(response, [])),
-        catchError(this.handleError<string[]>('getTestModes', []))
+        map(response => this.unwrapResponse(response, [], url)),
+        catchError(this.handleError<string[]>('getTestModes', url))
       );
   }
 
   fetchGerritGoldens(linkPairs: GerritLinkPair[]): Observable<MotionGolden[]> {
+    const url = `${this.serverRoot}/service/gerrit/goldens`;
     return this.http.post<ApiResponse<MotionGolden[]>>(
-      `${this.serverRoot}/service/gerrit/goldens`,
+      url,
       { linkPairs },
       { headers: this.getHeaders() }
     ).pipe(
-      map(response => this.unwrapResponse(response, [])),
-      catchError(this.handleError<MotionGolden[]>('fetchGerritGoldens', []))
+      map(response => this.unwrapResponse(response, [], url)),
+      catchError(this.handleError<MotionGolden[]>('fetchGerritGoldens', url))
     );
   }
 
@@ -190,15 +198,15 @@ export class GoldensService {
     return this.fetchGerritGoldens([{ linkLeft: leftLink, linkRight: rightLink }]);
   }
 
-  fetchCodeSearchGoldens(url: string): Observable<MotionGolden[]> {
+  fetchCodeSearchGoldens(urlPath: string): Observable<MotionGolden[]> {
+    const url = `${this.serverRoot}/service/codesearch/goldens`;
     return this.http.post<ApiResponse<MotionGolden[]>>(
-      `${this.serverRoot}/service/codesearch/goldens`,
-      { url },
+      url,
+      { url: urlPath },
       { headers: this.getHeaders() }
     ).pipe(
-    ).pipe(
       map(response => {
-        const items = this.unwrapResponse(response, []);
+        const items = this.unwrapResponse(response, [], url);
         return items.map((item: any) => {
           const data: MotionGoldenData = {
             frame_ids: item.frame_ids,
@@ -222,7 +230,7 @@ export class GoldensService {
           } as MotionGolden;
         });
       }),
-      catchError(this.handleError<MotionGolden[]>('fetchCodeSearchGoldens', []))
+      catchError(this.handleError<MotionGolden[]>('fetchCodeSearchGoldens', url))
     );
   }
 
@@ -233,37 +241,51 @@ export class GoldensService {
     });
   }
 
-  private unwrapResponse<T>(response: ApiResponse<T>, fallback: T): T {
+  private unwrapResponse<T>(response: ApiResponse<T>, fallback: T, url?: string): T {
     if (response.success && response.data !== undefined) {
       return response.data;
     }
-    if (response.error) {
-      throw new Error(response.error);
+    if (response.success === false) {
+      const errorMsg = response.error || 'API operation failed without error description';
+      const errorWithUrl = new Error(errorMsg) as Error & { url?: string; status?: number };
+      if (url) {
+        errorWithUrl.url = url;
+      }
+      errorWithUrl.status = 400; // Bad Request/Logical API error fallback
+      throw errorWithUrl;
     }
     return fallback;
   }
 
-  private handleError<T>(operation = 'operation', result?: T) {
+  private handleError<T>(operation = 'operation', urlContext?: string) {
     return (error: any): Observable<T> => {
       console.error(`${operation} failed:`, error);
-      if (error.status === 0) {
-        this.showNoServerError();
+      const url = urlContext || error?.url || 'unknown URL';
+      if (error?.status === 0) {
+        this.showNoServerError(url);
       } else {
+        const backendMsg = error?.error?.message || error?.error;
+        const fallbackMsg = error?.message || 'Unknown error';
+        const msg = typeof backendMsg === 'string' ? backendMsg : fallbackMsg;
+
+        const isGenericHttpError = typeof msg === 'string' && msg.includes('Http failure response');
         const apiError: AppError = {
           displayDuration: 5000,
-          statusCode: error.status,
-          message: error.message || error.error?.message || 'Unknown error'
+          statusCode: error?.status ?? 400,
+          message: isGenericHttpError
+            ? `${operation} failed: ${msg}`
+            : `${operation} failed for ${url}: ${msg}`
         };
         this.errorService.handleError(apiError);
       }
-      return of(result as T);
+      return throwError(() => error);
     };
   }
 
-  private showNoServerError() {
+  private showNoServerError(url: string) {
     const serverError: AppError = {
       statusCode: 0,
-      message: 'Server is not connected. Run the server and try again.'
+      message: `Server is not connected (failed to reach ${url}). Run the server and try again.`
     };
     this.errorService.handleError(serverError);
   }

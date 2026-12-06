@@ -14,12 +14,27 @@
  * limitations under the License.
  */
 
-import {makeConverterNoRteOffsets, makeConverterWithUtcOffset, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {PerfettoClockSnapshot, WinscopeExtensionsImpl} from '@compat/protobuf';
+import {
+  makeConverterNoRteOffsets,
+  makeConverterWithUtcOffset,
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  getPerfettoTraceDescriptors,
+  PerfettoClockSnapshot,
+  WinscopeExtensionsImpl,
+} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {
+  convertToPerfettoTrace,
+  LegacyFileReaderProvider,
+} from '@legacy_file_readers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {WmWindowsTokenAndTitleQuery} from '@trace_api/custom_queries/wm_windows_token_and_title_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -30,6 +45,8 @@ describe('FileReaderWindowManagerDump', () => {
   let reader: LegacyFileReader;
 
   beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     reader = await new LegacyFileReaderProvider([
@@ -66,7 +83,7 @@ describe('FileReaderWindowManagerDump', () => {
   it('converts to valid perfetto packets', async () => {
     const packets = reader.convertToPerfettoPackets(10);
     const data = packets[0]
-      .getWinscopeExtensions()
+      .getExtension(FrameworksNativeWinscopeTracePacket.winscopeExtensions)
       ?.getExtension(WinscopeExtensionsImpl.windowmanager);
     expect(packets.length).toBe(1);
     expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
@@ -100,18 +117,6 @@ describe('FileReaderWindowManagerDump', () => {
           ?.getChildByName('focusedApp')
           ?.getValue<string>(),
       ).toBe('com.google.android.apps.nexuslauncher/.NexusLauncherActivity');
-    });
-
-    it('supports WM_WINDOWS_TOKEN_AND_TITLE custom query', async () => {
-      const tokenAndTitles = await perfettoParser.customQuery(
-        CustomQueryType.WM_WINDOWS_TOKEN_AND_TITLE,
-        {start: 0, end: 1},
-      );
-      expect(tokenAndTitles.length).toBe(73);
-      expect(tokenAndTitles).toContain({
-        token: 212572070,
-        title: 'Leaf:36:36',
-      });
     });
   });
 });

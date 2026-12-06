@@ -14,51 +14,50 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, Inject} from '@angular/core';
+import {ChangeDetectorRef, Component, inject} from '@angular/core';
 import {assertDefined, assertUnreachable} from '@common/assert';
 import {Timer} from '@common/time/timer';
 import {getLogger, Logger} from '@compat/logging';
-import {Message, MessageBugReport, MessageFiles, MessagePing, MessageTimestamp, MessageType, TimestampType,} from '@cross_tool/messages';
+import {trySanitizeUrl} from '@compat/safevalues';
+import {windowOpen} from '@compat/safevalues/dom';
+import {Message, MessageFiles, MessageTimestamp, MessageType, TimestampType,} from '@cross_tool/messages';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './app_component.ng.html',
 })
 /**
  * A mock remote tool that can be used to test the cross-tool communication protocol.
  */
 export class AppComponent {
-  static readonly TARGET = 'http://localhost:8080';
-  static readonly TARGET_FROM_ABT =
-    'http://localhost:8080?source=openFromExtension'; // for manual testing only
-  static readonly TIMESTAMP_IN_BUGREPORT_MESSAGE = 1670509911000000000n;
-  static readonly TIMESTAMP_IN_FILES_MESSAGE = 15725894416n;
+  static readonly TIMESTAMP_IN_BUGREPORT_MESSAGE = BigInt(
+    '1670509911000000000',
+  );
+  static readonly TIMESTAMP_IN_FILES_MESSAGE = BigInt(15725894416);
 
   private winscope: Window | null = null;
-  private target = AppComponent.TARGET;
+  private target = this.getTargetUrl();
   private isWinscopeUp = false;
   private onMessagePongReceived: () => void = () => {};
   private readonly logger: Logger = getLogger('AppComponent');
 
-  constructor(
-    @Inject(ChangeDetectorRef) private changeDetectorRef: ChangeDetectorRef,
-  ) {
+  private changeDetectorRef = inject(ChangeDetectorRef);
+
+  constructor() {
     window.addEventListener('message', (event) => {
       this.onMessageReceived(event);
     });
   }
 
   async onButtonOpenWinscopeClick() {
-    this.target = AppComponent.TARGET;
+    this.target = this.getTargetUrl();
     this.openWinscope();
     await this.waitWinscopeUp();
   }
 
   async onButtonOpenWinscopeFromABTClick() {
-    this.target = AppComponent.TARGET_FROM_ABT;
+    this.target = this.getTargetUrl() + '?source=openFromExtension';
     this.openWinscope();
     await this.waitWinscopeUp();
   }
@@ -96,7 +95,7 @@ export class AppComponent {
   private openWinscope() {
     this.printStatus('OPENING WINSCOPE');
 
-    this.winscope = window.open(this.target);
+    this.winscope = windowOpen(window, trySanitizeUrl(this.target));
     if (!this.winscope) {
       throw new Error('Failed to open winscope');
     }
@@ -117,7 +116,7 @@ export class AppComponent {
     setTimeout(async () => {
       while (!this.isWinscopeUp) {
         assertDefined(this.winscope).postMessage(
-          new MessagePing(),
+          {type: MessageType.PING},
           this.target,
         );
         await new Timer(10).sleepMs();
@@ -133,7 +132,11 @@ export class AppComponent {
     this.printStatus('SENDING BUGREPORT');
 
     assertDefined(this.winscope).postMessage(
-      new MessageBugReport(file, AppComponent.TIMESTAMP_IN_BUGREPORT_MESSAGE),
+      {
+        type: MessageType.BUGREPORT,
+        file,
+        timestampNs: AppComponent.TIMESTAMP_IN_BUGREPORT_MESSAGE,
+      },
       this.target,
     );
 
@@ -143,14 +146,13 @@ export class AppComponent {
   private sendFiles(files: File[]) {
     this.printStatus('SENDING FILES');
 
-    assertDefined(this.winscope).postMessage(
-      new MessageFiles(
-        files,
-        AppComponent.TIMESTAMP_IN_FILES_MESSAGE,
-        TimestampType.CLOCK_BOOTTIME,
-      ),
-      this.target,
-    );
+    const message: MessageFiles = {
+      type: MessageType.FILES,
+      files,
+      timestampNs: AppComponent.TIMESTAMP_IN_FILES_MESSAGE,
+      timestampType: TimestampType.CLOCK_BOOTTIME,
+    };
+    assertDefined(this.winscope).postMessage(message, this.target);
 
     this.printStatus('SENT FILES');
   }
@@ -159,7 +161,11 @@ export class AppComponent {
     this.printStatus('SENDING TIMESTAMP');
 
     assertDefined(this.winscope).postMessage(
-      new MessageTimestamp(value, type),
+      {
+        type: MessageType.TIMESTAMP,
+        timestampNs: value,
+        timestampType: type,
+      },
       this.target,
     );
 
@@ -170,8 +176,7 @@ export class AppComponent {
     const message = event.data as Message;
     if (!message.type) {
       this.logger.warn(
-        'Cross-tool protocol received unrecognized message:',
-        message,
+        'Cross-tool protocol received unrecognized message: ' + message,
       );
       return;
     }
@@ -179,8 +184,7 @@ export class AppComponent {
     switch (message.type) {
       case MessageType.PING:
         this.logger.warn(
-          'Cross-tool protocol received unexpected ping message:',
-          message,
+          'Cross-tool protocol received unexpected ping message: ' + message,
         );
         break;
       case MessageType.PONG:
@@ -188,27 +192,24 @@ export class AppComponent {
         break;
       case MessageType.BUGREPORT:
         this.logger.warn(
-          'Cross-tool protocol received unexpected bugreport message:',
-          message,
+          'Cross-tool protocol received unexpected bugreport message: ' +
+            message,
         );
         break;
       case MessageType.TIMESTAMP:
         this.logger.info(
-          'Cross-tool protocol received timestamp message:',
-          message,
+          'Cross-tool protocol received timestamp message: ' + message,
         );
         this.onMessageTimestampReceived(message as MessageTimestamp);
         break;
       case MessageType.FILES:
         this.logger.warn(
-          'Cross-tool protocol received unexpected files message:',
-          message,
+          'Cross-tool protocol received unexpected files message: ' + message,
         );
         break;
       default:
         this.logger.warn(
-          'Cross-tool protocol received unrecognized message:',
-          message,
+          'Cross-tool protocol received unrecognized message: ' + message,
         );
         break;
     }
@@ -253,5 +254,9 @@ export class AppComponent {
     }
 
     return files[0];
+  }
+
+  private getTargetUrl(): string {
+    return 'http://localhost:8080';
   }
 }

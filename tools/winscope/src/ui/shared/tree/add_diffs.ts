@@ -21,6 +21,9 @@ import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
 
 import {DiffType} from './diff_type';
 
+/**
+ * An abstract class that adds diffs to a tree.
+ */
 export abstract class AddDiffs<T extends UiTreeNode> {
   private newIdNodeMap = new Map<string, T>();
   private oldIdNodeMap = new Map<string, T>();

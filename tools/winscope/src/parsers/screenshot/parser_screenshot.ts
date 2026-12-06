@@ -16,10 +16,16 @@
 
 import {Timestamp} from '@common/time/time';
 import {AbstractParser} from '@parsers/non_perfetto/abstract_parser';
+import {
+  CanvasEntry,
+  MediaBasedTraceEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {TraceType} from '@trace_api/trace_type';
-import {CanvasEntry, MediaBasedTraceEntry,} from '@trace/media_based/media_based_trace_entry';
 
+/**
+ * A parser for screenshot traces.
+ */
 export class ParserScreenshot extends AbstractParser<
   number,
   MediaBasedTraceEntry
@@ -56,7 +62,8 @@ export class ParserScreenshot extends AbstractParser<
   }
 
   override decodeTrace(_: Uint8Array): readonly number[] {
-    return [0]; // require a non-empty array to be returned so trace can provide timestamps
+    return [0]; // require a non-empty array to be returned so trace can
+    // provide timestamps
   }
 
   protected override async processDecodedEntry(

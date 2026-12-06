@@ -14,17 +14,19 @@
  * limitations under the License.
  */
 
-import {browser, by, element, ElementFinder} from 'protractor';
+import {By, WebDriver, WebElement} from 'selenium-webdriver';
 
-import {checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByIndex, checkItemInPropertiesTreeByName, checkSelectFilter, checkTimelineTraceSelector, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByIndex, checkItemInPropertiesTreeByName, checkSelectFilter, checkTimelineTraceSelector, getDriver, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Input', () => {
   const viewerSelector = 'viewer-input';
   const totalEntries = 8;
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace and navigates correctly', async () => {
@@ -59,14 +61,16 @@ describe('Viewer Input', () => {
   });
 
   async function checkCurrentEntry() {
-    const current = element(by.css(`${viewerSelector} .scroll .current`));
+    const current = await driver.findElement(
+      By.css(`${viewerSelector} .scroll .current`),
+    );
     await checkEntryColumns(current, [
       'MOTION',
       'TOUCHSCREEN',
       'DOWN',
       '4',
       '0',
-      '[\n212\n,\n64\n,\n82\n,\n75\n]',
+      '[212, 64, 82, 75]',
     ]);
     await checkItemInPropertiesTreeByName(
       viewerSelector,
@@ -89,16 +93,21 @@ describe('Viewer Input', () => {
   }
 
   async function checkSelectedEntry() {
-    const last = element.all(by.css(`${viewerSelector} .scroll .entry`)).last();
+    const entries = await driver.findElements(
+      By.css(`${viewerSelector} .scroll .entry`),
+    );
+    const last = entries[entries.length - 1];
     await last.click();
-    const selected = element(by.css(`${viewerSelector} .scroll .selected`));
+    const selected = await driver.findElement(
+      By.css(`${viewerSelector} .scroll .selected`),
+    );
     await checkEntryColumns(selected, [
       'KEY',
       'KEYBOARD',
       'UP',
       '2',
       '-1',
-      'Keycode: VOLUME_UP [\n212\n]',
+      'Keycode: VOLUME_UP [212]',
     ]);
     await checkItemInPropertiesTreeByName(
       viewerSelector,
@@ -114,30 +123,28 @@ describe('Viewer Input', () => {
     );
   }
 
-  async function checkEntryColumns(entry: ElementFinder, columns: string[]) {
-    expect(await entry.isPresent()).toBeTruthy();
-
-    const type = entry.element(by.css('.input-type'));
+  async function checkEntryColumns(entry: WebElement, columns: string[]) {
+    const type = await entry.findElement(By.css('.input-type'));
     expect(await type.getText()).toBe(columns[0]);
 
-    const source = entry.element(by.css('.input-source'));
+    const source = await entry.findElement(By.css('.input-source'));
     expect(await source.getText()).toBe(columns[1]);
 
-    const action = entry.element(by.css('.input-action'));
+    const action = await entry.findElement(By.css('.input-action'));
     expect(await action.getText()).toBe(columns[2]);
 
-    const device = entry.element(by.css('.input-device-id'));
+    const device = await entry.findElement(By.css('.input-device-id'));
     expect(await device.getText()).toBe(columns[3]);
 
-    const display = entry.element(by.css('.input-display-id'));
+    const display = await entry.findElement(By.css('.input-display-id'));
     expect(await display.getText()).toBe(columns[4]);
 
-    const windows = entry.element(by.css('.input-details'));
+    const windows = await entry.findElement(By.css('.input-details'));
     expect(await windows.getText()).toBe(columns[5]);
   }
 
   async function loadTrace(path: string) {
-    await loadTraceAndCheckViewer(path, 'Input', viewerSelector, false);
+    await loadTraceAndCheckViewer([path], 'Input', viewerSelector, false);
     await checkTimelineTraceSelector({
       icon: 'touch_app',
       color: 'rgba(139, 174, 244, 1)',
@@ -159,9 +166,10 @@ describe('Viewer Input', () => {
     );
   }
 
-  function getEntryTypes() {
-    return element
-      .all(by.css(`${viewerSelector} .scroll .entry .input-type`))
-      .map((e) => e?.getText());
+  async function getEntryTypes() {
+    const elements = await driver.findElements(
+      By.css(`${viewerSelector} .scroll .entry .input-type`),
+    );
+    return await Promise.all(elements.map(async (e) => await e.getText()));
   }
 });

@@ -15,10 +15,14 @@
  */
 
 import {assertBigInt, assertDefined} from '@common/assert';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {TraceRectBuilderFromQueryRow} from '@parsers/helpers/trace_rect_builder_from_query_row';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {RowIterator} from '@trace_processor/query_result';
-import {NodeRects, RectsForTrace, SnapshotRects,} from '@tree_node/rect_extractor_result';
+import {
+  NodeRects,
+  RectsForTrace,
+  SnapshotRects,
+} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
 
 /**
@@ -35,10 +39,9 @@ export function extractRect(
   return new TraceRectBuilderFromQueryRow()
     .setRect(rect)
     .setRow(viewRow)
-    .setId(rectId + ' ' + rectName)
+    .setId(rectId)
     .setName(rectName)
     .setExtractOpacity(true)
-    .setExtractMatrix(false)
     .build();
 }
 
@@ -54,10 +57,11 @@ export function extractAllRects(
   const allRects: RectsForTrace = new Map();
 
   for (const it = rowIterator; it.valid(); it.next()) {
+    const name = makeRectName(it);
     const rect = extractRect(
       it,
-      makeRectId(it),
-      makeRectName(it),
+      makeRectId(it) + ' ' + name,
+      name,
       traceGeometryData,
     );
 

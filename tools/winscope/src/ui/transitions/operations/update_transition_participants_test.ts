@@ -50,14 +50,14 @@ describe('UpdateTransitionParticipants', () => {
         ?.getEagerPropertyByName('layers')
         ?.getChildByName('0')
         ?.formattedValue(),
-    ).toBe('2 (testLayer)');
+    ).toBe('2 - testLayer');
 
     expect(
       transition
         ?.getEagerPropertyByName('windows')
         ?.getChildByName('0')
         ?.formattedValue(),
-    ).toBe('0x97b5518 (testTitle)');
+    ).toBe('0x97b5518 - testTitle');
   });
 
   it('updates only windowId display name if neither layer id nor token in maps', () => {
@@ -85,5 +85,29 @@ describe('UpdateTransitionParticipants', () => {
         ?.getChildByName('0')
         ?.formattedValue(),
     ).toBe('0xb887160');
+  });
+
+  it('does not update windowId display name if window title is equal to token (hex with 0x)', () => {
+    const windowTokenToTitle = new Map<number, string>([
+      [159077657, '0x97b5519'],
+    ]);
+    const op = new UpdateTransitionParticipants(
+      new Map<number, string>(),
+      windowTokenToTitle,
+    );
+    const transition = new HierarchyTreeBuilder()
+      .setId('TransitionsTraceEntry')
+      .setName('transition')
+      .setProperties({
+        windows: [159077657n],
+      })
+      .build();
+    op.apply(transition);
+    expect(
+      transition
+        ?.getEagerPropertyByName('windows')
+        ?.getChildByName('0')
+        ?.formattedValue(),
+    ).toBe('0x97b5519');
   });
 });

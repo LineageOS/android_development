@@ -17,7 +17,6 @@
 import {AbstractHierarchyViewer} from '@app/shared/abstract_hierarchy_viewer';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
-import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Presenter} from '@ui/surface_flinger/presenter';
@@ -25,13 +24,14 @@ import {UiData} from '@ui/surface_flinger/ui_data';
 
 import {ViewerSurfaceFlingerComponent} from './viewer_surface_flinger_component';
 
+/**
+ * Viewer for Surface Flinger traces.
+ */
 export class ViewerSurfaceFlinger extends AbstractHierarchyViewer<
   HierarchyTreeNode,
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.SURFACE_FLINGER];
-
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, ViewerSurfaceFlingerComponent, store);
   }
@@ -53,6 +53,9 @@ export class ViewerSurfaceFlinger extends AbstractHierarchyViewer<
     });
     component.onRectTypeButtonClick.subscribe((detail) => {
       this.presenter.onRectTypeButtonClicked(detail);
+    });
+    component.onPropagatePropertyClick.subscribe(async (node) => {
+      await this.presenter.onPropagatePropertyClick(node);
     });
   }
 }

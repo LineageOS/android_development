@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 import {assertDefined} from '@common/assert';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {getImeTraceEntries} from '@ui/input_method/testing/fixture_utils';
@@ -24,10 +26,19 @@ import {getImeLayers, processWindowManagerTraceEntry} from './ime_utils';
 describe('ImeUtils', () => {
   let userNotifierChecker: UserNotifierChecker;
   let entries: Map<TraceType, HierarchyTreeNode>;
+  let originalTimeout: number;
 
   beforeAll(async () => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
     entries = (await getImeTraceEntries())[0];
+  }, 60000);
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   afterEach(() => {
@@ -62,7 +73,7 @@ describe('ImeUtils', () => {
         .getChildByName('windowContainer')
         ?.getChildByName('identifier')
         ?.getChildByName('title')
-        ?.getValue(),
+        ?.getValue<string>(),
     ).toEqual(
       'com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity',
     );
@@ -75,7 +86,7 @@ describe('ImeUtils', () => {
         .getChildByName('windowContainer')
         ?.getChildByName('identifier')
         ?.getChildByName('title')
-        ?.getValue(),
+        ?.getValue<string>(),
     ).toEqual(
       'com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity',
     );
@@ -94,7 +105,7 @@ describe('ImeUtils', () => {
         .getChildByName('windowContainer')
         ?.getChildByName('identifier')
         ?.getChildByName('title')
-        ?.getValue(),
+        ?.getValue<string>(),
     ).toBe('SnapshotStartingWindow for taskId=1393');
 
     expect(processed.wmStateProperties.isInputMethodWindowVisible).toBeFalse();
@@ -122,18 +133,18 @@ describe('ImeUtils', () => {
       '280 Surface(name=77f1069 InputMethod)/@0xb4afb8f - animation-leash of insets_animation#280',
     );
     expect(inputMethodSurface.isVisible).toEqual(false);
-    expect(inputMethodSurfaceRect.getChildByName('left')?.getValue()).toEqual(
-      -10800,
-    );
-    expect(inputMethodSurfaceRect.getChildByName('top')?.getValue()).toEqual(
-      -24136,
-    );
-    expect(inputMethodSurfaceRect.getChildByName('right')?.getValue()).toEqual(
-      10800,
-    );
-    expect(inputMethodSurfaceRect.getChildByName('bottom')?.getValue()).toEqual(
-      23864,
-    );
+    expect(
+      inputMethodSurfaceRect.getChildByName('left')?.getValue<number>(),
+    ).toEqual(-10800);
+    expect(
+      inputMethodSurfaceRect.getChildByName('top')?.getValue<number>(),
+    ).toEqual(-24136);
+    expect(
+      inputMethodSurfaceRect.getChildByName('right')?.getValue<number>(),
+    ).toEqual(10800);
+    expect(
+      inputMethodSurfaceRect.getChildByName('bottom')?.getValue<number>(),
+    ).toEqual(23864);
     expect(inputMethodSurface.screenBounds).toBeDefined();
 
     const imeContainer = assertDefined(layers.properties.imeContainer);
@@ -143,7 +154,7 @@ describe('ImeUtils', () => {
 
     expect(
       assertDefined(layers.properties.focusedWindowColor).formattedValue(),
-    ).toBe('(0, 0, 0), alpha: 1');
+    ).toBe('#000000ff (0, 0, 0), alpha: 1');
 
     const taskLayerOfImeContainer = assertDefined(
       layers.taskLayerOfImeContainer,

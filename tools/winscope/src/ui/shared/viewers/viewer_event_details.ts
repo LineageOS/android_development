@@ -17,10 +17,11 @@
 import {Timestamp} from '@common/time/time';
 import {TraceEntry} from '@trace_api/trace';
 import {TreeNode} from '@tree_node/tree_node';
-import {LogHeader} from '@ui/shared/log/ui_data_log';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
-import {TextFilter} from '@ui/shared/user_input/text_filter';
 
+/**
+ * Detail for a click on a timestamp.
+ */
 export class TimestampClickDetail {
   constructor(
     public entry?: TraceEntry<unknown>,
@@ -28,20 +29,9 @@ export class TimestampClickDetail {
   ) {}
 }
 
-export class LogFilterChangeDetail {
-  constructor(
-    public header: LogHeader,
-    public value: string[],
-  ) {}
-}
-
-export class LogTextFilterChangeDetail {
-  constructor(
-    public header: LogHeader,
-    public filter: TextFilter,
-  ) {}
-}
-
+/**
+ * Detail for a click on a search query.
+ */
 export class SearchQueryClickDetail {
   constructor(
     public query: string,
@@ -49,6 +39,9 @@ export class SearchQueryClickDetail {
   ) {}
 }
 
+/**
+ * Detail for a click on a save query button.
+ */
 export class SaveQueryClickDetail {
   constructor(
     public query: string,
@@ -56,6 +49,9 @@ export class SaveQueryClickDetail {
   ) {}
 }
 
+/**
+ * Detail for a click on an additional property.
+ */
 export class AdditionalPropertySelectedDetail {
   constructor(
     public name: string,
@@ -63,6 +59,9 @@ export class AdditionalPropertySelectedDetail {
   ) {}
 }
 
+/**
+ * Detail for a change in the show state of a rect.
+ */
 export class RectShowStateChangeDetail {
   constructor(
     public rectId: string,

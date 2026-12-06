@@ -20,6 +20,9 @@ import {assertString} from '@common/assert';
 import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {LogEntry} from '@ui/shared/log/ui_data_log';
 
+/**
+ * Predicts the height of a log entry in the transactions viewer.
+ */
 export class TransactionsHeightPredictor extends ItemHeightPredictor<LogEntry> {
   constructor(
     elementRef: ElementRef<HTMLElement>,

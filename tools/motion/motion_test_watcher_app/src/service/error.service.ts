@@ -1,16 +1,16 @@
 import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
-import { Error } from '../model/error';
+import { AppError } from '../model/error';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ErrorService {
-  private errorSubject = new Subject<Error>();
+  private errorSubject = new Subject<AppError>();
 
   error$ = this.errorSubject.asObservable();
 
-  handleError(message: Error) {
+  handleError(message: AppError) {
     this.errorSubject.next(message);
   }
 }

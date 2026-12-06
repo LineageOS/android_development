@@ -28,9 +28,15 @@ export class PropertyTreeBuilderFromQueryRow extends AbstractPropertyTreeBuilder
   private columns: string[] | undefined;
   private readonly booleanColumns: string[] = [];
   private readonly numberColumns: string[] = [];
+  private source: PropertySource = PropertySource.TP;
 
   setColumns(value: string[]): this {
     this.columns = value;
+    return this;
+  }
+
+  setSource(value: PropertySource): this {
+    this.source = value;
     return this;
   }
 
@@ -53,7 +59,7 @@ export class PropertyTreeBuilderFromQueryRow extends AbstractPropertyTreeBuilder
     const rootNode = factory.makePropertyRoot(
       rootNodeId,
       rootNodeId.split(' ').slice(1).join(' '),
-      PropertySource.TP,
+      this.source,
       undefined,
     );
 
@@ -67,7 +73,10 @@ export class PropertyTreeBuilderFromQueryRow extends AbstractPropertyTreeBuilder
         } else if (this.numberColumns.includes(col)) {
           val = Number(val);
         }
-        const node = factory.makeTpProperty(rootNodeId, colCamelCase, val);
+        const node =
+          this.source === PropertySource.PROTO
+            ? factory.makeProtoProperty(rootNodeId, colCamelCase, val)
+            : factory.makeTpProperty(rootNodeId, colCamelCase, val);
         rootNode.addOrReplaceChild(node);
       }
     }

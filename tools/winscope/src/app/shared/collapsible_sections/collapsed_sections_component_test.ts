@@ -17,15 +17,21 @@
 import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
-import {CollapsibleSections} from '@ui/shared/collapsible_sections/collapsible_sections';
 
 import {CollapsedSectionsComponent} from './collapsed_sections_component';
+import {CollapsibleSectionType} from './collapsible_section_type';
+import {CollapsibleSections} from './collapsible_sections';
 
 describe('CollapsedSectionsComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: CollapsedSectionsComponent;
   let dom: DOMTestHelper<CollapsedSectionsComponent>;
+  let collapsibleSections: CollapsibleSections;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -34,7 +40,7 @@ describe('CollapsedSectionsComponent', () => {
     const fixture = TestBed.createComponent(CollapsedSectionsComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    const sections = new CollapsibleSections([
+    collapsibleSections = new CollapsibleSections([
       {
         type: CollapsibleSectionType.RECTS,
         label: 'rects',
@@ -51,24 +57,32 @@ describe('CollapsedSectionsComponent', () => {
         isCollapsed: false,
       },
     ]);
-    dom.setComponentInput('sections', sections);
-    dom.detectChanges();
+    dom.setComponentInput(
+      'collapsedSections',
+      collapsibleSections.collapsedSections(),
+    );
+    await dom.whenStable();
   });
 
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
 
-  it('displays only collapsed sections', () => {
+  it('displays only collapsed sections', async () => {
     let sections = dom.findAll('.collapsed-section');
     expect(sections.length).toBe(1);
     sections[0].checkText('HIERARCHY');
     expect(sections[0].find('.mat-icon')).toBeDefined();
 
-    component
-      .sections()
-      .onCollapseStateChange(CollapsibleSectionType.RECTS, true);
-    dom.detectChanges();
+    collapsibleSections.onCollapseStateChange(
+      CollapsibleSectionType.RECTS,
+      true,
+    );
+    dom.setComponentInput(
+      'collapsedSections',
+      collapsibleSections.collapsedSections(),
+    );
+    await dom.whenStable();
     sections = dom.findAll('.collapsed-section');
     expect(sections.length).toBe(2);
     sections[0].checkText('RECTS');
@@ -77,9 +91,9 @@ describe('CollapsedSectionsComponent', () => {
     expect(sections[1].find('.mat-icon')).toBeDefined();
   });
 
-  it('emits sectionChange event', () => {
+  it('emits sectionChange event', async () => {
     const spy = spyOn(component.sectionChange, 'emit');
-    dom.findAndClick('.collapsed-section');
+    await dom.findAndClick('.collapsed-section');
     expect(spy).toHaveBeenCalledOnceWith(CollapsibleSectionType.HIERARCHY);
   });
 });

@@ -14,19 +14,66 @@
  * limitations under the License.
  */
 
+import {WebCodecData} from '@trace/media_based/helpers';
+import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
+
+import {SeekDirection} from './seek_direction';
 import {Thumbnail} from './thumbnail';
+import {VideoFrameCache} from './video_frame_cache';
 
 describe('Thumbnail', () => {
   let thumbnail: Thumbnail;
+  let parseWebCodecDataSpy: jasmine.Spy;
+  let videoFrameCacheGetSpy: jasmine.Spy;
+  let videoFrameCacheHasSpy: jasmine.Spy<(index: number) => boolean>;
+  let videoFrameCacheOnDestroySpy: jasmine.Spy;
+  let mediaBasedFrameTryDrawSpy: jasmine.Spy<
+    (canvas: HTMLCanvasElement, updateCanvasDimensions: boolean) => void
+  >;
+
+  const mockVideoData = new Uint8Array([1, 2, 3]);
+  const config = {
+    codec: 'avc1.64001f',
+    codedWidth: 640,
+    codedHeight: 360,
+  };
+  const mockWebCodecDataNoRotation: WebCodecData = {
+    chunks: [],
+    rotationAngle: 0,
+    config,
+    duration: 0,
+  };
+  const mockWebCodecDataWithRotation: WebCodecData = {
+    chunks: [],
+    rotationAngle: 90,
+    config,
+    duration: 0,
+  };
 
   beforeEach(() => {
-    thumbnail = new Thumbnail(
-      10,
-      2,
-      4,
-      new Blob([], {type: 'video/mp4'}),
-      8,
-      16,
+    parseWebCodecDataSpy = jasmine
+      .createSpy()
+      .and.returnValue(Promise.resolve(mockWebCodecDataNoRotation));
+
+    videoFrameCacheHasSpy = spyOn(
+      VideoFrameCache.prototype,
+      'has',
+    ).and.returnValue(false);
+
+    videoFrameCacheGetSpy = spyOn(
+      VideoFrameCache.prototype,
+      'get',
+    ).and.callFake((index) => {
+      videoFrameCacheHasSpy.withArgs(index).and.returnValue(true);
+      return Promise.resolve({
+        frame: jasmine.createSpyObj<ImageBitmap>('image', ['close']),
+        rotationAngle: 0,
+      });
+    });
+    videoFrameCacheOnDestroySpy = spyOn(VideoFrameCache.prototype, 'onDestroy');
+    mediaBasedFrameTryDrawSpy = spyOn(
+      MediaBasedFrame.prototype,
+      'tryDrawOnCanvas',
     );
   });
 
@@ -34,47 +81,109 @@ describe('Thumbnail', () => {
     thumbnail.onDestroy();
   });
 
-  it('updates thumb dimensions keeping aspect ratio', () => {
-    expect(thumbnail.getThumbWidth()).toEqual(150);
-    expect(thumbnail.getThumbHeight()).toEqual(75);
-
-    thumbnail.setThumbWidth(500);
-    expect(thumbnail.getThumbWidth()).toEqual(500);
-    expect(thumbnail.getThumbHeight()).toEqual(250);
+  it('initializes cache on construction', async () => {
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+    expect(parseWebCodecDataSpy).toHaveBeenCalledOnceWith(mockVideoData);
+    const width = await thumbnail.getThumbWidth();
+    const height = await thumbnail.getThumbHeight();
+    expect(width).toEqual(150);
+    expect(height).toEqual(84);
   });
 
-  it('provides background image css', () => {
-    expect(thumbnail.getBackgroundImageUrl()).toMatch(/blob:.*/);
+  it('calculates dimensions properly when rotated', async () => {
+    parseWebCodecDataSpy.and.returnValue(
+      Promise.resolve(mockWebCodecDataWithRotation),
+    );
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+
+    const width = await thumbnail.getThumbWidth();
+    const height = await thumbnail.getThumbHeight();
+
+    expect(width).toEqual(150);
+    expect(height).toEqual(266);
   });
 
-  it('revokes object url on destroy', () => {
-    const url = thumbnail.getBackgroundImageUrl();
-    const spy = spyOn(URL, 'revokeObjectURL').and.callThrough();
+  it('delegates isFrameCached to videoFrameCache', async () => {
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+    expect(thumbnail.isFrameCached(5)).toBeFalse();
+    const canvas = document.createElement('canvas');
+    await thumbnail.drawFrame(canvas, 5, SeekDirection.FORWARDS);
+    expect(thumbnail.isFrameCached(5)).toBeTrue();
+    expect(videoFrameCacheHasSpy).toHaveBeenCalledWith(5);
+  });
+
+  it('delegates getFrame to videoFrameCache', async () => {
+    const mockFrame = jasmine.createSpyObj<ImageBitmap>('image', ['close']);
+    videoFrameCacheGetSpy.and.returnValue(
+      Promise.resolve({
+        frame: mockFrame,
+        rotationAngle: 90,
+      }),
+    );
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+    const result = await thumbnail.getFrame(42, SeekDirection.FORWARDS);
+    expect(result).toEqual({frame: mockFrame, rotationAngle: 90});
+    expect(videoFrameCacheGetSpy).toHaveBeenCalledWith(
+      42,
+      SeekDirection.FORWARDS,
+    );
+  });
+
+  it('draws frame on canvas with correct aspect ratio mapping', async () => {
+    const canvas = document.createElement('canvas');
+    const mockFrame = jasmine.createSpyObj<ImageBitmap>('image', ['close']);
+    videoFrameCacheGetSpy.and.returnValue(
+      Promise.resolve({
+        frame: mockFrame,
+        rotationAngle: 90,
+      }),
+    );
+    parseWebCodecDataSpy.and.returnValue(
+      Promise.resolve(mockWebCodecDataWithRotation),
+    );
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+
+    const result = await thumbnail.drawFrame(
+      canvas,
+      42,
+      SeekDirection.FORWARDS,
+    );
+
+    expect(result).toBeTrue();
+    expect(videoFrameCacheGetSpy).toHaveBeenCalledWith(
+      42,
+      SeekDirection.FORWARDS,
+    );
+
+    expect(mediaBasedFrameTryDrawSpy).toHaveBeenCalledWith(canvas, true);
+    const mediaBasedFrame = mediaBasedFrameTryDrawSpy.calls.mostRecent()
+      .object as MediaBasedFrame<ImageBitmap>;
+    expect(mediaBasedFrame['image']).toBe(mockFrame);
+    expect(mediaBasedFrame['rotationAngle']).toBe(90);
+    expect(mediaBasedFrame.size).toEqual({width: 266, height: 150});
+  });
+
+  it('returns false when drawFrame fails', async () => {
+    const canvas = document.createElement('canvas');
+    videoFrameCacheGetSpy.and.rejectWith(new Error('Failed to get frame'));
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+    const result = await thumbnail.drawFrame(
+      canvas,
+      42,
+      SeekDirection.FORWARDS,
+    );
+    expect(result).toBe(false);
+  });
+
+  it('calls onDestroy on videoFrameCache on destroy', async () => {
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
     thumbnail.onDestroy();
-    expect(spy).toHaveBeenCalledWith(url);
-  });
+    expect(videoFrameCacheOnDestroySpy).not.toHaveBeenCalled();
 
-  it('provides background size css', () => {
-    expect(thumbnail.getBackgroundSize()).toEqual({width: 600, height: 300});
-  });
+    thumbnail = new Thumbnail(mockVideoData, parseWebCodecDataSpy);
+    await thumbnail.getThumbWidth();
 
-  it('updates background size css based on thumb width', () => {
-    thumbnail.setThumbWidth(500);
-    expect(thumbnail.getBackgroundSize()).toEqual({width: 2000, height: 1000});
-  });
-
-  it('provides background position css', () => {
-    expect(thumbnail.getBackgroundPosition(0)).toEqual({x: -0, y: -0});
-    expect(thumbnail.getBackgroundPosition(0.25)).toEqual({x: -300, y: -0});
-    expect(thumbnail.getBackgroundPosition(0.75)).toEqual({x: -450, y: -75});
-    expect(thumbnail.getBackgroundPosition(1)).toEqual({x: -300, y: -150});
-  });
-
-  it('updates background position css based on thumb width', () => {
-    thumbnail.setThumbWidth(500);
-    expect(thumbnail.getBackgroundPosition(0)).toEqual({x: -0, y: -0});
-    expect(thumbnail.getBackgroundPosition(0.25)).toEqual({x: -1000, y: -0});
-    expect(thumbnail.getBackgroundPosition(0.75)).toEqual({x: -1500, y: -250});
-    expect(thumbnail.getBackgroundPosition(1)).toEqual({x: -1000, y: -500});
+    thumbnail.onDestroy();
+    expect(videoFrameCacheOnDestroySpy).toHaveBeenCalled();
   });
 });

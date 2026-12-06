@@ -19,9 +19,12 @@ import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {TreeNode} from '@tree_node/tree_node';
 
-export abstract class AbstractUpdateLayersAndWindows<
-  T extends TreeNode,
-> implements Operation<T> {
+/**
+ * Abstract class for operations that update layer ids and window ids.
+ */
+export abstract class AbstractUpdateLayersAndWindows<T extends TreeNode>
+  implements Operation<T>
+{
   constructor(
     private readonly layerIdToName: Map<number, string>,
     private readonly windowTokenToTitle: Map<number, string>,
@@ -39,23 +42,23 @@ export abstract class AbstractUpdateLayersAndWindows<
       return;
     }
     layerId.setFormatter(
-      new FixedStringFormatter(`${layerIdValue} (${layerName})`),
+      new FixedStringFormatter(`${layerIdValue} - ${layerName}`),
     );
   }
 
   protected updateWindowId(windowId: PropertyTreeNode) {
-    const value = windowId.getValue<bigint | number>() ?? undefined;
+    const value = windowId.getValue<bigint | number>();
     if (value === undefined) {
       return;
     }
     const windowIdValue = Number(value);
     const windowIdString = formatAsHex(windowIdValue);
     const windowTitle = this.windowTokenToTitle.get(windowIdValue);
+    const useTitle =
+      windowTitle !== undefined && windowTitle !== windowIdString;
     windowId.setFormatter(
       new FixedStringFormatter(
-        windowTitle
-          ? `${windowIdString} (${windowTitle})`
-          : `${windowIdString}`,
+        useTitle ? `${windowIdString} - ${windowTitle}` : `${windowIdString}`,
       ),
     );
   }

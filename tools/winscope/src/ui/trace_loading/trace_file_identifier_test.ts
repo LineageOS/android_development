@@ -16,7 +16,6 @@
 
 import {getFixtureFile} from '@common/testing/io_helpers';
 import {ASIA_TIMEZONE_INFO} from '@common/time/testing/test_helpers';
-import {TimezoneInfo} from '@common/time/time';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {ProcessedFiles} from '@legacy_file_readers/common/processed_files';
 import {TestFileReaderBuilder} from '@legacy_file_readers/testing/test_file_reader_builder';
@@ -26,18 +25,26 @@ import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {FileReader} from '@trace_api/file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceMetadata} from '@trace_api/trace_metadata';
-import {BugreportFileSelected, BugreportFileSelectionRequest,} from '@ui/shared/events/misc_events';
+import {
+  BugreportFileSelected,
+  BugreportFileSelectionRequest,
+} from '@ui/shared/events/misc_events';
 
 import {BuildType} from './bugreport_data';
 import {TraceFileIdentifier} from './trace_file_identifier';
-import {makeWarningMissingPersistentTrace, makeWarningNoValidFiles, makeWarningTraceOverridden,} from './warnings';
+import {
+  makeWarningMissingPersistentTrace,
+  makeWarningNoValidFiles,
+  makeWarningTraceOverridden,
+} from './warnings';
 
 describe('TraceFileIdentifier', () => {
   const identifier = new TraceFileIdentifier<FileReader>();
   const persistentTracingProperty =
     'persist.debug.perfetto.persistent_sysui_tracing_for_bugreport';
 
-  // Could be any file, we just need an instance of File to be used as a fake bugreport archive
+  // Could be any file, we just need an instance of File to be used as a fake
+  // bugreport archive
   const bugreportArchive = new File([new ArrayBuffer(0)], 'test_bugreport.zip');
 
   let userNotifierChecker: UserNotifierChecker;
@@ -80,8 +87,8 @@ describe('TraceFileIdentifier', () => {
       //    -> trace file must not be ignored
       //
       // Note:
-      // The even weirder corner case where two bugreports are loaded at the same time is
-      // currently not properly handled.
+      // The even weirder corner case where two bugreports are loaded at the
+      // same time is currently not properly handled.
       const plainTraceFile = makeTraceFile(
         'would-be-ignored-if-was-part-of-bugreport/input_method_clients.pb',
       );
@@ -93,6 +100,7 @@ describe('TraceFileIdentifier', () => {
         (file) => tryIdentifyPerfetto(file, []),
       );
       expect(result.perfetto.length).toBe(0);
+      expect(result.metadata?.timezoneInfo).toBeDefined();
 
       const actualLegacy = result.legacy.flatMap((p) => p.getFiles());
       expect(actualLegacy).toEqual([...pickedBugreportFiles, plainTraceFile]);
@@ -193,7 +201,7 @@ describe('TraceFileIdentifier', () => {
         (file) => tryIdentifyPerfetto(file, perfettoFiles),
       );
       expect(result.perfetto.length).toBe(0);
-      expect(result.legacy).toEqual([]);
+      expect(result.legacy.length).toBe(0);
       userNotifierChecker.expectAdded([makeWarningNoValidFiles()]);
     });
 
@@ -208,12 +216,7 @@ describe('TraceFileIdentifier', () => {
         legacyFile,
       ];
 
-      let identifiedTimezoneInfo: TimezoneInfo | undefined;
-      const tryIdentifyLegacyFiles = (
-        files: TraceFile[],
-        timezoneInfo?: TimezoneInfo,
-      ) => {
-        identifiedTimezoneInfo = timezoneInfo;
+      const tryIdentifyLegacyFiles = (files: TraceFile[]) => {
         return tryIdentifyLegacy(files);
       };
 
@@ -225,7 +228,7 @@ describe('TraceFileIdentifier', () => {
       );
       expect(result.legacy.flatMap((f) => f.getFiles())).toEqual([legacyFile]);
       expect(result.perfetto.length).toBe(0);
-      expect(identifiedTimezoneInfo).toEqual(ASIA_TIMEZONE_INFO);
+      expect(result.metadata?.timezoneInfo).toEqual(ASIA_TIMEZONE_INFO);
       userNotifierChecker.expectNone();
     });
 
@@ -245,6 +248,7 @@ describe('TraceFileIdentifier', () => {
         (file) => tryIdentifyPerfetto(file, []),
       );
       expect(result.perfetto.length).toBe(0);
+      expect(result.metadata?.timezoneInfo).toBeDefined();
       expect(
         result.legacy.flatMap((fileReaders) => {
           return fileReaders.getFiles().map((f) => f.file.name);
@@ -283,7 +287,9 @@ describe('TraceFileIdentifier', () => {
         false,
         [
           'No Winscope Perfetto trace found in bug report.',
-          `The persistent tracing property ('${persistentTracingProperty}') seems to be disabled`,
+          `The persistent tracing property ('${
+            persistentTracingProperty
+          }') seems to be disabled`,
         ],
       );
     });
@@ -291,7 +297,9 @@ describe('TraceFileIdentifier', () => {
     it('warns about missing trace on eng build with persistent flag disabled', async () => {
       await checkMissingPerfettoTraceWarning(BuildType.ENG, '0', false, [
         'No Winscope Perfetto trace found in bug report.',
-        `The persistent tracing property ('${persistentTracingProperty}') seems to be disabled`,
+        `The persistent tracing property ('${
+          persistentTracingProperty
+        }') seems to be disabled`,
       ]);
     });
 
@@ -322,7 +330,8 @@ describe('TraceFileIdentifier', () => {
         (file) => tryIdentifyPerfetto(file, [perfettoSysTrace]),
       );
       expect(result.perfetto[0].getFiles()).toEqual([perfettoSysTrace]);
-      expect(result.criticalWarnings.length).toBe(0); // No warnings expected
+      expect(result.criticalWarnings.length).toBe(0);
+      expect(result.metadata?.timezoneInfo).toBeDefined();
       userNotifierChecker.expectNone();
     });
 
@@ -343,7 +352,8 @@ describe('TraceFileIdentifier', () => {
         (file) => tryIdentifyPerfetto(file, [perfetto, ...other]),
       );
       expect(result.perfetto[0].getFiles()).toEqual([perfetto]);
-      expect(result.legacy).toEqual([]);
+      expect(result.legacy.length).toBe(0);
+      expect(result.metadata?.timezoneInfo).toBeDefined();
       userNotifierChecker.expectNone();
     }
   });
@@ -390,7 +400,8 @@ describe('TraceFileIdentifier', () => {
         (file) => tryIdentifyPerfetto(file, [small, medium, large]),
       );
       expect(result.perfetto[0].getFiles()[0]).toEqual(large);
-      expect(result.legacy).toEqual([]);
+      expect(result.legacy.length).toBe(0);
+      expect(result.metadata).toBeUndefined();
       userNotifierChecker.expectAdded([
         makeWarningTraceOverridden(small.getDescriptor()),
         makeWarningTraceOverridden(medium.getDescriptor()),
@@ -416,7 +427,8 @@ describe('TraceFileIdentifier', () => {
         (file) => tryIdentifyPerfetto(file, [small, medium, large]),
       );
       expect(result.perfetto[0].getFiles()[0]).toEqual(large);
-      expect(result.legacy).toEqual([]);
+      expect(result.legacy.length).toBe(0);
+      expect(result.metadata).toBeUndefined();
       userNotifierChecker.expectNone();
     });
 
@@ -450,7 +462,8 @@ describe('TraceFileIdentifier', () => {
       expect(result.nonPerfetto.flatMap((f) => f.getFiles())).toEqual([
         screenRecording,
       ]);
-      expect(identifiedMetadata?.screenRecordingOffsets).toEqual({
+      expect(identifiedMetadata).toEqual(result.metadata);
+      expect(result.metadata?.screenRecordingOffsets).toEqual({
         elapsedRealTimeNanos: 0n,
         realToElapsedTimeOffsetNanos: 1732721670187419904n,
       });
@@ -467,7 +480,8 @@ describe('TraceFileIdentifier', () => {
         (file) => tryIdentifyPerfetto(file, [perfettoFile]),
       );
       expect(result.perfetto[0].getFiles()[0]).toEqual(perfettoFile);
-      expect(result.legacy).toEqual([]);
+      expect(result.legacy.length).toBe(0);
+      expect(result.metadata).toBeUndefined();
       userNotifierChecker.expectNone();
     }
   });
@@ -502,6 +516,7 @@ describe('TraceFileIdentifier', () => {
     );
 
     expect(result.perfetto.length).toBe(0);
+    expect(result.metadata?.timezoneInfo).toBeDefined();
     expect(result.criticalWarnings.length).toBe(1);
     const warning = result.criticalWarnings[0];
     expect(warning).toEqual(

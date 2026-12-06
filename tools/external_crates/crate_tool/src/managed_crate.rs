@@ -22,12 +22,12 @@ use std::{
     process::Command,
 };
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use crate_config::CrateConfig;
 use glob::glob;
 use google_metadata::GoogleMetadata;
 use itertools::Itertools;
-use license_checker::{find_licenses, LicenseState};
+use license_checker::{LicenseState, find_licenses};
 use name_and_version::NamedAndVersioned;
 use rooted_path::RootedPath;
 use semver::Version;
@@ -129,6 +129,7 @@ impl<State: ManagedCrateState> ManagedCrate<State> {
                 if entry.file_name() == "Android.bp.patch"
                     || entry.file_name() == "Android.bp.diff"
                     || entry.file_name() == "rules.mk.diff"
+                    || entry.file_name() == "rules.mk.patch"
                 {
                     continue;
                 }
@@ -228,14 +229,19 @@ impl ManagedCrate<New> {
             extra: Vendored { vendored_crate },
         })
     }
+
     pub fn regenerate(
         self,
         pseudo_crate: &PseudoCrate<CargoVendorClean>,
         run_cargo_embargo: bool,
         update_imports: bool,
+        verbose: bool,
     ) -> Result<ManagedCrate<CopiedAndPatched>> {
-        let regenerated =
-            self.into_vendored(pseudo_crate)?.regenerate(run_cargo_embargo, update_imports)?;
+        let regenerated = self.into_vendored(pseudo_crate)?.regenerate(
+            run_cargo_embargo,
+            update_imports,
+            verbose,
+        )?;
         Ok(regenerated)
     }
 }
@@ -304,7 +310,7 @@ impl ManagedCrate<Vendored> {
     }
     /// Applies patches from the patches/ directory in a deterministic order.
     ///
-    /// Patches to the Android.bp file are excluded as they are applied
+    /// Patches to the Android.bp and rules.mk file are excluded as they are applied
     /// later, by cargo_embargo
     fn apply_patches(&self) -> Result<()> {
         for patch in self.patches()? {
@@ -330,7 +336,10 @@ impl ManagedCrate<Vendored> {
                 output_or_error
             {
                 if stdout.contains("Reversed (or previously applied) patch detected!") {
-                    println!("\nTIP: This patch may have landed upstream. Check that it has. If so, try removing {:?} and run the crate_tool again.\n", patchname);
+                    println!(
+                        "\nTIP: This patch may have landed upstream. Check that it has. If so, try removing {:?} and run the crate_tool again.\n",
+                        patchname
+                    );
                 }
             }
             output_or_error.with_context(|| {
@@ -343,10 +352,12 @@ impl ManagedCrate<Vendored> {
         }
         Ok(())
     }
+
     pub fn regenerate(
         self,
         run_cargo_embargo: bool,
         update_imports: bool,
+        verbose: bool,
     ) -> Result<ManagedCrate<CopiedAndPatched>> {
         self.copy_to_temporary_build_directory()?;
         self.copy_customizations()?;
@@ -370,7 +381,7 @@ impl ManagedCrate<Vendored> {
             Crate::from(self.temporary_build_directory())?.license(),
         )?;
         let regenerated = self.into_copied_and_patched(licenses)?;
-        regenerated.regenerate(run_cargo_embargo, update_imports)?;
+        regenerated.regenerate(run_cargo_embargo, update_imports, verbose)?;
         Ok(regenerated)
     }
 }
@@ -386,16 +397,19 @@ fn file_contents_identical(a: &Path, b: &Path) -> Result<bool> {
         return Ok(false);
     }
 
-    let a_contents =
-        read(a).with_context(|| format!("reading contents for {}", a.display()))?.len();
+    let a_contents = read(a).with_context(|| format!("reading contents for {}", a.display()))?;
 
-    let b_contents =
-        read(b).with_context(|| format!("reading contents for {}", b.display()))?.len();
+    let b_contents = read(b).with_context(|| format!("reading contents for {}", b.display()))?;
     Ok(a_contents == b_contents)
 }
 
 impl ManagedCrate<CopiedAndPatched> {
-    pub fn regenerate(&self, run_cargo_embargo: bool, update_imports: bool) -> Result<()> {
+    pub fn regenerate(
+        &self,
+        run_cargo_embargo: bool,
+        update_imports: bool,
+        verbose: bool,
+    ) -> Result<()> {
         // License logic must happen AFTER applying patches, because we use patches
         // to add missing license files. It must also happen BEFORE cargo_embargo,
         // because cargo_embargo needs to put license information in the Android.bp.
@@ -406,7 +420,7 @@ impl ManagedCrate<CopiedAndPatched> {
         // by a build script. Soong can't run build scripts, so we rely on cargo_embargo
         // to run `cargo build` and save the intermediates.
         if run_cargo_embargo || self.android_crate_path().abs().join("out").exists() {
-            self.run_cargo_embargo()?;
+            self.run_cargo_embargo(verbose)?;
         }
 
         self.update_metadata()?;
@@ -484,7 +498,10 @@ impl ManagedCrate<CopiedAndPatched> {
                         // TODO: Maybe just blindly delete LICENSE and replace it with a symlink.
                         // Currently, we have to use a deletions config in android_config.toml
                         // to remove it.
-                        bail!("Found a single license file {}, but we can't create a symlink to it because a file named LICENSE already exists", license_file.display());
+                        bail!(
+                            "Found a single license file {}, but we can't create a symlink to it because a file named LICENSE already exists",
+                            license_file.display()
+                        );
                     }
                     remove_file(&canonical_license_path)
                         .context("removing existing LICENSE file")?;
@@ -510,10 +527,11 @@ impl ManagedCrate<CopiedAndPatched> {
         self.extra.licenses.update_module_license_files(&self.temporary_build_directory())?;
         Ok(())
     }
+
     /// Runs cargo_embargo on the crate in the temporary build directory.
     ///
     /// Because cargo_embargo can modify Cargo.lock files, we save them, if present.
-    fn run_cargo_embargo(&self) -> Result<()> {
+    fn run_cargo_embargo(&self, verbose: bool) -> Result<()> {
         let temporary_build_path = self.temporary_build_directory();
 
         let cargo_lock = temporary_build_path.join("Cargo.lock")?;
@@ -522,7 +540,7 @@ impl ManagedCrate<CopiedAndPatched> {
             rename(&cargo_lock, &saved_cargo_lock)?;
         }
 
-        run_cargo_embargo(&temporary_build_path)?
+        run_cargo_embargo(&temporary_build_path, verbose)?
             .success_or_error()
             .context(format!("cargo_embargo execution failed for {}", self.name()))?;
 
@@ -583,4 +601,49 @@ fn move_dir<P: AsRef<Path>, Q: AsRef<Path>>(from: P, to: Q) -> Result<()> {
         res => res,
     }?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::{create_dir, write};
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_file_contents_identical() -> Result<()> {
+        let dir = tempdir()?;
+        let file1 = dir.path().join("file1");
+        let file2 = dir.path().join("file2");
+        let file3 = dir.path().join("file3");
+        let file4 = dir.path().join("file4");
+
+        write(&file1, "hello")?;
+        write(&file2, "hello")?;
+        write(&file3, "world")?;
+        write(&file4, "long content")?;
+
+        assert!(file_contents_identical(&file1, &file2)?);
+        assert!(!file_contents_identical(&file1, &file3)?);
+        assert!(!file_contents_identical(&file1, &file4)?);
+        Ok(())
+    }
+
+    #[test]
+    fn test_move_dir() -> Result<()> {
+        let dir = tempdir()?;
+        let src = dir.path().join("src");
+        let dst = dir.path().join("dst");
+
+        create_dir(&src)?;
+        write(src.join("file"), "hello")?;
+
+        move_dir(&src, &dst)?;
+
+        assert!(!src.exists());
+        assert!(dst.exists());
+        assert!(dst.join("file").exists());
+        assert_eq!(std::fs::read_to_string(dst.join("file"))?, "hello");
+
+        Ok(())
+    }
 }

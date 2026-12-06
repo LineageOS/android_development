@@ -18,15 +18,21 @@ import {assertBigInt, assertDefined, assertString} from '@common/assert';
 import {UINT32_MAX} from '@common/math';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
-import {queryArgs} from '@parsers/perfetto/query_helpers';
+import {
+  Registry,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
-import {Registry, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {LazyPropertiesStrategyType, PropertiesProvider,} from '@tree_node/properties_provider';
+import {
+  LazyPropertiesStrategyType,
+  PropertiesProvider,
+} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
@@ -40,7 +46,7 @@ import {extractRect} from './rect_extractor';
  * in separate operations.
  */
 export function makeTreeNodeId(row: RowIterator, windowName: string) {
-  return windowName + 'ViewNode' + assertBigInt(row.get('node_id'));
+  return `${windowName}ViewNode${assertBigInt(row.get('node_id'))}`;
 }
 
 /**
@@ -209,9 +215,8 @@ function makeViewLazyPropertiesStrategy(
   traceProcessor: TraceProcessor,
 ): LazyPropertiesStrategyType {
   return async () => {
-    const argsData = await queryArgs(
-      assertDefined(traceProcessor),
-      Number(argSetId),
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
+      traceProcessor,
     );
 
     return new PropertyTreeBuilderFromArgs()
@@ -227,7 +232,7 @@ function getProtoViewField(): TamperedProtoField {
   const winscopeExtensions = Registry.getInstance().getWinscopeExtensionsType();
   const viewcapture = assertDefined(
     winscopeExtensions.fields[
-      '.perfetto.protos.WinscopeExtensionsImpl.viewcapture'
+      '.com.android.internal.FrameworksBaseWinscopeExtensions.viewcapture'
     ]?.resolve(),
   );
   return assertDefined(viewcapture.fields['views']);

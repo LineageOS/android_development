@@ -38,9 +38,10 @@ export enum TimestampType {
 
 /**
  * Formats timestamps as real-world dates and times.
- * This class takes a `Timestamp` and converts it into a human-readable date and time string,
- * considering a provided UTC offset. It's useful for displaying timestamps that
- * represent specific moments in real time, such as when an event occurred.
+ * This class takes a `Timestamp` and converts it into a human-readable date and
+ * time string, considering a provided UTC offset. It's useful for displaying
+ * timestamps that represent specific moments in real time, such as when an
+ * event occurred.
  */
 export class RealTimestampFormatter implements TimestampFormatter {
   constructor(private utcOffset: UTCOffset) {}
@@ -92,9 +93,10 @@ export class ElapsedTimestampFormatter {
 }
 
 /**
- * A singleton instance of `RealTimestampFormatter` configured to format timestamps in UTC.
- * This is useful for displaying timestamps as real-world dates and times without any
- * offset, representing the time in Coordinated Universal Time.
+ * A singleton instance of `RealTimestampFormatter` configured to format
+ * timestamps in UTC. This is useful for displaying timestamps as real-world
+ * dates and times without any offset, representing the time in Coordinated
+ * Universal Time.
  */
 export const REAL_TIMESTAMP_FORMATTER_UTC = new RealTimestampFormatter(
   new UTCOffset(),

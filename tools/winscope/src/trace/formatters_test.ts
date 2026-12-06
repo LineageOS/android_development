@@ -19,9 +19,35 @@ import {TransformTypeFlags} from '@common/geometry/transform';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
-import {makeBufferNode, makeColorNode, makeMatrixNode, makePositionNode, makePropertyNode, makeRectNode, makeSizeNode, makeTransformNode,} from '@tree_node/testing/tree_node_test_helpers';
+import {
+  makeBufferNode,
+  makeColorNode,
+  makeMatrixNode,
+  makePositionNode,
+  makePropertyNode,
+  makeRectNode,
+  makeSizeNode,
+  makeTransformNode,
+} from '@tree_node/testing/tree_node_test_helpers';
 
-import {BUFFER_FORMATTER, COLOR_FORMATTER, CUJ_TYPE_FORMATTER, DEFAULT_PROPERTY_FORMATTER, EMPTY_ARRAY_STRING, EMPTY_OBJ_STRING, formatAsHex, HEX_FORMATTER, LAYER_ID_FORMATTER, MATRIX_FORMATTER, POSITION_FORMATTER, RECT_FORMATTER, REGION_FORMATTER, SIZE_FORMATTER, TRANSFORM_FORMATTER,} from './formatters';
+import {
+  BUFFER_FORMATTER,
+  COLOR_FORMATTER_RGB,
+  COLOR_FORMATTER_RGBA,
+  CUJ_TYPE_FORMATTER,
+  DEFAULT_PROPERTY_FORMATTER,
+  EMPTY_ARRAY_STRING,
+  EMPTY_OBJ_STRING,
+  formatAsHex,
+  HEX_FORMATTER,
+  LAYER_ID_FORMATTER,
+  MATRIX_FORMATTER,
+  POSITION_FORMATTER,
+  RECT_FORMATTER,
+  REGION_FORMATTER,
+  SIZE_FORMATTER,
+  TRANSFORM_FORMATTER,
+} from './formatters';
 
 describe('Formatters', () => {
   describe('PropertyFormatter', () => {
@@ -75,32 +101,54 @@ describe('Formatters', () => {
     });
   });
 
-  describe('ColorFormatter', () => {
+  describe('ColorFormatter - RGB', () => {
     it('translates empty color to string correctly', () => {
-      expect(COLOR_FORMATTER.format(makeColorNode(-1, -1, -1, 1))).toEqual(
-        `${EMPTY_OBJ_STRING}, alpha: 1`,
-      );
-      expect(COLOR_FORMATTER.format(makeColorNode(1, 1, 1, 0))).toEqual(
-        `${EMPTY_OBJ_STRING}, alpha: 0`,
-      );
+      expect(
+        COLOR_FORMATTER_RGB.format(makeColorNode(-1, -1, -1, undefined)),
+      ).toEqual(`${EMPTY_OBJ_STRING}`);
+      expect(
+        COLOR_FORMATTER_RGB.format(makeColorNode(0, -1, -1, undefined)),
+      ).toEqual(`${EMPTY_OBJ_STRING}`);
     });
 
     it('translates non-empty color to string correctly', () => {
-      expect(COLOR_FORMATTER.format(makeColorNode(1, 2, 3, 1))).toEqual(
-        '(1, 2, 3), alpha: 1',
-      );
-      expect(COLOR_FORMATTER.format(makeColorNode(1, 2, 3, 0.608))).toEqual(
-        '(1, 2, 3), alpha: 0.608',
-      );
+      expect(
+        COLOR_FORMATTER_RGB.format(makeColorNode(0.1, 0.2, 0.3, undefined)),
+      ).toEqual('#1a334d (0.100, 0.200, 0.300)');
+      expect(
+        COLOR_FORMATTER_RGB.format(
+          makeColorNode(undefined, 0.2, 0.3, undefined),
+        ),
+      ).toEqual('#00334d (0, 0.200, 0.300)');
     });
+  });
 
-    it('translates rgb color without alpha to string correctly (transactions)', () => {
-      expect(COLOR_FORMATTER.format(makeColorNode(1, 2, 3, undefined))).toEqual(
-        '(1, 2, 3)',
+  describe('ColorFormatter - RGBA', () => {
+    it('translates empty color to string correctly', () => {
+      expect(COLOR_FORMATTER_RGBA.format(makeColorNode(-1, -1, -1, 1))).toEqual(
+        `${EMPTY_OBJ_STRING}, alpha: 1`,
+      );
+      expect(COLOR_FORMATTER_RGBA.format(makeColorNode(-1, 0, 0, 1))).toEqual(
+        `${EMPTY_OBJ_STRING}, alpha: 1`,
+      );
+      expect(COLOR_FORMATTER_RGBA.format(makeColorNode(1, 1, 1, 0))).toEqual(
+        `${EMPTY_OBJ_STRING}, alpha: 0`,
       );
       expect(
-        COLOR_FORMATTER.format(makeColorNode(0.106, 0.203, 0.313, undefined)),
-      ).toBe('(0.106, 0.203, 0.313)');
+        COLOR_FORMATTER_RGBA.format(makeColorNode(-1, -1, -1, undefined)),
+      ).toEqual(`${EMPTY_OBJ_STRING}, alpha: 0`);
+      expect(
+        COLOR_FORMATTER_RGBA.format(makeColorNode(-1, 0, 0, undefined)),
+      ).toEqual(`${EMPTY_OBJ_STRING}, alpha: 0`);
+    });
+
+    it('translates non-empty color to string correctly', () => {
+      expect(
+        COLOR_FORMATTER_RGBA.format(makeColorNode(0.1, 0.2, 0.3, 1)),
+      ).toEqual('#1a334dff (0.100, 0.200, 0.300), alpha: 1');
+      expect(
+        COLOR_FORMATTER_RGBA.format(makeColorNode(0.1, 0.2, 0.3, 0.608)),
+      ).toEqual('#1a334d9b (0.100, 0.200, 0.300), alpha: 0.608');
     });
   });
 

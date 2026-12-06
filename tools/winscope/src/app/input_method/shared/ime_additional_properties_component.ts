@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, computed, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
@@ -22,16 +22,21 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {TreeNode} from '@tree_node/tree_node';
 import {ImeAdditionalProperties} from '@ui/input_method/ime_additional_properties';
-import {ImeContainerProperties, InputMethodSurfaceProperties,} from '@ui/input_method/ime_utils';
+import {
+  ImeContainerProperties,
+  InputMethodSurfaceProperties,
+} from '@ui/input_method/ime_utils';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {CoordinatesTableComponent} from './coordinates_table_component';
 
+/**
+ * Component for displaying additional properties for IME traces.
+ */
 @Component({
   selector: 'ime-additional-properties',
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     CollapsibleSectionTitleComponent,
     CoordinatesTableComponent,
@@ -40,11 +45,11 @@ import {CoordinatesTableComponent} from './coordinates_table_component';
   styleUrls: ['./ime_additional_properties_component.scss'],
 })
 export class ImeAdditionalPropertiesComponent {
-  additionalProperties = input<ImeAdditionalProperties>();
-  isImeManagerService = input<boolean>(false);
-  highlightedItem = input<string>('');
+  readonly additionalProperties = input<ImeAdditionalProperties>();
+  readonly isImeManagerService = input<boolean>(false);
+  readonly highlightedItem = input<string>('');
 
-  collapseButtonClicked = output();
+  readonly collapseButtonClicked = output();
   readonly highlightedIdChange = output<string>();
   readonly additionalPropertySelected =
     output<AdditionalPropertySelectedDetail>();

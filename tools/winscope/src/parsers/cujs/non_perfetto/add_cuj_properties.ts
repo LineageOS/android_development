@@ -23,6 +23,12 @@ import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_
 
 import {EventTag} from './event_tag';
 
+/**
+ * Adds CUJ properties to a property tree node.
+ *
+ * This operation is used to add properties to a property tree node that
+ * represents a CUJ event.
+ */
 export class AddCujProperties extends AddOperation<PropertyTreeNode> {
   protected override makeProperties(
     value: PropertyTreeNode,
@@ -38,9 +44,9 @@ export class AddCujProperties extends AddOperation<PropertyTreeNode> {
     const cujTag = this.getCujTagFromData(dataEntries, tag);
 
     const cujTimestamp = {
-      unixNanos: this.getUnixNanosFromData(dataEntries),
-      elapsedNanos: this.getElapsedNanosFromData(dataEntries),
-      systemUptimeNanos: this.getSystemUptimeNanosFromData(dataEntries),
+      'unixNanos': this.getUnixNanosFromData(dataEntries),
+      'elapsedNanos': this.getElapsedNanosFromData(dataEntries),
+      'systemUptimeNanos': this.getSystemUptimeNanosFromData(dataEntries),
     };
 
     return [

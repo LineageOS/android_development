@@ -14,15 +14,7 @@
  * limitations under the License.
  */
 
-.rects-view:not(.collapsed),
-.hierarchy-view:not(.collapsed),
-.ime-additional-properties:not(.collapsed),
-.properties-view:not(.collapsed),
-.log-view:not(.collapsed),
-.property-groups:not(.collapsed),
-.global-search:not(.collapsed),
-.search-results:not(.collapsed),
-.how-to-search:not(.collapsed) {
+.panel:not(.collapsed) {
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -32,34 +24,15 @@
   box-shadow:
     0px 1px 3px var(--border-color),
     0px 1px 2px var(--border-color);
+  min-width: 200px;
 }
 
-.hierarchy-view:not(.collapsed),
-.ime-additional-properties:not(.collapsed),
-.properties-view:not(.collapsed),
-.log-view:not(.collapsed),
-.property-groups:not(.collapsed),
-.global-search:not(.collapsed),
-.search-results:not(.collapsed),
-.how-to-search:not(.collapsed) {
+.padded-bottom:not(.collapsed) {
   padding-bottom: 12px;
 }
 
-.rects-view:not(.collapsed),
-.hierarchy-view:not(.collapsed),
-.ime-additional-properties:not(.collapsed),
-.properties-view:not(.collapsed),
-.global-search:not(.collapsed),
-.how-to-search:not(.collapsed) {
+.equal-width:not(.collapsed) {
   flex: 1;
-}
-
-.property-groups:not(.collapsed):not(.empty) {
-  flex: 2;
-}
-
-.property-groups.empty:not(.collapsed) {
-  flex: 0.2;
 }
 
 .log-view:not(.collapsed),
@@ -80,6 +53,19 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 100;
+  z-index: 10;
   opacity: 1;
+}
+
+.multi-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  min-width: 208px;
+}
+
+.multi-view-panel {
+  min-height: 36px;
 }

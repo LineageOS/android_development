@@ -24,6 +24,9 @@ import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder'
 import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
+/**
+ * A hierarchy tree builder for Surface Flinger.
+ */
 export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
   protected override buildIdentifierToChildrenMap(
     layers: PropertiesProvider[],
@@ -113,12 +116,13 @@ export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
       }
     }
 
+    const rootProps: RecursiveRootProperties = {
+      layerId: uniqueLayerId,
+      detail:
+        'This node was artificially created by Winscope as a parent for all recursive layers',
+    };
     const props = new PropertyTreeBuilderFromProto()
-      .setData({
-        layerId: uniqueLayerId,
-        detail:
-          'This node was artificially created by Winscope as a parent for all recursive layers',
-      })
+      .setData(rootProps)
       .setRootId(uniqueLayerId.toString())
       .setRootName('WinscopeRecursiveLayerRoot')
       .build();
@@ -133,4 +137,9 @@ export class HierarchyTreeBuilderSf extends HierarchyTreeBuilder<bigint> {
   private getIdentifierValue(identifier: PropertyTreeNode): bigint {
     return assertDefined(identifier.getValue<bigint>());
   }
+}
+
+declare interface RecursiveRootProperties {
+  layerId: bigint;
+  detail: string;
 }

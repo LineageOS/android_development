@@ -13,26 +13,31 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, computed, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
-import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
-import {FLAG_SEPARATOR} from '@trace/formatters';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
-import {DiffType} from '@ui/shared/tree/diff_type';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
+
+import {assertDefined} from '@common/assert';
+import {DefaultPropertyDataViewComponent} from './default_property_data_view_component';
+import {DiffDataViewComponent} from './diff_data_view_component';
+import {LinkDataViewComponent} from './link_data_view_component';
 
 @Component({
   selector: 'property-tree-node-data-view',
   standalone: true,
-  imports: [CommonModule, MatButtonModule],
+  imports: [
+    MatButtonModule,
+    DefaultPropertyDataViewComponent,
+    DiffDataViewComponent,
+    LinkDataViewComponent,
+  ],
   templateUrl: './property_tree_node_data_view_component.ng.html',
   styleUrls: ['property_tree_node_data_view_component.scss'],
 })
 export class PropertyTreeNodeDataViewComponent {
-  FLAG_SEPARATOR = FLAG_SEPARATOR;
-
   readonly node = input.required<UiPropertyTreeNode>();
 
   readonly timestampClick = output<TimestampClickDetail>();
@@ -42,21 +47,8 @@ export class PropertyTreeNodeDataViewComponent {
     return this.node().getValue() instanceof Timestamp;
   });
 
-  readonly valueClass = computed<string | undefined>(() => {
-    const property = this.node().formattedValue();
-    if (property === 'null') {
-      return property;
-    }
-    if (property === 'true') {
-      return property;
-    }
-    if (property === 'false') {
-      return property;
-    }
-    if (!isNaN(Number(property))) {
-      return 'number';
-    }
-    return undefined;
+  readonly isLink = computed<boolean>(() => {
+    return this.isTimestamp() || this.node().canPropagate();
   });
 
   readonly timeClass = computed<string | null>(() => {
@@ -64,10 +56,6 @@ export class PropertyTreeNodeDataViewComponent {
       return 'time';
     }
     return null;
-  });
-
-  readonly isModified = computed<boolean>(() => {
-    return this.node().getDiff() === DiffType.MODIFIED;
   });
 
   readonly key = computed<string>(() => {
@@ -78,14 +66,12 @@ export class PropertyTreeNodeDataViewComponent {
     return node.getDisplayName() + ': ';
   });
 
-  onTimestampClicked(timestampNode: UiPropertyTreeNode) {
-    const timestamp: Timestamp = assertDefined(
-      timestampNode.getValue<Timestamp>(),
-    );
-    this.timestampClick.emit(new TimestampClickDetail(undefined, timestamp));
-  }
-
-  onPropagateButtonClicked(node: UiPropertyTreeNode) {
-    this.propagatePropertyClick.emit(node);
+  onLinkClicked(node: UiPropertyTreeNode) {
+    if (this.isTimestamp()) {
+      const timestamp = assertDefined(node.getValue<Timestamp>());
+      this.timestampClick.emit(new TimestampClickDetail(undefined, timestamp));
+    } else {
+      this.propagatePropertyClick.emit(node);
+    }
   }
 }

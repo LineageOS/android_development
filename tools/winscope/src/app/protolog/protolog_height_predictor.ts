@@ -20,6 +20,9 @@ import {assertString} from '@common/assert';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
 import {LogEntry} from '@ui/shared/log/ui_data_log';
 
+/**
+ * Height predictor for the ProtoLog viewer.
+ */
 export class ProtologHeightPredictor extends ItemHeightPredictor<LogEntry> {
   constructor(
     elementRef: ElementRef<HTMLElement>,
@@ -45,11 +48,11 @@ export class ProtologHeightPredictor extends ItemHeightPredictor<LogEntry> {
     return Math.max(textHeight, sourceFileHeight);
   }
 
-  private getTextColumnWidth(): number {
+  getTextColumnWidth(): number {
     return this.getElementWidth('.headers .text', 350);
   }
 
-  private getSourceFileColumnWidth(): number {
+  getSourceFileColumnWidth(): number {
     return this.getElementWidth('.headers .source-file', 150);
   }
 }

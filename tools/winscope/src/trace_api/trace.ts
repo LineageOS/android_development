@@ -16,15 +16,24 @@
 
 import {assertDefined, assertTrue} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
-import {INVALID_TIME_NS, Timestamp} from '@common/time/time';
+import {INVALID_TIME_NS, TimeRange, Timestamp} from '@common/time/time';
 import {UserTimestamp} from '@common/time/user_timestamp';
-import {binarySearchFirstGreater, binarySearchFirstGreaterOrEqual,} from '@common/typed_array';
+import {
+  binarySearchFirstGreater,
+  binarySearchFirstGreaterOrEqual,
+} from '@common/typed_array';
 import {getLogger, Logger} from '@compat/logging';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryResultTypeMap, CustomQueryType, PROCESS_CUSTOM_QUERY_PARSER_RESULT,} from './custom_query';
+import {CustomQuery} from './custom_query';
 import {FrameMap} from './frame_map';
-import {AbsoluteEntryIndex, AbsoluteFrameIndex, EntriesRange, FramesRange, RelativeEntryIndex,} from './index_types';
+import {
+  AbsoluteEntryIndex,
+  AbsoluteFrameIndex,
+  EntriesRange,
+  FramesRange,
+  RelativeEntryIndex,
+} from './index_types';
 import {Parser} from './parser';
 import {TRACE_INFO} from './trace_info';
 import {TraceType} from './trace_type';
@@ -44,7 +53,6 @@ export abstract class TraceEntry<T, U = Promise<T>> {
     protected readonly timestamp: Timestamp,
     protected readonly framesRange: FramesRange | undefined,
   ) {}
-
   getFullTrace(): Trace<T> {
     return this.fullTrace;
   }
@@ -129,7 +137,8 @@ export class CustomTraceEntryLazy<T, U> extends TraceEntry<T, Promise<U>> {
 
 /**
  * Represents a trace entry whose value is loaded eagerly upon creation.
- * The value is available immediately without requiring an asynchronous operation.
+ * The value is available immediately without requiring an asynchronous
+ * operation.
  * @template T The type of the full trace entry's value.
  * @template U The type of this specific eager entry's value.
  */
@@ -156,7 +165,8 @@ export class TraceEntryEager<T, U> extends TraceEntry<T, U> {
 /**
  * Represents a trace, which is a collection of `TraceEntry` objects.
  * This class provides methods to access, slice, and query trace data,
- * including functionality to handle frame-based access if frame information is available.
+ * including functionality to handle frame-based access if frame information is
+ * available.
  * @template T The type of the trace entries' values.
  */
 export class Trace<T> {
@@ -227,6 +237,24 @@ export class Trace<T> {
 
   hasFrameInfo(): boolean {
     return this.frameMap !== undefined;
+  }
+
+  getTableName(): string {
+    return this.parser.getTableName();
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    return this.parser.getEntryIndexToRowIdMap();
+  }
+
+  getTimestampRange(): TimeRange | undefined {
+    if (this.lengthEntries === 0) {
+      return undefined;
+    }
+    return new TimeRange(
+      this.getEntry(0).getTimestamp(),
+      this.getEntry(this.lengthEntries - 1).getTimestamp(),
+    );
   }
 
   getEntry(index: RelativeEntryIndex): TraceEntryLazy<T> {
@@ -315,29 +343,8 @@ export class Trace<T> {
     return await this.parser.getQueryResults(entriesRange, queryRawData);
   }
 
-  async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryResultTypeMap[Q]> {
-    const makeTraceEntry = <U>(
-      index: RelativeEntryIndex,
-      value: U,
-    ): TraceEntryEager<T, U> => {
-      return this.createEagerEntry(index, value);
-    };
-
-    const processParserResult = PROCESS_CUSTOM_QUERY_PARSER_RESULT[type] as (
-      parserResult: CustomQueryParserResultTypeMap[Q],
-      make: typeof makeTraceEntry,
-    ) => CustomQueryResultTypeMap[Q];
-
-    const parserResult = await this.parser.customQuery<Q>(
-      type,
-      this.entriesRange,
-      param,
-    );
-    const finalResult = processParserResult(parserResult, makeTraceEntry);
-    return Promise.resolve(finalResult);
+  async customQuery<Q>(query: CustomQuery<Q>): Promise<Q> {
+    return this.parser.customQuery(query);
   }
 
   getFrame(frame: AbsoluteFrameIndex): Trace<T> {
@@ -632,9 +639,9 @@ export class Trace<T> {
       throw new Error(
         `${
           TRACE_INFO[this.type].name
-        } trace entry's index out of bounds. Input relative index: ${index}. Slice length: ${
-          this.lengthEntries
-        }.`,
+        } trace entry's index out of bounds. Input relative index: ${
+          index
+        }. Slice length: ${this.lengthEntries}.`,
       );
     }
     const timestamp = this.getFullTraceTimestamps()[absoluteIndex];

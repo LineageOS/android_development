@@ -15,5 +15,5 @@
 # limitations under the License.
 
 export LLVM_BUILD_HOST_TOOLS=true
-export LLVM_PREBUILTS_VERSION=clang-r584948
+export LLVM_PREBUILTS_VERSION=clang-r596125
 export LLVM_RELEASE_VERSION=22

@@ -18,7 +18,6 @@ limitations under the License.
   <div class="title-section">
     <collapsible-section-title
       class="properties-title"
-      [class.padded-title]="!hasOptions"
       [title]="title()"
       (collapseButtonClicked)="collapseButtonClicked.emit()"
     ></collapsible-section-title>
@@ -33,7 +32,7 @@ limitations under the License.
     <user-options
       class="view-controls"
       [userOptions]="userOptions()"
-      (optionsChange)="optionsChange.emit($event)"
+      (userOptionsChange)="optionsChange.emit($event)"
       [traceType]="traceType()"
       [logCallback]="Analytics.Navigation.logPropertiesSettingsChanged"
     >
@@ -71,6 +70,7 @@ limitations under the License.
     [itemsClickable]="true"
     [highlightedItem]="highlightedProperty()"
     [dataView]="dataView"
+    [showCopyButtons]="true"
     (highlightedChange)="onHighlightedPropertyChange($event)"
   ></tree-view>
 }

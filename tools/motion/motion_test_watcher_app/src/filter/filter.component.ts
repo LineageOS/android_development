@@ -8,8 +8,8 @@ import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subject, Subscription } from 'rxjs';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { FilterService } from '../service/filter.service';
+import { SnackbarService } from '../service/snackbar.service';
 export interface SelectOption {
   id: any;
   name: string;
@@ -42,13 +42,13 @@ export class FilterComponent implements OnInit, OnDestroy {
   searchControl = new FormControl('');
   filteredOptions: SelectOption[] = [];
   selectedItems: SelectOption[] = [];
-  TempselectedItems: SelectOption[] = [];
+  tempSelectedItems: SelectOption[] = [];
 
   constructor(
     private elementRef: ElementRef,
     public dialogRef: MatDialogRef<FilterComponent>,
     private filterService: FilterService,
-    private snackBar: MatSnackBar,
+    private snackbarService: SnackbarService,
     @Inject(MAT_DIALOG_DATA) public data: { allAvailableOptions: SelectOption[] }
   ) { }
 
@@ -88,7 +88,15 @@ export class FilterComponent implements OnInit, OnDestroy {
 
   private initializeSelectionStates(): void {
     this.selectedItems = this.availableOptions.filter(option => option.selected);
-    this.TempselectedItems = [...this.selectedItems];
+
+    let lastSelected: SelectOption[] = this.filterService.getSelectedOptions();
+
+    const failingOption = lastSelected.find(opt => opt.id === -1);
+    if (failingOption && !this.selectedItems.some(item => item.id === -1)) {
+      this.selectedItems.push({...failingOption});
+    }
+
+    this.tempSelectedItems = [...this.selectedItems];
   }
 
   toggleDropdown(): void {
@@ -114,21 +122,21 @@ export class FilterComponent implements OnInit, OnDestroy {
     }
 
     if (isChecked) {
-      this.TempselectedItems.push({ ...option });
+      this.tempSelectedItems.push({ ...option });
     } else {
-      this.TempselectedItems = this.TempselectedItems.filter(item => item.id !== option.id);
+      this.tempSelectedItems = this.tempSelectedItems.filter(item => item.id !== option.id);
     }
   }
 
   isOptionSelected(option: SelectOption): boolean {
-    return this.TempselectedItems.some(item => item.id === option.id);
+    return this.tempSelectedItems.some(item => item.id === option.id);
   }
 
   get selectedDisplayNames(): string {
-    if (this.TempselectedItems.length === 0) {
+    if (this.tempSelectedItems.length === 0) {
       return 'Select items...';
     }
-    const names = this.TempselectedItems.map(item => item.name);
+    const names = this.tempSelectedItems.map(item => item.name);
     if (names.length > 3) {
       return `${names.slice(0, 3).join(', ')} (+${names.length - 3} more)`;
     }
@@ -143,20 +151,11 @@ export class FilterComponent implements OnInit, OnDestroy {
   }
 
   applyFilters(): void {
-    if (this.TempselectedItems.length === 0) {
-      this.snackBar.open(
-        'Please select at least one option!',
-        'Dismiss',
-        {
-          duration: 3000,
-          horizontalPosition: 'center',
-          verticalPosition: 'top',
-          panelClass: ['snackbar-error-message']
-        }
-      );
+    if (this.tempSelectedItems.length === 0) {
+      this.snackbarService.showError('Please select at least one option!', 3000);
     }
     else {
-      this.selectedItems = [...this.TempselectedItems];
+      this.selectedItems = [...this.tempSelectedItems];
       this.availableOptions.forEach(option => {
         option.selected = this.selectedItems.some(selected => selected.id === option.id);
       });
@@ -166,11 +165,11 @@ export class FilterComponent implements OnInit, OnDestroy {
   }
 
   selectFailing(): void {
-    this.TempselectedItems = [{id: -1, name: "Failing features", selected: true, passing: false }]
+    this.tempSelectedItems = [{ id: -1, name: "Failing features", selected: true, passing: false }];
   }
 
   cancelFilters(): void {
-    this.TempselectedItems = [...this.selectedItems];
+    this.tempSelectedItems = [...this.selectedItems];
     this.availableOptions.forEach(option => {
       option.selected = this.selectedItems.some(selected => selected.id === option.id);
     });
@@ -178,10 +177,10 @@ export class FilterComponent implements OnInit, OnDestroy {
   }
 
   selectAll(): void {
-    this.TempselectedItems = [...this.availableOptions];
+    this.tempSelectedItems = [...this.availableOptions];
   }
 
   selectNone(): void {
-    this.TempselectedItems = [];
+    this.tempSelectedItems = [];
   }
 }

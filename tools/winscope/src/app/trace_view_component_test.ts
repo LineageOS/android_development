@@ -26,8 +26,9 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatTabsModule} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {AngularViewer} from '@app/shared/angular_viewer';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {ViewerStub} from '@app/shared/viewer_stub';
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
@@ -35,17 +36,30 @@ import {checkTooltips, DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeZeroTimestamp} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
-import {ActiveTraceChanged} from '@trace_api/trace_events';
+import {Trace} from '@trace_api/trace';
+import {ActiveTraceChanged, TraceEntryMetadata} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
-import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/events/tabbed_view_events';
+import {
+  ExportToCsvRequest,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+} from '@ui/shared/events/misc_events';
+import {
+  GlobalTabSwitchRequest,
+  TabbedViewSwitched,
+  TabbedViewSwitchRequest,
+} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {ParsingErrorType} from '@ui/trace_loading/parsing_error_type';
 
 import {TraceViewComponent} from './trace_view_component';
 
 describe('TraceViewComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   const traceSf = makeEmptyTrace<HierarchyTreeNode>(TraceType.SURFACE_FLINGER);
   const traceWm = new TraceBuilder<object>()
     .setType(TraceType.WINDOW_MANAGER)
@@ -54,13 +68,13 @@ describe('TraceViewComponent', () => {
     .setDescriptors(['file_1', 'file_1'])
     .build();
   const traceSr = makeEmptyTrace<HierarchyTreeNode>(TraceType.SCREEN_RECORDING);
-  const traceProtolog = makeEmptyTrace<HierarchyTreeNode>(TraceType.PROTO_LOG);
+  const traceCuj = makeEmptyTrace<HierarchyTreeNode>(TraceType.CUJS);
 
   let component: TraceViewComponent;
   let dom: DOMTestHelper<TraceViewComponent>;
   let viewers: AngularViewer[];
   let store: InMemoryStorage;
-  let traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType>;
+  let traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -75,7 +89,6 @@ describe('TraceViewComponent', () => {
         MatButtonModule,
         MatIconModule,
         MatFormFieldModule,
-        BrowserAnimationsModule,
         MatInputModule,
         ReactiveFormsModule,
         TraceViewComponent,
@@ -89,14 +102,13 @@ describe('TraceViewComponent', () => {
       new ViewerStub('Title0', 'Content0', traceSf, ViewType.TRACE_TAB),
       new ViewerStub('Title1', 'Content1', traceWm, ViewType.TRACE_TAB),
       new ViewerStub('Title2', 'Content2', traceSr, ViewType.OVERLAY),
-      new ViewerStub('Title3', 'Content3', traceProtolog, ViewType.TRACE_TAB),
+      new ViewerStub('Title3', 'Content3', traceCuj, ViewType.TRACE_TAB),
     ];
 
-    traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType>();
-    traceTypesWithParsingErrors.set(
-      TraceType.WINDOW_MANAGER,
-      ParsingErrorType.DATA_INCORRECT,
-    );
+    traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType[]>();
+    traceTypesWithParsingErrors.set(TraceType.WINDOW_MANAGER, [
+      ParsingErrorType.DECODING_HASH_COLLISION,
+    ]);
 
     dom.setComponentInput('viewers', viewers);
     dom.setComponentInput('store', store);
@@ -104,7 +116,7 @@ describe('TraceViewComponent', () => {
       'traceTypesWithParsingErrors',
       traceTypesWithParsingErrors,
     );
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -118,12 +130,26 @@ describe('TraceViewComponent', () => {
     tabs[1].checkText('Title1 Dump');
   });
 
-  it('explicitly triggers on show for first tab to be shown', () => {
+  it('does not append Dump to title for non-trace tabs', async () => {
+    const dumpTrace = new TraceBuilder<object>()
+      .setType(TraceType.SEARCH)
+      .setEntries([{}])
+      .setTimestamps([makeZeroTimestamp()])
+      .build();
+    await setInputsForGlobalTab(dumpTrace);
+
+    const tabs = getTabs();
+    expect(tabs.length).toBe(2);
+    tabs[0].checkText('Title0');
+    tabs[1].checkText('Title1 Dump');
+  });
+
+  it('explicitly triggers on show for first tab to be shown', async () => {
     resetDom();
     viewers[0].onShow = jasmine.createSpy();
     dom.setComponentInput('viewers', viewers);
     dom.setComponentInput('store', store);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(viewers[0].onShow).toHaveBeenCalledTimes(1);
   });
 
@@ -132,41 +158,46 @@ describe('TraceViewComponent', () => {
     overlayContainer.checkText('Content2');
   });
 
-  it('throws error if more than one overlay present', () => {
-    expect(() => {
+  it('throws error if more than one overlay present', async () => {
+    const renderMultipleOverlays = async () => {
       resetDom();
+      dom.setComponentInput('store', store);
       dom.setComponentInput('viewers', [
         new ViewerStub('Title0', 'Content0', traceSf, ViewType.TRACE_TAB),
         new ViewerStub('Title1', 'Content1', traceWm, ViewType.OVERLAY),
         new ViewerStub('Title2', 'Content2', traceSr, ViewType.OVERLAY),
       ]);
-      dom.detectChanges();
-    }).toThrowError();
+      await dom.whenStable();
+    };
+    await expectAsync(renderMultipleOverlays()).toBeRejected();
   });
 
   it('switches view on click', async () => {
     const tabs = getTabs();
     const switchTab0 = async () => {
-      tabs[0].click();
+      await tabs[0].click();
     };
     const switchTab1 = async () => {
-      tabs[1].click();
+      await tabs[1].click();
     };
-    await checkTabSwitches(switchTab0, switchTab1);
+    const secondaryClick = async () => {
+      await tabs[1].secondaryClick();
+    };
+    await checkTabSwitches(switchTab0, switchTab1, secondaryClick);
   });
 
-  it("emits 'view switched' events", () => {
+  it("emits 'view switched' events", async () => {
     const tabs = getTabs();
 
     const emitAppEvent = jasmine.createSpy();
     component.setEmitEvent(emitAppEvent);
     expect(emitAppEvent).not.toHaveBeenCalled();
 
-    tabs[1].click();
+    await tabs[1].click();
     expect(emitAppEvent).toHaveBeenCalledTimes(1);
     expect(emitAppEvent).toHaveBeenCalledWith(jasmine.any(TabbedViewSwitched));
 
-    tabs[0].click();
+    await tabs[0].click();
     expect(emitAppEvent).toHaveBeenCalledTimes(2);
     expect(emitAppEvent).toHaveBeenCalledWith(jasmine.any(TabbedViewSwitched));
   });
@@ -174,41 +205,76 @@ describe('TraceViewComponent', () => {
   it("handles 'view switch' requests", async () => {
     const switchTab0 = async () => {
       await component.onWinscopeEvent(new TabbedViewSwitchRequest(traceSf));
-      dom.detectChanges();
+      await dom.whenStable();
     };
     const switchTab1 = async () => {
       await component.onWinscopeEvent(new TabbedViewSwitchRequest(traceWm));
-      dom.detectChanges();
+      await dom.whenStable();
     };
     await checkTabSwitches(switchTab0, switchTab1);
+  });
+
+  it("handles 'global tab switch' requests", async () => {
+    await setInputsForGlobalTab();
+
+    const viewers = component.viewers();
+    const showTabGlobal = spyOn(viewers[0], 'onShow');
+    const showTabTrace = spyOn(viewers[1], 'onShow');
+    const hideTabGlobal = spyOn(viewers[0], 'onHide');
+    const hideTabTrace = spyOn(viewers[1], 'onHide');
+
+    await component.onWinscopeEvent(new GlobalTabSwitchRequest());
+    await dom.whenStable();
+    expect(showTabGlobal).toHaveBeenCalledTimes(1);
+    expect(showTabTrace).not.toHaveBeenCalled();
+    expect(hideTabTrace).toHaveBeenCalledTimes(1);
+    expect(hideTabGlobal).not.toHaveBeenCalled();
   });
 
   it('passes metadata from tab view switch request to tab view switched event', async () => {
     const emitAppEvent = jasmine.createSpy();
     component.setEmitEvent(emitAppEvent);
+    const expectedMetadata: TraceEntryMetadata = {'key': 'metadata'};
     await component.onWinscopeEvent(
-      new TabbedViewSwitchRequest(traceWm, 'metadata'),
+      new TabbedViewSwitchRequest(traceWm, expectedMetadata),
     );
-    dom.detectChanges();
+    await dom.whenStable();
     expect(emitAppEvent).toHaveBeenCalledOnceWith(
       jasmine.any(TabbedViewSwitched),
     );
-    expect(emitAppEvent.calls.mostRecent().args[0].metadata).toBe('metadata');
+    expect(emitAppEvent.calls.mostRecent().args[0].metadata).toEqual(
+      expectedMetadata,
+    );
   });
 
-  it('disables filter presets button for viewers without presets', () => {
+  it('disables filter presets button for viewers without presets', async () => {
     const filterPresets = dom.get('.filter-presets');
     filterPresets.checkText('Filter Presets');
     filterPresets.checkDisabled(false);
     const tabs = getTabs();
-    tabs[2].click();
+    await tabs[2].click();
     filterPresets.checkDisabled(true);
   });
 
-  it('saves preset by button', () => {
+  it('handles export to csv', async () => {
     const emitAppEvent = jasmine.createSpy();
     component.setEmitEvent(emitAppEvent);
-    openFilterPresets();
+    const exportButton = dom.getInDocument('.export-to-csv');
+    exportButton.checkDisabled(true);
+
+    await component.onWinscopeEvent(new TabbedViewSwitchRequest(traceCuj));
+    await dom.whenStable();
+    exportButton.checkDisabled(false);
+
+    await exportButton.click();
+    const expectedRequest = new ExportToCsvRequest(TraceType.CUJS);
+    expect(emitAppEvent).toHaveBeenCalledWith(expectedRequest);
+  });
+
+  it('saves preset by button', async () => {
+    const emitAppEvent = jasmine.createSpy();
+    component.setEmitEvent(emitAppEvent);
+    await openFilterPresets();
 
     const overlay = getOverlay();
     const existingPresets = overlay.get('.existing-presets-section');
@@ -217,8 +283,12 @@ describe('TraceViewComponent', () => {
     const saveButton = overlay.get('.save-field button');
     saveButton.checkDisabled(true);
 
-    const input = overlay.findAndDispatchInput('.save-field', 'Test Preset');
-    saveButton.click();
+    const input = await overlay.findAndDispatchInput(
+      '.save-field',
+      'Test Preset',
+    );
+    saveButton.checkDisabled(false);
+    await saveButton.click();
 
     expect(emitAppEvent).toHaveBeenCalledWith(
       new FilterPresetSaveRequest(
@@ -231,19 +301,19 @@ describe('TraceViewComponent', () => {
     saveButton.checkDisabled(true);
   });
 
-  it('saves preset by keydown', () => {
+  it('saves preset by keydown', async () => {
     const emitAppEvent = jasmine.createSpy();
     component.setEmitEvent(emitAppEvent);
-    openFilterPresets();
+    await openFilterPresets();
 
     const overlay = getOverlay();
 
     const inputEl = overlay.get('.save-field input');
-    inputEl.keydownEnter();
+    await inputEl.keydownEnter();
     expect(emitAppEvent).not.toHaveBeenCalled();
 
-    inputEl.dispatchInput('Test Preset');
-    inputEl.keydownEnter();
+    await inputEl.dispatchInput('Test Preset');
+    await inputEl.keydownEnter();
 
     expect(emitAppEvent).toHaveBeenCalledWith(
       new FilterPresetSaveRequest(
@@ -253,8 +323,8 @@ describe('TraceViewComponent', () => {
     );
   });
 
-  it('saves preset between sessions', () => {
-    savePresetByButton('Test Preset');
+  it('saves preset between sessions', async () => {
+    await savePresetByButton('Test Preset');
 
     // Simulate switching view or component recreation using same store
     // Use a new component instance with same store
@@ -264,47 +334,48 @@ describe('TraceViewComponent', () => {
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('viewers', viewers);
     dom.setComponentInput('store', store); // Same store
-    dom.detectChanges();
+    await dom.whenStable();
 
     // Switch to same view logic if needed, but defaults to first tab (SF)
-    openFilterPresets();
+    component.isFilterPresetsPanelOpen.set(true);
+    await dom.whenStable();
     const existingPresets = dom.getInDocument(
       '.overlay-panel .existing-presets-section',
     );
     existingPresets.checkText('Test Preset');
   });
 
-  it('deletes preset', () => {
-    savePresetByButton('Test Preset');
+  it('deletes preset', async () => {
+    await savePresetByButton('Test Preset');
     const overlay = getOverlay();
     const saveButton = overlay.get('.save-field button');
-    overlay.findAndDispatchInput('.save-field', 'Test Preset');
+    await overlay.findAndDispatchInput('.save-field', 'Test Preset');
     saveButton.checkDisabled(true);
 
-    dom.findAndClickInDocument('.delete-button');
+    await dom.findAndClickInDocument('.delete-button');
     dom
       .getInDocument('.existing-presets-section')
       .checkText('No existing presets found');
     saveButton.checkDisabled(false);
   });
 
-  it('does not show presets for different trace', () => {
-    savePresetByButton('Test Preset');
-    dom.clickBackdrop();
+  it('does not show presets for different trace', async () => {
+    await savePresetByButton('Test Preset');
+    await dom.clickBackdrop();
     const tabs = getTabs();
-    tabs[1].click();
+    await tabs[1].click();
 
-    openFilterPresets();
+    await openFilterPresets();
     const overlay = getOverlay();
     overlay.checkText('No existing presets found');
   });
 
-  it('emits apply preset request', () => {
+  it('emits apply preset request', async () => {
     const emitAppEvent = jasmine.createSpy();
     component.setEmitEvent(emitAppEvent);
-    savePresetByButton('Test Preset');
+    await savePresetByButton('Test Preset');
 
-    dom.findAndClickInDocument('.overlay-panel .existing-preset button');
+    await dom.findAndClickInDocument('.overlay-panel .existing-preset button');
     expect(emitAppEvent).toHaveBeenCalledWith(
       new FilterPresetApplyRequest(
         'Test Preset.Surface Flinger',
@@ -313,14 +384,8 @@ describe('TraceViewComponent', () => {
     );
   });
 
-  it('does not show global tab first', () => {
-    resetDom();
-    dom.setComponentInput('viewers', [
-      new ViewerStub('Title0', 'Content0', undefined, ViewType.GLOBAL_SEARCH),
-      new ViewerStub('Title1', 'Content1', traceWm, ViewType.TRACE_TAB),
-    ]);
-    dom.setComponentInput('store', store);
-    dom.detectChanges();
+  it('does not show global tab first', async () => {
+    await setInputsForGlobalTab();
     expect(getVisibleTabContents()).toEqual(['Content1']);
   });
 
@@ -341,13 +406,24 @@ describe('TraceViewComponent', () => {
     const wmTabWarningIcon = wmTab.get('.warning-icon');
     await checkTooltips(
       [wmTabWarningIcon],
-      ['Trace processor errors occurred - data may be incorrect'],
+      ['Trace processor errors occurred - decoding hash collision'],
+    );
+  });
+
+  it('opens context menu on right click and sets active trace', async () => {
+    await getTabs()[1].openContextMenu();
+    const emitAppEvent = jasmine.createSpy();
+    component.setEmitEvent(emitAppEvent);
+    await dom.findAndClickInDocument('.context-menu-item');
+    expect(emitAppEvent).toHaveBeenCalledOnceWith(
+      new ActiveTraceChanged(traceWm),
     );
   });
 
   async function checkTabSwitches(
     switchTab0: () => Promise<void>,
     switchTab1: () => Promise<void>,
+    secondaryClickTab1?: () => Promise<void>,
   ) {
     // Initially tab 0
     expect(getVisibleTabContents()).toEqual(['Content0']);
@@ -357,6 +433,16 @@ describe('TraceViewComponent', () => {
     const showTab1 = spyOn(viewers[1], 'onShow');
     const hideTab0 = spyOn(viewers[0], 'onHide');
     const hideTab1 = spyOn(viewers[1], 'onHide');
+
+    if (secondaryClickTab1) {
+      // Click without main button, no change
+      await secondaryClickTab1();
+      expect(getVisibleTabContents()).toEqual(['Content0']);
+      expect(showTab0).not.toHaveBeenCalled();
+      expect(showTab1).not.toHaveBeenCalled();
+      expect(hideTab0).not.toHaveBeenCalled();
+      expect(hideTab1).not.toHaveBeenCalled();
+    }
 
     // Switch to tab 1
     await switchTab1();
@@ -394,23 +480,33 @@ describe('TraceViewComponent', () => {
       .map((stub) => assertDefined(stub.getText()));
   }
 
-  function getTabs() {
+  function getTabs(): Array<DOMTestHelper<TraceViewComponent>> {
     return dom.findAll('.tab');
   }
 
-  function getOverlay() {
+  function getOverlay(): DOMTestHelper<TraceViewComponent> {
     return dom.getInDocument('.overlay-panel');
   }
 
-  function savePresetByButton(presetName: string) {
-    openFilterPresets();
+  async function savePresetByButton(presetName: string) {
+    await openFilterPresets();
     const overlay = getOverlay();
-    overlay.findAndDispatchInput('.save-field', presetName);
-    overlay.findAndClick('.save-field button');
+    await overlay.findAndDispatchInput('.save-field', presetName);
+    await overlay.findAndClick('.save-field button');
   }
 
-  function openFilterPresets() {
-    dom.findAndClick('.filter-presets');
+  async function openFilterPresets() {
+    await dom.findAndClick('.filter-presets');
+  }
+
+  async function setInputsForGlobalTab(traceSearch?: Trace<unknown>) {
+    resetDom();
+    dom.setComponentInput('viewers', [
+      new ViewerStub('Title0', 'Content0', traceSearch, ViewType.GLOBAL_SEARCH),
+      new ViewerStub('Title1', 'Content1', traceWm, ViewType.TRACE_TAB),
+    ]);
+    dom.setComponentInput('store', store);
+    await dom.whenStable();
   }
 
   function resetDom() {

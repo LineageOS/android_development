@@ -17,6 +17,9 @@
 import {Operation} from '@tree_node/operation';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 
+/**
+ * Operation to simplify the names of the nodes in the hierarchy tree.
+ */
 export class SimplifyNamesVc implements Operation<UiHierarchyTreeNode> {
   apply(node: UiHierarchyTreeNode): void {
     node.forEachNodeDfs(this.shortenName);

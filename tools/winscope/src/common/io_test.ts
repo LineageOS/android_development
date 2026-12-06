@@ -15,7 +15,16 @@
  */
 import {getFixtureFile} from '@common/testing/io_helpers';
 
-import {createZipArchive, decompressGZipFile, DOWNLOAD_FILENAME_REGEX, getFileDirectory, getFileExtension, removeDirFromFileName, removeExtensionFromFilename, unzipFile,} from './io';
+import {
+  createZipArchive,
+  decompressGZipFile,
+  DOWNLOAD_FILENAME_REGEX,
+  getFileDirectory,
+  getFileExtension,
+  removeDirFromFileName,
+  removeExtensionFromFilename,
+  unzipFile,
+} from './io';
 
 describe('file_utils', () => {
   it('extracts file extensions', () => {

@@ -15,6 +15,8 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -51,7 +53,11 @@ describe('HierarchyPresenter', () => {
         name: 'Parent1',
         properties: {isComputedVisible: true, testProp: true},
         children: [
-          {id: '3', name: 'Child3', properties: {isComputedVisible: true}},
+          {
+            id: '3',
+            name: 'Child3',
+            properties: {isComputedVisible: true},
+          },
         ],
       },
       {
@@ -103,7 +109,11 @@ describe('HierarchyPresenter', () => {
             name: 'Child3',
             properties: {isComputedVisible: true},
             children: [
-              {id: '4', name: 'Child4', properties: {isComputedVisible: false}},
+              {
+                id: '4',
+                name: 'Child4',
+                properties: {isComputedVisible: false},
+              },
             ],
           },
         ],
@@ -123,7 +133,13 @@ describe('HierarchyPresenter', () => {
   });
 
   beforeEach(() => {
-    presenter = new HierarchyPresenter({}, new TextFilter(), [], false, false);
+    presenter = new HierarchyPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      false,
+      false,
+    );
   });
 
   it('exposes user options', async () => {
@@ -262,7 +278,11 @@ describe('HierarchyPresenter', () => {
 
   it('adds diffs based on modified properties', async () => {
     presenter = new HierarchyPresenter(
-      {showDiff: {name: '', enabled: true, isUnavailable: false}},
+      createPersistentStoreProxy(
+        'key',
+        {showDiff: {name: '', enabled: true, isUnavailable: false}},
+        new InMemoryStorage(),
+      ),
       new TextFilter(),
       [],
       false,
@@ -280,7 +300,11 @@ describe('HierarchyPresenter', () => {
 
   it('applies deny list in add diffs operation', async () => {
     presenter = new HierarchyPresenter(
-      {showDiff: {name: '', enabled: true, isUnavailable: false}},
+      createPersistentStoreProxy(
+        'key',
+        {showDiff: {name: '', enabled: true, isUnavailable: false}},
+        new InMemoryStorage(),
+      ),
       new TextFilter(),
       ['newProp', 'testProp'],
       false,
@@ -295,10 +319,16 @@ describe('HierarchyPresenter', () => {
   });
 
   it('disables show diff and generates non-diff tree if no prev entry available', async () => {
-    const opts = {showDiff: {name: '', enabled: false, isUnavailable: false}};
-    presenter.applyHierarchyUserOptionsChange(opts);
+    const opts = createPersistentStoreProxy(
+      'key',
+      {
+        showDiff: {name: '', enabled: false, isUnavailable: false},
+      },
+      new InMemoryStorage(),
+    );
+    await presenter.applyHierarchyUserOptionsChange(opts);
     await applyTracePositionUpdate();
-    expect(opts['showDiff'].isUnavailable).toBeTrue();
+    expect(presenter.getUserOptions()['showDiff'].isUnavailable).toBeTrue();
     const trees = assertDefined(presenter.getAllFormattedTrees());
     expect(trees.length).toBeGreaterThan(0);
     trees.forEach((tree) => {
@@ -312,7 +342,7 @@ describe('HierarchyPresenter', () => {
   it('makes node display name by strategy', async () => {
     const testName = 'Test Name';
     presenter = new HierarchyPresenter(
-      {},
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
       new TextFilter(),
       [],
       false,
@@ -333,7 +363,13 @@ describe('HierarchyPresenter', () => {
     expect(node.name).toBe('entry');
     expect(node.heading()).toBeUndefined();
 
-    presenter = new HierarchyPresenter({}, new TextFilter(), [], true, false);
+    presenter = new HierarchyPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      true,
+      false,
+    );
     await applyTracePositionUpdate();
     node = assertDefined(presenter.getAllFormattedTrees()?.at(0));
     expect(node.name).toBe('entry');
@@ -344,7 +380,13 @@ describe('HierarchyPresenter', () => {
     await applyTracePositionUpdate();
     expect(presenter.getSelectedTree()).toBeUndefined();
 
-    presenter = new HierarchyPresenter({}, new TextFilter(), [], false, true);
+    presenter = new HierarchyPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      false,
+      true,
+    );
     await applyTracePositionUpdate();
     expect(presenter.getSelectedTree()).toBeDefined();
   });
@@ -352,7 +394,7 @@ describe('HierarchyPresenter', () => {
   it('applies custom operations', async () => {
     const operation = jasmine.createSpyObj('operation', ['apply']);
     presenter = new HierarchyPresenter(
-      {},
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
       new TextFilter(),
       [],
       false,
@@ -469,7 +511,7 @@ describe('HierarchyPresenter', () => {
     >('operation', ['apply']);
 
     presenter = new HierarchyPresenter(
-      {},
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
       new TextFilter(),
       [],
       false,
@@ -525,7 +567,11 @@ describe('HierarchyPresenter', () => {
   it('can be cleared and re-populated', async () => {
     const testName = 'Test Name';
     presenter = new HierarchyPresenter(
-      {showDiff: {name: 'Show diff', enabled: true}},
+      createPersistentStoreProxy(
+        'key',
+        {showDiff: {name: 'Show diff', enabled: true}},
+        new InMemoryStorage(),
+      ),
       new TextFilter(),
       [],
       false,

@@ -29,20 +29,20 @@ export class MockViewer extends AbstractHierarchyViewer<
   UiDataHierarchy,
   MockPresenter
 > {
-  constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, storage: Store) {
-    super(trace, traces, HierarchyViewerComponentStub, storage);
+  constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
+    super(trace, traces, HierarchyViewerComponentStub, store);
   }
 
   protected override createPresenter(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiDataHierarchy>,
   ): MockPresenter {
     return new MockPresenter(
       trace,
       traces,
-      storage,
+      store,
       notifyViewCallback,
       undefined,
     );

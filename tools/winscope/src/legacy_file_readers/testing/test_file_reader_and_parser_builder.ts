@@ -26,7 +26,6 @@ import {TestFileReaderBuilder} from './test_file_reader_builder';
  * providing a fluent interface to set up different reader configurations,
  * such as trace type and timestamps.
  */
-
 export class TestFileReaderAndParserBuilder extends TestFileReaderBuilder {
   private isPerfetto = true;
 

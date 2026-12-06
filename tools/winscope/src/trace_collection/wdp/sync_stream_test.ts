@@ -16,7 +16,10 @@
 
 import {ArrayBufferBuilder} from '@common/buffer';
 import {base64Encode, binaryEncode, utf8Decode} from '@common/string_helpers';
-import {makeFakeWebSocket, makeFakeWebSocketMessage,} from '@trace_collection/wdp/testing/web_socket_test_helpers';
+import {
+  makeFakeWebSocket,
+  makeFakeWebSocketMessage,
+} from '@trace_collection/wdp/testing/web_socket_test_helpers';
 
 import {SyncStream} from './sync_stream';
 

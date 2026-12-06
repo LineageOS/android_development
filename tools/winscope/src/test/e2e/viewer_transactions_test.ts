@@ -14,22 +14,24 @@
  * limitations under the License.
  */
 
-import {browser, by, element} from 'protractor';
+import {By, WebDriver} from 'selenium-webdriver';
 
-import {changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByName, checkScrollPresent, checkSelectFilter, checkTimelineTraceSelector, checkTotalScrollEntries, checkWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByName, checkScrollPresent, checkSelectFilter, checkTimelineTraceSelector, checkTotalScrollEntries, checkWinscopeRealTimestamp, getDriver, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Transactions', () => {
   const viewerSelector = 'viewer-transactions';
   const totalEntries = 9534;
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(2000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace from zip and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'archives/deployment_full_trace_phone_perfetto.zip',
+      ['archives/deployment_full_trace_phone_perfetto.zip'],
       'Transactions',
       viewerSelector,
     );
@@ -72,32 +74,35 @@ describe('Viewer Transactions', () => {
   });
 
   async function checkCurrentEntry() {
-    const currentEntry = element(by.css(`${viewerSelector} .scroll .current`));
-    expect(await currentEntry.isPresent()).toBeTruthy();
+    const currentEntry = await driver.findElement(
+      By.css(`${viewerSelector} .scroll .current`),
+    );
 
-    const transactionId = currentEntry.element(by.css('.transaction-id'));
+    const transactionId = await currentEntry.findElement(
+      By.css('.transaction-id'),
+    );
     expect(await transactionId.getText()).toBe('7975754272149');
 
-    const vsyncId = currentEntry.element(by.css('.vsyncid'));
+    const vsyncId = await currentEntry.findElement(By.css('.vsyncid'));
     expect(await vsyncId.getText()).toBe('93389');
 
-    const pid = currentEntry.element(by.css('.pid'));
+    const pid = await currentEntry.findElement(By.css('.pid'));
     expect(await pid.getText()).toBe('1857');
 
-    const uid = currentEntry.element(by.css('.uid'));
+    const uid = await currentEntry.findElement(By.css('.uid'));
     expect(await uid.getText()).toBe('1000');
 
-    const type = currentEntry.element(by.css('.transaction-type'));
+    const type = await currentEntry.findElement(By.css('.transaction-type'));
     expect(await type.getText()).toBe('LAYER_CHANGED');
 
-    const layerOrDisplayId = currentEntry.element(
-      by.css('.layer-or-display-id'),
+    const layerOrDisplayId = await currentEntry.findElement(
+      By.css('.layer-or-display-id'),
     );
     expect(await layerOrDisplayId.getText()).toBe('798');
 
     const whatString =
       'eLayerChanged | eAlphaChanged | eFlagsChanged | eReparent | eColorChanged | eHasListenerCallbacksChanged';
-    const what = currentEntry.element(by.css('.flags'));
+    const what = await currentEntry.findElement(By.css('.flags'));
     expect(await what.getText()).toEqual(whatString);
 
     await checkItemInPropertiesTreeByName(
@@ -110,7 +115,7 @@ describe('Viewer Transactions', () => {
     await checkItemInPropertiesTreeByName(
       viewerSelector,
       'color',
-      'color:\n(0.106, 0.106, 0.106)',
+      'color:\n#1b1b1b (0.106, 0.106, 0.106)',
       undefined,
       false,
     );

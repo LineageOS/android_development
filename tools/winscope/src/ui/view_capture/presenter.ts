@@ -18,7 +18,7 @@ import {assertDefined, assertTrue} from '@common/assert';
 import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {ViewCaptureMetadataQuery} from '@trace_api/custom_queries/view_capture_metadata_query';
 import {Trace} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
@@ -27,8 +27,10 @@ import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {TabbedViewSwitchRequest} from '@ui/shared/events/tabbed_view_events';
-import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
+import {
+  AbstractHierarchyViewerPresenter,
+  NotifyHierarchyViewCallbackType,
+} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
 import {HierarchyPresenter} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {VcCuratedProperties} from '@ui/shared/properties/curated_properties';
@@ -38,13 +40,24 @@ import {RectLegendFactory, TraceRectType} from '@ui/shared/rects/rect_spec';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {UiRect} from '@ui/shared/rects/ui_rect';
 import {makeUiRects, makeVcUiRects} from '@ui/shared/rects/ui_rect_factory';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeIgnoreRectShowStateOption,
+  makeKeyNavigationOption,
+  makeShowDefaultsOption,
+  makeShowDiffOption,
+  makeShowOnlyVisibleOption,
+  makeSimplifyNamesOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {SimplifyNamesVc} from './operations/simplify_names';
 import {UiData} from './ui_data';
 
+/**
+ * Presenter for the View Capture viewer.
+ */
 export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
   static readonly DENYLIST_PROPERTY_NAMES = ['children', 'isComputedVisible'];
 
@@ -53,22 +66,12 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     createPersistentStoreProxy<UserOptions>(
       'VcHierarchyOptions',
       {
-        showDiff: {
-          name: 'Show diff',
-          enabled: false,
-          isUnavailable: false,
-        },
-        showOnlyVisible: {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
-        simplifyNames: {
-          name: 'Simplify names',
-          enabled: true,
-        },
+        'showDiff': makeShowDiffOption(),
+        'showOnlyVisible': makeShowOnlyVisibleOption(),
+        'simplifyNames': makeSimplifyNamesOption(),
+        'keyNavigation': makeKeyNavigationOption(),
       },
-      this.storage,
+      this.store,
     ),
     new TextFilter(),
     Presenter.DENYLIST_PROPERTY_NAMES,
@@ -82,18 +85,10 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     createPersistentStoreProxy<UserOptions>(
       'VcRectsOptions',
       {
-        ignoreRectShowState: {
-          name: 'Ignore',
-          icon: 'visibility',
-          enabled: false,
-        },
-        showOnlyVisible: {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
+        'ignoreRectShowState': makeIgnoreRectShowStateOption(),
+        'showOnlyVisible': makeShowOnlyVisibleOption(),
       },
-      this.storage,
+      this.store,
     ),
     (tree: HierarchyTreeNode, trace: Trace<HierarchyTreeNode>) =>
       makeVcUiRects(tree, this.getIdFromViewCaptureTrace(trace)),
@@ -103,20 +98,10 @@ export class Presenter extends AbstractHierarchyViewerPresenter<UiData> {
     createPersistentStoreProxy<UserOptions>(
       'VcPropertyOptions',
       {
-        showDiff: {
-          name: 'Show diff',
-          enabled: false,
-          isUnavailable: false,
-        },
-        showDefaults: {
-          name: 'Show defaults',
-          enabled: false,
-          tooltip: `If checked, shows the value of all properties.
-Otherwise, hides all properties whose value is
-the default for its data type.`,
-        },
+        'showDiff': makeShowDiffOption(),
+        'showDefaults': makeShowDefaultsOption(),
       },
-      this.storage,
+      this.store,
     ),
     new TextFilter(),
     Presenter.DENYLIST_PROPERTY_NAMES,
@@ -133,7 +118,7 @@ the default for its data type.`,
 
   constructor(
     traces: Traces,
-    storage: Readonly<Store>,
+    store: Readonly<Store>,
     notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
   ) {
     const uiData = new UiData();
@@ -142,7 +127,7 @@ the default for its data type.`,
       icon: TRACE_INFO[TraceType.VIEW_CAPTURE].icon,
       legend: RectLegendFactory.makeLegendForViewRects(),
     };
-    super(undefined, traces, storage, notifyViewCallback, uiData);
+    super(undefined, traces, store, notifyViewCallback, uiData);
     this.viewCaptureTraces = traces.getTraces(TraceType.VIEW_CAPTURE);
     this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
   }
@@ -159,7 +144,8 @@ the default for its data type.`,
   protected override async onViewerSpecificWinscopeEvent(event: WinscopeEvent) {
     switch (event.constructor) {
       case ActiveTraceChanged:
-        return await this.onActiveTraceChanged(event as ActiveTraceChanged);
+        await this.onActiveTraceChanged(event as ActiveTraceChanged);
+        return;
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
@@ -235,7 +221,7 @@ the default for its data type.`,
 
     const promisesPackageName = this.viewCaptureTraces.map(async (trace) => {
       const packageAndWindow = await trace.customQuery(
-        CustomQueryType.VIEW_CAPTURE_METADATA,
+        new ViewCaptureMetadataQuery(),
       );
       return packageAndWindow.packageName;
     });
@@ -261,7 +247,7 @@ the default for its data type.`,
 
     const promisesWindowName = this.viewCaptureTraces.map(async (trace) => {
       const packageAndWindow = await trace.customQuery(
-        CustomQueryType.VIEW_CAPTURE_METADATA,
+        new ViewCaptureMetadataQuery(),
       );
       return shortenAndCapitalizeWindowName(packageAndWindow.windowName);
     });
@@ -336,13 +322,10 @@ the default for its data type.`,
   }
 
   private async onActiveTraceChanged(event: ActiveTraceChanged) {
-    const metadata = event.metadata as ActiveTraceMetadata | undefined;
-    if (metadata?.sfRectId) {
-      this.sfClickedRectId = metadata.sfRectId;
+    const metadata = event.metadata;
+    const sfRectId = metadata?.['sfRectId'];
+    if (!!sfRectId && typeof sfRectId === 'string') {
+      this.sfClickedRectId = sfRectId;
     }
   }
-}
-
-interface ActiveTraceMetadata {
-  sfRectId: string;
 }

@@ -16,9 +16,15 @@
 
 import {ElementRef} from '@angular/core';
 import {ItemHeightPredictor} from '@app/shared/scroll/item_height_predictor';
-import {assertString} from '@common/assert';
-import {LogEntry} from '@ui/shared/log/ui_data_log';
+import {
+  ClickableProperty,
+  LogEntry,
+  LogFieldValue,
+} from '@ui/shared/log/ui_data_log';
 
+/**
+ * Predicts the height of a log entry in the transitions viewer.
+ */
 export class TransitionsHeightPredictor extends ItemHeightPredictor<LogEntry> {
   constructor(
     elementRef: ElementRef<HTMLElement>,
@@ -37,7 +43,8 @@ export class TransitionsHeightPredictor extends ItemHeightPredictor<LogEntry> {
   }
 
   private predictParticipantsHeight(entry: LogEntry) {
-    const participants = assertString(entry.fields[6].value ?? '');
+    const participantsValue = entry.fields[6].value;
+    const participants = this.getParticipantsString(participantsValue);
     const words = participants.split(/\s/);
 
     const participantsColumnWidth = this.getParticipantsColumnWidth();
@@ -59,6 +66,23 @@ export class TransitionsHeightPredictor extends ItemHeightPredictor<LogEntry> {
     }
 
     return this.defaultRowHeight + additionalRows * this.additionalRowHeight;
+  }
+
+  private getParticipantsString(value: LogFieldValue): string {
+    if (typeof value === 'string') {
+      return value;
+    }
+    if (Array.isArray(value)) {
+      return value
+        .map((item) => {
+          if (typeof item === 'string') {
+            return item;
+          }
+          return item.propertyValue;
+        })
+        .join('');
+    }
+    return '';
   }
 
   private getParticipantsColumnWidth(): number {

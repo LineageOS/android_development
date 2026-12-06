@@ -16,7 +16,7 @@ use std::{
     env,
     ffi::OsString,
     path::{Path, PathBuf},
-    process::{Command, Output},
+    process::{Command, Output, Stdio},
     time::{Duration, SystemTime},
 };
 
@@ -25,11 +25,7 @@ use rooted_path::RootedPath;
 use success_or_error::SuccessOrError;
 
 fn arch_dir() -> &'static str {
-    if std::env::consts::OS == "macos" {
-        "darwin-x86"
-    } else {
-        "linux-x86"
-    }
+    if std::env::consts::OS == "macos" { "darwin-x86" } else { "linux-x86" }
 }
 
 fn cargo_embargo_rel_path() -> PathBuf {
@@ -49,12 +45,16 @@ fn add_bpfmt_to_path(repo_root: impl AsRef<Path>) -> Result<OsString> {
     Ok(new_path)
 }
 
-pub fn run_cargo_embargo(temporary_build_path: &RootedPath) -> Result<Output> {
+pub fn run_cargo_embargo(temporary_build_path: &RootedPath, verbose: bool) -> Result<Output> {
     maybe_build_cargo_embargo(&temporary_build_path.root(), false)?;
     let new_path = add_bpfmt_to_path(temporary_build_path.root())?;
 
     let mut cmd =
         Command::new(temporary_build_path.with_same_root(cargo_embargo_rel_path())?.abs());
+    if verbose {
+        cmd.stdout(Stdio::inherit());
+        cmd.stderr(Stdio::inherit());
+    }
     let output = cmd
         .args(["generate", "cargo_embargo.json"])
         .env("PATH", new_path)
@@ -67,11 +67,15 @@ pub fn run_cargo_embargo(temporary_build_path: &RootedPath) -> Result<Output> {
     Ok(output)
 }
 
-pub fn cargo_embargo_autoconfig(path: &RootedPath) -> Result<Output> {
+pub fn cargo_embargo_autoconfig(path: &RootedPath, verbose: bool) -> Result<Output> {
     maybe_build_cargo_embargo(&path.root(), false)?;
     let new_path = add_bpfmt_to_path(path.root())?;
 
     let mut cmd = Command::new(path.with_same_root(cargo_embargo_rel_path())?.abs());
+    if verbose {
+        cmd.stdout(Stdio::inherit());
+        cmd.stderr(Stdio::inherit());
+    }
     cmd.args(["autoconfig", "cargo_embargo.json"])
         .env("PATH", new_path)
         .env("ANDROID_BUILD_TOP", path.root())
@@ -96,12 +100,41 @@ pub fn maybe_build_cargo_embargo(repo_root: &impl AsRef<Path>, force_rebuild: bo
 }
 
 fn build_cargo_embargo(repo_root: &impl AsRef<Path>) -> Result<()> {
-    Command::new("bash")
-        .args(["-c", "source build/envsetup.sh && lunch aosp_cf_x86_64_phone-trunk_staging-eng && m cargo_embargo"])
+    let (cmd, args) = match env::var_os("ANDROID_BUILD_TOP") {
+        Some(_) => ("m", ["cargo_embargo"].as_slice()),
+        None => ("bash", ["-c", "source build/envsetup.sh && lunch aosp_cf_x86_64_phone-trunk_staging-eng && m cargo_embargo"].as_slice()),
+    };
+    Command::new(cmd)
+        .args(args)
         .env_remove("OUT_DIR")
         .current_dir(repo_root)
-        .spawn().context("Failed to spawn build of cargo embargo")?
-        .wait().context("Failed to wait on child process building cargo embargo")?
-        .success_or_error().context("Failed to build_cargo_embargo")?;
+        .spawn()
+        .context("Failed to spawn build of cargo embargo")?
+        .wait()
+        .context("Failed to wait on child process building cargo embargo")?
+        .success_or_error()
+        .context("Failed to build_cargo_embargo")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_add_bpfmt_to_path() {
+        let original_path = std::env::var_os("PATH");
+
+        std::env::set_var("PATH", "/dummy");
+        let path = add_bpfmt_to_path(".").unwrap();
+        assert!(path.to_string_lossy().contains("/dummy"));
+
+        std::env::remove_var("PATH");
+        let path = add_bpfmt_to_path(".").unwrap();
+        assert!(!path.to_string_lossy().contains("/dummy"));
+
+        if let Some(p) = original_path {
+            std::env::set_var("PATH", p);
+        }
+    }
 }

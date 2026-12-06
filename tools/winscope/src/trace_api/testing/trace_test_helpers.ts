@@ -15,7 +15,6 @@
  */
 
 import {Timestamp} from '@common/time/time';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
 import {AbsoluteFrameIndex} from '@trace_api/index_types';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
@@ -26,10 +25,11 @@ import {TraceBuilder} from './trace_builder';
  * Extracts all entries from a trace.
  *
  * This utility function is useful in tests to easily obtain all the underlying
- * data values from a `Trace` object without dealing with individual `TraceEntry`
- * objects.
+ * data values from a `Trace` object without dealing with individual
+ * `TraceEntry` objects.
  * @param trace The trace to extract entries from.
- * @return A promise that resolves to an array containing all trace entry values.
+ * @return A promise that resolves to an array containing all trace entry
+ *     values.
  */
 export async function extractEntries<T>(trace: Trace<T>): Promise<T[]> {
   const promises = trace.mapEntry(async (entry) => {
@@ -61,7 +61,8 @@ export function extractTimestamps<T>(trace: Trace<T>): Timestamp[] {
  * a trace, providing a map from `AbsoluteFrameIndex` to an array of entries
  * within that frame.
  * @param trace The trace to extract frames from.
- * @return A promise that resolves to a Map where keys are frame indices and values are arrays of entries.
+ * @return A promise that resolves to a Map where keys are frame indices and
+ *     values are arrays of entries.
  */
 export async function extractFrames<T>(
   trace: Trace<T>,
@@ -79,30 +80,21 @@ export async function extractFrames<T>(
  *
  * This function simplifies the creation of empty or minimal trace objects for
  * testing purposes, allowing tests to focus on specific behaviors without
- * needing a fully populated trace. It can also include custom query results.
+ * needing a fully populated trace.
  * @param traceType The type of the trace.
  * @param descriptors Optional descriptors for the trace.
- * @param parserCustomQueryResult Optional custom query results to include in the trace.
  * @return An empty `Trace` instance.
  */
 export function makeEmptyTrace<T>(
   traceType: TraceType,
   descriptors: string[] = [],
-  parserCustomQueryResult: Array<{
-    queryType: CustomQueryType;
-    result: CustomQueryParserResultTypeMap[CustomQueryType];
-    param?: CustomQueryParamTypeMap[CustomQueryType];
-  }> = [],
+  parserCustomQueryResult: Array<{queryType: any; result: any}> = [],
 ): Trace<T> {
   const builder = new TraceBuilder<T>()
     .setEntries([])
     .setTimestamps([])
     .setDescriptors(descriptors)
     .setType(traceType);
-
-  for (const {queryType, result, param} of parserCustomQueryResult) {
-    builder.setParserCustomQueryResult(queryType, result, param);
-  }
 
   return builder.build();
 }

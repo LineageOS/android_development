@@ -15,16 +15,25 @@
  */
 
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
+import {
+  EmitEvent,
+  WinscopeEventEmitter,
+} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {Trace} from '@trace_api/trace';
 
+/**
+ * The type of the viewer.
+ */
 export enum ViewType {
   TRACE_TAB,
   OVERLAY,
   GLOBAL_SEARCH,
 }
 
+/**
+ * Interface for a viewer.
+ */
 export interface Viewer extends WinscopeEventListener, WinscopeEventEmitter {
   onWinscopeEvent(event: WinscopeEvent): Promise<void>;
   setEmitEvent(callback: EmitEvent): void;

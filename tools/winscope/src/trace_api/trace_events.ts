@@ -17,11 +17,26 @@
 import {Timestamp} from '@common/time/time';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
+import {PropertyValue} from '@tree_node/property_tree_node';
 
 import {PlaybackPrefetchedEntries} from './playback_prefetched_entries';
 import {Trace, TraceEntry} from './trace';
 import {TracePosition} from './trace_position';
 
+/**
+ * Represents metadata for a trace entry, used to pass information between
+ * viewers.
+ */
+export interface TraceEntryMetadata {
+  [key: string]: PropertyValue | undefined;
+}
+
+/**
+ * Represents an event that updates the current position within a trace.
+ *
+ * This event is used to signal changes in the trace's playback position,
+ * such as when the user navigates to a different timestamp or frame.
+ */
 export class TracePositionUpdate implements WinscopeEvent {
   constructor(
     readonly position: TracePosition,
@@ -75,10 +90,17 @@ export class ShowTraceUploadWarning implements WinscopeEvent {
 export class ActiveTraceChanged implements WinscopeEvent {
   constructor(
     readonly trace: Trace<unknown>,
-    readonly metadata?: unknown,
+    readonly metadata?: TraceEntryMetadata,
   ) {}
 }
 
 export class ScreenRecordingChange implements WinscopeEvent {
   constructor(readonly trace: Trace<MediaBasedTraceEntry>) {}
+}
+
+export class UpdateSearchTraceRequest implements WinscopeEvent {
+  constructor(
+    readonly trace: Trace<unknown>,
+    readonly tsColumn: string | undefined,
+  ) {}
 }

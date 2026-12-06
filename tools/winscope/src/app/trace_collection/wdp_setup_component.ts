@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
+import {trySanitizeUrl} from '@compat/safevalues';
+import {windowOpen} from '@compat/safevalues/dom';
 import {ConnectionState} from '@trace_collection/connection_state';
 
 /**
@@ -26,24 +27,29 @@ import {ConnectionState} from '@trace_collection/connection_state';
 @Component({
   selector: 'wdp-setup',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule],
   templateUrl: './wdp_setup_component.ng.html',
   styleUrls: ['./proxy_setup.scss'],
 })
 export class WdpSetupComponent {
-  state = input.required<ConnectionState>();
-  retryConnection = output<void>();
+  readonly state = input.required<ConnectionState>();
+  readonly retryConnection = output<void>();
   ConnectionState = ConnectionState;
 
   onInstallExternalButtonClick() {
-    window.open(
+    const sanitizedUrl = trySanitizeUrl(
       'https://tools.google.com/dlpage/android_web_device_proxy',
-      '_blank',
     );
+    if (sanitizedUrl) {
+      windowOpen(window, sanitizedUrl, '_blank');
+    }
   }
 
   onInstallGoogleButtonClick() {
-    window.open('http://go/web-device-proxy#setup', '_blank');
+    const sanitizedUrl = trySanitizeUrl('http://go/web-device-proxy#setup');
+    if (sanitizedUrl) {
+      windowOpen(window, sanitizedUrl, '_blank');
+    }
   }
 
   onRetryButtonClick() {

@@ -16,8 +16,11 @@
 
 import {Directive, output, viewChild} from '@angular/core';
 import {ViewerComponent} from '@app/shared/viewers/viewer_component';
-import {UiDataLog} from '@ui/shared/log/ui_data_log';
-import {LogFilterChangeDetail, LogTextFilterChangeDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {
+  LogFilterChangeDetail,
+  LogTextFilterChangeDetail,
+  UiDataLog,
+} from '@ui/shared/log/ui_data_log';
 
 import {LogComponent} from './log_component';
 
@@ -25,7 +28,7 @@ import {LogComponent} from './log_component';
 export class LogViewerComponent<
   T extends UiDataLog,
 > extends ViewerComponent<T> {
-  logComponent = viewChild(LogComponent);
+  readonly logComponent = viewChild(LogComponent);
 
   readonly onLogFilterChange = output<LogFilterChangeDetail>();
   readonly onLogTextFilterChange = output<LogTextFilterChangeDetail>();

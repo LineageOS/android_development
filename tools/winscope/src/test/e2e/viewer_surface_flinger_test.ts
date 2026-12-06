@@ -14,16 +14,18 @@
  * limitations under the License.
  */
 
-import {browser, by, element} from 'protractor';
+import {By, WebDriver} from 'selenium-webdriver';
 
-import {applyStateToHierarchyOptions, changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkTimelineTraceSelector, checkWinscopeRealTimestamp, filterHierarchy, loadTraceAndCheckViewer, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {applyStateToHierarchyOptions, changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkTimelineTraceSelector, checkWinscopeRealTimestamp, filterHierarchy, getDriver, loadTraceAndCheckViewer, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Surface Flinger', () => {
   const viewerSelector = 'viewer-surface-flinger';
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace from zip and navigates correctly', async () => {
@@ -48,38 +50,42 @@ describe('Viewer Surface Flinger', () => {
 
   async function loadTraces() {
     await loadTraceAndCheckViewer(
-      'archives/deployment_full_trace_phone_perfetto.zip',
+      ['archives/deployment_full_trace_phone_perfetto.zip'],
       'Surface Flinger',
       viewerSelector,
     );
   }
 
   async function checkLayerProperties() {
-    const curatedProperties = element(
-      by.css('surface-flinger-property-groups'),
+    const elements = await driver.findElements(
+      By.css('surface-flinger-property-groups'),
     );
-    const isPresent = await curatedProperties.isPresent();
-    expect(isPresent).toBeTruthy();
+    expect(elements.length > 0).toBeTruthy();
+    const curatedProperties = elements[0];
 
-    const finalBounds = curatedProperties.element(by.css('.final-bounds'));
+    const finalBounds = await curatedProperties.findElement(
+      By.css('.final-bounds'),
+    );
     const finalBoundsText = await finalBounds.getText();
     expect(finalBoundsText).toEqual(
       'Final Bounds: (162.418, 346.428) - (917.582, 1982.619)',
     );
 
-    const transform = curatedProperties.element(
-      by.css('.geometry .left-column transform-matrix'),
+    const transform = await curatedProperties.findElement(
+      By.css('.geometry .left-column transform-matrix'),
     );
     const transformText = await transform.getText();
     expect(transformText).toEqual(
       '0.699\n0\n162.418\n0\n0.699\n346.428\n0\n0\n1',
     );
 
-    const flags = curatedProperties.element(by.css('.flags'));
+    const flags = await curatedProperties.findElement(By.css('.flags'));
     const flagsText = await flags.getText();
     expect(flagsText).toBe('Flags: OPAQUE | ENABLE_BACKPRESSURE (0x102)');
 
-    const destinationFrame = curatedProperties.element(by.css('.dest-frame'));
+    const destinationFrame = await curatedProperties.findElement(
+      By.css('.dest-frame'),
+    );
     const destinationFrameText = await destinationFrame.getText();
     expect(destinationFrameText).toEqual(
       'Destination Frame: (0, 0) - (1080, 2340)',

@@ -22,11 +22,10 @@ import {TraceType} from './trace_type';
 /**
  * Interface for a file reader.
  *
- * This interface defines the methods required to identify and interact with a trace
- * file prior to building trace objects. It provides access to timestamps and offsets,
- * basic file information and trace type.
+ * This interface defines the methods required to identify and interact with a
+ * trace file prior to building trace objects. It provides access to timestamps
+ * and offsets, basic file information and trace type.
  */
-
 export interface FileReader {
   getTraceType(): TraceType;
   getLengthEntries(): number;

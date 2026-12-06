@@ -25,6 +25,9 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {ImeAdditionalProperties} from './ime_additional_properties';
 
+/**
+ * The UI data for the IME tab.
+ */
 export class ImeUiData implements UiDataHierarchy {
   highlightedItem = '';
   pinnedItems: UiHierarchyTreeNode[] = [];
@@ -38,9 +41,7 @@ export class ImeUiData implements UiDataHierarchy {
 
   constructor(
     readonly traceType: ImeTraceType,
-    public hierarchyTableProperties: TableProperties | undefined = undefined,
-    public additionalProperties:
-      | ImeAdditionalProperties
-      | undefined = undefined,
+    public hierarchyTableProperties?: TableProperties,
+    public additionalProperties?: ImeAdditionalProperties,
   ) {}
 }

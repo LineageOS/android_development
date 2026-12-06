@@ -82,8 +82,8 @@ export abstract class EngineBase {
   // |rpcMsgEncoded| is a sub-array to to the start of a TraceProcessorRpc
   // proto-encoded message (without the proto preamble and varint size).
   private onRpcResponseMessage(rpcMsgEncoded: Uint8Array) {
-    let rpc: PerfettoTraceProcessorRpc | undefined;
-    let queryResultBytes: Uint8Array | undefined;
+    let rpc: PerfettoTraceProcessorRpc|undefined;
+    let queryResultBytes: Uint8Array|undefined;
 
     // We scan the message primarily to:
     // 1. Check if it's a TPM_QUERY_STREAMING response (field 3 == 3).
@@ -91,32 +91,36 @@ export abstract class EngineBase {
     // 3. Otherwise, parse the whole message using the standard decoder.
     const reader = new ProtoReader(rpcMsgEncoded);
     let seq = 0;
-    let fatalError: string | undefined;
+    let fatalError: string|undefined;
     let response = 0;
 
-    // We can't use ProtoReader loop easily to *just* find fields because we need to handle all wire types
-    // to skip correctly. ProtoReader has skipType() which is good.
-    // We'll peek/scan manually.
+    // We can't use ProtoReader loop easily to *just* find fields because we
+    // need to handle all wire types to skip correctly. ProtoReader has
+    // skipType() which is good. We'll peek/scan manually.
     try {
       while (reader.pos < reader.len) {
         const tag = reader.uint32();
         const fieldId = tag >>> 3;
         const wireType = tag & 7;
 
-        if (fieldId === 1) { // seq
-           seq = reader.int64().low; // Assuming standard int64 or varint logic
-        } else if (fieldId === 5) { // fatalError
-           fatalError = reader.string();
-        } else if (fieldId === 3) { // response
-           response = reader.uint32();
-        } else if (fieldId === 203) { // queryResult
-           const len = reader.uint32();
-           const payloadStart = reader.pos;
-           reader.pos += len;
-           if (reader.pos > reader.len) throw new Error('Truncated message');
-           queryResultBytes = reader.buf.subarray(payloadStart, reader.pos);
+        if (fieldId === 1) {
+          // seq
+          seq = reader.int64().low;  // Assuming standard int64 or varint logic
+        } else if (fieldId === 5) {
+          // fatalError
+          fatalError = reader.string();
+        } else if (fieldId === 3) {
+          // response
+          response = reader.uint32();
+        } else if (fieldId === 203) {
+          // queryResult
+          const len = reader.uint32();
+          const payloadStart = reader.pos;
+          reader.pos += len;
+          if (reader.pos > reader.len) throw new Error('Truncated message');
+          queryResultBytes = reader.buf.subarray(payloadStart, reader.pos);
         } else {
-           reader.skipType(wireType);
+          reader.skipType(wireType);
         }
       }
     } catch (e) {
@@ -134,8 +138,8 @@ export abstract class EngineBase {
       // "(ERR:rpc_seq)" is intercepted by error_dialog.ts to show a more
       // graceful and actionable error.
       this.fail(
-        `RPC sequence id mismatch ` +
-          `cur=${seq} last=${this.rxSeqId} (ERR:rpc_seq)`,
+          `RPC sequence id mismatch ` +
+              `cur=${seq} last=${this.rxSeqId} (ERR:rpc_seq)`,
       );
       return;
     }
@@ -147,10 +151,10 @@ export abstract class EngineBase {
     // Actually we only extracted seq and response and queryResultBytes.
     // For other messages, we need to parse.
     const getRpc = () => {
-       if (!rpc) {
-          rpc = PerfettoTraceProcessorRpc.deserializeBinary(rpcMsgEncoded);
-       }
-       return rpc;
+      if (!rpc) {
+        rpc = PerfettoTraceProcessorRpc.deserializeBinary(rpcMsgEncoded);
+      }
+      return rpc;
     };
 
     switch (response) {
@@ -192,7 +196,9 @@ export abstract class EngineBase {
         break;
 
       case TPM.TPM_REGISTER_SQL_PACKAGE:
-        const registerResult = assertDefined(getRpc().getRegisterSqlPackageResult());
+        const registerResult = assertDefined(
+            getRpc().getRegisterSqlPackageResult(),
+        );
         const res = assertDefined(this.pendingRegisterSqlPackage);
         const err = registerResult.getError();
         if (err && err.length > 0) {
@@ -203,10 +209,10 @@ export abstract class EngineBase {
         break;
       default:
         this.logger.warn(
-          `Unexpected TraceProcessor response received: ${response}`,
+            `Unexpected TraceProcessor response received: ${response}`,
         );
         break;
-    } // switch(rpc.response);
+    }  // switch(rpc.response);
 
     this.onResponseReceived?.();
   }
@@ -224,7 +230,7 @@ export abstract class EngineBase {
     rpc.setRequest(TPM.TPM_APPEND_TRACE_DATA);
     rpc.setAppendTraceData(data);
     this.rpcSendRequest(rpc);
-    return asyncRes; // Linearize with the worker.
+    return asyncRes;  // Linearize with the worker.
   }
 
   // Notify the engine that we reached the end of the trace.
@@ -235,7 +241,7 @@ export abstract class EngineBase {
     const rpc = new PerfettoTraceProcessorRpc();
     rpc.setRequest(TPM.TPM_FINALIZE_TRACE_DATA);
     this.rpcSendRequest(rpc);
-    return asyncRes; // Linearize with the worker.
+    return asyncRes;  // Linearize with the worker.
   }
 
   // Updates the TraceProcessor Config. This method creates a new
@@ -252,10 +258,12 @@ export abstract class EngineBase {
     const rpc = new PerfettoTraceProcessorRpc();
     rpc.setRequest(TPM.TPM_RESET_TRACE_PROCESSOR);
     const args = new PerfettoResetTraceProcessorArgs();
-    args.setDropTrackEventDataBefore(cropTrackEvents
-      ? PerfettoResetTraceProcessorArgs.DropTrackEventDataBefore
-          .TRACK_EVENT_RANGE_OF_INTEREST
-      : PerfettoResetTraceProcessorArgs.DropTrackEventDataBefore.NO_DROP);
+    args.setDropTrackEventDataBefore(
+        cropTrackEvents ?
+            PerfettoResetTraceProcessorArgs.DropTrackEventDataBefore
+                .TRACK_EVENT_RANGE_OF_INTEREST :
+            PerfettoResetTraceProcessorArgs.DropTrackEventDataBefore.NO_DROP,
+    );
     args.setIngestFtraceInRawTable(ingestFtraceInRawTable);
     args.setAnalyzeTraceProtoContent(analyzeTraceProtoContent);
     args.setFtraceDropUntilAllCpusValid(ftraceDropUntilAllCpusValid);
@@ -272,7 +280,7 @@ export abstract class EngineBase {
     const rpc = new PerfettoTraceProcessorRpc();
     rpc.setRequest(TPM.TPM_RESTORE_INITIAL_TABLES);
     this.rpcSendRequest(rpc);
-    return asyncRes; // Linearize with the worker.
+    return asyncRes;  // Linearize with the worker.
   }
 
   //
@@ -300,8 +308,7 @@ export abstract class EngineBase {
   }
 
   registerSqlPackages(pkg: {
-    name: string;
-    modules: Array<{name: string; sql: string}>;
+    name: string; modules: Array<{name: string; sql: string}>;
   }): Promise<void> {
     if (this.pendingRegisterSqlPackage) {
       return Promise.reject(new Error('Already registering SQL package'));
@@ -313,7 +320,7 @@ export abstract class EngineBase {
     rpc.setRequest(TPM.TPM_REGISTER_SQL_PACKAGE);
     const args = new PerfettoRegisterSqlPackageArgs();
     args.setPackageName(pkg.name);
-    const modules = pkg.modules.map(m => {
+    const modules = pkg.modules.map((m) => {
       const mod = new PerfettoRegisterSqlPackageArgs.Module();
       mod.setName(m.name);
       mod.setSql(m.sql);
@@ -343,7 +350,37 @@ export abstract class EngineBase {
     return this.id;
   }
 
+  // WINSCOPE MODIFICATION START
+  // Centralizes error normalization to Error objects and clears all pending
+  // queues to prevent hanging promises/UI deadlocks when the engine fails or
+  // disconnects.
+  rejectAllPendingOperations(error: Error|string) {
+    const errObj = typeof error === 'string' ? new Error(error) : error;
+    this.pendingParses.forEach((d) => d.reject(errObj));
+    this.pendingParses = [];
+
+    this.pendingEOFs.forEach((d) => d.reject(errObj));
+    this.pendingEOFs = [];
+
+    this.pendingResetTraceProcessors.forEach((d) => d.reject(errObj));
+    this.pendingResetTraceProcessors = [];
+
+    this.pendingQueries.forEach((q) => q.reject(errObj));
+    this.pendingQueries = [];
+
+    this.pendingRestoreTables.forEach((d) => d.reject(errObj));
+    this.pendingRestoreTables = [];
+
+    if (this.pendingRegisterSqlPackage) {
+      this.pendingRegisterSqlPackage.reject(errObj);
+      this.pendingRegisterSqlPackage = undefined;
+    }
+  }
+  // WINSCOPE MODIFICATION END
+
   protected fail(reason: string) {
+    this.rejectAllPendingOperations(reason);
+    this.logger.error(reason);
     throw new Error(reason);
   }
 }

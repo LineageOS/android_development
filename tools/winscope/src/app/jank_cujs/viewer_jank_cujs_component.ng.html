@@ -15,17 +15,25 @@ limitations under the License.
 -->
 
 @let data = inputData();
+@let propertiesCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
 
 <div class="card-grid">
+  <collapsed-sections
+    [class.empty]="sections.areAllSectionsExpanded()"
+    [collapsedSections]="sections.collapsedSections()"
+    (sectionChange)="sections.onCollapseStateChange($event, false)"
+  >
+  </collapsed-sections>
+
   <log-view
-    class="log-view"
+    class="log-view panel padded-bottom"
     [selectedIndex]="data?.selectedIndex"
     [scrollToIndex]="data?.scrollToIndex"
     [currentIndex]="data?.currentIndex"
     [entries]="data?.entries ?? []"
     [headers]="data?.headers ?? []"
     [showTraceEntryTimes]="false"
-    [showTimeControls]="false"
+    [showTimeControlsInHeader]="false"
     [isFetchingData]="data?.isFetchingData ?? false"
     [checkScrollViewportCount]="data?.checkScrollViewportCount ?? 0"
     (logEntryClick)="onLogEntryClick.emit($event)"
@@ -34,4 +42,32 @@ limitations under the License.
     (arrowUpPress)="onArrowUpPress.emit()"
   >
   </log-view>
+
+  @if (!propertiesCollapsed) {
+    <resizer
+      class="small-icon-container"
+      dragAxis="horizontal"
+      [dependentView]="properties.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
+  <properties-view
+    #properties
+    class="properties-view panel padded-bottom equal-width"
+    [title]="propertiesTitle"
+    [nodeRows]="data?.propertyNodes ?? []"
+    [traceType]="TraceType.CUJS"
+    [textFilter]="data?.propertiesFilter"
+    [isProtoDump]="false"
+    placeholderText="No current or selected CUJ."
+    (collapseButtonClicked)="
+      sections.onCollapseStateChange(CollapsibleSectionType.PROPERTIES, true)
+    "
+    [class.collapsed]="propertiesCollapsed"
+    (filterChange)="onPropertiesFilterChange.emit($event)"
+    (optionsChange)="onPropertiesUserOptionsChange.emit($event)"
+    (timestampClick)="onTimestampClick.emit($event)"
+    (propagatePropertyClick)="onPropagatePropertyClick.emit($event)"
+  ></properties-view>
 </div>

@@ -16,7 +16,15 @@
 
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoClockSnapshot, PerfettoTracePacket, PerfettoWindowManagerServiceDumpProto, PerfettoWindowManagerTraceEntry, WinscopeExtensions, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoTracePacket,
+  PerfettoWindowManagerServiceDumpProto,
+  PerfettoWindowManagerTraceEntry,
+  WinscopeExtensions,
+  WinscopeExtensionsImpl,
+} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
@@ -57,6 +65,14 @@ export class FileReaderWindowManagerDump extends AbstractFileReader<PerfettoWind
     }
     const decoded =
       PerfettoWindowManagerServiceDumpProto.deserializeBinary(buffer);
+
+    // This parser is prone to accepting invalid inputs because it lacks a magic
+    // number. Reduce the chances of accepting invalid inputs by ensuring that
+    // the decoded proto actually contains a root window container.
+    if (!decoded.getRootWindowContainer()?.hasWindowContainer()) {
+      throw new Error('Entry does not contain any WM dump data');
+    }
+
     return [decoded];
   }
 
@@ -84,7 +100,10 @@ export class FileReaderWindowManagerDump extends AbstractFileReader<PerfettoWind
       const extensions = new WinscopeExtensions();
       extensions.setExtension(WinscopeExtensionsImpl.windowmanager, wmEntry);
 
-      packet.setWinscopeExtensions(extensions);
+      packet.setExtension(
+        FrameworksNativeWinscopeTracePacket.winscopeExtensions,
+        extensions,
+      );
       packets.push(packet);
     }
     return packets;

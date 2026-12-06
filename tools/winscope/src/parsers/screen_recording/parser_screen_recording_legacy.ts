@@ -21,6 +21,9 @@ import {CoarseVersion} from '@trace_api/coarse_version';
 import {AbstractParserScreenRecording} from './abstract_parser_screen_recording';
 import {parseIntFromBuffer, parseLongFromBuffer} from './helpers';
 
+/**
+ * A parser for screen recordings that uses the legacy metadata format.
+ */
 export class ParserScreenRecordingLegacy extends AbstractParserScreenRecording {
   override getMagicNumber(): number[] {
     return ParserScreenRecordingLegacy.MPEG4_MAGIC_NUMBER;
@@ -46,7 +49,7 @@ export class ParserScreenRecordingLegacy extends AbstractParserScreenRecording {
     }
     const [posTimestamps, count] = parseIntFromBuffer(videoData, posCount);
     const timestamps = this.parseVideoData(videoData, posTimestamps, count);
-    this.queueThumbnailGeneration(videoData);
+    this.startWebCodecParsing(videoData);
     return timestamps;
   }
 

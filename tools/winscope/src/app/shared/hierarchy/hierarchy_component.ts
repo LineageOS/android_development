@@ -14,8 +14,16 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
-import {Component, computed, ElementRef, Inject, input, output, viewChild,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -48,7 +56,6 @@ import {PropertiesTableComponent} from './properties_table_component';
   selector: 'hierarchy-view',
   standalone: true,
   imports: [
-    CommonModule,
     MatDividerModule,
     MatIconModule,
     MatTooltipModule,
@@ -62,22 +69,24 @@ import {PropertiesTableComponent} from './properties_table_component';
   ],
   templateUrl: './hierarchy_component.ng.html',
   styleUrls: ['hierarchy_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class HierarchyComponent {
   isHighlighted = isHighlighted;
   Analytics = Analytics;
   readonly treeStorage = new InMemoryStorage();
 
-  nodeRows = input.required<Array<FlattenedTreeRow<UiHierarchyTreeNode>>>();
-  tableProperties = input<TableProperties>();
-  dependencies = input<TraceType[]>([]);
-  highlightedItem = input('');
-  pinnedItems = input<UiHierarchyTreeNode[]>([]);
-  store = input<PersistentStore>();
-  userOptions = input<UserOptions>({});
-  rectIdToShowState = input<Map<string, RectShowState>>();
-  placeholderText = input('No entry found.');
-  textFilter = input<TextFilter>();
+  readonly nodeRows =
+    input.required<ReadonlyArray<FlattenedTreeRow<UiHierarchyTreeNode>>>();
+  readonly tableProperties = input<TableProperties>();
+  readonly dependencies = input<readonly TraceType[]>([]);
+  readonly highlightedItem = input('');
+  readonly pinnedItems = input<readonly UiHierarchyTreeNode[]>([]);
+  readonly store = input<PersistentStore>();
+  readonly userOptions = input<UserOptions>({});
+  readonly rectIdToShowState = input<Map<string, RectShowState>>();
+  readonly placeholderText = input('No entry found.');
+  readonly textFilter = input<TextFilter>();
 
   readonly collapseButtonClicked = output();
   readonly filterChange = output<TextFilter>();
@@ -108,25 +117,26 @@ export class HierarchyComponent {
     });
   });
 
+  readonly isFlattened = computed(() => this.userOptions()['flat']?.enabled);
+
+  readonly enableAccessibilityNav = computed(() => {
+    return this.userOptions()['keyNavigation']?.enabled ?? false;
+  });
+
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly heightPredictor = new HierarchyNodeHeightPredictor(
     this.elementRef,
     (index: number) => {
-      return this.tree()?.filteredRows.at(index);
+      return this.tree()?.filteredRows().at(index);
     },
   );
 
   private readonly tree = viewChild(TreeComponent<UiHierarchyTreeNode>);
 
-  constructor(
-    @Inject(ElementRef) private readonly elementRef: ElementRef<HTMLElement>,
-  ) {}
-
   trackById(_: number, child: UiHierarchyTreeNode): string {
     return child.id;
-  }
-
-  isFlattened(): boolean {
-    return this.userOptions()['flat']?.enabled;
   }
 
   disableTooltip(el: HTMLElement): boolean {

@@ -1,4 +1,4 @@
-<div *ngIf="totalTestCount === 0 && presubmitTests.length == 0"
+<div *ngIf="activeTotalCount === 0 && presubmitTests.length == 0"
   class="flex flex-col items-center justify-center h-full p-8 bg-white rounded-md">
   <p class="text-gray-500 text-center">
     No tests found.
@@ -16,24 +16,24 @@
 
 <div *ngIf="showStandardList">
   <div class="p-4 bg-white rounded-md">
-    <div *ngIf="shouldShowRefreshButton" class="flex justify-between items-center pb-2 mb-2 text-sm 2xl:text-base">
+    <div class="flex justify-between items-center pb-2 mb-2 text-sm 2xl:text-base">
       <select id="statusFilter" class="mt-1 mr-2 block border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm rounded-md
         py-2 pl-1 pr-5
         2xl:pl-3 2xl:pr-10" [(ngModel)]="filterStatus" (change)="onFilterStatusChange()">
-        <option value="all">All Tests ({{ totalTestCount }})</option>
-        <option value="pass">Passing Tests ({{ passingTestCount }})</option>
-        <option value="fail">Failing Tests ({{ failingTestCount }})</option>
+        <option value="all">All Tests ({{ activeTotalCount }})</option>
+        <option value="pass">Passing Tests ({{ activePassingCount }})</option>
+        <option value="fail">Failing Tests ({{ activeFailingCount }})</option>
       </select>
       <div class="flex items-center space-x-2">
         <div class="flex items-center justify-center h-7 w-7 rounded-full bg-green-500 text-white font-bold"
-          matTooltip="{{passingTestCount}} Passed">
-          <span>{{passingTestCount}}</span>
+          matTooltip="{{activePassingCount}} Passed">
+          <span>{{activePassingCount}}</span>
         </div>
         <div class="flex items-center justify-center h-7 w-7 rounded-full bg-red-500 text-white font-bold"
-          matTooltip="{{failingTestCount}} Failed">
-          <span>{{failingTestCount}}</span>
+          matTooltip="{{activeFailingCount}} Failed">
+          <span>{{activeFailingCount}}</span>
         </div>
-        <div class="flex items-center">
+        <div class="flex items-center" *ngIf="shouldShowRefreshButton">
           <button *ngIf="!isRefreshing" mat-icon-button (click)="triggerRefresh(false)" matTooltip="Refresh Goldens">
             <mat-icon>refresh</mat-icon>
           </button>
@@ -82,7 +82,7 @@
               </div>
               <div *ngIf="golden.status === GoldenStatus.FailedUpdate"
                 class="flex items-center text-red-600 text-xs font-medium bg-red-50 px-2 py-1 rounded-full cursor-pointer hover:bg-red-100"
-                (click)="retryGolden(golden.id); $event.stopPropagation()"
+                (click)="retryGolden(golden); $event.stopPropagation()"
                 [matTooltip]="'Retry. Error: ' + golden.error">
                 <mat-icon class="text-sm h-4 w-4 mr-1">error</mat-icon>
                 Failed
@@ -126,6 +126,25 @@
 
 <div *ngIf="presubmitTests.length > 0">
   <div class="p-4 bg-white rounded-md">
+    <div class="flex justify-between items-center pb-2 mb-2 text-sm 2xl:text-base">
+      <select id="presubmitStatusFilter" class="mt-1 mr-2 block border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm rounded-md
+        py-2 pl-1 pr-5
+        2xl:pl-3 2xl:pr-10" [(ngModel)]="filterStatus" (change)="onFilterStatusChange()">
+        <option value="all">All Presubmit ({{ totalPresubmitTestCount }})</option>
+        <option value="pass">Passed ({{ passingPresubmitTestCount }})</option>
+        <option value="fail">Failed/Other ({{ failingPresubmitTestCount }})</option>
+      </select>
+      <div class="flex items-center space-x-2">
+        <div class="flex items-center justify-center h-7 w-7 rounded-full bg-green-500 text-white font-bold"
+          matTooltip="{{passingPresubmitTestCount}} Passed">
+          <span>{{passingPresubmitTestCount}}</span>
+        </div>
+        <div class="flex items-center justify-center h-7 w-7 rounded-full bg-red-500 text-white font-bold"
+          matTooltip="{{failingPresubmitTestCount}} Failed">
+          <span>{{failingPresubmitTestCount}}</span>
+        </div>
+      </div>
+    </div>
     <div class="my-4">
       <input type="text" placeholder="Search presubmit tests..." [(ngModel)]="searchTerm" (input)="onSearchTermChange()"
         class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
@@ -142,10 +161,25 @@
             </span>
           </div>
         </div>
+        <div class="flex-shrink-0 ml-3">
+          <span *ngIf="golden.status === 'PASS'"
+            class="px-2 py-1 text-[10px] font-bold bg-green-100 text-green-600 rounded uppercase">PASS</span>
+          <span *ngIf="golden.status === 'FAIL' || golden.status === 'CRASH' || golden.status === 'ABORT'"
+            class="px-2 py-1 text-[10px] font-bold bg-red-100 text-red-600 rounded uppercase">{{golden.status}}</span>
+          <span *ngIf="golden.status === 'UNKNOWN'"
+            class="px-2 py-1 text-[10px] font-bold bg-gray-200 text-gray-500 rounded uppercase">PENDING</span>
+          <span *ngIf="golden.status !== 'PASS' && golden.status !== 'FAIL' && golden.status !== 'CRASH' && golden.status !== 'ABORT' && golden.status !== 'UNKNOWN'"
+            class="px-2 py-1 text-[10px] font-bold bg-yellow-100 text-yellow-600 rounded uppercase">{{golden.status}}</span>
+        </div>
+      </div>
+      <div *ngIf="isMoreLoading" class="flex flex-col items-center justify-center p-4 border-t border-gray-100 bg-gray-50/50 rounded-b-lg mt-2">
+        <mat-spinner [diameter]="20" [strokeWidth]="2"></mat-spinner>
+        <span class="text-xs text-gray-500 mt-2 font-medium animate-pulse">Loading more tests from ResultDB...</span>
       </div>
     </div>
   </div>
 </div>
+
 <div *ngIf="showSimpleList">
   <div class="p-4 bg-white rounded-md">
     <div class="my-4">
@@ -156,7 +190,7 @@
       <ng-container *ngFor="let goldenEntry of filteredGoldens">
         <div *ngFor="let golden of goldenEntry.value" (click)="panelOpened(golden)"
           class="p-3 rounded-lg cursor-pointer transition-all duration-200 border border-transparent hover:shadow-sm flex items-center"
-          [ngClass]="{'bg-blue-50 border-blue-200 text-blue-700': selectedGolden?.id === golden.id, 'bg-gray-50 hover:bg-gray-100 text-gray-700': selectedGolden?.id !== golden.id}">
+          [ngClass]="{'bg-blue-50 border-blue-200 text-blue-700': selectedGolden === golden, 'bg-gray-50 hover:bg-gray-100 text-gray-700': selectedGolden !== golden}">
 
           <div class="flex-1 min-w-0">
             <div class="flex items-center overflow-hidden" [matTooltip]="golden.testMethodName">

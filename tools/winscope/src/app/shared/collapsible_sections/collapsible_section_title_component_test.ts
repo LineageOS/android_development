@@ -17,11 +17,16 @@
 import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 
 import {CollapsibleSectionTitleComponent} from './collapsible_section_title_component';
 
 describe('CollapsibleSectionTitleComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: CollapsibleSectionTitleComponent;
   let dom: DOMTestHelper<CollapsibleSectionTitleComponent>;
 
@@ -37,7 +42,7 @@ describe('CollapsibleSectionTitleComponent', () => {
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('title', 'collapsible section');
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -49,9 +54,9 @@ describe('CollapsibleSectionTitleComponent', () => {
     dom.get('.section-title').checkText('COLLAPSIBLE SECTION');
   });
 
-  it('emits collapseButtonClicked event', () => {
+  it('emits collapseButtonClicked event', async () => {
     const spy = spyOn(component.collapseButtonClicked, 'emit');
-    dom.findAndClick('button');
+    await dom.findAndClick('button');
     expect(spy).toHaveBeenCalledTimes(1);
   });
 });

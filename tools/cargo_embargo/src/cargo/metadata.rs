@@ -14,23 +14,59 @@
 
 //! Types for parsing cargo.metadata JSON files.
 
-use super::{Crate, CrateType, Extern, ExternType};
-use crate::config::VariantConfig;
-use anyhow::{bail, Context, Result};
+use super::{Crate, CrateType, Extern, ExternType, PlatformAddition};
+use crate::config::{PackageVariantConfig, VariantConfig};
+use anyhow::{Context, Result, bail};
+use cargo_platform::{Cfg, CfgExpr, Ident};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
-/// `cfg` strings for dependencies which should be considered enabled. It would be better to parse
-/// them properly, but this is good enough in practice so far.
-const ENABLED_CFGS: [&str; 6] = [
-    r#"unix"#,
-    r#"not(windows)"#,
-    r#"any(unix, target_os = "wasi")"#,
-    r#"not(all(target_family = "wasm", target_os = "unknown"))"#,
-    r#"not(target_family = "wasm")"#,
-    r#"any(target_os = "linux", target_os = "android")"#,
-];
+/// `cfg` values which should be considered enabled for device builds.
+static ANDROID_CFG: LazyLock<Vec<Cfg>> = LazyLock::new(|| {
+    vec![
+        Cfg::Name(Ident { name: "unix".to_string(), raw: false }),
+        Cfg::KeyPair(Ident { name: "target_os".to_string(), raw: false }, "android".to_string()),
+        Cfg::KeyPair(
+            Ident { name: "target_has_atomic".to_string(), raw: false },
+            "ptr".to_string(),
+        ),
+    ]
+});
+/// `cfg` values which should be considered enabled for Linux host builds.
+static LINUX_CFG: LazyLock<Vec<Cfg>> = LazyLock::new(|| {
+    vec![
+        Cfg::Name(Ident { name: "unix".to_string(), raw: false }),
+        Cfg::KeyPair(Ident { name: "target_os".to_string(), raw: false }, "linux".to_string()),
+        Cfg::KeyPair(
+            Ident { name: "target_has_atomic".to_string(), raw: false },
+            "ptr".to_string(),
+        ),
+    ]
+});
+/// `cfg` values which should be considered enabled for Windows host builds.
+static WINDOWS_CFG: LazyLock<Vec<Cfg>> = LazyLock::new(|| {
+    vec![
+        Cfg::Name(Ident { name: "windows".to_string(), raw: false }),
+        Cfg::KeyPair(Ident { name: "target_os".to_string(), raw: false }, "windows".to_string()),
+        Cfg::KeyPair(
+            Ident { name: "target_has_atomic".to_string(), raw: false },
+            "ptr".to_string(),
+        ),
+    ]
+});
+/// `cfg` values which should be considered enabled for Darwin host builds.
+static MAC_CFG: LazyLock<Vec<Cfg>> = LazyLock::new(|| {
+    vec![
+        Cfg::Name(Ident { name: "unix".to_string(), raw: false }),
+        Cfg::KeyPair(Ident { name: "target_os".to_string(), raw: false }, "macos".to_string()),
+        Cfg::KeyPair(
+            Ident { name: "target_has_atomic".to_string(), raw: false },
+            "ptr".to_string(),
+        ),
+    ]
+});
 
 /// `cargo metadata` output.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
@@ -53,7 +89,7 @@ pub struct PackageMetadata {
     pub license_file: Option<String>,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 pub struct DependencyMetadata {
     pub name: String,
     pub kind: Option<String>,
@@ -64,13 +100,16 @@ pub struct DependencyMetadata {
 
 impl DependencyMetadata {
     /// Returns whether the dependency should be included when the given features are enabled.
-    fn enabled(&self, features: &[String], cfgs: &[String]) -> bool {
+    fn enabled(&self, features: &[String], enabled_cfgs: &[Cfg]) -> bool {
         if let Some(target) = &self.target {
             if target.starts_with("cfg(") && target.ends_with(')') {
                 let target_cfg = &target[4..target.len() - 1];
-                if !ENABLED_CFGS.contains(&target_cfg) && !cfgs.contains(&target_cfg.to_string()) {
+                let target_cfg_expr = target_cfg.parse().unwrap();
+                if !evaluate_cfg(&target_cfg_expr, enabled_cfgs) {
                     return false;
                 }
+            } else {
+                return false;
             }
         }
         let name = self.rename.as_ref().unwrap_or(&self.name);
@@ -115,15 +154,17 @@ pub fn parse_cargo_metadata_str(cargo_metadata: &str, cfg: &VariantConfig) -> Re
         &cfg.extra_cfg,
         cfg.tests,
         &cfg.workspace_excludes,
+        &cfg.package,
     )
 }
 
 fn parse_cargo_metadata(
     metadata: &WorkspaceMetadata,
     features: &Option<Vec<String>>,
-    cfgs: &[String],
+    extra_cfg: &[String],
     include_tests: bool,
     workspace_excludes: &[String],
+    package_cfg: &BTreeMap<String, PackageVariantConfig>,
 ) -> Result<Vec<Crate>> {
     let mut crates = Vec::new();
     for package in &metadata.packages {
@@ -131,6 +172,20 @@ fn parse_cargo_metadata(
             || workspace_excludes.contains(&package.name)
         {
             continue;
+        }
+
+        let def = PackageVariantConfig::default();
+        let package_variant_cfg = package_cfg.get(&package.name).unwrap_or(&def);
+        let mut platforms = BTreeMap::new();
+        if package_variant_cfg.device_supported {
+            platforms.insert("android".to_string(), ANDROID_CFG.clone());
+        }
+        if package_variant_cfg.host_supported {
+            platforms.insert("host_linux".to_string(), LINUX_CFG.clone());
+            platforms.insert("darwin".to_string(), MAC_CFG.clone());
+        }
+        if package_variant_cfg.target_windows {
+            platforms.insert("windows".to_string(), WINDOWS_CFG.clone());
         }
 
         let features = resolve_features(features, &package.features, &package.dependencies);
@@ -170,9 +225,20 @@ fn parse_cargo_metadata(
             } else {
                 Some("x86_64-unknown-linux-gnu".to_string())
             };
+
             // Don't generate an entry for integration tests, they will be covered by the test case
             // below.
             if target_kinds != [TargetKind::Test] {
+                let (common_externs, platform_additions) = get_externs_for_platforms(
+                    &platforms,
+                    package,
+                    &metadata.packages,
+                    &features,
+                    &target_kinds,
+                    extra_cfg,
+                    false,
+                )?;
+
                 crates.push(Crate {
                     name: target_name.clone(),
                     package_name: package.name.to_owned(),
@@ -185,20 +251,24 @@ fn parse_cargo_metadata(
                     package_dir: package_dir.clone(),
                     main_src: main_src.to_owned(),
                     target: target_triple.clone(),
-                    externs: get_externs(
-                        package,
-                        &metadata.packages,
-                        &features,
-                        cfgs,
-                        &target_kinds,
-                        false,
-                    )?,
-                    cfgs: cfgs.to_owned(),
+                    externs: common_externs,
+                    cfgs: extra_cfg.to_owned(),
+                    platform_additions,
                     ..Default::default()
                 });
             }
             // This includes both unit tests and integration tests.
             if target.test && include_tests {
+                let (common_externs, platform_additions) = get_externs_for_platforms(
+                    &platforms,
+                    package,
+                    &metadata.packages,
+                    &features,
+                    &target_kinds,
+                    extra_cfg,
+                    true,
+                )?;
+
                 crates.push(Crate {
                     name: target_name,
                     package_name: package.name.to_owned(),
@@ -211,15 +281,9 @@ fn parse_cargo_metadata(
                     package_dir: package_dir.clone(),
                     main_src: main_src.to_owned(),
                     target: target_triple.clone(),
-                    externs: get_externs(
-                        package,
-                        &metadata.packages,
-                        &features,
-                        cfgs,
-                        &target_kinds,
-                        true,
-                    )?,
-                    cfgs: cfgs.to_owned(),
+                    externs: common_externs,
+                    cfgs: extra_cfg.to_owned(),
+                    platform_additions,
                     ..Default::default()
                 });
             }
@@ -228,11 +292,60 @@ fn parse_cargo_metadata(
     Ok(crates)
 }
 
+fn get_externs_for_platforms(
+    platforms: &BTreeMap<String, Vec<Cfg>>,
+    package: &PackageMetadata,
+    packages: &[PackageMetadata],
+    features: &[String],
+    target_kinds: &[TargetKind],
+    extra_cfg: &[String],
+    test: bool,
+) -> Result<(Vec<Extern>, BTreeMap<String, PlatformAddition>)> {
+    let externs_by_platform = platforms
+        .iter()
+        .map(|(platform, platform_cfgs)| {
+            let mut enabled_cfgs = platform_cfgs.clone();
+            enabled_cfgs.extend(
+                extra_cfg
+                    .iter()
+                    .map(|cfg_name| Cfg::Name(Ident { name: cfg_name.to_owned(), raw: false })),
+            );
+
+            let externs =
+                get_externs(package, packages, features, &enabled_cfgs, target_kinds, test)?;
+            Ok((platform, externs))
+        })
+        .collect::<Result<BTreeMap<_, _>>>()?;
+
+    let mut common_externs = if let Some((_, externs)) = externs_by_platform.first_key_value() {
+        externs.to_owned()
+    } else {
+        Vec::new()
+    };
+    for externs in externs_by_platform.values() {
+        common_externs.retain(|common_extern| externs.contains(common_extern));
+    }
+
+    let platform_additions = externs_by_platform
+        .into_iter()
+        .filter_map(|(platform, mut platform_externs)| {
+            platform_externs.retain(|platform_extern| !common_externs.contains(platform_extern));
+            if platform_externs.is_empty() {
+                None
+            } else {
+                Some((platform.to_owned(), PlatformAddition { externs: platform_externs }))
+            }
+        })
+        .collect();
+
+    Ok((common_externs, platform_additions))
+}
+
 fn get_externs(
     package: &PackageMetadata,
     packages: &[PackageMetadata],
     features: &[String],
-    cfgs: &[String],
+    enabled_cfgs: &[Cfg],
     target_kinds: &[TargetKind],
     test: bool,
 ) -> Result<Vec<Extern>> {
@@ -241,7 +354,7 @@ fn get_externs(
         .iter()
         .filter_map(|dependency| {
             // Kind is None for normal dependencies, as opposed to dev dependencies.
-            if dependency.enabled(features, cfgs)
+            if dependency.enabled(features, enabled_cfgs)
                 && dependency.kind.as_deref() != Some("build")
                 && (dependency.kind.is_none() || test)
             {
@@ -322,11 +435,7 @@ fn package_dir_from_id(id: &str) -> Result<PathBuf> {
 }
 
 fn split_src_path<'a>(src_path: &'a Path, package_dir: &Path) -> &'a Path {
-    if let Ok(main_src) = src_path.strip_prefix(package_dir) {
-        main_src
-    } else {
-        src_path
-    }
+    if let Ok(main_src) = src_path.strip_prefix(package_dir) { main_src } else { src_path }
 }
 
 /// Given a set of chosen features, and the feature dependencies from a package's metadata, returns
@@ -383,6 +492,17 @@ fn add_feature_and_dependencies(
     }
 }
 
+fn evaluate_cfg(expr: &CfgExpr, values: &[Cfg]) -> bool {
+    match expr {
+        CfgExpr::Not(expr) => !evaluate_cfg(expr, values),
+        CfgExpr::All(exprs) => exprs.iter().all(|expr| evaluate_cfg(expr, values)),
+        CfgExpr::Any(exprs) => exprs.iter().any(|expr| evaluate_cfg(expr, values)),
+        CfgExpr::True => true,
+        CfgExpr::False => false,
+        CfgExpr::Value(value) => values.contains(value),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -390,7 +510,8 @@ mod tests {
     use crate::tests::testdata_directories;
     use googletest::matchers::eq;
     use googletest::prelude::assert_that;
-    use std::fs::{read_to_string, File};
+    use std::fs::{File, read_to_string};
+    use std::str::FromStr;
 
     #[test]
     fn extract_package_dir_from_id() -> Result<()> {
@@ -549,7 +670,15 @@ mod tests {
             },
         ];
         assert_eq!(
-            get_externs(&package, &packages, &[], &[], &[], false).unwrap(),
+            get_externs(
+                &package,
+                &packages,
+                &[],
+                &[Cfg::Name(Ident { name: "unix".to_string(), raw: false })],
+                &[],
+                false
+            )
+            .unwrap(),
             vec![
                 Extern {
                     name: "alwayslib".to_string(),
@@ -613,7 +742,18 @@ mod tests {
             },
         ];
         assert_eq!(
-            get_externs(&package, &packages, &[], &["foo".to_string()], &[], false).unwrap(),
+            get_externs(
+                &package,
+                &packages,
+                &[],
+                &[
+                    Cfg::Name(Ident { name: "unix".to_string(), raw: false }),
+                    Cfg::Name(Ident { name: "foo".to_string(), raw: false })
+                ],
+                &[],
+                false
+            )
+            .unwrap(),
             vec![Extern {
                 name: "foolib".to_string(),
                 lib_name: "foolib".to_string(),
@@ -767,5 +907,158 @@ mod tests {
                 .collect::<Vec<Vec<Crate>>>();
             assert_that!(format!("{crates:#?}"), eq(&format!("{expected_crates:#?}")));
         }
+    }
+
+    #[test]
+    fn parse_metadata_platform_additions() {
+        let metadata = WorkspaceMetadata {
+            packages: vec![
+                PackageMetadata {
+                    name: "package_name".to_string(),
+                    version: "0.1.0".to_string(),
+                    dependencies: vec![
+                        DependencyMetadata {
+                            name: "dep_a_unix".to_string(),
+                            target: Some("cfg(unix)".to_string()),
+                            ..Default::default()
+                        },
+                        DependencyMetadata {
+                            name: "dep_b_android".to_string(),
+                            target: Some("cfg(target_os = \"android\")".to_string()),
+                            ..Default::default()
+                        },
+                        DependencyMetadata {
+                            name: "dep_c_linux".to_string(),
+                            target: Some("cfg(target_os = \"linux\")".to_string()),
+                            ..Default::default()
+                        },
+                    ],
+                    id: "path+file:///path/package#0.1.0".to_string(),
+                    targets: vec![TargetMetadata {
+                        crate_types: vec![CrateType::Lib],
+                        kind: vec![TargetKind::Lib],
+                        name: "package_name".to_string(),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                PackageMetadata {
+                    name: "dep_a_unix".to_string(),
+                    targets: vec![TargetMetadata {
+                        crate_types: vec![CrateType::Lib],
+                        kind: vec![TargetKind::Lib],
+                        name: "dep_a_unix".to_string(),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                PackageMetadata {
+                    name: "dep_b_android".to_string(),
+                    targets: vec![TargetMetadata {
+                        crate_types: vec![CrateType::Lib],
+                        kind: vec![TargetKind::Lib],
+                        name: "dep_b_android".to_string(),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                PackageMetadata {
+                    name: "dep_c_linux".to_string(),
+                    targets: vec![TargetMetadata {
+                        crate_types: vec![CrateType::Lib],
+                        kind: vec![TargetKind::Lib],
+                        name: "dep_c_linux".to_string(),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+            ],
+            workspace_members: vec!["path+file:///path/package#0.1.0".to_string()],
+        };
+        let crates =
+            parse_cargo_metadata(&metadata, &None, &[], false, &[], &BTreeMap::new()).unwrap();
+        assert_eq!(
+            crates,
+            vec![Crate {
+                name: "package_name".to_string(),
+                package_name: "package_name".to_string(),
+                version: Some("0.1.0".to_string()),
+                types: vec![CrateType::Lib],
+                target: Some("x86_64-unknown-linux-gnu".to_string()),
+                externs: vec![Extern {
+                    name: "dep_a_unix".to_string(),
+                    lib_name: "dep_a_unix".to_string(),
+                    raw_name: "dep_a_unix".to_string(),
+                    extern_type: ExternType::Rust,
+                }],
+                package_dir: PathBuf::from("/path/package"),
+                platform_additions: [
+                    (
+                        "android".to_string(),
+                        PlatformAddition {
+                            externs: vec![Extern {
+                                name: "dep_b_android".to_string(),
+                                lib_name: "dep_b_android".to_string(),
+                                raw_name: "dep_b_android".to_string(),
+                                extern_type: ExternType::Rust,
+                            }]
+                        }
+                    ),
+                    (
+                        "host_linux".to_string(),
+                        PlatformAddition {
+                            externs: vec![Extern {
+                                name: "dep_c_linux".to_string(),
+                                lib_name: "dep_c_linux".to_string(),
+                                raw_name: "dep_c_linux".to_string(),
+                                extern_type: ExternType::Rust,
+                            }]
+                        }
+                    )
+                ]
+                .into_iter()
+                .collect(),
+                ..Default::default()
+            }]
+        );
+    }
+
+    #[test]
+    fn cargo_platform_cfg_expr() {
+        assert_eq!(
+            CfgExpr::from_str(r#"unix"#).unwrap(),
+            CfgExpr::Value(Cfg::Name(Ident { name: "unix".to_string(), raw: false }))
+        );
+        assert_eq!(
+            CfgExpr::from_str(r#"not(windows)"#).unwrap(),
+            CfgExpr::Not(Box::new(CfgExpr::Value(Cfg::Name(Ident {
+                name: "windows".to_string(),
+                raw: false
+            }))))
+        );
+    }
+
+    #[test]
+    fn cargo_platform_eval_enabled() {
+        let enabled_cfgs = [
+            Cfg::Name(Ident { name: "unix".to_string(), raw: false }),
+            Cfg::KeyPair(
+                Ident { name: "target_os".to_string(), raw: false },
+                "android".to_string(),
+            ),
+        ];
+
+        assert!(evaluate_cfg(&r#"unix"#.parse().unwrap(), &enabled_cfgs));
+        assert!(evaluate_cfg(&r#"not(windows)"#.parse().unwrap(), &enabled_cfgs));
+        assert!(evaluate_cfg(&r#"any(unix, target_os = "wasi")"#.parse().unwrap(), &enabled_cfgs));
+        assert!(evaluate_cfg(
+            &r#"not(all(target_family = "wasm", target_os = "unknown"))"#.parse().unwrap(),
+            &enabled_cfgs
+        ));
+        assert!(evaluate_cfg(&r#"not(target_family = "wasm")"#.parse().unwrap(), &enabled_cfgs));
+        assert!(evaluate_cfg(
+            &r#"any(target_os = "linux", target_os = "android")"#.parse().unwrap(),
+            &enabled_cfgs
+        ));
     }
 }

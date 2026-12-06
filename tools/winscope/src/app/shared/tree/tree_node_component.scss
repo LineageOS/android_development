@@ -26,7 +26,7 @@
 }
 
 :host:not(:hover):not(.selected) .indent-spacer::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 50%;
   top: 0;
@@ -52,7 +52,7 @@
 }
 
 .leaf-node-icon {
-  content: "";
+  content: '';
   display: inline-block;
   margin-left: 40%;
   margin-top: 40%;
@@ -99,6 +99,7 @@
   vertical-align: middle;
   word-break: break-all;
   flex-basis: 0;
+  min-width: 0;
   align-content: center;
 }
 

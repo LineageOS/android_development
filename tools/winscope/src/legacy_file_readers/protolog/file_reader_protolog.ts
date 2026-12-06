@@ -19,7 +19,18 @@ import {utf8Encode} from '@common/string_helpers';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
-import {PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoProtoLogMessage, PerfettoTracePacket, ProtoLogFileProtoUdc, ProtoLogMessageUdc,} from '@compat/protobuf';
+import {
+  FrameworksNativeInternedData,
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoInternedData,
+  PerfettoInternedString,
+  PerfettoProtoLogMessage,
+  PerfettoTracePacket,
+  ProtoLogFileProtoUdc,
+  ProtoLogMessageUdc,
+  setRepeatedExtension,
+} from '@compat/protobuf';
 import {ProtologJson32, ProtologJson64} from '@compat/protolog';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
@@ -29,6 +40,9 @@ import {TraceType} from '@trace_api/trace_type';
 
 import {CONFIG_32, CONFIG_64} from './legacy_to_perfetto_configs';
 
+/**
+ * A file reader for ProtoLog traces.
+ */
 export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
   private static readonly MAGIC_NUMBER = [
     0x09, 0x50, 0x52, 0x4f, 0x54, 0x4f, 0x4c, 0x4f, 0x47,
@@ -80,7 +94,9 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
       if (
         ProtologJson32.version !== FileReaderProtoLog.PROTOLOG_32_BIT_VERSION
       ) {
-        const message = `Unsupported ProtoLog JSON config version ${ProtologJson32.version}. Expected ${FileReaderProtoLog.PROTOLOG_32_BIT_VERSION}`;
+        const message = `Unsupported ProtoLog JSON config version ${
+          ProtologJson32.version
+        }. Expected ${FileReaderProtoLog.PROTOLOG_32_BIT_VERSION}`;
         this.logger.error(message);
         throw new TypeError(message);
       }
@@ -88,7 +104,9 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
       if (
         ProtologJson64.version !== FileReaderProtoLog.PROTOLOG_64_BIT_VERSION
       ) {
-        const message = `Unsupported ProtoLog JSON config version ${ProtologJson64.version}. Expected ${FileReaderProtoLog.PROTOLOG_64_BIT_VERSION}`;
+        const message = `Unsupported ProtoLog JSON config version ${
+          ProtologJson64.version
+        }. Expected ${FileReaderProtoLog.PROTOLOG_64_BIT_VERSION}`;
         this.logger.error(message);
         throw new TypeError(message);
       }
@@ -191,7 +209,10 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
         entry.getBooleanParamsList().map((param: boolean) => (param ? 1 : 0)),
       );
 
-      packet.setProtologMessage(protoLogMessage);
+      packet.setExtension(
+        FrameworksNativeWinscopeTracePacket.protologMessage,
+        protoLogMessage,
+      );
       packets.push(packet);
     }
 
@@ -210,9 +231,15 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
   ): PerfettoTracePacket {
     const packet = this.createPacket(sequenceId, trustedUid, undefined);
     if (this.is64BitVersion(this.decodedEntries[0])) {
-      packet.setProtologViewerConfig(CONFIG_64);
+      packet.setExtension(
+        FrameworksNativeWinscopeTracePacket.protologViewerConfig,
+        CONFIG_64,
+      );
     } else {
-      packet.setProtologViewerConfig(CONFIG_32);
+      packet.setExtension(
+        FrameworksNativeWinscopeTracePacket.protologViewerConfig,
+        CONFIG_32,
+      );
     }
     return packet;
   }
@@ -227,7 +254,11 @@ export class FileReaderProtoLog extends AbstractFileReader<ProtoLogMessageUdc> {
     internedString.setStr(utf8Encode(str));
 
     const internedData = new PerfettoInternedData();
-    internedData.setProtologStringArgsList([internedString]);
+    setRepeatedExtension(
+      internedData,
+      FrameworksNativeInternedData.protologStringArgs,
+      [internedString],
+    );
 
     packet.setInternedData(internedData);
     return packet;

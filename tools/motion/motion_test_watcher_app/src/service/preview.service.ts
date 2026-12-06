@@ -1,5 +1,22 @@
+/*
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 @Injectable({
   providedIn: 'root'
@@ -11,16 +28,33 @@ export class PreviewService {
     this.frameCountSource.next(frames);
   }
 
+  private currentFrameFromView = new BehaviorSubject<string | number | null>(null);
 
-  private currentFrameFromView = new BehaviorSubject<number | null>(null);
-  currentFrameFromView$ = this.currentFrameFromView.asObservable();
-  setCurrentFrameFromView(frame: number | null) {
+  /**
+   * Exposes the active frame label (e.g. number or custom string like 'before' / 'after')
+   * to sync playback markers across the media player and timelines.
+   */
+  currentFrameFromView$: Observable<string | number | null> = this.currentFrameFromView.asObservable();
+
+  setCurrentFrameFromView(frame: string | number | null) {
     this.currentFrameFromView.next(frame);
   }
 
-  private showMarker = new BehaviorSubject<boolean | false>(false);
-  showMarker$= this.showMarker.asObservable();
-  setShowMarker(showMarker: boolean | false){
+  private seekRequestSource = new Subject<string | number>();
+  seekRequest$ = this.seekRequestSource.asObservable();
+  requestSeek(frame: string | number) {
+    this.seekRequestSource.next(frame);
+  }
+
+  private showMarker = new BehaviorSubject<boolean>(false);
+  showMarker$ = this.showMarker.asObservable();
+  setShowMarker(showMarker: boolean){
     this.showMarker.next(showMarker);
+  }
+
+  private hoverFrame = new BehaviorSubject<string | number | null>(null);
+  hoverFrame$ = this.hoverFrame.asObservable();
+  setHoverFrame(frame: string | number | null) {
+    this.hoverFrame.next(frame);
   }
 }

@@ -25,8 +25,9 @@ import {ParsingErrorType} from './parsing_error_type';
 
 /**
  * A warning for when not all transitions in a trace can be parsed.
+ * @return The warning for when not all transitions in a trace can be parsed.
  */
-export function makeWarningCannotParseAllTransitions() {
+export function makeWarningCannotParseAllTransitions(): UserWarning {
   return new UserWarning(
     'cannot parse all transitions',
     'Cannot parse all transitions. Some may be missing in Transitions viewer.',
@@ -35,15 +36,21 @@ export function makeWarningCannotParseAllTransitions() {
 
 /**
  * A warning for when a trace entry cannot be visualized.
+ * @param errorMessage The error message describing why it cannot be visualized.
+ * @return The warning for when a trace entry cannot be visualized.
  */
-export function makeWarningCannotVisualizeTraceEntry(errorMessage: string) {
+export function makeWarningCannotVisualizeTraceEntry(
+  errorMessage: string,
+): UserWarning {
   return new UserWarning('cannot visualize trace entry', errorMessage);
 }
 
 /**
  * A warning for a corrupted archive.
+ * @param file The corrupted archive file.
+ * @return The warning for a corrupted archive.
  */
-export function makeWarningCorruptedArchive(file: File) {
+export function makeWarningCorruptedArchive(file: File): UserWarning {
   return new UserWarning(
     'corrupted archive',
     `${file.name}: corrupted archive`,
@@ -52,8 +59,9 @@ export function makeWarningCorruptedArchive(file: File) {
 
 /**
  * A warning for when timeline data fails to initialize.
+ * @return The warning for when timeline data fails to initialize.
  */
-export function makeWarningFailedToInitializeTimelineData() {
+export function makeWarningFailedToInitializeTimelineData(): UserWarning {
   return new UserWarning(
     'failed to initialize timeline data',
     'Cannot visualize all traces: Failed to initialize timeline data.\nTry removing some traces.',
@@ -62,8 +70,12 @@ export function makeWarningFailedToInitializeTimelineData() {
 
 /**
  * A warning for an incomplete frame mapping.
+ * @param errorMessage The error message from the incomplete frame mapping.
+ * @return The warning for an incomplete frame mapping.
  */
-export function makeWarningIncompleteFrameMapping(errorMessage: string) {
+export function makeWarningIncompleteFrameMapping(
+  errorMessage: string,
+): UserWarning {
   return new UserWarning(
     'incomplete frame mapping',
     `Error occurred in frame mapping: ${errorMessage}`,
@@ -71,27 +83,35 @@ export function makeWarningIncompleteFrameMapping(errorMessage: string) {
 }
 
 /**
- * A warning to notify the user that trace processor errors are present in the stats table.
+ * A warning to notify the user that trace processor errors are present in the
+ * stats table.
+ * @param traceTypesWithParsingErrors Map containing trace types and their parsing errors.
+ * @return The warning for trace processor errors.
  */
 export function makeWarningTraceProcessorError(
-  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType>,
-) {
+  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>,
+): UserWarning {
   const traceTypeNames = Array.from(traceTypesWithParsingErrors)
     .map(([traceType, _]) => TRACE_INFO[traceType].name)
     .join(', ');
   return new UserWarning(
     'trace processor error',
-    `Trace processor errors were identified on the following traces: ${traceTypeNames}`,
+    `Trace processor errors were identified on the following traces: ${
+      traceTypeNames
+    }`,
   );
 }
 
 /**
  * A warning for a missing persistent trace.
+ * @param bugreportData The bugreport metadata.
+ * @param persistentTracingProperty The name of the persistent tracing property.
+ * @return The warning for a missing persistent trace.
  */
 export function makeWarningMissingPersistentTrace(
   bugreportData: BugreportData,
   persistentTracingProperty: string,
-) {
+): UserWarning {
   return new UserWarning(
     'missing persistent trace',
     makeMissingPersistentTraceErrorMessage(
@@ -103,14 +123,21 @@ export function makeWarningMissingPersistentTrace(
 
 /**
  * A warning for when no trace targets are selected.
+ * @return The warning for when no trace targets are selected.
  */
-export function makeWarningNoTraceTargetsSelected() {
+export function makeWarningNoTraceTargetsSelected(): UserWarning {
   return new UserWarning(
     'No trace targets selected.',
     'No trace targets selected.',
   );
 }
 
+/**
+ * Helper to generate the error message for missing persistent trace warning.
+ * @param bugreportData The bugreport metadata.
+ * @param persistentTracingProperty The name of the persistent tracing property.
+ * @return The error message string.
+ */
 function makeMissingPersistentTraceErrorMessage(
   bugreportData: BugreportData,
   persistentTracingProperty: string,
@@ -118,21 +145,32 @@ function makeMissingPersistentTraceErrorMessage(
   const baseMessage = 'No Winscope Perfetto trace found in bug report.';
 
   if (bugreportData.buildType === BuildType.USER) {
-    return `${baseMessage} This is expected on 'user' builds. Persistent tracing usually requires a 'userdebug' or 'eng' build, or root access.`;
+    return `${
+      baseMessage
+    } This is expected on 'user' builds. Persistent tracing usually requires a 'userdebug' or 'eng' build, or root access.`;
   }
 
   if (!bugreportData.isPersistentTracingEnabled) {
-    return `${baseMessage} The persistent tracing property ('${persistentTracingProperty}') seems to be disabled. You can try enabling it via:\n'adb shell setprop ${persistentTracingProperty} 1 && adb reboot'\nThen, reproduce the issue and capture a new bug report.`;
+    return `${baseMessage} The persistent tracing property ('${
+      persistentTracingProperty
+    }') seems to be disabled. You can try enabling it via:\n'adb shell setprop ${
+      persistentTracingProperty
+    } 1 && adb reboot'\nThen, reproduce the issue and capture a new bug report.`;
   }
 
   // Unknown issue
-  return `${baseMessage} Ensure the bugreport comes from a device where persistent tracing is enabled (e.g., dogfood devices or using 'adb shell setprop ${persistentTracingProperty} 1').`;
+  return `${
+    baseMessage
+  } Ensure the bugreport comes from a device where persistent tracing is enabled (e.g., test devices or using 'adb shell setprop ${
+    persistentTracingProperty
+  } 1').`;
 }
 
 /**
  * A warning for a proxy trace timeout.
+ * @return The warning for a proxy trace timeout.
  */
-export function makeWarningProxyTraceTimeout() {
+export function makeWarningProxyTraceTimeout(): UserWarning {
   return new UserWarning(
     'proxy trace timeout',
     'Errors occurred during tracing: trace timed out',
@@ -141,8 +179,10 @@ export function makeWarningProxyTraceTimeout() {
 
 /**
  * A warning for when no valid files are found.
+ * @param traces The list of trace filenames/descriptors, if any.
+ * @return The warning for when no valid files are found.
  */
-export function makeWarningNoValidFiles(traces?: string[]) {
+export function makeWarningNoValidFiles(traces?: string[]): UserWarning {
   const message =
     'No valid trace files found' + (traces ? ` for ${traces.join(', ')}` : '');
   return new UserWarning('no valid files', message);
@@ -150,8 +190,12 @@ export function makeWarningNoValidFiles(traces?: string[]) {
 
 /**
  * A warning for a trace with elapsed timestamps.
+ * @param descriptor The descriptor of the trace.
+ * @return The warning for a trace with elapsed timestamps.
  */
-export function makeWarningTraceHasElapsedTimestamps(descriptor: string) {
+export function makeWarningTraceHasElapsedTimestamps(
+  descriptor: string,
+): UserWarning {
   return new UserWarning(
     'elapsed trace',
     `${descriptor}: trace contains only elapsed timestamps` +
@@ -161,11 +205,14 @@ export function makeWarningTraceHasElapsedTimestamps(descriptor: string) {
 
 /**
  * A warning for a trace with old data.
+ * @param descriptors The list of trace descriptors.
+ * @param timeGap The time range representing the gap, if any.
+ * @return The warning for a trace with old data.
  */
 export function makeWarningTraceHasOldData(
   descriptors: string[],
   timeGap?: TimeRange,
-) {
+): UserWarning {
   const elapsedTime = timeGap
     ? new TimeDuration(timeGap.endNs - timeGap.startNs)
     : undefined;
@@ -177,17 +224,26 @@ export function makeWarningTraceHasOldData(
 
 /**
  * A warning for a trace that has been overridden.
+ * @param descriptor The descriptor of the overridden trace.
+ * @param overridingType The type of trace overriding it, if any.
+ * @return The warning for a trace that has been overridden.
  */
 export function makeWarningTraceOverridden(
   descriptor: string,
   overridingType?: TraceType,
-) {
+): UserWarning {
   return new UserWarning(
     'trace overridden',
     makeWarningTraceErrorMessage(descriptor, overridingType),
   );
 }
 
+/**
+ * Helper to generate the error message for overridden trace warning.
+ * @param descriptor The descriptor of the overridden trace.
+ * @param overridingType The type of trace overriding it, if any.
+ * @return The error message string.
+ */
 function makeWarningTraceErrorMessage(
   descriptor: string,
   overridingType?: TraceType,
@@ -202,8 +258,12 @@ function makeWarningTraceErrorMessage(
 
 /**
  * A warning for an unsupported file format.
+ * @param descriptor The descriptor of the unsupported file.
+ * @return The warning for an unsupported file format.
  */
-export function makeWarningUnsupportedFileFormat(descriptor: string) {
+export function makeWarningUnsupportedFileFormat(
+  descriptor: string,
+): UserWarning {
   return new UserWarning(
     'unsupported format',
     `${descriptor}: unsupported format`,
@@ -212,24 +272,73 @@ export function makeWarningUnsupportedFileFormat(descriptor: string) {
 
 /**
  * A warning for when CSV export fails.
+ * @param errorMessage The error message describing why export failed.
+ * @return The warning for when CSV export fails.
  */
-export function makeWarningFailedToExportToCsv(errorMessage: string) {
+export function makeWarningFailedToExportToCsv(
+  errorMessage: string,
+): UserWarning {
   return new UserWarning('failed to export to CSV', errorMessage);
 }
 
 /**
  * A warning for when there are no results to export to CSV.
+ * @return The warning for when there are no results to export to CSV.
  */
-export function makeWarningNoResultsToExport() {
+export function makeWarningNoResultsToExport(): UserWarning {
   return new UserWarning('No results to export', 'No results to export');
 }
 
 /**
  * A warning for when the result set is too large to export to CSV.
+ * @param maxRows The maximum allowed rows for export.
+ * @return The warning for when the result set is too large to export.
  */
-export function makeWarningExportTooLarge(maxRows: number) {
+export function makeWarningExportTooLarge(maxRows: number): UserWarning {
   return new UserWarning(
     'Export too large',
-    `Result set is too large for CSV export (max ${maxRows} rows). Try narrowing your query.`,
+    `Result set is too large for CSV export (max ${
+      maxRows
+    } rows). Try narrowing your query.`,
+  );
+}
+
+/**
+ * A warning for when an external TraceProcessor is connected, such that only
+ * MP4 files can be loaded through the Winscope UI.
+ * @return The warning for when only MP4 files can be loaded locally.
+ */
+export function makeWarningExternalTraceProcessorMp4Only(): UserWarning {
+  return new UserWarning(
+    'external trace processor mp4 only',
+    'When connected to an external Trace Processor, you can only load screen recordings (.mp4) locally.',
+  );
+}
+
+/**
+ * A warning for when we fail to connect to the external Trace Processor.
+ * @param errorMessage The error message describing the connection failure.
+ * @return The warning for when we fail to connect to the external processor.
+ */
+export function makeWarningFailedToConnectToExternalProcessor(
+  errorMessage: string,
+): UserWarning {
+  return new UserWarning(
+    'failed to connect to external processor',
+    `Failed to connect to external trace processor: ${errorMessage}`,
+  );
+}
+
+/**
+ * A warning for when we fail to load viewers.
+ * @param errorMessage The error message from the failed viewer loading.
+ * @return The warning for when we fail to load viewers.
+ */
+export function makeWarningFailedToLoadViewers(
+  errorMessage: string,
+): UserWarning {
+  return new UserWarning(
+    'failed to load viewers',
+    `Failed to load viewers: ${errorMessage}`,
   );
 }

@@ -41,7 +41,6 @@ import threading
 import time
 from urllib import parse
 
-
 INFO = logging.INFO
 DEBUG = logging.DEBUG
 NamedTemporaryFile = tempfile.NamedTemporaryFile
@@ -178,7 +177,8 @@ class RequestRouter:
     self.request.respond(
         HTTPStatus.BAD_REQUEST,
         (
-            f"Bad request!{os.linesep}This is Winscope ADB proxy.{os.linesep}{os.linesep}"
+            f"Bad request!{os.linesep}This is Winscope ADB"
+            f" proxy.{os.linesep}{os.linesep}"
         ).encode("utf-8")
         + error.encode("utf-8"),
         "text/txt",
@@ -231,9 +231,7 @@ class RequestRouter:
         )
       except KeyError as ex:
         if "RequestType" in repr(ex):
-          return self._bad_request(
-              "Unknown endpoint /%s/" % endpoint_name
-          )
+          return self._bad_request("Unknown endpoint /%s/" % endpoint_name)
         return self._internal_error(repr(ex))
       except AdbError as ex:
         return self._internal_error(str(ex))
@@ -492,8 +490,7 @@ class TraceThread(threading.Thread):
       )
     except OSError as ex:
       raise AdbError(
-          "Error executing adb command for trace %s: %s"
-          % (target_id, repr(ex))
+          "Error executing adb command for trace %s: %s" % (target_id, repr(ex))
       ) from ex
 
     super().__init__()
@@ -747,9 +744,7 @@ class EndTraceEndpoint(DeviceRequestEndpoint):
             "utf-8"
         )
         + (thread.err if thread.err else b"<no stderr>")
-        + f"{os.linesep}### Signal handler log ###{os.linesep}".encode(
-            "utf-8"
-        )
+        + f"{os.linesep}### Signal handler log ###{os.linesep}".encode("utf-8")
         + (
             signal_handler_log
             if signal_handler_log
@@ -875,7 +870,6 @@ class ADBWinscopeProxy(BaseHTTPRequestHandler):
     self.send_response(HTTPStatus.OK)
     self.send_header("Allow", "GET,POST")
     self.add_standard_headers()
-    self.end_headers()
     self.wfile.write(b"GET,POST")
 
   def log_request(self, code="-", size="-"):
@@ -896,6 +890,7 @@ class ADBWinscopeProxy(BaseHTTPRequestHandler):
         "Access-Control-Allow-Headers",
         WINSCOPE_TOKEN_HEADER + ", Content-Type, Content-Length",
     )
+    self.send_header("Access-Control-Allow-Private-Network", "true")
     self.send_header("Access-Control-Expose-Headers", "Winscope-Proxy-Version")
     self.send_header(WINSCOPE_VERSION_HEADER, VERSION)
     self.end_headers()

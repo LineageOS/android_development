@@ -5,7 +5,9 @@ android_app {
         "src/**/*.aidl",
     ],
     resource_dirs: ["res"],
-    platform_apis: true,
+    sdk_version: "35",
+    min_sdk_version: "35",
+    target_sdk_version: "35",
     certificate: "platform",
     static_libs: ["androidx.appcompat_appcompat"],
     jni_libs: ["libmemorylab_jni"],
@@ -17,6 +19,7 @@ cc_library_shared {
     name: "libmemorylab_jni",
     srcs: ["jni/memorylab_jni.cpp"],
     header_libs: ["jni_headers"],
+    shared_libs: ["liblog"],
     sdk_version: "current",
     stl: "c++_static",
 }

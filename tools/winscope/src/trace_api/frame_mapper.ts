@@ -16,7 +16,7 @@
 
 import {assertDefined} from '@common/assert';
 
-import {CustomQueryType} from './custom_query';
+import {CustomQuery, CustomQueryTraceEntry} from './custom_query';
 import {FrameMapBuilder} from './frame_map_builder';
 import {FramesRange} from './index_types';
 import {Trace, TraceEntry} from './trace';
@@ -35,7 +35,12 @@ export class FrameMapper {
   /** Value used to narrow time-based searches of corresponding trace entries */
   private static readonly MAX_UI_PIPELINE_LATENCY_NS = 2000000000n; // 2 seconds
 
-  constructor(private readonly traces: Traces) {}
+  constructor(
+    private readonly traces: Traces,
+    private readonly vsyncIdQueryFactory?: (
+      trace: Trace<unknown>,
+    ) => CustomQuery<bigint[]>,
+  ) {}
 
   async computeMapping() {
     this.pickMostReliableTraceAndSetInitialFrameInfo();
@@ -74,47 +79,47 @@ export class FrameMapper {
     await this.tryPropagateMapping(
       TraceType.SCREEN_RECORDING,
       TraceType.SURFACE_FLINGER,
-      this.propagateFromScreenRecordingToSurfaceFlinger,
+      this.propagateFromScreenRecordingToSurfaceFlinger.bind(this),
     );
     await this.tryPropagateMapping(
       TraceType.SURFACE_FLINGER,
       TraceType.TRANSACTIONS,
-      this.propagateFromSurfaceFlingerToTraceWithVsyncIds,
+      this.propagateFromSurfaceFlingerToTraceWithVsyncIds.bind(this),
     );
     await this.tryPropagateMapping(
       TraceType.SURFACE_FLINGER,
       TraceType.VIEW_CAPTURE,
-      this.propagateFromSurfaceFlingerToViewCapture,
+      this.propagateFromSurfaceFlingerToViewCapture.bind(this),
     );
     await this.tryPropagateMapping(
       TraceType.SURFACE_FLINGER,
       TraceType.INPUT_EVENT_MERGED,
-      this.propagateFromSurfaceFlingerToTraceWithVsyncIds,
+      this.propagateFromSurfaceFlingerToTraceWithVsyncIds.bind(this),
     );
     await this.tryPropagateMapping(
       TraceType.TRANSACTIONS,
       TraceType.WINDOW_MANAGER,
-      this.propagateFromTransactionsToWindowManager,
+      this.propagateFromTransactionsToWindowManager.bind(this),
     );
     await this.tryPropagateMapping(
       TraceType.WINDOW_MANAGER,
       TraceType.PROTO_LOG,
-      this.propagateFromWindowManagerToProtoLog,
+      this.propagateFromWindowManagerToProtoLog.bind(this),
     );
     await this.tryPropagateMapping(
       TraceType.WINDOW_MANAGER,
       TraceType.INPUT_METHOD_CLIENTS,
-      this.propagateFromWindowManagerToIme,
+      this.propagateFromWindowManagerToIme.bind(this),
     );
     await this.tryPropagateMapping(
       TraceType.WINDOW_MANAGER,
       TraceType.INPUT_METHOD_MANAGER_SERVICE,
-      this.propagateFromWindowManagerToIme,
+      this.propagateFromWindowManagerToIme.bind(this),
     );
     await this.tryPropagateMapping(
       TraceType.WINDOW_MANAGER,
       TraceType.INPUT_METHOD_SERVICE,
-      this.propagateFromWindowManagerToIme,
+      this.propagateFromWindowManagerToIme.bind(this),
     );
   }
 
@@ -144,18 +149,20 @@ export class FrameMapper {
     traceWithVsyncIds: Trace<unknown>,
     frameMapBuilder: FrameMapBuilder,
   ) {
+    if (!this.vsyncIdQueryFactory) return;
+
     const entries = await traceWithVsyncIds.customQuery(
-      CustomQueryType.VSYNCID,
+      this.vsyncIdQueryFactory(traceWithVsyncIds),
     );
 
     const surfaceFlingerEntries = await surfaceFlinger.customQuery(
-      CustomQueryType.VSYNCID,
+      this.vsyncIdQueryFactory(surfaceFlinger),
     );
 
     const vsyncIdToFrames = new Map<bigint, FramesRange>();
 
-    surfaceFlingerEntries.forEach((srcEntry) => {
-      const vsyncId = srcEntry.getValue();
+    surfaceFlingerEntries.forEach((vsyncId, index) => {
+      const srcEntry = surfaceFlinger.getEntry(index);
       const srcFrames = srcEntry.getFramesRange();
       if (!srcFrames || vsyncId === -1n || vsyncId === 0n) {
         return;
@@ -169,8 +176,8 @@ export class FrameMapper {
       vsyncIdToFrames.set(vsyncId, frames);
     });
 
-    entries.forEach((dstEntry) => {
-      const vsyncId = dstEntry.getValue();
+    entries.forEach((vsyncId, index) => {
+      const dstEntry = traceWithVsyncIds.getEntry(index);
       const frames = vsyncIdToFrames.get(vsyncId);
       if (frames === undefined) {
         return;
@@ -273,7 +280,8 @@ export class FrameMapper {
     ime: Trace<unknown>,
     frameMapBuilder: FrameMapBuilder,
   ) {
-    // Value used to narrow time-based searches of corresponding WindowManager entries
+    // Value used to narrow time-based searches of corresponding WindowManager
+    // entries
     const MAX_TIME_DIFFERENCE_NS = 200000000n; // 200 ms
 
     const abs = (n: bigint): bigint => (n < 0n ? -n : n);

@@ -14,11 +14,17 @@
  * limitations under the License.
  */
 
+import {InputColumnType} from '@trace/input/input_column_type';
 import {TraceEntry} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {LazyPropertiesStrategyType} from '@tree_node/properties_provider';
-import {LogEntry, LogField, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {
+  LogEntry,
+  LogField,
+  LogHeader,
+  UiDataLog,
+} from '@ui/shared/log/ui_data_log';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {DisplayIdentifier} from '@ui/shared/rects/display_identifier';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
@@ -28,6 +34,9 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+/**
+ * A class that stores the UI data for the Input module.
+ */
 export class UiData implements UiDataLog {
   constructor(
     public headers: LogHeader[],
@@ -43,7 +52,7 @@ export class UiData implements UiDataLog {
   isFetchingData = false;
   checkScrollViewportCount = 0;
 
-  highlightedProperty: string = '';
+  highlightedProperty = '';
   dispatchPropertyNodes:
     | Array<FlattenedTreeRow<UiPropertyTreeNode>>
     | undefined;
@@ -65,12 +74,14 @@ export class UiData implements UiDataLog {
   }
 }
 
-export class InputEntry implements LogEntry {
+export class InputEntry extends LogEntry<HierarchyTreeNode> {
   constructor(
-    public traceEntry: TraceEntry<HierarchyTreeNode>,
-    public fields: LogField[],
-    public getPropertiesTree: LazyPropertiesStrategyType | undefined,
-    public getDispatchPropertiesTree: LazyPropertiesStrategyType | undefined,
-    public surfaceFlingerEntry: TraceEntry<HierarchyTreeNode> | undefined,
-  ) {}
+    traceEntry: TraceEntry<HierarchyTreeNode>,
+    fields: LogField[],
+    getPropertiesTree: LazyPropertiesStrategyType | undefined,
+    readonly getDispatchPropertiesTree: LazyPropertiesStrategyType | undefined,
+    readonly surfaceFlingerEntry: TraceEntry<HierarchyTreeNode> | undefined,
+  ) {
+    super(traceEntry, fields, getPropertiesTree, [InputColumnType.DETAILS]);
+  }
 }

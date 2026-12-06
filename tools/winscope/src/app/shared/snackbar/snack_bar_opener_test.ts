@@ -18,14 +18,22 @@ import {ClipboardModule} from '@angular/cdk/clipboard';
 import {Overlay} from '@angular/cdk/overlay';
 import {TestBed} from '@angular/core/testing';
 import {MatSnackBar, MatSnackBarRef} from '@angular/material/snack-bar';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
-import {waitToBeCalled} from '@common/spy_utils';
-import {makeWarningFailedToInitializeTimelineData, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
+import {waitToBeCalled} from '@common/testing/spy_utils';
+import {
+  makeWarningFailedToInitializeTimelineData,
+  makeWarningNoValidFiles,
+} from '@ui/trace_loading/warnings';
 
 import {SnackBarComponent} from './snack_bar_component';
 import {SnackBarOpener} from './snack_bar_opener';
 
 describe('SnackBarOpener', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let snackBarOpener: SnackBarOpener;
   let snackBar: MatSnackBar;
   let openSpy: jasmine.Spy<jasmine.Func>;
@@ -38,11 +46,15 @@ describe('SnackBarOpener', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [SnackBarOpener, MatSnackBar, Overlay],
-      imports: [SnackBarComponent, BrowserAnimationsModule, ClipboardModule],
+      imports: [SnackBarComponent, NoopAnimationsModule, ClipboardModule],
     });
     snackBarOpener = TestBed.inject(SnackBarOpener);
     snackBar = TestBed.inject(MatSnackBar);
     openSpy = createOpenComponentSpy();
+  });
+
+  afterEach(() => {
+    snackBarOpener.clear();
   });
 
   it('shows notifications in snackbar', () => {

@@ -19,6 +19,7 @@ import {TestBed} from '@angular/core/testing';
 import {LogViewerComponentStub} from '@app/shared/log_view/testing/log_viewer_component_stub';
 import {MockViewer} from '@app/shared/testing/mock_log_viewer';
 import {MockPresenter} from '@app/shared/testing/mock_log_viewer_presenter';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeZeroTimestamp} from '@common/time/testing/test_helpers';
@@ -29,11 +30,21 @@ import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
-import {LogHeader} from '@ui/shared/log/ui_data_log';
+import {
+  LogFilterChangeDetail,
+  LogHeader,
+  LogTextFilterChangeDetail,
+} from '@ui/shared/log/ui_data_log';
+import {makeUiPropertyNode} from '@ui/shared/properties/testing/ui_property_tree_node_test_helpers';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {LogFilterChangeDetail, LogTextFilterChangeDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 describe('AbstractLogViewer', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   const testHeader = new LogHeader(
     {name: 'Test Column', cssClass: 'test-class'},
     new LogSelectFilter([]),
@@ -145,36 +156,43 @@ describe('AbstractLogViewer', () => {
     expect(spy).toHaveBeenCalledOnceWith(filter);
   });
 
+  it('adds component output listener for onPropagatePropertyClick', async () => {
+    const spy = spyOn(presenter, 'onPropagatePropertyClick');
+    const node = makeUiPropertyNode('prop', 'prop', 'value');
+    componentRef.instance.onPropagatePropertyClick.emit(node);
+    expect(spy).toHaveBeenCalledOnceWith(node);
+  });
+
   it('adds component output listener for onPositionChangeByKeyPress', async () => {
     const htmlElement = dom.getHTMLElement();
     htmlElement.style.display = 'none';
-    dom.detectChanges();
+    await dom.whenStable();
 
     // element not visible, no spy called
     const spy = spyOn(presenter, 'onPositionChangeByKeyPress');
-    dom.keydownArrowLeft(true);
-    dom.keydownArrowRight(true);
-    dom.keydownArrowUp(true);
+    await dom.keydownArrowLeft(true);
+    await dom.keydownArrowRight(true);
+    await dom.keydownArrowUp(true);
     expect(spy).not.toHaveBeenCalled();
 
     // element is visible, spy called
     htmlElement.style.display = '';
-    dom.detectChanges();
-    dom.keydownArrowLeft(true);
+    await dom.whenStable();
+    await dom.keydownArrowLeft(true);
     expect(spy).toHaveBeenCalledTimes(1);
-    dom.keydownArrowRight(true);
+    await dom.keydownArrowRight(true);
     expect(spy).toHaveBeenCalledTimes(2);
 
     // arrow up does not signify position change, spy not called
-    dom.keydownArrowUp(true);
+    await dom.keydownArrowUp(true);
     expect(spy).toHaveBeenCalledTimes(2);
 
     // keydown on input field, spy not called
     const inputElement = document.createElement('input');
     inputElement.type = 'text';
-    dom.keydownArrowLeft(true, inputElement);
-    dom.keydownArrowRight(true, inputElement);
-    dom.keydownArrowUp(true, inputElement);
+    await dom.keydownArrowLeft(true, inputElement);
+    await dom.keydownArrowRight(true, inputElement);
+    await dom.keydownArrowUp(true, inputElement);
     expect(spy).toHaveBeenCalledTimes(2);
   });
 });

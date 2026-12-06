@@ -14,5 +14,8 @@
  * limitations under the License.
  */
 
+/**
+ * The directory to backup the last Winscope tracing session to.
+ */
 export const WINSCOPE_BACKUP_DIR =
   '/data/local/tmp/last_winscope_tracing_session/';

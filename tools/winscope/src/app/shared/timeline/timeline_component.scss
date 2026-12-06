@@ -144,8 +144,7 @@
   align-items: center;
 }
 
-#frameCanvasElementTimeline,
-#video {
+#frameCanvasElementTimeline {
   max-width: 100%;
   max-height: calc(60vh - 4px);
 }
@@ -156,78 +155,9 @@
   overflow-x: hidden;
 }
 
-#trace-selector .mat-mdc-form-field-infix {
-  width: 90px;
-  padding: 0 0 0 10px;
-}
-
-#trace-selector .shown-selection {
-  height: 116px;
-  border-radius: 10px;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  background-color: var(--drawer-block-primary);
-}
-
-#trace-selector .filter-header {
-  padding-top: 4px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.shown-selection .trace-icons {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  width: 70%;
-}
-
-#trace-selector .mat-mdc-select-trigger {
-  height: unset;
-  flex-direction: column-reverse;
-}
-
-#trace-selector .mat-mdc-select-arrow-wrapper {
-  display: none;
-}
-
-#trace-selector .mat-mdc-text-field-wrapper {
-  padding: 0;
-}
-
-:has(> .select-traces-panel) {
-  max-height: unset !important;
-  font-family: "Roboto", sans-serif;
-  position: relative;
-  bottom: 120px;
-}
-
-.select-traces-panel {
-  max-height: 60vh;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.tip {
-  padding: 16px;
-  font-weight: 300;
-}
-
-.actions {
-  width: 100%;
-  padding: 1.5rem;
-  float: right;
-  display: flex;
-  justify-content: flex-end;
-}
-
 .no-video-message {
   padding: 1rem;
-  font-family: "Roboto", sans-serif;
+  font-family: 'Roboto', sans-serif;
   width: 100%;
 }
 
@@ -261,8 +191,8 @@
 
 .hover-timestamp {
   border-radius: 4px;
-  color: var(--mdc-plain-tooltip-supporting-text-color);
-  background-color: var(--mdc-plain-tooltip-container-color);
+  color: var(--mat-tooltip-supporting-text-color);
+  background-color: var(--mat-tooltip-container-color);
   padding: 4px 8px;
 }
 
@@ -273,8 +203,23 @@
   gap: 4px;
 }
 
+.thumbnail-wrapper {
+  position: relative;
+}
+
 .thumbnail {
   max-width: calc(100% - 2px);
   max-height: calc(100% - 2px);
   border: 1px solid var(--default-text-color);
+}
+
+.slow-frame-loading-banner {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  text-align: center;
+  width: fit-content;
+  white-space: nowrap;
 }

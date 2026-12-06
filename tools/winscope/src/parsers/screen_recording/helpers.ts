@@ -16,7 +16,7 @@
 
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {MP4FileOnReady, parseMp4} from '@trace/media_based/helpers';
-import {FileInfo, MP4File, Sample, Track} from 'mp4box';
+import {type MP4File, type FileInfo, type Sample, type Track} from 'mp4box';
 
 /**
  * Callback to parse an MP4 and retrieve timestamps.
@@ -40,6 +40,9 @@ export interface ScreenRecordingParser {
   parse(videoData: Uint8Array): Promise<ParserResult>;
 }
 
+/**
+ * Result of parsing a screen recording.
+ */
 export interface ParserResult {
   timestamps: bigint[];
   realToBootTimeOffsetNs: bigint;
@@ -98,9 +101,10 @@ export async function extractSamplesFromMp4Track(
       }
     };
     mp4File.setExtractionOptions(track.id);
+    mp4File.start();
   };
   await parseMp4(videoData, onReady);
-  allSamples.sort((s) => s.number);
+  allSamples.sort((s1, s2) => s1.number - s2.number);
   return allSamples;
 }
 

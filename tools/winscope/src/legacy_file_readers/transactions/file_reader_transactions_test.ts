@@ -13,12 +13,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {makeConverterNoRteOffsets, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {PerfettoClockSnapshot} from '@compat/protobuf';
+import {
+  makeConverterNoRteOffsets,
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  getPerfettoTraceDescriptors,
+  PerfettoClockSnapshot,
+  PerfettoTransactionTraceEntry,
+} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {
+  convertToPerfettoTrace,
+  LegacyFileReaderProvider,
+} from '@legacy_file_readers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -30,6 +43,8 @@ describe('FileReaderTransactions', () => {
     let reader: LegacyFileReader;
 
     beforeAll(async () => {
+      const {name, descriptors} = await getPerfettoTraceDescriptors();
+      Registry.getInstance().parseDescriptors(name, descriptors);
       setupJspbTesting();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       reader = await new LegacyFileReaderProvider([
@@ -60,10 +75,17 @@ describe('FileReaderTransactions', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(712);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      expect(packets[0].hasSurfaceflingerTransactions()).toBeTrue();
       expect(
-        packets[0].getSurfaceflingerTransactions()?.getTransactionsList()
-          ?.length,
+        packets[0].getExtension(
+          FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
+        ),
+      ).toBeDefined();
+      expect(
+        packets[0]
+          .getExtension(
+            FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
+          )
+          ?.getTransactionsList()?.length,
       ).toBe(2);
       expect(packets[0].getTimestamp()?.toString()).toEqual('2450981445');
       expect(packets[0].getTimestampClockId()).toEqual(
@@ -93,7 +115,7 @@ describe('FileReaderTransactions', () => {
         expect(timestamps.slice(0, 3)).toEqual(expected);
       });
 
-      it("decodes 'what' field in proto", async () => {
+      it('decodes "what" field in proto', async () => {
         {
           const entry = await perfettoParser.getEntry(0);
           const [transaction0, transaction1] = await Promise.all(
@@ -120,14 +142,6 @@ describe('FileReaderTransactions', () => {
             'eLayerStackChanged | eDisplayProjectionChanged | eFlagsChanged',
           );
         }
-      });
-
-      it('supports VSYNCID custom query', async () => {
-        const entries = await perfettoParser.customQuery(
-          CustomQueryType.VSYNCID,
-          {start: 0, end: 3},
-        );
-        expect(entries).toEqual([1n, 2n, 3n]);
       });
     });
   });
@@ -164,10 +178,17 @@ describe('FileReaderTransactions', () => {
       const packets = reader.convertToPerfettoPackets(10);
       expect(packets.length).toBe(4997);
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
-      expect(packets[0].hasSurfaceflingerTransactions()).toBeTrue();
       expect(
-        packets[0].getSurfaceflingerTransactions()?.getTransactionsList()
-          ?.length,
+        packets[0].getExtension(
+          FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
+        ),
+      ).toBeDefined();
+      expect(
+        packets[0]
+          .getExtension(
+            FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
+          )
+          ?.getTransactionsList()?.length,
       ).toBe(1);
       expect(packets[0].getTimestamp()?.toString()).toEqual('14862317023');
       expect(packets[0].getTimestampClockId()).toEqual(

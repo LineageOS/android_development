@@ -15,16 +15,17 @@
 use super::metadata::WorkspaceMetadata;
 use super::{Crate, CrateType, Extern, ExternType};
 use crate::CargoOutput;
-use anyhow::anyhow;
-use anyhow::bail;
 use anyhow::Context;
 use anyhow::Result;
+use anyhow::anyhow;
+use anyhow::bail;
 use log::debug;
 use regex::Regex;
 use std::collections::BTreeMap;
 use std::env;
 use std::path::Path;
 use std::path::PathBuf;
+use std::str::Chars;
 use std::sync::LazyLock;
 
 /// Reads the given `cargo.out` and `cargo.metadata` files, and generates a list of crates based on
@@ -64,7 +65,7 @@ fn parse_cargo_out_str(
     let mut crates = Vec::new();
     for rustc in cargo_out.rustc_invocations.iter() {
         let c = Crate::from_rustc_invocation(rustc, metadata, &cargo_out.tests, &raw_names)
-            .with_context(|| format!("failed to process rustc invocation: {rustc}"))?;
+            .with_context(|| format!("failed to process rustc invocation: {rustc:?}"))?;
         // Ignore build.rs crates.
         if c.name.starts_with("build_script_") {
             continue;
@@ -79,7 +80,7 @@ fn parse_cargo_out_str(
     Ok(crates)
 }
 
-fn args_from_rustc_invocation(rustc: &str) -> Vec<&str> {
+fn args_from_rustc_invocation(rustc: &str) -> Vec<String> {
     let mut args = Vec::new();
     let mut chars = rustc.char_indices();
     while let Some((start, c)) = chars.next() {
@@ -87,20 +88,20 @@ fn args_from_rustc_invocation(rustc: &str) -> Vec<&str> {
             '\'' => {
                 let (end, _) =
                     chars.find(|(_, c)| *c == '\'').expect("Missing closing single quote");
-                args.push(&rustc[start + 1..end]);
+                args.push(rustc[start + 1..end].to_owned());
             }
             '"' => {
                 let (end, _) =
                     chars.find(|(_, c)| *c == '"').expect("Missing closing double quote");
-                args.push(&rustc[start + 1..end]);
+                args.push(rustc[start + 1..end].to_owned());
             }
             _ => {
                 if c.is_ascii_whitespace() {
                     // Ignore, continue on to the next character.
                 } else if let Some((end, _)) = chars.find(|(_, c)| c.is_ascii_whitespace()) {
-                    args.push(&rustc[start..end]);
+                    args.push(rustc[start..end].to_owned());
                 } else {
-                    args.push(&rustc[start..]);
+                    args.push(rustc[start..].to_owned());
                 }
             }
         }
@@ -108,15 +109,75 @@ fn args_from_rustc_invocation(rustc: &str) -> Vec<&str> {
     args
 }
 
+/// Parses the environment variables from a rustc invocation into a map of name to value.
+fn parse_environment(s: &str) -> Result<BTreeMap<String, String>> {
+    fn parse_name(chars: &mut Chars) -> Result<Option<String>> {
+        let mut name = String::new();
+        for c in chars {
+            if c == '=' {
+                return Ok(Some(name.trim().to_owned()));
+            } else {
+                name.push(c);
+            }
+        }
+        if name.trim().is_empty() { Ok(None) } else { bail!("Missing '=' after name {name:?}") }
+    }
+
+    fn parse_value(chars: &mut Chars) -> Result<String> {
+        let mut value = String::new();
+        let mut quoted = false;
+        let mut escaped = false;
+        for c in chars {
+            if escaped {
+                value.push(c);
+                escaped = false;
+            } else {
+                match c {
+                    '\'' => {
+                        quoted = !quoted;
+                    }
+                    ' ' if !quoted => {
+                        break;
+                    }
+                    '\\' if !quoted => {
+                        escaped = true;
+                    }
+                    _ => {
+                        value.push(c);
+                    }
+                }
+            }
+        }
+        if quoted || escaped {
+            bail!("Environment variable value ended in quoted or escaped section")
+        } else {
+            Ok(value)
+        }
+    }
+
+    let mut environment = BTreeMap::new();
+    let mut chars = s.chars();
+    while let Some(name) = parse_name(&mut chars)
+        .with_context(|| format!("Failed to parse rustc environment variables {s:?}"))?
+    {
+        let value = parse_value(&mut chars)
+            .with_context(|| format!("Failed to parse rustc environment variables {s:?}"))?;
+        environment.insert(name, value);
+    }
+    Ok(environment)
+}
+
 /// Parse out the path name for a crate from a rustc invocation
-fn raw_name_from_rustc_invocation(rustc: &str, raw_names: &mut BTreeMap<String, String>) {
+fn raw_name_from_rustc_invocation(
+    rustc: &RustcInvocation,
+    raw_names: &mut BTreeMap<String, String>,
+) {
     let mut crate_name = String::new();
-    // split into args
-    let mut arg_iter = args_from_rustc_invocation(rustc).into_iter();
+    let mut arg_iter = rustc.args.iter();
     // look for the crate name and a string ending in .rs and check whether the
     // path string contains a kebab-case version of the crate name
     while let Some(arg) = arg_iter.next() {
-        match arg {
+        match arg.as_str() {
             "--crate-name" => crate_name = arg_iter.next().unwrap().to_string(),
             _ if arg.ends_with(".rs") => {
                 assert_ne!(crate_name, "", "--crate-name option should precede input");
@@ -141,10 +202,25 @@ struct TestContents {
     benchmarks: bool,
 }
 
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+struct RustcInvocation {
+    environment: BTreeMap<String, String>,
+    args: Vec<String>,
+}
+
+impl RustcInvocation {
+    pub fn new(environment: &str, args: &str) -> Result<Self> {
+        Ok(Self {
+            environment: parse_environment(environment)?,
+            args: args_from_rustc_invocation(args),
+        })
+    }
+}
+
 /// Raw-ish data extracted from cargo.out file.
 #[derive(Debug, Default)]
 struct CargoOut {
-    rustc_invocations: Vec<String>,
+    rustc_invocations: Vec<RustcInvocation>,
 
     // package name => cmd args
     cc_invocations: BTreeMap<String, String>,
@@ -164,6 +240,13 @@ struct CargoOut {
 
 fn match1(regex: &Regex, s: &str) -> Option<String> {
     regex.captures(s).and_then(|x| x.get(1)).map(|x| x.as_str().to_string())
+}
+
+fn match2(regex: &Regex, s: &str) -> Option<(String, String)> {
+    regex.captures(s).and_then(|x| match (x.get(1), x.get(2)) {
+        (Some(a), Some(b)) => Some((a.as_str().to_string(), b.as_str().to_string())),
+        _ => None,
+    })
 }
 
 fn match3(regex: &Regex, s: &str) -> Option<(String, String, String)> {
@@ -192,7 +275,7 @@ impl CargoOut {
             static RUSTC_REGEX: LazyLock<Regex> =
                 LazyLock::new(|| Regex::new(r"^ +Running `(?:/[^\s]*/)?rustc (.*)`$").unwrap());
             if let Some(args) = match1(&RUSTC_REGEX, line) {
-                result.rustc_invocations.push(args);
+                result.rustc_invocations.push(RustcInvocation::new("", &args)?);
                 continue;
             }
             // Cargo -vv output of a call to rustc could be split into multiple lines.
@@ -216,12 +299,12 @@ impl CargoOut {
                 }
                 // The combined -vv output rustc command line pattern.
                 static RUSTC_VV_CMD_ARGS: LazyLock<Regex> = LazyLock::new(|| {
-                    Regex::new(r"^ *Running `.*CARGO_.*=.* (?:/[^\s]*/)?rustc (.*)`$").unwrap()
+                    Regex::new(r"^ *Running `(.*CARGO_.*=.* (?:/[^\s]*/)?)rustc (--.*)`$").unwrap()
                 });
-                if let Some(args) = match1(&RUSTC_VV_CMD_ARGS, &line) {
-                    result.rustc_invocations.push(args);
-                } else {
-                    bail!("failed to parse cargo.out line: {}", line);
+                if let Some((environment, args)) = match2(&RUSTC_VV_CMD_ARGS, &line) {
+                    result
+                        .rustc_invocations
+                        .push(RustcInvocation::new(environment.trim_end(), &args)?);
                 }
                 continue;
             }
@@ -292,7 +375,7 @@ impl CargoOut {
 
 impl Crate {
     fn from_rustc_invocation(
-        rustc: &str,
+        rustc: &RustcInvocation,
         metadata: &WorkspaceMetadata,
         tests: &BTreeMap<String, BTreeMap<PathBuf, TestContents>>,
         raw_names: &BTreeMap<String, String>,
@@ -301,10 +384,10 @@ impl Crate {
         let mut extra_filename = String::new();
 
         // split into args
-        let mut arg_iter = args_from_rustc_invocation(rustc).into_iter();
+        let mut arg_iter = rustc.args.iter();
         // process each arg
         while let Some(arg) = arg_iter.next() {
-            match arg {
+            match arg.as_str() {
                 "--crate-name" => out.name = arg_iter.next().unwrap().to_string(),
                 "--crate-type" => out
                     .types
@@ -401,7 +484,8 @@ impl Crate {
                     }
                 }
                 _ if !arg.starts_with('-') => {
-                    (out.package_dir, out.main_src) = split_src_path(Path::new(arg))?;
+                    (out.package_dir, out.main_src) =
+                        split_src_path(Path::new(arg)).context("Splitting source path from arg")?;
                 }
 
                 // ignored flags
@@ -451,7 +535,9 @@ impl Crate {
             if out.cfgs.contains(&"test".to_string()) {
                 out.types.push(CrateType::TestNoHarness);
             } else {
-                bail!("failed to detect crate type. did not have --crate-type or --test or '--cfg test'");
+                bail!(
+                    "failed to detect crate type. did not have --crate-type or --test or '--cfg test'"
+                );
             }
         }
         if out.types.contains(&CrateType::Test) && out.types.len() != 1 {
@@ -486,6 +572,10 @@ impl Crate {
             out.empty_test = !test_contents.tests && !test_contents.benchmarks;
         }
 
+        if let Some(out_dir) = rustc.environment.get("OUT_DIR") {
+            out.out_dir = Some(PathBuf::from(out_dir));
+        }
+
         Ok(out)
     }
 }
@@ -501,9 +591,8 @@ fn split_src_path(src_path: &Path) -> Result<(PathBuf, PathBuf)> {
     // 2. We don't want to consider symlinks to code outside the cwd as part of the
     //    project (e.g. AOSP's import of crosvm has symlinks from crosvm's own 3p
     //    directory to the android 3p directories).
-    let src_path = src_path
-        .canonicalize()
-        .unwrap_or_else(|e| panic!("failed to canonicalize {src_path:?}: {e}"));
+    let src_path =
+        src_path.canonicalize().with_context(|| format!("failed to canonicalize {src_path:?}"))?;
     let package_dir = find_cargo_toml(&src_path)?;
     let main_src = src_path.strip_prefix(&package_dir).unwrap().to_path_buf();
 
@@ -534,6 +623,58 @@ mod tests {
         assert_eq!(
             args_from_rustc_invocation("'fo o' \" b ar\" ' baz '"),
             vec!["fo o", " b ar", " baz "]
+        );
+    }
+
+    #[test]
+    fn parse_environment_vars() {
+        assert_eq!(parse_environment("").unwrap(), [].into_iter().collect());
+        assert_eq!(parse_environment(" ").unwrap(), [].into_iter().collect());
+        assert_eq!(
+            parse_environment("FOO=bar ABC=def").unwrap(),
+            [("FOO".to_owned(), "bar".to_owned()), ("ABC".to_owned(), "def".to_owned())]
+                .into_iter()
+                .collect()
+        );
+        assert_eq!(
+            parse_environment("FOO=bar").unwrap(),
+            [("FOO".to_owned(), "bar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO=bar ").unwrap(),
+            [("FOO".to_owned(), "bar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO='bar'").unwrap(),
+            [("FOO".to_owned(), "bar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO='bar' ").unwrap(),
+            [("FOO".to_owned(), "bar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO='b''ar'").unwrap(),
+            [("FOO".to_owned(), "bar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO='b'ar").unwrap(),
+            [("FOO".to_owned(), "bar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO='b'\\''ar'").unwrap(),
+            [("FOO".to_owned(), "b'ar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO='b\\ar'").unwrap(),
+            [("FOO".to_owned(), "b\\ar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO='b\\'ar").unwrap(),
+            [("FOO".to_owned(), "b\\ar".to_owned())].into_iter().collect()
+        );
+        assert_eq!(
+            parse_environment("FOO=b\\ ar").unwrap(),
+            [("FOO".to_owned(), "b ar".to_owned())].into_iter().collect()
         );
     }
 }

@@ -14,11 +14,21 @@
  * limitations under the License.
  */
 
-import {makeElapsedTimestamp, makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  makeZeroTimestamp,
+} from '@common/time/testing/test_helpers';
+import {TimeRange} from '@common/time/time';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {ParserBuilder} from '@trace_api/testing/parser_builder';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {extractEntries, extractFrames, extractTimestamps, makeEmptyTrace,} from '@trace_api/testing/trace_test_helpers';
+import {
+  extractEntries,
+  extractFrames,
+  extractTimestamps,
+  makeEmptyTrace,
+} from '@trace_api/testing/trace_test_helpers';
 
 import {FrameMapBuilder} from './frame_map_builder';
 import {AbsoluteFrameIndex} from './index_types';
@@ -26,8 +36,6 @@ import {Trace} from './trace';
 import {TraceType} from './trace_type';
 
 describe('Trace', () => {
-  let trace: Trace<string>;
-
   const time9 = makeRealTimestamp(9n);
   const time10 = makeRealTimestamp(10n);
   const time11 = makeRealTimestamp(11n);
@@ -36,246 +44,274 @@ describe('Trace', () => {
   const time14 = makeRealTimestamp(14n);
   const time15 = makeRealTimestamp(15n);
 
-  beforeAll(() => {
-    // Time:       10    11                 12    13
-    // Entry:      0    1-2                 3     4
-    //             |     |                  |     |
-    // Frame:      0     1     2     3     4-5    6
-    trace = new TraceBuilder<string>()
-      .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3', 'entry-4'])
-      .setTimestamps([time10, time11, time11, time12, time13])
-      .setFrame(0, 0)
-      .setFrame(1, 1)
-      .setFrame(2, 1)
-      .setFrame(3, 4)
-      .setFrame(3, 5)
-      .setFrame(4, 6)
-      .build();
+  // Time:       10    11                 12    13
+  // Entry:       0   1-2                  3     4
+  //              |    |                   |     |
+  // Frame:       0    1     2     3      4-5    6
+  const trace = new TraceBuilder<string>()
+    .setEntries(['entry-0', 'entry-1', 'entry-2', 'entry-3', 'entry-4'])
+    .setTimestamps([time10, time11, time11, time12, time13])
+    .setFrame(0, 0)
+    .setFrame(1, 1)
+    .setFrame(2, 1)
+    .setFrame(3, 4)
+    .setFrame(3, 5)
+    .setFrame(4, 6)
+    .build();
+
+  describe('getEntry()', () => {
+    it('returns entries for valid positive indices', async () => {
+      expect(await trace.getEntry(0).getValue()).toBe('entry-0');
+      expect(await trace.getEntry(4).getValue()).toBe('entry-4');
+    });
+
+    it('returns entries for valid positive indices', async () => {
+      expect(await trace.getEntry(-1).getValue()).toBe('entry-4');
+      expect(await trace.getEntry(-5).getValue()).toBe('entry-0');
+    });
+
+    it('throws for invalid indices', () => {
+      expect(() => {
+        trace.getEntry(5);
+      }).toThrow();
+      expect(() => {
+        trace.getEntry(-6);
+      }).toThrow();
+    });
   });
 
-  it('getEntry()', async () => {
-    expect(await trace.getEntry(0).getValue()).toBe('entry-0');
-    expect(await trace.getEntry(4).getValue()).toBe('entry-4');
-    expect(() => {
-      trace.getEntry(5);
-    }).toThrow();
+  describe('getFrame()', () => {
+    it('returns valid 1:1 frame mapping', async () => {
+      expect(await extractFrames(trace.getFrame(0))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[0, ['entry-0']]]),
+      );
+      expect(await extractFrames(trace.getFrame(4))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[4, ['entry-3']]]),
+      );
+      expect(await extractFrames(trace.getFrame(5))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[5, ['entry-3']]]),
+      );
+      expect(await extractFrames(trace.getFrame(6))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[6, ['entry-4']]]),
+      );
+    });
 
-    expect(await trace.getEntry(-1).getValue()).toBe('entry-4');
-    expect(await trace.getEntry(-5).getValue()).toBe('entry-0');
-    expect(() => {
-      trace.getEntry(-6);
-    }).toThrow();
+    it('returns valid 1:n frame mapping', async () => {
+      expect(await extractFrames(trace.getFrame(1))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[1, ['entry-1', 'entry-2']]]),
+      );
+    });
+
+    it('returns valid 1:0 frame mapping', async () => {
+      expect(await extractFrames(trace.getFrame(2))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[2, []]]),
+      );
+      expect(await extractFrames(trace.getFrame(3))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[3, []]]),
+      );
+    });
   });
 
-  it('getFrame()', async () => {
-    expect(await extractFrames(trace.getFrame(0))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[0, ['entry-0']]]),
-    );
-    expect(await extractFrames(trace.getFrame(1))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[1, ['entry-1', 'entry-2']]]),
-    );
-    expect(await extractFrames(trace.getFrame(2))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[2, []]]),
-    );
-    expect(await extractFrames(trace.getFrame(3))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[3, []]]),
-    );
-    expect(await extractFrames(trace.getFrame(4))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[4, ['entry-3']]]),
-    );
-    expect(await extractFrames(trace.getFrame(5))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[5, ['entry-3']]]),
-    );
-    expect(await extractFrames(trace.getFrame(6))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[6, ['entry-4']]]),
-    );
+  describe('findClosestEntry()', () => {
+    it('returns undefined for empty trace', async () => {
+      expect(trace.sliceEntries(0, 0).findClosestEntry(time10)).toBeUndefined();
+    });
+
+    it('returns closest entry for slice', async () => {
+      const slice = trace.sliceEntries(1, -1);
+      expect(await slice.findClosestEntry(time9)?.getValue()).toBe('entry-1');
+      expect(await slice.findClosestEntry(time10)?.getValue()).toBe('entry-1');
+      expect(await slice.findClosestEntry(time11)?.getValue()).toBe('entry-1');
+      expect(await slice.findClosestEntry(time12)?.getValue()).toBe('entry-3');
+      expect(await slice.findClosestEntry(time13)?.getValue()).toBe('entry-3');
+      expect(await slice.findClosestEntry(time14)?.getValue()).toBe('entry-3');
+    });
+
+    it('returns closest entry for full trace', async () => {
+      expect(await trace.findClosestEntry(time9)?.getValue()).toBe('entry-0');
+      expect(await trace.findClosestEntry(time10)?.getValue()).toBe('entry-0');
+      expect(await trace.findClosestEntry(time11)?.getValue()).toBe('entry-1');
+      expect(await trace.findClosestEntry(time12)?.getValue()).toBe('entry-3');
+      expect(await trace.findClosestEntry(time13)?.getValue()).toBe('entry-4');
+      expect(await trace.findClosestEntry(time14)?.getValue()).toBe('entry-4');
+    });
   });
 
-  it('findClosestEntry()', async () => {
-    // empty
-    expect(trace.sliceEntries(0, 0).findClosestEntry(time10)).toBeUndefined();
+  describe('findFirstGreaterOrEqualEntry()', () => {
+    it('returns undefined for empty trace', async () => {
+      expect(
+        trace.sliceEntries(0, 0).findFirstGreaterOrEqualEntry(time10),
+      ).toBeUndefined();
+    });
 
-    // slice
-    const slice = trace.sliceEntries(1, -1);
-    expect(await slice.findClosestEntry(time9)?.getValue()).toBe('entry-1');
-    expect(await slice.findClosestEntry(time10)?.getValue()).toBe('entry-1');
-    expect(await slice.findClosestEntry(time11)?.getValue()).toBe('entry-1');
-    expect(await slice.findClosestEntry(time12)?.getValue()).toBe('entry-3');
-    expect(await slice.findClosestEntry(time13)?.getValue()).toBe('entry-3');
-    expect(await slice.findClosestEntry(time14)?.getValue()).toBe('entry-3');
+    it('returns first greater or equal entry for slice', async () => {
+      const slice = trace.sliceEntries(1, -1);
+      expect(
+        await slice.findFirstGreaterOrEqualEntry(time9)?.getValue(),
+      ).toEqual('entry-1');
+      expect(await slice.findFirstGreaterOrEqualEntry(time10)?.getValue()).toBe(
+        'entry-1',
+      );
+      expect(await slice.findFirstGreaterOrEqualEntry(time11)?.getValue()).toBe(
+        'entry-1',
+      );
+      expect(await slice.findFirstGreaterOrEqualEntry(time12)?.getValue()).toBe(
+        'entry-3',
+      );
+      expect(slice.findFirstGreaterOrEqualEntry(time13)).toBeUndefined();
+    });
 
-    // full trace
-    expect(await trace.findClosestEntry(time9)?.getValue()).toBe('entry-0');
-    expect(await trace.findClosestEntry(time10)?.getValue()).toBe('entry-0');
-    expect(await trace.findClosestEntry(time11)?.getValue()).toBe('entry-1');
-    expect(await trace.findClosestEntry(time12)?.getValue()).toBe('entry-3');
-    expect(await trace.findClosestEntry(time13)?.getValue()).toBe('entry-4');
-    expect(await trace.findClosestEntry(time14)?.getValue()).toBe('entry-4');
+    it('returns first greater or equal entry for full trace', async () => {
+      expect(
+        await trace.findFirstGreaterOrEqualEntry(time9)?.getValue(),
+      ).toEqual('entry-0');
+      expect(await trace.findFirstGreaterOrEqualEntry(time10)?.getValue()).toBe(
+        'entry-0',
+      );
+      expect(await trace.findFirstGreaterOrEqualEntry(time11)?.getValue()).toBe(
+        'entry-1',
+      );
+      expect(await trace.findFirstGreaterOrEqualEntry(time12)?.getValue()).toBe(
+        'entry-3',
+      );
+      expect(await trace.findFirstGreaterOrEqualEntry(time13)?.getValue()).toBe(
+        'entry-4',
+      );
+      expect(trace.findFirstGreaterOrEqualEntry(time14)).toBeUndefined();
+    });
   });
 
-  it('findFirstGreaterOrEqualEntry()', async () => {
-    // empty
-    expect(
-      trace.sliceEntries(0, 0).findFirstGreaterOrEqualEntry(time10),
-    ).toBeUndefined();
+  describe('findFirstGreaterEntry()', () => {
+    it('returns undefined for empty trace', async () => {
+      expect(
+        trace.sliceEntries(0, 0).findFirstGreaterEntry(time10),
+      ).toBeUndefined();
+    });
 
-    // slice
-    const slice = trace.sliceEntries(1, -1);
-    expect(await slice.findFirstGreaterOrEqualEntry(time9)?.getValue()).toEqual(
-      'entry-1',
-    );
-    expect(await slice.findFirstGreaterOrEqualEntry(time10)?.getValue()).toBe(
-      'entry-1',
-    );
-    expect(await slice.findFirstGreaterOrEqualEntry(time11)?.getValue()).toBe(
-      'entry-1',
-    );
-    expect(await slice.findFirstGreaterOrEqualEntry(time12)?.getValue()).toBe(
-      'entry-3',
-    );
-    expect(await slice.findFirstGreaterOrEqualEntry(time13)).toBeUndefined();
+    it('returns first greater entry for slice', async () => {
+      const slice = trace.sliceEntries(1, -1);
+      expect(await slice.findFirstGreaterEntry(time9)?.getValue()).toEqual(
+        'entry-1',
+      );
+      expect(await slice.findFirstGreaterEntry(time10)?.getValue()).toEqual(
+        'entry-1',
+      );
+      expect(await slice.findFirstGreaterEntry(time11)?.getValue()).toEqual(
+        'entry-3',
+      );
+      expect(slice.findFirstGreaterEntry(time12)).toBeUndefined();
+    });
 
-    // full trace
-    expect(await trace.findFirstGreaterOrEqualEntry(time9)?.getValue()).toEqual(
-      'entry-0',
-    );
-    expect(await trace.findFirstGreaterOrEqualEntry(time10)?.getValue()).toBe(
-      'entry-0',
-    );
-    expect(await trace.findFirstGreaterOrEqualEntry(time11)?.getValue()).toBe(
-      'entry-1',
-    );
-    expect(await trace.findFirstGreaterOrEqualEntry(time12)?.getValue()).toBe(
-      'entry-3',
-    );
-    expect(await trace.findFirstGreaterOrEqualEntry(time13)?.getValue()).toBe(
-      'entry-4',
-    );
-    expect(await trace.findFirstGreaterOrEqualEntry(time14)).toBeUndefined();
+    it('returns first greater entry for full trace', async () => {
+      expect(await trace.findFirstGreaterEntry(time9)?.getValue()).toEqual(
+        'entry-0',
+      );
+      expect(await trace.findFirstGreaterEntry(time10)?.getValue()).toEqual(
+        'entry-1',
+      );
+      expect(await trace.findFirstGreaterEntry(time11)?.getValue()).toEqual(
+        'entry-3',
+      );
+      expect(await trace.findFirstGreaterEntry(time12)?.getValue()).toEqual(
+        'entry-4',
+      );
+      expect(trace.findFirstGreaterEntry(time13)).toBeUndefined();
+    });
   });
 
-  it('findFirstGreaterEntry()', async () => {
-    // empty
-    expect(
-      trace.sliceEntries(0, 0).findFirstGreaterEntry(time10),
-    ).toBeUndefined();
+  describe('findLastLowerOrEqualEntry()', () => {
+    it('returns undefined for empty trace', async () => {
+      expect(
+        trace.sliceEntries(0, 0).findLastLowerOrEqualEntry(time10),
+      ).toBeUndefined();
+    });
 
-    // slice
-    const slice = trace.sliceEntries(1, -1);
-    expect(await slice.findFirstGreaterEntry(time9)?.getValue()).toEqual(
-      'entry-1',
-    );
-    expect(await slice.findFirstGreaterEntry(time10)?.getValue()).toEqual(
-      'entry-1',
-    );
-    expect(await slice.findFirstGreaterEntry(time11)?.getValue()).toEqual(
-      'entry-3',
-    );
-    expect(slice.findFirstGreaterEntry(time12)).toBeUndefined();
+    it('returns last lower or equal entry for slice', async () => {
+      const slice = trace.sliceEntries(1, -1);
+      expect(slice.findLastLowerOrEqualEntry(time9)).toBeUndefined();
+      expect(slice.findLastLowerOrEqualEntry(time10)).toBeUndefined();
+      expect(await slice.findLastLowerOrEqualEntry(time11)?.getValue()).toEqual(
+        'entry-2',
+      );
+      expect(await slice.findLastLowerOrEqualEntry(time12)?.getValue()).toEqual(
+        'entry-3',
+      );
+      expect(await slice.findLastLowerOrEqualEntry(time13)?.getValue()).toEqual(
+        'entry-3',
+      );
+    });
 
-    // full trace
-    expect(await trace.findFirstGreaterEntry(time9)?.getValue()).toEqual(
-      'entry-0',
-    );
-    expect(await trace.findFirstGreaterEntry(time10)?.getValue()).toEqual(
-      'entry-1',
-    );
-    expect(await trace.findFirstGreaterEntry(time11)?.getValue()).toEqual(
-      'entry-3',
-    );
-    expect(await trace.findFirstGreaterEntry(time12)?.getValue()).toEqual(
-      'entry-4',
-    );
-    expect(trace.findFirstGreaterEntry(time13)).toBeUndefined();
+    it('returns last lower or equal entry for full trace', async () => {
+      expect(trace.findLastLowerOrEqualEntry(time9)).toBeUndefined();
+      expect(await trace.findLastLowerOrEqualEntry(time10)?.getValue()).toEqual(
+        'entry-0',
+      );
+      expect(await trace.findLastLowerOrEqualEntry(time11)?.getValue()).toEqual(
+        'entry-2',
+      );
+      expect(await trace.findLastLowerOrEqualEntry(time12)?.getValue()).toEqual(
+        'entry-3',
+      );
+      expect(await trace.findLastLowerOrEqualEntry(time13)?.getValue()).toEqual(
+        'entry-4',
+      );
+      expect(await trace.findLastLowerOrEqualEntry(time14)?.getValue()).toEqual(
+        'entry-4',
+      );
+    });
   });
 
-  it('findLastLowerOrEqualEntry()', async () => {
-    // empty
-    expect(
-      trace.sliceEntries(0, 0).findLastLowerOrEqualEntry(time10),
-    ).toBeUndefined();
+  describe('findLastLowerEntry()', () => {
+    it('returns undefined for empty trace', async () => {
+      expect(
+        trace.sliceEntries(0, 0).findLastLowerEntry(time10),
+      ).toBeUndefined();
+    });
 
-    // slice
-    const slice = trace.sliceEntries(1, -1);
-    expect(slice.findLastLowerOrEqualEntry(time9)).toBeUndefined();
-    expect(slice.findLastLowerOrEqualEntry(time10)).toBeUndefined();
-    expect(await slice.findLastLowerOrEqualEntry(time11)?.getValue()).toEqual(
-      'entry-2',
-    );
-    expect(await slice.findLastLowerOrEqualEntry(time12)?.getValue()).toEqual(
-      'entry-3',
-    );
-    expect(await slice.findLastLowerOrEqualEntry(time13)?.getValue()).toEqual(
-      'entry-3',
-    );
+    it('returns last lower entry for slice', async () => {
+      const slice = trace.sliceEntries(1, -1);
+      expect(slice.findLastLowerEntry(time9)).toBeUndefined();
+      expect(slice.findLastLowerEntry(time10)).toBeUndefined();
+      expect(slice.findLastLowerEntry(time11)).toBeUndefined();
+      expect(await slice.findLastLowerEntry(time12)?.getValue()).toEqual(
+        'entry-2',
+      );
+      expect(await slice.findLastLowerEntry(time13)?.getValue()).toEqual(
+        'entry-3',
+      );
+      expect(await slice.findLastLowerEntry(time14)?.getValue()).toEqual(
+        'entry-3',
+      );
+      expect(await slice.findLastLowerEntry(time15)?.getValue()).toEqual(
+        'entry-3',
+      );
+    });
 
-    // full trace
-    expect(trace.findLastLowerOrEqualEntry(time9)).toBeUndefined();
-    expect(await trace.findLastLowerOrEqualEntry(time10)?.getValue()).toEqual(
-      'entry-0',
-    );
-    expect(await trace.findLastLowerOrEqualEntry(time11)?.getValue()).toEqual(
-      'entry-2',
-    );
-    expect(await trace.findLastLowerOrEqualEntry(time12)?.getValue()).toEqual(
-      'entry-3',
-    );
-    expect(await trace.findLastLowerOrEqualEntry(time13)?.getValue()).toEqual(
-      'entry-4',
-    );
-    expect(await trace.findLastLowerOrEqualEntry(time14)?.getValue()).toEqual(
-      'entry-4',
-    );
+    it('returns last lower entry for full trace', async () => {
+      expect(trace.findLastLowerEntry(time9)).toBeUndefined();
+      expect(trace.findLastLowerEntry(time10)).toBeUndefined();
+      expect(await trace.findLastLowerEntry(time11)?.getValue()).toEqual(
+        'entry-0',
+      );
+      expect(await trace.findLastLowerEntry(time12)?.getValue()).toEqual(
+        'entry-2',
+      );
+      expect(await trace.findLastLowerEntry(time13)?.getValue()).toEqual(
+        'entry-3',
+      );
+      expect(await trace.findLastLowerEntry(time14)?.getValue()).toEqual(
+        'entry-4',
+      );
+      expect(await trace.findLastLowerEntry(time15)?.getValue()).toEqual(
+        'entry-4',
+      );
+    });
   });
 
-  it('findLastLowerEntry()', async () => {
-    // empty
-    expect(trace.sliceEntries(0, 0).findLastLowerEntry(time10)).toBeUndefined();
-
-    // slice
-    const slice = trace.sliceEntries(1, -1);
-    expect(slice.findLastLowerEntry(time9)).toBeUndefined();
-    expect(slice.findLastLowerEntry(time10)).toBeUndefined();
-    expect(slice.findLastLowerEntry(time11)).toBeUndefined();
-    expect(await slice.findLastLowerEntry(time12)?.getValue()).toEqual(
-      'entry-2',
-    );
-    expect(await slice.findLastLowerEntry(time13)?.getValue()).toEqual(
-      'entry-3',
-    );
-    expect(await slice.findLastLowerEntry(time14)?.getValue()).toEqual(
-      'entry-3',
-    );
-    expect(await slice.findLastLowerEntry(time15)?.getValue()).toEqual(
-      'entry-3',
-    );
-
-    // full trace
-    expect(trace.findLastLowerEntry(time9)).toBeUndefined();
-    expect(trace.findLastLowerEntry(time10)).toBeUndefined();
-    expect(await trace.findLastLowerEntry(time11)?.getValue()).toEqual(
-      'entry-0',
-    );
-    expect(await trace.findLastLowerEntry(time12)?.getValue()).toEqual(
-      'entry-2',
-    );
-    expect(await trace.findLastLowerEntry(time13)?.getValue()).toEqual(
-      'entry-3',
-    );
-    expect(await trace.findLastLowerEntry(time14)?.getValue()).toEqual(
-      'entry-4',
-    );
-    expect(await trace.findLastLowerEntry(time15)?.getValue()).toEqual(
-      'entry-4',
-    );
-  });
-
-  // Hint: look at frame mapping specified in test's set up to fully understand the assertions
-  it('sliceEntries()', async () => {
+  describe('sliceEntries()', () => {
     const slice = trace.sliceEntries(1, 4);
-
-    const expectedEntriesFull = ['entry-1', 'entry-2', 'entry-3'];
     const expectedFramesEmpty = new Map<AbsoluteFrameIndex, string[]>();
+    const expectedEntriesFull = ['entry-1', 'entry-2', 'entry-3'];
     const expectedFramesFull = new Map<AbsoluteFrameIndex, string[]>([
       [1, ['entry-1', 'entry-2']],
       [2, []],
@@ -284,8 +320,7 @@ describe('Trace', () => {
       [5, ['entry-3']],
     ]);
 
-    // empty
-    {
+    it('creates empty slice', async () => {
       expect(await extractFrames(slice.sliceEntries(1, 1))).toEqual(
         expectedFramesEmpty,
       );
@@ -305,10 +340,9 @@ describe('Trace', () => {
         expectedFramesEmpty,
       );
       expect(await extractEntries(slice.sliceEntries(-1, -2))).toEqual([]);
-    }
+    });
 
-    // full
-    {
+    it('creates full slice', async () => {
       expect(await extractEntries(slice.sliceEntries())).toEqual(
         expectedEntriesFull,
       );
@@ -343,10 +377,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceEntries(-3, 3))).toEqual(
         expectedFramesFull,
       );
-    }
+    });
 
-    // slice away front (positive index)
-    {
+    it('slices away front (positive index)', async () => {
       expect(await extractEntries(slice.sliceEntries(1))).toEqual([
         'entry-2',
         'entry-3',
@@ -383,10 +416,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceEntries(1000000))).toEqual(
         expectedFramesEmpty,
       );
-    }
+    });
 
-    // slice away front (negative index)
-    {
+    it('slices away front (negative index)', async () => {
       expect(await extractEntries(slice.sliceEntries(-3))).toEqual(
         expectedEntriesFull,
       );
@@ -415,10 +447,9 @@ describe('Trace', () => {
           [5, ['entry-3']],
         ]),
       );
-    }
+    });
 
-    // slice away back (positive index)
-    {
+    it('slices away back (positive index)', async () => {
       expect(await extractEntries(slice.sliceEntries(undefined, 2))).toEqual([
         'entry-1',
         'entry-2',
@@ -440,10 +471,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceEntries(undefined, 0))).toEqual(
         expectedFramesEmpty,
       );
-    }
+    });
 
-    // slice away back (negative index)
-    {
+    it('slices away back (negative index)', async () => {
       expect(await extractEntries(slice.sliceEntries(undefined, -1))).toEqual([
         'entry-1',
         'entry-2',
@@ -479,11 +509,10 @@ describe('Trace', () => {
       expect(
         await extractFrames(slice.sliceEntries(undefined, -1000000)),
       ).toEqual(expectedFramesEmpty);
-    }
+    });
   });
 
-  // Hint: look at frame mapping specified in test's set up to fully understand the assertions
-  it('sliceTime()', async () => {
+  describe('sliceTime()', () => {
     const slice = trace.sliceTime(time11, time13); // drop first + last entries
 
     const expectedEntriesFull = ['entry-1', 'entry-2', 'entry-3'];
@@ -496,8 +525,7 @@ describe('Trace', () => {
       [5, ['entry-3']],
     ]);
 
-    // empty
-    {
+    it('creates empty slice', async () => {
       expect(await extractEntries(slice.sliceTime(time11, time11))).toEqual([]);
       expect(await extractFrames(slice.sliceTime(time11, time11))).toEqual(
         expectedFramesEmpty,
@@ -527,10 +555,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceTime(time15, time14))).toEqual(
         expectedFramesEmpty,
       );
-    }
+    });
 
-    // full
-    {
+    it('creates full slice', async () => {
       expect(await extractEntries(slice.sliceTime())).toEqual(
         expectedEntriesFull,
       );
@@ -572,10 +599,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceTime(time10, time14))).toEqual(
         expectedFramesFull,
       );
-    }
+    });
 
-    // middle
-    {
+    it('creates middle slice', async () => {
       expect(await extractEntries(slice.sliceTime(time12, time13))).toEqual([
         'entry-3',
       ]);
@@ -585,10 +611,9 @@ describe('Trace', () => {
           [5, ['entry-3']],
         ]),
       );
-    }
+    });
 
-    // slice away front
-    {
+    it('slices away front', async () => {
       expect(await extractEntries(slice.sliceTime(time12))).toEqual([
         'entry-3',
       ]);
@@ -613,10 +638,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceTime(time15))).toEqual(
         expectedFramesEmpty,
       );
-    }
+    });
 
-    // slice away back
-    {
+    it('slice away back', async () => {
       expect(await extractEntries(slice.sliceTime(undefined, time12))).toEqual([
         'entry-1',
         'entry-2',
@@ -645,15 +669,13 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceTime(undefined, time9))).toEqual(
         expectedFramesEmpty,
       );
-    }
+    });
   });
 
-  // Hint: look at frame mapping specified in test's set up to fully understand the assertions
-  it('sliceFrames()', async () => {
+  describe('sliceFrames()', () => {
     const slice = trace.sliceEntries(1, -1);
 
-    // empty
-    {
+    it('creates empty slice', async () => {
       const expectedEntries = new Array<string>();
       const expectedFrames = new Map<AbsoluteFrameIndex, string[]>([]);
       expect(await extractEntries(slice.sliceFrames(1, 1))).toEqual(
@@ -674,10 +696,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceFrames(3, 2))).toEqual(
         expectedFrames,
       );
-    }
+    });
 
-    // middle
-    {
+    it('creates middle slice', async () => {
       expect(await extractEntries(slice.sliceFrames(2, 3))).toEqual([]);
       expect(await extractFrames(slice.sliceFrames(2, 3))).toEqual(
         new Map<AbsoluteFrameIndex, string[]>([[2, []]]),
@@ -699,10 +720,9 @@ describe('Trace', () => {
           [4, ['entry-3']],
         ]),
       );
-    }
+    });
 
-    // full
-    {
+    it('creates full slice', async () => {
       const expectedEntries = ['entry-1', 'entry-2', 'entry-3'];
       const expectedFrames = new Map<AbsoluteFrameIndex, string[]>([
         [1, ['entry-1', 'entry-2']],
@@ -737,10 +757,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceFrames(0, 7))).toEqual(
         expectedFrames,
       );
-    }
+    });
 
-    // slice away front
-    {
+    it('slice away front', async () => {
       expect(await extractEntries(slice.sliceFrames(2))).toEqual(['entry-3']);
       expect(await extractFrames(slice.sliceFrames(2))).toEqual(
         new Map<AbsoluteFrameIndex, string[]>([
@@ -769,10 +788,9 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceFrames(1000))).toEqual(
         new Map<AbsoluteFrameIndex, string[]>([]),
       );
-    }
+    });
 
-    // slice away back
-    {
+    it('slice away back', async () => {
       expect(await extractEntries(slice.sliceFrames(undefined, 6))).toEqual([
         'entry-1',
         'entry-2',
@@ -836,110 +854,118 @@ describe('Trace', () => {
       expect(await extractFrames(slice.sliceFrames(undefined, 0))).toEqual(
         new Map<AbsoluteFrameIndex, string[]>(),
       );
-    }
+    });
   });
 
-  it('can slice full trace', async () => {
-    // entries
-    expect(await extractEntries(trace.sliceEntries(1, 1))).toEqual([]);
-    expect(await extractEntries(trace.sliceEntries())).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractEntries(trace.sliceEntries(2))).toEqual([
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractEntries(trace.sliceEntries(-3))).toEqual([
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractEntries(trace.sliceEntries(undefined, 3))).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-    ]);
-    expect(await extractEntries(trace.sliceEntries(undefined, -2))).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-    ]);
-    expect(await extractEntries(trace.sliceEntries(1, 4))).toEqual([
-      'entry-1',
-      'entry-2',
-      'entry-3',
-    ]);
+  describe('full trace slicing', () => {
+    it('can slice entries', async () => {
+      expect(await extractEntries(trace.sliceEntries(1, 1))).toEqual([]);
+      expect(await extractEntries(trace.sliceEntries())).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractEntries(trace.sliceEntries(2))).toEqual([
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractEntries(trace.sliceEntries(-3))).toEqual([
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractEntries(trace.sliceEntries(undefined, 3))).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+      ]);
+      expect(await extractEntries(trace.sliceEntries(undefined, -2))).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+      ]);
+      expect(await extractEntries(trace.sliceEntries(1, 4))).toEqual([
+        'entry-1',
+        'entry-2',
+        'entry-3',
+      ]);
+    });
 
-    // time
-    const time12 = makeRealTimestamp(12n);
-    const time13 = makeRealTimestamp(13n);
-    expect(await extractEntries(trace.sliceTime(time12, time12))).toEqual([]);
-    expect(await extractEntries(trace.sliceTime())).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractEntries(trace.sliceTime(time12, time13))).toEqual([
-      'entry-3',
-    ]);
-    expect(await extractEntries(trace.sliceTime(time12))).toEqual([
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractEntries(trace.sliceTime(undefined, time12))).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-    ]);
+    it('can slice time', async () => {
+      const time12 = makeRealTimestamp(12n);
+      const time13 = makeRealTimestamp(13n);
+      expect(await extractEntries(trace.sliceTime(time12, time12))).toEqual([]);
+      expect(await extractEntries(trace.sliceTime())).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractEntries(trace.sliceTime(time12, time13))).toEqual([
+        'entry-3',
+      ]);
+      expect(await extractEntries(trace.sliceTime(time12))).toEqual([
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractEntries(trace.sliceTime(undefined, time12))).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+      ]);
+    });
 
-    // frames
-    expect(await extractEntries(trace.sliceFrames(1, 1))).toEqual([]);
-    expect(await extractEntries(trace.sliceFrames())).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractEntries(trace.sliceFrames(2))).toEqual([
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractEntries(trace.sliceFrames(undefined, 5))).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-      'entry-3',
-    ]);
-    expect(await extractEntries(trace.sliceFrames(2, 5))).toEqual(['entry-3']);
+    it('can slice frames', async () => {
+      expect(await extractEntries(trace.sliceFrames(1, 1))).toEqual([]);
+      expect(await extractEntries(trace.sliceFrames())).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractEntries(trace.sliceFrames(2))).toEqual([
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractEntries(trace.sliceFrames(undefined, 5))).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+        'entry-3',
+      ]);
+      expect(await extractEntries(trace.sliceFrames(2, 5))).toEqual([
+        'entry-3',
+      ]);
+    });
   });
 
-  it('can slice empty trace', async () => {
+  describe('empty trace slicing', () => {
     const empty = trace.sliceEntries(0, 0);
 
-    // entries
-    expect(await extractEntries(empty.sliceEntries())).toEqual([]);
-    expect(await extractEntries(empty.sliceEntries(1))).toEqual([]);
-    expect(await extractEntries(empty.sliceEntries(1, 2))).toEqual([]);
+    it('can slice entries', async () => {
+      expect(await extractEntries(empty.sliceEntries())).toEqual([]);
+      expect(await extractEntries(empty.sliceEntries(1))).toEqual([]);
+      expect(await extractEntries(empty.sliceEntries(1, 2))).toEqual([]);
+    });
 
-    // time
-    const time12 = makeRealTimestamp(12n);
-    const time13 = makeRealTimestamp(13n);
-    expect(await extractEntries(empty.sliceTime())).toEqual([]);
-    expect(await extractEntries(empty.sliceTime(time12))).toEqual([]);
-    expect(await extractEntries(empty.sliceTime(time12, time13))).toEqual([]);
+    it('can slice time', async () => {
+      const time12 = makeRealTimestamp(12n);
+      const time13 = makeRealTimestamp(13n);
+      expect(await extractEntries(empty.sliceTime())).toEqual([]);
+      expect(await extractEntries(empty.sliceTime(time12))).toEqual([]);
+      expect(await extractEntries(empty.sliceTime(time12, time13))).toEqual([]);
+    });
 
-    // frames
-    expect(await extractEntries(empty.sliceFrames())).toEqual([]);
-    expect(await extractEntries(empty.sliceFrames(1))).toEqual([]);
-    expect(await extractEntries(empty.sliceFrames(1, 2))).toEqual([]);
+    it('can slice frames', async () => {
+      expect(await extractEntries(empty.sliceFrames())).toEqual([]);
+      expect(await extractEntries(empty.sliceFrames(1))).toEqual([]);
+      expect(await extractEntries(empty.sliceFrames(1, 2))).toEqual([]);
+    });
   });
 
   it('forEachEntry()', async () => {
@@ -967,10 +993,8 @@ describe('Trace', () => {
     ]);
   });
 
-  // Hint: look at frame mapping specified in test's set up to fully understand the assertions
-  it('forEachFrame()', async () => {
-    // full trace
-    {
+  describe('forEachFrame()', () => {
+    it('can iterate full trace', async () => {
       const expected = new Map<AbsoluteFrameIndex, string[]>([
         [0, ['entry-0']],
         [1, ['entry-1', 'entry-2']],
@@ -981,9 +1005,9 @@ describe('Trace', () => {
         [6, ['entry-4']],
       ]);
       expect(await extractFrames(trace)).toEqual(expected);
-    }
-    // slice
-    {
+    });
+
+    it('can iterate slice', async () => {
       const slice = trace.sliceFrames(1, 5);
       const expected = new Map<AbsoluteFrameIndex, string[]>([
         [1, ['entry-1', 'entry-2']],
@@ -992,7 +1016,7 @@ describe('Trace', () => {
         [4, ['entry-3']],
       ]);
       expect(await extractFrames(slice)).toEqual(expected);
-    }
+    });
   });
 
   it('updates frames range when slicing', () => {
@@ -1028,7 +1052,7 @@ describe('Trace', () => {
     );
   });
 
-  it('can handle some trace entries with unavailable frame info', async () => {
+  describe('trace entries with unavailable frame info', () => {
     // Entry:      0     1     2     3     4
     //                   |           |
     // Frame:            0           2
@@ -1040,141 +1064,146 @@ describe('Trace', () => {
       .setFrame(3, 2)
       .build();
 
-    // Slice entries
-    expect(await extractEntries(trace.sliceEntries())).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractFrames(trace.sliceEntries())).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([
-        [0, ['entry-1']],
-        [1, []],
-        [2, ['entry-3']],
-      ]),
-    );
+    it('can slice entries', async () => {
+      expect(await extractEntries(trace.sliceEntries())).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceEntries())).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([
+          [0, ['entry-1']],
+          [1, []],
+          [2, ['entry-3']],
+        ]),
+      );
 
-    expect(await extractEntries(trace.sliceEntries(1))).toEqual([
-      'entry-1',
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractFrames(trace.sliceEntries(1))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([
-        [0, ['entry-1']],
-        [1, []],
-        [2, ['entry-3']],
-      ]),
-    );
+      expect(await extractEntries(trace.sliceEntries(1))).toEqual([
+        'entry-1',
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceEntries(1))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([
+          [0, ['entry-1']],
+          [1, []],
+          [2, ['entry-3']],
+        ]),
+      );
 
-    expect(await extractEntries(trace.sliceEntries(2))).toEqual([
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractFrames(trace.sliceEntries(2))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[2, ['entry-3']]]),
-    );
+      expect(await extractEntries(trace.sliceEntries(2))).toEqual([
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceEntries(2))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[2, ['entry-3']]]),
+      );
 
-    expect(await extractEntries(trace.sliceEntries(3))).toEqual([
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractFrames(trace.sliceEntries(3))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[2, ['entry-3']]]),
-    );
+      expect(await extractEntries(trace.sliceEntries(3))).toEqual([
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceEntries(3))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[2, ['entry-3']]]),
+      );
 
-    expect(await extractEntries(trace.sliceEntries(4))).toEqual(['entry-4']);
-    expect(await extractFrames(trace.sliceEntries(4))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>(),
-    );
+      expect(await extractEntries(trace.sliceEntries(4))).toEqual(['entry-4']);
+      expect(await extractFrames(trace.sliceEntries(4))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>(),
+      );
+    });
 
-    // Slice time
-    expect(await extractEntries(trace.sliceTime())).toEqual([
-      'entry-0',
-      'entry-1',
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractFrames(trace.sliceTime())).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([
-        [0, ['entry-1']],
-        [1, []],
-        [2, ['entry-3']],
-      ]),
-    );
+    it('can slice time', async () => {
+      expect(await extractEntries(trace.sliceTime())).toEqual([
+        'entry-0',
+        'entry-1',
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceTime())).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([
+          [0, ['entry-1']],
+          [1, []],
+          [2, ['entry-3']],
+        ]),
+      );
 
-    expect(await extractEntries(trace.sliceTime(time11))).toEqual([
-      'entry-1',
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractFrames(trace.sliceTime(time11))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([
-        [0, ['entry-1']],
-        [1, []],
-        [2, ['entry-3']],
-      ]),
-    );
+      expect(await extractEntries(trace.sliceTime(time11))).toEqual([
+        'entry-1',
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceTime(time11))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([
+          [0, ['entry-1']],
+          [1, []],
+          [2, ['entry-3']],
+        ]),
+      );
 
-    expect(await extractEntries(trace.sliceTime(time12))).toEqual([
-      'entry-2',
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractFrames(trace.sliceTime(time12))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[2, ['entry-3']]]),
-    );
+      expect(await extractEntries(trace.sliceTime(time12))).toEqual([
+        'entry-2',
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceTime(time12))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[2, ['entry-3']]]),
+      );
 
-    expect(await extractEntries(trace.sliceTime(time13))).toEqual([
-      'entry-3',
-      'entry-4',
-    ]);
-    expect(await extractFrames(trace.sliceTime(time13))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([[2, ['entry-3']]]),
-    );
+      expect(await extractEntries(trace.sliceTime(time13))).toEqual([
+        'entry-3',
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceTime(time13))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([[2, ['entry-3']]]),
+      );
 
-    expect(await extractEntries(trace.sliceTime(time14))).toEqual(['entry-4']);
-    expect(await extractFrames(trace.sliceTime(time14))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>(),
-    );
+      expect(await extractEntries(trace.sliceTime(time14))).toEqual([
+        'entry-4',
+      ]);
+      expect(await extractFrames(trace.sliceTime(time14))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>(),
+      );
+    });
 
-    // Slice frames
-    expect(await extractEntries(trace.sliceFrames())).toEqual([
-      'entry-1',
-      'entry-2',
-      'entry-3',
-    ]);
-    expect(await extractFrames(trace.sliceFrames())).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([
-        [0, ['entry-1']],
-        [1, []],
-        [2, ['entry-3']],
-      ]),
-    );
+    it('can slice frames', async () => {
+      expect(await extractEntries(trace.sliceFrames())).toEqual([
+        'entry-1',
+        'entry-2',
+        'entry-3',
+      ]);
+      expect(await extractFrames(trace.sliceFrames())).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([
+          [0, ['entry-1']],
+          [1, []],
+          [2, ['entry-3']],
+        ]),
+      );
 
-    expect(await extractEntries(trace.sliceFrames(1))).toEqual(['entry-3']);
-    expect(await extractFrames(trace.sliceFrames(1))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([
-        [1, []],
-        [2, ['entry-3']],
-      ]),
-    );
+      expect(await extractEntries(trace.sliceFrames(1))).toEqual(['entry-3']);
+      expect(await extractFrames(trace.sliceFrames(1))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([
+          [1, []],
+          [2, ['entry-3']],
+        ]),
+      );
 
-    expect(await extractEntries(trace.sliceFrames(undefined, 2))).toEqual([
-      'entry-1',
-    ]);
-    expect(await extractFrames(trace.sliceFrames(undefined, 2))).toEqual(
-      new Map<AbsoluteFrameIndex, string[]>([
-        [0, ['entry-1']],
-        [1, []],
-      ]),
-    );
+      expect(await extractEntries(trace.sliceFrames(undefined, 2))).toEqual([
+        'entry-1',
+      ]);
+      expect(await extractFrames(trace.sliceFrames(undefined, 2))).toEqual(
+        new Map<AbsoluteFrameIndex, string[]>([
+          [0, ['entry-1']],
+          [1, []],
+        ]),
+      );
+    });
   });
 
   it('can handle unavailable frame info', async () => {
@@ -1203,9 +1232,8 @@ describe('Trace', () => {
     }).toThrow();
   });
 
-  it('can handle empty frame info', async () => {
-    // empty trace
-    {
+  describe('empty frame info', () => {
+    it('can extract entries and frames for empty trace', async () => {
       const trace = new TraceBuilder<string>()
         .setEntries([])
         .setTimestamps([])
@@ -1231,9 +1259,9 @@ describe('Trace', () => {
       expect(await extractFrames(trace.sliceFrames())).toEqual(
         new Map<AbsoluteFrameIndex, string[]>(),
       );
-    }
-    // non-empty trace
-    {
+    });
+
+    it('can extract entries and frames for non-empty trace', async () => {
       const trace = new TraceBuilder<string>()
         .setEntries(['entry-0', 'entry-1', 'entry-2'])
         .setTimestamps([time10, time11, time12])
@@ -1269,7 +1297,7 @@ describe('Trace', () => {
       expect(await extractFrames(trace.sliceFrames())).toEqual(
         new Map<AbsoluteFrameIndex, string[]>(),
       );
-    }
+    });
   });
 
   it('isDump()', () => {
@@ -1352,5 +1380,20 @@ describe('Trace', () => {
     parser.onDestroy = jasmine.createSpy();
     trace.onDestroy();
     expect(parser.onDestroy).toHaveBeenCalledTimes(1);
+  });
+
+  describe('getTimestampRange()', () => {
+    it('returns undefined for empty trace', () => {
+      const emptyTrace = makeEmptyTrace(TraceType.TEST_TRACE_STRING);
+      expect(emptyTrace.getTimestampRange()).toBeUndefined();
+    });
+
+    it('returns timestamp range for non-empty trace', () => {
+      const trace = new TraceBuilder<string>()
+        .setEntries(['entry-0', 'entry-1', 'entry-2'])
+        .setTimestamps([time10, time11, time12])
+        .build();
+      expect(trace.getTimestampRange()).toEqual(new TimeRange(time10, time12));
+    });
   });
 });

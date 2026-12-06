@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
@@ -24,19 +25,27 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
-import {TransitionsEntry, UiData} from '@ui/transitions/ui_data';
+import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {UiData} from '@ui/transitions/ui_data';
 
 import {ViewerTransitionsComponent} from './viewer_transitions_component';
 
-class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTest<ViewerTransitionsComponent> {
+class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTester<
+  ViewerTransitionsComponent,
+  UiData
+> {
   protected override readonly testProperties = true;
+  protected override readonly canPropagateProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 8;
   protected override readonly propertiesSectionTitle = 'SELECTED TRANSITION';
   protected override readonly propertiesPlaceholder =
     'No current or selected transition.';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 1,
+  };
 
   private readonly transitionTree = new HierarchyTreeBuilder()
     .setId('TransitionTraceEntry')
@@ -65,7 +74,7 @@ class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTest<View
     const trace = new TraceBuilder<HierarchyTreeNode>()
       .setType(TraceType.TRANSITION)
       .setEntries([this.transitionTree])
-      .setTimestamps([makeElapsedTimestamp(20n)])
+      .setTimestamps([makeElapsedTimestamp(BigInt(20))])
       .build();
     const entry = trace.getEntry(0);
 
@@ -90,8 +99,8 @@ class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTest<View
   private createMockTransition(
     entry: TraceEntry<HierarchyTreeNode>,
     i: number,
-  ): TransitionsEntry {
-    return new TransitionsEntry(
+  ): LogEntry {
+    return new LogEntry(
       entry,
       [
         this.testField,
@@ -108,5 +117,8 @@ class ViewerTransitionsComponentTest extends AbstractLogViewerComponentTest<View
 }
 
 describe('ViewerTransitionsComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
   new ViewerTransitionsComponentTest().execute();
 });

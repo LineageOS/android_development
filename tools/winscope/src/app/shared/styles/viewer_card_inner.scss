@@ -14,10 +14,6 @@
  * limitations under the License.
  */
 
-.padded-title {
-  padding-bottom: 8px;
-}
-
 .placeholder-text {
   padding: 8px 12px;
 }
@@ -29,6 +25,9 @@
   justify-content: space-between;
   background-color: var(--card-title-background-color);
   padding: 0px 6px 0px 0px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-shrink: 0;
 }
 
 .view-controls {
@@ -43,18 +42,20 @@
 .warning {
   display: flex;
   align-items: center;
-  padding: 2px 12px;
+  padding: 6px 12px;
   background-color: var(--warning-background-color);
 }
 
 .warning-message {
   padding-inline-start: 2px;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   width: 100%;
 }
 
 .warning-icon {
-  padding-inline-end: 4px;
+  padding-inline-end: 8px;
 }

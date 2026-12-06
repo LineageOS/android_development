@@ -20,6 +20,9 @@ import {TraceTarget} from '@trace_collection/trace_target';
 
 import {WINSCOPE_BACKUP_DIR} from './winscope_backup_dir';
 
+/**
+ * A tracing session for a single trace target.
+ */
 export class TracingSession {
   private isTracing = false;
 
@@ -60,7 +63,9 @@ export class TracingSession {
 
       for (const filepath of filepaths) {
         this.logger.debug(
-          `Attempting to move file ${filepath} to ${WINSCOPE_BACKUP_DIR}${file.destName} on device`,
+          `Attempting to move file ${filepath} to ${WINSCOPE_BACKUP_DIR}${
+            file.destName
+          } on device`,
         );
         try {
           const output = await device.runShellCommand(
@@ -72,8 +77,9 @@ export class TracingSession {
               `rm -f ${filepath}`,
           );
           this.logger.debug(
-            `Moved ${filepath} to ${WINSCOPE_BACKUP_DIR}${file.destName} on device.` +
-              ` Output: ${output}`,
+            `Moved ${filepath} to ${WINSCOPE_BACKUP_DIR}${
+              file.destName
+            } on device.` + ` Output: ${output}`,
           );
         } catch (e) {
           this.logger.warn(
@@ -85,7 +91,7 @@ export class TracingSession {
   }
 
   async onDestroy(device: AdbDeviceConnection) {
-    this.stop(device);
+    await this.stop(device);
   }
 
   private async setup(device: AdbDeviceConnection) {

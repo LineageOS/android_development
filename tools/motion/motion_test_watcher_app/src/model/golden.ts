@@ -36,7 +36,13 @@ export interface MotionGolden {
 }
 
 export interface PresubmitTest {
+  status?: string;
   testname: string;
+}
+
+export interface PresubmitTestResponse {
+  tests: PresubmitTest[];
+  nextPageToken?: string;
 }
 
 export enum DataSource {
@@ -74,7 +80,8 @@ export type DataPoint = DataPointTypes | NotFound;
 
 export function isNotFound(dataPoint: DataPoint) {
   return (
-    dataPoint instanceof Object &&
+    typeof dataPoint === 'object' &&
+    dataPoint !== null &&
     'type' in dataPoint &&
     dataPoint.type === 'not_found'
   );

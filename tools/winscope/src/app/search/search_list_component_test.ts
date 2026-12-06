@@ -20,13 +20,18 @@ import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {ListedSearch} from '@ui/search/ui_data';
 
 import {SearchListComponent} from './search_list_component';
 
 describe('SearchListComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: SearchListComponent;
   let dom: DOMTestHelper<SearchListComponent>;
   let testTemplate: TemplateRef<unknown>;
@@ -37,7 +42,7 @@ describe('SearchListComponent', () => {
         CdkMenuModule,
         SearchListComponent,
         TestTemplateComponent,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         MatTooltipModule,
         MatIconModule,
         MatButtonModule,
@@ -53,18 +58,18 @@ describe('SearchListComponent', () => {
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('searches', []);
     dom.setComponentInput('listItemOptions', []);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows placeholder text if no searches', () => {
+  it('shows placeholder text if no searches', async () => {
     dom.checkTextExact('');
     const placeholderText = 'placeholder text';
     dom.setComponentInput('placeholderText', placeholderText);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.checkTextExact(placeholderText);
   });
 
@@ -73,7 +78,7 @@ describe('SearchListComponent', () => {
       new ListedSearch('query1', 'name1'),
       new ListedSearch('query2', 'query2'),
     ]);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const listedSearches = dom.findAll('.listed-search');
     expect(listedSearches.length).toBe(2);
@@ -90,30 +95,32 @@ describe('SearchListComponent', () => {
     await queryName2.checkTooltip(undefined);
 
     // shows tooltip when element is overflowing
-    const query2El = queryName2.getHTMLElement();
-    query2El.style.maxWidth = query2El.offsetWidth / 2 + 'px';
-    dom.detectChanges();
-    await queryName2.checkTooltip('query2');
+    const componentEl = dom.getHTMLElement();
+    componentEl.style.maxWidth = '10px';
+    await dom.markForCheckAndWaitStable();
+
+    dom.setComponentInput('searches', [new ListedSearch('query3', 'query3')]);
+    await dom.whenStable();
+    const queryName3 = dom.get('.listed-search-name');
+    await queryName3.checkTooltip('query3');
   });
 
-  it('formats search dates', () => {
+  it('formats search dates', async () => {
     spyOn(Date, 'now').and.returnValue(1000);
     dom.setComponentInput('searches', [new ListedSearch('query1', 'name1')]);
-    dom.detectChanges();
+    await dom.whenStable();
     const expectedDate = new Date(1000);
     dom
       .get('.listed-search-date-options')
       .checkTextExact(
-        `${expectedDate
-          .toTimeString()
-          .slice(0, 5)}\n${expectedDate.toLocaleDateString()}`,
+        `${expectedDate.toTimeString().slice(0, 5)}\n${expectedDate.toLocaleDateString()}`,
       );
   });
 
   it('shows options and triggers callback on interaction', async () => {
     let optionClicked: ListedSearch | undefined;
     dom.setComponentInput('searches', [new ListedSearch('query1', 'name1')]);
-    dom.detectChanges();
+    await dom.whenStable();
     // does not show menu button if no options
     expect(dom.find('.listed-search-options')).toBeUndefined();
 
@@ -121,11 +128,11 @@ describe('SearchListComponent', () => {
     dom.setComponentInput('listItemOptions', [
       {name: 'option1', icon: 'test', onClickCallback},
     ]);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const option = dom.get('.listed-search-option');
     await option.checkTooltip('option1');
-    option.click();
+    await option.click();
     expect(optionClicked).toEqual(component.searches()[0]);
   });
 
@@ -134,10 +141,10 @@ describe('SearchListComponent', () => {
       {name: 'option1', icon: 'test', menu: testTemplate},
     ]);
     dom.setComponentInput('searches', [new ListedSearch('query1', 'name1')]);
-    dom.detectChanges();
+    await dom.whenStable();
     const option = dom.get('.listed-search-option');
     await option.checkTooltip('option1');
-    option.click();
+    await option.click();
     const menu = dom.getInDocument('.context-menu');
     expect(menu.find('.test-menu-item')).toBeDefined();
   });

@@ -25,44 +25,111 @@ import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {mixin} from '@common/mixin_helpers';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {getFixtureFile} from '@common/testing/io_helpers';
-import {makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  makeZeroTimestamp,
+} from '@common/time/testing/test_helpers';
+import {equal} from '@common/typed_array';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {CrossToolProtocol} from '@cross_tool/cross_tool_protocol';
-import {RemoteToolDownloadStart, RemoteToolFilesReceived, RemoteToolInitialized, RemoteToolTimestampReceived, RemoteToolWaitingForFiles,} from '@cross_tool/remote_tool_events';
+import {
+  RemoteToolDownloadStart,
+  RemoteToolFilesReceived,
+  RemoteToolInitialized,
+  RemoteToolTimestampReceived,
+  RemoteToolWaitingForFiles,
+} from '@cross_tool/remote_tool_events';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
 import {ProgressListener} from '@messaging/progress_listener';
-import {ProgressListenerStub} from '@messaging/progress_listener_stub';
+import {
+  ProgressListenerStub,
+  ProgressUpdateListenerStub,
+} from '@messaging/progress_listener_stub';
 import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEventEmitter} from '@messaging/winscope_event_emitter';
 import {WinscopeEventEmitterStub} from '@messaging/winscope_event_emitter_stub';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {WinscopeEventListenerStub} from '@messaging/winscope_event_listener_stub';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {makeWarningInvalidLegacyTrace, makeWarningInvalidPerfettoTrace,} from '@parsers/helpers/warnings';
+import {
+  makeWarningInvalidLegacyTrace,
+  makeWarningInvalidPerfettoTrace,
+} from '@parsers/helpers/warnings';
+import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceEntry} from '@trace_api/trace';
-import {ActiveTraceChanged, InitializeTraceSearchRequest, ScreenRecordingChange, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchCompleted, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest,} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  InitializeTraceSearchRequest,
+  ScreenRecordingChange,
+  TraceAddRequest,
+  TracePositionUpdate,
+  TraceRemoveRequest,
+  TraceSearchCompleted,
+  TraceSearchFailed,
+  TraceSearchInitialized,
+  TraceSearchRequest,
+  UpdateSearchTraceRequest,
+} from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AppFilesCollected, AppFilesUploaded, AppInitialized, AppRefreshDumpsRequest, AppResetRequest, AppTraceViewRequest, AppTraceViewRequestHandled,} from '@ui/shared/events/app_events';
-import {ActiveSearchQueriesUpdate, BookmarksChanged, BugreportFileSelected, BugreportFileSelectionRequest, DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest, NoTraceTargetsSelectedEvent,} from '@ui/shared/events/misc_events';
-import {TabbedViewSwitched, TabbedViewSwitchRequest,} from '@ui/shared/events/tabbed_view_events';
-import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
+import {
+  AppFilesCollected,
+  AppFilesUploaded,
+  AppInitialized,
+  AppLoadExternalTracesRequest,
+  AppRefreshDumpsRequest,
+  AppResetRequest,
+  AppTraceViewRequest,
+  AppTraceViewRequestHandled,
+} from '@ui/shared/events/app_events';
+import {
+  ActiveSearchQueriesUpdate,
+  BookmarksChanged,
+  BugreportFileSelected,
+  BugreportFileSelectionRequest,
+  DarkModeToggled,
+  ExportToCsvRequest,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+  NoTraceTargetsSelectedEvent,
+} from '@ui/shared/events/misc_events';
+import {
+  PlaybackSpeedChange,
+  PlaybackStateChangeHandled,
+  PlaybackStateChangeRequest,
+} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {
+  GlobalTabSwitchRequest,
+  TabbedViewSwitched,
+  TabbedViewSwitchRequest,
+} from '@ui/shared/viewers/tabbed_view_events';
 import {ViewType} from '@ui/shared/viewers/viewer';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 import {TimelineData} from '@ui/timeline/timeline_data';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
 import {FileLoader} from '@ui/trace_loading/file_loader';
 import {LoadedFileData} from '@ui/trace_loading/loaded_file_data';
-import {makeWarningNoTraceTargetsSelected, makeWarningNoValidFiles,} from '@ui/trace_loading/warnings';
+import {
+  makeWarningFailedToConnectToExternalProcessor,
+  makeWarningFailedToLoadViewers,
+  makeWarningNoTraceTargetsSelected,
+  makeWarningNoValidFiles,
+} from '@ui/trace_loading/warnings';
+import {Observable, of} from 'rxjs';
+import {concatMap} from 'rxjs/operators';
 
 describe('Mediator', () => {
-  const TIMESTAMP_INVALID = makeRealTimestamp(-1n);
-  const TIMESTAMP_10 = makeRealTimestamp(10n);
-  const TIMESTAMP_11 = makeRealTimestamp(11n);
+  const TIMESTAMP_INVALID = makeRealTimestamp(BigInt(-1));
+  const TIMESTAMP_10 = makeRealTimestamp(BigInt(10));
+  const TIMESTAMP_11 = makeRealTimestamp(BigInt(11));
 
   const POSITION_10 = TracePosition.fromTimestamp(TIMESTAMP_10);
   const POSITION_11 = TracePosition.fromTimestamp(TIMESTAMP_11);
@@ -86,14 +153,19 @@ describe('Mediator', () => {
   let wmDumpFile: File;
   let loadedFileData: LoadedFileData;
   let timelineData: TimelineData;
-  let abtChromeExtensionProtocol: WinscopeEventEmitter & WinscopeEventListener;
+  let externalTraceBootstrapper: WinscopeEventEmitter & WinscopeEventListener;
   let crossToolProtocol: CrossToolProtocol;
   let appComponent: WinscopeEventListener;
   let timelineComponent: WinscopeEventEmitter & WinscopeEventListener;
-  let uploadTracesComponent: WinscopeEventListenerStub & ProgressListenerStub;
+  let uploadTracesComponent: WinscopeEventListenerStub &
+    ProgressUpdateListenerStub &
+    ProgressListenerStub;
   let collectTracesComponent: ProgressListenerStub &
+    ProgressUpdateListenerStub &
     WinscopeEventEmitterStub &
     WinscopeEventListenerStub;
+  let uploadProgressObservable: Observable<ProgressUpdate> | undefined;
+  let collectProgressObservable: Observable<ProgressUpdate> | undefined;
   let traceViewComponent: WinscopeEventEmitter & WinscopeEventListener;
   let mediator: Mediator;
   let spies: Array<jasmine.Spy<jasmine.Func>>;
@@ -113,6 +185,9 @@ describe('Mediator', () => {
   let tracePositionUpdateListeners: WinscopeEventListener[];
 
   beforeAll(async () => {
+    configureTraceProcessorForTest();
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     inputFiles = [
       await getFixtureFile(
         'traces/elapsed_and_real_timestamp/SurfaceFlinger.pb',
@@ -141,7 +216,7 @@ describe('Mediator', () => {
     jasmine.addCustomEqualityTester(tracePositionUpdateEqualityTester);
     loadedFileData = new LoadedFileData();
     timelineData = new TimelineData();
-    abtChromeExtensionProtocol = mixin(
+    externalTraceBootstrapper = mixin(
       new WinscopeEventEmitterStub(),
       new WinscopeEventListenerStub(),
     );
@@ -154,13 +229,50 @@ describe('Mediator', () => {
       new WinscopeEventListenerStub(),
     );
     uploadTracesComponent = mixin(
-      new ProgressListenerStub(),
+      mixin(new ProgressListenerStub(), new ProgressUpdateListenerStub()),
       new WinscopeEventListenerStub(),
     );
+    spyOn(uploadTracesComponent, 'setProgressObservable').and.callFake((v) => {
+      uploadProgressObservable = v;
+      v?.pipe(
+        concatMap((n) => {
+          return uploadProgressObservable === undefined ? of() : of(n);
+        }),
+      ).subscribe((update) => {
+        if (update.success !== undefined) {
+          uploadTracesComponent.onOperationFinished(update.success);
+        } else {
+          uploadTracesComponent.onProgressUpdate(
+            update.message,
+            update.percentage,
+          );
+        }
+      });
+    });
     collectTracesComponent = mixin(
-      mixin(new ProgressListenerStub(), new WinscopeEventListenerStub()),
+      mixin(
+        mixin(new ProgressListenerStub(), new ProgressUpdateListenerStub()),
+        new WinscopeEventListenerStub(),
+      ),
       new WinscopeEventEmitterStub(),
     );
+    spyOn(collectTracesComponent, 'setProgressObservable').and.callFake((v) => {
+      collectProgressObservable = v;
+      v?.pipe(
+        concatMap((n) => {
+          return collectProgressObservable === undefined ? of() : of(n);
+        }),
+      ).subscribe((update) => {
+        if (update.success !== undefined) {
+          collectTracesComponent.onOperationFinished(update.success);
+        } else {
+          collectTracesComponent.onProgressUpdate(
+            update.message,
+            update.percentage,
+          );
+        }
+      });
+    });
     traceViewComponent = mixin(
       new WinscopeEventEmitterStub(),
       new WinscopeEventListenerStub(),
@@ -168,7 +280,7 @@ describe('Mediator', () => {
     mediator = new Mediator(
       loadedFileData,
       timelineData,
-      abtChromeExtensionProtocol,
+      externalTraceBootstrapper,
       crossToolProtocol,
       appComponent,
       new InMemoryStorage(),
@@ -190,7 +302,7 @@ describe('Mediator', () => {
     ).and.returnValue(viewers);
 
     spies = [
-      spyOn(abtChromeExtensionProtocol, 'onWinscopeEvent'),
+      spyOn(externalTraceBootstrapper, 'onWinscopeEvent'),
       spyOn(appComponent, 'onWinscopeEvent'),
       spyOn(collectTracesComponent, 'onOperationFinished'),
       spyOn(collectTracesComponent, 'onProgressUpdate'),
@@ -211,11 +323,11 @@ describe('Mediator', () => {
     ];
   });
 
-  it('notifies ABT chrome extension about app initialization', async () => {
-    expect(abtChromeExtensionProtocol.onWinscopeEvent).not.toHaveBeenCalled();
+  it('notifies external trace bootstrapper about app initialization', async () => {
+    expect(externalTraceBootstrapper.onWinscopeEvent).not.toHaveBeenCalled();
 
     await mediator.onWinscopeEvent(new AppInitialized());
-    expect(abtChromeExtensionProtocol.onWinscopeEvent).toHaveBeenCalledOnceWith(
+    expect(externalTraceBootstrapper.onWinscopeEvent).toHaveBeenCalledOnceWith(
       new AppInitialized(),
     );
   });
@@ -235,10 +347,47 @@ describe('Mediator', () => {
     userNotifierChecker.expectNotified([]);
   });
 
+  it('handles external traces load request from external processor', async () => {
+    const spyLoad = spyOn(
+      PerfettoParserFactory.prototype,
+      'createParsersForAvailableTraces',
+    ).and.resolveTo({parsers: [], traceGeometryData: new TraceGeometryData()});
+
+    await mediator.onWinscopeEvent(new AppLoadExternalTracesRequest());
+
+    expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalled();
+    expect(uploadTracesComponent.onOperationFinished).toHaveBeenCalled();
+    expect(spyLoad).toHaveBeenCalled();
+    expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
+  });
+
+  it('handles external traces load request failure when connecting to external processor fails', async () => {
+    spyOn(
+      PerfettoParserFactory.prototype,
+      'createParsersForAvailableTraces',
+    ).and.rejectWith(new Error('Connection refused'));
+
+    await mediator.onWinscopeEvent(new AppLoadExternalTracesRequest());
+
+    userNotifierChecker.expectNotified([
+      makeWarningFailedToConnectToExternalProcessor('Connection refused'),
+    ]);
+  });
+
+  it('handles trace load viewers request failure', async () => {
+    spyOn(LoadedFileData.prototype, 'buildTraces').and.rejectWith(
+      new Error('Build failed'),
+    );
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(false));
+    userNotifierChecker.expectNotified([
+      makeWarningFailedToLoadViewers('Build failed'),
+    ]);
+  });
+
   it('handles uploaded traces discarding legacy traces with conversion option', async () => {
     await mediator.onWinscopeEvent(new AppFilesUploaded(inputFiles));
     resetSpyCalls();
-    await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(false));
     checkLoadTraceViewEvents(uploadTracesComponent);
     userNotifierChecker.expectNotified([]);
   });
@@ -262,13 +411,11 @@ describe('Mediator', () => {
         collected: [await getFixtureFile('invalid_files/empty.pb')],
       }),
     );
-    expect(
-      userNotifierChecker.expectNotified([
-        makeWarningInvalidPerfettoTrace('empty.pb', [
-          'Perfetto trace has no Winscope trace entries',
-        ]),
+    userNotifierChecker.expectNotified([
+      makeWarningInvalidPerfettoTrace('empty.pb', [
+        'Perfetto trace has no Winscope trace entries',
       ]),
-    );
+    ]);
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
@@ -283,14 +430,12 @@ describe('Mediator', () => {
         ],
       }),
     );
-    expect(
-      userNotifierChecker.expectNotified([
-        makeWarningInvalidLegacyTrace(
-          ['no_entries_InputMethodClients.pb'],
-          'Trace is empty',
-        ),
-      ]),
-    );
+    userNotifierChecker.expectNotified([
+      makeWarningInvalidLegacyTrace(
+        ['no_entries_InputMethodClients.pb'],
+        'Trace is empty',
+      ),
+    ]);
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
@@ -301,7 +446,7 @@ describe('Mediator', () => {
         collected: [shellTransitionFile],
       }),
     );
-    expect(userNotifierChecker.expectNone());
+    userNotifierChecker.expectNone();
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
     checkUploadTracesComponentTraceViewEvents();
   });
@@ -313,7 +458,7 @@ describe('Mediator', () => {
         collected: [],
       }),
     );
-    expect(userNotifierChecker.expectNotified([makeWarningNoValidFiles()]));
+    userNotifierChecker.expectNotified([makeWarningNoValidFiles()]);
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
@@ -333,11 +478,9 @@ describe('Mediator', () => {
         collected: [inputFiles[0]],
       }),
     );
-    expect(
-      userNotifierChecker.expectNotified([
-        makeWarningNoValidFiles(['Uncollected Trace']),
-      ]),
-    );
+    userNotifierChecker.expectNotified([
+      makeWarningNoValidFiles(['Uncollected Trace']),
+    ]);
     expect(appComponent.onWinscopeEvent).toHaveBeenCalled();
     checkUploadTracesComponentTraceViewEvents();
   });
@@ -375,14 +518,17 @@ describe('Mediator', () => {
     expect(collectTracesComponent.onWinscopeEvent).toHaveBeenCalled();
   });
 
-  //TODO: test "bugreport data from cross-tool protocol" when file_utils is fully compatible with
-  //      Node.js (b/262269229). unzipFile() currently can't execute on Node.js.
+  // Revisit: test "bugreport data from cross-tool protocol" when file_utils is
+  // fully compatible with
+  //       Node.js (b/262269229). unzipFile() currently can't execute on
+  //       Node.js.
 
-  //TODO: test "data from ABT chrome extension" when file_utils is fully compatible with Node.js
-  //      (b/262269229).
+  // Revisit: test "data from ABT chrome extension" when file_utils is fully
+  // compatible with Node.js
+  //       (b/262269229).
 
   it('handles initialized event from remote tool', async () => {
-    expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(0);
+    expect(uploadTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
 
     await mediator.onWinscopeEvent(new RemoteToolInitialized());
     expect(uploadTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
@@ -390,28 +536,47 @@ describe('Mediator', () => {
   });
 
   it('handles waiting for files event from remote tool', async () => {
-    expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(0);
+    expect(uploadTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
 
     await mediator.onWinscopeEvent(new RemoteToolWaitingForFiles());
     expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(1);
+    expect(collectTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
   it('handles start download event from remote tool', async () => {
-    expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(0);
+    expect(uploadTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
 
     await mediator.onWinscopeEvent(new RemoteToolDownloadStart());
     expect(uploadTracesComponent.onProgressUpdate).toHaveBeenCalledTimes(1);
+    expect(collectTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
     expect(appComponent.onWinscopeEvent).not.toHaveBeenCalled();
   });
 
   it('handles empty downloaded files from remote tool', async () => {
-    expect(uploadTracesComponent.onOperationFinished).toHaveBeenCalledTimes(0);
+    expect(uploadTracesComponent.onOperationFinished).not.toHaveBeenCalled();
 
-    // Pass files even if empty so that the upload component will update the progress bar
-    // and display error messages
+    // Pass files even if empty so that the upload component will update the
+    // progress bar and display error messages
     await mediator.onWinscopeEvent(new RemoteToolFilesReceived([]));
     expect(uploadTracesComponent.onOperationFinished).toHaveBeenCalledTimes(1);
+    expect(collectTracesComponent.onProgressUpdate).not.toHaveBeenCalled();
+  });
+
+  it('propagates active trace changed on load viewers', async () => {
+    await loadFiles();
+    resetSpyCalls();
+
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
+
+    const activeTrace = timelineData.getActiveTrace();
+    expect(activeTrace).toBeTruthy();
+    const event = new ActiveTraceChanged(assertDefined(activeTrace));
+
+    [viewerStub0, viewerOverlay, timelineComponent].forEach((listener) => {
+      expect(listener.onWinscopeEvent).toHaveBeenCalledWith(event);
+    });
+    expect(crossToolProtocol.onWinscopeEvent).not.toHaveBeenCalledWith(event);
   });
 
   it('notifies overlay viewer of expanded timeline toggle change', async () => {
@@ -552,7 +717,7 @@ describe('Mediator', () => {
       );
     });
 
-    it("doesn't propagate timestamp back to remote tool", async () => {
+    it('does not propagate timestamp back to remote tool', async () => {
       await loadFiles();
       await loadTraceView();
 
@@ -569,7 +734,7 @@ describe('Mediator', () => {
 
     it('defers trace position propagation till traces are loaded and visualized', async () => {
       // ensure converter has been used to create real timestamps
-      loadedFileData.getTimestampConverter().makeTimestampFromRealNs(0n);
+      loadedFileData.getTimestampConverter().makeTimestampFromRealNs(BigInt(0));
 
       // load files but do not load trace view
       await loadFiles();
@@ -578,7 +743,7 @@ describe('Mediator', () => {
       // keep timestamp for later
       await mediator.onWinscopeEvent(
         new RemoteToolTimestampReceived(() => {
-          return makeRealTimestamp(1659107089233029344n);
+          return makeRealTimestamp(BigInt('1659107089233029344'));
         }),
       );
       expect(timelineComponent.onWinscopeEvent).not.toHaveBeenCalled();
@@ -586,7 +751,7 @@ describe('Mediator', () => {
       // keep timestamp for later (replace previous one)
       await mediator.onWinscopeEvent(
         new RemoteToolTimestampReceived(() => {
-          return makeRealTimestamp(1659107090005226366n);
+          return makeRealTimestamp(BigInt('1659107090005226366'));
         }),
       );
       expect(timelineComponent.onWinscopeEvent).not.toHaveBeenCalled();
@@ -629,12 +794,20 @@ describe('Mediator', () => {
       await loadTraceView();
       expect(traceViewComponent.onWinscopeEvent).not.toHaveBeenCalled();
 
-      await viewerStub0.emitAppEventForTesting(
-        new TabbedViewSwitchRequest(traceSf, 'metadata'),
-      );
+      const tabSwitch = new TabbedViewSwitchRequest(traceSf, {
+        'key': 'metadata',
+      });
+      await viewerStub0.emitAppEventForTesting(tabSwitch);
       expect(traceViewComponent.onWinscopeEvent).toHaveBeenCalledOnceWith(
-        new TabbedViewSwitchRequest(traceSf, 'metadata'),
+        tabSwitch,
       );
+
+      const globalTabSwitch = new GlobalTabSwitchRequest();
+      await viewerStub0.emitAppEventForTesting(globalTabSwitch);
+      expect(traceViewComponent.onWinscopeEvent).toHaveBeenCalledWith(
+        globalTabSwitch,
+      );
+
       userNotifierChecker.expectNotified([]);
     });
   });
@@ -768,6 +941,16 @@ describe('Mediator', () => {
     expect(viewerStub1.onWinscopeEvent).toHaveBeenCalledOnceWith(applyRequest);
   });
 
+  it('notifies correct viewer of export to csv requests', async () => {
+    await loadFiles();
+    await loadTraceView();
+    resetSpyCalls();
+
+    const req = new ExportToCsvRequest(TraceType.WINDOW_MANAGER);
+    await mediator.onWinscopeEvent(req);
+    expect(viewerStub1.onWinscopeEvent).toHaveBeenCalledOnceWith(req);
+  });
+
   it('initializes trace search', async () => {
     const searchViewer = await loadPerfettoFilesAndReturnSearchViewer();
     const spy = spyOn(
@@ -804,6 +987,31 @@ describe('Mediator', () => {
     expect(timelineComponent.onWinscopeEvent).toHaveBeenCalledWith(
       new TraceSearchCompleted(),
     );
+  });
+
+  it('handles update search trace requests', async () => {
+    const searchViewer = await loadPerfettoFilesAndReturnSearchViewer();
+    await requestSearch('select id, ts from surfaceflinger_layers_snapshot');
+    resetSpyCalls();
+
+    const trace = assertDefined(
+      loadedFileData.getTraces().getTrace(TraceType.SEARCH),
+    );
+    const updateRequest = new UpdateSearchTraceRequest(trace, 'id');
+    await mediator.onWinscopeEvent(updateRequest);
+
+    const searchTraces = loadedFileData.getTraces().getTraces(TraceType.SEARCH);
+    const newTrace = searchTraces[searchTraces.length - 1];
+    const oldTs = trace.mapEntry((e) => e.getTimestamp().getValueNs());
+    const newTs = newTrace.mapEntry((e) => e.getTimestamp().getValueNs());
+    expect(equal(newTs, oldTs)).toBeFalse();
+
+    const traceAdd = new TraceAddRequest(newTrace);
+    expect(timelineData.hasTrace(newTrace)).toBeTrue();
+    expect(timelineComponent.onWinscopeEvent).toHaveBeenCalledOnceWith(
+      traceAdd,
+    );
+    expect(searchViewer.onWinscopeEvent).toHaveBeenCalledWith(traceAdd);
   });
 
   it('handles trace removal requests', async () => {
@@ -855,8 +1063,8 @@ describe('Mediator', () => {
 
     it('propagates to the visible viewer matching the trace type', async () => {
       const traceGeometryData = new TraceGeometryData(
-        new Map([[0n, new Rect(0, 0, 0, 0)]]),
-        new Map([[0n, new TransformMatrix(1, 1, 1, 1, 1, 1)]]),
+        new Map([[BigInt(0), new Rect(0, 0, 0, 0)]]),
+        new Map([[BigInt(0), new TransformMatrix(1, 1, 1, 1, 1, 1)]]),
       );
       const event = new PlaybackStateChangeRequest(
         TraceType.SURFACE_FLINGER,
@@ -986,14 +1194,15 @@ describe('Mediator', () => {
   ) {
     // Simulate "View traces" button click
     resetSpyCalls();
-    await mediator.onWinscopeEvent(new AppTraceViewRequest(false));
+    await mediator.onWinscopeEvent(new AppTraceViewRequest(true));
 
     checkLoadTraceViewEvents(uploadTracesComponent, expectedViewers);
     viewersToReassignTraces.forEach((viewer) =>
       reassignViewerStubTrace(viewer),
     );
 
-    // Simulate notification of TraceViewComponent about initially selected/focused tab
+    // Simulate notification of TraceViewComponent about initially
+    // selected/focused tab
     resetSpyCalls();
     await mediator.onWinscopeEvent(new TabbedViewSwitched(viewerStub0));
 
@@ -1063,7 +1272,15 @@ describe('Mediator', () => {
       if (isVisible) {
         const expected =
           listener === crossToolProtocol ? crossToolProtocolEvent : event;
-        expect(listener.onWinscopeEvent).toHaveBeenCalledOnceWith(expected);
+        const spy = listener.onWinscopeEvent as jasmine.Spy;
+        expect(spy).toHaveBeenCalledWith(expected);
+        const unexpectedCalls = spy.calls.allArgs().filter((args) => {
+          return (
+            !(args[0] instanceof TracePositionUpdate) &&
+            !(args[0] instanceof ActiveTraceChanged)
+          );
+        });
+        expect(unexpectedCalls).toEqual([]);
       } else {
         expect(listener.onWinscopeEvent).not.toHaveBeenCalled();
       }

@@ -14,19 +14,6 @@
  * limitations under the License.
  */
 
-.app-title {
-  height: 100%;
-}
-
-.beta-tag {
-  font-size: 0.5rem;
-  margin-left: 0.1rem;
-  color: var(--logo-blue);
-  font-weight: 800;
-  line-height: normal;
-  height: 100%;
-}
-
 .center {
   display: flex;
   align-content: center;
@@ -36,44 +23,6 @@
   justify-items: center;
   flex-grow: 1;
   background-color: var(--background-color);
-}
-
-.download-file-info {
-  padding-top: 3px;
-  max-width: 650px;
-}
-
-.download-files-section {
-  overflow-x: hidden;
-}
-
-.file-descriptor {
-  font-size: 14px;
-  padding-left: 10px;
-  max-width: 750px;
-  height: 100%;
-}
-
-.file-descriptor .warning-icon {
-  padding-inline-end: 4px;
-}
-
-.file-name-input-field .right-align {
-  text-align: right;
-}
-
-.file-name-input-field .mat-mdc-text-field-wrapper {
-  width: 600px;
-  max-width: 100%;
-}
-
-.file-warning {
-  border: solid 2px var(--warning-color);
-  background: var(--warning-background-color);
-}
-
-.fixed {
-  min-width: fit-content;
 }
 
 .homepage-card {
@@ -89,17 +38,6 @@
   justify-content: center;
 }
 
-.icon-actions {
-  height: 100%;
-}
-
-.info-icon {
-  font-size: 18px;
-  height: 18px;
-  width: 18px;
-  color: var(--text-color-secondary);
-}
-
 .landing-content {
   width: 100%;
   height: 100%;
@@ -113,53 +51,9 @@
   margin: auto;
 }
 
-.logo {
-  height: 50%;
-}
-
-.share-link-container {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.share-link-field {
-  flex-grow: 1;
-}
-
-.share-menu-content {
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-}
-
-.share-menu-content mat-checkbox {
-  margin-bottom: 8px;
-}
-
-.share-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.toolbar {
-  gap: 10px;
-  justify-content: space-between;
-}
-
-.toolbar-icon-divider {
-  margin-right: 6px;
-  margin-left: 6px;
-  height: 20px;
-}
-
 .vertical-align {
   text-align: center;
   align-items: center;
-  overflow-x: hidden;
   display: flex;
 }
 
@@ -174,4 +68,136 @@
 .welcome-info {
   margin: 16px 0 6px 0;
   text-align: center;
+}
+
+.landing-grid-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--overlay-bg-color);
+  backdrop-filter: blur(12px);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  font-family: 'Roboto', sans-serif;
+
+  .overlay-card {
+    background: var(--overlay-card-bg-color);
+    backdrop-filter: blur(20px);
+    padding: 36px 44px;
+    border-radius: 16px;
+    box-shadow: var(--overlay-card-box-shadow);
+    border: 1px solid var(--overlay-card-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 360px;
+    text-align: center;
+    gap: 24px;
+  }
+
+  .spinner-container {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-spinner {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border: 3px solid transparent;
+    border-top: 3px solid var(--primary);
+    border-right: 3px solid var(--primary);
+    border-radius: 50%;
+    opacity: 0.85;
+    animation: spinner-spin 1s linear infinite;
+  }
+
+  .status-pulse-glowing {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background: var(--primary);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--primary);
+    animation: status-pulse-glow-animation 1.8s infinite ease-in-out;
+  }
+
+  .status-message {
+    font-weight: 500;
+    color: var(--overlay-text-color);
+    margin: 0;
+    font-size: 15px;
+    letter-spacing: 0.1px;
+  }
+
+  .overlay-progress-bar {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  .overlay-actions {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+
+    .cancel-btn,
+    .retry-btn {
+      flex: 1;
+      height: 38px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 13px;
+    }
+  }
+}
+
+.disabled-component {
+  pointer-events: none;
+  opacity: 0.4;
+  filter: grayscale(0.3) blur(1px);
+  user-select: none;
+  transition: all 0.4s ease;
+}
+
+@keyframes spinner-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes status-pulse-glow-animation {
+  0%,
+  100% {
+    transform: scale(0.8);
+    opacity: 0.5;
+    box-shadow: 0 0 4px var(--primary);
+  }
+
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+    box-shadow: 0 0 16px var(--primary);
+  }
 }

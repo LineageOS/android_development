@@ -14,4 +14,7 @@
  * limitations under the License.
  */
 
+/**
+ * The list of properties that should be denied from parsing.
+ */
 export const DENYLIST_PROPERTIES = ['timestamp', 'layers', 'children', 'name'];

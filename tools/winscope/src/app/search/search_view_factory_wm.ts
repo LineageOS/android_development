@@ -15,6 +15,10 @@
  */
 
 import {TraceType} from '@trace_api/trace_type';
+import {
+  initializeTableIfNotExists,
+  initializeViewIfNotExists,
+} from '@trace_processor/trace_processor';
 
 import {AbstractSearchViewFactory} from './abstract_search_view_factory';
 import {SearchView} from './search_view';
@@ -78,75 +82,87 @@ AND is_visible=1`,
     );
 
     const sqlCreateTableStateChanges = `
-            CREATE PERFETTO TABLE wm_state_changes AS
-              SELECT
-                STATE.id as state_id,
-                (SELECT X.id
-                  FROM android_windowmanager X
-                WHERE X.ts < STATE.ts
-                ORDER BY X.ts DESC
-                LIMIT 1
-                ) as previous_state_id
-              FROM android_windowmanager STATE;
-          `;
-    await this.traceProcessor.query(sqlCreateTableStateChanges);
+      CREATE PERFETTO TABLE wm_state_changes AS
+        SELECT
+          STATE.id as state_id,
+          (SELECT X.id
+            FROM android_windowmanager X
+          WHERE X.ts < STATE.ts
+          ORDER BY X.ts DESC
+          LIMIT 1
+          ) as previous_state_id
+        FROM android_windowmanager STATE;
+    `;
+    await initializeTableIfNotExists(
+      this.traceProcessor,
+      'wm_state_changes',
+      sqlCreateTableStateChanges,
+    );
 
     const sqlCreateViewContainerWithProperties = `
-            CREATE PERFETTO VIEW wm_container_with_properties AS
-              SELECT
-                STATE.id as state_id,
-                STATE.ts,
-                CONTAINER.title,
-                CONTAINER.token,
-                CONTAINER.parent_token,
-                CONTAINER.is_visible,
-                PROPERTY.key as property,
-                PROPERTY.flat_key as flat_property,
-                PROPERTY.display_value as value
-              FROM android_windowmanager STATE
-              INNER JOIN __intrinsic_windowmanager_windowcontainer CONTAINER
-                ON CONTAINER.snapshot_id = STATE.id
-              INNER JOIN ${containerArgsTable} PROPERTY
-                ON PROPERTY.base64_proto_id = CONTAINER.base64_proto_id;
-          `;
-    await this.traceProcessor.query(sqlCreateViewContainerWithProperties);
+      CREATE PERFETTO VIEW wm_container_with_properties AS
+        SELECT
+          STATE.id as state_id,
+          STATE.ts,
+          CONTAINER.title,
+          CONTAINER.token,
+          CONTAINER.parent_token,
+          CONTAINER.is_visible,
+          PROPERTY.key as property,
+          PROPERTY.flat_key as flat_property,
+          PROPERTY.display_value as value
+        FROM android_windowmanager STATE
+        INNER JOIN __intrinsic_windowmanager_windowcontainer CONTAINER
+          ON CONTAINER.snapshot_id = STATE.id
+        INNER JOIN ${containerArgsTable} PROPERTY
+          ON PROPERTY.base64_proto_id = CONTAINER.base64_proto_id;
+    `;
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      'wm_container_with_properties',
+      sqlCreateViewContainerWithProperties,
+    );
 
     const sqlCreateViewWmSearch = `
-            CREATE PERFETTO VIEW ${SearchViewFactoryWm.VIEW.name}(
-              state_id INT,
-              ts INT,
-              title STRING,
-              token INT,
-              parent_token INT,
-              is_visible INT,
-              previous_is_visible INT,
-              property STRING,
-              flat_property STRING,
-              value STRING,
-              previous_value STRING
-            ) AS
-            SELECT
-              CURRENT.state_id,
-              CURRENT.ts,
-              CURRENT.title,
-              CURRENT.token,
-              CURRENT.parent_token,
-              CURRENT.is_visible,
-              PREVIOUS.is_visible as previous_is_visible,
-              CURRENT.property,
-              CURRENT.flat_property,
-              CURRENT.value,
-              PREVIOUS.value as previous_value
-            FROM wm_state_changes CHANGE
-            INNER JOIN wm_container_with_properties CURRENT
-              ON CURRENT.state_id = CHANGE.state_id
-            INNER JOIN wm_container_with_properties PREVIOUS
-              ON PREVIOUS.state_id = CHANGE.previous_state_id
-                AND PREVIOUS.token = CURRENT.token
-                AND PREVIOUS.property = CURRENT.property
-            ORDER BY CURRENT.ts;
-          `;
-    await this.traceProcessor.query(sqlCreateViewWmSearch);
+      CREATE PERFETTO VIEW ${SearchViewFactoryWm.VIEW.name}(
+        state_id INT,
+        ts INT,
+        title STRING,
+        token INT,
+        parent_token INT,
+        is_visible INT,
+        previous_is_visible INT,
+        property STRING,
+        flat_property STRING,
+        value STRING,
+        previous_value STRING
+      ) AS
+      SELECT
+        CURRENT.state_id,
+        CURRENT.ts,
+        CURRENT.title,
+        CURRENT.token,
+        CURRENT.parent_token,
+        CURRENT.is_visible,
+        PREVIOUS.is_visible as previous_is_visible,
+        CURRENT.property,
+        CURRENT.flat_property,
+        CURRENT.value,
+        PREVIOUS.value as previous_value
+      FROM wm_state_changes CHANGE
+      INNER JOIN wm_container_with_properties CURRENT
+        ON CURRENT.state_id = CHANGE.state_id
+      INNER JOIN wm_container_with_properties PREVIOUS
+        ON PREVIOUS.state_id = CHANGE.previous_state_id
+          AND PREVIOUS.token = CURRENT.token
+          AND PREVIOUS.property = CURRENT.property
+      ORDER BY CURRENT.ts;
+    `;
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      SearchViewFactoryWm.VIEW.name,
+      sqlCreateViewWmSearch,
+    );
 
     return [SearchViewFactoryWm.VIEW.name];
   }

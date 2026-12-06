@@ -69,11 +69,25 @@
   border: 2px dashed var(--border-color);
   cursor: pointer;
   height: 100%;
+
+  &.disabled {
+    cursor: not-allowed;
+
+    &:not(.has-files) {
+      opacity: 0.6;
+      background-color: var(--disabled-overlay-bg);
+    }
+  }
 }
 
 .uploaded-files {
   flex: 400px;
   padding: 0;
+
+  mat-list-item.disabled-trace {
+    opacity: 0.4;
+    pointer-events: none;
+  }
 }
 
 .drop-info {
@@ -97,29 +111,6 @@
 .drop-info .icon {
   font-size: 48px;
   margin: 0;
-}
-
-.div-progress {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  justify-content: center;
-  align-content: center;
-  align-items: center;
-}
-
-.div-progress p {
-  opacity: 0.6;
-}
-
-.div-progress mat-icon {
-  font-size: 3rem;
-  width: unset;
-  height: unset;
-}
-
-.div-progress mat-progress-bar {
-  max-width: 250px;
 }
 
 mat-mdc-card-content {
@@ -169,6 +160,11 @@ mat-mdc-card-content {
 
 .clear-icon {
   color: var(--default-text-color);
+
+  &:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
 }
 
 .discard-legacy-traces {
@@ -176,4 +172,68 @@ mat-mdc-card-content {
   display: flex;
   align-items: center;
   justify-content: end;
+}
+
+.info-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+
+  &.success {
+    background-color: var(--success-bg);
+    border: var(--success-border);
+    color: var(--success-color);
+  }
+
+  &.error {
+    background-color: var(--error-bg);
+    border: var(--error-border);
+    color: var(--error-color);
+  }
+
+  &.warning {
+    background-color: var(--warning-bg);
+    border: var(--warning-border);
+    color: var(--warning-color);
+  }
+
+  &.info {
+    background-color: var(--info-bg);
+    border: var(--info-border);
+    color: var(--primary);
+  }
+
+  .banner-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+  }
+
+  .banner-actions {
+    display: flex;
+    gap: 8px;
+
+    button {
+      font-size: 12px;
+      line-height: 32px;
+      height: 32px;
+      padding: 0 12px;
+    }
+  }
 }

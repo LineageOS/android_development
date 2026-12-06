@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -219,6 +219,7 @@ impl BpProperties {
             "no_stdlibs",
             "stdlibs",
             "native_bridge_supported",
+            "ota_recovery_ramdisk_available",
             "product_available",
             "recovery_available",
             "vendor_available",

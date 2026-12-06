@@ -77,13 +77,6 @@
                 android:text="@string/activity_picture_in_picture_enter_pip_on_back_toggle" />
 
             <Switch
-                android:id="@+id/media_session_actions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="8dp"
-                android:text="@string/activity_picture_in_picture_media_session_actions_toggle" />
-
-            <Switch
                 android:id="@+id/show_when_locked"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -113,6 +106,33 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/label_position_end" />
+
+            </RadioGroup>
+
+            <RadioGroup
+                android:id="@+id/video_selection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:padding="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_video" />
+
+                <RadioButton
+                    android:id="@+id/video_16_9"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_video_16_9"
+                    android:checked="true" />
+
+                <RadioButton
+                    android:id="@+id/video_9_16"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_video_9_16" />
 
             </RadioGroup>
 

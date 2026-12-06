@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, input} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
@@ -25,14 +24,14 @@ import {MatProgressBarModule} from '@angular/material/progress-bar';
 @Component({
   selector: 'load-progress',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatProgressBarModule],
+  imports: [MatIconModule, MatProgressBarModule],
   templateUrl: './load_progress_component.ng.html',
   styleUrls: ['load_progress_component.scss'],
 })
 export class LoadProgressComponent {
-  progressPercentage = input<number>();
-  message = input<string>('Loading...');
-  icon = input<string>('sync');
+  readonly progressPercentage = input<number>();
+  readonly message = input<string>('Loading...');
+  readonly icon = input<string>('sync');
 
   private static readonly MIN_UI_UPDATE_PERIOD_MS = 100;
 

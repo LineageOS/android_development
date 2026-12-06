@@ -14,14 +14,12 @@
  * limitations under the License.
  */
 
-import {assertBigIntOrUndefined, assertDefined, assertStringOrUndefined,} from '@common/assert';
+import {assertDefined} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {queryVsyncId} from '@parsers/perfetto/query_helpers';
-import {CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {QueryResult, QueryResults} from '@trace_processor/query_result';
 import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
@@ -32,6 +30,9 @@ import {RectsForTrace} from '@tree_node/rect_extractor_result';
 import {makeEntryHierarchyTrees} from './entry_hierarchy_tree_factory';
 import {RectExtractor} from './rect_extractor';
 
+/**
+ * A parser for Surface Flinger traces.
+ */
 export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
   protected override readonly checkInvalidTs = true;
   private visibleAndDisplayRects: RectsForTrace | undefined;
@@ -111,7 +112,7 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
     );
     const layersResult = await this.queryRangeLayersAndRects(
       entriesSnapshotRangeStart,
-      entriesRange.end,
+      entriesSnapshotRangeEnd,
       queryRawData,
     );
 
@@ -129,41 +130,7 @@ export class ParserSurfaceFlinger extends AbstractParser<HierarchyTreeNode> {
     };
   }
 
-  override async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VSYNCID, async () => {
-        return queryVsyncId(
-          this.traceProcessor,
-          this.getTableName(),
-          this.entryIndexToRowIdMap,
-          entriesRange,
-        );
-      })
-      .visit(CustomQueryType.SF_LAYERS_ID_AND_NAME, async () => {
-        const sql = `
-        SELECT DISTINCT layer_id, layer_name FROM surfaceflinger_layer;
-      `;
-        const queryResult = await this.traceProcessor.query(sql);
-        const result: CustomQueryParserResultTypeMap[CustomQueryType.SF_LAYERS_ID_AND_NAME] =
-          [];
-        for (const it = queryResult.iter({}); it.valid(); it.next()) {
-          const id = assertBigIntOrUndefined(it.get('layer_id') ?? undefined);
-          const name = assertStringOrUndefined(
-            it.get('layer_name') ?? undefined,
-          );
-          if (id !== undefined && name !== undefined) {
-            result.push({id: Number(id), name});
-          }
-        }
-        return result;
-      })
-      .getResult();
-  }
-
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'surfaceflinger_layers_snapshot';
   }
 

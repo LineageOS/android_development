@@ -25,18 +25,17 @@
   gap: 20px;
 }
 
-.mat-card.collect-card {
-  display: flex;
-}
-
 .collect-card {
   height: 100%;
+  display: flex;
   flex-direction: column;
   overflow: auto;
   margin: 10px;
 }
 
 .collect-card-content {
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   position: relative;
 }
@@ -45,6 +44,7 @@
   position: absolute;
   top: 0;
   right: 0;
+  padding-right: 5px;
   align-content: center;
   z-index: 10;
   height: 48px;
@@ -176,24 +176,48 @@ mat-card-content {
 
 .target-tabs,
 .connection-tabs {
+  display: flex;
+  flex-direction: column;
   flex-grow: 1;
 }
 
 .target-tabs .mat-mdc-tab-body-wrapper,
 .connection-tabs .mat-mdc-tab-body-wrapper {
+  display: flex;
+  flex-direction: column;
   flex-grow: 1;
 }
 
+.target-tabs .mat-mdc-tab-body,
+.connection-tabs .mat-mdc-tab-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.target-tabs .mat-mdc-tab-body-content,
+.connection-tabs .mat-mdc-tab-body-content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  overflow: hidden;
+}
+
+.connection-tabs .mat-mdc-tab-header {
+  max-width: calc(100% - 45px);
+}
+
 .tabbed-section {
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
 }
 
 .progress-desc {
   display: flex;
   height: 100%;
   flex-direction: column;
-  justify-content: center;
-  align-content: center;
+  place-content: center;
   align-items: center;
 }
 
@@ -203,4 +227,21 @@ mat-card-content {
 
 load-progress {
   height: 100%;
+}
+
+.collect-card {
+  position: relative;
+}
+
+.disabled-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--disabled-overlay-bg);
+  z-index: 100;
+  cursor: not-allowed;
+  pointer-events: all;
+  border-radius: 4px;
 }

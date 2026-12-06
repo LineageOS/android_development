@@ -17,8 +17,11 @@
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderWindowManager} from '@legacy_file_readers/window_manager/file_reader_window_manager';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -28,8 +31,9 @@ import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {makeNodeFilter} from '@tree_node/helpers';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {AbstractHierarchyViewerPresenterTest} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter_test';
+import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {makeUiPropertyNode} from '@ui/shared/properties/testing/ui_property_tree_node_test_helpers';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
@@ -40,7 +44,7 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {Presenter} from './presenter';
 import {UiData} from './ui_data';
 
-class PresenterWindowManagerTest extends AbstractHierarchyViewerPresenterTest<UiData> {
+class PresenterWindowManagerTest extends AbstractHierarchyViewerPresenterTester<UiData> {
   private trace: Trace<HierarchyTreeNode> | undefined;
   private positionUpdate: TracePositionUpdate | undefined;
   private secondPositionUpdate: TracePositionUpdate | undefined;
@@ -70,6 +74,12 @@ class PresenterWindowManagerTest extends AbstractHierarchyViewerPresenterTest<Ui
     flat: {
       name: 'Flat',
       enabled: false,
+    },
+    keyNavigation: {
+      name: 'Use key nav',
+      enabled: false,
+      tooltip:
+        'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
     },
   };
   override readonly expectedPropertiesOpts = {
@@ -131,7 +141,11 @@ the default for its data type.`,
   override readonly treeNodeShortName =
     'com.google.(...).NexusLauncherActivity';
 
+  private sfTrace: Trace<HierarchyTreeNode> | undefined;
+
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     const parser = await parseAndConvertToPerfettoTrace(
       'traces/elapsed_and_real_timestamp/WindowManager.pb',
       [FileReaderWindowManager.createInstance],
@@ -143,6 +157,17 @@ the default for its data type.`,
       .build();
 
     const firstEntry = this.trace.getEntry(0);
+
+    this.sfTrace = new TraceBuilder<HierarchyTreeNode>()
+      .setType(TraceType.SURFACE_FLINGER)
+      .setTimestamps([firstEntry.getTimestamp()])
+      .setEntries([
+        new HierarchyTreeBuilder().setId('entry').setName('entry').build(),
+      ])
+      .build();
+    spyOn(this.sfTrace, 'customQuery').and.returnValue(Promise.resolve([
+      {id: 94, name: 'test-layer-name'},
+    ]));
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(firstEntry);
     this.secondPositionUpdate = TracePositionUpdate.fromTraceEntry(
       this.trace.getEntry(1),
@@ -176,12 +201,15 @@ the default for its data type.`,
 
   override createPresenter(
     callback: NotifyHierarchyViewCallbackType<UiData>,
-    storage: Store,
+    store: Store,
   ): Presenter {
     const traces = new Traces();
     const trace = assertDefined(this.trace);
     traces.addTrace(trace);
-    return new Presenter(trace, traces, storage, callback);
+    if (this.sfTrace) {
+      traces.addTrace(this.sfTrace);
+    }
+    return new Presenter(trace, traces, store, callback);
   }
 
   override getPositionUpdate(): TracePositionUpdate {
@@ -275,6 +303,19 @@ the default for its data type.`,
         expect(uiData.highlightedItem).toEqual(
           'DisplayContent 1f3454e Built-in Screen',
         );
+      });
+
+      it('translates layerId in properties tree', async () => {
+        await presenter.onAppEvent(this.getPositionUpdate());
+        await presenter.onHighlightedIdChange(
+          String(this.getSelectedTreeAfterPositionUpdate().id),
+        );
+        const propertyNodes = assertDefined(uiData.propertyNodes);
+        const layerIdNode = assertDefined(
+          propertyNodes.find((r) => r.node.name === 'layerId'),
+        ).node;
+        expect(layerIdNode.formattedValue()).toBe('94 - test-layer-name');
+        expect(layerIdNode.canPropagate()).toBeTrue();
       });
     });
   }

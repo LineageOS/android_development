@@ -19,40 +19,15 @@ limitations under the License.
   <span class="mat-body-1 property-key"> {{ key() }} </span>
   @if (n.formattedValue()) {
     <div class="property-value" [class]="[timeClass()]">
-      @if (isTimestamp()) {
-        <button class="time-button" mat-button color="primary" (click)="onTimestampClicked(n)">
-          {{ n.formattedValue() }}
-        </button>
-      } @else if (!isTimestamp() && !n.hasDiffValueParts()) {
-        @if (n.canPropagate()) {
-          <div class="inline">
-            <button mat-button color="primary" (click)="propagatePropertyClick.emit(n)">
-              {{ n.formattedValue() }}
-            </button>
-          </div>
-        } @else {
-          <span [class]="valueClass()" class="mat-body-2 value new-value">{{
-            n.formattedValue()
-          }}</span>
-        }
-        @if (isModified()) {
-          <s class="mat-body-2 old-value">{{ n.getOldValue() }}</s>
-        }
+      @if (isLink()) {
+        <link-data-view
+          [node]="n"
+          (linkClick)="onLinkClicked($event)"
+        ></link-data-view>
       } @else if (n.hasDiffValueParts()) {
-        <span class="value diff-value-parts">
-          @for (part of n.getDiffValueParts(); track $index; let i = $index) {
-            @if (i > 0) {
-              <span>{{ FLAG_SEPARATOR }}</span>
-            }
-            @if (part.isNew) {
-              <span class="mat-body-2 new-value">{{ part.value }}</span>
-            } @else if (part.isOld) {
-              <s class="mat-body-2 old-value">{{ part.value }}</s>
-            } @else if (!part.isNew && !part.isOld) {
-              <span class="mat-body-1 unchanged-value">{{ part.value }}</span>
-            }
-          }
-        </span>
+        <diff-data-view [node]="n"></diff-data-view>
+      } @else {
+        <default-property-data-view [node]="n"></default-property-data-view>
       }
     </div>
   }

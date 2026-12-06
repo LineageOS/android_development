@@ -15,6 +15,8 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertySource} from '@tree_node/property_tree_node';
@@ -52,7 +54,11 @@ describe('PropertiesPresenter', () => {
   });
 
   beforeEach(() => {
-    presenter = new PropertiesPresenter({}, new TextFilter(), []);
+    presenter = new PropertiesPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+    );
     presenter.setPropertiesTree(pTree);
   });
 
@@ -122,7 +128,11 @@ describe('PropertiesPresenter', () => {
   });
 
   it('discards denylist properties', async () => {
-    presenter = new PropertiesPresenter({}, new TextFilter(), ['setProp']);
+    presenter = new PropertiesPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      ['setProp'],
+    );
     presenter.setPropertiesTree(pTree);
     const tree = await getFormattedTree();
     expect(tree.getChildByName('setProp')).toBeUndefined();
@@ -130,7 +140,12 @@ describe('PropertiesPresenter', () => {
 
   it('applies custom operations', async () => {
     const operation = jasmine.createSpyObj('operation', ['apply']);
-    presenter = new PropertiesPresenter({}, new TextFilter(), [], [operation]);
+    presenter = new PropertiesPresenter(
+      createPersistentStoreProxy('key', {}, new InMemoryStorage()),
+      new TextFilter(),
+      [],
+      [operation],
+    );
     presenter.setPropertiesTree(pTree);
     await getFormattedTree();
     expect(operation.apply).toHaveBeenCalledTimes(1);

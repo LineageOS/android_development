@@ -14,8 +14,13 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -28,7 +33,6 @@ import {PlaybackState} from '@ui/shared/playback/playback_state';
   selector: 'playback-controls',
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     MatIconModule,
     MatSelectModule,
@@ -42,13 +46,13 @@ import {PlaybackState} from '@ui/shared/playback/playback_state';
 export class PlaybackControlsComponent {
   readonly PlaybackState = PlaybackState;
 
-  currentState = input.required<PlaybackState>();
+  readonly currentState = input.required<PlaybackState>();
 
   readonly playbackStateChange = output<PlaybackState>();
   readonly speedChange = output<number>();
 
   readonly playbackSpeedSelection = [0.25, 0.5, 1, 2, 4];
-  selectedScale = 1;
+  readonly selectedScale = signal(1);
 
   changePlaybackState(newState: PlaybackState): void {
     if (this.currentState() !== newState) {
@@ -62,8 +66,8 @@ export class PlaybackControlsComponent {
   }
 
   changeSpeed(event: MatSelectChange): void {
-    this.selectedScale = event.value;
+    this.selectedScale.set(event.value);
     event.source.close();
-    this.speedChange.emit(this.selectedScale);
+    this.speedChange.emit(this.selectedScale());
   }
 }

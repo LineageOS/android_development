@@ -14,4 +14,8 @@
  * limitations under the License.
  */
 
+/**
+ * A list of properties that are not relevant to the input method events and
+ * should be denied from the parser.
+ */
 export const CHILD_DENYLIST_PROPERTIES = ['where', 'elapsedRealtimeNanos'];

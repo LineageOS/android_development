@@ -18,6 +18,10 @@ import {Point} from './point';
 import {Point3D} from './point3d';
 
 /**
+ * Data Transfer Object (DTO) representation of TransformMatrix.
+ *
+ * Required for sending transform matrices to/from worker threads.
+ *
  * These values correspond to the values from the gui::Transform class in the
  * platform, defined in:
  * frameworks/native/libs/ui/include/ui/Transform.h
@@ -26,7 +30,30 @@ import {Point3D} from './point3d';
  *     [ dtdy, dsdy,  ty ]
  *     [    0,    0,   1 ]
  */
-export class TransformMatrix {
+export declare interface TransformMatrixDto {
+  dsdx: number;
+  dtdx: number;
+  tx: number;
+  dtdy: number;
+  dsdy: number;
+  ty: number;
+}
+
+/**
+ * A class that represents a 2D transform matrix.
+ */
+export class TransformMatrix implements TransformMatrixDto {
+  static fromDto(dto: TransformMatrixDto): TransformMatrix {
+    return new TransformMatrix(
+      dto.dsdx,
+      dto.dtdx,
+      dto.tx,
+      dto.dtdy,
+      dto.dsdy,
+      dto.ty,
+    );
+  }
+
   constructor(
     readonly dsdx: number,
     readonly dtdx: number,
@@ -45,25 +72,27 @@ export class TransformMatrix {
     0,
   );
 
+  /**
+   * Creates a TransformMatrix from a TransformMatrixDto or the identity matrix
+   * if no DTO is provided.
+   *
+   * @param m The TransformMatrixDto to create the TransformMatrix from.
+   * @return The TransformMatrix.
+   *
+   * @example
+   * const matrix = TransformMatrix.from({
+   *   dsdx: 1,
+   *   dtdx: 0,
+   *   tx: 0,
+   *   dtdy: 0,
+   *   dsdy: 1,
+   *   ty: 0,
+   * });
+   */
   static from(
-    m: {
-      dsdx?: number;
-      dtdx?: number;
-      tx?: number;
-      dtdy?: number;
-      dsdy?: number;
-      ty?: number;
-    } = {},
-    fallback: TransformMatrix = TransformMatrix.IDENTITY,
+    m: TransformMatrixDto = TransformMatrix.IDENTITY,
   ): TransformMatrix {
-    return new TransformMatrix(
-      m.dsdx ?? fallback.dsdx,
-      m.dtdx ?? fallback.dtdx,
-      m.tx ?? fallback.tx,
-      m.dtdy ?? fallback.dtdy,
-      m.dsdy ?? fallback.dsdy,
-      m.ty ?? fallback.ty,
-    );
+    return new TransformMatrix(m.dsdx, m.dtdx, m.tx, m.dtdy, m.dsdy, m.ty);
   }
 
   transformPoint(point: Point): Point {
@@ -80,7 +109,7 @@ export class TransformMatrix {
 
   inverse(): TransformMatrix {
     const ident = 1.0 / this.det();
-    const result = {
+    const result: TransformMatrixDto = {
       dsdx: this.dsdy * ident,
       dtdx: -this.dtdx * ident,
       tx: 0,

@@ -21,9 +21,9 @@ import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_l
 import {PropertyTreeBuilderFromProto} from '@parsers/helpers/property_tree_builder_from_proto';
 import {AbstractParser} from '@parsers/non_perfetto/abstract_parser';
 import {SetFormatters} from '@parsers/operations/set_formatters';
+import {CUJ_TYPE_FORMATTER} from '@trace/formatters';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {TraceType} from '@trace_api/trace_type';
-import {CUJ_TYPE_FORMATTER} from '@trace/formatters';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
@@ -68,7 +68,7 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
     const decodedLogs = this.decodeByteArray(buffer);
     const events = this.parseLogs(decodedLogs);
     events.sort((a: Event, b: Event) => {
-      return a.eventTimestamp < b.eventTimestamp ? -1 : 1;
+      return a['eventTimestamp'] < b['eventTimestamp'] ? -1 : 1;
     });
     return this.makeCujsFromEvents(events);
   }
@@ -131,10 +131,10 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
       }
       const timestampNs = BigInt(rawTimestamp.replace('.', ''));
       const event = {
-        eventTimestamp: timestampNs,
-        pid: Number(pid),
-        uid: Number(uid),
-        tid: Number(tid),
+        'eventTimestamp': timestampNs,
+        'pid': Number(pid),
+        'uid': Number(uid),
+        'tid': Number(tid),
         tag,
         eventData,
       };
@@ -203,11 +203,20 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
           closingEvent.getChildByName('tag')?.getValue<EventTag>(),
         ) === EventTag.JANK_CUJ_CANCEL_TAG;
 
+      const cujTag = startEvent.getChildByName('cujTag')?.getValue<string>();
+      const pid = startEvent.getChildByName('pid')?.getValue<number>();
+      const uid = startEvent.getChildByName('uid')?.getValue<number>();
+      const tid = startEvent.getChildByName('tid')?.getValue<number>();
+
       const cuj: Cuj = {
         cujType,
-        startTimestamp: this.makeCujTimestampObject(startTimestamp),
-        endTimestamp: this.makeCujTimestampObject(closingEventTimestamp),
+        cujTag,
+        'startTimestamp': this.makeCujTimestampObject(startTimestamp),
+        'endTimestamp': this.makeCujTimestampObject(closingEventTimestamp),
         canceled,
+        pid,
+        uid,
+        tid,
       };
       cujs.push(cuj);
     }
@@ -298,7 +307,7 @@ export class ParserCujs extends AbstractParser<Cuj, HierarchyTreeNode> {
   }
 }
 
-interface Event {
+declare interface Event {
   eventTimestamp: bigint;
   pid: number;
   uid: number;

@@ -17,13 +17,7 @@
 @use '../shared/styles/viewer_card_style';
 @use '../shared/styles/viewer_card_inner';
 
-.properties {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-}
-
 .log-view:not(.collapsed) {
   flex: 1;
+  min-width: 200px;
 }

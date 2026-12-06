@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * An interface for a display identifier.
+ */
 export interface DisplayIdentifier {
   displayId: number | string;
   groupId: number;

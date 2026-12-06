@@ -15,6 +15,7 @@
  */
 import {TestBed} from '@angular/core/testing';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeUiHierarchyNode} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
@@ -23,6 +24,10 @@ import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {HierarchyTreeNodeDataViewComponent} from './hierarchy_tree_node_data_view_component';
 
 describe('HierarchyTreeNodeDataViewComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let testNode: UiHierarchyTreeNode;
   let component: HierarchyTreeNodeDataViewComponent;
   let dom: DOMTestHelper<HierarchyTreeNodeDataViewComponent>;
@@ -44,19 +49,25 @@ describe('HierarchyTreeNodeDataViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows node heading if set', () => {
+  it('shows node heading if set', async () => {
     dom.setComponentInput('node', testNode);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.checkTextExact('1 - test node');
-    testNode.setShowHeading(false);
-    dom.detectChanges();
-    dom.checkTextExact('test node');
+
+    const testNodeNoHeading = makeUiHierarchyNode({
+      id: 2,
+      name: 'test node no heading',
+    });
+    testNodeNoHeading.setShowHeading(false);
+    dom.setComponentInput('node', testNodeNoHeading);
+    await dom.whenStable();
+    dom.checkTextExact('test node no heading');
   });
 
   it('shows display name if set, with full name on hover', async () => {
     testNode.setDisplayName('display name');
     dom.setComponentInput('node', testNode);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.checkTextExact('1 - display name');
     await dom.get('.display-name').checkTooltip('test node');
   });
@@ -64,7 +75,7 @@ describe('HierarchyTreeNodeDataViewComponent', () => {
   it('shows chips with tooltip on hover', async () => {
     testNode.addChip(VISIBLE_CHIP);
     dom.setComponentInput('node', testNode);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.checkText(`1 - test node`);
     const chip = dom.get('.tree-view-chip');
     chip.checkTextExact('V');

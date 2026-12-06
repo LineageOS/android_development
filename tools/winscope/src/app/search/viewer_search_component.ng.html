@@ -19,25 +19,27 @@ limitations under the License.
 @if (data) {
   <div class="card-grid">
     <collapsed-sections
-      [class.empty]="sections.areAllSectionsExpanded()"
-      [sections]="sections"
-      (sectionChange)="sections.onCollapseStateChange($event, false)"
+      [class.empty]="collapsibleSections.areAllSectionsExpanded()"
+      [collapsedSections]="collapsibleSections.collapsedSections()"
+      (sectionChange)="collapsibleSections.onCollapseStateChange($event, false)"
     >
     </collapsed-sections>
 
     <div
-      class="global-search"
-      [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.GLOBAL_SEARCH)"
+      class="global-search panel padded-bottom equal-width"
+      [class.collapsed]="
+        collapsibleSections.isSectionCollapsed(CollapsibleSectionType.GLOBAL_SEARCH)
+      "
       (click)="onGlobalSearchClick()"
     >
       <div class="title-section" #globalSearchTitle>
         <collapsible-section-title
           [title]="CollapsibleSectionType.GLOBAL_SEARCH"
           (collapseButtonClicked)="
-            sections.onCollapseStateChange(CollapsibleSectionType.GLOBAL_SEARCH, true)
+            collapsibleSections.onCollapseStateChange(CollapsibleSectionType.GLOBAL_SEARCH, true)
           "
         ></collapsible-section-title>
-        @if (initializing) {
+        @if (initializing()) {
           <span class="mat-body-2 message-with-spinner text-no-overflow">
             <span>Initializing</span>
             <mat-spinner [diameter]="20"></mat-spinner>
@@ -50,26 +52,30 @@ limitations under the License.
         class="search-tabs"
         [style.height]="getTabsHeight()"
         (animationDone)="onSearchTabChanged()"
+        [selectedIndex]="searchTabIndex()"
+        (selectedIndexChange)="onSearchTabIndexChange($event)"
       >
         <mat-tab label="Search">
           <div class="body">
             <span class="mat-body-2"> {{ globalSearchText }} </span>
 
-            @for (section of searchSections; track section.uid; let i = $index) {
+            @let searchSectionsList = searchSections();
+            @for (section of searchSectionsList; track section.uid; let i = $index) {
               @if (i > 0) {
                 <mat-divider class="section-divider"></mat-divider>
               }
               <active-search
-                [canClear]="searchSections.length > 1"
+                [canClear]="searchSectionsList.length > 1"
                 [isSearchInitialized]="data.initialized"
                 [executedQuery]="getExecutedQueryForSearchSection(section.uid)"
                 [saveQueryField]="saveQueryField"
                 [lastTraceFailed]="data.lastTraceFailed"
-                [canAdd]="i === searchSections.length - 1"
+                [isDarkMode]="data.isDarkMode ?? false"
+                [canAdd]="i === searchSectionsList.length - 1"
                 [label]="getQueryLabel(section.uid)"
                 [saveQueryNameControl]="section.saveQueryNameControl"
                 [lastQueryExecutionTime]="section.lastQueryExecutionTime"
-                [runningQuery]="runningQueryUid === section.uid"
+                [runningQuery]="runningQueryUid() === section.uid"
                 (clearQueryClick)="clearQuery(section.uid)"
                 (searchQueryClick)="searchQuery($event, section.uid)"
                 (addQueryClick)="addQuery()"
@@ -124,14 +130,16 @@ limitations under the License.
     </div>
 
     <div
-      class="search-results"
-      [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.SEARCH_RESULTS)"
+      class="search-results panel padded-bottom"
+      [class.collapsed]="
+        collapsibleSections.isSectionCollapsed(CollapsibleSectionType.SEARCH_RESULTS)
+      "
     >
       <div class="title-section">
         <collapsible-section-title
           [title]="CollapsibleSectionType.SEARCH_RESULTS"
           (collapseButtonClicked)="
-            sections.onCollapseStateChange(CollapsibleSectionType.SEARCH_RESULTS, true)
+            collapsibleSections.onCollapseStateChange(CollapsibleSectionType.SEARCH_RESULTS, true)
           "
         ></collapsible-section-title>
       </div>
@@ -149,7 +157,12 @@ limitations under the License.
           <mat-tab [label]="getQueryLabel(curr.uid)">
             <div class="result">
               <div class="result-actions">
-                <button mat-stroked-button color="primary" (click)="exportToCsv(curr)">
+                <button
+                  mat-stroked-button
+                  color="primary"
+                  (click)="exportToCsv(curr)"
+                  class="export-to-csv-button"
+                >
                   <mat-icon>download</mat-icon>
                   Export to CSV
                 </button>
@@ -163,12 +176,20 @@ limitations under the License.
                   [scrollToIndex]="curr.result?.scrollToIndex"
                   [currentIndex]="curr.result?.currentIndex"
                   [showTraceEntryTimes]="false"
-                  [showTimeControls]="false"
+                  [showTimeControlsInHeader]="false"
+                  [showTimeControlsInMenu]="false"
                   [padEntries]="false"
                   [isFetchingData]="curr.result?.isFetchingData ?? false"
                   [checkScrollViewportCount]="curr.result?.checkScrollViewportCount ?? 0"
+                  [showColumnOptions]="true"
                   (logEntryClick)="onLogEntryClick.emit({detail: $event, uid: curr.uid})"
                   (timestampClick)="onResultTimestampClick.emit({detail: $event, uid: curr.uid})"
+                  (toggleValuesAsTimestamps)="
+                    onToggleValuesAsTimestamps.emit({detail: $event, uid: curr.uid})
+                  "
+                  (toggleValuesAsTraceTimestamps)="
+                    onToggleValuesAsTraceTimestamps.emit({detail: $event, uid: curr.uid})
+                  "
                   (arrowDownPress)="onArrowDownPress.emit(curr.uid)"
                   (arrowUpPress)="onArrowUpPress.emit(curr.uid)"
                 ></log-view>
@@ -180,14 +201,16 @@ limitations under the License.
     </div>
 
     <div
-      class="how-to-search"
-      [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.HOW_TO_SEARCH)"
+      class="how-to-search panel padded-bottom equal-width"
+      [class.collapsed]="
+        collapsibleSections.isSectionCollapsed(CollapsibleSectionType.HOW_TO_SEARCH)
+      "
     >
       <div class="title-section">
         <collapsible-section-title
           [title]="CollapsibleSectionType.HOW_TO_SEARCH"
           (collapseButtonClicked)="
-            sections.onCollapseStateChange(CollapsibleSectionType.HOW_TO_SEARCH, true)
+            collapsibleSections.onCollapseStateChange(CollapsibleSectionType.HOW_TO_SEARCH, true)
           "
         ></collapsible-section-title>
       </div>

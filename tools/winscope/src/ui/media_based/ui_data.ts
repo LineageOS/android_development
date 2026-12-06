@@ -16,11 +16,14 @@
 
 import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 
+/**
+ * A class that stores the UI data for the Media Based module.
+ */
 export class UiData {
   readonly titles: string[];
   currentTraceEntries: MediaBasedTraceEntry[] = [];
   forceMinimize = false;
-  isFetchingEntries = false;
+  fetchingGroupId: number | undefined = undefined;
   isInPlaybackMode = false;
 
   constructor(titles: string[]) {

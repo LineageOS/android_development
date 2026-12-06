@@ -28,7 +28,7 @@ const kMaxMsgSize = 1024 * 1024 * 1024;
 // 2. 'FIXED_SIZE' is the case where the header is a 32-bit integer representing
 //    the size of the message. This is used by the traced tracing protocol in
 //    https://perfetto.dev/docs/design-docs/api-and-abi#socket-protocol.
-export type ProtoTokenizationMode = 'PROTO_PREAMBLE' | 'FIXED_SIZE';
+export type ProtoTokenizationMode = 'PROTO_PREAMBLE'|'FIXED_SIZE';
 
 export class ProtoRingBuffer {
   private buf = new Uint8Array(kGrowBytes);
@@ -58,10 +58,8 @@ export class ProtoRingBuffer {
     assertTrue(this.fastpath === undefined);
     if (this.rd === this.wr) {
       const msg = this.tryReadMessage(data, 0, dataLen);
-      if (
-        msg !== undefined &&
-        msg.byteOffset + msg.length === data.byteOffset + dataLen
-      ) {
+      if (msg !== undefined &&
+          msg.byteOffset + msg.length === data.byteOffset + dataLen) {
         // Fastpath: in many cases, the underlying stream will effectively
         // preserve the atomicity of messages for most small messages.
         // In this case we can avoid the extra buffer roundtrip and return the
@@ -107,7 +105,7 @@ export class ProtoRingBuffer {
   // The caller is expected to call this in a loop until it returns undefined.
   // Note that a single write to Append() can yield more than one message
   // (see ProtoRingBufferTest.CoalescingStream in the unittest).
-  readMessage(): Uint8Array | undefined {
+  readMessage(): Uint8Array|undefined {
     if (this.fastpath !== undefined) {
       assertTrue(this.rd === this.wr);
       const msg = this.fastpath;
@@ -116,7 +114,7 @@ export class ProtoRingBuffer {
     }
     assertTrue(this.rd <= this.wr);
     if (this.rd >= this.wr) {
-      return undefined; // Completely empty.
+      return undefined;  // Completely empty.
     }
     const msg = this.tryReadMessage(this.buf, this.rd, this.wr);
     if (msg === undefined) return undefined;
@@ -132,26 +130,26 @@ export class ProtoRingBuffer {
   }
 
   private tryReadMessage(
-    data: Uint8Array,
-    dataStart: number,
-    dataEnd: number,
-  ): Uint8Array | undefined {
+      data: Uint8Array,
+      dataStart: number,
+      dataEnd: number,
+      ): Uint8Array|undefined {
     assertTrue(dataEnd <= data.length);
     let pos = dataStart;
     if (pos >= dataEnd) return undefined;
     let len = 0;
 
     if (this.mode === 'PROTO_PREAMBLE') {
-      const tag = data[pos++]; // Assume one-byte tag.
+      const tag = data[pos++];  // Assume one-byte tag.
       if (tag >= 0x80 || (tag & 0x07) !== 2 /* len delimited */) {
         throw new Error(
-          `RPC framing error, unexpected tag ${tag} @ offset ${pos - 1}`,
+            `RPC framing error, unexpected tag ${tag} @ offset ${pos - 1}`,
         );
       }
 
-      for (let shift = 0 /* no check */; ; shift += 7) {
+      for (let shift = 0 /* no check */;; shift += 7) {
         if (pos >= dataEnd) {
-          return undefined; // Not enough data to read varint.
+          return undefined;  // Not enough data to read varint.
         }
         const val = data[pos++];
         len |= ((val & 0x7f) << shift) >>> 0;
@@ -160,7 +158,7 @@ export class ProtoRingBuffer {
     } else if (this.mode === 'FIXED_SIZE') {
       for (let i = 0; i < 4; i++) {
         if (pos >= dataEnd) {
-          return undefined; // Not enough data to read a uint32.
+          return undefined;  // Not enough data to read a uint32.
         }
         const val = data[pos++] & 0xff;
         len |= (val << (i * 8)) >>> 0;
@@ -171,7 +169,7 @@ export class ProtoRingBuffer {
 
     if (len >= kMaxMsgSize) {
       throw new Error(
-        `RPC framing error, message too large (${len} > ${kMaxMsgSize}`,
+          `RPC framing error, message too large (${len} > ${kMaxMsgSize}`,
       );
     }
     const end = pos + len;

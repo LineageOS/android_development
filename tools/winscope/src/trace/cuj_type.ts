@@ -17,9 +17,10 @@
 import {INTDEF_MAPPING_JSON} from '@compat/intdef_mapping';
 
 /**
- * Provides access to the values defined in `com.android.internal.jank.Cuj.CujType`.
- * This is used to map integer values found in traces to human-readable CUJ type names,
- * which is essential for understanding and analyzing jank traces within Winscope.
+ * Provides access to the values defined in
+ * `com.android.internal.jank.Cuj.CujType`. This is used to map integer values
+ * found in traces to human-readable CUJ type names, which is essential for
+ * understanding and analyzing jank traces within Winscope.
  */
 export const CUJ_TYPE =
   INTDEF_MAPPING_JSON['com.android.internal.jank.Cuj.CujType'].values;

@@ -13,19 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, input} from '@angular/core';
 import {TableProperties} from '@ui/shared/hierarchy/table_properties';
 
 @Component({
   selector: 'properties-table',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './properties_table_component.ng.html',
   styleUrls: ['properties_table_component.scss'],
 })
 export class PropertiesTableComponent {
   objectEntries = Object.entries;
 
-  properties = input.required<TableProperties>();
+  readonly properties = input.required<TableProperties>();
 }

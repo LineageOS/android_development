@@ -15,26 +15,41 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
 import {TimeDuration} from '@common/time/time_duration';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace} from '@trace_api/trace';
+import {TraceType} from '@trace_api/trace_type';
+import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
+import {
+  AbstractLogViewerPresenter,
+  NotifyLogViewCallbackType,
+} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {AddCrossTraceLinks} from '@ui/shared/operations/add_cross_trace_links';
+import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
+import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  CrossTraceLinkDef,
+  PropertyNameCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
 
-import {CujEntry, CujStatus, UiData} from './ui_data';
+import {CujStatus, UiData} from './ui_data';
 
+/**
+ * A presenter for the Jank CUJs module.
+ */
 export class Presenter extends AbstractLogViewerPresenter<
   UiData,
   HierarchyTreeNode
 > {
   private static readonly COLUMNS = {
-    type: {
-      name: 'Type',
-      cssClass: 'jank-cuj-type',
-    },
     startTime: {
       name: 'Start Time',
       cssClass: 'start-time time',
@@ -42,6 +57,10 @@ export class Presenter extends AbstractLogViewerPresenter<
     endTime: {
       name: 'End Time',
       cssClass: 'end-time time',
+    },
+    type: {
+      name: 'Type',
+      cssClass: 'jank-cuj-type',
     },
     duration: {
       name: 'Duration',
@@ -53,28 +72,78 @@ export class Presenter extends AbstractLogViewerPresenter<
     },
   };
 
-  protected override logPresenter = new LogPresenter<CujEntry>();
+  protected override logPresenter = new LogPresenter<
+    LogEntry<HierarchyTreeNode>
+  >();
+
+  private readonly surfaceFlingerTrace?: Trace<HierarchyTreeNode>;
+  private readonly layerIdToName = new Map<number, string>();
 
   constructor(
     trace: Trace<HierarchyTreeNode>,
-    private readonly storage: Store,
+    store: Store,
     notifyViewCallback: NotifyLogViewCallbackType<UiData>,
+    traces: Traces = new Traces(),
   ) {
-    super(trace, notifyViewCallback, UiData.createEmpty());
+    super(trace, store, notifyViewCallback, UiData.createEmpty(), traces);
+    this.surfaceFlingerTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
+    this.crossTraceResolver = new CrossTraceLinkResolver(
+      this.crossTraceLinkDefs,
+    );
+    this.propertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy<UserOptions>('jankCujsOpts', {}, store),
+      new TextFilter(),
+      [],
+      [
+        new AddCrossTraceLinks(this.crossTraceLinkDefs, this.traces, () => {
+          const activeIndex =
+            this.uiData.selectedIndex ?? this.uiData.currentIndex;
+          if (activeIndex === undefined) {
+            return undefined;
+          }
+          return this.uiData.entries[activeIndex]?.traceEntry.getTimestamp();
+        }),
+      ],
+    );
+  }
+
+  protected override async initializeTraceSpecificData() {
+    if (this.surfaceFlingerTrace) {
+      const layersIdAndName = await this.surfaceFlingerTrace.customQuery(
+        new SfLayersIdAndNameQuery(),
+      );
+      layersIdAndName.forEach((value) => {
+        this.layerIdToName.set(value.id, value.name);
+      });
+    }
+  }
+
+  private get crossTraceLinkDefs(): CrossTraceLinkDef[] {
+    return [
+      new PropertyNameCrossTraceLink(
+        ['layerId'],
+        TraceType.SURFACE_FLINGER,
+        'sfLayerId',
+        this.layerIdToName,
+        (value) => this.layerIdToName.has(Number(value)),
+      ),
+    ];
   }
 
   protected override makeHeaders(): LogHeader[] {
     return [
-      new LogHeader(Presenter.COLUMNS.type),
       new LogHeader(Presenter.COLUMNS.startTime),
       new LogHeader(Presenter.COLUMNS.endTime),
+      new LogHeader(Presenter.COLUMNS.type),
       new LogHeader(Presenter.COLUMNS.duration),
       new LogHeader(Presenter.COLUMNS.status),
     ];
   }
 
-  protected override async makeUiDataEntries(): Promise<CujEntry[]> {
-    const cujs: CujEntry[] = [];
+  protected override async makeUiDataEntries(): Promise<
+    Array<LogEntry<HierarchyTreeNode>>
+  > {
+    const cujs: Array<LogEntry<HierarchyTreeNode>> = [];
     const entryNodes = await this.trace.getAllEntryValues();
 
     for (
@@ -113,17 +182,27 @@ export class Presenter extends AbstractLogViewerPresenter<
       }
       const duration = timeDiff?.format() ?? Presenter.VALUE_NA;
 
-      const cujType = assertDefined(
+      const cujTypeNode = assertDefined(
         cujNode.getEagerPropertyByName('cujType'),
-      ).formattedValue();
+      );
+      const cujType =
+        cujTypeNode.formattedValue() ||
+        cujTypeNode.getValue<string>() ||
+        Presenter.VALUE_NA;
+
+      const cujTag = cujNode
+        .getEagerPropertyByName('cujTag')
+        ?.getValue<string>();
+
+      const displayedType = cujTag ? `${cujType} (${cujTag})` : cujType;
 
       const fields: LogField[] = [
-        new LogField(Presenter.COLUMNS.type, cujType),
         new LogField(
           Presenter.COLUMNS.startTime,
           startTs ?? Presenter.VALUE_NA,
         ),
         new LogField(Presenter.COLUMNS.endTime, endTs ?? Presenter.VALUE_NA),
+        new LogField(Presenter.COLUMNS.type, displayedType),
         new LogField(Presenter.COLUMNS.duration, duration),
         new LogField(
           Presenter.COLUMNS.status,
@@ -132,7 +211,11 @@ export class Presenter extends AbstractLogViewerPresenter<
           statusIconColor,
         ),
       ];
-      cujs.push(new CujEntry(entry, fields));
+      cujs.push(
+        new LogEntry(entry, fields, async () => {
+          return await cujNode.getAllProperties();
+        }),
+      );
     }
 
     return cujs;

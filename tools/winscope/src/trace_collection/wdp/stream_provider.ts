@@ -20,6 +20,9 @@ import {ShellStream} from './shell_stream';
 import {SyncStream} from './sync_stream';
 import {ErrorListener} from './websocket_stream';
 
+/**
+ * A provider for streams to the Web Device Proxy.
+ */
 export class StreamProvider {
   private streams: AdbWebSocketStream[] = [];
   private devicesStream: DevicesStream | undefined;

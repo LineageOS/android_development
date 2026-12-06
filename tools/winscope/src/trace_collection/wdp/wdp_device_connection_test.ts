@@ -17,16 +17,28 @@
 import {ArrayBufferBuilder} from '@common/buffer';
 import {binaryEncode} from '@common/string_helpers';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
-import {AdbDeviceConnectionListener, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {
+  AdbDeviceConnectionListener,
+  AdbDeviceState,
+} from '@trace_collection/adb_device_connection';
 import {TraceTarget} from '@trace_collection/trace_target';
-import {makeWarningProxyTracingErrors, makeWarningProxyTracingWarnings,} from '@trace_collection/warnings';
-import {makeFakeWebSocket, makeFakeWebSocketMessage,} from '@trace_collection/wdp/testing/web_socket_test_helpers';
+import {
+  makeWarningProxyTracingErrors,
+  makeWarningProxyTracingWarnings,
+} from '@trace_collection/warnings';
+import {
+  makeFakeWebSocket,
+  makeFakeWebSocketMessage,
+} from '@trace_collection/wdp/testing/web_socket_test_helpers';
 
 import {AdbWebSocketStream} from './adb_websocket_stream';
 import {ShellStream} from './shell_stream';
 import {StreamProvider} from './stream_provider';
 import {SyncStream} from './sync_stream';
-import {WdpDeviceConnection, WdpDeviceConnectionResponse,} from './wdp_device_connection';
+import {
+  WdpDeviceConnection,
+  WdpDeviceConnectionResponse,
+} from './wdp_device_connection';
 
 describe('WdpDeviceConnection', () => {
   const listener = jasmine.createSpyObj<AdbDeviceConnectionListener>(
@@ -286,7 +298,12 @@ describe('WdpDeviceConnection', () => {
     it('starts trace via non-interactive adb shell command with warnings and done token present', async () => {
       setShellStreamResponses(
         [],
-        [{command: startCmd, resps: ['Trace started. Error starting trace.']}],
+        [
+          {
+            command: startCmd,
+            resps: ['Trace started. Error starting trace.'],
+          },
+        ],
       );
       await connection.startTrace(mockTarget);
       expect(runShellCmdSpy).toHaveBeenCalledWith(startCmd);

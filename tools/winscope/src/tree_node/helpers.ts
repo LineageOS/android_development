@@ -20,7 +20,8 @@ import {PropertyTreeNode} from './property_tree_node';
 import {TreeNode} from './tree_node';
 
 /**
- * Creates a filter that checks if a node's id or formatted value matches a predicate.
+ * Creates a filter that checks if a node's id or formatted value matches a
+ * predicate.
  *
  * @param predicate The predicate to use.
  * @return A filter function.

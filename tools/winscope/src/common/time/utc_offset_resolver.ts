@@ -22,12 +22,15 @@ import {UTCOffset} from './utc_offset';
  * Resolves the UTC offset.
  *
  * This function first attempts to retrieve the timezone offset from Perfetto.
- * If successful, that value is used. Otherwise, the provided `fallbackTimestamp` is
- * used to calculate the UTC offset based on the system's `timezoneInfo`.
+ * If successful, that value is used. Otherwise, the provided
+ * `fallbackTimestamp` is used to calculate the UTC offset based on the system's
+ * `timezoneInfo`.
  *
  * @param timezoneInfo The timezone information to use for fallback.
- * @param fallbackTimestamp A fallback timestamp to use for initialization if the timezone cannot be obtained from Perfetto.
- * @param traceProcessor Optional TraceProcessor instance used to read from Perfetto.
+ * @param fallbackTimestamp A fallback timestamp to use for initialization if
+ *     the timezone cannot be obtained from Perfetto.
+ * @param traceProcessor Optional TraceProcessor instance used to read from
+ *     Perfetto.
  * @return A Promise that resolves with an initialized UTCOffset instance.
  */
 export async function getResolvedUTCOffset(
@@ -61,18 +64,19 @@ export async function getResolvedUTCOffset(
  * in a specified timezone.
  *
  * Given an input timestamp in nanoseconds since the UTC epoch (`timestampNs`),
- * this function determines the equivalent local time in the provided `timezone`.
- * It then returns a new timestamp, also in nanoseconds since the UTC epoch,
- * which represents this calculated local time.
+ * this function determines the equivalent local time in the provided
+ * `timezone`. It then returns a new timestamp, also in nanoseconds since the
+ * UTC epoch, which represents this calculated local time.
  *
  * Effectively, this function computes the offset between UTC and the target
  * `timezone` at the moment of `timestampNs` and applies that offset to the
  * original `timestampNs`, resulting in a new UTC timestamp.
  *
- * @param timezone The IANA timezone name (e.g., 'America/New_York', 'Europe/London').
+ * @param timezone The IANA timezone name (e.g., 'America/New_York',
+ *     'Europe/London').
  * @param timestampNs The input timestamp in nanoseconds since the UTC epoch.
- * @return A timestamp in nanoseconds since the UTC epoch, representing the local time
- *     in the given `timezone`.
+ * @return A timestamp in nanoseconds since the UTC epoch, representing the
+ *     local time in the given `timezone`.
  */
 function addTimezoneOffset(timezone: string, timestampNs: bigint): bigint {
   const utcDate = new Date(Number(timestampNs / 1000000n));

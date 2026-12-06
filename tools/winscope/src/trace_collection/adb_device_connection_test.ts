@@ -16,9 +16,12 @@
 
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {MockAdbDeviceConnection} from '@trace_collection/mock/mock_adb_device_connection';
-import {UiTraceTarget} from '@trace_collection/ui_trace_target';
+import {UiTraceTarget} from '@trace_collection/core/ui_trace_target';
 
-import {AdbDeviceConnectionListener, AdbDeviceState,} from './adb_device_connection';
+import {
+  AdbDeviceConnectionListener,
+  AdbDeviceState,
+} from './adb_device_connection';
 
 describe('AdbDeviceConnection', () => {
   const listener = jasmine.createSpyObj<AdbDeviceConnectionListener>(

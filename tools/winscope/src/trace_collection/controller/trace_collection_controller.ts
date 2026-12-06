@@ -34,6 +34,9 @@ import {TracingSession} from './tracing_session';
 import {UserRequestParser} from './user_request_parser';
 import {WINSCOPE_BACKUP_DIR} from './winscope_backup_dir';
 
+/**
+ * The controller for trace collection.
+ */
 export class TraceCollectionController {
   private activeTracingSessions: TracingSession[] = [];
   private host: AdbHostConnection;
@@ -73,7 +76,7 @@ export class TraceCollectionController {
   }
 
   async requestDevices() {
-    this.host.requestDevices();
+    void this.host.requestDevices();
   }
 
   async onDestroy(device: AdbDeviceConnection) {
@@ -98,7 +101,8 @@ export class TraceCollectionController {
       await session.start(device);
       this.activeTracingSessions.push(session);
     }
-    // TODO(b/330118129): identify source of additional start latency that affects some traces
+    // Revisit:: identify source of additional start latency that
+    // affects some traces
     await new Timer(1000).sleepMs(); // 1s timeout ensures SR fully started
   }
 
@@ -143,7 +147,7 @@ export class TraceCollectionController {
       this.logger.debug(`Fetching file ${filepath} from device`);
       const data = await device.pullFile(filepath);
       const filename = removeDirFromFileName(filepath);
-      adbData.push(new File([data], filename));
+      adbData.push(new File([data as BlobPart], filename));
       this.listener.onProgressUpdate(
         'Fetching files...',
         (100 * index) / paths.length,

@@ -18,6 +18,9 @@ import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
+/**
+ * An operation for updating corner radii.
+ */
 export class UpdateCornerRadii implements Operation<PropertyTreeNode> {
   apply(value: PropertyTreeNode): void {
     ['cornerRadii', 'requestedCornerRadii', 'clientDrawnCornerRadii'].forEach(

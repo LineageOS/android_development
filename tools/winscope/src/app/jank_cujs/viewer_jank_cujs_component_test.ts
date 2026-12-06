@@ -15,24 +15,43 @@
  */
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
-import {NonPerfettoParserProvider} from '@parsers/fixture_utils';
+import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceEntry} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {CujEntry, UiData} from '@ui/jank_cujs/ui_data';
+import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
+import {UiData} from '@ui/jank_cujs/ui_data';
 import {LogEntry, LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {ViewerJankCujsComponent} from './viewer_jank_cujs_component';
 
-class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTest<ViewerJankCujsComponent> {
-  protected override readonly testProperties = false;
+class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTester<
+  ViewerJankCujsComponent,
+  UiData
+> {
+  protected override readonly testProperties = true;
+  protected override readonly canPropagateProperties = true;
   protected override readonly testScroll = false;
-  protected override readonly hasTimeControls = false;
+  protected override readonly hasTimeControls = true;
   protected override readonly hasFilters = false;
+  protected override readonly propertiesSectionTitle = 'SELECTED CUJ';
+  protected override readonly propertiesPlaceholder =
+    'No current or selected CUJ.';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 1,
+  };
+
+  private readonly cujProperties = new PropertyTreeBuilder()
+    .setIsRoot(true)
+    .setRootId('CujTrace')
+    .setName('cuj')
+    .build();
 
   protected override checkTimestampInTable(
     dom: DOMTestHelper<ViewerJankCujsComponent>,
@@ -73,16 +92,24 @@ class ViewerJankCujsComponentTest extends AbstractLogViewerComponentTest<ViewerJ
   }
 
   private createMockCujEntry(entry: TraceEntry<HierarchyTreeNode>): LogEntry {
-    return new CujEntry(entry, [
-      this.testField,
-      this.testField,
-      this.testField,
-      this.testField,
-      this.testField,
-    ]);
+    return new LogEntry(
+      entry,
+      [
+        this.testField,
+        this.testField,
+        this.testField,
+        this.testField,
+        this.testField,
+        this.testField,
+      ],
+      async () => this.cujProperties,
+    );
   }
 }
 
 describe('ViewerJankCujsComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
   new ViewerJankCujsComponentTest().execute();
 });

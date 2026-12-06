@@ -15,11 +15,19 @@
  */
 
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
+import {
+  CanvasEntry,
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
-import {ActiveTraceChanged, ScreenRecordingChange, TracePositionUpdate,} from '@trace_api/trace_events';
+import {
+  ActiveTraceChanged,
+  ScreenRecordingChange,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
-import {CanvasEntry, MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
 import {PlaybackStateChangeHandled} from '@ui/shared/playback/events';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {ExpandedTimelineToggled} from '@ui/timeline/timeline_events';
@@ -77,9 +85,9 @@ describe('PresenterMediaBased', () => {
 
   it('processes trace position updates without prefetched entry', async () => {
     const promise = presenter.onAppEvent(positionUpdate1);
-    expect(uiData.isFetchingEntries).toBeTrue();
+    expect(uiData.fetchingGroupId).toBeDefined();
     await promise;
-    expect(uiData.isFetchingEntries).toBeFalse();
+    expect(uiData.fetchingGroupId).toBeUndefined();
     expect(uiData.currentTraceEntries).toEqual([entries[1], entries[1]]);
 
     const positionUpdate0 = TracePositionUpdate.fromTimestamp(timestamps[0]);
@@ -148,10 +156,10 @@ describe('PresenterMediaBased', () => {
     const spy = jasmine.createSpy();
     presenter.setEmitEvent(spy);
 
-    presenter.onOverlayDblClick(3);
+    presenter.onSetActiveTrace(3);
     expect(spy).not.toHaveBeenCalled();
 
-    presenter.onOverlayDblClick(1);
+    presenter.onSetActiveTrace(1);
     expect(spy).toHaveBeenCalledWith(new ActiveTraceChanged(trace2));
   });
 

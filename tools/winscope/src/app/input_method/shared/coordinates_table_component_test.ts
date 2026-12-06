@@ -15,6 +15,7 @@
  */
 
 import {TestBed} from '@angular/core/testing';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
@@ -22,6 +23,10 @@ import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {CoordinatesTableComponent} from './coordinates_table_component';
 
 describe('CoordinatesTableComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let dom: DOMTestHelper<CoordinatesTableComponent>;
   let component: CoordinatesTableComponent;
 
@@ -41,12 +46,12 @@ describe('CoordinatesTableComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows null if no coordinates', () => {
-    dom.detectChanges();
+  it('shows null if no coordinates', async () => {
+    await dom.whenStable();
     expect(dom.getText()).toEqual('null');
   });
 
-  it('shows coordinates', () => {
+  it('shows coordinates', async () => {
     const coordinates = new PropertyTreeBuilder()
       .setRootId('')
       .setName('coordinates')
@@ -59,7 +64,7 @@ describe('CoordinatesTableComponent', () => {
       ])
       .build();
     dom.setComponentInput('coordinates', coordinates);
-    dom.detectChanges();
+    await dom.whenStable();
     const headers = dom
       .get('.header-row')
       .findAll('td')

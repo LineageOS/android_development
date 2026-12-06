@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {FrameworksBaseWinscopeTracePacket} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
@@ -58,8 +62,14 @@ describe('FileReaderTransitionsWm', () => {
   it('converst to valid perfetto packets', async () => {
     const packets = reader.convertToPerfettoPackets(0);
     expect(packets.length).toBe(8);
-    expect(packets[0].getShellTransition()).toBeDefined();
-    const transition = packets[0].getShellTransition();
+    expect(
+      packets[0].getExtension(
+        FrameworksBaseWinscopeTracePacket.shellTransition,
+      ),
+    ).toBeDefined();
+    const transition = packets[0].getExtension(
+      FrameworksBaseWinscopeTracePacket.shellTransition,
+    );
     expect(transition?.getId()).toBe(6);
     expect(transition?.getStartTransactionId()?.toString()).toBe(
       '13086765351818',

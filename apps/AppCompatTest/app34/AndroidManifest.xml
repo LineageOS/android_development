@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.android.appcompat.test34">
+    <application android:label="[34] AppCompatTest" tools:replace="android:label">
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="com.android.appcompat.test34.androidx-startup"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:authorities" />
+    </application>
+</manifest>

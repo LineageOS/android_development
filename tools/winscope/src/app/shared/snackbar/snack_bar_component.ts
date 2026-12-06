@@ -15,8 +15,7 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {CommonModule} from '@angular/common';
-import {Component, ElementRef, Inject} from '@angular/core';
+import {Component, ElementRef, inject, ViewEncapsulation} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MAT_SNACK_BAR_DATA, MatSnackBarRef} from '@angular/material/snack-bar';
 
@@ -26,17 +25,15 @@ import {MAT_SNACK_BAR_DATA, MatSnackBarRef} from '@angular/material/snack-bar';
 @Component({
   selector: 'snack-bar',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, ClipboardModule],
+  imports: [MatButtonModule, ClipboardModule],
   templateUrl: './snack_bar_component.ng.html',
   styleUrls: ['snack_bar_component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class SnackBarComponent {
-  constructor(
-    @Inject(MatSnackBarRef)
-    public snackBarRef: MatSnackBarRef<SnackBarComponent>,
-    @Inject(MAT_SNACK_BAR_DATA) public messages: string[],
-    @Inject(ElementRef) public elementRef: ElementRef,
-  ) {}
+  snackBarRef: MatSnackBarRef<SnackBarComponent> = inject(MatSnackBarRef);
+  messages: string[] = inject(MAT_SNACK_BAR_DATA);
+  elementRef: ElementRef = inject(ElementRef);
 
   formatMessages(): string {
     return this.messages.join('\n\n');

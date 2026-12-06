@@ -20,11 +20,12 @@ To regenerate: `dot -Tpng images/concepts/performance_cliff.dot -o images/concep
 -->
 
 When you are far away from the cliff, adding a small amount of memory usage
-(e.g., 50MB) may have no perceptible impact on performance. However, once you
-reach the cliff, the operating system must start paging out memory and killing
-processes to free up space. At this point, even a small increase in memory use
-can lead to significant "thrashing," where the device becomes unresponsive or
-appears to reboot because critical processes are killed.
+(e.g., 50MB) may have no perceptible impact on performance. However, a cliff is
+reached when the available RAM is exhausted. At this point, the operating system
+must start paging out memory and killing processes to free up space. Beyond this
+cliff, even a small increase in memory use can lead to significant "thrashing,"
+where the device becomes unresponsive or appears to reboot because critical
+processes are killed.
 
 ## The Android Stack
 
@@ -41,7 +42,7 @@ To regenerate: `dot -Tpng images/concepts/android_stack.dot -o images/concepts/a
 
 1.  **Applications (Java/Kotlin)**: Developers primarily see Java objects
     allocated on the Java heap.
-2.  **Android Runtime (ART)**: ART manages the Java heap by using virtual memory
+2.  **Android Runtime (ART)**: ART manages the Java/Kotlin heap by using virtual memory
     pages from the kernel. Formerly known as Dalvik (the terms are sometimes
     used interchangeably).
 3.  **Linux Kernel**: The kernel sees memory in terms of physical and virtual
@@ -51,6 +52,44 @@ To regenerate: `dot -Tpng images/concepts/android_stack.dot -o images/concepts/a
 If you want to optimize memory, you must either optimize within your own layer
 (e.g., loading fewer bitmaps) or understand the layers below you to see how your
 high-level allocations translate to physical page usage.
+
+## Memory Types: Anonymous vs. File-Backed
+
+Before diving into how the OS reclaims memory, you must understand the two
+fundamental categories of memory pages in Linux:
+
+1.  **Anonymous Memory (`anon`)**: Memory that is *not* backed by a file on
+    storage. This includes memory allocated by C/C++ `malloc` (like the Scudo
+    allocator) and memory allocated for Java objects on the Java/Kotlin heap. Because
+    this memory has no source file to return to, the OS must either keep it in
+    RAM or compress and swap it out to ZRAM when under pressure.
+2.  **File-Backed Memory (`file`)**: Memory that is mapped directly from a file
+    on storage. This includes executable code (DEX files, `.so` native
+    libraries) and fonts.
+
+> **Note**: Android does not use traditional disk swap space. Instead, it uses
+> **ZRAM**, a compressed block of memory within RAM.
+
+## Memory Mapped Files (mmap)
+
+Android uses `mmap` to map both file-backed and anonymous memory into a
+process's address space.
+
+When dealing with file-backed memory, pages are further classified into:
+
+-   **Clean Memory**: Pages mapped from a file that have not been modified. If
+    the system needs more memory, the kernel can simply drop these pages, as
+    they can be re-loaded directly from the file on storage later.
+-   **Dirty Memory**: Pages that have been modified by the process. These cannot
+    be dropped; they behave like anonymous memory and must be kept in RAM or
+    moved to ZRAM.
+
+Android prefers file formats (like DEX) that are amenable to memory mapping,
+allowing the system to easily reclaim clean memory under pressure. **Because
+anonymous and dirty memory cannot be simply dropped, high private dirty/anon
+memory is the primary cause of system thrashing and Low Memory Killer (LMK)
+interventions.** If your application uses a lot of private dirty memory, you are
+directly contributing to the performance cliff.
 
 ## The Zygote Process Model
 
@@ -99,8 +138,7 @@ To regenerate: `dot -Tpng images/concepts/rss_pss_uss.dot -o images/concepts/rss
     (once for every process sharing them).
 -   **PSS (Proportional Set Size)**: The total amount of memory unique to the
     process, plus its proportional share of shared memory. If a page is shared
-    by 5 processes, each process is charged for 1/5th of that page. PSS is the
-    most useful metric for system-wide accounting.
+    by 5 processes, each process is charged for 1/5th of that page.
 -   **USS (Unique Set Size)**: The amount of memory that is unique to the
     process. This is the memory that would be returned to the system if the
     process were killed.
@@ -110,41 +148,69 @@ To regenerate: `dot -Tpng images/concepts/rss_pss_uss.dot -o images/concepts/rss
 > the kernel. Memory usage metrics on Android generally represent "resident"
 > memory.
 
-## Memory Types: Anonymous vs. File-Backed
+### Which metrics to use, when?
 
-Before diving into how the OS reclaims memory, you must understand the two
-fundamental categories of memory pages in Linux:
+Choosing the right memory metric depends on what you are trying to measure and
+the environment in which you are measuring it.
 
-1.  **Anonymous Memory (`anon`)**: Memory that is *not* backed by a file on
-    storage. This includes memory allocated by C/C++ `malloc` (like the Scudo
-    allocator) and memory allocated for Java objects on the Dalvik heap. Because
-    this memory has no source file to return to, the OS must either keep it in
-    RAM or compress and swap it out to ZRAM when under pressure.
-2.  **File-Backed Memory (`file`)**: Memory that is mapped directly from a file
-    on storage. This includes executable code (DEX files, `.so` native
-    libraries) and fonts.
+Metric  | Best For                                              | Key Strength                                                                | Main Drawback
+:------ | :---------------------------------------------------- | :-------------------------------------------------------------------------- | :------------
+**PSS** | System-wide memory snapshots                          | Accurately proportions shared memory. Summing PSS equals total memory used. | Fluctuates based on other running processes. Bad for comparing a specific app over time.
+**RSS** | Tracking an individual app over time, field telemetry | Stable, independent of other processes. Fast and cheap to collect.          | Overestimates total usage because it counts shared memory multiple times.
+**USS** | Assessing the impact of killing a process             | Shows exactly how much memory would be freed if the app was terminated.     | Ignores shared memory entirely.
 
-## Memory Mapped Files (mmap)
+#### PSS (Proportional Set Size)
 
-Android uses `mmap` to map both file-backed and anonymous memory into a
-process's address space.
+*   **Best for:** Taking a complete system memory snapshot of a certain device
+    at a given time.
+*   **Why:** PSS has the useful mathematical property that the sum of the PSS
+    for all running processes equals the total memory used by processes in the
+    system. It perfectly apportions shared memory without double-counting.
+*   **When to avoid:** You must not use PSS to compare a specific process across
+    two different snapshots, at different times, or across different devices.
+    Because PSS depends on how many *other* processes are currently sharing
+    pages with your process, your app's PSS can fluctuate even if your app's
+    actual behavior remains completely unchanged.
 
-When dealing with file-backed memory, pages are further classified into:
+#### RSS (Resident Set Size)
 
--   **Clean Memory**: Pages mapped from a file that have not been modified. If
-    the system needs more memory, the kernel can simply drop these pages, as
-    they can be re-loaded directly from the file on storage later.
--   **Dirty Memory**: Pages that have been modified by the process. These cannot
-    be dropped; they behave like anonymous memory and must be kept in RAM or
-    moved to ZRAM (compressed swap).
+*   **Best for:** Tracking an individual app's memory usage over time, across
+    different Critical User Journeys (CUJs), or comparing between app versions.
+    It is also the most practical choice for field telemetry.
+*   **Why:** RSS is more stable than PSS. It tells you about the memory mapped
+    into your process regardless of what other apps are doing. Furthermore, RSS
+    is cheap to collect. Measuring PSS or USS requires scanning complex kernel
+    memory management structures and obtaining locks, which can cause system
+    performance issues (like UI jank) if collected too frequently.
+*   **Field Measurement Best Practices:** When collecting data from devices in
+    the wild, it is usually best to measure **anonymous RSS + swap (ZRAM)**.
+    *   *Why anonymous only?* File-backed pages (like code, app resources,
+        fonts, or other memory-mapped files) can be evicted by the kernel at any
+        time due to system-wide pagecache pressure. Including file pages in
+        metrics to track a particular app introduces noise from the OS's memory
+        management decisions that may be driven by memory pressure from other
+        apps or the system. Conversely, anonymous memory (like the Java and
+        native heaps) is directly controlled by your app.
+    *   *Why add swap?* Under memory pressure, the OS will compress anonymous
+        pages and move them to ZRAM (swap). If you only measure resident
+        anonymous memory, your metrics might falsely show a "decrease" in memory
+        usage simply because the system was under pressure and swapped out your
+        pages. Adding swapped memory ensures you account for all the anonymous
+        memory your app has allocated, whether it currently resides in RAM or
+        ZRAM.
 
-Android prefers file formats (like DEX) that are amenable to memory mapping,
-allowing the system to easily reclaim clean memory under pressure. **Because
-anonymous and dirty memory cannot be simply dropped, high private dirty/anon
-memory is the primary cause of system thrashing and Low Memory Killer (LMK)
-interventions.** If your application uses a lot of private dirty memory, you are
-directly contributing to the performance cliff.
+#### USS (Unique Set Size)
+
+*   **Best for:** Determining the immediate system impact of killing a process.
+*   **Why:** USS accurately represents the exact amount of memory that would be
+    immediately reclaimed and returned to the system if the process were
+    terminated (for instance, by the Low Memory Killer daemon, `lmkd`).
+*   **How to use:** This metric is highly valuable when evaluating persistent
+    processes or background services. If you are assessing the system-wide cost
+    of a background process, USS tells you exactly how much memory the system is
+    sacrificing exclusively to keep that specific process alive.
+
 
 ________________________________________________________________________________
 
-**Next: [Quick Assessment Tools](tools-overview.md)**
+**[↑ Up](README.md) | [Tools →](tools-overview.md)**

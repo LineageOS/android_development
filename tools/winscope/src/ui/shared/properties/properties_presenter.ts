@@ -14,10 +14,18 @@
  * limitations under the License.
  */
 
+import {
+  PersistentStoreProxy,
+  UPDATE_STORE_STATE,
+} from '@common/store/persistent_store_proxy';
 import {Analytics} from '@logging/analytics';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
-import {makeDenyListFilterByName, makeIdMatchFilter, makeNodeFilter,} from '@tree_node/helpers';
+import {
+  makeDenyListFilterByName,
+  makeIdMatchFilter,
+  makeNodeFilter,
+} from '@tree_node/helpers';
 import {DataHierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
@@ -31,8 +39,15 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {AddDiffsPropertiesTree} from './add_diffs_properties_tree';
 import {UiPropertyTreeNode} from './ui_property_tree_node';
-import {isNotCalculated, isNotFromTP, makeIsNotDefaultFilter,} from './ui_property_tree_node_helpers';
+import {
+  isNotCalculated,
+  isNotFromTP,
+  makeIsNotDefaultFilter,
+} from './ui_property_tree_node_helpers';
 
+/**
+ * A presenter for properties.
+ */
 export class PropertiesPresenter {
   private propertiesFilter: TreeNodeFilter;
   private highlightedProperty = '';
@@ -40,7 +55,7 @@ export class PropertiesPresenter {
   private formattedTree: UiPropertyTreeNode | undefined;
 
   constructor(
-    private userOptions: UserOptions,
+    private userOptions: PersistentStoreProxy<UserOptions>,
     private textFilter: TextFilter,
     private propertiesDenylist: string[],
     private customOperations?: Array<Operation<UiPropertyTreeNode>>,
@@ -89,7 +104,7 @@ export class PropertiesPresenter {
   }
 
   applyPropertiesUserOptionsChange(userOptions: UserOptions) {
-    this.userOptions = userOptions;
+    this.userOptions[UPDATE_STORE_STATE](userOptions);
   }
 
   updateDefaultAllowList(value: string[]) {

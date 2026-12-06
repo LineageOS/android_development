@@ -26,7 +26,7 @@
 //! options that apply to that variant across all packages, and then a map of
 //! `PackageVariantConfig`s for options specific to a particular package of the variant.
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -281,6 +281,9 @@ pub struct VariantConfig {
     /// Value to use for every generated non-test module's `native_bridge_supported` field.
     #[serde(default, skip_serializing_if = "is_false")]
     pub native_bridge_supported: bool,
+    /// Value to use for every generated non-test module's `ota_recovery_ramdisk_available` field.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ota_recovery_ramdisk_available: bool,
     /// Value to use for every generated non-test module's `product_available` field.
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub product_available: bool,
@@ -302,6 +305,9 @@ pub struct VariantConfig {
     /// SDK version.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sdk_version: Option<String>,
+    /// Value to use for every generated non-test module's `native_coverage` field.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub native_coverage: bool,
     /// Map of renames for modules. For example, if a "libfoo" would be generated and there is an
     /// entry ("libfoo", "libbar"), the generated module will be called "libbar" instead.
     ///
@@ -334,6 +340,9 @@ pub struct VariantConfig {
     /// Generate Trusty build rules at rules.mk and Android.bp if true.
     #[serde(default, skip_serializing_if = "is_false")]
     pub generate_rulesmk: bool,
+    /// Suffix to append to generated modules with different features.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suffix: Option<String>,
 }
 
 impl Default for VariantConfig {
@@ -346,6 +355,7 @@ impl Default for VariantConfig {
             global_defaults: None,
             apex_available: default_apex_available(),
             native_bridge_supported: false,
+            ota_recovery_ramdisk_available: false,
             product_available: true,
             ramdisk_available: false,
             recovery_available: false,
@@ -353,6 +363,7 @@ impl Default for VariantConfig {
             vendor_ramdisk_available: false,
             min_sdk_version: None,
             sdk_version: None,
+            native_coverage: true,
             module_name_overrides: Default::default(),
             package: Default::default(),
             cfg_blocklist: Default::default(),
@@ -362,6 +373,7 @@ impl Default for VariantConfig {
             run_cargo: true,
             generate_androidbp: true,
             generate_rulesmk: false,
+            suffix: None,
         }
     }
 }

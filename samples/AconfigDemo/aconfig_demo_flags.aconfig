@@ -133,17 +133,6 @@ flag {
 }
 
 flag {
-  name: "yet_another_test_bugfix_flag"
-  namespace: "gantry"
-  description: "Another regular server-side flag moving on new path to gantry"
-  bug: "336346880"
-  is_fixed_read_only: false
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "yet_another_mendel_gantry_disintegration_bugfix_flag"
   namespace: "core_experiments_team_internal"
   description: "Another regular server-side flag moving on new path to gantry"
@@ -271,4 +260,197 @@ flag {
     namespace: "gantry"
     description: "A flag for Denise to test the voyager infra"
     bug: "456526598"
+}
+flag {
+    name: "test_voyager_e2e_flag_1"
+    namespace: "core_experiments_team_internal"
+    description: "A flag to test the voyager infra"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_e2e_flag_2"
+    namespace: "gantry"
+    description: "A flag to test the voyager infra"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_e2e_flag_3"
+    namespace: "core_experiments_team_internal"
+    description: "A flag to test the voyager infra"
+    bug: "456526598"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+flag {
+    name: "test_voyager_e2e_flag_4"
+    namespace: "core_experiments_team_internal"
+    description: "A flag to test the voyager infra for a bugfix"
+    bug: "456526598"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+flag {
+    name: "platform_beta_release_config_test_flag"
+    namespace: "gantry"
+    description: "A test flag to verify platform beta release config"
+    bug: "469177872"
+    is_fixed_read_only: false
+}
+flag {
+    name: "test_voyager_e2e_flag_5"
+    namespace: "gantry"
+    description: "A flag to test the voyager infra for a rollbacks"
+    bug: "503381265"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+flag {
+    name: "test_voyager_internalbeta50_flag"
+    namespace: "gantry"
+    description: "A flag to test the pipeline for internal beta 50"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_beta50_flag"
+    namespace: "gantry"
+    description: "A flag to test the pipeline for beta 50"
+    bug: "456526598"
+}
+flag {
+    name: "test_voyager_rollback_flag"
+    namespace: "gantry"
+    description: "A flag to test voyager rollbacks"
+    bug: "456526598"
+}
+flag {
+    name: "treehouse_qa_readonly_bugfix_platform_standard"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_readonly_bugfix_platform_full"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_readonly_bugfix_platform_leak"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_readonly_standard_platform_standard"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "treehouse_qa_readonly_standard_platform_full"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "treehouse_qa_readonly_standard_platform_leak"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "treehouse_qa_serverside_bugfix_platform_standard"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_serverside_bugfix_platform_full"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_serverside_bugfix_platform_leak"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "treehouse_qa_serverside_standard_platform_standard"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+}
+
+flag {
+    name: "treehouse_qa_serverside_standard_platform_full"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+}
+
+flag {
+    name: "treehouse_qa_serverside_standard_platform_leak"
+    namespace: "gantry"
+    description: "Multi-dim test flag for Treehouse manual QA"
+    bug: "544254086"
+}
+
+flag {
+    name: "treehouse_qa_test_flag1"
+    namespace: "android_platform_gantry"
+    description: "Test flag for Treehouse manual QA"
+    bug: "544254086"
+}
+
+flag {
+  name: "treehouse_qa_test_flag_v1"
+  namespace: "android_platform_gantry"
+  description: "Test flag for Treehouse manual QA"
+  bug: "545244827"
+}
+
+flag {
+  name: "test_proton_collider"
+  namespace: "gantry"
+  description: "A test flag for experimenting and testing"
+  bug: "456526598"
+  is_fixed_read_only: false
 }

@@ -17,14 +17,15 @@
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
+import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
+import {InputColumnType} from '@trace/input/input_column_type';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceType} from '@trace_api/trace_type';
-import {InputColumnType} from '@trace/input/input_column_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
@@ -35,13 +36,21 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {ViewerInputComponent} from './viewer_input_component';
 
-class ViewerInputComponentTest extends AbstractLogViewerComponentTest<ViewerInputComponent> {
+class ViewerInputComponentTest extends AbstractLogViewerComponentTester<
+  ViewerInputComponent,
+  UiData
+> {
   protected override readonly testProperties = true;
+  protected override readonly canPropagateProperties = false;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 10;
-  protected override readonly hasTimeControls = false;
+  protected override readonly hasTimeControls = true;
   protected override readonly propertiesSectionTitle = 'EVENT DETAILS';
   protected override readonly propertiesPlaceholder = 'No selected entry.';
+  protected override readonly expectedResizers = {
+    vertical: 1,
+    horizontal: 2,
+  };
 
   private hTree = new HierarchyTreeBuilder()
     .setId('AndroidMotionEvent')
@@ -55,18 +64,23 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<ViewerInpu
   private trace = new TraceBuilder<HierarchyTreeNode>()
     .setType(TraceType.INPUT_EVENT_MERGED)
     .setEntries([this.hTree])
-    .setTimestamps([makeElapsedTimestamp(20n)])
+    .setTimestamps([makeElapsedTimestamp(BigInt(20))])
     .build();
   private entry = this.trace.getEntry(0);
 
   protected override checkTimestampInTable(
     dom: DOMTestHelper<ViewerInputComponent>,
   ): void {
-    expect(dom.find('.scroll .entry .time')).toBeUndefined();
+    const entryTimestamp = dom.get('.scroll .entry .time');
+    entryTimestamp.checkTextExact('20ns');
   }
 
   protected override executeSpecializedTests(): void {
     describe('Specialized tests', () => {
+      beforeAll(() => {
+        globalSetupTestEnvironment();
+      });
+
       let dom: DOMTestHelper<ViewerInputComponent>;
       let component: ViewerInputComponent;
 
@@ -74,35 +88,42 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<ViewerInpu
         [dom, , component] = await this.setUpTestEnvironment();
       });
 
-      it('handles collapse/expand', () => {
-        dom.checkSectionCollapseAndExpand('.rects-view', 'INPUT WINDOWS');
-        dom.checkSectionCollapseAndExpand('.event-properties', 'EVENT DETAILS');
-        dom.checkSectionCollapseAndExpand(
+      it('handles collapse/expand', async () => {
+        await dom.checkSectionCollapseAndExpand('.rects-view', 'INPUT WINDOWS');
+        await dom.checkSectionCollapseAndExpand(
+          '.event-properties',
+          'EVENT DETAILS',
+        );
+        await dom.checkSectionCollapseAndExpand(
           '.dispatch-properties',
           'DISPATCH DETAILS',
         );
-        dom.checkSectionCollapseAndExpand('.log-view', 'EVENT LOG');
+        await dom.checkSectionCollapseAndExpand('.log-view', 'EVENT LOG');
       });
 
-      it('shows rects view when rects are defined', () => {
-        const inputData = assertDefined(component.inputData());
-        inputData.rectsToDraw = [];
-        dom.detectChanges();
+      it('shows rects view when rects are defined', async () => {
+        const data = assertDefined(component.inputData());
+        data.rectsToDraw = [];
+        const inputData = Object.assign({}, data);
+        dom.setComponentInput('inputData', inputData);
+        await dom.whenStable();
         expect(dom.find('.rects-view')).toBeDefined();
       });
 
-      it('hides rects view when rects are not defined', () => {
-        const inputData = assertDefined(component.inputData());
-        inputData.rectsToDraw = undefined;
-        dom.detectChanges();
+      it('hides rects view when rects are not defined', async () => {
+        const data = assertDefined(component.inputData());
+        data.rectsToDraw = undefined;
+        const inputData = Object.assign({}, data);
+        dom.setComponentInput('inputData', inputData);
+        await dom.whenStable();
         expect(dom.find('.rects-view')).toBeUndefined();
       });
 
-      it('shows message when no event is selected', () => {
+      it('shows message when no event is selected', async () => {
         const inputData = assertDefined(component.inputData());
         inputData.propertyNodes = undefined;
         inputData.dispatchPropertyNodes = undefined;
-        dom.detectChanges();
+        await dom.markForCheckAndWaitStable();
         dom
           .get('.event-properties .placeholder-text')
           .checkTextExact('No selected entry.');
@@ -210,9 +231,9 @@ class ViewerInputComponentTest extends AbstractLogViewerComponentTest<ViewerInpu
         this.testField,
         new LogField(
           {
-            name: 'Test Column Action',
-            cssClass: 'test-class-action',
-            columnType: InputColumnType.ACTION,
+            name: 'Test Column Source',
+            cssClass: 'test-class-source',
+            columnType: InputColumnType.SOURCE,
           },
           'VALUE',
         ),

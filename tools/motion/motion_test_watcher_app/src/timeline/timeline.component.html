@@ -1,51 +1,109 @@
-<div *ngIf="selectedGolden" class="w-full h-full relative flex flex-col">
-  <div class="flex justify-end mb-2" *ngIf="expandedGraphIdx === -1 && !loading && actualData && actualData.features">
-    <button mat-stroked-button color="primary" (click)="openFilter()">
-      <mat-icon class="mr-1">filter_alt</mat-icon>
-      Filter Graphs
-    </button>
-  </div>
-  <div
-    class="flex flex-col flex-grow items-stretch bg-white rounded-lg shadow-sm border border-gray-200 p-6 overflow-hidden">
-      <app-graph [showTestList]="showTestList" [dataSource]="selectedGolden.dataSource"
-        class="flex flex-grow w-full h-full min-h-[400px]"
-        *ngIf="expandedGraphIdx !== -1 && !loading"
-        [expectedData]="expectedData"
-        [actualData]="actualData"
-        [featureName]="getSelectedFeatureName()"
-        [isExpanded]="true"
-        (expand)="toggleGraph($event)"
-      ></app-graph>
+<div *ngIf="selectedGolden" class="w-full relative flex flex-col">
+  <div class="flex flex-col mb-4 px-2" *ngIf="featureNames.length > 0">
+    <div class="flex justify-between items-center mb-4">
+        <div class="flex items-center bg-gray-100/50 px-3 py-1.5 rounded-full border border-gray-100">
+            <mat-icon class="mr-2 text-primary-color opacity-70">insights</mat-icon>
+            <span class="text-sm font-semibold text-gray-700">
+                <ng-container *ngIf="visibleFeatureNames.length !== featureNames.length">
+                    {{ visibleFeatureNames.length }} <span class="text-[10px] text-gray-400 mx-1">/</span>
+                </ng-container>
+                {{ featureNames.length }}
+            </span>
+            <span class="ml-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Features</span>
+        </div>
 
-      <div class="flex flex-col gap-6 overflow-y-auto pr-2"
-        *ngIf="expandedGraphIdx === -1 && !loading && actualData && actualData.features">
-        <ng-container *ngFor="let feature of actualData.features; let i = index">
-          <app-graph [showTestList]="showTestList" [dataSource]="selectedGolden.dataSource"
-            *ngIf="shouldDisplayGraph(feature.name)"
-            class="h-64 w-full block border border-gray-100 rounded-lg p-2 hover:shadow-md transition-shadow duration-200"
-            [expectedData]="expectedData"
-            [actualData]="actualData"
-            [featureName]="getFeatureName(i)"
+        <div class="flex items-center space-x-3" *ngIf="expandedGraphIdx === -1 && !loading">
+            <button mat-stroked-button color="primary" (click)="openFilter()" class="rounded-full">
+                <mat-icon class="mr-1">filter_list</mat-icon>
+                Filter Features
+            </button>
+        </div>
+    </div>
+
+    <div class="flex items-center space-x-8 bg-white px-5 py-3 rounded-xl border border-gray-100 shadow-sm self-start">
+        <div class="flex items-center group cursor-default">
+            <div class="w-5 h-[3px] bg-blue-600 rounded-full mr-2 transition-transform group-hover:scale-x-110"></div>
+            <span class="text-xs font-semibold text-gray-700 tracking-wide uppercase">Actual</span>
+        </div>
+        <div class="flex items-center group cursor-default">
+            <div class="w-5 h-[3px] border-b-2 border-dashed border-green-600 mr-2 transition-transform group-hover:scale-x-110"></div>
+            <span class="text-xs font-semibold text-gray-700 tracking-wide uppercase">Expected</span>
+        </div>
+        <div class="flex items-center group cursor-default ml-8">
+            <div class="w-4 h-[6px] bg-gray-200 rounded-sm mr-2 transition-opacity group-hover:opacity-60"></div>
+            <span class="text-xs font-semibold text-gray-500 tracking-wide uppercase">Untracked</span>
+        </div>
+        <div class="flex items-center group cursor-default ml-8">
+            <div class="w-4 h-[6px] bg-[#fef3c7] border border-[#fde68a] rounded-sm mr-2 transition-opacity group-hover:opacity-60 relative overflow-hidden">
+                <div class="absolute inset-0 bg-[#d97706] opacity-30"></div>
+            </div>
+            <span class="text-xs font-semibold text-gray-500 tracking-wide uppercase">Invalid (NaN)</span>
+        </div>
+    </div>
+  </div>
+
+  <div
+    class="flex flex-col items-stretch bg-white rounded-2xl shadow-sm border border-gray-100 p-5 overflow-hidden">
+      <!-- Expanded/Zoomed View -->
+      <div *ngIf="expandedGraphIdx !== -1 && !loading" class="flex flex-col w-full animate-in fade-in zoom-in-95 duration-200">
+        <div class="flex items-center justify-between mb-6 px-2">
+            <h2 class="text-xl font-semibold text-gray-800">{{ getSelectedFeatureName() }}</h2>
+
+            <div class="flex items-center gap-3">
+                <div class="flex items-center bg-gray-50 rounded-xl p-1 shadow-inner border border-gray-100">
+                    <button mat-icon-button (click)="onPrevious()" matTooltip="Previous Graph" class="hover:bg-white hover:shadow-sm transition-all">
+                        <mat-icon>chevron_left</mat-icon>
+                    </button>
+                    <div class="px-4 text-xs font-bold text-gray-400 tracking-widest uppercase select-none">
+                        {{ expandedGraphIdx + 1 }} / {{ featureNames.length }}
+                    </div>
+                    <button mat-icon-button (click)="onNext()" matTooltip="Next Graph" class="hover:bg-white hover:shadow-sm transition-all">
+                        <mat-icon>chevron_right</mat-icon>
+                    </button>
+                </div>
+
+                <button mat-icon-button (click)="toggleGraph(getSelectedFeatureName()!)" class="bg-gray-100 hover:bg-gray-200 transition-colors" matTooltip="Close Zoom">
+                    <mat-icon>close</mat-icon>
+                </button>
+            </div>
+        </div>
+
+        <app-graph [dataSource]="selectedGolden.dataSource"
+            class="flex w-full h-[800px] min-h-[700px]"
+            [data]="getFeatureData(getSelectedFeatureName()!)"
+            [featureName]="getSelectedFeatureName()"
+            [isExpanded]="true"
+            (expand)="toggleGraph($event)"
+        ></app-graph>
+      </div>
+
+      <!-- Grid View -->
+      <ng-container *ngIf="expandedGraphIdx === -1 && !loading">
+        <ng-container *ngFor="let name of visibleFeatureNames">
+          <app-graph [dataSource]="selectedGolden.dataSource"
+            class="h-64 w-full block border border-gray-100 rounded-2xl hover:border-blue-200 hover:shadow-lg transition-all duration-300 bg-white overflow-visible group/card"
+            [data]="getFeatureData(name)"
+            [featureName]="name"
             (expand)="toggleGraph($event)"
           >
           </app-graph>
         </ng-container>
+      </ng-container>
+
+      <div *ngIf="!loading && featureNames.length === 0" class="flex flex-col items-center justify-center h-full text-gray-400 py-20">
+        <div class="bg-gray-50 p-6 rounded-full mb-6">
+            <mat-icon class="text-6xl w-16 h-16 opacity-20">insights</mat-icon>
+        </div>
+        <p class="text-xl font-medium text-gray-600 mb-2">No motion features found</p>
+        <p class="text-sm text-gray-400 max-w-xs text-center">We couldn't find any trackable motion features in this test recording.</p>
       </div>
 
-      <div *ngIf="loading" class="flex flex-col items-center justify-center h-full text-gray-500">
-        <mat-spinner [diameter]="40" class="mb-4"></mat-spinner>
-        <p>Loading golden data...</p>
+      <div *ngIf="loading" class="flex flex-col items-center justify-center h-full text-gray-400 py-20">
+        <mat-spinner [diameter]="48" class="mb-6 opacity-60"></mat-spinner>
+        <p class="text-lg font-medium animate-pulse">Analyzing motion data...</p>
       </div>
   </div>
 
-  <div class="mt-4 flex justify-center space-x-4" *ngIf="expandedGraphIdx !== -1">
-    <button mat-icon-button (click)="onPrevious()" matTooltip="Previous Graph">
-      <mat-icon>chevron_left</mat-icon>
-    </button>
-    <button mat-icon-button (click)="onNext()" matTooltip="Next Graph">
-      <mat-icon>chevron_right</mat-icon>
-    </button>
-  </div>
   <div *ngIf="showUpdateButton" class="py-4 flex justify-center">
     <button mat-flat-button color="warn" (click)="updateGolden()">
       Update Golden
@@ -53,6 +111,10 @@
   </div>
 </div>
 
-<div *ngIf="!selectedGolden" class="w-full h-full p-4 flex justify-center items-center">
-  <p class="text-center text-gray-500">No test selected.</p>
+<div *ngIf="!selectedGolden" class="w-full h-full min-h-[400px] flex flex-col items-center justify-center p-12 text-gray-400">
+  <div class="bg-gray-50 p-4 rounded-2xl mb-4">
+    <mat-icon class="text-3xl opacity-30">mouse</mat-icon>
+  </div>
+  <p class="text-base font-medium text-gray-500">No test selected</p>
+  <p class="text-xs opacity-60">Select a test from the list on the left to visualize motion data.</p>
 </div>

@@ -60,8 +60,8 @@ limitations under the License.
           aria-label="units"
           color="accent"
           [step]="0.02"
-          [min]="0"
-          [max]="1"
+          [min]="-1.5"
+          [max]="1.5"
           (mousedown)="onInteractionStart([rotationSlider, rotationSliderIcon])"
           (mouseup)="onInteractionEnd([rotationSlider, rotationSliderIcon])"
           #rotationSlider
@@ -148,7 +148,7 @@ limitations under the License.
     <user-options
       class="block-filter-controls"
       [userOptions]="userOptions()"
-      (optionsChange)="optionsChange.emit($event)"
+      (userOptionsChange)="optionsChange.emit($event)"
       [traceType]="dependencies()[0]"
       [logCallback]="Analytics.Navigation.logRectSettingsChanged"
     >
@@ -183,7 +183,7 @@ limitations under the License.
           #displaySelect
           disableOptionCentering
           (selectionChange)="onDisplaySelectChange($event)"
-          [value]="currentDisplays"
+          [value]="currentDisplays()"
           [disabled]="allDisplays.length <= 1"
           panelWidth="340px"
           multiple
@@ -215,6 +215,29 @@ limitations under the License.
   </div>
 </div>
 <mat-divider></mat-divider>
+@if (webglUnsupported()) {
+  <span class="mat-body-1 warning">
+    <mat-icon class="warning-icon icon-small"> warning </mat-icon>
+    <span class="warning-message">
+      3D view unable to render. Launch Chrome from terminal with
+      <code>google-chrome --enable-unsafe-swiftshader</code> (ensure you first stop Chrome completely
+      via kebab menu -> "Exit" or <code>pkill chrome</code>).
+      @if (webglHelp) {
+        See
+        <a [href]="webglHelp.url" target="_blank">{{ webglHelp.linkText }}</a>
+        {{ webglHelp.description }}
+      }
+    </span>
+    <button
+      mat-icon-button
+      class="copy-flag-button"
+      matTooltip="Copy terminal command to clipboard"
+      [cdkCopyToClipboard]="'google-chrome --enable-unsafe-swiftshader'"
+    >
+      <mat-icon class="icon-small material-symbols-outlined">content_copy</mat-icon>
+    </button>
+  </span>
+}
 @if (showRectSpecWarning()) {
   <span class="mat-body-1 warning">
     <mat-icon class="warning-icon icon-small"> warning </mat-icon>
@@ -224,9 +247,9 @@ limitations under the License.
   </span>
 }
 @if (rects().length === 0) {
-  <span class="mat-body-1 placeholder-text"> No rects found. </span>
+  <span class="mat-body-1 placeholder-text"> {{ noRectsPlaceholder() }} </span>
 }
-@if (currentDisplays.length === 0) {
+@if (currentDisplays().length === 0) {
   <span class="mat-body-1 placeholder-text"> No displays selected. </span>
 }
 <div class="rects-content">
@@ -235,19 +258,25 @@ limitations under the License.
       class="large-rects-canvas"
       (click)="onRectClick($event)"
       (dblclick)="onRectDblClick($event)"
-      oncontextmenu="return false;"
+      (contextmenu)="$event.preventDefault()"
     ></canvas>
     <div class="large-rects-labels"></div>
-    <canvas
-      class="mini-rects-canvas"
-      (dblclick)="onMiniRectDblClick($event)"
-      oncontextmenu="return false;"
-    ></canvas>
+    @if (hasMiniRects()) {
+      <span class="mini-rects-canvas-title mat-body-1">{{ miniRectsTitle() }}</span>
+      <div class="mini-rects-container">
+        <canvas
+          #miniRectsCanvas
+          class="mini-rects-canvas"
+          (dblclick)="onMiniRectDblClick($event)"
+          (contextmenu)="$event.preventDefault()"
+        ></canvas>
+      </div>
+    }
   </div>
 </div>
 @if (currentSpec !== undefined) {
   <span class="mat-body-1 rect-legend">
-    <span class="shading-opts" [class.force-show-all]="legendExpanded" #shadingOpts>
+    <span class="shading-opts" [class.force-show-all]="legendExpanded()" #shadingOpts>
       @for (opt of currentSpec.legend; track opt) {
         @if (!largeRectsMapper3d.isWireFrame() || opt.showInWireFrameMode) {
           <span class="shading-opt">
@@ -270,10 +299,10 @@ limitations under the License.
       <button
         mat-icon-button
         class="rect-legend-expand-button"
-        (click)="legendExpanded = !legendExpanded"
+        (click)="legendExpanded.set(!legendExpanded())"
       >
         <mat-icon class="material-symbols-outlined">{{
-          legendExpanded ? 'expand_circle_down' : 'more_horiz'
+          legendExpanded() ? 'expand_circle_down' : 'more_horiz'
         }}</mat-icon>
       </button>
     }

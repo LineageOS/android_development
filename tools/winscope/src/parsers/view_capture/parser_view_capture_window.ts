@@ -15,18 +15,25 @@
  */
 
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
-import {QueryResult, QueryResults, RowIterator,} from '@trace_processor/query_result';
+import {
+  QueryResult,
+  QueryResults,
+  RowIterator,
+} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
-import {makeEntryHierarchyTrees, makeTreeNodeId, makeTreeNodeName,} from './entry_hierarchy_tree_factory';
+import {
+  makeEntryHierarchyTrees,
+  makeTreeNodeId,
+  makeTreeNodeName,
+} from './entry_hierarchy_tree_factory';
 import {extractAllRects} from './rect_extractor';
 
 /**
@@ -34,8 +41,8 @@ import {extractAllRects} from './rect_extractor';
  */
 export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
   private visibleRects: RectsForTrace | undefined;
-  private readonly packageName: string;
-  private readonly windowName: string;
+  readonly packageName: string;
+  readonly windowName: string;
 
   constructor(
     traceFile: TraceFile,
@@ -109,26 +116,11 @@ export class ParserViewCaptureWindow extends AbstractParser<HierarchyTreeNode> {
     };
   }
 
-  override customQuery<Q extends CustomQueryType>(
-    type: Q,
-    _: EntriesRange,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VIEW_CAPTURE_METADATA, async () => {
-        const metadata = {
-          packageName: this.packageName,
-          windowName: this.windowName,
-        };
-        return Promise.resolve(metadata);
-      })
-      .getResult();
-  }
-
   protected override getStdLibModuleName(): string | undefined {
     return 'android.winscope.viewcapture';
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'android_viewcapture';
   }
 

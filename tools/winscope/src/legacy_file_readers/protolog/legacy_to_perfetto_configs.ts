@@ -14,18 +14,16 @@
  * limitations under the License.
  */
 
-import {PerfettoProtoLogLevel, PerfettoProtoLogViewerConfig,} from '@compat/protobuf';
+import {
+  PerfettoProtoLogLevel,
+  PerfettoProtoLogViewerConfig,
+} from '@compat/protobuf';
 import {ProtologJson32, ProtologJson64} from '@compat/protolog';
 
-interface LegacyConfig {
+declare interface LegacyConfig {
   groups: {[key: string]: {tag: string}};
   messages: {
-    [key: string]: {
-      message: string;
-      level: string;
-      group: string;
-      at: string;
-    };
+    [key: string]: {message: string; level: string; group: string; at: string};
   };
 }
 
@@ -35,8 +33,9 @@ function makeProtologViewerConfig(
   const groupNameToId = new Map<string, number>();
 
   const groups: PerfettoProtoLogViewerConfig.Group[] = Object.entries(
-    configJson.groups,
-  ).map(([name, {tag}], index) => {
+    configJson['groups'],
+  ).map(([name, groupObj], index) => {
+    const tag = groupObj['tag'];
     const group = new PerfettoProtoLogViewerConfig.Group();
     group.setId(index + 1);
     group.setName(name);
@@ -46,8 +45,13 @@ function makeProtologViewerConfig(
   });
 
   const messages: PerfettoProtoLogViewerConfig.MessageData[] = Object.entries(
-    configJson.messages,
-  ).map(([id, {message, level, group, at}]) => {
+    configJson['messages'],
+  ).map(([id, msgObj]) => {
+    const message = msgObj['message'];
+    const level = msgObj['level'];
+    const group = msgObj['group'];
+    const at = msgObj['at'];
+
     let protologLevel: number;
     switch (level) {
       case 'DEBUG':
@@ -72,9 +76,10 @@ function makeProtologViewerConfig(
         protologLevel = PerfettoProtoLogLevel.PROTOLOG_LEVEL_UNDEFINED;
     }
     const msgData = new PerfettoProtoLogViewerConfig.MessageData();
-    // ID is string in JSON, protobuf expects string (JS_STRING for fixed64).
-    // The JSON contains signed 64-bit integers as strings, but fixed64 is unsigned.
-    // We need to convert it to unsigned 64-bit integer string.
+    // ID is string in JSON, protobuf expects string (JS_STRING for
+    // fixed64). The JSON contains signed 64-bit integers as strings,
+    // but fixed64 is unsigned. We need to convert it to unsigned 64-bit
+    // integer string.
     const messageIdBigInt = BigInt(id);
     const messageIdUnsigned = messageIdBigInt & 0xffffffffffffffffn;
     msgData.setMessageId(messageIdUnsigned.toString());
@@ -92,5 +97,12 @@ function makeProtologViewerConfig(
   return config;
 }
 
+/**
+ * The ProtoLog viewer config for 32-bit ProtoLog traces.
+ */
 export const CONFIG_32 = makeProtologViewerConfig(ProtologJson32);
+
+/**
+ * The ProtoLog viewer config for 64-bit ProtoLog traces.
+ */
 export const CONFIG_64 = makeProtologViewerConfig(ProtologJson64);

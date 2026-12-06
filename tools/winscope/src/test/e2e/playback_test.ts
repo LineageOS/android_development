@@ -14,14 +14,17 @@
  * limitations under the License.
  */
 
-import {browser, by, element, ExpectedConditions} from 'protractor';
+import {By, until, WebDriver} from 'selenium-webdriver';
 
-import {areMessagesEmitted, changeRealTimestampInWinscope, getWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {areMessagesEmitted, changeRealTimestampInWinscope, closeSnackBar, getDriver, getWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, waitForElement, WINSCOPE_URL,} from './helpers';
 
 describe('Playback', () => {
+  let driver: WebDriver;
+
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('starts and pauses playback - forwards', async () => {
@@ -55,50 +58,66 @@ describe('Playback', () => {
     await checkPlaybackHasStopped(currTimestamp, currRootNodeText);
   });
 
+  it('shows video thumbnail on timeline hover', async () => {
+    await loadTraces();
+    const timeline = await driver.findElement(By.css('#mini-timeline-canvas'));
+    await driver.actions().mouseMove(timeline).perform();
+    await waitForElement('#thumbnail-video');
+  });
+
   async function loadTraces() {
     await loadTraceAndCheckViewer(
-      'archives/deployment_full_trace_phone_perfetto.zip',
+      ['archives/deployment_full_trace_phone_perfetto.zip'],
       'Surface Flinger',
       'viewer-surface-flinger',
     );
+    await closeSnackBar();
   }
 
   async function getRootNodeText(): Promise<string> {
-    return await element(by.css('tree-node#noderoot')).getText();
+    return await driver.findElement(By.css('tree-node#noderoot')).getText();
   }
 
   async function checkPlaybackRunsCorrectly(startButtonCss: string) {
-    await element(by.css(startButtonCss)).click();
+    await driver.findElement(By.css(startButtonCss)).click();
 
-    const timelineDisabledMsg = element(by.css('timeline .disabled-message'));
+    const timelineDisabledMsg = await driver.findElement(
+      By.css('timeline .disabled-message'),
+    );
     expect(await timelineDisabledMsg.getText()).toEqual(
       'UI disabled due to playback initialization',
     );
 
-    await browser.wait(
-      ExpectedConditions.not(
-        ExpectedConditions.presenceOf(timelineDisabledMsg),
-      ),
+    await driver.wait(
+      until.stalenessOf(timelineDisabledMsg),
       5000,
       'Playback failed to start',
     );
-    expect(await timelineDisabledMsg.isPresent()).toBeFalsy();
-    const propertiesDisabledMsg = element(by.css('.disabled-message'));
-    expect(await propertiesDisabledMsg.isPresent()).toBeTruthy();
+
+    const propertiesDisabledMsg = await driver.findElement(
+      By.css('.disabled-message'),
+    );
+    expect(await propertiesDisabledMsg.isDisplayed()).toBeTruthy();
     expect(await propertiesDisabledMsg.getText()).toEqual(
       'Properties disabled due to playback',
     );
 
-    await browser.sleep(1000);
-    await element(by.css('#pause-playback-button')).click();
-    expect(await propertiesDisabledMsg.isPresent()).toBeFalsy();
+    await driver.sleep(1000);
+    await driver.findElement(By.css('#pause-playback-button')).click();
+
+    await driver.wait(async () => {
+      const propertiesDisabledMsgs = await driver.findElements(
+        By.css('.disabled-message'),
+      );
+      return propertiesDisabledMsgs.length === 0;
+    }, 1000);
   }
 
   async function checkPlaybackHasStopped(
     currTimestamp: string | undefined,
     currRootNodeText: string,
   ) {
-    await browser.sleep(1000);
+    await driver.sleep(1000);
     expect(await getWinscopeRealTimestamp()).toEqual(currTimestamp);
     expect(await getRootNodeText()).toEqual(currRootNodeText);
     expect(await areMessagesEmitted(1000)).toBeFalsy();

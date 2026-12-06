@@ -25,10 +25,8 @@ describe('MediaBasedFrame', () => {
     codedWidth: 4,
     codedHeight: 10,
   });
-  let htmlCanvas: jasmine.SpyObj<HTMLCanvasElement>;
+  let htmlCanvas: jasmine.SpyObj<Canvas>;
   let htmlCtx: jasmine.SpyObj<CanvasRenderingContext2D>;
-  let offscreenCanvas: jasmine.SpyObj<OffscreenCanvas>;
-  let offscreenCtx: jasmine.SpyObj<OffscreenCanvasRenderingContext2D>;
 
   beforeEach(() => {
     htmlCtx = jasmine.createSpyObj<CanvasRenderingContext2D>('ctx', [
@@ -37,78 +35,54 @@ describe('MediaBasedFrame', () => {
       'drawImage',
       'resetTransform',
     ]);
-    htmlCanvas = jasmine.createSpyObj<HTMLCanvasElement>('canvas', [
-      'getContext',
-    ]);
+    htmlCanvas = jasmine.createSpyObj<Canvas>('canvas', ['getContext']);
     (htmlCanvas.getContext as jasmine.Spy)
       .withArgs('2d')
       .and.returnValue(htmlCtx);
-
-    offscreenCtx = jasmine.createSpyObj<OffscreenCanvasRenderingContext2D>(
-      'ctx',
-      ['translate', 'rotate', 'drawImage', 'resetTransform'],
-    );
-    offscreenCanvas = jasmine.createSpyObj<OffscreenCanvas>('canvas', [
-      'getContext',
-    ]);
-    (offscreenCanvas.getContext as jasmine.Spy)
-      .withArgs('2d')
-      .and.returnValue(offscreenCtx);
   });
 
   it('MediaBasedFrame draws ImageBitmap for rotation angle 0 degrees', () => {
     checkDrawZeroDegree(imageBitmap, htmlCanvas, htmlCtx);
-    checkDrawZeroDegree(imageBitmap, offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame draws VideoFrame for rotation angle 0 degrees', () => {
     checkDrawZeroDegree(frame, htmlCanvas, htmlCtx);
-    checkDrawZeroDegree(frame, offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame draws ImageBitmap for rotation angle 90 degrees', () => {
     checkDraw90Degree(imageBitmap, htmlCanvas, htmlCtx);
-    checkDraw90Degree(imageBitmap, offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame draws VideoFrame for rotation angle 90 degrees', () => {
     checkDraw90Degree(frame, htmlCanvas, htmlCtx);
-    checkDraw90Degree(frame, offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame draws ImageBitmap for rotation angle 180 degrees', () => {
     checkDraw180Degree(imageBitmap, htmlCanvas, htmlCtx);
-    checkDraw180Degree(imageBitmap, offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame draws VideoFrame for rotation angle 180 degrees', () => {
     checkDraw180Degree(frame, htmlCanvas, htmlCtx);
-    checkDraw180Degree(frame, offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame draws ImageBitmap for rotation angle 270 degrees', () => {
     checkDraw270Degree(imageBitmap, htmlCanvas, htmlCtx);
-    checkDraw270Degree(imageBitmap, offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame draws VideoFrame for rotation angle 270 degrees', () => {
     checkDraw270Degree(frame, htmlCanvas, htmlCtx);
-    checkDraw270Degree(frame, offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame does not update canvas dimensions', () => {
     checkCanvasDimensionsNotUpdated(htmlCanvas);
-    checkCanvasDimensionsNotUpdated(offscreenCanvas);
   });
 
   it('MediaBasedFrame applies translation', () => {
     checkTranslationApplied(htmlCanvas, htmlCtx);
-    checkTranslationApplied(offscreenCanvas, offscreenCtx);
   });
 
   it('MediaBasedFrame uses size provided in constructor', () => {
     checkUsesSizeFromConstructor(htmlCanvas, htmlCtx);
-    checkUsesSizeFromConstructor(offscreenCanvas, offscreenCtx);
   });
 
   function checkDrawZeroDegree(img: Image, canvas: Canvas, ctx: CtxSpy) {
@@ -222,7 +196,5 @@ describe('MediaBasedFrame', () => {
 });
 
 type Image = ImageBitmap | VideoFrame;
-type Canvas = HTMLCanvasElement | OffscreenCanvas;
-type CtxSpy =
-  | jasmine.SpyObj<OffscreenCanvasRenderingContext2D>
-  | jasmine.SpyObj<CanvasRenderingContext2D>;
+type Canvas = HTMLCanvasElement;
+type CtxSpy = jasmine.SpyObj<CanvasRenderingContext2D>;

@@ -16,7 +16,11 @@
 import {assertDefined} from '@common/assert';
 import {getFakeProtoDescriptors} from '@compat/test/protobuf';
 import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
-import {Registry, TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {
+  Registry,
+  TamperedMessageType,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
 import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 
@@ -28,7 +32,8 @@ describe('AddDefaults', () => {
   let rootField: TamperedProtoField;
 
   beforeAll(async () => {
-    Registry.getInstance().parseDescriptors(await getFakeProtoDescriptors());
+    const {name, descriptors} = await getFakeProtoDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
   });
   beforeEach(() => {
     rootField = (

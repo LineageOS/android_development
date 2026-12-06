@@ -15,23 +15,38 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/winscope",
+            "outputPath": {
+              "base": "dist/winscope"
+            },
             "index": "src/index.html",
-            "main": "src/main_dev.ts",
-            "polyfills": "src/polyfills.ts",
             "tsConfig": "tsconfig.dev.json",
             "assets": [
-              "src/favicon.ico",
               "src/assets",
-              { "glob": "*", "input": "deps_build/trace_processor/to_be_served/", "output": "/" },
-              { "glob": "winscope_proxy.py", "input": "src/adb/", "output": "/" },
+              {
+                "glob": "*",
+                "input": "deps_build/trace_processor/to_be_served/",
+                "output": "/"
+              },
+              {
+                "glob": "winscope_proxy.py",
+                "input": "src/adb/",
+                "output": "/"
+              },
               { "glob": "logo_page_tab.svg", "input": "src/", "output": "/" },
               { "glob": "logo_light_mode.svg", "input": "src/", "output": "/" },
               { "glob": "logo_dark_mode.svg", "input": "src/", "output": "/" },
-              { "glob": "cube_partial_shade.svg", "input": "src/app/shared/rects/", "output": "/" },
-              { "glob": "cube_full_shade.svg", "input": "src/app/shared/rects/", "output": "/" },
+              {
+                "glob": "cube_partial_shade.svg",
+                "input": "src/app/shared/rects/",
+                "output": "/"
+              },
+              {
+                "glob": "cube_full_shade.svg",
+                "input": "src/app/shared/rects/",
+                "output": "/"
+              },
               {
                 "glob": "trackpad_right_click.svg",
                 "input": "src/app/shared/shortcuts_panel/",
@@ -65,21 +80,25 @@
               "@protos/protos/ime/udc/inputmethodservice_pb",
               "@protos/protos/ime/udc/softinputwindow_pb",
               "@protos/protos/perfetto/common/protolog_common_pb",
-              "@protos/protos/perfetto/trace/android/protolog_pb",
-              "@protos/protos/perfetto/trace/android/surfaceflinger_layers_pb",
-              "@protos/protos/perfetto/trace/android/surfaceflinger_transactions_pb",
-              "@protos/protos/perfetto/trace/android/viewcapture_pb",
-              "@protos/protos/perfetto/trace/android/winscope_extensions_pb",
+              "@protos/protos/third_party/android/frameworks/native/tracing/winscope/protolog_pb",
+              "@protos/protos/third_party/android/frameworks/native/tracing/winscope/surfaceflinger_layers_pb",
+              "@protos/protos/third_party/android/frameworks/native/tracing/winscope/surfaceflinger_transactions_pb",
+              "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/viewcapture_pb",
+              "@protos/protos/third_party/android/frameworks/native/tracing/winscope/frameworks_native_winscope_pb",
+              "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/frameworks_base_winscope_pb",
               "@protos/protos/perfetto/trace/interned_data/interned_data_pb",
               "@protos/protos/perfetto/trace/profiling/profile_common_pb",
               "@protos/protos/perfetto/trace_processor/metatrace_categories_pb",
               "@protos/protos/perfetto/trace_processor/trace_processor_pb",
-              "@protos/protos/perfetto/trace/android/inputmethodeditor_pb",
-              "@protos/protos/perfetto/trace/android/inputmethodeditor_pb",
-              "@protos/protos/perfetto/trace/android/server/windowmanagerservice_pb",
-              "@protos/protos/perfetto/trace/android/shell_transition_pb",
-              "@protos/protos/perfetto/trace/android/windowmanager_pb",
-              "@protos/protos/perfetto/trace/android/winscope_extensions_impl_pb",
+              "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/inputmethodeditor_pb",
+              "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/server/windowmanagerservice_pb",
+              "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/shell_transition_pb",
+              "@protos/protos/third_party/android/frameworks/base/proto/tracing/winscope/windowmanager_pb",
+              "@protos/protos/third_party/android/frameworks/base/proto/tracing/frameworks_base_interned_data_pb",
+              "@protos/protos/third_party/android/frameworks/native/tracing/frameworks_native_interned_data_pb",
+              "@protos/protos/third_party/android/android_extensions_pb",
+              "@protos/protos/third_party/android/frameworks/native/tracing/winscope/android_input_event_pb",
+              "@protos/protos/third_party/android/frameworks/native/tracing/winscope/common/typedef_pb",
               "@protos/protos/perfetto/trace/clock_snapshot_pb",
               "@protos/protos/perfetto/trace/trace_packet_pb",
               "@protos/protos/perfetto/trace/trace_pb",
@@ -89,7 +108,8 @@
               "@protos/protos/transitions/udc/wm_shell_transition_trace_pb",
               "@protos/protos/viewcapture/udc/view_capture_pb",
               "@protos/protos/windowmanager/udc/windowmanagertrace_pb"
-            ]
+            ],
+            "browser": "src/main_dev.ts"
           },
           "configurations": {
             "production": {
@@ -104,8 +124,6 @@
               "sourceMap": false,
               "namedChunks": false,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -119,16 +137,25 @@
                 }
               ],
               "tsConfig": "tsconfig.prod.json",
-              "outputPath": "dist/prod"
+              "outputPath": {
+                "base": "dist/prod"
+              }
             }
           }
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
+            "hmr": false,
             "buildTarget": "winscope:build",
             "port": 8080,
-            "proxyConfig": "proxy.conf.json"
+            "proxyConfig": "proxy.conf.json",
+            "prebundle": {
+              "exclude": [
+                "google-protobuf",
+                "google-protobuf/google/protobuf/descriptor_pb.js"
+              ]
+            }
           },
           "configurations": {
             "production": {
@@ -147,7 +174,6 @@
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
             "main": "src/main_unit_test.ts",
-            "polyfills": "src/polyfills.ts",
             "tsConfig": "tsconfig.karma.json",
             "karmaConfig": "karma.config.dev.js",
             "styles": [
@@ -156,11 +182,22 @@
             ],
             "scripts": [],
             "assets": [
-              "src/favicon.ico",
               "src/assets",
-              { "glob": "**/*", "input": "src/test/fixtures", "output": "/src/test/fixtures" },
-              { "glob": "*", "input": "deps_build/trace_processor/to_be_served/", "output": "/" },
-              { "glob": "winscope_proxy.py", "input": "src/adb/", "output": "/" },
+              {
+                "glob": "**/*",
+                "input": "src/test/fixtures",
+                "output": "/src/test/fixtures"
+              },
+              {
+                "glob": "*",
+                "input": "deps_build/trace_processor/to_be_served/",
+                "output": "/"
+              },
+              {
+                "glob": "winscope_proxy.py",
+                "input": "src/adb/",
+                "output": "/"
+              },
               { "glob": "logo_page_tab.svg", "input": "src/", "output": "/" },
               { "glob": "logo_light_mode.svg", "input": "src/", "output": "/" },
               { "glob": "logo_dark_mode.svg", "input": "src/", "output": "/" },
@@ -213,18 +250,19 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/remote_tool_mock",
+            "outputPath": {
+              "base": "dist/remote_tool_mock"
+            },
             "index": "src/test/remote_tool_mock/index.html",
-            "main": "src/test/remote_tool_mock/main.ts",
-            "polyfills": "src/test/remote_tool_mock/polyfills.ts",
             "tsConfig": "src/test/remote_tool_mock/tsconfig.remote_tool.json",
             "assets": [],
             "styles": [],
             "scripts": [],
             "sourceMap": true,
-            "optimization": false
+            "optimization": false,
+            "browser": "src/test/remote_tool_mock/main.ts"
           },
           "configurations": {
             "production": {
@@ -232,9 +270,7 @@
               "outputHashing": "all",
               "sourceMap": false,
               "namedChunks": false,
-              "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true
+              "extractLicenses": true
             }
           }
         },
@@ -250,5 +286,31 @@
   },
   "cli": {
     "analytics": false
+  },
+  "schematics": {
+    "@schematics/angular:component": {
+      "type": "component"
+    },
+    "@schematics/angular:directive": {
+      "type": "directive"
+    },
+    "@schematics/angular:service": {
+      "type": "service"
+    },
+    "@schematics/angular:guard": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:interceptor": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:module": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:pipe": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:resolver": {
+      "typeSeparator": "."
+    }
   }
 }

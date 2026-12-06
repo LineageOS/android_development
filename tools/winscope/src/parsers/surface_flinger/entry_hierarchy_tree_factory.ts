@@ -14,37 +14,69 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertDefined,
+  assertString,
+} from '@common/assert';
+import {convertEnumToStringMap} from '@common/enum';
 import {PerfettoHwcCompositionType} from '@compat/protobuf';
 import {UserWarning} from '@messaging/user_warning';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {makeWarningDuplicateLayerIds, makeWarningMissingLayerIds, makeWarningRecursiveLayerIds,} from '@parsers/helpers/warnings';
+import {
+  makeWarningDuplicateLayerIds,
+  makeWarningMissingLayerIds,
+  makeWarningRecursiveLayerIds,
+} from '@parsers/helpers/warnings';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
+import {TranslateFlags} from '@parsers/operations/translate_flags';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
-import {queryArgs} from '@parsers/perfetto/query_helpers';
 import {ZOrderPathsComputation} from '@parsers/surface_flinger/computations/z_order_paths_computation';
 import {AddCompositionType} from '@parsers/surface_flinger/operations/add_composition_type';
 import {AddDisplayProperties} from '@parsers/surface_flinger/operations/add_display_properties';
-import {TranslateFlags} from '@parsers/surface_flinger/operations/translate_flags';
 import {UpdateCornerRadii} from '@parsers/surface_flinger/operations/update_corner_radii';
 import {UpdateTransforms} from '@parsers/surface_flinger/operations/update_transforms';
+import {EnumFormatter, LAYER_ID_FORMATTER} from '@trace/formatters';
+import {
+  Registry,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
+import {LayerFlag} from '@trace/surface_flinger/layer_flag';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {TraceProcessor} from '@trace_processor/trace_processor';
-import {EnumFormatter, LAYER_ID_FORMATTER} from '@trace/formatters';
-import {Registry, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {LazyPropertiesStrategyType, PropertiesProvider,} from '@tree_node/properties_provider';
+import {
+  LazyPropertiesStrategyType,
+  PropertiesProvider,
+} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {NodeRects, RectsForTrace, SnapshotRects,} from '@tree_node/rect_extractor_result';
+import {
+  NodeRects,
+  RectsForTrace,
+  SnapshotRects,
+} from '@tree_node/rect_extractor_result';
 
 import {DENYLIST_PROPERTIES} from './denylist_properties';
 import {HierarchyTreeBuilderSf} from './hierarchy_tree_builder_sf';
 import {RectExtractor} from './rect_extractor';
 
+/**
+ * Makes entry hierarchy trees from the given query results.
+ *
+ * @param snapshotResults The query result for the snapshot.
+ * @param layersResults The query result for the layers.
+ * @param visibleRectsResults The visible rects for the layers.
+ * @param traceProcessor The trace processor.
+ * @param traceGeometryData The trace geometry data.
+ * @return The entry hierarchy trees.
+ * @throws Error if the trace processor is undefined.
+ */
 export function makeEntryHierarchyTrees(
   snapshotResults: QueryResult,
   layersResults: QueryResult,
@@ -350,9 +382,8 @@ function makeLayerLazyPropertiesStrategy(
   duplicateCount: number,
 ): LazyPropertiesStrategyType {
   return async (traceProcessor?: TraceProcessor, argSetId?: bigint) => {
-    const argsData = await queryArgs(
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
       assertDefined(traceProcessor),
-      Number(argSetId),
     );
 
     return new PropertyTreeBuilderFromArgs()
@@ -368,9 +399,8 @@ function makeLayerLazyPropertiesStrategy(
 
 function makeEntryLazyPropertiesStrategy(): LazyPropertiesStrategyType {
   return async (traceProcessor?: TraceProcessor, argSetId?: bigint) => {
-    const argsData = await queryArgs(
+    const argsData = await new ArgsQuery(Number(argSetId)).execute(
       assertDefined(traceProcessor),
-      Number(argSetId),
     );
     return new PropertyTreeBuilderFromArgs()
       .setData(argsData.iter({}))
@@ -393,16 +423,18 @@ function getLayerField(): TamperedProtoField {
     .fields['layers'];
 }
 
-const HWC_COMPOSITION_TYPE_INVERTED = Object.entries(
-  PerfettoHwcCompositionType,
-).reduce(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (acc, [key, value]: [string, any]) => {
-    acc[value] = key;
-    return acc;
-  },
-  {} as {[key: number]: string},
-);
+const HWC_COMPOSITION_TYPE_INVERTED =
+  // tslint:disable-next-line:ban-unsafe-reflection
+  Object.entries(PerfettoHwcCompositionType).reduce<{[key: number]: string}>(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (acc, [key, value]: [string, any]) => {
+      acc[value] = key;
+      return acc;
+    },
+    {},
+  );
+
+const LAYER_FLAGS = convertEnumToStringMap(LayerFlag);
 
 const CUSTOM_FORMATTERS = new Map([
   ['cropLayerId', LAYER_ID_FORMATTER],
@@ -433,7 +465,7 @@ class Operations {
     return new UpdateTransforms();
   }
   static get TranslateFlags() {
-    return new TranslateFlags();
+    return new TranslateFlags(LAYER_FLAGS);
   }
   static get AddDisplayProperties() {
     return new AddDisplayProperties();

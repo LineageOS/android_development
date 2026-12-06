@@ -27,6 +27,9 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+/**
+ * UI data for the View Capture viewer.
+ */
 export class UiData implements UiDataHierarchy {
   readonly dependencies: TraceType[] = [TraceType.VIEW_CAPTURE];
   rectsToDraw: UiRect[] = [];
@@ -46,7 +49,7 @@ export class UiData implements UiDataHierarchy {
   isDarkMode = false;
 
   constructor(
-    public sfRects: UiRect[] | undefined = undefined,
-    public curatedProperties: VcCuratedProperties | undefined = undefined,
+    public sfRects?: UiRect[],
+    public curatedProperties?: VcCuratedProperties,
   ) {}
 }

@@ -27,6 +27,9 @@ import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
 
+/**
+ * A class that stores the UI data for the Surface Flinger module.
+ */
 export class UiData implements UiDataHierarchy {
   readonly dependencies: TraceType[] = [TraceType.SURFACE_FLINGER];
   rectsToDraw: UiRect[] = [];
@@ -48,7 +51,5 @@ export class UiData implements UiDataHierarchy {
   rectSpec: RectSpec | undefined;
   allRectSpecs: RectSpec[] | undefined;
 
-  constructor(
-    public curatedProperties: SfCuratedProperties | undefined = undefined,
-  ) {}
+  constructor(public curatedProperties?: SfCuratedProperties) {}
 }

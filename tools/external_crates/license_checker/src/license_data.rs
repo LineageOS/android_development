@@ -79,6 +79,20 @@ pub(crate) static LICENSES: &[License] = &[
         license_type: LicenseType::NOTICE,
     },
     License {
+        name: "HPND",
+        text: None,
+        file_names: &["LICENSE-HPND"],
+        module_license_file_name: "MODULE_LICENSE_HPND",
+        license_type: LicenseType::NOTICE,
+    },
+    License {
+        name: "HPND-sell-variant",
+        text: None,
+        file_names: &["LICENSE-HPND-sell-variant"],
+        module_license_file_name: "MODULE_LICENSE_HPND",
+        license_type: LicenseType::NOTICE,
+    },
+    License {
         name: "ISC",
         text: Some(include_str!("licenses/ISC.txt")),
         file_names: &[],
@@ -134,6 +148,20 @@ pub(crate) static LICENSES: &[License] = &[
         // Note: LICENSE-UNICODE is not unambiguous
         file_names: &[],
         module_license_file_name: "MODULE_LICENSE_UNICODE",
+        license_type: LicenseType::NOTICE,
+    },
+    License {
+        name: "W3C",
+        text: None,
+        file_names: &["LICENSE-W3C"],
+        module_license_file_name: "MODULE_LICENSE_W3C",
+        license_type: LicenseType::NOTICE,
+    },
+    License {
+        name: "X11",
+        text: None,
+        file_names: &["LICENSE-X11"],
+        module_license_file_name: "MODULE_LICENSE_X11",
         license_type: LicenseType::NOTICE,
     },
     License {
@@ -197,18 +225,17 @@ pub(crate) struct CrateLicenseSpecialCase {
 /// an error when trying to update the crate, and be forced to
 /// update the special case.
 pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
+    // TODO can likely be removed if upstream PR is merged:
+    // https://github.com/dropbox/rust-brotli-decompressor/pull/32
+    CrateLicenseSpecialCase {
+        crate_name: "brotli-decompressor",
+        cargo_toml_license: Some("BSD-3-Clause/MIT"),
+        corrected_license_expr: "BSD-3-Clause",
+    },
     CrateLicenseSpecialCase {
         crate_name: "futures-channel",
         cargo_toml_license: Some("MIT OR Apache-2.0"),
         corrected_license_expr: "(MIT OR Apache-2.0) AND BSD-2-Clause",
-    },
-    CrateLicenseSpecialCase {
-        crate_name: "libfuzzer-sys",
-        // Slash characters are not valid in SPDX expressions, but
-        // are nevertheless very common and usually indicate "OR",
-        // which is how we interpret them. But that is not correct in this case.
-        cargo_toml_license: Some("MIT/Apache-2.0/NCSA"),
-        corrected_license_expr: "(MIT OR Apache-2.0) AND NCSA",
     },
     CrateLicenseSpecialCase {
         crate_name: "merge",
@@ -217,8 +244,8 @@ pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
     },
     CrateLicenseSpecialCase {
         crate_name: "ring",
-        cargo_toml_license: None,
-        corrected_license_expr: "MIT AND ISC AND OpenSSL",
+        cargo_toml_license: Some("Apache-2.0"),
+        corrected_license_expr: "Apache-2.0 AND ISC",
     },
     CrateLicenseSpecialCase {
         crate_name: "tonic",
@@ -229,5 +256,25 @@ pub(crate) static CRATE_LICENSE_SPECIAL_CASES: &[CrateLicenseSpecialCase] = &[
         crate_name: "webpki",
         cargo_toml_license: None,
         corrected_license_expr: "ISC AND BSD-3-Clause",
+    },
+    CrateLicenseSpecialCase {
+        crate_name: "xkbcommon",
+        cargo_toml_license: Some("MIT"),
+        corrected_license_expr: "MIT AND HPND AND X11",
+    },
+    CrateLicenseSpecialCase {
+        crate_name: "wayland-protocols",
+        cargo_toml_license: Some("MIT"),
+        corrected_license_expr: "MIT AND HPND-sell-variant",
+    },
+    CrateLicenseSpecialCase {
+        crate_name: "wayland-protocols-wlr",
+        cargo_toml_license: Some("MIT"),
+        corrected_license_expr: "MIT AND HPND-sell-variant",
+    },
+    CrateLicenseSpecialCase {
+        crate_name: "cursor-icon",
+        cargo_toml_license: Some("MIT OR Apache-2.0 OR Zlib"),
+        corrected_license_expr: "(MIT OR Apache-2.0 OR Zlib) AND W3C",
     },
 ];

@@ -93,7 +93,7 @@ class ChangeList(object):
     """A ChangeList to be checked out."""
     # pylint: disable=too-few-public-methods,too-many-instance-attributes
 
-    def __init__(self, project, fetch, commit_sha1, commit, change_list):
+    def __init__(self, project, fetch, commit_sha1, commit, change_list, gerrit_url=None):
         """Initialize a ChangeList instance."""
         # pylint: disable=too-many-arguments
 
@@ -104,7 +104,7 @@ class ChangeList(object):
         self.fetch = fetch
 
         fetch_git = None
-        for protocol in ('http', 'sso', 'rpc', 'ssh'):
+        for protocol in ('http', 'sso', 'rpc', 'ssh', 'repo'):
             fetch_git = fetch.get(protocol)
             if fetch_git:
                 break
@@ -114,6 +114,8 @@ class ChangeList(object):
                 'unknown fetch protocols: ' + str(list(fetch.keys())))
 
         self.fetch_url = fetch_git['url']
+        if protocol == 'repo' and gerrit_url:
+            self.fetch_url = gerrit_url.rstrip('/') + '/' + self.fetch_url
         self.fetch_ref = fetch_git['ref']
 
         self.commit_sha1 = commit_sha1
@@ -183,7 +185,7 @@ def build_project_info_dict(manifest_name):
     return project_infos
 
 
-def group_and_sort_change_lists(change_lists):
+def group_and_sort_change_lists(change_lists, gerrit_url=None):
     """Build a dict that maps projects to a list of topologically sorted change
     lists."""
 
@@ -206,7 +208,7 @@ def group_and_sort_change_lists(change_lists):
                 commit_sha1, project))
 
         project_changes[commit_sha1] = ChangeList(
-            project, fetch, commit_sha1, commit, change_list)
+            project, fetch, commit_sha1, commit, change_list, gerrit_url)
 
     # Sort all change lists in a project in post ordering.
     def _sort_project_change_lists(changes):
@@ -317,7 +319,7 @@ def _main_bash(args):
     branch_name = _get_local_branch_name_from_args(args)
 
     change_lists = _get_change_lists_from_args(args)
-    change_list_groups = group_and_sort_change_lists(change_lists)
+    change_list_groups = group_and_sort_change_lists(change_lists, args.gerrit)
 
     print(_sh_quote_command(['pushd', repo_top]))
     for changes in change_list_groups:
@@ -400,7 +402,7 @@ def _main_pull(args):
 
     # Collect change lists
     change_lists = _get_change_lists_from_args(args)
-    change_list_groups = group_and_sort_change_lists(change_lists)
+    change_list_groups = group_and_sort_change_lists(change_lists, args.gerrit)
 
     # Build the options list for tasks
     task_opts = {
@@ -420,9 +422,9 @@ def _main_pull(args):
                    for changes in change_list_groups]
     else:
         pool = multiprocessing.Pool(processes=args.parallel)
-        results = pool.map(_do_pull_change_lists_for_project,
-                           zip(change_list_groups, itertools.repeat(task_opts)),
-                           args.ignore_unknown_changes)
+        results = pool.starmap(_do_pull_change_lists_for_project,
+                               zip(zip(change_list_groups, itertools.repeat(task_opts)),
+                                   itertools.repeat(args.ignore_unknown_changes)))
 
     # Print failures and tracebacks
     failures = [result for result in results if result]

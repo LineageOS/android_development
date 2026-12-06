@@ -14,7 +14,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-<mat-card class="collect-card">
+<mat-card class="collect-card" [class.disabled-by-connection]="disabled()">
+  @if (disabled()) {
+    <div class="disabled-overlay" [matTooltip]="disabledTooltip()"></div>
+  }
   <mat-card-header>
     <mat-card-title class="title">Collect Traces</mat-card-title>
   </mat-card-header>
@@ -25,11 +28,11 @@ limitations under the License.
   @if (controller) {
     <mat-card-content class="collect-card-content">
       <mat-tab-group
+        animationDuration="0ms"
         [mat-stretch-tabs]="false"
         class="connection-tabs"
-        [selectedIndex]="connectionTabIndex"
+        [selectedIndex]="connectionTabIndex()"
         (selectedTabChange)="onConnectionChange($event.tab.textLabel)"
-        (animationDone)="onConnectionTabAnimationDone()"
       >
         <mat-tab [disabled]="disableTraceSection()" [label]="AdbConnectionType.WDP">
           <ng-template mat-tab-label>
@@ -75,8 +78,9 @@ limitations under the License.
       <ng-template #connectionContent>
         @if (!changingConnection) {
           @if (showAllDevices()) {
+            @let devices = controller.getDevices();
             <div class="devices-connecting">
-              @if (controller.getDevices().length === 0) {
+              @if (devices.length === 0) {
                 <div class="no-device-detected">
                   <span class="mat-body-3 icon">
                     <mat-icon inline fontIcon="phonelink_erase"></mat-icon>
@@ -84,18 +88,19 @@ limitations under the License.
                   <span class="mat-body-1 message">No devices detected</span>
                 </div>
               }
-              @if (controller.getDevices().length > 0) {
+              @if (devices.length > 0) {
                 <div class="device-selection">
                   <p class="mat-body-1 instruction">Select a device:</p>
                   <mat-action-list>
-                    @for (device of controller.getDevices(); track device.id) {
+                    @for (device of devices; track device.id) {
+                      @let deviceState = device.getState();
                       <mat-list-item
-                        [disabled]="device.state === AdbDeviceState.OFFLINE"
+                        [disabled]="deviceState === AdbDeviceState.OFFLINE"
                         (click)="onDeviceClick(device)"
                         class="available-device"
                       >
                         <mat-icon matListItemIcon>
-                          {{ getDeviceStateIcon(device.state) }}
+                          {{ getDeviceStateIcon(deviceState) }}
                         </mat-icon>
                         <p matListItemTitle>{{ getDeviceName(device) }}</p>
                         @if (deviceNeedsAuthFromWinscope(device)) {
@@ -149,7 +154,7 @@ limitations under the License.
 
               <mat-tab-group
                 [mat-stretch-tabs]="false"
-                [selectedIndex]="targetTabIndex"
+                [selectedIndex]="targetTabIndex()"
                 class="target-tabs"
               >
                 <mat-tab label="Trace" [disabled]="disableTraceSection()">
@@ -177,9 +182,9 @@ limitations under the License.
                     @if (isTracingOrLoading()) {
                       <div class="tracing-progress">
                         <load-progress
-                          [icon]="progressIcon"
-                          [message]="progressMessage"
-                          [progressPercentage]="progressPercentage"
+                          [icon]="progressIcon()"
+                          [message]="progressMessage()"
+                          [progressPercentage]="progressPercentage()"
                         >
                         </load-progress>
                         @if (isTracing()) {
@@ -227,8 +232,8 @@ limitations under the License.
                     @if (isDumpingState()) {
                       <load-progress
                         class="dumping-state"
-                        [progressPercentage]="progressPercentage"
-                        [message]="progressMessage"
+                        [progressPercentage]="progressPercentage()"
+                        [message]="progressMessage()"
                       >
                       </load-progress>
                     }
@@ -243,7 +248,7 @@ limitations under the License.
                 <mat-icon class="error-icon">error</mat-icon>
                 Error:
               </div>
-              <pre> {{ errorText }} </pre>
+              <pre> {{ errorText() }} </pre>
               <div class="error-retry-btn">
                 <button
                   color="primary"

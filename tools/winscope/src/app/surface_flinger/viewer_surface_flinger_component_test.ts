@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import {RectsComponent} from '@app/shared/rects/rects_component';
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
+import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {TraceRectType} from '@ui/shared/rects/rect_spec';
@@ -23,7 +24,7 @@ import {UiData} from '@ui/surface_flinger/ui_data';
 import {SurfaceFlingerPropertyGroupsComponent} from './surface_flinger_property_groups_component';
 import {ViewerSurfaceFlingerComponent} from './viewer_surface_flinger_component';
 
-class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponentTest<
+class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponentTester<
   UiData,
   ViewerSurfaceFlingerComponent
 > {
@@ -33,9 +34,22 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
   protected override readonly hierarchyTitle = 'HIERARCHY';
   protected override readonly propertiesTitle = 'PROTO DUMP';
   protected override readonly rectsTitle = 'LAYERS';
+  protected override readonly playbackPropertiesSelectors = [
+    '.properties-view',
+    '.property-groups',
+    '.properties resizer',
+  ];
+  protected override readonly expectedResizers = {
+    vertical: 1,
+    horizontal: 2,
+  };
 
   protected override executeSpecializedTests() {
     describe('Specialized tests', () => {
+      beforeAll(() => {
+        globalSetupTestEnvironment();
+      });
+
       let dom: DOMTestHelper<ViewerSurfaceFlingerComponent>;
       let component: ViewerSurfaceFlingerComponent;
 
@@ -47,8 +61,11 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
         expect(dom.find('.property-groups')).toBeDefined();
       });
 
-      it('handles property groups section collapse/expand', () => {
-        dom.checkSectionCollapseAndExpand('.property-groups', 'PROPERTIES');
+      it('handles property groups section collapse/expand', async () => {
+        await dom.checkSectionCollapseAndExpand(
+          '.property-groups',
+          'PROPERTIES',
+        );
       });
 
       it('binds rects view events to output signals', () => {
@@ -75,30 +92,30 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
         expect(spy).toHaveBeenCalledOnceWith(id);
       });
 
-      it('handles rect type change in input', () => {
-        let uiData = new UiData(undefined);
+      it('handles rect type change in input', async () => {
+        let uiData = this.getUiData();
         uiData.rectSpec = {
           type: TraceRectType.LAYERS,
           icon: '',
           legend: [],
         };
         dom.setComponentInput('inputData', uiData);
-        dom.detectChanges();
+        await dom.whenStable();
 
-        dom.checkSectionCollapseAndExpand(
+        await dom.checkSectionCollapseAndExpand(
           '.rects-view',
           TraceRectType.LAYERS.toUpperCase(),
         );
 
-        uiData = new UiData(undefined);
+        uiData = this.getUiData();
         uiData.rectSpec = {
           type: TraceRectType.INPUT_WINDOWS,
           icon: '',
           legend: [],
         };
         dom.setComponentInput('inputData', uiData);
-        dom.detectChanges();
-        dom.checkSectionCollapseAndExpand(
+        await dom.whenStable();
+        await dom.checkSectionCollapseAndExpand(
           '.rects-view',
           TraceRectType.INPUT_WINDOWS.toUpperCase(),
         );
@@ -118,7 +135,7 @@ class ViewerSurfaceFlingerComponentTest extends AbstractHierarchyViewerComponent
     ]);
   }
 
-  protected override getUiDataForPlaybackTests(): UiData {
+  protected override getUiData(): UiData {
     return new UiData(undefined);
   }
 }

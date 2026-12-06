@@ -29,7 +29,10 @@ import {ShadingMode} from './shading_mode';
 import {UiRect} from './ui_rect';
 import {UiRect3D} from './ui_rect3d';
 
-class Mapper3D {
+/**
+ * A mapper for rects.
+ */
+export class Mapper3D {
   private static readonly CAMERA_ROTATION_FACTOR_INIT = 1;
   private static readonly DISPLAY_CLUSTER_SPACING = 750;
   private static readonly LABEL_FIRST_Y_OFFSET = 50;
@@ -75,7 +78,7 @@ class Mapper3D {
   }
 
   setCameraRotationFactor(factor: number) {
-    this.cameraRotationFactor = Math.min(Math.max(factor, 0), 1);
+    this.cameraRotationFactor = Math.min(Math.max(factor, -1.5), 1.5);
   }
 
   getZSpacingFactor(): number {
@@ -165,7 +168,7 @@ class Mapper3D {
     );
   }
 
-  computeScene(updateBoundingBox: boolean): Scene {
+  computeScene(updateBoundingBox: boolean, withLabels = true): Scene {
     const rects3d: UiRect3D[] = [];
     const labels3d: RectLabel[] = [];
     let clusterYOffset = 0;
@@ -176,10 +179,10 @@ class Mapper3D {
         rects2dForGroupId,
         clusterYOffset,
       );
-      const labels3dForGroupId = this.computeLabels(
-        rects2dForGroupId,
-        rects3dForGroupId,
-      );
+
+      const labels3dForGroupId = withLabels
+        ? this.computeLabels(rects2dForGroupId, rects3dForGroupId)
+        : [];
       rects3d.push(...rects3dForGroupId);
       labels3d.push(...labels3dForGroupId);
 
@@ -213,10 +216,13 @@ class Mapper3D {
   }
 
   private getCameraRotationAngles(): {angleX: number; angleY: number} {
-    const angleX = (this.cameraRotationFactor * Math.PI * 45) / 360;
+    const angleX = (Math.abs(this.cameraRotationFactor) * Math.PI * 45) / 360;
+    const angleY =
+      ((this.cameraRotationFactor * Math.PI * 45) / 360) *
+      Mapper3D.Y_AXIS_ROTATION_FACTOR;
     return {
       angleX,
-      angleY: angleX * Mapper3D.Y_AXIS_ROTATION_FACTOR,
+      angleY,
     };
   }
 
@@ -248,9 +254,9 @@ class Mapper3D {
 
     const depthToCountOfRects = new Map<number, number>();
     const computeAntiZFightingOffset = (rectDepth: number) => {
-      // Rendering overlapping rects with equal Z value causes Z-fighting (b/307951779).
-      // Here we compute a Z-offset to be applied to the rect to guarantee that
-      // eventually all rects will have unique Z-values.
+      // Rendering overlapping rects with equal Z value causes Z-fighting
+      // (b/307951779). Here we compute a Z-offset to be applied to the rect to
+      // guarantee that eventually all rects will have unique Z-values.
       const countOfRectsAtSameDepth = depthToCountOfRects.get(rectDepth) ?? 0;
       const antiZFightingOffset =
         countOfRectsAtSameDepth * Mapper3D.Z_FIGHTING_EPSILON;
@@ -260,7 +266,8 @@ class Mapper3D {
 
     let z = 0;
     const rects3d = rects2d.map((rect2d, i): UiRect3D => {
-      const j = rects2d.length - 1 - i; // rects sorted in decreasing order of depth; increment z by L - 1 - i
+      const j = rects2d.length - 1 - i; // rects sorted in decreasing order of
+      // depth; increment z by L - 1 - i
       z =
         this.zSpacingFactor *
         (Mapper3D.Z_SPACING_MAX * j + computeAntiZFightingOffset(j));
@@ -419,6 +426,12 @@ class Mapper3D {
       circleRadius *= display.w / 1080;
     }
 
+    const oversized = rects3d.find((r) => r.isOversized);
+    if (oversized) {
+      yOffsetScaleFactor *=
+        2400 / Math.abs(oversized.bottomRight.y - oversized.topLeft.y);
+    }
+
     const fixedYOffset =
       y0 + Mapper3D.LABEL_FIRST_Y_OFFSET / firstLabelScaleFactor;
     const multiLabelYOffset = Mapper3D.LABEL_Y_OFFSET / yOffsetScaleFactor;
@@ -575,5 +588,3 @@ class Mapper3D {
     );
   }
 }
-
-export {Mapper3D};

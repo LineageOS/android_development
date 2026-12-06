@@ -23,7 +23,7 @@ import {ConnectionStateListener} from '@trace_collection/connection_state_listen
 import {MockAdbDeviceConnection} from '@trace_collection/mock/mock_adb_device_connection';
 import {MockAdbHostConnection} from '@trace_collection/mock/mock_adb_host_connection';
 import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
-import {UiTraceTarget} from '@trace_collection/ui_trace_target';
+import {UiTraceTarget} from '@trace_collection/core/ui_trace_target';
 import {UserRequest} from '@trace_collection/user_request';
 import {makeWarningProxyTracingWarnings} from '@trace_collection/warnings';
 
@@ -280,10 +280,10 @@ describe('TraceCollectionController', () => {
       ];
       const expectedCommands = [
         `cat << EOF > /data/misc/perfetto-configs/winscope-proxy-dump.conf
-data_sources: {
+data_sources {
   config {
     name: "android.surfaceflinger.layers"
-    surfaceflinger_layers_config: {
+    surfaceflinger_layers_config {
       mode: MODE_DUMP
       trace_flags: TRACE_FLAG_INPUT
       trace_flags: TRACE_FLAG_COMPOSITION
@@ -294,7 +294,7 @@ data_sources: {
     }
   }
 }
-buffers: {
+buffers {
   size_kb: 500000
   fill_policy: RING_BUFFER
 }

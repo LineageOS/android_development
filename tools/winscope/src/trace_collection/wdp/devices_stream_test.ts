@@ -15,7 +15,10 @@
  */
 
 import {Timer} from '@common/time/timer';
-import {makeFakeWebSocket, makeFakeWebSocketMessage,} from '@trace_collection/wdp/testing/web_socket_test_helpers';
+import {
+  makeFakeWebSocket,
+  makeFakeWebSocketMessage,
+} from '@trace_collection/wdp/testing/web_socket_test_helpers';
 
 import {DevicesStream} from './devices_stream';
 

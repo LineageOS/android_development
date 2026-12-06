@@ -1,0 +1,37 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_app {
+    name: "SendingAgentAppDemo",
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+        ":protected_service_demo_aidl",
+        ":companion_status_service_aidl",
+    ],
+
+    sdk_version: "current",
+
+    static_libs: [
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.activity_activity-compose",
+        "androidx.lifecycle_lifecycle-viewmodel-ktx",
+        "dagger2",
+        "hilt_android",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-tooling-preview",
+        "kotlin-stdlib",
+        "zxing-core-1.7",
+    ],
+
+    optimize: {
+        enabled: false,
+    },
+
+    lint: {
+        error_checks: ["FlaggedApi"],
+    },
+}

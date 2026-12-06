@@ -17,7 +17,6 @@
 import {assertTrue} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {ProcessedFiles} from '@legacy_file_readers/common/processed_files';
-import {ProgressListener} from '@messaging/progress_listener';
 import {ParserCujs} from '@parsers/cujs/non_perfetto/parser_cujs';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
 import {makeWarningInvalidNonPerfettoTrace} from '@parsers/helpers/warnings';
@@ -27,7 +26,12 @@ import {ParserScreenshot} from '@parsers/screenshot/parser_screenshot';
 import {UserNotifier} from '@services/user_notifier';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceMetadata} from '@trace_api/trace_metadata';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Subject} from 'rxjs';
 
+/**
+ * Factory for non-perfetto parsers.
+ */
 export class NonPerfettoParserFactory {
   static readonly PARSERS = [
     ParserScreenshot,
@@ -40,16 +44,16 @@ export class NonPerfettoParserFactory {
     traceFiles: TraceFile[],
     timestampConverter: ParserTimestampConverter,
     metadata: TraceMetadata,
-    progressListener?: ProgressListener,
+    progressSubject?: Subject<ProgressUpdate>,
   ): Promise<ProcessedFiles<FileReaderAndParser>> {
     const supportedFiles: FileReaderAndParser[] = [];
     const unsupportedFiles: TraceFile[] = [];
 
     for (const [index, traceFile] of traceFiles.entries()) {
-      progressListener?.onProgressUpdate(
-        'Parsing non-proto files',
-        (index / traceFiles.length) * 100,
-      );
+      progressSubject?.next({
+        message: 'Parsing non-proto files',
+        percentage: (index / traceFiles.length) * 100,
+      });
 
       let hasFoundParser = false;
 

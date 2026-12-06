@@ -1,0 +1,94 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+:host {
+  display: block;
+}
+
+.trace-selector .mat-mdc-form-field-infix {
+  width: 90px;
+  padding: 0 0 0 10px;
+}
+
+.trace-selector .shown-selection {
+  height: 116px;
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  background-color: var(--drawer-block-primary);
+}
+
+.trace-selector .filter-header {
+  padding-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shown-selection .trace-icons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  width: 70%;
+}
+
+.shown-selection .trace-icon {
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-top: 2px;
+}
+
+.trace-selector .mat-mdc-select-trigger {
+  height: unset;
+  flex-direction: column-reverse;
+}
+
+.trace-selector .mat-mdc-select-arrow-wrapper {
+  display: none;
+}
+
+.trace-selector .mat-mdc-text-field-wrapper {
+  padding: 0;
+}
+
+:has(> .select-traces-panel) {
+  max-height: unset !important;
+  font-family: 'Roboto', sans-serif;
+  position: relative;
+  bottom: 120px;
+}
+
+.select-traces-panel {
+  max-height: 60vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.tip {
+  padding: 16px;
+  font-weight: 300;
+}
+
+.actions {
+  width: 100%;
+  padding: 1.5rem;
+  float: right;
+  display: flex;
+  justify-content: flex-end;
+}

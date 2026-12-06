@@ -29,6 +29,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -89,8 +91,10 @@ data class AdvancedOptionsState(
     val onImageLoadFailureRateChange: (Float) -> Unit,
     val useRefinement: Boolean,
     val onUseRefinementChange: (Boolean) -> Unit,
-    val callerTargetChecked: Boolean,
-    val onCallerTargetCheckedChange: (Boolean) -> Unit,
+    val callerDirectTargetChecked: Boolean,
+    val callerAppTargetChecked: Boolean,
+    val onCallerDirectTargetCheckedChange: (Boolean) -> Unit,
+    val onCallerAppTargetCheckedChanged: (Boolean) -> Unit,
     val excludeSelfChecked: Boolean,
     val onExcludeSelfCheckedChange: (Boolean) -> Unit,
 )
@@ -204,7 +208,7 @@ fun MediaSection(state: MediaState) {
                 onExpandedChange = { expanded = !expanded },
             ) {
                 TextField(
-                    modifier = Modifier.menuAnchor().fillMaxWidth(),
+                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
                     readOnly = true,
                     value = state.mediaTypeSelection,
                     onValueChange = {},
@@ -462,9 +466,15 @@ fun AdvancedOptionsSection(state: AdvancedOptionsState) {
             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
         )
         LabeledCheckbox(
-            isChecked = state.callerTargetChecked,
-            onCheckedChange = state.onCallerTargetCheckedChange,
+            isChecked = state.callerDirectTargetChecked,
+            onCheckedChange = state.onCallerDirectTargetCheckedChange,
             label = "Include Caller Direct Target",
+            textSize = 18.sp,
+        )
+        LabeledCheckbox(
+            isChecked = state.callerAppTargetChecked,
+            onCheckedChange = state.onCallerAppTargetCheckedChanged,
+            label = "Include Caller App Target",
             textSize = 18.sp,
         )
 

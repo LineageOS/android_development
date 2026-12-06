@@ -17,12 +17,21 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoClockSnapshot, PerfettoTracePacket, PerfettoTransactionTraceEntry, PerfettoTransactionTraceFile,} from '@compat/protobuf';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoTracePacket,
+  PerfettoTransactionTraceEntry,
+  PerfettoTransactionTraceFile,
+} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
 
+/**
+ * A file reader for Transactions traces.
+ */
 export class FileReaderTransactions extends AbstractFileReader<PerfettoTransactionTraceEntry> {
   private static readonly MAGIC_NUMBER = [
     0x09, 0x54, 0x4e, 0x58, 0x54, 0x52, 0x41, 0x43, 0x45,
@@ -77,7 +86,10 @@ export class FileReaderTransactions extends AbstractFileReader<PerfettoTransacti
         PerfettoClockSnapshot.Clock.BuiltinClocks.MONOTONIC,
       );
       packet.setTrustedPacketSequenceId(sequenceId);
-      packet.setSurfaceflingerTransactions(entry);
+      packet.setExtension(
+        FrameworksNativeWinscopeTracePacket.surfaceflingerTransactions,
+        entry,
+      );
       packets.push(packet);
     }
     return packets;
@@ -94,9 +106,9 @@ export class FileReaderTransactions extends AbstractFileReader<PerfettoTransacti
   private convertSignedValuesForUintFields(
     entry: PerfettoTransactionTraceEntry,
   ) {
-    // Some legacy transactions traces erroneously contain signed values for fields
-    // that should be unsigned. These must be manually converted to prevent errors
-    // in serialization using google-protobuf.
+    // Some legacy transactions traces erroneously contain signed values for
+    // fields that should be unsigned. These must be manually converted to
+    // prevent errors in serialization using google-protobuf.
     entry.getTransactionsList().forEach((transaction) => {
       transaction.getLayerChangesList().forEach((layer) => {
         if (layer.hasLayerId()) {

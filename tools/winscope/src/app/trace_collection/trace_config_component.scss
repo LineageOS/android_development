@@ -15,6 +15,7 @@
  */
 
 @use '../shared/styles/overlay_panel';
+@use '../shared/styles/user_option';
 
 .checkboxes {
   display: flex;
@@ -25,22 +26,31 @@
 .config-section {
   display: flex;
   flex-direction: column;
-  width: 50vw;
+  width: 32vw;
+  max-width: 520px;
+  min-width: 360px;
 }
 
-.enable-config-opt,
+.enable-config-opt {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+
+.enable-config .mdc-label {
+  margin-left: -6px;
+}
+
 .selection-config-opt {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-}
-
-.selection-config-opt {
   gap: 10px;
 }
 
 .wide-field {
-  width: 46vw;
+  width: calc(100% - 30px);
 }
 
 .config-title {
@@ -52,6 +62,12 @@
   display: flex;
   align-items: center;
   width: 100%;
+}
+
+.option-value {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
 }
 
 .option-with-chip .user-option {
@@ -72,6 +88,11 @@
   width: 80%;
 }
 
+.trace-checkbox .mdc-label {
+  display: inline-flex;
+  align-items: center;
+}
+
 .advanced-settings-button,
 .advanced-settings-button .mat-icon {
   height: 16px;
@@ -82,5 +103,10 @@
 }
 
 .advanced-settings-button {
-  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-left: 4px;
+  padding: 0;
 }

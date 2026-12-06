@@ -81,7 +81,10 @@ describe('AddWindowType', () => {
       .setIsRoot(true)
       .setName('state')
       .setChildren([
-        {name: 'window', children: [{name: 'animatingExit', value: undefined}]},
+        {
+          name: 'window',
+          children: [{name: 'animatingExit', value: undefined}],
+        },
       ])
       .build();
 
@@ -90,7 +93,10 @@ describe('AddWindowType', () => {
       .setIsRoot(true)
       .setName('state')
       .setChildren([
-        {name: 'window', children: [{name: 'animatingExit', value: undefined}]},
+        {
+          name: 'window',
+          children: [{name: 'animatingExit', value: undefined}],
+        },
         {
           name: 'windowType',
           value: WindowType.EXITING,
@@ -109,7 +115,10 @@ describe('AddWindowType', () => {
       .setIsRoot(true)
       .setName(WindowTypePrefix.DEBUGGER)
       .setChildren([
-        {name: 'window', children: [{name: 'animatingExit', value: undefined}]},
+        {
+          name: 'window',
+          children: [{name: 'animatingExit', value: undefined}],
+        },
       ])
       .build();
 
@@ -118,7 +127,10 @@ describe('AddWindowType', () => {
       .setIsRoot(true)
       .setName(WindowTypePrefix.DEBUGGER)
       .setChildren([
-        {name: 'window', children: [{name: 'animatingExit', value: undefined}]},
+        {
+          name: 'window',
+          children: [{name: 'animatingExit', value: undefined}],
+        },
         {
           name: 'windowType',
           value: WindowType.EXITING,

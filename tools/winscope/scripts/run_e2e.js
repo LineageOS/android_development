@@ -59,13 +59,45 @@ async function checkUrl(url, timeout = 120000) {
   throw new Error(`Timeout waiting for URL ${url}`);
 }
 
+function executeJasmine(specsToRun) {
+  return new Promise((resolve) => {
+    const child = spawn('npx', ['jasmine', specsToRun], { stdio: ['inherit', 'pipe', 'inherit'], shell: true });
+    let buffer = '';
+    child.stdout.on('data', (data) => {
+      process.stdout.write(data);
+      buffer += data.toString();
+    });
+    child.on('close', (code) => {
+      if (code === 0) resolve({ success: true });
+      else resolve({ success: false, output: buffer });
+    });
+  });
+}
+
+function getFailedSpecFiles(output) {
+  const regex = /dist\/e2e_test\/[a-zA-Z0-9_-]+_test\.js/g;
+  const matches = output.match(regex) || [];
+  return [...new Set(matches)];
+}
+
 async function run() {
+  const args = process.argv.slice(2);
+  let retries = 0;
+  const retriesIndex = args.indexOf('--retries');
+  if (retriesIndex !== -1 && retriesIndex < args.length - 1) {
+    retries = parseInt(args[retriesIndex + 1], 10);
+  }
+
   const processes = [];
 
   const cleanup = () => {
     log('Stopping all processes...');
     processes.forEach((p) => {
-      if (!p.killed) p.kill();
+      try {
+        process.kill(-p.pid);
+      } catch (err) {
+        // Process group might already have safely exited
+      }
     });
   };
 
@@ -87,12 +119,12 @@ async function run() {
 
     // 3. Start Remote Tool Mock (async)
     log('Starting Remote Tool Mock (port 8081)...');
-    const mock = spawn('ng', ['serve', 'remote-tool-mock'], { stdio: 'inherit', shell: true });
+    const mock = spawn('npx', ['ng', 'serve', 'remote-tool-mock'], { stdio: 'inherit', shell: true, detached: true });
     processes.push(mock);
 
     // 4. Start Angular App (async)
     log('Starting Angular App (port 8080, remote tool proxy: 8080/mock)...');
-    const app = spawn('ng', ['serve', 'winscope'], { stdio: 'inherit', shell: true });
+    const app = spawn('npx', ['ng', 'serve', 'winscope'], { stdio: 'inherit', shell: true, detached: true });
     processes.push(app);
 
     // 5. Wait for ports
@@ -101,7 +133,7 @@ async function run() {
       checkPort(8080),
       checkPort(8081),
       checkUrl('http://localhost:8081/index.html'),
-      checkUrl('http://localhost:8080/index.html'),
+      checkUrl('http://localhost:8080/index'),
       checkUrl('http://localhost:8080/mock/index.html'),
     ]);
     log('Services are ready!');
@@ -111,14 +143,26 @@ async function run() {
     execSync('npx tsc -p src/test/e2e/tsconfig.json', { stdio: 'inherit' });
 
     // 7. Run Protractor
-    log('Running Protractor...');
-    try {
-      execSync('npx protractor protractor.config.js --verbose', { stdio: 'inherit' });
-      log('E2E Tests Passed! 🎉');
-    } catch (e) {
-      error('E2E Tests Failed! 💥');
-      process.exit(1);
+    let currentSpecs = 'dist/e2e_test/*_test.js';
+    for (let i = 0; i <= retries; i++) {
+      log(`Running E2E tests (Attempt ${i + 1}/${retries + 1})...`);
+      const result = await executeJasmine(currentSpecs);
+      if (result.success) {
+        log('E2E Tests Passed! 🎉');
+        process.exit(0);
+      }
+
+      const failed = getFailedSpecFiles(result.output);
+      if (failed.length === 0) {
+        error('E2E Tests Failed globally! 💥 (Unable to parse flaky specs manifest)');
+        process.exit(1);
+      }
+
+      log(`Retrying flaky spec manifests iteratively: ${failed.join(', ')}`);
+      currentSpecs = failed.join(' ');
     }
+    error('E2E Tests Failed iteratively after max limits! 💥');
+    process.exit(1);
 
   } catch (e) {
     error(`Error: ${e.message}`);

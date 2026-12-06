@@ -16,8 +16,12 @@
 
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {TraceType} from '@trace_api/trace_type';
-import {PlaybackState} from '@ui/shared/playback/playback_state';
 
+import {PlaybackState} from './playback_state';
+
+/**
+ * A request to change the playback state.
+ */
 export class PlaybackStateChangeRequest implements WinscopeEvent {
   constructor(
     readonly traceType: TraceType,
@@ -26,6 +30,9 @@ export class PlaybackStateChangeRequest implements WinscopeEvent {
   ) {}
 }
 
+/**
+ * A handled playback state change.
+ */
 export class PlaybackStateChangeHandled implements WinscopeEvent {
   constructor(
     readonly stateToReflect: PlaybackState,
@@ -36,6 +43,9 @@ export class PlaybackStateChangeHandled implements WinscopeEvent {
   }
 }
 
+/**
+ * A request to change the playback speed.
+ */
 export class PlaybackSpeedChange implements WinscopeEvent {
   constructor(
     readonly traceType: TraceType,

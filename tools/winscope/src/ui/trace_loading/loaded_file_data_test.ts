@@ -16,28 +16,37 @@
 
 import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
-import {DOWNLOAD_FILENAME_REGEX, unzipFile} from '@common/io';
+import {DOWNLOAD_FILENAME_REGEX, getFileExtension, unzipFile} from '@common/io';
 import {getFixtureFile} from '@common/testing/io_helpers';
-import {ASIA_TIMEZONE_INFO, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  ASIA_TIMEZONE_INFO,
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {TimezoneInfo} from '@common/time/time';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
 import {TestFileReaderAndParserBuilder} from '@legacy_file_readers/testing/test_file_reader_and_parser_builder';
 import {TestLegacyFileReaderBuilder} from '@legacy_file_readers/testing/test_legacy_file_reader_builder';
 import {UserWarning} from '@messaging/user_warning';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidPerfettoTrace} from '@parsers/helpers/warnings';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {FileReader} from '@trace_api/file_reader';
 import {FilesSource} from '@trace_api/files_source';
 import {FrameMapper} from '@trace_api/frame_mapper';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
+import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
-import {makeSpyQueryResult} from '@trace_processor/test_utils';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
+import {makeSpyQueryResult} from '@trace_processor/testing/test_utils';
 import {TraceProcessorProxy} from '@trace_processor/trace_processor';
+import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
 import {LoadedFileData} from './loaded_file_data';
@@ -45,6 +54,10 @@ import {ParsingErrorType} from './parsing_error_type';
 import {makeWarningIncompleteFrameMapping} from './warnings';
 
 describe('LoadedFileData', () => {
+  // YYYY-MM-DD_HH_MM_SS$
+  const filenameTsRegex =
+    '[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$';
+
   const emptyTraceGeometryData = new TraceGeometryData();
   const ts0 = makeRealTimestamp(0n);
   const ts1 = makeRealTimestamp(1n);
@@ -91,8 +104,19 @@ describe('LoadedFileData', () => {
   let loadedFileData: LoadedFileData;
   let userNotifierChecker: UserNotifierChecker;
 
+  let originalTimeout: number;
+
   beforeAll(async () => {
+    configureTraceProcessorForTest();
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   beforeEach(async () => {
@@ -123,6 +147,22 @@ describe('LoadedFileData', () => {
   afterEach(() => {
     userNotifierChecker.expectNone();
     userNotifierChecker.reset();
+  });
+
+  it('addWinscopeSuffix appends suffix if not present', () => {
+    expect(LoadedFileData.addWinscopeSuffix('my_trace')).toEqual(
+      'my_trace_winscope',
+    );
+    expect(
+      LoadedFileData.addWinscopeSuffix('test_2026-03-27_11_59_12'),
+    ).toEqual('test_2026-03-27_11_59_12_winscope');
+  });
+
+  it('addWinscopeSuffix does not append suffix if already present', () => {
+    expect(LoadedFileData.addWinscopeSuffix('my_trace_winscope')).toEqual(
+      'my_trace_winscope',
+    );
+    expect(LoadedFileData.addWinscopeSuffix('winscope')).toEqual('winscope');
   });
 
   it('can load valid trace files', async () => {
@@ -159,6 +199,10 @@ describe('LoadedFileData', () => {
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expectLoadResult(2, []);
 
+    expect(loadedFileData.getDownloadArchiveFilename()).toMatch(
+      new RegExp(`${FilesSource.TEST}_`),
+    );
+
     const fileReaders = loadedFileData.getLoadedFileReaders();
     expect(
       fileReaders.every(
@@ -170,8 +214,8 @@ describe('LoadedFileData', () => {
   it('can set download archive filename based on files source', async () => {
     await addLegacyReaders([legacySfReader]);
     expectLoadResult(1, []);
-    expect(loadedFileData.getDownloadArchiveFilename()).toMatch(
-      new RegExp('SurfaceFlinger_'),
+    expect(loadedFileData.getDownloadArchiveFilename()).toEqual(
+      'SurfaceFlinger',
     );
 
     loadedFileData = new LoadedFileData();
@@ -182,7 +226,26 @@ describe('LoadedFileData', () => {
     );
     expectLoadResult(2, []);
     expect(loadedFileData.getDownloadArchiveFilename()).toMatch(
-      new RegExp(`${FilesSource.COLLECTED}_`),
+      new RegExp(
+        `^${
+          FilesSource.COLLECTED
+        }_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$`,
+      ),
+    );
+
+    loadedFileData = new LoadedFileData();
+
+    await addLegacyReaders(
+      [legacySfReader, legacyWmReader],
+      FilesSource.UPLOADED,
+    );
+    expectLoadResult(2, []);
+    expect(loadedFileData.getDownloadArchiveFilename()).toMatch(
+      new RegExp(
+        `^${
+          FilesSource.UPLOADED
+        }_[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|(02)-(0[1-9]|[12][0-9]))_(0[0-9]|1[0-9]|2[0-3])_(0[0-9]|[1-5][0-9])_(0[0-9]|[1-5][0-9])$`,
+      ),
     );
   });
 
@@ -200,16 +263,98 @@ describe('LoadedFileData', () => {
     expect(DOWNLOAD_FILENAME_REGEX.test(downloadFilename)).toBeTrue();
   });
 
+  it('keeps original filename when single trace produces multiple parsers', async () => {
+    const file = new File([''], 'my_perfetto_trace.perfetto-trace');
+    const traceFile = new TraceFile(file);
+    const perfettoReader1 = new TestFileReaderAndParserBuilder()
+      .setType(TraceType.PROTO_LOG)
+      .setTimestamps([ts1])
+      .setDescriptors(['my_perfetto_trace.perfetto-trace'])
+      .setIsPerfetto(true)
+      .setTraceFile(traceFile)
+      .build();
+    const perfettoReader2 = new TestFileReaderAndParserBuilder()
+      .setType(TraceType.SURFACE_FLINGER)
+      .setTimestamps([ts1])
+      .setDescriptors(['my_perfetto_trace.perfetto-trace'])
+      .setIsPerfetto(true)
+      .setTraceFile(traceFile)
+      .build();
+
+    const res = {
+      legacy: [],
+      perfetto: [perfettoReader1, perfettoReader2],
+      nonPerfetto: [],
+      lostPerfettoPackets: 0,
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
+      traceGeometryData: emptyTraceGeometryData,
+      warnings: [],
+      metadata: {},
+    };
+    await loadedFileData.addFiles(res, FilesSource.TEST);
+    expectLoadResult(2, []);
+    expect(loadedFileData.getDownloadArchiveFilename()).toEqual(
+      'my_perfetto_trace',
+    );
+  });
+
+  it('keeps archive name for download if all files come from same archive', async () => {
+    const archive = await getFixtureFile(
+      'archives/deployment_full_trace_phone_perfetto.zip',
+      'deployment_full_trace_phone_perfetto',
+    );
+    const expectedRegex = new RegExp('^deployment_full_trace_phone_perfetto$');
+    await checkDownloadFilename(archive, expectedRegex);
+  });
+
+  it('retains archive name for download if source already present', async () => {
+    const archive = await getFixtureFile(
+      'archives/deployment_full_trace_phone_perfetto.zip',
+      FilesSource.TEST + '_deployment_full_trace_phone_perfetto',
+    );
+    const expectedRegex = new RegExp(
+      `^${FilesSource.TEST}_deployment_full_trace_phone_perfetto$`,
+    );
+    await checkDownloadFilename(archive, expectedRegex);
+  });
+
+  it('keeps previous upload time of archive', async () => {
+    const originalName = 'test_2026-03-27_11_59_12.zip';
+    const archive = await getFixtureFile('archives/winscope.zip', originalName);
+    await checkDownloadFilename(
+      archive,
+      new RegExp('^test_2026-03-27_11_59_12$'),
+    );
+    expect(loadedFileData.getDownloadArchiveFilename()).not.toEqual(
+      originalName,
+    );
+  });
+
+  it('keeps previous upload time of file', async () => {
+    const originalName = 'SurfaceFlinger_2026-03-27_11_59_12.pb';
+    const archive = await getFixtureFile(
+      'traces/elapsed_and_real_timestamp/SurfaceFlinger.pb',
+      originalName,
+    );
+    await checkDownloadFilename(
+      archive,
+      new RegExp('^SurfaceFlinger_2026-03-27_11_59_12$'),
+    );
+    expect(loadedFileData.getDownloadArchiveFilename()).not.toEqual(
+      originalName,
+    );
+  });
+
   it('surfaces information about packet loss', async () => {
     const res = {
       legacy: [],
       perfetto: [perfettoProtologReader],
       nonPerfetto: [],
       lostPerfettoPackets: 1,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
-      timezoneInfo: undefined,
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
+      metadata: {},
     };
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expect(loadedFileData.getLostPerfettoPackets()).toBe(1);
@@ -225,24 +370,36 @@ describe('LoadedFileData', () => {
       perfetto: [perfettoProtologReader],
       nonPerfetto: [],
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>([
-        [TraceType.INPUT_METHOD_CLIENTS, ParsingErrorType.DATA_INCORRECT],
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>([
+        [
+          TraceType.INPUT_METHOD_CLIENTS,
+          [
+            ParsingErrorType.DECODING_HASH_COLLISION,
+            ParsingErrorType.DATA_INCOMPLETE,
+          ],
+        ],
       ]),
-      timezoneInfo: undefined,
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
+      metadata: {},
     };
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expect(loadedFileData.getTraceTypesWithParsingErrors()).toEqual(
-      new Map<TraceType, ParsingErrorType>([
-        [TraceType.INPUT_METHOD_CLIENTS, ParsingErrorType.DATA_INCORRECT],
+      new Map<TraceType, ParsingErrorType[]>([
+        [
+          TraceType.INPUT_METHOD_CLIENTS,
+          [
+            ParsingErrorType.DECODING_HASH_COLLISION,
+            ParsingErrorType.DATA_INCOMPLETE,
+          ],
+        ],
       ]),
     );
 
-    res.traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType>();
+    res.traceTypesWithParsingErrors = new Map<TraceType, ParsingErrorType[]>();
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expect(loadedFileData.getTraceTypesWithParsingErrors()).toEqual(
-      new Map<TraceType, ParsingErrorType>(),
+      new Map<TraceType, ParsingErrorType[]>(),
     );
   });
 
@@ -255,10 +412,10 @@ describe('LoadedFileData', () => {
       perfetto: [perfettoProtologReader],
       nonPerfetto: [],
       lostPerfettoPackets: 1,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
-      timezoneInfo: undefined,
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData,
       warnings: [],
+      metadata: {},
     };
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expect(loadedFileData.getTraceGeometryData()).toEqual(traceGeometryData);
@@ -348,12 +505,33 @@ describe('LoadedFileData', () => {
       [screenRecordingReader],
     );
     expectLoadResult(2, []);
-    const spies = loadedFileData.getLoadedFileReaders().map((reader) => {
-      const parser = reader as unknown as Parser<unknown>;
-      return spyOn(parser, 'onDestroy');
-    });
-    loadedFileData.onDestroy();
+    const spies: jasmine.Spy[] = loadedFileData
+      .getLoadedFileReaders()
+      .map((reader) => {
+        const parser = reader as unknown as Parser<unknown>;
+        return spyOn(parser, 'onDestroy');
+      });
+    spies.push(
+      spyOn(
+        TraceProcessorFactory.getSingleInstance(),
+        'reset',
+      ).and.callThrough(),
+    );
+    await loadedFileData.onDestroy();
     spies.forEach((spy) => expect(spy).toHaveBeenCalled());
+  });
+
+  it('does not reset external trace processor on destroy', async () => {
+    await addNonLegacyReaders(
+      [perfettoProtologReader],
+      [screenRecordingReader],
+    );
+    expectLoadResult(2, []);
+    const tp = TraceProcessorFactory.getSingleInstance();
+    spyOn(tp, 'isExternal').and.returnValue(true);
+    const resetSpy = spyOn(tp, 'reset').and.callThrough();
+    await loadedFileData.onDestroy();
+    expect(resetSpy).not.toHaveBeenCalled();
   });
 
   it('throws for attempted access to loaded traces before initialization', async () => {
@@ -361,9 +539,27 @@ describe('LoadedFileData', () => {
     await expectAsync(loadedFileData.tryCreateSearchTrace('')).toBeRejected();
   });
 
+  it('can create search trace after initialization', async () => {
+    await checkSearchTrace([1718386905115026232n, 1718386905123057319n]);
+  });
+
+  it('can create search trace with custom timestamp column', async () => {
+    await checkSearchTrace([0n, 1717712131613781209n], 'id');
+  });
+
+  it('returns undefined if query is invalid', async () => {
+    await addNonLegacyReaders(inputTraceReaders, []);
+    await loadedFileData.buildTraces(true, undefined);
+    const trace = await loadedFileData.tryCreateSearchTrace(
+      'select invalid_column from surfaceflinger_layers_snapshot',
+    );
+    expect(trace).toBeUndefined();
+    userNotifierChecker.reset();
+  });
+
   it('builds traces', async () => {
     await addNonLegacyReaders([perfettoProtologReader], []);
-    const success = await loadedFileData.buildTraces(false, undefined);
+    const success = await loadedFileData.buildTraces(true, undefined);
     expect(success).toBeTrue();
     checkTraces([TraceType.PROTO_LOG]);
   });
@@ -372,7 +568,7 @@ describe('LoadedFileData', () => {
     const errorMsg = 'frame mapping failed';
     spyOn(FrameMapper.prototype, 'computeMapping').and.throwError(errorMsg);
     await addNonLegacyReaders([perfettoProtologReader], []);
-    const success = await loadedFileData.buildTraces(false, undefined);
+    const success = await loadedFileData.buildTraces(true, undefined);
     expect(success).toBeTrue();
     checkTraces([TraceType.PROTO_LOG]);
     userNotifierChecker.expectAdded([
@@ -408,7 +604,7 @@ describe('LoadedFileData', () => {
     const ts = reader.getTimestamps()[0].format();
     expect(ts).toEqual('1970-01-01, 00:16:40.000');
 
-    const success = await loadedFileData.buildTraces(false, undefined);
+    const success = await loadedFileData.buildTraces(true, undefined);
     expect(success).toBeTrue();
     const trace = loadedFileData
       .getTraces()
@@ -420,18 +616,9 @@ describe('LoadedFileData', () => {
   it('can filter traces without visualization', async () => {
     await addLegacyReaders([shellTransitionReader]);
     expectLoadResult(1, []);
-    const success = await loadedFileData.buildTraces(false, undefined);
+    const success = await loadedFileData.buildTraces(true, undefined);
     expect(success).toBeFalse();
     expect(loadedFileData.getLoadedFileReaders().length).toBe(0);
-  });
-
-  it('discards legacy traces that can be converted', async () => {
-    await addLegacyReaders([legacySfReader]);
-    await addNonLegacyReaders([perfettoProtologReader], []);
-    expect(loadedFileData.getLoadedFileReaders().length).toBe(2);
-    const success = await loadedFileData.buildTraces(false, undefined);
-    expect(success).toBeTrue();
-    checkTraces([TraceType.PROTO_LOG]);
   });
 
   it('keeps legacy traces that cannot be converted', async () => {
@@ -484,14 +671,14 @@ describe('LoadedFileData', () => {
     it('robust to no available legacy-to-perfetto conversions', async () => {
       loadedFileData = new LoadedFileData();
       await addNonLegacyReaders([], [screenshotReader]);
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       expect(convertSpy).not.toHaveBeenCalled();
     });
 
     it('robust to failed legacy-to-perfetto conversion', async () => {
       convertSpy.and.returnValue(Promise.resolve(undefined));
       await expectAsync(
-        loadedFileData.buildTraces(false, undefined),
+        loadedFileData.buildTraces(true, undefined),
       ).not.toBeRejected();
       expect(convertSpy).toHaveBeenCalledTimes(1);
     });
@@ -501,7 +688,7 @@ describe('LoadedFileData', () => {
         'invalid_files/no_winscope_traces.perfetto-trace',
       );
       convertSpy.and.returnValue(Promise.resolve(new TraceFile(emptyFile)));
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       userNotifierChecker.expectAdded([
         makeWarningInvalidPerfettoTrace('no_winscope_traces.perfetto-trace', [
           'Perfetto trace has no Winscope trace entries',
@@ -511,7 +698,7 @@ describe('LoadedFileData', () => {
     });
 
     it('with single legacy trace', async () => {
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       expect(setLegacyParsersSpy).toHaveBeenCalledOnceWith([sfReader]);
       expect(setAllParsersSpy).toHaveBeenCalledOnceWith([sfReader]);
       expect(setPerfettoFileSpy).not.toHaveBeenCalled();
@@ -524,7 +711,7 @@ describe('LoadedFileData', () => {
     it('with perfetto parser loaded', async () => {
       await addNonLegacyReaders(inputTraceReaders, []);
       const mergedInputReader = getReader(TraceType.INPUT_EVENT_MERGED);
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       expect(setLegacyParsersSpy).toHaveBeenCalledOnceWith([sfReader]);
       expect(setAllParsersSpy).toHaveBeenCalledOnceWith([
         sfReader,
@@ -535,7 +722,7 @@ describe('LoadedFileData', () => {
       );
       expect(convertSpy).toHaveBeenCalledTimes(1);
 
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       const traces = loadedFileData.getTraces();
       expect(traces.getSize()).toBe(2);
       expect(
@@ -549,7 +736,7 @@ describe('LoadedFileData', () => {
     it('with multiple legacy traces', async () => {
       await addLegacyReaders([wmReader]);
       const allReaders = [sfReader, wmReader];
-      await loadedFileData.buildTraces(false, undefined);
+      await loadedFileData.buildTraces(true, undefined);
       expect(setLegacyParsersSpy).toHaveBeenCalledOnceWith(allReaders);
       expect(setAllParsersSpy).toHaveBeenCalledOnceWith(allReaders);
       expect(setPerfettoFileSpy).not.toHaveBeenCalled();
@@ -565,6 +752,15 @@ describe('LoadedFileData', () => {
       ).toBeTrue();
     });
 
+    it('discards legacy traces when keepLegacy is false', async () => {
+      await addNonLegacyReaders([screenshotReader], []);
+      expect(loadedFileData.getLoadedFileReaders().length).toBe(2);
+      const success = await loadedFileData.buildTraces(false, undefined);
+      expect(success).toBeTrue();
+      checkTraces([TraceType.SCREENSHOT]);
+      expect(convertSpy).not.toHaveBeenCalled();
+    });
+
     function checkReaderIsPerfetto() {
       const readers = loadedFileData.getLoadedFileReaders();
       const reader = readers.find(
@@ -573,14 +769,6 @@ describe('LoadedFileData', () => {
       expect(reader).toBeInstanceOf(AbstractParser);
     }
   });
-
-  async function loadFiles(files: File[]): Promise<FileLoaderResult> {
-    return await new FileLoader(loadedFileData.getTimestampConverter()).load(
-      files,
-      FilesSource.TEST,
-      undefined,
-    );
-  }
 
   async function addLegacyReaders(
     legacy: LegacyFileReader[],
@@ -591,10 +779,10 @@ describe('LoadedFileData', () => {
       perfetto: [],
       nonPerfetto: [],
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
-      timezoneInfo: undefined,
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
+      metadata: {},
     };
     await loadedFileData.addFiles(res, source);
   }
@@ -605,85 +793,21 @@ describe('LoadedFileData', () => {
     source: FilesSource = FilesSource.TEST,
     timezoneInfo?: TimezoneInfo,
   ) {
+    const metadata: TraceMetadata = {};
+    if (timezoneInfo) {
+      metadata.timezoneInfo = timezoneInfo;
+    }
     const res = {
       legacy: [],
       perfetto,
       nonPerfetto,
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
-      timezoneInfo,
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
       warnings: [],
+      metadata,
     };
     await loadedFileData.addFiles(res, source);
-  }
-
-  function getReader(type: TraceType): FileReader {
-    return assertDefined(
-      loadedFileData
-        .getLoadedFileReaders()
-        .find((reader) => reader.getTraceType() === type),
-    );
-  }
-
-  function expectLoadResult(
-    numberOfFileReaders: number,
-    expectedWarnings: UserWarning[],
-  ) {
-    userNotifierChecker.expectAdded(expectedWarnings);
-    userNotifierChecker.reset();
-    expect(loadedFileData.getLoadedFileReaders().length).toBe(
-      numberOfFileReaders,
-    );
-  }
-
-  async function expectDownloadResult(expectedArchiveContents: string[]) {
-    const zipArchive =
-      await loadedFileData.makeZipArchiveWithLoadedTraceFiles();
-    const actualArchiveContents = (await unzipFile(zipArchive))
-      .map((file) => file.name)
-      .sort();
-    expect(actualArchiveContents).toEqual(expectedArchiveContents);
-  }
-
-  async function checkTraceIsNotDiscarded(
-    reader: FileReaderAndParser,
-    type: TraceType,
-  ) {
-    loadedFileData = new LoadedFileData();
-    await addNonLegacyReaders([], [reader]);
-    const success = await loadedFileData.buildTraces(false, undefined);
-    expect(success).toBeTrue();
-    checkLoadedFileReaders([type]);
-    checkTraces([type]);
-  }
-
-  async function removesTraceAndConstituents(
-    legacy: LegacyFileReader[],
-    perfetto: FileReaderAndParser[],
-    downloadResult: string[],
-    mergedTraceType: TraceType,
-  ) {
-    await addLegacyReaders(legacy);
-    await addNonLegacyReaders(perfetto, []);
-    expectLoadResult(1, []);
-    checkLoadedFileReaders([mergedTraceType]);
-    await expectDownloadResult(downloadResult);
-
-    const reader = getReader(mergedTraceType);
-    loadedFileData.removeFileReader(reader);
-    expectLoadResult(0, []);
-    await expectDownloadResult([]);
-  }
-
-  function checkLoadedFileReaders(types: TraceType[]) {
-    expect(
-      loadedFileData.getLoadedFileReaders().map((r) => r.getTraceType()),
-    ).toEqual(types);
-  }
-
-  function checkTraces(types: TraceType[]) {
-    expect(loadedFileData.getTraces().mapTrace((r) => r.type)).toEqual(types);
   }
 
   async function checkConstituentsKeptForDownload(
@@ -704,9 +828,9 @@ describe('LoadedFileData', () => {
       nonPerfetto: [screenshotReader],
       warnings: [],
       lostPerfettoPackets: 0,
-      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType>(),
+      traceTypesWithParsingErrors: new Map<TraceType, ParsingErrorType[]>(),
       traceGeometryData: emptyTraceGeometryData,
-      timezoneInfo: undefined,
+      metadata: {},
     };
     await loadedFileData.addFiles(res, FilesSource.TEST);
     expectLoadResult(2, []);
@@ -720,5 +844,107 @@ describe('LoadedFileData', () => {
         ? [TraceType.SCREENSHOT, traceType]
         : [traceType, TraceType.SCREENSHOT],
     );
+  }
+
+  async function checkDownloadFilename(archive: File, expectedRegex: RegExp) {
+    const res = await loadFiles([archive]);
+    await loadedFileData.addFiles(res, FilesSource.TEST);
+    expect(loadedFileData.getDownloadArchiveFilename()).toMatch(expectedRegex);
+    userNotifierChecker.reset();
+  }
+
+  function checkLoadedFileReaders(types: TraceType[]) {
+    expect(
+      loadedFileData.getLoadedFileReaders().map((r) => r.getTraceType()),
+    ).toEqual(types);
+  }
+
+  async function checkSearchTrace(expectedTs: bigint[], col?: string) {
+    await addNonLegacyReaders(inputTraceReaders, []);
+    await loadedFileData.buildTraces(true, undefined);
+    const trace = assertDefined(
+      await loadedFileData.tryCreateSearchTrace(
+        'select id, ts from android_key_events limit 2',
+        col,
+      ),
+    );
+    expect(trace.type).toEqual(TraceType.SEARCH);
+    expect(loadedFileData.getTraces().hasTrace(trace)).toBeTrue();
+    expect(trace.mapEntry((e) => e.getTimestamp().getValueNs())).toEqual(
+      expectedTs,
+    );
+  }
+
+  async function checkTraceIsNotDiscarded(
+    reader: FileReaderAndParser,
+    type: TraceType,
+  ) {
+    loadedFileData = new LoadedFileData();
+    await addNonLegacyReaders([], [reader]);
+    const success = await loadedFileData.buildTraces(false, undefined);
+    expect(success).toBeTrue();
+    checkLoadedFileReaders([type]);
+    checkTraces([type]);
+  }
+
+  function checkTraces(types: TraceType[]) {
+    expect(loadedFileData.getTraces().mapTrace((r) => r.type)).toEqual(types);
+  }
+
+  async function expectDownloadResult(expFiles: string[]) {
+    const zipArchive =
+      await loadedFileData.makeZipArchiveWithLoadedTraceFiles();
+    const archiveContents = (await unzipFile(zipArchive))
+      .map((file) => file.name)
+      .sort();
+    expect(archiveContents).toEqual(expFiles);
+
+    const archiveName = loadedFileData.getDownloadArchiveFilename();
+    expect(getFileExtension(archiveName)).toBeUndefined();
+  }
+
+  function expectLoadResult(
+    numberOfFileReaders: number,
+    expectedWarnings: UserWarning[],
+  ) {
+    userNotifierChecker.expectAdded(expectedWarnings);
+    userNotifierChecker.reset();
+    expect(loadedFileData.getLoadedFileReaders().length).toBe(
+      numberOfFileReaders,
+    );
+  }
+
+  function getReader(type: TraceType): FileReader {
+    return assertDefined(
+      loadedFileData
+        .getLoadedFileReaders()
+        .find((reader) => reader.getTraceType() === type),
+    );
+  }
+
+  async function loadFiles(files: File[]): Promise<FileLoaderResult> {
+    return await new FileLoader(loadedFileData.getTimestampConverter()).load(
+      files,
+      FilesSource.TEST,
+      undefined,
+    );
+  }
+
+  async function removesTraceAndConstituents(
+    legacy: LegacyFileReader[],
+    perfetto: FileReaderAndParser[],
+    downloadResult: string[],
+    mergedTraceType: TraceType,
+  ) {
+    await addLegacyReaders(legacy);
+    await addNonLegacyReaders(perfetto, []);
+    expectLoadResult(1, []);
+    checkLoadedFileReaders([mergedTraceType]);
+    await expectDownloadResult(downloadResult);
+
+    const reader = getReader(mergedTraceType);
+    loadedFileData.removeFileReader(reader);
+    expectLoadResult(0, []);
+    await expectDownloadResult([]);
   }
 });

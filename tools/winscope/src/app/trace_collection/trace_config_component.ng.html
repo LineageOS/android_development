@@ -17,14 +17,14 @@ limitations under the License.
 <h3 class="mat-subtitle-1">{{ title() }}</h3>
 
 @let config = traceConfig();
-<div class="checkboxes" [style.height]="getTraceCheckboxContainerHeight()">
+<div class="checkboxes" [style.height]="traceCheckboxContainerHeight()">
   @for (traceKey of getSortedTraceKeys(); track traceKey) {
     <mat-checkbox
       color="primary"
       class="trace-checkbox"
       [disabled]="!config[traceKey].available"
-      [(ngModel)]="config[traceKey].config.enabled"
-      (ngModelChange)="onTraceConfigChange()"
+      [checked]="config[traceKey].config.enabled"
+      (change)="config[traceKey].config.enabled = $event.checked"
     >
       <span>{{ config[traceKey].name }}</span>
       @if (hasAdvancedConfig(traceKey)) {
@@ -42,44 +42,39 @@ limitations under the License.
 
       <ng-template
         cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="advancedSettingsTrigger!"
-        [cdkConnectedOverlayOpen]="traceKey === advancedSettingsKey"
+        [cdkConnectedOverlayOrigin]="advancedSettingsTrigger()!"
+        [cdkConnectedOverlayOpen]="traceKey === advancedSettingsKey()"
         [cdkConnectedOverlayHasBackdrop]="true"
         cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
         (backdropClick)="onSettingsOverlayTriggerClick(traceKey)"
       >
-        @if (advancedSettingsKey) {
+        @let key = advancedSettingsKey();
+        @if (key) {
           <div class="config-section overlay-panel">
-            <h3 class="mat-subtitle-1 config-title">
-              {{ config[advancedSettingsKey].name }} configuration
-            </h3>
+            <h3 class="mat-subtitle-1 config-title"> {{ config[key].name }} configuration </h3>
 
             <div class="overlay-panel-content">
-              @if (config[advancedSettingsKey].config.checkboxConfigs.length > 0) {
+              @if (config[key].config.checkboxConfigs.length > 0) {
                 <div class="enable-config-opt overlay-panel-section mat-body-1">
                   @for (
-                    checkboxConfig of getSortedConfigs(
-                      config[advancedSettingsKey].config.checkboxConfigs
-                    );
+                    checkboxConfig of getSortedConfigs(config[key].config.checkboxConfigs);
                     track checkboxConfig.key
                   ) {
                     <mat-checkbox
                       color="primary"
                       class="enable-config"
-                      [disabled]="asCheckboxConfiguration(checkboxConfig).disabled ?? false"
-                      [(ngModel)]="asCheckboxConfiguration(checkboxConfig).enabled"
-                      (ngModelChange)="onTraceConfigChange()"
+                      [disabled]="checkboxConfig.disabled ?? false"
+                      [checked]="checkboxConfig.enabled"
+                      (change)="checkboxConfig.enabled = $event.checked"
                       >{{ checkboxConfig.name }}</mat-checkbox
                     >
                   }
                 </div>
               }
-              @if (config[advancedSettingsKey].config.selectionConfigs.length > 0) {
+              @if (config[key].config.selectionConfigs.length > 0) {
                 <div class="selection-config-opt overlay-panel-section mat-body-1">
                   @for (
-                    selectionConfig of getSortedConfigs(
-                      config[advancedSettingsKey].config.selectionConfigs
-                    );
+                    selectionConfig of getSortedConfigs(config[key].config.selectionConfigs);
                     track selectionConfig.key
                   ) {
                     @let config = asSelectionConfiguration(selectionConfig);
@@ -96,7 +91,7 @@ limitations under the License.
                         [multiple]="isMultipleSelect(config)"
                         disableOptionCentering
                         class="selected-value"
-                        [attr.label]="advancedSettingsKey + selectionConfig.name"
+                        [attr.label]="advancedSettingsKey() + selectionConfig.name"
                         [value]="config.value"
                         [disabled]="config.options.length === 0"
                         (opened)="handleSelectOpened(matSelect, config)"
@@ -113,7 +108,11 @@ limitations under the License.
                               subscriptSizing="dynamic"
                             >
                               <mat-label>Filter options</mat-label>
-                              <input matInput [(ngModel)]="config.filterString" />
+                              <input
+                                matInput
+                                [value]="config.filterString"
+                                (input)="config.filterString = $any($event.target).value"
+                              />
                             </mat-form-field>
                           }
                           @if (matSelect.multiple || config.optional) {
@@ -122,7 +121,7 @@ limitations under the License.
                                 @let allSelected = allOptionsSelected(matSelect, config);
                                 <button
                                   mat-flat-button
-                                  class="user-option"
+                                  class="user-option all-button"
                                   [color]="allSelected ? 'primary' : undefined"
                                   [class.not-enabled]="!allSelected"
                                   (click)="onAllButtonClick(matSelect, config)"
@@ -136,7 +135,7 @@ limitations under the License.
                               @if (config.optional && !matSelect.multiple) {
                                 <button
                                   mat-flat-button
-                                  class="user-option"
+                                  class="user-option none-button"
                                   [color]="matSelect.value.length === 0 ? 'primary' : undefined"
                                   [class.not-enabled]="matSelect.value.length > 0"
                                   (click)="onNoneButtonClick(matSelect, config)"
@@ -147,7 +146,7 @@ limitations under the License.
                             </span>
                           }
                         </div>
-                        @for (option of config.options; track option; let i = $index) {
+                        @for (option of config.options; track option.value; let i = $index) {
                           <mat-option
                             #matOption
                             class="option"
@@ -167,7 +166,7 @@ limitations under the License.
                               @if (option.chip) {
                                 <button
                                   mat-flat-button
-                                  class="user-option"
+                                  class="user-option chip-button"
                                   [disabled]="!config.value.includes(option.value)"
                                   [color]="option.chip.enabled ? 'primary' : undefined"
                                   [class.not-enabled]="!option.chip.enabled"
@@ -184,9 +183,9 @@ limitations under the License.
                   }
                 </div>
               }
-              @if (config[advancedSettingsKey].config.desc) {
+              @if (config[key].config.desc) {
                 <span class="config-desc mat-body-1 overlay-panel-section">
-                  {{ config[advancedSettingsKey].config.desc }}
+                  {{ config[key].config.desc }}
                 </span>
               }
             </div>

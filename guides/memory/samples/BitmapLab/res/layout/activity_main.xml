@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Bitmap Memory Lab"
+            android:textSize="24sp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="16dp" />
+
+        <Button
+            android:id="@+id/btn_allocate_8888"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allocate 10MB ARGB_8888" />
+
+        <Button
+            android:id="@+id/btn_allocate_565"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allocate 10MB RGB_565" />
+
+        <Button
+            android:id="@+id/btn_allocate_hardware"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allocate 10MB HARDWARE" />
+
+        <Button
+            android:id="@+id/btn_allocate_shared"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allocate 10MB Shared (Ashmem)" />
+
+        <Button
+            android:id="@+id/btn_clear_bitmaps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Clear All Bitmaps"
+            android:layout_marginTop="16dp" />
+
+        <Button
+            android:id="@+id/btn_parcel_bitmap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Parcel/Unparcel Bitmap (Internal)" />
+
+        <Button
+            android:id="@+id/btn_post_notification"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Post Notification with Bitmap (External Flow)" />
+
+        <ImageView
+            android:id="@+id/img_preview"
+            android:layout_width="200dp"
+            android:layout_height="200dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:background="#EEE" />
+
+        <TextView
+            android:id="@+id/tv_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Status: Idle" />
+
+    </LinearLayout>
+</ScrollView>

@@ -20,7 +20,7 @@ import {Registry} from '@trace/proto_utils/tampered_message_type';
 function getEntryField() {
   return assertDefined(
     Registry.getInstance().getWinscopeExtensionsType().fields[
-      '.perfetto.protos.WinscopeExtensionsImpl.windowmanager'
+      '.com.android.internal.FrameworksBaseWinscopeExtensions.windowmanager'
     ],
   );
 }
@@ -47,6 +47,9 @@ function getWindowContainerChildField() {
   return assertDefined(getWindowContainerField().resolve()).fields['children'];
 }
 
+/**
+ * A list of latest tampered protos for WindowManager.
+ */
 export const TAMPERED_PROTOS_LATEST = {
   get entryField() {
     return getEntryField();

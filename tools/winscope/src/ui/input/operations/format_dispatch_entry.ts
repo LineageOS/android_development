@@ -19,6 +19,9 @@ import {DispatchedPointerAxis} from '@trace/input/dispatched_pointer_axis';
 import {Operation} from '@tree_node/operation';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 
+/**
+ * An operation to format the dispatch entry.
+ */
 export class FormatDispatchEntry implements Operation<UiPropertyTreeNode> {
   constructor(private readonly layerIdToName: Map<number, string>) {}
 

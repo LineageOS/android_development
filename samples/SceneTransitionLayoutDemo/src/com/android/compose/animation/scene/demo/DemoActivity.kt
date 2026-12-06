@@ -17,6 +17,7 @@
 package com.android.compose.animation.scene.demo
 
 import android.os.Bundle
+import android.util.Log
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawn
@@ -39,6 +40,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.tooling.ComposeToolingApi
+import androidx.compose.runtime.tooling.ComposeToolingFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -51,25 +54,32 @@ import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.lifecycleScope
 import com.android.compose.modifiers.thenIf
-import com.android.mechanics.debug.MotionValueDebuggerProvider
+
+private const val TAG = "DemoActivity"
 
 class DemoActivity : ComponentActivity() {
+    private var recompositionTracing: DemoRecompositionTracing? = null
+
     private companion object {
         const val INITIAL_SCENE_EXTRA = "initial_scene"
         const val FULLSCREEN_EXTRA = "fullscreen"
         const val DISABLE_RIPPLE_EXTRA = "disable_ripple"
         const val NOTIFICATIONS_IN_SHADE = "notifications_in_shade"
         const val OVERLAYS_EXTRA = "overlays"
+        const val ENABLE_TRACING_EXTRA = "enable_tracing"
     }
 
     init {
         @OptIn(ExperimentalComposeUiApi::class) ComposeView.disableWindowInsetsRulers()
     }
 
+    @OptIn(ComposeToolingApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setDecorFitsSystemWindows(false)
+        ComposeToolingFlags.isVerboseTracingEnabled = true
 
         val initialScene =
             intent.extras?.getString(INITIAL_SCENE_EXTRA)?.let { scene ->
@@ -80,6 +90,12 @@ class DemoActivity : ComponentActivity() {
         val disableRipple = intent.extras?.getBoolean(DISABLE_RIPPLE_EXTRA) ?: false
         val enableOverlays = intent.extras?.getBoolean(OVERLAYS_EXTRA) ?: false
         val notificationsInShade = intent.extras?.getInt(NOTIFICATIONS_IN_SHADE, 10) ?: 10
+        val enableTracing = intent.extras?.getBoolean(ENABLE_TRACING_EXTRA) ?: false
+
+        if (enableTracing) {
+            Log.d(TAG, "Enabling composition tracing")
+            recompositionTracing = DemoRecompositionTracing(lifecycleScope).apply { enable() }
+        }
 
         setContent {
             var configuration by
@@ -104,22 +120,23 @@ class DemoActivity : ComponentActivity() {
             DemoTheme(configuration) {
                 val indication = if (disableRipple) NoIndication else LocalIndication.current
                 CompositionLocalProvider(LocalIndication provides indication) {
-                    MotionValueDebuggerProvider(
-                        enableDebugger = configuration.enableMotionValueDebugger
-                    ) {
-                        SystemUi(
-                            configuration,
-                            { configuration = it },
-                            Modifier.thenIf(!configuration.isFullscreen) {
-                                Modifier.safeDrawingPadding()
-                            },
-                            initialScene = initialScene,
-                        )
-                    }
+                    SystemUi(
+                        configuration,
+                        { configuration = it },
+                        Modifier.thenIf(!configuration.isFullscreen) {
+                            Modifier.safeDrawingPadding()
+                        },
+                        initialScene = initialScene,
+                    )
                 }
                 ReportDrawn()
             }
         }
+    }
+
+    override fun onDestroy() {
+        recompositionTracing?.disable()
+        super.onDestroy()
     }
 }
 

@@ -18,7 +18,12 @@ import {assertDefined, assertTrue} from '@common/assert';
 
 import {INVALID_TIME_NS, Timestamp} from './time';
 import {TIME_UNIT_TO_NANO, TIME_UNITS} from './time_units';
-import {ELAPSED_TIMESTAMP_FORMATTER, REAL_TIMESTAMP_FORMATTER_UTC, RealTimestampFormatter, TimestampType,} from './timestamp_formatter';
+import {
+  ELAPSED_TIMESTAMP_FORMATTER,
+  REAL_TIMESTAMP_FORMATTER_UTC,
+  RealTimestampFormatter,
+  TimestampType,
+} from './timestamp_formatter';
 import {UserTimestamp} from './user_timestamp';
 import {UTCOffset} from './utc_offset';
 
@@ -71,7 +76,8 @@ export class TimestampConverter
   );
 
   /**
-   * @param realToMonotonicTimeOffsetNs The offset between real and monotonic time.
+   * @param realToMonotonicTimeOffsetNs The offset between real and monotonic
+   *     time.
    * @param realToBootTimeOffsetNs The offset between real and boottime.
    */
   constructor(
@@ -215,7 +221,8 @@ export class TimestampConverter
    * Tries to get the boottime from a timestamp.
    *
    * @param timestamp The timestamp.
-   * @return The boottime in nanoseconds, or undefined if it cannot be determined.
+   * @return The boottime in nanoseconds, or undefined if it cannot be
+   *     determined.
    */
   tryGetBootTimeNs(timestamp: Timestamp): bigint | undefined {
     if (
@@ -231,7 +238,8 @@ export class TimestampConverter
    * Tries to get the real time from a timestamp.
    *
    * @param timestamp The timestamp.
-   * @return The real time in nanoseconds, or undefined if it cannot be determined.
+   * @return The real time in nanoseconds, or undefined if it cannot be
+   *     determined.
    */
   tryGetRealTimeNs(timestamp: Timestamp): bigint | undefined {
     if (this.createdTimestampType !== TimestampType.REAL) {

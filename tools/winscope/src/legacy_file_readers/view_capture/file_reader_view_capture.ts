@@ -35,6 +35,14 @@ export class FileReaderViewCapture {
     private readonly timestampConverter: ParserTimestampConverter,
   ) {}
 
+  /**
+   * Creates a new FileReaderViewCapture instance and reads the trace file.
+   *
+   * @param trace The trace file to read.
+   * @param timestampConverter The timestamp converter to use.
+   * @return A promise that resolves to an array of LegacyFileReader instances,
+   *     one for each window in the trace.
+   */
   static async createInstance(
     trace: TraceFile,
     timestampConverter: ParserTimestampConverter,

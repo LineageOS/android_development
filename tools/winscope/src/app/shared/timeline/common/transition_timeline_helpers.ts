@@ -38,7 +38,8 @@ export declare interface TransitionLifecycle<T> {
  * Converts a transition lifecycle from TimeRange segments to another type.
  *
  * @param convertStageStrategy The strategy to convert a lifecycle stage.
- * @param calculateTotalDurationStrategy The strategy to calculate lifecycle duration.
+ * @param calculateTotalDurationStrategy The strategy to calculate lifecycle
+ *     duration.
  * @param lifecycle The lifecycle to convert.
  */
 export function convertLifecycle<T>(
@@ -181,8 +182,10 @@ function makeClampedTimeRange(
 
   // if start or end time is unknown, we render a short segment in the timeline
   // at the known timestamp with width equivalent to 1 ns
-  let start = startTs?.getValueNs() ?? assertDefined(endTs).getValueNs() - 1n;
-  let end = endTs?.getValueNs() ?? assertDefined(startTs).getValueNs() + 1n;
+  let start =
+    startTs?.getValueNs() ?? assertDefined(endTs).getValueNs() - BigInt(1);
+  let end =
+    endTs?.getValueNs() ?? assertDefined(startTs).getValueNs() + BigInt(1);
 
   // clamp the transition's rendered range to the visible timeline range
   start = assertDefined(getMax([start, visible.startNs]));
@@ -212,7 +215,8 @@ function isLifecycleVisible(
   }
 
   if (!pendingStart && !playingStart && pendingEnd && pendingEnd > visible.to) {
-    // no playing stage, unknown start for pending and pending finishes before visible time range
+    // no playing stage, unknown start for pending and pending finishes before
+    // visible time range
     return false;
   }
 
@@ -227,7 +231,8 @@ function isLifecycleVisible(
     pendingStart &&
     pendingStart < visible.from
   ) {
-    // no playing stage and pending starts before visible time range and finish time unknown
+    // no playing stage and pending starts before visible time range and finish
+    // time unknown
     return false;
   }
 

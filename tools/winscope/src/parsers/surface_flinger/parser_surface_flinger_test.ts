@@ -16,12 +16,16 @@
 import {assertDefined} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {getPerfettoParser} from '@parsers/fixture_utils';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {makeWarningDuplicateLayerIds} from '@parsers/helpers/warnings';
+import {getPerfettoParser} from '@parsers/testing/fixture_utils';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
@@ -31,7 +35,9 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 describe('PerfettoParserSurfaceFlinger', () => {
   let userNotifierChecker: UserNotifierChecker;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     userNotifierChecker = new UserNotifierChecker();
   });
 
@@ -185,26 +191,6 @@ describe('PerfettoParserSurfaceFlinger', () => {
           assertDefined(props.getChildByName('flags')).formattedValue(),
         ).toBe('ENABLE_BACKPRESSURE (0x100)');
       }
-    });
-
-    it('supports VSYNCID custom query', async () => {
-      const entries = await parser.customQuery(CustomQueryType.VSYNCID, {
-        start: 0,
-        end: 3,
-      });
-      expect(entries).toEqual([4891n, 5235n, 5748n]);
-    });
-
-    it('supports SF_LAYERS_ID_AND_NAME custom query', async () => {
-      const idAndNames = await parser.customQuery(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
-        {start: 0, end: 1},
-      );
-      expect(idAndNames).toContain({
-        id: 4,
-        name: 'WindowedMagnification:0:31#4',
-      });
-      expect(idAndNames).toContain({id: 5, name: 'HideDisplayCutout:0:14#5'});
     });
   });
 

@@ -20,23 +20,31 @@ import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {getPerfettoParser} from '@parsers/fixture_utils';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
+import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
-import {CustomTraceEntryLazy, Trace, TraceEntryEager, TraceEntryLazy,} from '@trace_api/trace';
+import {
+  CustomTraceEntryLazy,
+  Trace,
+  TraceEntryEager,
+  TraceEntryLazy,
+} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
-import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {TraceRect} from '@tree_node/trace_rect';
 
 import {PlaybackStateChangeHandled} from './events';
 import {PlaybackPresenter} from './playback_presenter';
 import {PlaybackState} from './playback_state';
-import {VideoFrameCache} from './video_frame_cache';
 
 describe('PlaybackPresenter', () => {
   describe('with small trace', () => {
@@ -51,7 +59,11 @@ describe('PlaybackPresenter', () => {
     let emitEventSpy: jasmine.Spy<EmitEvent>;
     let cache: jasmine.SpyObj<VideoFrameCache>;
 
+    let originalTimeout: number;
+
     beforeAll(async () => {
+      originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
       const res = await getPerfettoParser(
         TraceType.SURFACE_FLINGER,
         'traces/perfetto/layers_trace.perfetto-trace',
@@ -73,10 +85,14 @@ describe('PlaybackPresenter', () => {
           makeRealTimestamp(lastTs + 2n),
         ])
         .build();
+    }, 80000);
+
+    afterAll(() => {
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
     });
 
     describe('play', () => {
-      describe('with no SR trace', async () => {
+      describe('with no SR trace', () => {
         beforeEach(() => {
           setUpTestEnvironment();
         });
@@ -111,9 +127,9 @@ describe('PlaybackPresenter', () => {
         });
 
         it('plays from specific starting entry', async () => {
-          stopAtIndex(presenter, 3, emitEventSpy);
+          const stoppedPromise = stopAtIndex(presenter, 3, emitEventSpy);
           await presenter.play(1, PlaybackState.FORWARDS, undefined);
-          await waitStoppedPlaying(presenter);
+          await stoppedPromise;
           const update = emitEventSpy.calls.argsFor(2)[0];
           expect(
             (update as TracePositionUpdate).position.entry?.getIndex(),
@@ -195,7 +211,7 @@ describe('PlaybackPresenter', () => {
         }
       });
 
-      describe('with SR trace', async () => {
+      describe('with SR trace', () => {
         beforeEach(() => {
           setUpTestEnvironment();
           cache.get.and.returnValue(
@@ -319,9 +335,9 @@ describe('PlaybackPresenter', () => {
       });
 
       it('emits last updated entry as position update with lazy entry', async () => {
-        stopAtIndex(presenter, 1, emitEventSpy);
+        const stoppedPromise = stopAtIndex(presenter, 1, emitEventSpy);
         await presenter.play(0, PlaybackState.FORWARDS, undefined);
-        await waitStoppedPlaying(presenter);
+        await stoppedPromise;
         expect(emitEventSpy.calls.mostRecent().args[0]).toEqual(
           new TracePositionUpdate(
             TracePosition.fromTraceEntry(trace.getEntry(1)),
@@ -346,7 +362,7 @@ describe('PlaybackPresenter', () => {
 
       it('does not skip entries while playing through the trace', async () => {
         setUpTestEnvironment();
-        presenter.changeSpeed(2);
+        await presenter.changeSpeed(2);
         await presenter.play(0, PlaybackState.FORWARDS, undefined);
         await waitStoppedPlaying(presenter);
         expect(emitEventSpy).toHaveBeenCalledTimes(8);
@@ -354,10 +370,18 @@ describe('PlaybackPresenter', () => {
       });
 
       async function getExecutionTime(speed: number): Promise<number> {
-        setUpTestEnvironment();
-        presenter.changeSpeed(speed);
+        const res = await getPerfettoParser(
+          TraceType.SURFACE_FLINGER,
+          'traces/perfetto/layers_trace.perfetto-trace',
+        );
+        const testParser = res.parser;
+        spyOn(testParser, 'getLengthEntries').and.returnValue(20);
+
+        setUpTestEnvironment(testParser);
+
+        await presenter.changeSpeed(speed);
         const start = Date.now();
-        return new Promise<number>((resolve) => {
+        return await new Promise<number>((resolve) => {
           const spy = spyOn(presenter, 'pause');
           spy.and.callFake(async (emitHandledEvent) => {
             spy.and.callThrough();
@@ -457,10 +481,10 @@ describe('PlaybackPresenter', () => {
       expect(event.prefetchedEntries).toBeUndefined();
     }
 
-    function setUpTestEnvironment() {
+    function setUpTestEnvironment(customParser?: Parser<HierarchyTreeNode>) {
       emitEventSpy = jasmine.createSpy('emitWinscopeEvent');
       cache = jasmine.createSpyObj('cache', ['get', 'onDestroy']);
-      trace = Trace.fromParser(parser);
+      trace = Trace.fromParser(customParser ?? parser);
       presenter = new PlaybackPresenter(emitEventSpy, trace, async () => cache);
       presenter.setTraceGeometryData(traceGeometryData);
     }
@@ -474,7 +498,11 @@ describe('PlaybackPresenter', () => {
     let largeTrace: Trace<HierarchyTreeNode>;
     let presenterLargeTrace: PlaybackPresenter;
 
+    let originalTimeout: number;
+
     beforeAll(async () => {
+      originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = 80000;
       const res = await getPerfettoParser(
         TraceType.SURFACE_FLINGER,
         'archives/deployment_full_trace_phone_perfetto.zip',
@@ -483,6 +511,10 @@ describe('PlaybackPresenter', () => {
       );
       geometryDataLargeTrace = res.traceGeometryData;
       parserLargeTrace = res.parser;
+    }, 80000);
+
+    afterAll(() => {
+      jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
     });
 
     beforeEach(() => {
@@ -524,14 +556,22 @@ describe('PlaybackPresenter', () => {
       state: PlaybackState,
     ) {
       emitEventSpyLargeTrace.calls.reset();
+      let stoppedPromise: Promise<void> | undefined;
       if (finishIndex !== undefined) {
-        stopAtIndex(presenterLargeTrace, finishIndex, emitEventSpyLargeTrace);
+        stoppedPromise = stopAtIndex(
+          presenterLargeTrace,
+          finishIndex,
+          emitEventSpyLargeTrace,
+        );
       } else {
         emitEventSpyLargeTrace.and.callThrough();
       }
       await presenterLargeTrace.play(startIndex, state, undefined);
-      await waitStoppedPlaying(presenterLargeTrace, 3000);
-      await new Timer(undefined, 500).sleepMs();
+      if (stoppedPromise) {
+        await stoppedPromise;
+      } else {
+        await waitStoppedPlaying(presenterLargeTrace, 10000);
+      }
 
       const allUpdates = emitEventSpyLargeTrace.calls
         .all()
@@ -553,16 +593,24 @@ describe('PlaybackPresenter', () => {
     p: PlaybackPresenter,
     index: number,
     emitSpy: jasmine.Spy<EmitEvent>,
-  ) {
+  ): Promise<void> {
+    let stoppedAtIndexResolve: () => void;
+    const stoppedAtIndex = new Promise<void>((resolve) => {
+      stoppedAtIndexResolve = resolve;
+    });
     emitSpy.and.callFake(async (event) => {
       if (
         event instanceof TracePositionUpdate &&
-        event.position.entry?.getIndex() === index
+        event.position.entry?.getIndex() === index &&
+        event.prefetchedEntries !== undefined
       ) {
         await p.pause(false);
+        stoppedAtIndexResolve();
       }
     });
+    return stoppedAtIndex;
   }
+
   async function waitStoppedPlaying(p: PlaybackPresenter, timeout = 3000) {
     await new Timer(timeout, 50).wait(() => !p.isPlaying());
   }

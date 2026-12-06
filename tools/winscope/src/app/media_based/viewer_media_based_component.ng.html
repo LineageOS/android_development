@@ -15,66 +15,89 @@ limitations under the License.
 -->
 
 <div class="overlay">
+  @let minimized = isMinimized();
+  @let maximized = isMaximized();
   <mat-card
     class="container"
+    [class.maximized]="maximized"
+    [class.minimized]="minimized"
     cdkDrag
     cdkDragBoundary=".overlay"
     (dblclick)="onOverlayDoubleClicked()"
+    [cdkContextMenuDisabled]="isInPlaybackMode()"
+    [cdkContextMenuTriggerFor]="overlayContextMenu"
   >
-    <mat-card-title class="header">
-      <button mat-button class="button-drag draggable" cdkDragHandle>
-        <mat-icon class="drag-icon">drag_indicator</mat-icon>
-      </button>
-      @let currTitles = titles();
-      @if (hasOneOrLessTitles()) {
-        <span
-          #titleText
-          cdkDragHandle
-          class="mat-body-2 overlay-title text-no-overflow draggable"
-          [matTooltip]="currTitles.at(index)"
-          matTooltipPosition="above"
-          [matTooltipShowDelay]="300"
-        >
-          {{ currTitles.at(0)?.split('.')?.[0]?.split(' ')?.[0] }}
-        </span>
-      } @else {
-        <mat-select
-          class="overlay-title text-no-overflow select-title"
-          [matTooltip]="currTitles.at(index)"
-          matTooltipPosition="above"
-          [matTooltipShowDelay]="300"
-          (selectionChange)="onSelectChange($event)"
-          [value]="index"
-          [disabled]="isInPlaybackMode()"
-        >
-          @for (title of currTitles; track $index; let i = $index) {
-            <mat-option [value]="i"> {{ currTitles[i].split('.')[0] }} </mat-option>
-          }
-        </mat-select>
-      }
-
-      <span class="header-end">
+    <ng-template #overlayContextMenu>
+      <div class="context-menu" cdkMenu>
+        <div class="context-menu-item-container">
+          <span class="context-menu-item" (click)="onSetAsActiveTimeline()" cdkMenuItem
+            >Set as active timeline</span
+          >
+        </div>
+      </div>
+    </ng-template>
+    <mat-card-title class="header draggable" cdkDragHandle>
+      <span class="header-block">
+        <mat-icon class="drag-icon icon-small">drag_indicator</mat-icon>
         @if (enableDoubleClick()) {
           <mat-icon
-            class="info-icon material-symbols-outlined"
+            class="info-icon material-symbols-outlined icon-small"
             matTooltip="Double click overlay when not in playback mode to change active trace to this screen recording"
             matTooltipPosition="above"
           >
             info
           </mat-icon>
         }
+      </span>
+      @let currTitles = titles();
+      @let currTitle = currTitles.at(currentTraceEntriesIndex);
+      @if (hasOneOrLessTitles()) {
+        <span
+          #titleText
+          class="mat-body-2 overlay-title text-no-overflow"
+          [matTooltip]="currTitle"
+          matTooltipPosition="above"
+          [matTooltipShowDelay]="300"
+        >
+          {{ currTitle?.split('.')?.[0]?.split(' ')?.[0] }}
+        </span>
+      } @else {
+        <mat-select
+          class="overlay-title text-no-overflow select-title"
+          [matTooltip]="currTitle"
+          matTooltipPosition="above"
+          [matTooltipShowDelay]="300"
+          (selectionChange)="onSelectChange($event)"
+          [value]="currentTraceEntriesIndex"
+          [disabled]="isInPlaybackMode()"
+        >
+          @for (title of currTitles; track $index; let i = $index) {
+            <mat-option [value]="i"> {{ title.split('.')[0] }} </mat-option>
+          }
+        </mat-select>
+      }
 
+      <span class="header-block">
         <button
-          mat-button
-          class="button-minimize"
+          mat-icon-button
+          class="button-minimize icon-button-small no-touch-target-button"
           [disabled]="forceMinimize()"
           (click)="onMinimizeButtonClick()"
         >
-          <mat-icon> {{ isMinimized() ? 'maximize' : 'minimize' }} </mat-icon>
+          <mat-icon> {{ minimized ? 'maximize' : 'minimize' }} </mat-icon>
+        </button>
+
+        <button
+          mat-icon-button
+          class="button-maximize icon-button-small no-touch-target-button"
+          [disabled]="forceMinimize()"
+          (click)="onMaximizeButtonClick()"
+        >
+          <mat-icon> {{ maximized ? 'fullscreen_exit' : 'fullscreen' }} </mat-icon>
         </button>
       </span>
     </mat-card-title>
-    <div class="video-container" cdkDragHandle [style.height]="isMinimized() ? '0px' : ''">
+    <div class="video-container" cdkDragHandle [style.height]="minimized ? '0px' : ''">
       @if (showFetchingEntriesMessage) {
         <div class="mat-body-1 fetching-entries-message user-notification">
           Loading queued frame...
@@ -83,19 +106,21 @@ limitations under the License.
       @let hasVideo = hasVideoToShow();
       @let hasImage = hasImageToShow();
       @if (hasImage || hasVideo) {
-        @if (hasImage) {
-          <canvas
-            id="frameCanvasElementOverlay"
-            [class.reduce-opacity]="showFetchingEntriesMessage"
-            #frameCanvasElementOverlay
-          ></canvas>
-        }
+        <canvas
+          id="frameCanvasElementOverlay"
+          [class.reduce-opacity]="showFetchingEntriesMessage"
+          [class.overlay-canvas]="hasVideo"
+          [style.display]="hasImage ? '' : 'none'"
+          #frameCanvasElementOverlay
+        ></canvas>
         @if (hasVideo) {
           <video
             [src]="safeUrl"
             [currentTime]="getCurrentTime()"
             preload="auto"
             (seeked)="onVideoSeeked()"
+            (loadeddata)="onVideoSeeked()"
+            (canplay)="onVideoSeeked()"
             #videoElement
           ></video>
         }

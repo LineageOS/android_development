@@ -19,9 +19,12 @@ import {StringFilterPredicate} from '@common/string_filter_predicate';
 import {isAlpha, isDigit} from '@common/string_helpers';
 import {getLogger} from '@compat/logging';
 
+/**
+ * A class that filters strings based on a filter string and flags.
+ */
 export class TextFilter {
   constructor(
-    public filterString: string = '',
+    public filterString = '',
     public flags: FilterFlag[] = [],
   ) {}
 
@@ -78,5 +81,19 @@ export class TextFilter {
         return false;
       };
     }
+  }
+}
+
+/**
+ * A class that holds the values of a text filter.
+ */
+export class TextFilterValues {
+  private constructor(
+    public filterString: string,
+    public flags: FilterFlag[],
+  ) {}
+
+  static fromTextFilter(textFilter: TextFilter) {
+    return new TextFilterValues(textFilter.filterString, textFilter.flags);
   }
 }

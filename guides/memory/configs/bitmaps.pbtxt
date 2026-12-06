@@ -1,0 +1,52 @@
+buffers: {
+    size_kb: 262144
+    fill_policy: RING_BUFFER
+}
+data_sources: {
+    config {
+        name: "linux.process_stats"
+        target_buffer: 0
+        process_stats_config {
+            scan_all_processes_on_start: true
+            proc_stats_poll_ms: 500
+            record_thread_names: true
+        }
+    }
+}
+data_sources: {
+    config {
+        name: "linux.sys_stats"
+        target_buffer: 0
+        sys_stats_config {
+            meminfo_period_ms: 1000
+        }
+    }
+}
+data_sources: {
+    config {
+        name: "linux.ftrace"
+        target_buffer: 0
+        ftrace_config {
+            ftrace_events: "sched/sched_switch"
+            ftrace_events: "ftrace/print"
+            atrace_categories: "am"
+            atrace_categories: "aidl"
+            atrace_categories: "dalvik"
+            atrace_categories: "memory"
+            atrace_categories: "view"
+            atrace_categories: "gfx"
+            atrace_apps: "com.android.bitmaplab"
+            atrace_apps: "com.android.memorylab"
+            atrace_apps: "system_server"
+        }
+    }
+}
+data_sources: {
+    config {
+        name: "track_event"
+        track_event_config {
+            enabled_categories: "bitmap"
+        }
+    }
+}
+duration_ms: 30000

@@ -19,7 +19,12 @@ import {getMax} from '@common/bigint_math';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoClockSnapshot, PerfettoShellTransition, PerfettoTracePacket,} from '@compat/protobuf';
+import {
+  FrameworksBaseWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoShellTransition,
+  PerfettoTracePacket,
+} from '@compat/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
@@ -67,11 +72,23 @@ export class FileReaderTransitions implements LegacyFileReader {
     this.handlerMappingPacket = shellPackets[0];
     const shellTransitions = shellPackets
       .slice(1)
-      .map((packet) => assertDefined(packet.getShellTransition()));
+      .map((packet) =>
+        assertDefined(
+          packet.getExtension(
+            FrameworksBaseWinscopeTracePacket.shellTransition,
+          ),
+        ),
+      );
 
     const wmTransitions = this.parserWm
       .convertToPerfettoPackets(0)
-      .map((packet) => assertDefined(packet.getShellTransition()));
+      .map((packet) =>
+        assertDefined(
+          packet.getExtension(
+            FrameworksBaseWinscopeTracePacket.shellTransition,
+          ),
+        ),
+      );
 
     this.decodedEntries = this.compressEntries(
       wmTransitions.concat(shellTransitions),
@@ -171,7 +188,9 @@ export class FileReaderTransitions implements LegacyFileReader {
             .getChangesList()
             .map((change: PerfettoShellTransition.Change) => {
               const t = new PerfettoShellTransition.Change();
-              if (change.hasMode()) t.setMode(assertDefined(change.getMode()));
+              if (change.hasMode()) {
+                t.setMode(assertDefined(change.getMode()));
+              }
               if (change.hasLayerId()) {
                 t.setLayerId(assertDefined(change.getLayerId()));
               }
@@ -233,7 +252,10 @@ export class FileReaderTransitions implements LegacyFileReader {
         shellTransition.setMergeTarget(assertDefined(entry.getMergeTarget()));
       }
 
-      packet.setShellTransition(shellTransition);
+      packet.setExtension(
+        FrameworksBaseWinscopeTracePacket.shellTransition,
+        shellTransition,
+      );
       packets.push(packet);
     }
 

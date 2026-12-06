@@ -15,13 +15,16 @@
  */
 
 import {TraceType} from '@trace_api/trace_type';
-import {TraceProcessor} from '@trace_processor/trace_processor';
+import {
+  initializeTableIfNotExists,
+  TraceProcessor,
+} from '@trace_processor/trace_processor';
 
 /**
  * An abstract factory for creating search views.
  */
 export abstract class AbstractSearchViewFactory {
-  protected static readonly BASE_DOCS_URL =
+  static readonly BASE_DOCS_URL =
     'https://source.android.com/docs/core/graphics/winscope/analyze/search#';
 
   abstract readonly traceType: TraceType;
@@ -59,7 +62,7 @@ export abstract class AbstractSearchViewFactory {
       AS display_value
       FROM __intrinsic_winscope_proto_to_args_with_defaults('${tableName}');
     `;
-    await this.traceProcessor.query(sql);
+    await initializeTableIfNotExists(this.traceProcessor, newTableName, sql);
     return newTableName;
   }
 

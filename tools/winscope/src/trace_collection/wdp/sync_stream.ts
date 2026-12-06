@@ -21,6 +21,9 @@ import {getLogger, Logger} from '@compat/logging';
 import {AdbWebSocketStream} from './adb_websocket_stream';
 import {ErrorListener} from './websocket_stream';
 
+/**
+ * A stream that uses a WebSocket to send and receive file data through ADB.
+ */
 export class SyncStream extends AdbWebSocketStream {
   private static readonly DATA_ID = 'DATA';
   private static readonly DONE_ID = 'DONE';

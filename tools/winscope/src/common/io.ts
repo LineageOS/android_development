@@ -13,12 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import * as jSZip from 'jszip';
+import JSZip from 'jszip';
 
 import {equal} from './typed_array';
 
 /**
- * Type definition for a callback function that is called when a file is unzipped.
+ * Type definition for a callback function that is called when a file is
+ * unzipped.
  *
  * @param file The unzipped file.
  * @param parentArchive The parent archive file, if any.
@@ -115,7 +116,7 @@ export async function createZipArchive(
   files: File[],
   progressCallback?: OnProgressUpdateType,
 ): Promise<Blob> {
-  const zip = new jSZip();
+  const zip = new JSZip();
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const blob = await file.arrayBuffer();
@@ -139,7 +140,7 @@ export async function unzipFile(
   onProgressUpdate: OnProgressUpdateType = () => {},
 ): Promise<File[]> {
   const unzippedFiles: File[] = [];
-  const zip = new jSZip();
+  const zip = new JSZip();
   const content = await zip.loadAsync(file);
 
   const filenames = Object.keys(content.files);

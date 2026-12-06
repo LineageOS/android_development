@@ -17,14 +17,15 @@ limitations under the License.
 <div class="card-grid">
   <collapsed-sections
     [class.empty]="sections.areAllSectionsExpanded()"
-    [sections]="sections"
+    [collapsedSections]="sections.collapsedSections()"
     (sectionChange)="sections.onCollapseStateChange($event, false)"
   ></collapsed-sections>
 
   @let data = inputData();
+  @let propertiesCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
 
   <log-view
-    class="log-view"
+    class="log-view panel padded-bottom"
     [selectedIndex]="data?.selectedIndex"
     [scrollToIndex]="data?.scrollToIndex"
     [currentIndex]="data?.currentIndex"
@@ -40,19 +41,31 @@ limitations under the License.
     (arrowUpPress)="onArrowUpPress.emit()"
   ></log-view>
 
+  @if (!propertiesCollapsed) {
+    <resizer
+      class="small-icon-container"
+      dragAxis="horizontal"
+      [dependentView]="properties.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
   <properties-view
-    class="properties-view"
+    #properties
+    class="properties-view panel padded-bottom equal-width"
     [title]="propertiesTitle"
     [userOptions]="data?.propertiesUserOptions ?? {}"
     [nodeRows]="data?.propertyNodes ?? []"
     [traceType]="TraceType.TRANSACTIONS"
     [isProtoDump]="false"
+    [textFilter]="data?.propertiesFilter"
     placeholderText="No current or selected transaction with additional properties."
     (collapseButtonClicked)="
       sections.onCollapseStateChange(CollapsibleSectionType.PROPERTIES, true)
     "
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES)"
+    [class.collapsed]="propertiesCollapsed"
     (filterChange)="onPropertiesFilterChange.emit($event)"
     (optionsChange)="onPropertiesUserOptionsChange.emit($event)"
+    (propagatePropertyClick)="onPropagatePropertyClick.emit($event)"
   ></properties-view>
 </div>

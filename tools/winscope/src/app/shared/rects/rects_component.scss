@@ -83,12 +83,18 @@
   display: flex;
   flex-direction: column;
   padding: 0px 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .canvas-container {
   height: 100%;
   width: 100%;
   position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .large-rects-canvas {
@@ -107,16 +113,33 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+  overflow: hidden;
+  user-select: none;
 }
 
-.mini-rects-canvas {
-  cursor: pointer;
-  width: 30%;
-  height: 30%;
+.mini-rects-canvas-title {
+  width: fit-content;
   top: 16px;
   display: block;
   position: absolute;
-  z-index: 1000;
+  z-index: 10;
+}
+
+.mini-rects-container {
+  cursor: pointer;
+  width: 25%;
+  aspect-ratio: 1;
+  max-height: calc(100% - 36px);
+  top: 36px;
+  display: block;
+  position: absolute;
+  z-index: 10;
+  border: 2px dotted var(--border-color);
+}
+
+.mini-rects-canvas {
+  width: 100%;
+  height: 100%;
 }
 
 .option-with-chip {
@@ -177,4 +200,24 @@
   height: 24px;
   width: 24px;
   padding: 0px;
+}
+
+.copy-flag-button {
+  height: 24px;
+  width: 24px;
+  padding: 0px;
+  margin-inline-start: 8px;
+  margin-inline-end: 0px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.warning-message {
+  display: block;
+
+  code {
+    display: inline;
+  }
 }

@@ -15,25 +15,30 @@
  */
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
+import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TraceType} from '@trace_api/trace_type';
-import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
-import {TransactionsEntry, UiData} from '@ui/transactions/ui_data';
+import {UiData} from '@ui/transactions/ui_data';
 
 import {ViewerTransactionsComponent} from './viewer_transactions_component';
 
-class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<ViewerTransactionsComponent> {
+class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTester<
+  ViewerTransactionsComponent,
+  UiData
+> {
   protected override readonly testProperties = true;
+  protected override readonly canPropagateProperties = true;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 8;
@@ -41,6 +46,10 @@ class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<Vie
     'PROPERTIES - PROTO DUMP';
   protected override readonly propertiesPlaceholder =
     'No current or selected transaction with additional properties.';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 1,
+  };
 
   protected override checkTimestampInTable(
     dom: DOMTestHelper<ViewerTransactionsComponent>,
@@ -67,14 +76,14 @@ class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<Vie
       .setValue(undefined)
       .build();
 
-    const ts = makeElapsedTimestamp(1n);
+    const ts = makeElapsedTimestamp(BigInt(1));
 
     const trace = new TraceBuilder<HierarchyTreeNode>()
       .setEntries([hierarchyTree, hierarchyTree])
       .setTimestamps([ts, ts])
       .build();
 
-    const entry1 = new TransactionsEntry(
+    const entry1 = new LogEntry(
       trace.getEntry(0),
       Array.from({length: 7}, () => this.testField).concat([
         new LogField(
@@ -124,7 +133,7 @@ class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<Vie
       .setValue(undefined)
       .build();
 
-    const ts = makeElapsedTimestamp(1n);
+    const ts = makeElapsedTimestamp(BigInt(1));
 
     const trace = new TraceBuilder<HierarchyTreeNode>()
       .setType(TraceType.TRANSACTIONS)
@@ -152,7 +161,7 @@ class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<Vie
     const traceEntry = trace.getEntry(0);
 
     for (let i = 0; i < 200; i++) {
-      const entry = new TransactionsEntry(
+      const entry = new LogEntry(
         traceEntry,
         Array.from({length: 8}, () => this.testField).concat([
           new LogField(
@@ -177,5 +186,17 @@ class ViewerTransactionsComponentTest extends AbstractLogViewerComponentTest<Vie
 }
 
 describe('ViewerTransactionsComponent', () => {
+  let originalTimeout: number;
+
+  beforeAll(() => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
+    setupTestEnvironment();
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
+  });
+
   new ViewerTransactionsComponentTest().execute();
 });

@@ -24,12 +24,18 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
+import {Compartment} from '@codemirror/state';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 
 import {ActiveSearchComponent} from './active_search_component';
 
 describe('ActiveSearchComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   const testQuery = 'select * from table';
   let component: ActiveSearchComponent;
   let dom: DOMTestHelper<ActiveSearchComponent>;
@@ -41,7 +47,7 @@ describe('ActiveSearchComponent', () => {
       imports: [
         MatFormFieldModule,
         MatInputModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         FormsModule,
         ReactiveFormsModule,
         MatButtonModule,
@@ -67,101 +73,118 @@ describe('ActiveSearchComponent', () => {
     dom.setComponentInput('saveQueryField', testTemplate);
     dom.setComponentInput('saveQueryNameControl', saveQueryNameControl);
     dom.setComponentInput('isSearchInitialized', true);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
 
-  it('handles search via button', () => {
-    runSearchAndCheckHandled(runSearchByQueryButton);
+  it('switches theme on dark mode input change', async () => {
+    const spy = spyOn(Compartment.prototype, 'reconfigure').and.callThrough();
+
+    // Switch to dark mode
+    dom.setComponentInput('isDarkMode', true);
+    await dom.whenStable();
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    // Switch back to light mode
+    dom.setComponentInput('isDarkMode', false);
+    await dom.whenStable();
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 
-  it('handles search via enter key + ctrl key', () => {
-    const runSearch = () => {
-      const textInput = getTextInput();
-      textInput.dispatchInput(testQuery);
-      textInput.keydownEnter({ctrlKey: true});
+  it('handles search via button', async () => {
+    await runSearchAndCheckHandled(runSearchByQueryButton);
+  });
+
+  it('handles search via enter key + ctrl key', async () => {
+    const runSearch = async () => {
+      component.searchQueryControl.setValue(testQuery);
+      await dom.whenStable();
+      const content = dom.getInDocument('.codemirror-container .cm-content');
+      await content.keydownEnter({ctrlKey: true});
     };
-    runSearchAndCheckHandled(runSearch);
+    await runSearchAndCheckHandled(runSearch);
   });
 
-  it('does not handle search on enter key without ctrl key', () => {
+  it('does not handle search on enter key without ctrl key', async () => {
     const spy = spyOn(component.searchQueryClick, 'emit');
-    const textInput = getTextInput();
-    textInput.dispatchInput(testQuery);
-    textInput.keydownEnter();
+    component.searchQueryControl.setValue(testQuery);
+    await dom.whenStable();
+    const content = dom.getInDocument('.codemirror-container .cm-content');
+    await content.keydownEnter();
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('handles running query complete', () => {
-    runSearchByQueryButton();
+  it('handles running query complete', async () => {
+    await runSearchByQueryButton();
     dom.setComponentInput('canAdd', true);
     dom.setComponentInput('executedQuery', testQuery);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.running-query-message')).toBeUndefined();
     dom.get('.add-button').checkDisabled(false);
   });
 
-  it('handles running query failure', () => {
-    runSearchByQueryButton();
+  it('handles running query failure', async () => {
+    await runSearchByQueryButton();
     dom.setComponentInput('canAdd', true);
     dom.setComponentInput('lastTraceFailed', true);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.running-query-message')).toBeUndefined();
     dom.get('.add-button').checkDisabled(true);
   });
 
-  it('disables search query until initialized', () => {
+  it('disables search query until initialized', async () => {
     dom.setComponentInput('isSearchInitialized', false);
-    dom.detectChanges();
-    getTextInput().dispatchInput(testQuery);
+    await dom.whenStable();
+    component.searchQueryControl.setValue(testQuery);
+    await dom.whenStable();
     getSearchQueryButton().checkDisabled(true);
 
     dom.setComponentInput('isSearchInitialized', true);
-    dom.detectChanges();
+    await dom.whenStable();
     getSearchQueryButton().checkDisabled(false);
   });
 
-  it('clears query - canClear set', () => {
+  it('clears query - canClear set', async () => {
     expect(dom.find('.clear-button')).toBeUndefined();
     dom.setComponentInput('canClear', true);
-    dom.detectChanges();
-    checkClearQueryEmitted();
+    await dom.whenStable();
+    await checkClearQueryEmitted();
   });
 
-  it('clears query - query executed', () => {
+  it('clears query - query executed', async () => {
     dom.setComponentInput('executedQuery', testQuery);
-    dom.detectChanges();
-    checkClearQueryEmitted();
+    await dom.whenStable();
+    await checkClearQueryEmitted();
   });
 
-  it('adds query', () => {
+  it('adds query', async () => {
     expect(dom.find('.add-button')).toBeUndefined();
     dom.setComponentInput('canAdd', true);
-    dom.detectChanges();
+    await dom.whenStable();
     const addButton = dom.get('.add-button');
     addButton.checkText('+ Add Query');
     addButton.checkDisabled(true);
 
     spyOn(component.addQueryClick, 'emit');
     dom.setComponentInput('executedQuery', testQuery);
-    dom.detectChanges();
-    addButton.click();
+    await dom.whenStable();
+    await addButton.click();
     expect(component.addQueryClick.emit).toHaveBeenCalledTimes(1);
   });
 
-  it('labels section', () => {
+  it('labels section', async () => {
     dom.setComponentInput('label', 'test label');
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.header').checkText('test label');
   });
 
-  it('shows last query execution time', () => {
+  it('shows last query execution time', async () => {
     expect(dom.find('.query-execution-time')).toBeUndefined();
     dom.setComponentInput('lastQueryExecutionTime', '10 ms');
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.query-execution-time').checkText('Executed in 10 ms');
   });
 
@@ -171,7 +194,7 @@ describe('ActiveSearchComponent', () => {
     expect(dom.find('.test-control-value')).toBeUndefined();
     saveQueryNameControl.setValue('test name');
     dom.setComponentInput('executedQuery', 'test query');
-    dom.detectChanges();
+    await dom.whenStable();
 
     const currentSearch = dom.get('.current-search');
     expect(currentSearch.get('.query').getText()).toBe(
@@ -183,24 +206,21 @@ describe('ActiveSearchComponent', () => {
     );
   });
 
-  function getTextInput(): DOMTestHelper<ActiveSearchComponent> {
-    return dom.get('.query-field textarea');
-  }
-
   function getSearchQueryButton(): DOMTestHelper<ActiveSearchComponent> {
     return dom.get('.query-actions .search-button');
   }
 
-  function runSearchByQueryButton() {
-    getTextInput().dispatchInput(testQuery);
-    getSearchQueryButton().click();
+  async function runSearchByQueryButton() {
+    component.searchQueryControl.setValue(testQuery);
+    await dom.whenStable();
+    await getSearchQueryButton().click();
   }
 
-  function runSearchAndCheckHandled(runSearch: () => void) {
+  async function runSearchAndCheckHandled(runSearch: () => Promise<void>) {
     spyOn(component.searchQueryClick, 'emit');
-    runSearch();
+    await runSearch();
     dom.setComponentInput('runningQuery', true);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(component.searchQueryClick.emit).toHaveBeenCalledOnceWith(testQuery);
     getSearchQueryButton().checkDisabled(true);
     const runningQueryMessage = dom.get('.running-query-message');
@@ -208,11 +228,11 @@ describe('ActiveSearchComponent', () => {
     expect(runningQueryMessage.find('mat-spinner')).toBeDefined();
   }
 
-  function checkClearQueryEmitted() {
+  async function checkClearQueryEmitted() {
     const clearButton = dom.get('.clear-button');
     spyOn(component.clearQueryClick, 'emit');
     clearButton.checkText('Clear');
-    clearButton.click();
+    await clearButton.click();
     expect(component.clearQueryClick.emit).toHaveBeenCalledTimes(1);
   }
 

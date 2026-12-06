@@ -32,6 +32,6 @@ export async function getFixtureFile(
   const response = await fetch(url);
   expect(response.ok).toBeTrue();
   const blob = await response.blob();
-  const file = new File([blob], dstFilename);
+  const file = new File([blob], dstFilename, {type: blob.type});
   return file;
 }

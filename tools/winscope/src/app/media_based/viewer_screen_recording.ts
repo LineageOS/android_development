@@ -21,9 +21,10 @@ import {Traces} from '@trace_api/traces';
 import {ViewerMediaBased} from './viewer_media_based';
 import {ViewerMediaBasedComponent} from './viewer_media_based_component';
 
+/**
+ * Viewer for the Screen Recording trace.
+ */
 export class ViewerScreenRecording extends ViewerMediaBased {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.SCREEN_RECORDING];
-
   constructor(traces: Traces, store: Store) {
     super(traces, store);
   }

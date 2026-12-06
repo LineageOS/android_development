@@ -17,6 +17,7 @@
 import {ComponentRef} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {ViewerInputMethodComponent} from '@app/input_method/shared/viewer_input_method_component';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {Trace} from '@trace_api/trace';
@@ -26,11 +27,18 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {PresenterInputMethodClients} from '@ui/input_method/clients/presenter_input_method_clients';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
-import {AdditionalPropertySelectedDetail, RectShowStateChangeDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {
+  AdditionalPropertySelectedDetail,
+  RectShowStateChangeDetail,
+} from '@ui/shared/viewers/viewer_event_details';
 
 import {ViewerInputMethodClients} from './viewer_input_method_clients';
 
 describe('ViewerInputMethodClients', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   const node = new HierarchyTreeBuilder()
     .setId('Test Trace')
     .setName('entry 1')

@@ -23,6 +23,14 @@ import {TraceRect} from '@tree_node/trace_rect';
 import {UiRect} from '@ui/shared/rects/ui_rect';
 import {UiRectBuilder} from '@ui/shared/rects/ui_rect_builder';
 
+/**
+ * Creates a list of UiRects from a HierarchyTreeNode.
+ *
+ * @param hierarchyRoot The root of the hierarchy tree.
+ * @param viewCapturePackageNames A list of package names that have view
+ *     capture enabled.
+ * @return A list of UiRects.
+ */
 export function makeUiRects(
   hierarchyRoot: HierarchyTreeNode,
   viewCapturePackageNames: string[] = [],
@@ -89,8 +97,9 @@ export function makeInputRects(
   dispatchProperties?: PropertyTreeNode,
 ): UiRect[] {
   const traceRects = extractRects(hierarchyRoot, (node) =>
-    // The root node contains the display rects, so use the primary rects for the displays.
-    // For nodes, the input windows are the secondary rects.
+    // The root node contains the display rects, so use the primary rects
+    // for the displays. For nodes, the input windows are the secondary
+    // rects.
     node.isRoot() ? node.getRects() : node.getSecondaryRects(),
   );
   return traceRects.map((traceRect) => {

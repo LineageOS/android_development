@@ -99,7 +99,8 @@ export declare interface QueryResults<T> {
   snapshotRange: T | undefined;
 
   /**
-   * The result of a query for all visible rectangles, or undefined if not available.
+   * The result of a query for all visible rectangles, or undefined if not
+   * available.
    */
   allVisibleRects: QueryResult | undefined;
 

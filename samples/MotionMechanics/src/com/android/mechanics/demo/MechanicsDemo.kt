@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.android.mechanics.demo.demos.VerticalContainerRevealDemo
-import com.android.mechanics.demo.demos.VerticalFadeContentRevealDemo
 import com.android.mechanics.demo.documentation.NotificationDismissDemoGoal
 import com.android.mechanics.demo.documentation.NotificationDismissDemoStep1
 import com.android.mechanics.demo.documentation.NotificationDismissDemoStep2
@@ -77,7 +76,6 @@ fun MechanicsDemo(startDestination: String?) {
                 "Magnetic detach with Overdrag" to DemoScreen(MagneticDetachWithOverdragDemo),
                 "Customization Picker Mechanics" to DemoScreen(CustomizationMechanicsDemo),
                 "MotionValue Explanation" to DemoScreen(ExplanationDemo),
-                "Vertical Fade Content Reveal" to DemoScreen(VerticalFadeContentRevealDemo),
                 "Vertical Container Reveal" to DemoScreen(VerticalContainerRevealDemo),
             ),
         )

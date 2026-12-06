@@ -41,69 +41,51 @@ export enum TimestampType {
 /**
  * An interface for a message.
  */
-export interface Message {
+export declare interface Message {
   type: MessageType;
 }
 
 /**
  * A ping message.
  */
-export class MessagePing implements Message {
-  type = MessageType.PING;
-}
+export declare interface MessagePing extends Message {}
 
 /**
  * A pong message.
  */
-export class MessagePong implements Message {
-  type = MessageType.PONG;
-}
+export declare interface MessagePong extends Message {}
 
 /**
  * A bugreport message.
  */
-export class MessageBugReport implements Message {
-  type = MessageType.BUGREPORT;
-
-  constructor(
-    public file: File,
-    public timestampNs?: bigint,
-    public timestampType?: TimestampType,
-    public issueId?: string,
-  ) {}
+export declare interface MessageBugReport extends Message {
+  file: File;
+  timestampNs?: bigint;
+  timestampType?: TimestampType;
+  issueId?: string;
 }
 
 /**
  * A timestamp message.
  */
-export class MessageTimestamp implements Message {
-  type = MessageType.TIMESTAMP;
-
-  constructor(
-    public timestampNs: bigint,
-    public timestampType?: TimestampType,
-    public sections?: string[],
-  ) {}
+export declare interface MessageTimestamp extends Message {
+  timestampNs: bigint;
+  timestampType?: TimestampType;
+  sections?: string[];
 }
 
 /**
  * A files message.
  */
-export class MessageFiles implements Message {
-  type = MessageType.FILES;
-
-  constructor(
-    public files: File[],
-    public timestampNs?: bigint,
-    public timestampType?: TimestampType,
-  ) {}
+export declare interface MessageFiles extends Message {
+  files: File[];
+  timestampNs?: bigint;
+  timestampType?: TimestampType;
 }
 
 /**
  * A test failure info message.
  */
-export class MessageTestFailureInfo implements Message {
-  type = MessageType.TEST_FAILURE_INFO;
-
-  constructor(public stackTrace?: string) {}
+export declare interface MessageTestFailureInfo extends Message {
+  stackTrace?: string;
 }

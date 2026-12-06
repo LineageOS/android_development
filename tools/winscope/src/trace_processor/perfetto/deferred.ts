@@ -14,7 +14,7 @@
 
 // Promise wrapper with exposed resolve and reject callbacks.
 export interface Deferred<T> extends Promise<T> {
-  readonly resolve: (value?: T | PromiseLike<T>) => void;
+  readonly resolve: (value?: T|PromiseLike<T>) => void;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly reject: (reason?: any) => void;
@@ -22,7 +22,6 @@ export interface Deferred<T> extends Promise<T> {
 
 // Create a promise with exposed resolve and reject callbacks.
 export function defer<T>(): Deferred<T> {
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let resolve = null as any;
 

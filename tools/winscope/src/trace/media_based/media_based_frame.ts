@@ -18,6 +18,10 @@ import {assertDefined} from '@common/assert';
 import {Point} from '@common/geometry/point';
 import {Size} from '@common/geometry/size';
 
+/**
+ * Represents a single frame of media data that can be drawn on an
+ * HTMLCanvasElement.
+ */
 export class MediaBasedFrame<T extends ImageBitmap | VideoFrame> {
   readonly size: Size;
 
@@ -37,16 +41,20 @@ export class MediaBasedFrame<T extends ImageBitmap | VideoFrame> {
     };
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  tryDrawOnCanvas(canvas: any, updateCanvasDimensions = true) {
+  tryDrawOnCanvas(canvas: HTMLCanvasElement, updateCanvasDimensions = true) {
     if (!this.image) {
       return;
     }
 
     if (updateCanvasDimensions) {
       const canvasDimensions = this.canvasDimensions();
-      canvas.width = canvasDimensions.width;
-      canvas.height = canvasDimensions.height;
+      if (
+        canvas.width !== canvasDimensions.width ||
+        canvas.height !== canvasDimensions.height
+      ) {
+        canvas.width = canvasDimensions.width;
+        canvas.height = canvasDimensions.height;
+      }
     }
 
     const ctx = assertDefined(canvas.getContext('2d'));

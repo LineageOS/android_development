@@ -26,13 +26,14 @@ import {UiData} from '@ui/input/ui_data';
 
 import {ViewerInputComponent} from './viewer_input_component';
 
+/**
+ * Viewer for the Input trace.
+ */
 export class ViewerInput extends AbstractLogViewer<
   HierarchyTreeNode,
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.INPUT_EVENT_MERGED];
-
   constructor(traces: Traces, store: Store) {
     const trace = assertDefined(
       traces.getTrace<HierarchyTreeNode>(TraceType.INPUT_EVENT_MERGED),

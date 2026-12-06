@@ -15,11 +15,28 @@
  */
 
 import {Timestamp} from '@common/time/time';
-import {BUFFER_FORMATTER, COLOR_FORMATTER, DEFAULT_PROPERTY_FORMATTER, MATRIX_FORMATTER, POSITION_FORMATTER, RECT_FORMATTER, REGION_FORMATTER, SIZE_FORMATTER, TIMESTAMP_NODE_FORMATTER, TRANSFORM_FORMATTER,} from '@trace/formatters';
+import {
+  BUFFER_FORMATTER,
+  COLOR_FORMATTER_RGBA,
+  DEFAULT_PROPERTY_FORMATTER,
+  MATRIX_FORMATTER,
+  POSITION_FORMATTER,
+  RECT_FORMATTER,
+  REGION_FORMATTER,
+  SIZE_FORMATTER,
+  TIMESTAMP_NODE_FORMATTER,
+  TRANSFORM_FORMATTER,
+} from '@trace/formatters';
 import {TamperedProtoField} from '@trace/proto_utils/tampered_message_type';
 import {Operation} from '@tree_node/operation';
-import {PropertyFormatter, PropertyTreeNode,} from '@tree_node/property_tree_node';
+import {
+  PropertyFormatter,
+  PropertyTreeNode,
+} from '@tree_node/property_tree_node';
 
+/**
+ * An operation that sets the formatters for a property tree node.
+ */
 export class SetFormatters implements Operation<PropertyTreeNode> {
   private static readonly TransformRegExp = new RegExp('transform', 'i');
 
@@ -57,7 +74,7 @@ export class SetFormatters implements Operation<PropertyTreeNode> {
 
     if (node.getValue() instanceof Timestamp) return TIMESTAMP_NODE_FORMATTER;
 
-    if (node.isColor()) return COLOR_FORMATTER;
+    if (node.isColor()) return COLOR_FORMATTER_RGBA;
     if (node.isRect()) return RECT_FORMATTER;
     if (node.isBuffer()) return BUFFER_FORMATTER;
     if (node.isSize()) return SIZE_FORMATTER;

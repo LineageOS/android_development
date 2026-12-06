@@ -21,7 +21,8 @@ export class Timer {
   /**
    * @param timeoutMs The maximum amount of time to wait in milliseconds.
    *
-   * @param intervalMs The amount of time to wait between checks in milliseconds.
+   * @param intervalMs The amount of time to wait between checks in
+   *     milliseconds.
    */
   constructor(
     private readonly timeoutMs = 5000,

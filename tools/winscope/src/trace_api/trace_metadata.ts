@@ -14,16 +14,23 @@
  * limitations under the License.
  */
 
+import {TimezoneInfo} from '@common/time/time';
+
 /**
  * Metadata associated with a trace. Contains information needed to synchronize
  * and interpret the trace data.
  */
-export declare interface TraceMetadata {
+export declare interface TraceMetadata<T = bigint> {
   /**
    * Offsets required to synchronize screen recording timestamps with the
    * trace's elapsed time base.
    */
-  screenRecordingOffsets?: ScreenRecordingOffsets;
+  screenRecordingOffsets?: ScreenRecordingOffsets<T>;
+
+  /**
+   * The timezone information for the trace.
+   */
+  timezoneInfo?: TimezoneInfo;
 }
 
 /**
@@ -32,14 +39,40 @@ export declare interface TraceMetadata {
  * between real time (often used by screen recordings) and elapsed time
  * (often used by other traces).
  */
-export declare interface ScreenRecordingOffsets {
+export declare interface ScreenRecordingOffsets<T = bigint> {
   /**
    * The elapsed real time in nanoseconds at a specific point.
    */
-  elapsedRealTimeNanos: bigint;
+  elapsedRealTimeNanos: T;
   /**
    * The offset to convert from real time to elapsed time.
-   * The relationship is: `elapsedTime = realTime - realToElapsedTimeOffsetNanos`.
+   * The relationship is: `elapsedTime = realTime -
+   * realToElapsedTimeOffsetNanos`.
    */
-  realToElapsedTimeOffsetNanos: bigint;
+  realToElapsedTimeOffsetNanos: T;
+}
+
+export function toJSON(metadata: TraceMetadata): string | undefined {
+  if (!hasMetadata(metadata)) return undefined;
+  const obj: TraceMetadata<string> = {
+    screenRecordingOffsets: metadata.screenRecordingOffsets
+      ? {
+          elapsedRealTimeNanos:
+            metadata.screenRecordingOffsets.elapsedRealTimeNanos.toString(),
+          realToElapsedTimeOffsetNanos:
+            metadata.screenRecordingOffsets.realToElapsedTimeOffsetNanos.toString(),
+        }
+      : undefined,
+    timezoneInfo: metadata.timezoneInfo,
+  };
+  const json = JSON.stringify(obj);
+  if (json === '{}') return undefined;
+  return json;
+}
+
+function hasMetadata(metadata: TraceMetadata): boolean {
+  const keys = Object.keys(metadata);
+  return keys.some((key) => {
+    return metadata[key as keyof TraceMetadata] !== undefined;
+  });
 }

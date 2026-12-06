@@ -17,10 +17,16 @@
 import {ComponentRef, ElementRef, Type} from '@angular/core';
 import {Viewer} from '@ui/shared/viewers/viewer';
 
+/**
+ * Interface for a viewer component.
+ */
 export interface ViewerComponent {
   elementRef: ElementRef<HTMLElement>;
 }
 
+/**
+ * Interface for an Angular viewer.
+ */
 export interface AngularViewer extends Viewer {
   setComponentRef(componentRef: ComponentRef<ViewerComponent>): void;
   getComponentType(): Type<ViewerComponent>;

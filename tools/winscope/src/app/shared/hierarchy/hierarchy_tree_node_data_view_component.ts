@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, computed, input} from '@angular/core';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
@@ -22,7 +22,7 @@ import {Chip} from '@ui/shared/user_input/chip';
 @Component({
   selector: 'hierarchy-tree-node-data-view',
   standalone: true,
-  imports: [CommonModule, MatTooltipModule],
+  imports: [MatTooltipModule],
   templateUrl: './hierarchy_tree_node_data_view_component.ng.html',
   styleUrls: ['hierarchy_tree_node_data_view_component.scss'],
 })

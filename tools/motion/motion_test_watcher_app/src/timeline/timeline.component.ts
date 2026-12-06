@@ -1,11 +1,8 @@
-import { Component, Input, OnChanges, SimpleChanges, Inject } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import {
   MotionGolden,
   MotionGoldenData,
-  MotionGoldenFeature,
-  isNotFound,
   DataSource,
-  DataPoint,
 } from '../model/golden';
 import { GoldensService } from '../service/goldens.service';
 import { PreviewService } from '../service/preview.service';
@@ -23,9 +20,11 @@ import { FilterService } from '../service/filter.service';
 import { Subscription } from 'rxjs';
 import { TestModes } from '../model/test_mode';
 import { GoldenActionService } from '../service/golden-action.service';
+import { MotionDataProcessor, GraphDataPoint } from '../lib/graph-renderer';
 
 @Component({
   selector: 'app-timeline',
+  standalone: true,
   imports: [
     NgIf,
     NgFor,
@@ -40,30 +39,30 @@ import { GoldenActionService } from '../service/golden-action.service';
   styleUrl: './timeline.component.css',
 })
 export class TimelineComponent implements OnChanges {
-  constructor(
-    private goldenService: GoldensService,
-    private goldenActionService: GoldenActionService,
-    private previewService: PreviewService,
-    private dialog: MatDialog,
-    private filterService: FilterService
-  ) { }
+  @Input() public selectedGolden: MotionGolden | null = null;
+  @Input() public showTestList: boolean = false;
+  @Input() public testMode: string = "";
 
-  @Input() selectedGolden: MotionGolden | null = null;
-  @Input() showTestList: boolean = false;
-  @Input() testMode: string = "";
+  public loading: boolean = false;
+  public featureNames: string[] = [];
+  public visibleFeatureNames: string[] = [];
+  public alignedData: Map<string, GraphDataPoint[]> = new Map();
+  public expandedGraphIdx: number = -1;
+  public availableOptions: SelectOption[] = [];
+  public displayedData: SelectOption[] = [];
 
-  actualData: MotionGoldenData | undefined;
-  expectedData: MotionGoldenData | undefined;
-  loading: boolean = false;
-  featureCount = 0;
-  expandedGraphIdx: number = -1;
-  availableOptions: SelectOption[] = [];
-  displayedData: SelectOption[] = [];
-
-  receivedSelectedOptions: SelectOption[] = [];
+  private receivedSelectedOptions: SelectOption[] = [];
   private selectedOptionsSubscription: Subscription | undefined;
 
-  ngOnInit(): void {
+  constructor(
+    private readonly goldenService: GoldensService,
+    private readonly goldenActionService: GoldenActionService,
+    private readonly previewService: PreviewService,
+    private readonly dialog: MatDialog,
+    private readonly filterService: FilterService
+  ) { }
+
+  public ngOnInit(): void {
     this.selectedOptionsSubscription = this.filterService.selectedOptions$
       .subscribe((options: SelectOption[]) => {
         this.receivedSelectedOptions = options;
@@ -71,17 +70,26 @@ export class TimelineComponent implements OnChanges {
       });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
+  public ngOnChanges(changes: SimpleChanges): void {
     if (changes['selectedGolden']) {
-      this.receivedSelectedOptions = [];
-      console.log('Selected Golden changed:', this.selectedGolden);
-      console.log('DataSource:', this.selectedGolden?.dataSource);
-      if (this.selectedGolden?.dataSource === DataSource.GERRIT ||
-        this.selectedGolden?.dataSource === DataSource.CODESEARCH ||
-        this.selectedGolden?.dataSource === DataSource.USER) {
+      this.expandedGraphIdx = -1;
+      this.featureNames = [];
+      this.visibleFeatureNames = [];
+      this.alignedData = new Map();
+      this.filterService.clearSelectedOptions();
+
+      const golden = this.selectedGolden;
+      if (!golden) return;
+
+      const hasData = golden && golden.actualData && golden.actualData.features && golden.actualData.features.length > 0;
+
+      if (hasData ||
+          golden?.dataSource === DataSource.GERRIT ||
+          golden?.dataSource === DataSource.CODESEARCH ||
+          golden?.dataSource === DataSource.USER) {
         this.updatePageFromData(
-          this.selectedGolden.actualData,
-          this.selectedGolden.expectedData
+          golden!.actualData,
+          golden!.expectedData
         );
       } else {
         this.updatePage();
@@ -89,18 +97,74 @@ export class TimelineComponent implements OnChanges {
     }
   }
 
-  applyReceivedFilter(options: SelectOption[]): void {
-    this.displayedData = [...this.receivedSelectedOptions];
-
+  public toggleGraph(name: string): void {
+    const index = this.featureNames.indexOf(name);
+    if (index !== -1 && index !== this.expandedGraphIdx) {
+      this.expandedGraphIdx = index;
+    } else {
+      this.expandedGraphIdx = -1;
+    }
   }
 
-  openFilter() {
+  public onNext(): void {
+    if (this.featureNames.length === 0) return;
+    this.expandedGraphIdx = (this.expandedGraphIdx + 1) % this.featureNames.length;
+  }
+
+  public onPrevious(): void {
+    if (this.featureNames.length === 0) return;
+    this.expandedGraphIdx =
+      (this.expandedGraphIdx - 1 + this.featureNames.length) % this.featureNames.length;
+  }
+
+  public updateGolden(): void {
+    if (!this.selectedGolden) return;
+    this.goldenActionService.updateGolden(this.selectedGolden).subscribe();
+  }
+
+  public getSelectedFeatureName(): string | undefined {
+    return this.featureNames[this.expandedGraphIdx];
+  }
+
+  public getFeatureData(name: string): GraphDataPoint[] {
+    return this.alignedData.get(name) ?? [];
+  }
+
+  public openFilter(): void {
     this.dialog.open(FilterComponent, {
       panelClass: ['w-1/2', 'h-1/2', 'rounded-none', 'shadow-lg']
     })
   }
 
-  updatePage() {
+  public shouldDisplayGraph(featureName: string): boolean {
+    if (this.receivedSelectedOptions.length === 0) {
+      return true;
+    }
+    const isFilteringByFailing = this.receivedSelectedOptions.length === 1 && this.receivedSelectedOptions[0].name === "Failing features";
+    if (isFilteringByFailing) {
+      return this.availableOptions.some((option) => option.name === featureName && !option.passing);
+    }
+    return this.receivedSelectedOptions.some(selectedOption =>
+      selectedOption.name === featureName
+    )
+  }
+
+  public get showUpdateButton(): boolean {
+    return this.testMode !== TestModes.GERRIT
+      && this.testMode !== TestModes.CODESEARCH
+      && this.testMode !== TestModes.USER;
+  }
+
+  private applyReceivedFilter(options: SelectOption[]): void {
+    this.displayedData = [...options];
+    this.updateVisibleFeatures();
+  }
+
+  private updateVisibleFeatures(): void {
+    this.visibleFeatureNames = this.featureNames.filter(name => this.shouldDisplayGraph(name));
+  }
+
+  private updatePage(): void {
     if (!this.selectedGolden) return;
     this.loading = true;
 
@@ -121,164 +185,56 @@ export class TimelineComponent implements OnChanges {
         this.loading = false;
         this.updatePageFromData(actualData, expectedData)
       },
-      error: (err) => {
+      error: () => {
         this.loading = false;
-        this.expectedData = undefined;
-        this.actualData = undefined;
+        this.featureNames = [];
+        this.alignedData = new Map();
       },
     });
   }
 
-  updatePageFromData(actualData: MotionGoldenData, expectedData: MotionGoldenData) {
-    this.expectedData = expectedData
-    this.actualData = actualData
-    if (this.actualData) {
-      this.previewService.updateFrames(this.actualData.frame_ids)
+  private updatePageFromData(actualData: MotionGoldenData, expectedData: MotionGoldenData): void {
+    if (actualData && actualData.frame_ids) {
+      this.previewService.updateFrames(actualData.frame_ids)
+    } else if (expectedData && expectedData.frame_ids) {
+      this.previewService.updateFrames(expectedData.frame_ids)
     }
-    this.buildUi();
+
+    this.previewService.setCurrentFrameFromView(0);
+
+    const processed = MotionDataProcessor.process(actualData as any, expectedData as any);
+    this.featureNames = processed.featureNames;
+    this.alignedData = processed.alignedData;
+    this.updateVisibleFeatures();
+
     this.populateFeatureOptions();
   }
 
-  buildUi() {
-    if (!this.selectedGolden) return;
-    if (this.actualData
-      && Object.keys(this.actualData).length > 0) {
-      this.processData(this.actualData)
-    }
-    if (this.expectedData
-      && Object.keys(this.expectedData).length > 0) {
-      this.processData(this.expectedData)
-    }
-    this.featureCount = this.actualData?.features.length ?? this.expectedData?.features?.length ?? 0
-  }
-
-  processData(data: MotionGoldenData) {
-    data.features = this.flattenFeatures(data.features);
-  }
-
-  private flattenFeatures(features: MotionGoldenFeature[]): MotionGoldenFeature[] {
-    const result: MotionGoldenFeature[] = [];
-    features.forEach(feature => {
-      let firstValidObject: any = null;
-      for (const point of feature.data_points) {
-        if (point && typeof point === 'object' && !isNotFound(point) && !Array.isArray(point) && Object.keys(point).length > 0) {
-          firstValidObject = point;
-          break;
+  private arePointsEqual(points: GraphDataPoint[]): boolean {
+    return points.every(p => {
+        if (p.actualValue === p.expectedValue) return true;
+        if (typeof p.actualValue === 'number' && typeof p.expectedValue === 'number') {
+            if (Number.isNaN(p.actualValue) && Number.isNaN(p.expectedValue)) return true;
+            return Math.abs(p.actualValue - p.expectedValue) < 1e-6;
         }
-      }
-
-      if (firstValidObject) {
-        const keys = Object.keys(firstValidObject);
-        const subFeatures: MotionGoldenFeature[] = keys.map(key => ({
-          name: `${feature.name}.${key}`,
-          type: feature.type,
-          data_points: feature.data_points.map((point: any) =>
-            point && typeof point === 'object' && !isNotFound(point) ? point[key] : undefined
-          )
-        }));
-        result.push(...this.flattenFeatures(subFeatures));
-      } else {
-        result.push(feature);
-      }
-    });
-    return result;
-  }
-
-  toggleGraph(name: string) {
-    console.log("Toggling " + name)
-    const index = this.actualData?.features.findIndex(
-      (feature) => feature.name === name
-    );
-    if (index !== undefined && index !== this.expandedGraphIdx) {
-      this.expandedGraphIdx = index;
-    } else {
-      this.expandedGraphIdx = -1;
-    }
-  }
-
-  onNext() {
-    this.expandedGraphIdx = (this.expandedGraphIdx + 1) % this.featureCount;
-  }
-
-  onPrevious() {
-    this.expandedGraphIdx =
-      (this.expandedGraphIdx - 1 + this.featureCount) % this.featureCount;
-  }
-
-  updateGolden() {
-    if (!this.selectedGolden) return;
-    this.goldenActionService.updateGolden(this.selectedGolden).subscribe();
-  }
-
-  getSelectedFeatureName(): string | undefined {
-    if (this.actualData && this.expandedGraphIdx !== undefined) {
-      return this.actualData.features[this.expandedGraphIdx]?.name;
-    }
-    return undefined;
-  }
-
-  getFeatureName(index: number): string | undefined {
-    if (this.actualData) {
-      return this.actualData.features[index]?.name;
-    }
-    return undefined;
-  }
-
-  openModal(): void {
-    const dialogRef = this.dialog.open(FilterComponent, {
-      width: '60%',
-      height: '400px'
+        return false;
     });
   }
 
-  areArraysEqual(arr1?: DataPoint[], arr2?: DataPoint[]): boolean {
-    if (arr1?.length !== arr2?.length) {
-      return false;
-    }
-    return arr1?.every((value, index) => value === arr2![index]) ?? true;
-  }
-
-  populateFeatureOptions(): void {
+  private populateFeatureOptions(): void {
     this.availableOptions = [];
-    if (this.actualData && this.actualData.features) {
-      let nextId = 1;
-      this.actualData.features.forEach((feature) => {
-        const featureName = feature.name;
-        const expectedDataPoints = this.expectedData?.features.find(
-          (f) => f.name === featureName
-        )?.data_points;
-        const actualDataPoints = feature.data_points;
-        const isFeaturePassing = this.areArraysEqual(actualDataPoints, expectedDataPoints);
-        if (featureName) {
-          this.availableOptions.push({
-            id: nextId++,
-            name: featureName,
-            selected: true,
-            passing: isFeaturePassing
-          });
-        }
+    let nextId = 1;
+    this.featureNames.forEach((name) => {
+      const data = this.getFeatureData(name);
+      const isFeaturePassing = this.arePointsEqual(data);
+      this.availableOptions.push({
+        id: nextId++,
+        name: name,
+        selected: true,
+        passing: isFeaturePassing
       });
-      this.displayedData = [...this.availableOptions];
-    }
+    });
+    this.displayedData = [...this.availableOptions];
     this.filterService.sendSelectOption(this.availableOptions);
-  }
-
-  shouldDisplayGraph(featureName: string): boolean {
-    if (this.receivedSelectedOptions.length === 0) {
-      return true;
-    }
-    const isFilteringByFailing = this.receivedSelectedOptions.length === 1 && this.receivedSelectedOptions[0].name === "Failing features";
-    if (isFilteringByFailing) {
-      return this.availableOptions.some((option) => option.name === featureName && !option.passing);
-    }
-    return this.receivedSelectedOptions.some(selectedOption =>
-      selectedOption.name === featureName
-    )
-  }
-
-  get showUpdateButton(): boolean {
-    return this.testMode != TestModes.GERRIT
-      && this.testMode != TestModes.CODESEARCH
-      && this.testMode != TestModes.USER;
   }
 }

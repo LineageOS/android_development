@@ -15,20 +15,28 @@
  */
 
 import {Directive, input} from '@angular/core';
-import {MatFormField, MatFormFieldAppearance,} from '@angular/material/form-field';
+import {
+  MatFormField,
+  MatFormFieldAppearance,
+} from '@angular/material/form-field';
 import {isElementOverflowing} from '@common/dom';
 
 @Directive()
 export abstract class AbstractFormFieldComponent {
-  label = input<string>('Search');
-  appearance = input<MatFormFieldAppearance>('fill');
-  formFieldClass = input<string>('');
+  readonly label = input<string>('Filter');
+  readonly appearance = input<MatFormFieldAppearance>('fill');
+  readonly formFieldClass = input<string>('');
 
   disableFormFieldTooltip(formField: MatFormField) {
     const el = formField._elementRef.nativeElement;
     const label = el.querySelector('label');
     if (label) {
-      return !isElementOverflowing(label);
+      const infix = el.querySelector('.mat-mdc-form-field-infix');
+      const isOverflowing =
+        isElementOverflowing(label) ||
+        (infix && label.scrollWidth > infix.clientWidth) ||
+        label.scrollWidth > el.clientWidth;
+      return !isOverflowing;
     }
     return true;
   }

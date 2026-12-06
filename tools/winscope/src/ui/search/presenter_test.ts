@@ -14,18 +14,33 @@
  * limitations under the License.
  */
 
+import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {makeConverterZeroRteOffsets, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeConverterZeroRteOffsets,
+  makeRealTimestamp,
+} from '@common/time/testing/test_helpers';
+import {Timestamp} from '@common/time/time';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
-import {InitializeTraceSearchRequest, TraceAddRequest, TracePositionUpdate, TraceRemoveRequest, TraceSearchFailed, TraceSearchInitialized, TraceSearchRequest,} from '@trace_api/trace_events';
+import {
+  InitializeTraceSearchRequest,
+  TraceAddRequest,
+  TracePositionUpdate,
+  TraceRemoveRequest,
+  TraceSearchFailed,
+  TraceSearchInitialized,
+  TraceSearchRequest,
+  UpdateSearchTraceRequest,
+} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
-import {makeSearchTraceSpies} from '@trace_processor/test_utils';
+import {makeSearchTraceSpies} from '@trace_processor/testing/test_utils';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {Presenter} from './presenter';
 import {CurrentSearch, ListedSearch, SearchResult, UiData} from './ui_data';
@@ -139,6 +154,50 @@ describe('PresenterSearch', () => {
     expect(uiData.recentSearches).toEqual([new ListedSearch(testQuery)]);
   });
 
+  it('automatically converts column to timestamp when configured as trace timestamp', async () => {
+    await checkToggleAsTimestamps(async (valueHeader: LogHeader) => {
+      await presenter.onToggleValuesAsTraceTimestamps(1, valueHeader);
+    }, true);
+  });
+
+  it('toggles values as timestamps without becoming trace timestamps', async () => {
+    await checkToggleAsTimestamps(async (valueHeader: LogHeader) => {
+      await presenter.onToggleValuesAsTimestamps(1, valueHeader);
+    }, false);
+    expect(emitEventSpy).not.toHaveBeenCalledWith(
+      jasmine.any(UpdateSearchTraceRequest),
+    );
+  });
+
+  it('toggles off trace timestamps for timestamp column', async () => {
+    const testQuery = 'test query';
+    await presenter.onSearchQueryClick(testQuery, 1);
+
+    const time100 = makeRealTimestamp(100n);
+    const [spyQueryResult] = makeSearchTraceSpies(time100, {
+      ts: '100',
+    });
+    const trace = new TraceBuilder<QueryResult>()
+      .setEntries([spyQueryResult])
+      .setTimestamps([time100])
+      .setDescriptors([testQuery])
+      .setType(TraceType.SEARCH)
+      .build();
+    await presenter.onAppEvent(new TraceAddRequest(trace));
+
+    const tsHeader = assertDefined(
+      uiData.currentSearches[0].result?.headers.find(
+        (h) => h.spec.name === 'ts',
+      ),
+    );
+
+    emitEventSpy.calls.reset();
+    await presenter.onToggleValuesAsTraceTimestamps(1, tsHeader);
+    expect(emitEventSpy).toHaveBeenCalledWith(
+      new UpdateSearchTraceRequest(trace, ''),
+    );
+  });
+
   it('runs same query twice with separate uids', async () => {
     const query = 'successful query';
     await runSearchWithNoRowsAndCheckUiData(
@@ -167,7 +226,7 @@ describe('PresenterSearch', () => {
 
   it('handles search for unsuccessful query', async () => {
     const testQuery = 'unsuccessful query';
-    presenter.onSearchQueryClick(testQuery, 1);
+    await presenter.onSearchQueryClick(testQuery, 1);
     await presenter.onAppEvent(new TraceSearchFailed());
     expect(uiData.lastTraceFailed).toEqual(true);
     expect(uiData.currentSearches).toEqual([new CurrentSearch(1, testQuery)]);
@@ -267,7 +326,9 @@ describe('PresenterSearch', () => {
     }
     expect(uiData.currentSearches.length).toBe(1);
     expect(uiData.recentSearches.length).toBe(100);
-    const saved = JSON.parse(storage.get('recentSearches') ?? '{}');
+    const saved = JSON.parse(storage.get('recentSearches') ?? '{}') as {
+      searches: ListedSearch[];
+    };
     expect(saved.searches.length).toBe(100);
   });
 
@@ -332,5 +393,64 @@ describe('PresenterSearch', () => {
     expect(uiData.currentSearches).toEqual(expectedCurrentSearches);
     expect(uiData.lastTraceFailed).toEqual(false);
     expect(uiData.recentSearches[0]).toEqual(new ListedSearch(testQuery));
+  }
+
+  async function checkToggleAsTimestamps(
+    toggle: (valueHeader: LogHeader) => Promise<void>,
+    keepTimestampOnToggleOff: boolean,
+  ) {
+    const testQuery = 'auto convert query';
+    await presenter.onSearchQueryClick(testQuery, 1);
+    const setIsValid = await setUpSearchTraceWithColumnValue(testQuery);
+    const getValueField = () => {
+      return uiData.currentSearches[0].result?.entries[0].fields.find(
+        (f) => f.spec.name === 'value',
+      );
+    };
+    expect(getValueField()?.value).not.toBeInstanceOf(Timestamp);
+
+    setIsValid(true);
+    const valueHeader = assertDefined(
+      uiData.currentSearches[0].result?.headers.find(
+        (h) => h.spec.name === 'value',
+      ),
+    );
+    await toggle(valueHeader);
+    expect(getValueField()?.value).toBeInstanceOf(Timestamp);
+
+    setIsValid(true);
+    await toggle(valueHeader);
+    expect(getValueField()?.value instanceof Timestamp).toEqual(
+      keepTimestampOnToggleOff,
+    );
+  }
+
+  async function setUpSearchTraceWithColumnValue(
+    query: string,
+    colValue = '123',
+  ): Promise<(val: boolean) => void> {
+    const time100 = makeRealTimestamp(100n);
+    const [spyQueryResult, spyIter] = makeSearchTraceSpies(time100, {
+      value: colValue,
+    });
+    let isValid = true;
+    spyIter.valid.and.callFake(() => isValid);
+    spyIter.next.and.callFake(() => {
+      isValid = false;
+    });
+    spyIter.get.withArgs('property').and.returnValue('test_property');
+    const trace = new TraceBuilder<QueryResult>()
+      .setEntries([spyQueryResult])
+      .setTimestamps([time100])
+      .setDescriptors([query])
+      .setType(TraceType.SEARCH)
+      .build();
+    await presenter.onAppEvent(new TraceAddRequest(trace));
+    await presenter.onAppEvent(
+      TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+    );
+    return (val: boolean) => {
+      isValid = val;
+    };
   }
 });

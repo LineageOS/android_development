@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import {ASIA_TIMEZONE_INFO, timestampEqualityTester,} from './testing/test_helpers';
+import {
+  ASIA_TIMEZONE_INFO,
+  timestampEqualityTester,
+} from './testing/test_helpers';
 import {TIME_UNIT_TO_NANO} from './time_units';
 import {TimestampConverter} from './timestamp_converter';
 import {getResolvedUTCOffset} from './utc_offset_resolver';
@@ -27,7 +30,8 @@ describe('TimestampConverter', () => {
   const DAY = TIME_UNIT_TO_NANO.d;
 
   const testElapsedNs = 100n;
-  const testRealNs = 1659243341051481088n; // Sun, 31 Jul 2022 04:55:41 GMT to test timestamp conversion between different days
+  const testRealNs = 1659243341051481088n; // Sun, 31 Jul 2022 04:55:41 GMT to test timestamp
+  // conversion between different days
   const testMonotonicTimeOffsetNs = 5n * MILLISECOND;
   const testRealToBootTimeOffsetNs = MILLISECOND;
 

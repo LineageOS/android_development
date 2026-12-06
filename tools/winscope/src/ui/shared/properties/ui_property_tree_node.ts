@@ -15,41 +15,48 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {numericStringCollator} from '@common/sort_helpers';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DiffType} from '@ui/shared/tree/diff_type';
 import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
 
+/**
+ * A part of a diff value.
+ */
 export interface DiffValuePart {
   isOld: boolean;
   isNew: boolean;
   value: string;
 }
 
+/**
+ * A node in a property tree that can be displayed in a UI.
+ */
 export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
   private diff: DiffType = DiffType.NONE;
   private displayName: string = this.name;
   private oldValue = 'null';
   private propagate = false;
   private diffValueParts: DiffValuePart[] | undefined;
+  private tooltip: string = '';
 
   static from(node: PropertyTreeNode): UiPropertyTreeNode {
+    const pNode = node as UiPropertyTreeNode;
     const displayNode = new UiPropertyTreeNode(
       node.id,
       node.name,
       node.source,
-      (node as UiPropertyTreeNode).value,
+      pNode.value,
     );
-    if ((node as UiPropertyTreeNode).formatter) {
-      displayNode.setFormatter(
-        assertDefined((node as UiPropertyTreeNode).formatter),
-      );
+    if (pNode.formatter) {
+      displayNode.setFormatter(pNode.formatter);
     }
 
     displayNode.setIsRoot(node.isRoot());
 
-    const children = [...node.getAllChildren()].sort((a, b) =>
-      a.name < b.name ? -1 : 1,
-    );
+    const children = [...node.getAllChildren()].sort((a, b) => {
+      return numericStringCollator.compare(a.name, b.name);
+    });
 
     children.forEach((child) => {
       displayNode.addOrReplaceChild(UiPropertyTreeNode.from(child));
@@ -87,6 +94,14 @@ export class UiPropertyTreeNode extends PropertyTreeNode implements UiTreeNode {
 
   setCanPropagate(value: boolean) {
     this.propagate = value;
+  }
+
+  getTooltip(): string {
+    return this.tooltip;
+  }
+
+  setTooltip(value: string) {
+    this.tooltip = value;
   }
 
   hasDiffValueParts(): boolean {

@@ -29,7 +29,7 @@ limitations under the License.
 >
   <mat-label>{{ textLabel }}</mat-label>
   <mat-select
-    (opened)="onSelectOpened(filter)"
+    (opened)="onSelectOpened()"
     (closed)="onSelectClosed()"
     [multiple]="true"
     [disabled]="disabled()"
@@ -38,12 +38,15 @@ limitations under the License.
     panelWidth="''"
     #selectWithFilter
   >
+    <mat-select-trigger class="trigger-value">
+      {{ selectWithFilter.value?.join(', ') ?? '' }}
+    </mat-select-trigger>
     @let nonHidden = nonHiddenOptions();
-    @let totalSelected = selectWithFilter.value?.length ?? 0;
-    @let allSelected = totalSelected === nonHidden.length;
+    @let selected = selectedOptions();
+    @let allSelected = selected.length === nonHidden.length;
     <div class="select-filter-header">
       <mat-form-field
-        class="select-filter mat-form-field-appearance-none"
+        class="select-filter mat-form-field-appearance-none inner-field"
         [style]="innerFormFieldStyle()"
         subscriptSizing="dynamic"
       >
@@ -51,8 +54,8 @@ limitations under the License.
         <input
           matInput
           #filter
-          [(ngModel)]="filterString"
-          (ngModelChange)="onFilterStringChange()"
+          [value]="filterString()"
+          (input)="filterString.set($any($event.target).value); onFilterStringChange()"
         />
       </mat-form-field>
 
@@ -68,25 +71,43 @@ limitations under the License.
         >All</button
       >
     </div>
-    @if (totalSelected > 0) {
-      <div class="selected-options">
-        <span class="mat-mdc-option mat-mdc-option-active mdc-list-item mdc-list-item--selected"
-          >Selected:</span
-        >
-        @for (option of selectedOptions(); track option) {
-          <div
-            class="mat-mdc-option mat-mdc-option-active mat-mdc-option-multiple mdc-list-item mdc-list-item--selected selected-option"
-            (click)="onSelectedOptionClick(option)"
-          >
-            <mat-pseudo-checkbox
-              color="primary"
-              state="checked"
-              class="mat-option-pseudo-checkbox"
-            ></mat-pseudo-checkbox>
-            <div class="mat-option-text">{{ option }}</div>
-          </div>
-        }
-      </div>
+    @if (selected.length > 0) {
+      <cdk-accordion class="selected-options selected-options-accordion">
+        <cdk-accordion-item class="accordion-item" #accordionItem="cdkAccordionItem">
+          <span class="mat-body-1 accordion-item-header" (click)="accordionItem.toggle()">
+            <mat-icon>
+              {{ accordionItem.expanded ? 'arrow_drop_down' : 'chevron_right' }}
+            </mat-icon>
+            <span>Selected:</span>
+          </span>
+          @if (accordionItem.expanded) {
+            <div class="accordion-item-body">
+              <cdk-virtual-scroll-viewport
+                [itemSize]="48"
+                [maxBufferPx]="1000"
+                [style.height]="selectedScrollHeight()"
+                [style.max-height]="scrollMaxHeight()"
+                [style.width]="scrollWidth()"
+                [style.min-width]="'100%'"
+                [style.max-width]="'50vw'"
+              >
+                <div
+                  *cdkVirtualFor="let option of selected"
+                  class="mat-mdc-option mat-mdc-option-active mat-mdc-option-multiple mdc-list-item mdc-list-item--selected selected-option"
+                  (click)="onSelectedOptionClick(option)"
+                >
+                  <mat-pseudo-checkbox
+                    color="primary"
+                    state="checked"
+                    class="mat-option-pseudo-checkbox"
+                  ></mat-pseudo-checkbox>
+                  <div class="mat-option-text">{{ option }}</div>
+                </div>
+              </cdk-virtual-scroll-viewport>
+            </div>
+          }
+        </cdk-accordion-item>
+      </cdk-accordion>
     }
     <mat-divider [vertical]="false"></mat-divider>
     <cdk-virtual-scroll-viewport
@@ -98,6 +119,7 @@ limitations under the License.
       [style.width]="scrollWidth()"
       [style.min-width]="'100%'"
       [style.max-width]="'50vw'"
+      #allOptionsScrollViewport
     >
       <mat-option
         *cdkVirtualFor="let option of nonHidden; index as i"
@@ -110,6 +132,9 @@ limitations under the License.
     </cdk-virtual-scroll-viewport>
     @for (option of hiddenOptions(); track option) {
       <mat-option [value]="option" class="option hidden-option"></mat-option>
+    }
+    @for (opt of (selected.length > 0 ? [selected[0]] : []); track opt) {
+      <mat-option [value]="opt" class="hidden-option"></mat-option>
     }
   </mat-select>
 </mat-form-field>

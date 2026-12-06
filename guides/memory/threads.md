@@ -12,7 +12,7 @@ When a thread is created on Android, two main components consume memory:
 1.  **The Native Stack**: The `pthread` library allocates a stack for the thread
     to store local variables and call frames. On Android, this is typically 1MB
     by default.
-2.  **Internal JVM/Kernel Structures**: The ART runtime and the Linux kernel
+2.  **Internal JVM/Kernel Structures**: ART and the Linux kernel
     must allocate data structures (like `pthread_internal_t` and
     `java.lang.Thread` objects) to track and manage the thread.
 
@@ -101,4 +101,4 @@ in the screenshot.
 
 ________________________________________________________________________________
 
-**Next: [System-wide Troubleshooting](system-wide-memory.md)**
+**[← App Code](app-code.md) | [↑ Up](README.md) | [Locality →](locality.md)**

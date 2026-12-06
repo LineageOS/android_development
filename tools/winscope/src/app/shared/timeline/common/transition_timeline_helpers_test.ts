@@ -23,7 +23,12 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 
 import {TimelineSegment} from './segment';
-import {convertLifecycle, getLifecycleForTransition, PENDING_TO_PLAY_ACTIVE_COLOR, PENDING_TO_PLAY_COLOR,} from './transition_timeline_helpers';
+import {
+  convertLifecycle,
+  getLifecycleForTransition,
+  PENDING_TO_PLAY_ACTIVE_COLOR,
+  PENDING_TO_PLAY_COLOR,
+} from './transition_timeline_helpers';
 
 describe('transition_timeline_helpers', () => {
   const converter = makeConverterZeroRteOffsets();

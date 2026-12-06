@@ -1,6 +1,6 @@
 Pkg.Desc=Android SDK System Image
 Pkg.UserSrc=false
-Pkg.Revision=1
+Pkg.Revision=${PLATFORM_SYSTEM_IMAGE_PACKAGE_REVISION}
 AndroidVersion.ApiLevel=${PLATFORM_SDK_VERSION}
 AndroidVersion.CodeName=${PLATFORM_VERSION_CODENAME}
 AndroidVersion.ExtensionLevel=${PLATFORM_SDK_EXTENSION_VERSION}
@@ -9,3 +9,5 @@ SystemImage.Abi=mips64
 SystemImage.GpuSupport=true
 SystemImage.TagId=default
 SystemImage.TagDisplay=Default Android System Image
+AndroidVersion.PreviewSdkInt=${PLATFORM_PREVIEW_SDK_VERSION}
+AndroidVersion.BetaVersion=${BETA_SDK_VERSION}

@@ -18,7 +18,7 @@ pub mod cargo_out;
 pub mod metadata;
 
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::{collections::BTreeMap, path::PathBuf};
 
 /// Combined representation of --crate-type and --test flags.
 #[derive(Copy, Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -87,10 +87,19 @@ pub struct Crate {
     pub edition: String,
     pub package_dir: PathBuf, // canonicalized
     pub main_src: PathBuf,    // relative to package_dir
+    pub out_dir: Option<PathBuf>,
     pub license: Option<String>,
     pub license_file: Option<String>,
     /// Whether it is a test crate which doesn't actually contain any tests or benchmarks.
     pub empty_test: bool,
+    /// Map from platform name to extra dependencies for that platform.
+    pub platform_additions: BTreeMap<String, PlatformAddition>,
+}
+
+/// Extra dependencies for a particular platform.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub struct PlatformAddition {
+    pub externs: Vec<Extern>,
 }
 
 /// A dependency of a Rust crate.

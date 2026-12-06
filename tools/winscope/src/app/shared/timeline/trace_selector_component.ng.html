@@ -1,0 +1,71 @@
+<!--
+Copyright (C) 2026 The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+you may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<div class="trace-selector" id="trace-selector">
+  <mat-form-field class="mat-form-field-appearance-none no-ripple-field" subscriptSizing="dynamic">
+    <mat-select [compareWith]="compareTraces" #traceSelector [value]="selectedTraces()" (selectionChange)="selectedTraces.set($event.value)" panelWidth="340px" multiple>
+      <div class="select-traces-panel">
+        <div class="tip">Filter traces in the timeline</div>
+        @for (trace of sortedTraces(); track trace) {
+          <mat-option
+            [value]="trace"
+            [matTooltip]="trace.getDescriptors().join(', ')"
+            matTooltipPosition="right"
+            [style]="{
+              opacity: isOptionDisabled(trace) ? 0.5 : 1.0,
+            }"
+            [disabled]="isOptionDisabled(trace)"
+          >
+            <mat-icon
+              [style]="{
+                color: TRACE_INFO[trace.type].color,
+              }"
+              >{{ TRACE_INFO[trace.type].icon }}</mat-icon
+            >
+            {{ getTitle(trace) }}
+          </mat-option>
+        }
+        <div class="actions">
+          <button mat-flat-button color="primary" (click)="traceSelector.close()"> Done </button>
+        </div>
+      </div>
+      <mat-select-trigger matRipple class="shown-selection small-icon-container">
+        <div class="filter-header">
+          <span class="mat-body-2"> Filter </span>
+          <mat-icon class="material-symbols-outlined">expand_circle_up</mat-icon>
+        </div>
+
+        <div class="trace-icons">
+          @for (selectedTrace of getSelectedTracesToShow(); track selectedTrace) {
+            <mat-icon
+              class="trace-icon"
+              [style]="{color: TRACE_INFO[selectedTrace.type].color}"
+              [matTooltip]="getTraceTooltip(selectedTrace)"
+              #tooltip="matTooltip"
+              (mouseenter)="tooltip.disabled = false"
+              (mouseleave)="tooltip.disabled = true"
+            >
+              {{ TRACE_INFO[selectedTrace.type].icon }}
+            </mat-icon>
+          }
+          @if (selectedTraces().length > 8) {
+            <mat-icon class="trace-icon"> more_horiz </mat-icon>
+          }
+        </div>
+      </mat-select-trigger>
+    </mat-select>
+  </mat-form-field>
+</div>

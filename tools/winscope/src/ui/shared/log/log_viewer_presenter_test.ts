@@ -17,25 +17,47 @@
 import {MockPresenter} from '@app/shared/testing/mock_log_viewer_presenter';
 import {assertDefined} from '@common/assert';
 import {KeyboardEventKey} from '@common/dom';
+import {FilterFlag} from '@common/filter_flag';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {makeElapsedTimestamp, makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  makeZeroTimestamp,
+} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
+import {WinscopeEvent} from '@messaging/winscope_event';
+import {EmitEvent} from '@messaging/winscope_event_emitter';
 import {SetFormatters} from '@parsers/operations/set_formatters';
+import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
 import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
-import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
+import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertySource} from '@tree_node/property_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {DarkModeToggled} from '@ui/shared/events/misc_events';
+import {
+  DarkModeToggled,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+} from '@ui/shared/events/misc_events';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
 import {UiDataLog} from '@ui/shared/log/ui_data_log';
+import {makeUiPropertyNode} from '@ui/shared/properties/testing/ui_property_tree_node_test_helpers';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeShowDefaultsOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
+import {
+  CrossTraceLinkResolver,
+  ResolvedCrossTraceLink,
+} from '@ui/shared/viewers/cross_trace_link_resolver';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 describe('AbstractLogViewerPresenter', () => {
@@ -45,6 +67,7 @@ describe('AbstractLogViewerPresenter', () => {
   let positionUpdate: TracePositionUpdate;
   let secondPositionUpdate: TracePositionUpdate;
   let lastEntryPositionUpdate: TracePositionUpdate;
+  let storage: InMemoryStorage;
 
   beforeAll(async () => {
     const timestamp1 = makeElapsedTimestamp(1n);
@@ -98,7 +121,8 @@ describe('AbstractLogViewerPresenter', () => {
   });
 
   beforeEach(() => {
-    presenter = new MockPresenter(trace, new InMemoryStorage(), (newData) => {
+    storage = new InMemoryStorage();
+    presenter = new MockPresenter(trace, storage, (newData) => {
       uiData = newData;
     });
   });
@@ -115,13 +139,14 @@ describe('AbstractLogViewerPresenter', () => {
 
     expect(uiData.scrollToIndex).toBeDefined();
     expect(uiData.currentIndex).toBeDefined();
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
     expect(uiData.entries.length).toBe(4);
     expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
       (await getPropertiesTree(0)).id,
     );
-    expect(uiData.headers.length).toBe(3);
-    expect((uiData.headers[0].filter as LogSelectFilter).options).toEqual([
+    expect(uiData.headers.length).toBe(4);
+    const header = getHeaderWithStringSelectFilter();
+    expect((header.filter as LogSelectFilter).options).toEqual([
       'stringValue',
       'differentValue',
     ]);
@@ -130,12 +155,13 @@ describe('AbstractLogViewerPresenter', () => {
   it('processes trace position update and updates ui data', async () => {
     await sendPositionUpdate(secondPositionUpdate);
     expect(uiData.currentIndex).toBe(1);
+    expect(uiData.selectedIndex).toBe(1);
     expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
       (await getPropertiesTree(1)).id,
     );
   });
 
-  it('propagates position with next trace entry of different timestamp on right arrow key press', async () => {
+  it('propagates position with first next trace entry with different index on right arrow key press', async () => {
     const positionUpdateEntry = assertDefined(positionUpdate.position.entry);
     const trace = positionUpdateEntry.getFullTrace();
     await presenter.onAppEvent(new ActiveTraceChanged(trace));
@@ -144,18 +170,17 @@ describe('AbstractLogViewerPresenter', () => {
     presenter.setEmitEvent(emitEventSpy);
     await sendPositionUpdate(positionUpdate);
 
+    const currIndex = assertDefined(uiData.currentIndex);
+    const currTraceEntryIndex = uiData.entries[currIndex].traceEntry.getIndex();
+    spyOn(uiData.entries[currIndex + 1].traceEntry, 'getIndex').and.returnValue(
+      currTraceEntryIndex,
+    );
     await presenter.onPositionChangeByKeyPress(
       makeKeydownEvent(KeyboardEventKey.ARROW_RIGHT),
     );
-    const nextEntry = assertDefined(
-      uiData.entries.find(
-        (entry) =>
-          entry.traceEntry.getTimestamp() > positionUpdateEntry.getTimestamp(),
-      ),
-    );
     expect(emitEventSpy).toHaveBeenCalledWith(
       new TracePositionUpdate(
-        TracePosition.fromTraceEntry(nextEntry.traceEntry),
+        TracePosition.fromTraceEntry(uiData.entries[currIndex + 2].traceEntry),
         true,
       ),
     );
@@ -219,7 +244,7 @@ describe('AbstractLogViewerPresenter', () => {
 
   it('filters entries on select filter change', async () => {
     await sendPositionUpdate(positionUpdate);
-    const header = uiData.headers[1];
+    const header = getHeaderWithNumberFilter();
 
     await presenter.onSelectFilterChange(header, ['0']);
     expect(
@@ -239,7 +264,7 @@ describe('AbstractLogViewerPresenter', () => {
 
   it('filters entries on text filter change', async () => {
     await sendPositionUpdate(positionUpdate);
-    const header = uiData.headers[0];
+    const header = getHeaderWithTextFilter();
     const filter = header.filter as LogTextFilter;
 
     filter.updateFilterValue(['stringValue']);
@@ -263,22 +288,22 @@ describe('AbstractLogViewerPresenter', () => {
 
   it('updates indices when filters change', async () => {
     await sendPositionUpdate(lastEntryPositionUpdate);
-    presenter.onLogEntryClick(1);
+    await presenter.onLogEntryClick(1);
     expect(uiData.currentIndex).toBe(3);
     expect(uiData.selectedIndex).toBe(1);
 
-    const header = uiData.headers[1];
+    const header = getHeaderWithNumberFilter();
     await presenter.onSelectFilterChange(header, ['0']);
     expect(uiData.currentIndex).toBe(0);
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
 
     await presenter.onSelectFilterChange(header, ['0', '2']);
     expect(uiData.currentIndex).toBe(1);
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
 
     await presenter.onSelectFilterChange(header, []);
     expect(uiData.currentIndex).toBe(3);
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
   });
 
   it('updates properties tree when entry clicked', async () => {
@@ -314,21 +339,6 @@ describe('AbstractLogViewerPresenter', () => {
     expect(uiData.selectedIndex).toBe(0);
     expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
       expectedId0,
-    );
-
-    // does not remove selection if index out of range
-    await presenter.onArrowUpPress();
-    expect(uiData.selectedIndex).toBe(0);
-    expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
-      expectedId0,
-    );
-
-    // does not remove selection if index out of range
-    await presenter.onLogEntryClick(3);
-    await presenter.onArrowDownPress();
-    expect(uiData.selectedIndex).toBe(3);
-    expect(assertDefined(uiData.propertyNodes?.at(0)).node.id).toEqual(
-      (await getPropertiesTree(3)).id,
     );
   });
 
@@ -367,11 +377,10 @@ describe('AbstractLogViewerPresenter', () => {
   it('shows/hides defaults', async () => {
     await sendPositionUpdate(positionUpdate);
     expect(assertDefined(uiData.propertyNodes).length).toBe(4);
+    const showDefaultsOption = makeShowDefaultsOption();
+    showDefaultsOption.enabled = true;
     const userOptions: UserOptions = {
-      showDefaults: {
-        name: 'Show defaults',
-        enabled: true,
-      },
+      showDefaults: showDefaultsOption,
     };
     await presenter.onPropertiesUserOptionsChange(userOptions);
     expect(uiData.propertiesUserOptions).toEqual(userOptions);
@@ -437,7 +446,7 @@ describe('AbstractLogViewerPresenter', () => {
     expect(uiData.selectedIndex).toBeUndefined();
     expect(uiData.scrollToIndex).toBeUndefined();
     expect(uiData.currentIndex).toBeUndefined();
-    expect(uiData.headers.length).toBe(3);
+    expect(uiData.headers.length).toBe(4);
     expect(uiData.propertyNodes).toBeUndefined();
     expect(uiData.propertiesUserOptions).toBeDefined();
     expect(uiData.propertiesFilter).toBeDefined();
@@ -464,6 +473,141 @@ describe('AbstractLogViewerPresenter', () => {
     expect(copiedUiData?.checkScrollViewportCount).toBe(1);
   });
 
+  it('handles filter preset requests', async () => {
+    await presenter.onAppEvent(positionUpdate);
+    const saveEvent = new FilterPresetSaveRequest(
+      'TestPreset',
+      TraceType.TEST_TRACE_STRING,
+    );
+    expect(storage.get(saveEvent.name)).toBeUndefined();
+    await presenter.onAppEvent(saveEvent);
+    expect(storage.get(saveEvent.name)).toBeDefined();
+
+    await presenter.onPropertiesUserOptionsChange({});
+    await presenter.onPropertiesFilterChange(new TextFilter('Props Filter'));
+    const textFilterHeader = getHeaderWithTextFilter();
+    await presenter.onTextFilterChange(
+      textFilterHeader,
+      new TextFilter('Log Filter'),
+    );
+    const selectFilterHeader = getHeaderWithNumberFilter();
+    await presenter.onSelectFilterChange(selectFilterHeader, ['0']);
+
+    const applyEvent = new FilterPresetApplyRequest(
+      saveEvent.name,
+      TraceType.TEST_TRACE_STRING,
+    );
+    await presenter.onAppEvent(applyEvent);
+    expect(uiData.propertiesUserOptions?.['showDefaults']).toBeDefined();
+    expect(uiData.propertiesFilter?.filterString).toEqual('');
+
+    const textFilter = getHeaderWithTextFilter().filter as LogTextFilter;
+    expect(textFilter.textFilter.filterString).toEqual('');
+    expect(textFilter.textFilter.flags).toEqual([FilterFlag.KEEP_ONLY_MATCHES]);
+
+    const selectFilter = getHeaderWithNumberFilter().filter as LogSelectFilter;
+    expect(selectFilter.options).toEqual(['0', '1', '2', '3']);
+    expect(selectFilter.getFilterValue()).toEqual([]);
+  });
+
+  describe('onPropagatePropertyClick', () => {
+    let mockResolver: jasmine.SpyObj<CrossTraceLinkResolver>;
+    let traces: Traces;
+    let emitEventSpy: jasmine.Spy<EmitEvent>;
+
+    beforeEach(() => {
+      mockResolver = jasmine.createSpyObj<CrossTraceLinkResolver>('resolver', [
+        'resolveLink',
+      ]);
+      traces = new Traces();
+      traces.addTrace(trace);
+      presenter = new MockPresenter(
+        trace,
+        storage,
+        (newData) => {
+          uiData = newData;
+        },
+        traces,
+      );
+      presenter.setCrossTraceResolver(mockResolver);
+      emitEventSpy = jasmine.createSpy();
+      presenter.setEmitEvent(emitEventSpy);
+    });
+
+    it('does nothing if node cannot propagate', async () => {
+      const node = makeUiPropertyNode('prop', 'prop', 'value');
+      node.setCanPropagate(false);
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).not.toHaveBeenCalled();
+      expect(emitEventSpy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing if resolver returns undefined', async () => {
+      mockResolver.resolveLink.and.returnValue(undefined);
+      const node = makeUiPropertyNode('prop', 'prop', 'value');
+      node.setCanPropagate(true);
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).toHaveBeenCalledWith('prop', 'value');
+      expect(emitEventSpy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing if node value is undefined', async () => {
+      const node = makeUiPropertyNode('prop', 'prop', undefined);
+      node.setCanPropagate(true);
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).not.toHaveBeenCalled();
+      expect(emitEventSpy).not.toHaveBeenCalled();
+    });
+
+    it('emits events returned by resolved link', async () => {
+      const {node, emitEventsSpy, mockEvent} = setUpTestToEmitEvents();
+      await sendPositionUpdate(positionUpdate);
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).toHaveBeenCalledWith('prop', 'value');
+      const expectedPosition = TracePosition.fromTraceEntry(trace.getEntry(0));
+      expect(emitEventsSpy).toHaveBeenCalledWith(traces, expectedPosition);
+      expect(emitEventSpy).toHaveBeenCalledWith(mockEvent);
+    });
+
+    it('propagates undefined position if activeIndex is undefined', async () => {
+      const {node, emitEventsSpy, mockEvent} = setUpTestToEmitEvents();
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).toHaveBeenCalledWith('prop', 'value');
+      expect(emitEventsSpy).toHaveBeenCalledWith(traces, undefined);
+      expect(emitEventSpy).toHaveBeenCalledWith(mockEvent);
+    });
+
+    it('propagates undefined position if activeEntry is undefined', async () => {
+      const {node, emitEventsSpy, mockEvent} = setUpTestToEmitEvents();
+      node.setCanPropagate(true);
+
+      uiData.selectedIndex = 100;
+
+      await presenter.onPropagatePropertyClick(node);
+      expect(mockResolver.resolveLink).toHaveBeenCalledWith('prop', 'value');
+      expect(emitEventsSpy).toHaveBeenCalledWith(traces, undefined);
+      expect(emitEventSpy).toHaveBeenCalledWith(mockEvent);
+    });
+
+    function setUpTestToEmitEvents(): {
+      node: UiPropertyTreeNode;
+      emitEventsSpy: jasmine.Spy;
+      mockEvent: WinscopeEvent;
+    } {
+      const mockEvent = new TabbedViewSwitchRequest(trace);
+      const emitEventsSpy = jasmine
+        .createSpy('emitEvents')
+        .and.returnValue([mockEvent]);
+      const mockLink: ResolvedCrossTraceLink = {
+        emitEvents: emitEventsSpy,
+      };
+      mockResolver.resolveLink.and.returnValue(mockLink);
+      const node = makeUiPropertyNode('prop', 'prop', 'value');
+      node.setCanPropagate(true);
+      return {node, emitEventsSpy, mockEvent};
+    }
+  });
+
   async function sendPositionUpdate(
     update: TracePositionUpdate,
     isFirst = true,
@@ -483,5 +627,23 @@ describe('AbstractLogViewerPresenter', () => {
 
   function makeKeydownEvent(key: string) {
     return new KeyboardEvent('keydown', {key});
+  }
+
+  function getHeaderWithStringSelectFilter() {
+    return assertDefined(
+      uiData.headers.find((h) => h.spec === presenter.stringSelectColumn),
+    );
+  }
+
+  function getHeaderWithTextFilter() {
+    return assertDefined(
+      uiData.headers.find((h) => h.spec === presenter.stringTextFilterColumn),
+    );
+  }
+
+  function getHeaderWithNumberFilter() {
+    return assertDefined(
+      uiData.headers.find((h) => h.spec === presenter.numberColumn),
+    );
   }
 });

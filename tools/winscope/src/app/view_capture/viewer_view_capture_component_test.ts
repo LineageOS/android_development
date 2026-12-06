@@ -15,7 +15,8 @@
  */
 
 import {RectsComponent} from '@app/shared/rects/rects_component';
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
+import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {VcCuratedProperties} from '@ui/shared/properties/curated_properties';
@@ -23,7 +24,7 @@ import {UiData} from '@ui/view_capture/ui_data';
 
 import {ViewerViewCaptureComponent} from './viewer_view_capture_component';
 
-class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTest<
+class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTester<
   UiData,
   ViewerViewCaptureComponent
 > {
@@ -33,9 +34,17 @@ class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTes
   protected override readonly hierarchyTitle = 'HIERARCHY';
   protected override readonly propertiesTitle = 'PROPERTIES';
   protected override readonly rectsTitle = 'SKETCH';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 2,
+  };
 
   protected override executeSpecializedTests() {
     describe('Specialized tests', () => {
+      beforeAll(() => {
+        globalSetupTestEnvironment();
+      });
+
       let dom: DOMTestHelper<ViewerViewCaptureComponent>;
       let component: ViewerViewCaptureComponent;
 
@@ -58,7 +67,7 @@ class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTes
         );
         const uiData = new UiData(undefined, curatedProperties);
         dom.setComponentInput('inputData', uiData);
-        dom.detectChanges();
+        await dom.whenStable();
         expect(
           dom.find('.properties-view view-capture-property-groups'),
         ).toBeDefined();
@@ -70,6 +79,10 @@ class ViewerViewCaptureComponentTest extends AbstractHierarchyViewerComponentTes
     [DOMTestHelper<ViewerViewCaptureComponent>, ViewerViewCaptureComponent]
   > {
     return this.initializeTestEnvironment(ViewerViewCaptureComponent);
+  }
+
+  protected override getUiData(): UiData {
+    return new UiData();
   }
 }
 

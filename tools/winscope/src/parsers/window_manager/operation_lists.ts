@@ -18,7 +18,11 @@ import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
 import {AddWindowType} from '@parsers/window_manager/operations/add_window_type';
-import {HEX_FORMATTER, HEX_NO_PREFIX_FORMATTER, RECT_FORMATTER,} from '@trace/formatters';
+import {
+  HEX_FORMATTER,
+  HEX_NO_PREFIX_FORMATTER,
+  RECT_FORMATTER,
+} from '@trace/formatters';
 import {Operation} from '@tree_node/operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
@@ -39,6 +43,9 @@ const commonFormatters = new Map([
   ['parentFrame', RECT_FORMATTER],
 ]);
 
+/**
+ * A class that provides operation lists for WM hierarchy trees.
+ */
 export class WmOperationLists {
   private static commonContainerOperationsCache:
     | Array<Operation<PropertyTreeNode>>

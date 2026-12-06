@@ -14,70 +14,77 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
-import {Component, computed, effect, ElementRef, HostListener, Inject, input,} from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  OnInit,
+  Signal,
+} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {MouseEventButton} from '@common/mouse_event_button';
-import {Store} from '@common/store/store';
 
 @Component({
   selector: 'resizer',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [MatIconModule],
   templateUrl: './resizer_component.ng.html',
   styleUrls: ['./resizer_component.scss'],
+  host: {
+    '(mousedown)': 'onMouseDown($event)',
+    '(window:resize)': 'onWindowResize()',
+    '[class.drag-vertical]': 'isDraggingVertical()',
+    '[class.drag-horizontal]': '!isDraggingVertical()',
+  },
 })
 export class ResizerComponent {
   private draggingReverse = false;
   private initialSize = 0;
+  private initialOppositeSize = 0;
   private initialOffset = 0;
+  private maxAllowedSize = Infinity;
+  private minAllowedSize = 0;
+  private oppositeSibling?: HTMLElement;
   private unsubscribeMouseMove?: () => void;
   private unsubscribeMouseUp?: () => void;
 
-  dragAxis = input.required<'horizontal' | 'vertical'>();
-  dependentView = input.required<HTMLElement>();
-  minSize = input<number>(36);
-  store = input<Store>();
-  storeKey = input<string>();
+  readonly dragAxis = input.required<'horizontal' | 'vertical'>();
+  readonly dependentView = input.required<HTMLElement>();
+  readonly minSize = input<number>();
 
   readonly isDraggingVertical = computed(() => {
     return this.dragAxis() === 'vertical';
   });
 
-  constructor(
-    @Inject(ElementRef) private readonly elementRef: ElementRef<HTMLElement>,
-  ) {
-    const storedSizeEffect = effect(() => {
-      const store = this.store();
-      const storeKey = this.storeKey();
-      if (!store || !storeKey) {
-        return;
-      }
+  private readonly effectiveMinSize: Signal<number> = computed<number>(() => {
+    const minSize = this.minSize();
+    if (minSize !== undefined) {
+      return minSize;
+    }
+    return this.isDraggingVertical() ? 36 : 200;
+  });
 
-      const storedSize = store.get(storeKey);
-      if (storedSize) {
-        this.setDependentViewSize(Number(storedSize));
-      }
-      storedSizeEffect.destroy();
-    });
+  private readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
+
+  ngOnInit() {
+    this.resetAdjacentPanels();
   }
 
   ngOnDestroy() {
     this.unsubscribeFromMouseListeners();
-    this.dependentView().style.flex = '';
+    this.resetAdjacentPanels();
   }
 
-  @HostListener('mousedown', ['$event'])
   onMouseDown(event: MouseEvent) {
     if (event.button !== MouseEventButton.MAIN) {
       return;
     }
     const dependentView = this.dependentView();
-    const position =
-      this.elementRef.nativeElement.compareDocumentPosition(dependentView);
-    const resizerBeforeDependentView = !!(
-      position & Node.DOCUMENT_POSITION_PRECEDING
-    );
+    const resizerBeforeDependentView = !this.isResizerAfterDependentView();
 
     if (this.isDraggingVertical()) {
       this.draggingReverse = this.isDraggingReverse(
@@ -95,24 +102,70 @@ export class ResizerComponent {
 
     this.initialSize = this.getDependentViewSize();
     this.initialOffset = this.getOffset(event);
+    this.minAllowedSize = this.effectiveMinSize();
+
+    this.oppositeSibling = this.getOppositeSibling(dependentView);
+    if (this.oppositeSibling) {
+      const isVertical = this.isDraggingVertical();
+      this.initialOppositeSize = isVertical
+        ? this.oppositeSibling.offsetHeight
+        : this.oppositeSibling.offsetWidth;
+      const siblingStyle = getComputedStyle(this.oppositeSibling);
+      const oppositeMinSize = this.parsePx(
+        isVertical ? siblingStyle.minHeight : siblingStyle.minWidth,
+      );
+      const siblingShrinkableSpace = Math.max(
+        0,
+        this.initialOppositeSize - oppositeMinSize,
+      );
+      this.maxAllowedSize = this.initialSize + siblingShrinkableSpace;
+    } else {
+      this.initialOppositeSize = 0;
+      this.maxAllowedSize = Infinity;
+    }
 
     this.unsubscribeFromMouseListeners();
-    const mouseMoveListener = (event: MouseEvent) => {
-      this.onMouseMove(event);
-    };
-    document.addEventListener('mousemove', mouseMoveListener);
-    this.unsubscribeMouseMove = () => {
-      document.removeEventListener('mousemove', mouseMoveListener);
-    };
-    const mouseUpListener = (event: MouseEvent) => {
-      this.onMouseUp(event);
-    };
-    document.addEventListener('mouseup', mouseUpListener);
-    this.unsubscribeMouseUp = () => {
-      document.removeEventListener('mouseup', mouseUpListener);
-    };
+    this.subscribeToMouseListeners();
 
     event.preventDefault();
+  }
+
+  onWindowResize() {
+    this.resetParentPanels();
+  }
+
+  private isResizerAfterDependentView(): boolean {
+    const dependentView = this.dependentView();
+    const position =
+      this.elementRef.nativeElement.compareDocumentPosition(dependentView);
+    return !!(position & Node.DOCUMENT_POSITION_PRECEDING);
+  }
+
+  private getOppositeSibling(
+    dependentView: HTMLElement,
+  ): HTMLElement | undefined {
+    const dependentPreceding = this.isResizerAfterDependentView();
+
+    let sibling = dependentPreceding
+      ? this.elementRef.nativeElement.nextElementSibling
+      : this.elementRef.nativeElement.previousElementSibling;
+
+    while (sibling) {
+      if (
+        sibling !== dependentView &&
+        sibling.tagName.toLowerCase() !== 'resizer' &&
+        sibling.tagName.toLowerCase() !== 'collapsed-sections'
+      ) {
+        const style = getComputedStyle(sibling);
+        if (style.display !== 'none') {
+          return sibling as HTMLElement;
+        }
+      }
+      sibling = dependentPreceding
+        ? sibling.nextElementSibling
+        : sibling.previousElementSibling;
+    }
+    return undefined;
   }
 
   private isDraggingReverse(
@@ -130,26 +183,13 @@ export class ResizerComponent {
     if (this.draggingReverse) {
       diff *= -1;
     }
-    this.setDependentViewSize(this.initialSize + diff);
+    this.setViewsSizes(diff);
     event.preventDefault();
   }
 
   private onMouseUp(event: MouseEvent) {
     if (event.button === MouseEventButton.MAIN) {
       this.unsubscribeFromMouseListeners();
-      this.onDependentViewResized();
-    }
-  }
-
-  private onDependentViewResized() {
-    const dependentViewSize = this.getDependentViewSize();
-    if (dependentViewSize === this.initialSize) {
-      return;
-    }
-    const store = this.store();
-    const storeKey = this.storeKey();
-    if (store && storeKey) {
-      store.add(storeKey, dependentViewSize.toString());
     }
   }
 
@@ -160,15 +200,36 @@ export class ResizerComponent {
       : element.offsetWidth;
   }
 
-  private setDependentViewSize(size: number) {
-    const finalSize = Math.max(size, this.minSize());
-    const style = this.dependentView().style;
-    style.flex = '0 1 auto';
+  private setViewsSizes(diff: number) {
+    const targetDependentSize = Math.min(
+      Math.max(this.initialSize + diff, this.minAllowedSize),
+      this.maxAllowedSize,
+    );
+    const appliedDiff = targetDependentSize - this.initialSize;
+
+    const depStyle = this.dependentView().style;
+    depStyle.flex = '0 1 auto';
     if (this.isDraggingVertical()) {
-      style.height = `${finalSize}px`;
+      depStyle.height = `${targetDependentSize}px`;
     } else {
-      style.width = `${finalSize}px`;
+      depStyle.width = `${targetDependentSize}px`;
     }
+
+    if (this.oppositeSibling) {
+      const targetOppositeSize = this.initialOppositeSize - appliedDiff;
+      const oppStyle = this.oppositeSibling.style;
+      oppStyle.flex = '0 1 auto';
+      if (this.isDraggingVertical()) {
+        oppStyle.height = `${targetOppositeSize}px`;
+      } else {
+        oppStyle.width = `${targetOppositeSize}px`;
+      }
+    }
+  }
+
+  private parsePx(val: string): number {
+    const parsed = Number(val.replace('px', ''));
+    return isNaN(parsed) ? 0 : parsed;
   }
 
   private getOffset(event: MouseEvent): number {
@@ -178,5 +239,52 @@ export class ResizerComponent {
   private unsubscribeFromMouseListeners() {
     this.unsubscribeMouseMove?.();
     this.unsubscribeMouseUp?.();
+  }
+
+  private subscribeToMouseListeners() {
+    const mouseMoveListener = (event: MouseEvent) => {
+      this.onMouseMove(event);
+    };
+    document.addEventListener('mousemove', mouseMoveListener);
+    this.unsubscribeMouseMove = () => {
+      document.removeEventListener('mousemove', mouseMoveListener);
+    };
+    const mouseUpListener = (event: MouseEvent) => {
+      this.onMouseUp(event);
+    };
+    document.addEventListener('mouseup', mouseUpListener);
+    this.unsubscribeMouseUp = () => {
+      document.removeEventListener('mouseup', mouseUpListener);
+    };
+  }
+
+  private resetAdjacentPanels() {
+    const dependentView = this.dependentView();
+    this.resetPanel(dependentView);
+    const oppositeSibling =
+      this.oppositeSibling ?? this.getOppositeSibling(dependentView);
+    if (oppositeSibling) {
+      this.resetPanel(oppositeSibling);
+    }
+  }
+
+  private resetParentPanels() {
+    const dependentView = this.dependentView();
+    const parent = dependentView.parentElement;
+    if (!parent) {
+      this.resetAdjacentPanels();
+      return;
+    }
+    for (const child of Array.from(parent.children) as HTMLElement[]) {
+      if (child.tagName.toLowerCase() !== 'resizer') {
+        this.resetPanel(child);
+      }
+    }
+  }
+
+  private resetPanel(panel: HTMLElement) {
+    panel.style.width = '';
+    panel.style.height = '';
+    panel.style.flex = '';
   }
 }

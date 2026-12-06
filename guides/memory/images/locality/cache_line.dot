@@ -1,0 +1,25 @@
+digraph G {
+    rankdir=LR;
+    fontname="Helvetica,Arial,sans-serif"
+    node [fontname="Helvetica,Arial,sans-serif", shape=record]
+
+    subgraph cluster_dram {
+        label = "Main Memory (DRAM)";
+        style=dotted;
+        mem [label="... | <f28> 28 | <f32> 32 | 36 | 40 | 44 | 48 | 52 | 56 | 60 | <f64> 64 | ..."];
+    }
+
+    subgraph cluster_cache {
+        label = "L1 Cache Line (64 Bytes)";
+        line [label="<l32> 32 | <l36> 36 | 40 | 44 | 48 | 52 | 56 | 60 | ...", style=filled, fillcolor=lightblue];
+    }
+
+    cpu [shape=circle, label="CPU Core", style=filled, fillcolor=lightgrey];
+
+    cpu -> mem:f32 [label="1. Access 32 (MISS)", color=red];
+    mem:f32 -> line [label="2. Fetch 64-byte block", style=dashed];
+    line:l32 -> cpu [label="3. Data delivered", color=green];
+
+    edge [constraint=false];
+    cpu -> line:l36 [label="4. Access 36 (FAST HIT)", color=blue];
+}

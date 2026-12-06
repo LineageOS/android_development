@@ -14,9 +14,13 @@
  * limitations under the License.
  */
 
+import {FilterFlag} from '@common/filter_flag';
 import {StringFilterPredicate} from '@common/string_filter_predicate';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
+/**
+ * An abstract class for log filter.
+ */
 export abstract class LogFilter {
   constructor(
     public innerFilterWidthCss: string,
@@ -25,8 +29,12 @@ export abstract class LogFilter {
 
   abstract updateFilterValue(value: string[]): void;
   abstract getFilterPredicate(): StringFilterPredicate;
+  abstract keepOnlyMatches(): boolean;
 }
 
+/**
+ * A class for log text filter.
+ */
 export class LogTextFilter extends LogFilter {
   constructor(
     public textFilter: TextFilter,
@@ -43,8 +51,15 @@ export class LogTextFilter extends LogFilter {
   override getFilterPredicate(): StringFilterPredicate {
     return this.textFilter.getFilterPredicate();
   }
+
+  override keepOnlyMatches(): boolean {
+    return this.textFilter.flags.includes(FilterFlag.KEEP_ONLY_MATCHES);
+  }
 }
 
+/**
+ * A class for log select filter.
+ */
 export class LogSelectFilter extends LogFilter {
   private filterValue: string[] = [];
   private readonly filterPredicate: StringFilterPredicate;
@@ -76,5 +91,13 @@ export class LogSelectFilter extends LogFilter {
 
   override getFilterPredicate(): StringFilterPredicate {
     return this.filterPredicate;
+  }
+
+  override keepOnlyMatches(): boolean {
+    return true;
+  }
+
+  getFilterValue(): string[] {
+    return this.filterValue;
   }
 }

@@ -15,7 +15,12 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {PropertyFormatter, PropertySource, PropertyTreeNode, PropertyValue,} from '@tree_node/property_tree_node';
+import {
+  PropertyFormatter,
+  PropertySource,
+  PropertyTreeNode,
+  PropertyValue,
+} from '@tree_node/property_tree_node';
 
 import {AbstractTreeBuilder} from './abstract_tree_builder';
 

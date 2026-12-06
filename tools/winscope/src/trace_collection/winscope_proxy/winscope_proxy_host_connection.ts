@@ -23,7 +23,10 @@ import {ConnectionState} from '@trace_collection/connection_state';
 
 import {Endpoint} from './endpoint';
 import {getFromProxy} from './utils';
-import {WinscopeProxyDeviceConnection, WinscopeProxyDeviceConnectionResponse,} from './winscope_proxy_device_connection';
+import {
+  WinscopeProxyDeviceConnection,
+  WinscopeProxyDeviceConnectionResponse,
+} from './winscope_proxy_device_connection';
 
 /**
  * A connection to the Winscope Proxy server.
@@ -79,7 +82,7 @@ export class WinscopeProxyHostConnection extends AdbHostConnection<WinscopeProxy
     try {
       const devices: WinscopeProxyDeviceConnectionResponse[] = JSON.parse(
         resp.text,
-      );
+      ) as WinscopeProxyDeviceConnectionResponse[];
       const curDevs = new Map<string, WinscopeProxyDeviceConnectionResponse>(
         devices.map((d) => [d.id, d]),
       );
@@ -109,13 +112,13 @@ export class WinscopeProxyHostConnection extends AdbHostConnection<WinscopeProxy
           1000,
         );
       }
-      this.setState(ConnectionState.IDLE);
+      await this.setState(ConnectionState.IDLE);
     } catch (err) {
       getLogger('WinscopeProxyHostConnection').error(
         'Could not find devices',
         err,
       );
-      this.setState(
+      await this.setState(
         ConnectionState.ERROR,
         `Could not find devices. Received:\n${resp.text}`,
       );

@@ -1,0 +1,223 @@
+[
+  {
+    "title": "Welcome to Winscope!",
+    "content": "This guide will help you master all essential features in the Winscope UI.",
+    "position": "center",
+    "category": "start"
+  },
+  {
+    "title": "Timeline Navigation",
+    "content": "The mini timeline shows all loaded traces. Click anywhere on the rows to navigate to that specific timestamp.",
+    "targetSelector": "#mini-timeline",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Active Trace Selection",
+    "content": "Click a trace row to make it active, or right click on a tab/overlay and select 'Set as active timeline'. Once active, the left/right arrow keys will navigate exclusively within that trace's entries.",
+    "targetSelector": "#trace-selector",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Timeline Zoom and Pan",
+    "content": "Scroll while hovering over the timeline to zoom in or out, and drag or use WASD keys to pan across time segments.",
+    "targetSelector": "#mini-timeline .zoom-buttons",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Timeline Bookmarks",
+    "content": "Right click on the mini timeline or click the bookmark icon to set a bookmark in the timeline. Click the flag of the bookmark to instantly jump back to that position.",
+    "targetSelector": ".bookmark-icon",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Hover Preview",
+    "content": "Hover over any part of the timeline to see a high-precision timestamp preview. If a screen recording trace is loaded, it will display a live video thumbnail frame at that exact time.",
+    "targetSelector": "#mini-timeline",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Trace Playback",
+    "content": "Use the playback controls to play the active trace forwards or backwards, pause execution, adjust the playback speed, and step through trace entries one by one.",
+    "targetSelector": "#time-selector .time-controls",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Timeline Filters",
+    "content": "Click the 'Filter' dropdown to show or hide specific trace types on the timeline. This helps you declutter your view when working with many traces.",
+    "targetSelector": "#trace-selector",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Expanded Timeline",
+    "content": "Click the expand button to open the Expanded Timeline. This view lets you inspect all individual trace entries as detailed timelines alongside a synchronized screen recording.",
+    "targetSelector": "#toggle",
+    "position": "bottom",
+    "category": "timeline"
+  },
+  {
+    "title": "Trace Switching (Tabs)",
+    "content": "When multiple traces are loaded, click on the tabs at the top of the view to switch between different trace visualizations.",
+    "targetSelector": ".trace-tabs-wrapper",
+    "position": "top",
+    "category": "tabs"
+  },
+  {
+    "title": "SurfaceFlinger View",
+    "content": "The SurfaceFlinger view visualizes system layers. It displays layer hierarchy, composition states, 3D geometries, and detailed layout parameters.",
+    "targetSelector": "viewer-surface-flinger",
+    "position": "top",
+    "traceType": "SURFACE_FLINGER",
+    "category": "surface_flinger"
+  },
+  {
+    "title": "3D View (Rects)",
+    "content": "Displays rectangular elements representing the SurfaceFlinger layers. Use options to toggle wireframe mode, adjust opacity, rotate the viewport, and increase layer spacing.",
+    "targetSelector": "viewer-surface-flinger .right-btn-container",
+    "position": "top",
+    "category": "surface_flinger"
+  },
+  {
+    "title": "Input Windows Toggle",
+    "content": "In the SurfaceFlinger view, you can toggle 'Input Windows' from the layer options to overlay translucent input touch regions on top of the normal layers.",
+    "targetSelector": "viewer-surface-flinger .rect-type-toggle",
+    "position": "top",
+    "category": "surface_flinger"
+  },
+  {
+    "title": "Hierarchy View",
+    "content": "Displays the structural tree of layers. Use 'Show diff' to highlight added, removed, or modified layers, and use the search bar to filter specific layers by name.",
+    "targetSelector": ".hierarchy-view",
+    "position": "top",
+    "category": "surface_flinger"
+  },
+  {
+    "title": "Properties Dump",
+    "content": "Presents lists of detailed properties for the selected layer. Toggle 'Show defaults' to see all properties, including empty or null values.",
+    "targetSelector": ".properties-view",
+    "position": "top",
+    "category": "surface_flinger"
+  },
+  {
+    "title": "Properties",
+    "content": "Groups essential values for quick access: Summary (relationships & visibility), Flags (focusable, opaque, secure), calculated Geometry & Crops, Color/Style parameters, and Input regions/channels.",
+    "targetSelector": ".properties-view",
+    "position": "top",
+    "category": "surface_flinger"
+  },
+  {
+    "title": "Filter Presets",
+    "content": "Save your current combination of filters for this trace using the Filter Presets button. These filters can be re-applied in your next Winscope session.",
+    "targetSelector": ".filter-presets",
+    "position": "top",
+    "category": "surface_flinger"
+  },
+  {
+    "title": "Input View",
+    "content": "The Input view tracks user interaction events. Click on events in the table to inspect detailed dispatch paths, window locations, and trace timestamps.",
+    "targetSelector": "viewer-input",
+    "position": "top",
+    "traceType": "INPUT_EVENT_MERGED",
+    "category": "input"
+  },
+  {
+    "title": "ProtoLog View",
+    "content": "The ProtoLog view displays window manager logging. Search or filter log messages to track specific system states in real time.",
+    "targetSelector": "viewer-protolog",
+    "position": "top",
+    "traceType": "PROTO_LOG",
+    "category": "protolog"
+  },
+  {
+    "title": "ProtoLog Header Filters",
+    "content": "Use table headers to filter log entries by Log Level (VERBOSE to WTF), Tag (WM_DEBUG_LOCKS, etc.), Source File, or search within log message texts.",
+    "targetSelector": "viewer-protolog .headers",
+    "position": "top",
+    "category": "protolog"
+  },
+  {
+    "title": "ProtoLog Keyboard Navigation",
+    "content": "Use Up/Down arrow keys to change the selected row without updating the timeline position. Use Left/Right arrow keys to change both the selected row and the timeline position. Press Enter to make a selected row current in the timeline.",
+    "targetSelector": "viewer-protolog .log-view",
+    "position": "top",
+    "category": "protolog"
+  },
+  {
+    "title": "View Capture View",
+    "content": "The View Capture view lists view hierarchy trees in windows. Inspect sketch layouts, padding, margins, and other rendering properties.",
+    "targetSelector": "viewer-view-capture",
+    "position": "top",
+    "traceType": "VIEW_CAPTURE",
+    "category": "view_capture"
+  },
+  {
+    "title": "SurfaceFlinger Interaction",
+    "content": "If a SurfaceFlinger trace is loaded, you can double-click the mini rects in ViewCapture to automatically switch tabs to the corresponding SurfaceFlinger view. You can also double-click any purple rect in the SurfaceFlinger view to jump to the ViewCapture view.",
+    "targetSelector": ".mini-rects-container",
+    "position": "top",
+    "category": "view_capture"
+  },
+  {
+    "title": "Global SQL Search",
+    "content": "The Search panel lets you run custom SQL queries directly against the parsed traces in our integrated SQLite database backend.",
+    "targetSelector": "viewer-search",
+    "position": "top",
+    "traceType": "SEARCH",
+    "category": "search"
+  },
+  {
+    "title": "Executing Search Queries",
+    "content": "Type your custom SQL query, click 'Run Search Query', and view execution times. You can also save your queries, clear them, or view your recent query history.",
+    "targetSelector": "viewer-search active-search",
+    "position": "top",
+    "category": "search"
+  },
+  {
+    "title": "Toolbar Elements",
+    "content": "Let's explore the essential action buttons located on the main top toolbar.",
+    "targetSelector": ".app-toolbar",
+    "position": "top",
+    "category": "toolbar"
+  },
+  {
+    "title": "Download Traces",
+    "content": "Click the download icon to consolidate all currently loaded traces into a single, packaged ZIP file or download individual raw files.",
+    "targetSelector": ".save-button",
+    "position": "top",
+    "category": "toolbar"
+  },
+  {
+    "title": "Upload New Trace",
+    "content": "Use the upload button to clear the active workspace session and immediately upload or collect a new trace file.",
+    "targetSelector": ".upload-new",
+    "position": "top",
+    "category": "toolbar"
+  },
+  {
+    "title": "Shortcuts",
+    "content": "The shortcuts button opens a list of keyboard shortcuts for quick access.",
+    "targetSelector": ".shortcuts",
+    "position": "top",
+    "category": "toolbar"
+  },
+  {
+    "title": "Help",
+    "content": "The help button opens this Interactive User Guide.",
+    "targetSelector": ".user-guide-btn",
+    "position": "top",
+    "category": "toolbar"
+  },
+  {
+    "title": "Shareable Links",
+    "content": "Generate customized links that preserve the exact active timestamp position, selected tab, bookmarks, and custom SQL queries so other team members can open the exact same view.",
+    "targetSelector": ".share-btn",
+    "position": "top",
+    "category": "toolbar"
+  }
+]

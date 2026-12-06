@@ -14,21 +14,23 @@
  * limitations under the License.
  */
 
-import {browser, by, element} from 'protractor';
+import {By, WebDriver} from 'selenium-webdriver';
 
-import {changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkTimelineTraceSelector, checkWinscopeRealTimestamp, filterHierarchy, loadTraceAndCheckViewer, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkTimelineTraceSelector, checkWinscopeRealTimestamp, filterHierarchy, getDriver, loadTraceAndCheckViewer, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer View Capture', () => {
   const viewerSelector = 'viewer-view-capture';
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'traces/perfetto/viewcapture_two_windows.perfetto-trace',
+      ['traces/perfetto/viewcapture_two_windows.perfetto-trace'],
       'View Capture',
       viewerSelector,
     );
@@ -48,18 +50,18 @@ describe('Viewer View Capture', () => {
     );
     await checkViewProperties();
 
-    const miniTimeline = await element(
-      by.css('#mini-timeline-canvas'),
-    ).getWebElement();
+    const miniTimeline = await driver.findElement(
+      By.css('#mini-timeline-canvas'),
+    );
     const timelineSize = await miniTimeline.getSize();
-    const slider = await element(by.css('slider')).getWebElement();
+    const slider = await driver.findElement(By.css('slider'));
     const sliderSize = await slider.getSize();
-    const actions = browser
+    const actions = driver
       .actions()
       .mouseMove(miniTimeline)
       .mouseMove({
         x: 0,
-        y: timelineSize.height / 2 - (sliderSize.height * 3) / 2,
+        y: Math.round(timelineSize.height / 2 - (sliderSize.height * 3) / 2),
       })
       .click();
     await actions.perform();
@@ -68,15 +70,21 @@ describe('Viewer View Capture', () => {
   });
 
   async function checkViewProperties() {
-    const curatedProperties = element(by.css('view-capture-property-groups'));
-    const isPresent = await curatedProperties.isPresent();
-    expect(isPresent).toBeTruthy();
+    const curatedPropertiesList = await driver.findElements(
+      By.css('view-capture-property-groups'),
+    );
+    expect(curatedPropertiesList.length > 0).toBeTruthy();
+    const curatedProperties = curatedPropertiesList[0];
 
-    const translationY = curatedProperties.element(by.css('.translationy'));
+    const translationY = await curatedProperties.findElement(
+      By.css('.translationy'),
+    );
     const translationYText = await translationY.getText();
     expect(translationYText).toEqual('Translation Y: -115.284');
 
-    const willNotDraw = curatedProperties.element(by.css('.will-not-draw'));
+    const willNotDraw = await curatedProperties.findElement(
+      By.css('.will-not-draw'),
+    );
     const willNotDrawText = await willNotDraw.getText();
     expect(willNotDrawText).toEqual('Will Not Draw: false');
   }

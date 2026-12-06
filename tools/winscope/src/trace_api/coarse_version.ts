@@ -21,7 +21,9 @@
  * that might require different parsing or handling logic.
  */
 export enum CoarseVersion {
-  /** Represents an older, potentially deprecated, version of the trace format. */
+  /**
+     Represents an older, potentially deprecated, version of the trace format.
+   */
   LEGACY,
   /** Represents the latest supported version of the trace format. */
   LATEST,

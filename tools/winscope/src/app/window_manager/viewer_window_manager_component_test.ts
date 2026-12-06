@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-import {AbstractHierarchyViewerComponentTest} from '@app/shared/testing/abstract_hierarchy_viewer_component_test';
+import {AbstractHierarchyViewerComponentTester} from '@app/shared/testing/abstract_hierarchy_viewer_component_tester';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {UiData} from '@ui/window_manager/ui_data';
 
 import {ViewerWindowManagerComponent} from './viewer_window_manager_component';
 
-class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentTest<
+class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentTester<
   UiData,
   ViewerWindowManagerComponent
 > {
@@ -31,6 +32,10 @@ class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentT
   protected override readonly propertiesTitle = 'PROPERTIES';
   protected override readonly rectsTitle = 'WINDOWS';
   protected override readonly propertiesSelector = '.properties';
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 2,
+  };
 
   protected override async setUpTestEnvironment(): Promise<
     [DOMTestHelper<ViewerWindowManagerComponent>, ViewerWindowManagerComponent]
@@ -38,11 +43,14 @@ class ViewerWindowManagerComponentTest extends AbstractHierarchyViewerComponentT
     return this.initializeTestEnvironment(ViewerWindowManagerComponent);
   }
 
-  protected override getUiDataForPlaybackTests(): UiData {
+  protected override getUiData(): UiData {
     return new UiData();
   }
 }
 
 describe('ViewerWindowManagerComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
   new ViewerWindowManagerComponentTest().execute();
 });

@@ -15,36 +15,51 @@
  */
 
 import {assertDefined, assertTrue} from '@common/assert';
-import {CornerRadii} from '@common/geometry/corner_radii';
-import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {Timer} from '@common/time/timer';
+import {makeWarningGlobalAuthTimeout} from '@compat/env/warnings';
+import {isLoggedOut} from '@compat/global_auth_checker';
+import {getPerfettoDescriptorsFilePath} from '@compat/protobuf';
+
+import {UserWarning} from '@messaging/user_warning';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {UserNotifier} from '@services/user_notifier';
+import {
+  CanvasEntry,
+  MediaBasedTraceEntry,
+} from '@trace/media_based/media_based_trace_entry';
+import {SeekDirection} from '@trace/media_based/seek_direction';
+import {VideoFrameCache} from '@trace/media_based/video_frame_cache';
+import {createVideoFrameCache} from '@trace/media_based/video_frame_cache_factory';
 import {EntriesRange} from '@trace_api/index_types';
 import {PlaybackPrefetchedEntries} from '@trace_api/playback_prefetched_entries';
 import {CustomTraceEntryLazy, Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {TracePositionUpdate} from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TracePosition} from '@trace_api/trace_position';
 import {RawDataQueryResult} from '@trace_processor/raw_data_query_result';
-import {CanvasEntry, MediaBasedTraceEntry,} from '@trace/media_based/media_based_trace_entry';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {PropertiesProvider} from '@tree_node/properties_provider';
-import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {TraceRect} from '@tree_node/trace_rect';
+
 
 import {PlaybackStateChangeHandled} from './events';
+import {
+  PlaybackPresenterMessage,
+  PlaybackWorkerMessage,
+} from './playback_messages';
 import {PlaybackState} from './playback_state';
-import {VideoFrameCache} from './video_frame_cache';
-import {createVideoFrameCache} from './video_frame_cache_factory';
 
 type WorkerResolve = (value: HierarchyTreeNode[]) => void;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type WorkerReject = ((reason?: any) => void) | undefined;
+type WorkerReject = (reason?: any) => void;
 type CreateVideoFrameCacheStrategy = (
   videoData: Uint8Array,
+  suppressWarnings?: boolean,
+  onWarning?: (warning: UserWarning) => void,
 ) => Promise<VideoFrameCache>;
 
+/**
+ * A presenter for playback.
+ */
 export class PlaybackPresenter {
   private readonly traceChunkSize = 50;
   private readonly baseTime = 50;
@@ -52,6 +67,13 @@ export class PlaybackPresenter {
   private readonly trace: Trace<HierarchyTreeNode>;
   private readonly worker: Worker;
   private readonly createVideoFrameCacheStrategy: CreateVideoFrameCacheStrategy;
+  private readonly workerPromiseHandlers = new Map<
+    number,
+    {
+      resolve: WorkerResolve;
+      reject: WorkerReject;
+    }
+  >();
 
   private entrySleepTime = 50;
   private currState: PlaybackState = PlaybackState.PAUSED;
@@ -63,10 +85,9 @@ export class PlaybackPresenter {
   private currentSr: Trace<MediaBasedTraceEntry> | undefined;
   private videoFrameCache: VideoFrameCache | undefined;
 
+  private currentWorkerRequest = 0;
   private activeBuffer: PlaybackPrefetchedEntries[] = [];
   private pendingBuffer: PlaybackPrefetchedEntries[] = [];
-  private workerPromiseResolve: WorkerResolve | undefined;
-  private workerPromiseReject: WorkerReject | undefined;
   private fetchPendingBufferPromise: Promise<void> | undefined;
   private pendingBufferFirstEntry: number | undefined;
   private activeBufferFirstEntry: number | undefined;
@@ -148,10 +169,14 @@ export class PlaybackPresenter {
       this.trace.lengthEntries,
     );
 
-    return await this.processTraceChunk({
-      start: this.activeBufferFirstEntry,
-      end,
-    });
+    this.currentWorkerRequest++;
+    return await this.processTraceChunk(
+      {
+        start: this.activeBufferFirstEntry,
+        end,
+      },
+      this.currentWorkerRequest,
+    );
   }
 
   async changeSpeed(speedScale: number) {
@@ -177,7 +202,8 @@ export class PlaybackPresenter {
     }
 
     // emit the last update again without the prefetched entry, so the viewer
-    // repopulates the component with a HierarchyTreeNode that has lazy properties
+    // repopulates the component with a HierarchyTreeNode that has lazy
+    // properties
     const lastEntryIndex = this.lastEntryUpdated.getIndex();
     const lazyEntry =
       this.lastEntryUpdated.getFullTrace() === this.currentSr
@@ -202,7 +228,13 @@ export class PlaybackPresenter {
       (await srTrace.getEntry(0).getValue())?.frameData,
     );
     const videoData = new Uint8Array(await blob.arrayBuffer());
-    this.videoFrameCache = await this.createVideoFrameCacheStrategy(videoData);
+    this.videoFrameCache = await this.createVideoFrameCacheStrategy(
+      videoData,
+      false,
+      (warning) => {
+        UserNotifier.add(warning).notify();
+      },
+    );
   }
 
   private async tryPlayFromTargetEntry(
@@ -277,10 +309,6 @@ export class PlaybackPresenter {
       }
 
       const bufferEntry = this.activeBuffer[bufferIndex];
-      const traceEntryValue = bufferEntry.trace?.getValue();
-      if (traceEntryValue) {
-        this.assignNodePrototypes(traceEntryValue);
-      }
       const entryForPosition = assertDefined(
         bufferEntry.screenRecording ?? bufferEntry.trace,
       );
@@ -351,26 +379,34 @@ export class PlaybackPresenter {
       return;
     }
     this.pendingBufferFirstEntry = nextBufferStartIndex;
-    this.fetchPendingBufferPromise = this.processTraceChunk({
-      start: nextBufferStartIndex,
-      end: Math.min(
-        nextBufferStartIndex + this.traceChunkSize,
-        this.trace.lengthEntries,
-      ),
-    }).then((processedChunk) => {
+    this.currentWorkerRequest++;
+    this.fetchPendingBufferPromise = this.processTraceChunk(
+      {
+        start: nextBufferStartIndex,
+        end: Math.min(
+          nextBufferStartIndex + this.traceChunkSize,
+          this.trace.lengthEntries,
+        ),
+      },
+      this.currentWorkerRequest,
+    ).then((processedChunk) => {
       this.pendingBuffer = processedChunk;
     });
   }
 
   private async processTraceChunk(
     traceRange: EntriesRange,
+    bufferRequestId: number,
   ): Promise<PlaybackPrefetchedEntries[]> {
     if (traceRange.start >= traceRange.end) {
       return [];
     }
 
     // fetch trace entry values for this chunk
-    const trees = await this.fetchTreesFromWorker(traceRange);
+    const trees = await this.fetchTreesFromWorker(traceRange, bufferRequestId);
+    if (this.currentWorkerRequest !== bufferRequestId) {
+      return [];
+    }
     if (trees.length !== traceRange.end - traceRange.start) {
       return [];
     }
@@ -477,8 +513,12 @@ export class PlaybackPresenter {
     index: number,
   ): CustomTraceEntryLazy<MediaBasedTraceEntry, CanvasEntry> {
     const getValue = async () => {
+      const direction =
+        this.currState === PlaybackState.BACKWARDS
+          ? SeekDirection.BACKWARDS
+          : SeekDirection.FORWARDS;
       const {frame, rotationAngle} = assertDefined(
-        await this.videoFrameCache?.get(index, this.currState),
+        await this.videoFrameCache?.get(index, direction),
       );
       return new CanvasEntry(frame, rotationAngle);
     };
@@ -486,79 +526,33 @@ export class PlaybackPresenter {
     return trace.createLazyEntry(index, getValue);
   }
 
-  private assignPropertyTreeNodePrototype(node: PropertyTreeNode) {
-    Object.setPrototypeOf(node, PropertyTreeNode.prototype);
-    node
-      .getAllChildren()
-      .forEach((child: PropertyTreeNode) =>
-        this.assignPropertyTreeNodePrototype(child),
-      );
-  }
-
-  private assignNodePrototypes(node: HierarchyTreeNode) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const propertiesProvider = (node as any).propertiesProvider;
-    Object.setPrototypeOf(propertiesProvider, PropertiesProvider.prototype);
-
-    this.assignPropertyTreeNodePrototype(
-      propertiesProvider.getEagerProperties(),
-    );
-
-    Object.setPrototypeOf(node, HierarchyTreeNode.prototype);
-
-    node.getRects()?.forEach((rect: TraceRect) => {
-      Object.setPrototypeOf(rect, TraceRect.prototype);
-      Object.setPrototypeOf(rect.transform, TransformMatrix.prototype);
-      if (rect.cornerRadii) {
-        Object.setPrototypeOf(rect.cornerRadii, CornerRadii.prototype);
-      }
-    });
-
-    node.getSecondaryRects()?.forEach((rect: TraceRect) => {
-      Object.setPrototypeOf(rect, TraceRect.prototype);
-      Object.setPrototypeOf(rect.transform, TransformMatrix.prototype);
-      if (rect.cornerRadii) {
-        Object.setPrototypeOf(rect.cornerRadii, CornerRadii.prototype);
-      }
-    });
-
-    node
-      .getAllChildren()
-      .forEach((child: HierarchyTreeNode) => this.assignNodePrototypes(child));
-
-    node
-      .getRelativeChildren()
-      .forEach((child: HierarchyTreeNode) => this.assignNodePrototypes(child));
-  }
-
   private createWorker(): Worker {
-    const worker = new Worker(new URL('./playback.worker', import.meta.url), {
-      type: 'module',
-    });
+    const worker = new Worker(new URL('./playback.worker', import.meta.url), {type: 'module',});
 
-    worker.onmessage = (event: MessageEvent) => {
-      const {trees, error} = event.data;
+    worker.onmessage = (event: MessageEvent<PlaybackWorkerMessage>) => {
+      const {bufferRequestId, trees} = event.data;
 
-      try {
-        if (error) {
-          this.workerPromiseReject?.(new Error(`Worker error: ${error}`));
-        } else {
-          this.workerPromiseResolve?.(trees);
-        }
-      } catch (error) {
-        this.workerPromiseReject?.(error);
-      } finally {
-        this.workerPromiseResolve = undefined;
-        this.workerPromiseReject = undefined;
+      const promiseHandlers = this.workerPromiseHandlers.get(bufferRequestId);
+      if (!promiseHandlers) {
+        return;
       }
+      this.workerPromiseHandlers.delete(bufferRequestId);
+      const reconstructedTrees = trees.map((dto) =>
+        HierarchyTreeNode.fromDto(dto),
+      );
+      promiseHandlers.resolve(reconstructedTrees);
     };
 
-    worker.onerror = (error) => {
-      this.workerPromiseReject?.(
-        new Error(`Playback worker failed: ${error.message}`),
-      );
-      this.workerPromiseResolve = undefined;
-      this.workerPromiseReject = undefined;
+    worker.onerror = async (error) => {
+      if (await isLoggedOut()) {
+        UserNotifier.add(makeWarningGlobalAuthTimeout()).notify();
+      }
+      this.workerPromiseHandlers.forEach((handlers) => {
+        handlers.reject?.(
+          new Error(`Playback worker failed: ${error.message}`),
+        );
+      });
+      this.workerPromiseHandlers.clear();
     };
 
     return worker;
@@ -566,6 +560,7 @@ export class PlaybackPresenter {
 
   private async fetchTreesFromWorker(
     traceRangeToFetch: EntriesRange,
+    bufferRequestId: number,
   ): Promise<HierarchyTreeNode[]> {
     const queryResults = await this.trace.getQueryResults(
       traceRangeToFetch,
@@ -588,18 +583,20 @@ export class PlaybackPresenter {
     }
 
     return new Promise<HierarchyTreeNode[]>((resolve, reject) => {
-      this.workerPromiseResolve = resolve;
-      this.workerPromiseReject = reject;
+      this.workerPromiseHandlers.set(bufferRequestId, {resolve, reject});
 
-      this.worker.postMessage({
+      const message: PlaybackPresenterMessage = {
+        perfettoDescriptorsFilePath: getPerfettoDescriptorsFilePath(),
         start: traceRangeToFetch.start,
         end: traceRangeToFetch.end,
         snapshotBatches,
         nodeBatches,
         type: this.trace.type,
-        traceGeometryData: this.traceGeometryData,
+        traceGeometryData: assertDefined(this.traceGeometryData).toDto(),
         visibleRectsMap: map,
-      });
+        bufferRequestId,
+      };
+      this.worker.postMessage(message);
     });
   }
 }

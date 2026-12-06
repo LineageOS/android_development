@@ -15,7 +15,10 @@
  */
 
 import {Timestamp} from '@common/time/time';
-import {CanvasEntry, MediaBasedTraceEntry,} from '@trace/media_based/media_based_trace_entry';
+import {
+  CanvasEntry,
+  MediaBasedTraceEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 import {TraceEntry} from './trace';

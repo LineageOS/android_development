@@ -14,22 +14,14 @@
  * limitations under the License.
  */
 
-/* eslint-disable winscope/sort-imports */
-// zone.js and zone.js/testing must be imported before any other Angular imports
-import 'zone.js';
-import 'zone.js/testing';
-/* eslint-enable winscope/sort-imports */
-import {TestBed} from '@angular/core/testing';
-import {BrowserDynamicTestingModule, platformBrowserDynamicTesting,} from '@angular/platform-browser-dynamic/testing';
+import {getPerfettoTraceDescriptors, PerfettoTypedefExtension,} from '@compat/protobuf';
 import {Registry} from '@trace/proto_utils/tampered_message_type';
 
-TestBed.initTestEnvironment(
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting(),
-);
-
 beforeAll(async () => {
-  await Registry.getInstance().loadDefaultDescriptors();
+  const registry = Registry.getInstance();
+  const {name, descriptors} = await getPerfettoTraceDescriptors();
+  registry.setTypedefExtension(PerfettoTypedefExtension);
+  registry.parseDescriptors(name, descriptors);
 });
 
 jasmine.DEFAULT_TIMEOUT_INTERVAL = 300000;

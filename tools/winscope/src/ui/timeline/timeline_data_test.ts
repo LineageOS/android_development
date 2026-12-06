@@ -18,6 +18,7 @@ import {assertDefined} from '@common/assert';
 import {makeConverterZeroRteOffsets} from '@common/time/testing/test_helpers';
 import {TimeRange} from '@common/time/time';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {ParserBuilder} from '@trace_api/testing/parser_builder';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
@@ -25,7 +26,6 @@ import {TracesBuilder} from '@trace_api/testing/traces_builder';
 import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {makeWarningCannotParseAllTransitions} from '@ui/trace_loading/warnings';
@@ -82,27 +82,27 @@ describe('TimelineData', () => {
     timelineData = new TimelineData();
   });
 
-  it('can be initialized without screen recording', () => {
+  it('can be initialized without screen recording', async () => {
     expect(timelineData.getCurrentPosition()).toBeUndefined();
-    timelineData.initialize(traces, undefined, converter);
+    await timelineData.initialize(traces, undefined, converter);
     expect(timelineData.getCurrentPosition()).toBeDefined();
     expect(timelineData.getCurrentScreenRecordingTrace()).toEqual(traceSr);
   });
 
-  it('initializes with screen recording', () => {
-    timelineData.initialize(traces, traceSr2, converter);
+  it('initializes with screen recording', async () => {
+    await timelineData.initialize(traces, traceSr2, converter);
     expect(timelineData.getCurrentScreenRecordingTrace()).toEqual(traceSr2);
   });
 
-  it('updates current screen recording', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('updates current screen recording', async () => {
+    await timelineData.initialize(traces, undefined, converter);
     expect(timelineData.getCurrentScreenRecordingTrace()).toEqual(traceSr);
     timelineData.updateCurrentScreenRecordingTrace(traceSr2);
     expect(timelineData.getCurrentScreenRecordingTrace()).toEqual(traceSr2);
   });
 
   it('can only be initialized once', async () => {
-    timelineData.initialize(traces, undefined, converter);
+    await timelineData.initialize(traces, undefined, converter);
     await expectAsync(
       timelineData.initialize(traces, undefined, converter),
     ).toBeRejected();
@@ -118,27 +118,23 @@ describe('TimelineData', () => {
       traces.getTrace<HierarchyTreeNode>(TraceType.WINDOW_MANAGER),
     );
 
-    it('drops trace if it is a dump (will not display in timeline UI)', () => {
-      timelineData.initialize(traces, undefined, converter);
-      expect(
-        timelineData.getTraces().getTrace(TraceType.WINDOW_MANAGER),
-      ).toBeUndefined();
+    it('drops trace if it is a dump (will not display in timeline UI)', async () => {
+      await timelineData.initialize(traces, undefined, converter);
+      expect(timelineData.getTrace(TraceType.WINDOW_MANAGER)).toBeUndefined();
       expect(timelineData.getFullTimeRange().from).toBe(timestamp10);
       expect(timelineData.getFullTimeRange().to).toBe(timestamp11);
     });
 
-    it('is robust to prev/next entry request of a dump', () => {
-      timelineData.initialize(traces, undefined, converter);
+    it('is robust to prev/next entry request of a dump', async () => {
+      await timelineData.initialize(traces, undefined, converter);
       expect(timelineData.getPreviousEntryFor(dumpWm)).toBeUndefined();
       expect(timelineData.getNextEntryFor(dumpWm)).toBeUndefined();
     });
   });
 
-  it('drops empty trace', () => {
-    timelineData.initialize(traces, undefined, converter);
-    expect(
-      timelineData.getTraces().getTrace(TraceType.TRANSACTIONS),
-    ).toBeUndefined();
+  it('drops empty trace', async () => {
+    await timelineData.initialize(traces, undefined, converter);
+    expect(timelineData.getTrace(TraceType.TRANSACTIONS)).toBeUndefined();
   });
 
   it('sets first entry as that with valid timestamp', async () => {
@@ -150,21 +146,21 @@ describe('TimelineData', () => {
     expect(timelineData.getFullTimeRange().from).toEqual(timestamp9);
   });
 
-  it('uses first entry of first active trace by default, excluding screen recording', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('uses first entry of first active trace by default, excluding screen recording', async () => {
+    await timelineData.initialize(traces, undefined, converter);
     expect(timelineData.getActiveTrace()).toEqual(traceSf);
     expect(timelineData.getCurrentPosition()).toEqual(position10);
   });
 
-  it('defaults active trace to screen recording if it is the only trace', () => {
+  it('defaults active trace to screen recording if it is the only trace', async () => {
     const tracesOnlySr = new Traces();
     tracesOnlySr.addTrace(traceSr);
-    timelineData.initialize(tracesOnlySr, undefined, converter);
+    await timelineData.initialize(tracesOnlySr, undefined, converter);
     expect(timelineData.getActiveTrace()).toEqual(traceSr);
   });
 
-  it('uses explicit position if set and valid within time range', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('uses explicit position if set and valid within time range', async () => {
+    await timelineData.initialize(traces, undefined, converter);
     expect(timelineData.getCurrentPosition()).toEqual(position10);
 
     timelineData.setPosition(position11);
@@ -180,8 +176,8 @@ describe('TimelineData', () => {
     expect(timelineData.getCurrentPosition()).not.toEqual(position1000);
   });
 
-  it('crops explicit position to within timeline range', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('crops explicit position to within timeline range', async () => {
+    await timelineData.initialize(traces, undefined, converter);
 
     timelineData.setPosition(TracePosition.fromTimestamp(timestamp0));
     expect(timelineData.getCurrentPosition()).toEqual(
@@ -192,8 +188,8 @@ describe('TimelineData', () => {
     expect(timelineData.getCurrentPosition()).toEqual(position11);
   });
 
-  it('sets active trace and update current position accordingly', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('sets active trace and update current position accordingly', async () => {
+    await timelineData.initialize(traces, undefined, converter);
 
     expect(timelineData.getCurrentPosition()).toEqual(position10);
 
@@ -204,8 +200,8 @@ describe('TimelineData', () => {
     expect(timelineData.getCurrentPosition()).toEqual(position10);
   });
 
-  it('does not set active trace if not present in timeline, or already set', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('does not set active trace if not present in timeline, or already set', async () => {
+    await timelineData.initialize(traces, undefined, converter);
 
     expect(timelineData.getCurrentPosition()).toEqual(position10);
 
@@ -225,59 +221,59 @@ describe('TimelineData', () => {
   });
 
   describe('hasTimestamps()', () => {
-    it('false for no traces', () => {
+    it('false for no traces', async () => {
       expect(timelineData.hasTimestamps()).toBeFalse();
       const traces = new TracesBuilder().build();
-      timelineData.initialize(traces, undefined, converter);
+      await timelineData.initialize(traces, undefined, converter);
       expect(timelineData.hasTimestamps()).toBeFalse();
     });
 
-    it('false for trace without timestamps', () => {
+    it('false for trace without timestamps', async () => {
       const traces = new TracesBuilder()
         .setTimestamps(TraceType.SURFACE_FLINGER, [])
         .build();
-      timelineData.initialize(traces, undefined, converter);
+      await timelineData.initialize(traces, undefined, converter);
       expect(timelineData.hasTimestamps()).toBeFalse();
     });
 
-    it('true for trace with timestamps', () => {
+    it('true for trace with timestamps', async () => {
       const traces = new TracesBuilder()
         .setTimestamps(TraceType.SURFACE_FLINGER, [timestamp10])
         .build();
-      timelineData.initialize(traces, undefined, converter);
+      await timelineData.initialize(traces, undefined, converter);
       expect(timelineData.hasTimestamps()).toBeTrue();
     });
   });
 
   describe('hasMoreThanOneDistinctTimestamp()', () => {
-    it('false for no traces', () => {
+    it('false for no traces', async () => {
       expect(timelineData.hasMoreThanOneDistinctTimestamp()).toBeFalse();
       const traces = new TracesBuilder().build();
-      timelineData.initialize(traces, undefined, converter);
+      await timelineData.initialize(traces, undefined, converter);
       expect(timelineData.hasMoreThanOneDistinctTimestamp()).toBeFalse();
     });
 
-    it('false for traces with single distinct timestamp', () => {
+    it('false for traces with single distinct timestamp', async () => {
       const traces = new TracesBuilder()
         .setTimestamps(TraceType.SURFACE_FLINGER, [timestamp10])
         .setTimestamps(TraceType.WINDOW_MANAGER, [timestamp10])
         .build();
-      timelineData.initialize(traces, undefined, converter);
+      await timelineData.initialize(traces, undefined, converter);
       expect(timelineData.hasMoreThanOneDistinctTimestamp()).toBeFalse();
     });
 
-    it('true for traces with multiple distinct timestamps', () => {
+    it('true for traces with multiple distinct timestamps', async () => {
       const traces = new TracesBuilder()
         .setTimestamps(TraceType.SURFACE_FLINGER, [timestamp10])
         .setTimestamps(TraceType.WINDOW_MANAGER, [timestamp11])
         .build();
-      timelineData.initialize(traces, undefined, converter);
+      await timelineData.initialize(traces, undefined, converter);
       expect(timelineData.hasMoreThanOneDistinctTimestamp()).toBeTrue();
     });
   });
 
-  it('getCurrentPosition() returns same object if no change to range', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('getCurrentPosition() returns same object if no change to range', async () => {
+    await timelineData.initialize(traces, undefined, converter);
 
     expect(timelineData.getCurrentPosition()).toBe(
       timelineData.getCurrentPosition(),
@@ -290,8 +286,8 @@ describe('TimelineData', () => {
     );
   });
 
-  it('makePositionFromActiveTrace()', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('makePositionFromActiveTrace()', async () => {
+    await timelineData.initialize(traces, undefined, converter);
     const time100 = converter.makeTimestampFromRealNs(100n);
 
     {
@@ -309,16 +305,16 @@ describe('TimelineData', () => {
     }
   });
 
-  it('getFullTimeRange() returns same object if no change to range', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('getFullTimeRange() returns same object if no change to range', async () => {
+    await timelineData.initialize(traces, undefined, converter);
 
     expect(timelineData.getFullTimeRange()).toBe(
       timelineData.getFullTimeRange(),
     );
   });
 
-  it('getSelectionTimeRange() returns same object if no change to range', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('getSelectionTimeRange() returns same object if no change to range', async () => {
+    await timelineData.initialize(traces, undefined, converter);
 
     expect(timelineData.getSelectionTimeRange()).toBe(
       timelineData.getSelectionTimeRange(),
@@ -331,8 +327,8 @@ describe('TimelineData', () => {
     );
   });
 
-  it('getZoomRange() returns same object if no change to range', () => {
-    timelineData.initialize(traces, undefined, converter);
+  it('getZoomRange() returns same object if no change to range', async () => {
+    await timelineData.initialize(traces, undefined, converter);
 
     expect(timelineData.getZoomRange()).toBe(timelineData.getZoomRange());
 
@@ -341,8 +337,8 @@ describe('TimelineData', () => {
     expect(timelineData.getZoomRange()).toBe(timelineData.getZoomRange());
   });
 
-  it("getCurrentPosition() prioritizes active trace's first entry", () => {
-    timelineData.initialize(traces, undefined, converter);
+  it("getCurrentPosition() prioritizes active trace's first entry", async () => {
+    await timelineData.initialize(traces, undefined, converter);
     timelineData.trySetActiveTrace(traceWm);
 
     expect(timelineData.getCurrentPosition()?.timestamp).toBe(timestamp11);
@@ -374,5 +370,35 @@ describe('TimelineData', () => {
       transition,
       undefined,
     ]);
+  });
+
+  it('adds/deletes trace and updates timeline range', async () => {
+    const traces = new Traces();
+    const trace0 = new TraceBuilder<string>()
+      .setType(TraceType.TEST_TRACE_STRING)
+      .setTimestamps([timestamp9, timestamp10])
+      .setEntries(['0', '1'])
+      .build();
+    traces.addTrace(trace0);
+
+    await timelineData.initialize(traces, undefined, converter);
+    const initRange = new TimeRange(timestamp9, timestamp10);
+    expect(timelineData.getFullTimeRange()).toEqual(initRange);
+
+    const trace1 = new TraceBuilder<string>()
+      .setType(TraceType.TEST_TRACE_STRING)
+      .setTimestamps([timestamp5, timestamp11])
+      .setEntries(['0', '1'])
+      .build();
+
+    timelineData.addTrace(trace1);
+    expect(timelineData.getFullTimeRange()).toEqual(
+      new TimeRange(timestamp5, timestamp11),
+    );
+    expect(timelineData.getTraces()).toEqual([trace0, trace1]);
+
+    timelineData.deleteTrace(trace1);
+    expect(timelineData.getFullTimeRange()).toEqual(initRange);
+    expect(timelineData.getTraces()).toEqual([trace0]);
   });
 });

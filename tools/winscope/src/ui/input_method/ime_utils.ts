@@ -101,7 +101,8 @@ const isImeContainer = makeNodeFilter(
 );
 
 /**
- * Creates a new ProcessedWindowManagerState object with a summary of the IME state.
+ * Creates a new ProcessedWindowManagerState object with a summary of the IME
+ * state.
  *
  * @param entry The trace entry to process.
  * @param wmEntryTimestamp The timestamp of the trace entry.
@@ -265,7 +266,9 @@ async function getFocusedWindowString(
       windowFrames.getChildByName('parentFrame')?.formattedValue(),
     );
 
-    focusedWindowString = `{${token} ${focusedWindow.name}${windowTypeSuffix}} type=${type} cf=${containingFrame} pf=${parentFrame}`;
+    focusedWindowString = `{${token} ${focusedWindow.name}${windowTypeSuffix}} type=${type} cf=${
+      containingFrame
+    } pf=${parentFrame}`;
   }
   return focusedWindowString;
 }
@@ -293,7 +296,9 @@ async function getFocusedActivityString(
     const isVisible =
       focusedActivity.getEagerPropertyByName('isVisible')?.getValue() ?? false;
 
-    focusedActivityString = `{${token} ${focusedActivity.name}} state=${state} visible=${isVisible}`;
+    focusedActivityString = `{${token} ${focusedActivity.name}} state=${
+      state
+    } visible=${isVisible}`;
   }
   return focusedActivityString;
 }

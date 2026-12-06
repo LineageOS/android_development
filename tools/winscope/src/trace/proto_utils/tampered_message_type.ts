@@ -16,21 +16,13 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {assertDefined} from '@common/assert';
-import {getPerfettoTraceDescriptors} from '@compat/protobuf';
-import {DescriptorProto, EnumDescriptorProto, FieldDescriptorProto, FileDescriptorSet,} from '@compat/protobuf';
-
-// Avoid ExtensionFieldInfo as its constructor is private in some platforms and fails to build
-
-const typedefExtension = {
-  ma: 60001,
-  Ba: {typedef: 0},
-  la: null,
-  Na: null,
-  na: 0,
-  F() {
-    return false;
-  },
-} as any;
+import {
+  DescriptorProto,
+  EnumDescriptorProto,
+  FieldDescriptorProto,
+  FileDescriptorSet,
+  PerfettoTypedefExtension,
+} from '@compat/protobuf';
 
 export class TamperedProtoField {
   constructor(
@@ -39,13 +31,14 @@ export class TamperedProtoField {
     public type: string,
     public repeated: boolean,
     public parent: TamperedMessageType,
-    public defaultValue: any = undefined,
-    public intDefType: string | undefined = undefined,
+    public defaultValue?: any,
+    public intDefType?: string,
   ) {}
 
   resolve(): TamperedMessageType | undefined {
     // In strict protobufjs, generic resolve might look up the type.
-    // Here we can rely on parent to look it up if needed, but we don't eager resolve.
+    // Here we can rely on parent to look it up if needed, but we don't eager
+    // resolve.
     return this.parent.lookupType(this.type);
   }
 }
@@ -83,14 +76,8 @@ export class Registry {
   types = new Map<string, TamperedMessageType>();
   enums = new Map<string, ProtobufEnum>();
 
-  private defaultDescriptorsLoaded = false;
-
-  async loadDefaultDescriptors() {
-    if (this.defaultDescriptorsLoaded) return;
-    const descriptors = await getPerfettoTraceDescriptors();
-    this.parseDescriptors(descriptors);
-    this.defaultDescriptorsLoaded = true;
-  }
+  private loadedDescriptorSets = new Set<string>();
+  private typedef: unknown = PerfettoTypedefExtension;
 
   static getInstance(): Registry {
     const instance = Registry.instance ?? new Registry();
@@ -100,7 +87,14 @@ export class Registry {
     return instance;
   }
 
-  parseDescriptors(fileDescriptorSet: FileDescriptorSet) {
+  setTypedefExtension(ext: unknown) {
+    this.typedef = ext;
+  }
+
+  parseDescriptors(name: string, fileDescriptorSet: FileDescriptorSet) {
+    if (this.loadedDescriptorSets.has(name)) {
+      return;
+    }
     for (const file of fileDescriptorSet.getFileList()) {
       const packageName = file.getPackage() || '';
       for (const msg of file.getMessageTypeList()) {
@@ -121,7 +115,7 @@ export class Registry {
   }
 
   private parseMessageTypes(msg: DescriptorProto, parentName: string) {
-    const name = msg.getName()!;
+    const name = assertDefined(msg.getName());
     const fullName = parentName ? `${parentName}.${name}` : name;
 
     // Store type
@@ -142,13 +136,13 @@ export class Registry {
     // Note: Extensions are parsed in Pass 2 via parseMessageExtensions
 
     for (const field of msg.getFieldList()) {
-      let fieldName = field.getName()!;
+      let fieldName = assertDefined(field.getName());
       if (fieldName.includes('_')) {
         fieldName = fieldName.replace(/_([a-z])/g, (g: string) =>
           g[1].toUpperCase(),
         );
       }
-      const fieldId = field.getNumber()!;
+      const fieldId = assertDefined(field.getNumber());
       let fieldType = 'string'; // Default to string if unknown/primitive mapping needed?
 
       // Mapping FieldDescriptorProto.Type to protobufjs string types
@@ -183,17 +177,15 @@ export class Registry {
         case FieldDescriptorProto.Type.TYPE_GROUP:
           fieldType = 'group';
           break; // deprecated
+        case FieldDescriptorProto.Type.TYPE_ENUM:
         case FieldDescriptorProto.Type.TYPE_MESSAGE:
-          fieldType = field.getTypeName()!;
+          fieldType = assertDefined(field.getTypeName());
           break;
         case FieldDescriptorProto.Type.TYPE_BYTES:
           fieldType = 'bytes';
           break;
         case FieldDescriptorProto.Type.TYPE_UINT32:
           fieldType = 'uint32';
-          break;
-        case FieldDescriptorProto.Type.TYPE_ENUM:
-          fieldType = field.getTypeName()!;
           break;
         case FieldDescriptorProto.Type.TYPE_SFIXED32:
           fieldType = 'sfixed32';
@@ -215,10 +207,10 @@ export class Registry {
         field.getLabel() === FieldDescriptorProto.Label.LABEL_REPEATED;
 
       let intDefType: string | undefined;
-      if (field.hasOptions()) {
+      if (this.typedef && field.hasOptions()) {
         const fieldOptions = assertDefined(field.getOptions());
         try {
-          const val = fieldOptions.getExtension(typedefExtension);
+          const val = fieldOptions.getExtension(this.typedef as any);
           if (val) {
             intDefType = val as string;
           }
@@ -229,9 +221,10 @@ export class Registry {
 
       let defaultValue: any;
       if (field.hasDefaultValue()) {
-        const raw = field.getDefaultValue()!;
-        if (fieldType === 'bool') defaultValue = raw === 'true';
-        else if (
+        const raw = assertDefined(field.getDefaultValue());
+        if (fieldType === 'bool') {
+          defaultValue = raw === 'true';
+        } else if (
           [
             'int32',
             'uint32',
@@ -253,7 +246,9 @@ export class Registry {
           } catch {
             defaultValue = Number(raw);
           }
-        } else defaultValue = raw;
+        } else {
+          defaultValue = raw;
+        }
       }
 
       const pbField = new TamperedProtoField(
@@ -270,7 +265,7 @@ export class Registry {
   }
 
   private parseMessageExtensions(msg: DescriptorProto, parentName: string) {
-    const name = msg.getName()!;
+    const name = assertDefined(msg.getName());
     const fullName = parentName ? `${parentName}.${name}` : name;
 
     this.parseExtensions(msg.getExtensionList(), fullName);
@@ -281,7 +276,7 @@ export class Registry {
   }
 
   private parseEnum(enm: EnumDescriptorProto, parentName: string) {
-    const name = enm.getName()!;
+    const name = assertDefined(enm.getName());
     const fullName = parentName ? `${parentName}.${name}` : name;
 
     const pbEnum = new ProtobufEnum(name, fullName);
@@ -289,8 +284,10 @@ export class Registry {
     this.enums.set('.' + fullName, pbEnum);
 
     for (const val of enm.getValueList()) {
-      pbEnum.values[val.getName()!] = val.getNumber()!;
-      pbEnum.valuesById[val.getNumber()!] = val.getName()!;
+      const valName = assertDefined(val.getName());
+      const valNumber = assertDefined(val.getNumber());
+      pbEnum.values[valName] = valNumber;
+      pbEnum.valuesById[valNumber] = valName;
     }
   }
 
@@ -299,11 +296,11 @@ export class Registry {
     parentName: string,
   ) {
     for (const ext of extensions) {
-      const extendee = ext.getExtendee()!;
+      const extendee = assertDefined(ext.getExtendee());
       const extendedType = this.getType(extendee);
       if (extendedType) {
-        const name = ext.getName()!;
-        const fieldId = ext.getNumber()!;
+        const name = assertDefined(ext.getName());
+        const fieldId = assertDefined(ext.getNumber());
         let fieldType = 'string';
 
         switch (ext.getType()) {
@@ -338,16 +335,14 @@ export class Registry {
             fieldType = 'group';
             break;
           case FieldDescriptorProto.Type.TYPE_MESSAGE:
-            fieldType = ext.getTypeName()!;
+          case FieldDescriptorProto.Type.TYPE_ENUM:
+            fieldType = assertDefined(ext.getTypeName());
             break;
           case FieldDescriptorProto.Type.TYPE_BYTES:
             fieldType = 'bytes';
             break;
           case FieldDescriptorProto.Type.TYPE_UINT32:
             fieldType = 'uint32';
-            break;
-          case FieldDescriptorProto.Type.TYPE_ENUM:
-            fieldType = ext.getTypeName()!;
             break;
           case FieldDescriptorProto.Type.TYPE_SFIXED32:
             fieldType = 'sfixed32';

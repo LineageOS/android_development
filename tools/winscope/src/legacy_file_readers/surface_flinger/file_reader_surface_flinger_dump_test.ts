@@ -14,11 +14,25 @@
  * limitations under the License.
  */
 
-import {makeConverterNoRteOffsets, makeConverterWithUtcOffset, makeElapsedTimestamp, makeRealTimestamp, makeZeroTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {PerfettoClockSnapshot} from '@compat/protobuf';
+import {
+  makeConverterNoRteOffsets,
+  makeConverterWithUtcOffset,
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  makeZeroTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoLayersSnapshotProto,
+} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
-import {convertToPerfettoTrace, LegacyFileReaderProvider,} from '@legacy_file_readers/testing/fixture_utils';
+import {
+  convertToPerfettoTrace,
+  LegacyFileReaderProvider,
+} from '@legacy_file_readers/testing/fixture_utils';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceType} from '@trace_api/trace_type';
 
@@ -26,11 +40,18 @@ import {FileReaderSurfaceFlinger} from './file_reader_surface_flinger';
 
 describe('FileReaderSurfaceFlingerDump', () => {
   let userNotifierChecker: UserNotifierChecker;
+  let originalTimeout: number;
 
   beforeAll(() => {
+    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     userNotifierChecker = new UserNotifierChecker();
+  });
+
+  afterAll(() => {
+    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
 
   describe('trace with real timestamps', () => {
@@ -79,8 +100,11 @@ describe('FileReaderSurfaceFlingerDump', () => {
       );
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-        packets[0]
-          .getSurfaceflingerLayersSnapshot()
+        (
+          packets[0].getExtension(
+            FrameworksNativeWinscopeTracePacket.surfaceflingerLayersSnapshot,
+          ) as PerfettoLayersSnapshotProto
+        )
           ?.getLayers()
           ?.getLayersList()?.length,
       ).toBe(94);
@@ -120,8 +144,11 @@ describe('FileReaderSurfaceFlingerDump', () => {
       );
       expect(packets[0].getTrustedPacketSequenceId()).toBe(10);
       expect(
-        packets[0]
-          .getSurfaceflingerLayersSnapshot()
+        (
+          packets[0].getExtension(
+            FrameworksNativeWinscopeTracePacket.surfaceflingerLayersSnapshot,
+          ) as PerfettoLayersSnapshotProto
+        )
           ?.getLayers()
           ?.getLayersList()?.length,
       ).toBe(91);

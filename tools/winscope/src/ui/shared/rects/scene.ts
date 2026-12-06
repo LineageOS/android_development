@@ -20,6 +20,9 @@ import {Camera} from './camera';
 import {RectLabel} from './rect_label';
 import {UiRect3D} from './ui_rect3d';
 
+/**
+ * A scene is a collection of 3D UI rects and labels.
+ */
 export interface Scene {
   boundingBox: Box3D;
   camera: Camera;

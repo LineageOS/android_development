@@ -16,7 +16,6 @@
 import {AbstractLogViewer} from '@app/shared/abstract_log_viewer';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
-import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Presenter} from '@ui/transitions/presenter';
@@ -24,13 +23,14 @@ import {UiData} from '@ui/transitions/ui_data';
 
 import {ViewerTransitionsComponent} from './viewer_transitions_component';
 
+/**
+ * Viewer for the Transitions trace.
+ */
 export class ViewerTransitions extends AbstractLogViewer<
   HierarchyTreeNode,
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.TRANSITION];
-
   constructor(trace: Trace<HierarchyTreeNode>, traces: Traces, store: Store) {
     super(trace, traces, ViewerTransitionsComponent, store);
   }

@@ -16,8 +16,14 @@
 
 import {Timer} from '@common/time/timer';
 
+/**
+ * A listener for errors.
+ */
 export type ErrorListener = (msg: string) => Promise<void>;
 
+/**
+ * A stream that uses a WebSocket to send and receive data.
+ */
 export abstract class WebSocketStream {
   constructor(protected sock: WebSocket) {
     sock.binaryType = 'arraybuffer';

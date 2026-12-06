@@ -20,6 +20,9 @@ import {AbstractPresenterInputMethod} from '@ui/input_method/abstract_presenter_
 import {ImeAdditionalProperties} from '@ui/input_method/ime_additional_properties';
 import {processWindowManagerTraceEntry} from '@ui/input_method/ime_utils';
 
+/**
+ * The presenter for the InputMethodManagerService trace.
+ */
 export class PresenterInputMethodManagerService extends AbstractPresenterInputMethod {
   protected getHierarchyTableProperties() {
     const inputMethodManagerService = this.hierarchyPresenter
@@ -42,12 +45,10 @@ export class PresenterInputMethodManagerService extends AbstractPresenterInputMe
         ?.getValue<boolean>() ?? false;
 
     return {
-      ...new ImManagerServiceTableProperties(
-        curMethodId,
-        curFocusedWindowName,
-        lastImeTargetWindowName,
-        inputShown,
-      ),
+      'inputMethodId': curMethodId,
+      'curFocusedWindow': curFocusedWindowName,
+      'lastImeTargetWindow': lastImeTargetWindowName,
+      'inputShown': inputShown,
     };
   }
 
@@ -65,13 +66,4 @@ export class PresenterInputMethodManagerService extends AbstractPresenterInputMe
       undefined,
     );
   }
-}
-
-class ImManagerServiceTableProperties {
-  constructor(
-    public inputMethodId: string | undefined,
-    public curFocusedWindow: string | undefined,
-    public lastImeTargetWindow: string | undefined,
-    public inputShown: boolean,
-  ) {}
 }

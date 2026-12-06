@@ -20,12 +20,19 @@ import {UserNotifier} from '@services/user_notifier';
 import {CoarseVersion} from '@trace_api/coarse_version';
 
 import {AbstractParserScreenRecording} from './abstract_parser_screen_recording';
-import {parseIntFromBuffer, ScreenRecordingParser, WINSCOPE_MAGIC_STRING,} from './helpers';
+import {
+  parseIntFromBuffer,
+  ScreenRecordingParser,
+  WINSCOPE_MAGIC_STRING,
+} from './helpers';
 import {ParserExternalMetadata} from './parser_external_metadata';
 import {ParserFilename} from './parser_filename';
 import {ParserMetadataV1Or2} from './parser_metadata_v1_or_v2';
 import {ParserMetadataV3} from './parser_metadata_v3';
 
+/**
+ * A parser for screen recordings.
+ */
 export class ParserScreenRecording extends AbstractParserScreenRecording {
   private realToBootTimeOffsetNs: bigint | undefined;
   private makeTimestampFromExactValue = false;
@@ -61,7 +68,7 @@ export class ParserScreenRecording extends AbstractParserScreenRecording {
     if (result.realToBootTimeOffsetNs === 0n) {
       this.makeTimestampFromExactValue = true;
     }
-    this.queueThumbnailGeneration(videoData);
+    this.startWebCodecParsing(videoData);
     return result.timestamps;
   }
 

@@ -18,12 +18,13 @@ limitations under the License.
 
 <div class="card-grid">
   <log-view
-    class="log-view"
+    class="log-view panel padded-bottom"
     [selectedIndex]="data?.selectedIndex"
     [scrollToIndex]="data?.scrollToIndex"
     [currentIndex]="data?.currentIndex"
     [entries]="data?.entries ?? []"
     [headers]="data?.headers ?? []"
+    [searchMatches]="data?.searchMatches ?? []"
     [isFetchingData]="data?.isFetchingData ?? false"
     [checkScrollViewportCount]="data?.checkScrollViewportCount ?? 0"
     [heightPredictor]="heightPredictor"

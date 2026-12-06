@@ -15,18 +15,25 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {FilterFlag} from '@common/filter_flag';
 import {Store} from '@common/store/store';
-import {Trace} from '@trace_api/trace';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
+import {Trace} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AbstractLogViewerPresenter, NotifyLogViewCallbackType,} from '@ui/shared/log/abstract_log_viewer_presenter';
+import {
+  AbstractLogViewerPresenter,
+  NotifyLogViewCallbackType,
+} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
 import {LogPresenter} from '@ui/shared/log/log_presenter';
 import {LogEntry, LogField, LogHeader} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
-import {LocationField, ProtologEntry, UiData} from './ui_data';
+import {LocationField, UiData} from './ui_data';
 
+/**
+ * A presenter for the Protolog module.
+ */
 export class Presenter extends AbstractLogViewerPresenter<
   UiData,
   HierarchyTreeNode
@@ -52,7 +59,7 @@ export class Presenter extends AbstractLogViewerPresenter<
       columnType: ProtologColumnType.LOCATION,
     },
     text: {
-      name: 'Search text',
+      name: 'Search or filter text',
       cssClass: 'text',
       columnType: ProtologColumnType.MESSAGE,
     },
@@ -65,9 +72,9 @@ export class Presenter extends AbstractLogViewerPresenter<
   constructor(
     trace: Trace<HierarchyTreeNode>,
     notifyViewCallback: NotifyLogViewCallbackType<UiData>,
-    private storage: Store,
+    store: Store,
   ) {
-    super(trace, notifyViewCallback, UiData.createEmpty());
+    super(trace, store, notifyViewCallback, UiData.createEmpty());
     const levelOrder = ['VERBOSE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'WTF'];
     this.filterOptionSorters[Presenter.COLUMNS.logLevel.name] = (
       a: string,
@@ -95,13 +102,17 @@ export class Presenter extends AbstractLogViewerPresenter<
       ),
       new LogHeader(
         Presenter.COLUMNS.text,
-        new LogTextFilter(new TextFilter()),
+        new LogTextFilter(
+          new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
+        ),
       ),
     ];
   }
 
-  protected override async makeUiDataEntries(): Promise<ProtologEntry[]> {
-    const messages: ProtologEntry[] = [];
+  protected override async makeUiDataEntries(): Promise<
+    Array<LogEntry<HierarchyTreeNode>>
+  > {
+    const messages: Array<LogEntry<HierarchyTreeNode>> = [];
     const messageNodes = await this.trace.getAllEntryValues();
 
     for (
@@ -137,17 +148,27 @@ export class Presenter extends AbstractLogViewerPresenter<
         ),
         new LogField(Presenter.COLUMNS.text, message),
       ];
-      messages.push(new ProtologEntry(entry, fields));
+      messages.push(new LogEntry(entry, fields));
     }
 
     return messages;
   }
 
   protected override async updateFiltersInHeaders(headers: LogHeader[]) {
-    Promise.all(
+    await Promise.all(
       headers
         .filter((header) => header.filter instanceof LogSelectFilter)
-        .map((header) => this.updateFilterByCustomQuery(header)),
+        .map(async (header) => {
+          const query = header.spec.columnType?.customQuery?.(this.trace);
+          if (query) {
+            const options = (await this.trace.customQuery(query)) as string[];
+            const sorter = this.filterOptionSorters[header.spec.name];
+            if (sorter) {
+              options.sort(sorter);
+            }
+            (header.filter as LogSelectFilter).options = options;
+          }
+        }),
     );
   }
 }

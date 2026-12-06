@@ -30,37 +30,48 @@ import {MatListModule} from '@angular/material/list';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
 import {MatSelectModule} from '@angular/material/select';
 import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
-import {MatTabGroup, MatTabsModule} from '@angular/material/tabs';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {MatTabsModule} from '@angular/material/tabs';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {WarningDialogComponent} from '@app/shared/dialog/warning_dialog_component';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {LoadProgressComponent} from '@app/trace_loading/load_progress_component';
 import {assertDefined} from '@common/assert';
-import {waitToBeCalled} from '@common/spy_utils';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
+import {waitToBeCalled} from '@common/testing/spy_utils';
+import {Timer} from '@common/time/timer';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {TraceType} from '@trace_api/trace_type';
 import {AdbConnectionType} from '@trace_collection/adb_connection_type';
-import {AdbDeviceConnection, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {
+  AdbDeviceConnection,
+  AdbDeviceState,
+} from '@trace_collection/adb_device_connection';
 import {ConnectionState} from '@trace_collection/connection_state';
 import {MockAdbDeviceConnection} from '@trace_collection/mock/mock_adb_device_connection';
-import {UiTraceTarget} from '@trace_collection/ui_trace_target';
-import {makeProtologGroupOptions} from '@trace_collection/ui/ui_trace_configuration';
+import {makeProtologGroupOptions} from '@trace_collection/core/ui_trace_configuration';
+import {UiTraceTarget} from '@trace_collection/core/ui_trace_target';
 import {WdpDeviceConnection} from '@trace_collection/wdp/wdp_device_connection';
 import {WdpHostConnection} from '@trace_collection/wdp/wdp_host_connection';
 import {WinscopeProxyDeviceConnection} from '@trace_collection/winscope_proxy/winscope_proxy_device_connection';
 import {WinscopeProxyHostConnection} from '@trace_collection/winscope_proxy/winscope_proxy_host_connection';
 import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';
+import {ProgressUpdate} from '@ui/shared/progress_update';
 import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
+import {Subject} from 'rxjs';
 
 import {CollectTracesComponent} from './collect_traces_component';
 import {TraceConfigComponent} from './trace_config_component';
-import {WarningDialogComponent} from './warning_dialog_component';
 import {WdpSetupComponent} from './wdp_setup_component';
 import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
 
 describe('CollectTracesComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: CollectTracesComponent;
   let dom: DOMTestHelper<CollectTracesComponent>;
   let mockDevice: MockAdbDeviceConnection;
@@ -84,7 +95,6 @@ describe('CollectTracesComponent', () => {
         MatButtonModule,
         MatDividerModule,
         MatProgressBarModule,
-        BrowserAnimationsModule,
         MatSnackBarModule,
         MatDialogModule,
         MatCheckboxModule,
@@ -111,7 +121,7 @@ describe('CollectTracesComponent', () => {
     storage = new InMemoryStorage();
     storage.add('adbConnectionType', AdbConnectionType.MOCK);
     dom.setComponentInput('store', storage);
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
     mockDevice = new MockAdbDeviceConnection(
       '35562',
       'Pixel 6',
@@ -130,6 +140,21 @@ describe('CollectTracesComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('respects the disabled input and shows a tooltip', async () => {
+    dom.setComponentInput('disabled', true);
+    dom.setComponentInput('disabledTooltip', 'Trace collection is disabled.');
+    await dom.whenStable();
+
+    const card = dom.get('.collect-card');
+    expect(
+      card.getHTMLElement().classList.contains('disabled-by-connection'),
+    ).toBeTrue();
+
+    const overlay = dom.get('.disabled-overlay');
+    expect(overlay).toBeDefined();
+    await overlay.checkTooltip('Trace collection is disabled.');
+  });
+
   it('renders the expected card title', () => {
     const title = dom.get('.title');
     title.checkText('Collect Traces');
@@ -141,10 +166,10 @@ describe('CollectTracesComponent', () => {
     );
   });
 
-  it('refreshes connection', () => {
+  it('refreshes connection', async () => {
     const controller = assertDefined(component.controller);
     const spy = spyOn(controller, 'restartConnection');
-    dom.findAndClick('.refresh-connection');
+    await dom.findAndClick('.refresh-connection');
     expect(spy).toHaveBeenCalled();
   });
 
@@ -181,41 +206,44 @@ describe('CollectTracesComponent', () => {
     el.checkText('No devices detected');
 
     spy.and.returnValue([mockDevice]);
-    await dom.detectChangesAndWaitStable();
+    component.onDevicesChange([mockDevice]);
     el.checkText('Select a device: smartphone Pixel 6 (35562)');
   });
 
-  it('displays connected devices again if selected device no longer present', () => {
+  it('displays connected devices again if selected device no longer present', async () => {
     const spy = setSpyWithDevices([mockDevice]);
-    clickAvailableDevice();
+    await clickAvailableDevice();
 
     spy.and.returnValue([mockDeviceWatch]);
-    dom.detectChanges();
+    component.onDevicesChange([mockDeviceWatch]);
+    await dom.whenStable();
     const el = dom.get('.devices-connecting');
     el.checkText('Select a device: smartphone Pixel Watch (75432)');
   });
 
-  it('auto selects last device', () => {
+  it('auto selects last device', async () => {
     const spy = setSpyWithDevices([mockDevice]);
-    clickAvailableDevice();
+    await clickAvailableDevice();
     let configSection = dom.get('.trace-collection-config');
     configSection.checkText('Pixel 6');
 
     spy.and.returnValue([mockDeviceWatch]);
-    dom.detectChanges();
+    component.onDevicesChange([mockDeviceWatch]);
+    await dom.whenStable();
 
     const el = dom.get('.devices-connecting');
     el.checkText('Select a device: smartphone Pixel Watch (75432)');
     expect(dom.find('.trace-collection-config')).toBeUndefined();
 
     spy.and.returnValue([mockDevice]);
-    dom.detectChanges();
+    component.onDevicesChange([mockDevice]);
+    await dom.whenStable();
     configSection = dom.get('.trace-collection-config');
     configSection.checkText('Pixel 6');
   });
 
   it('displays trace collection config elements', async () => {
-    goToConfigSection();
+    await goToConfigSection();
 
     const el = dom.get('.trace-collection-config');
     el.checkText('smartphone');
@@ -233,22 +261,27 @@ describe('CollectTracesComponent', () => {
   });
 
   it('updates config on change in trace config component', async () => {
-    goToConfigSection();
-    await dom.detectChangesAndWaitStable();
-    clickCheckboxAndCheckTraceConfig(UiTraceTarget.WINDOW_MANAGER_TRACE, false);
+    await goToConfigSection();
+    await clickCheckboxAndCheckTraceConfig(
+      UiTraceTarget.WINDOW_MANAGER_TRACE,
+      false,
+    );
     await changeConfigTab(1);
-    clickCheckboxAndCheckTraceConfig(UiTraceTarget.WINDOW_MANAGER_DUMP, true);
+    await clickCheckboxAndCheckTraceConfig(
+      UiTraceTarget.WINDOW_MANAGER_DUMP,
+      true,
+    );
   });
 
   it('start trace button works as expected', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     const spy = spyOn(assertDefined(component.controller), 'startTrace');
     await clickStartTraceButton();
     expect(spy).toHaveBeenCalled();
   });
 
   it('emits event if no trace targets selected', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     let lastEvent: WinscopeEvent | undefined;
     component.setEmitEvent(async (event: WinscopeEvent) => {
       lastEvent = event;
@@ -266,15 +299,24 @@ describe('CollectTracesComponent', () => {
   });
 
   it('dump state button works as expected', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     await changeConfigTab(1);
     const filesSpy = spyOn(component.filesCollected, 'emit');
     const controller = assertDefined(component.controller);
+    const dumpSpy = spyOn(controller, 'dumpState');
     spyOn(controller, 'fetchLastSessionData').and.returnValue(
       Promise.resolve([testFile]),
     );
 
     await clickDumpStateButton();
+    expect(dumpSpy).toHaveBeenCalledOnceWith(mockDevice, [
+      {target: UiTraceTarget.WINDOW_MANAGER_DUMP, config: []},
+      {target: UiTraceTarget.SURFACE_FLINGER_DUMP, config: []},
+      {
+        target: UiTraceTarget.SCREENSHOT,
+        config: [{key: 'displays', value: []}],
+      },
+    ]);
     expect(filesSpy).toHaveBeenCalledOnceWith({
       requested: [
         {name: 'Window Manager', types: [TraceType.WINDOW_MANAGER]},
@@ -286,7 +328,7 @@ describe('CollectTracesComponent', () => {
   });
 
   it('emits event if no dump targets selected', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     await changeConfigTab(1);
     let lastEvent: WinscopeEvent | undefined;
     component.setEmitEvent(async (event: WinscopeEvent) => {
@@ -304,7 +346,7 @@ describe('CollectTracesComponent', () => {
   });
 
   it('does not collect files if dumping fails', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     await changeConfigTab(1);
     const filesSpy = spyOn(component.filesCollected, 'emit');
     const controller = assertDefined(component.controller);
@@ -315,13 +357,13 @@ describe('CollectTracesComponent', () => {
     expect(filesSpy).not.toHaveBeenCalled();
   });
 
-  it('change device button works as expected', () => {
-    goToConfigSection();
+  it('change device button works as expected', async () => {
+    await goToConfigSection();
     expect(component.selectedDeviceName()).toBeDefined();
 
     const controller = assertDefined(component.controller);
     const spy = spyOn(controller, 'restartConnection');
-    dom.findAndClick('.change-btn');
+    await dom.findAndClick('.change-btn');
     expect(spy).toHaveBeenCalled();
   });
 
@@ -332,9 +374,9 @@ describe('CollectTracesComponent', () => {
     );
     const emitSpy = spyOn(component.filesCollected, 'emit');
     const restartSpy = spyOn(controller, 'restartConnection');
-    goToConfigSection();
+    await goToConfigSection();
 
-    await dom.clickAndWaitStable('.fetch-btn');
+    await dom.findAndClick('.fetch-btn');
     expect(emitSpy).toHaveBeenCalledOnceWith({
       requested: [],
       collected: [],
@@ -349,9 +391,9 @@ describe('CollectTracesComponent', () => {
     );
     const emitSpy = spyOn(component.filesCollected, 'emit');
     const restartSpy = spyOn(controller, 'restartConnection');
-    goToConfigSection();
+    await goToConfigSection();
 
-    await dom.clickAndWaitStable('.fetch-btn');
+    await dom.findAndClick('.fetch-btn');
     expect(emitSpy).toHaveBeenCalledWith({
       requested: [],
       collected: [testFile],
@@ -359,13 +401,13 @@ describe('CollectTracesComponent', () => {
     expect(restartSpy).not.toHaveBeenCalled();
   });
 
-  it('displays unknown error message', () => {
+  it('displays unknown error message', async () => {
     component.state.set(ConnectionState.ERROR);
-    dom.detectChanges();
+    await dom.whenStable();
 
     const testErrorMessage = 'bad things are happening';
-    component.errorText = testErrorMessage;
-    dom.detectChanges();
+    component.errorText.set(testErrorMessage);
+    await dom.whenStable();
 
     const el = dom.get('.unknown-error');
     el.checkText('Error:');
@@ -373,21 +415,21 @@ describe('CollectTracesComponent', () => {
 
     const controller = assertDefined(component.controller);
     const spy = spyOn(controller, 'restartConnection');
-    dom.findAndClick('.retry-btn');
+    await dom.findAndClick('.retry-btn');
     expect(spy).toHaveBeenCalled();
   });
 
   it('displays starting trace elements', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     await component.onConnectionStateChange(ConnectionState.STARTING_TRACE);
-    dom.detectChanges();
+    await dom.whenStable();
     checkTracingProgress('Starting trace...', true);
   });
 
   it('displays tracing elements and ends trace correctly', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     await component.onConnectionStateChange(ConnectionState.TRACING);
-    dom.detectChanges();
+    await dom.whenStable();
     checkTracingProgress('Tracing...', false);
 
     const controller = assertDefined(component.controller);
@@ -397,38 +439,38 @@ describe('CollectTracesComponent', () => {
     const fetchSpy = spyOn(controller, 'fetchLastSessionData').and.returnValue(
       Promise.resolve([]),
     );
-    await dom.clickAndWaitStable('.end-btn button');
+    await dom.findAndClick('.end-btn button');
     expect(endSpy).toHaveBeenCalled();
     expect(fetchSpy).toHaveBeenCalled();
   });
 
   it('displays ending trace elements', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     await component.onConnectionStateChange(ConnectionState.ENDING_TRACE);
-    dom.detectChanges();
+    await dom.whenStable();
     checkTracingProgress('Ending trace...', true);
   });
 
   it('displays dumping state elements', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     await changeConfigTab(1);
     await component.onConnectionStateChange(ConnectionState.DUMPING_STATE);
-    dom.detectChanges();
+    await dom.whenStable();
     const progress = dom.get('.dumping-state');
     expect(progress.find('.end-btn button')).toBeUndefined();
   });
 
   it('displays loading data elements', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     await component.onConnectionStateChange(ConnectionState.LOADING_DATA);
-    dom.detectChanges();
+    await dom.whenStable();
     checkTracingProgress('Fetching...');
   });
 
   it('starts traces after IME warning dialog', async () => {
     const controller = assertDefined(component.controller);
     const spy = spyOn(controller, 'startTrace');
-    goToConfigSection();
+    await goToConfigSection();
     const dialog = await openAndReturnDialog();
     await dialog.clickLastAndWaitStable('.warning-action-buttons button');
     expect(spy).toHaveBeenCalled();
@@ -437,9 +479,9 @@ describe('CollectTracesComponent', () => {
   it('goes back to edit config display after IME warning dialog', async () => {
     const controller = assertDefined(component.controller);
     const spy = spyOn(controller, 'startTrace');
-    goToConfigSection();
+    await goToConfigSection();
     const dialog = await openAndReturnDialog();
-    await dialog.clickAndWaitStable('.warning-action-buttons button');
+    await dialog.findAndClick('.warning-action-buttons button');
     expect(spy).not.toHaveBeenCalled();
     expect(dom.find('trace-config')).toBeDefined();
   });
@@ -447,14 +489,14 @@ describe('CollectTracesComponent', () => {
   it('does not show IME warning dialog again in same controller if user selects "Do not show again"', async () => {
     const controller = assertDefined(component.controller);
     const spy = spyOn(controller, 'startTrace');
-    goToConfigSection();
+    await goToConfigSection();
     const dialog = await openAndReturnDialog();
 
     const option = dialog.get('.warning-action-boxes mat-checkbox input');
     option.getHTMLElement<HTMLInputElement>().checked = true;
-    option.click();
+    await option.click();
 
-    await dialog.clickAndWaitStable('.warning-action-buttons button');
+    await dialog.findAndClick('.warning-action-buttons button');
     expect(spy).not.toHaveBeenCalled();
     expect(dom.find('trace-config')).toBeDefined();
 
@@ -463,17 +505,18 @@ describe('CollectTracesComponent', () => {
     expect(dom.findInDocument('warning-dialog')).toBeUndefined();
   });
 
-  it('handles successful external operations', () => {
-    goToConfigSection();
+  it('handles successful external operations', async () => {
+    await goToConfigSection();
     component.onProgressUpdate('test operation', 0);
+    await dom.whenStable();
     checkTracingProgress('test operation');
     component.onOperationFinished(true);
     expect(dom.find('.tracing-progress')).toBeUndefined();
     expect(dom.find('.trace-collection-config')).toBeDefined();
   });
 
-  it('restarts host on unsuccessful external operation', () => {
-    goToConfigSection();
+  it('restarts host on unsuccessful external operation', async () => {
+    await goToConfigSection();
     component.onProgressUpdate('test operation', 0);
     const controller = assertDefined(component.controller);
     const spy = spyOn(controller, 'restartConnection');
@@ -482,12 +525,12 @@ describe('CollectTracesComponent', () => {
   });
 
   it('refreshes dumps', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     const controller = assertDefined(component.controller);
     const spy = spyOn(controller, 'dumpState');
     component.refreshDumps.set(true);
     await component.onConnectionStateChange(ConnectionState.CONNECTING);
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
     expect(spy).toHaveBeenCalledOnceWith(mockDevice, [
       {target: UiTraceTarget.WINDOW_MANAGER_DUMP, config: []},
       {target: UiTraceTarget.SURFACE_FLINGER_DUMP, config: []},
@@ -503,28 +546,31 @@ describe('CollectTracesComponent', () => {
     const spy = spyOn(controller, 'dumpState');
     component.refreshDumps.set(true);
     await component.onConnectionStateChange(ConnectionState.CONNECTING);
-    await dom.detectChangesAndWaitStable();
+    await dom.whenStable();
     expect(spy).not.toHaveBeenCalled();
   });
 
   it('refreshes dumps using stored dump config', async () => {
-    goToConfigSection();
-    await dom.detectChangesAndWaitStable();
+    await goToConfigSection();
+    await dom.whenStable();
     await changeConfigTab(1);
-    clickCheckboxAndCheckTraceConfig(UiTraceTarget.WINDOW_MANAGER_DUMP, true);
+    await clickCheckboxAndCheckTraceConfig(
+      UiTraceTarget.WINDOW_MANAGER_DUMP,
+      true,
+    );
 
     const newFixture = TestBed.createComponent(CollectTracesComponent);
     const newComponent = newFixture.componentInstance;
     const newDom = new DOMTestHelper(newFixture, newFixture.nativeElement);
     newDom.setComponentInput('store', storage);
-    await newDom.detectChangesAndWaitStable();
+    await newDom.whenStable();
     const controller = assertDefined(newComponent.controller);
     const spy = spyOn(controller, 'dumpState');
     await newComponent.onWinscopeEvent(new AppRefreshDumpsRequest());
-    dom.detectChanges();
+    await newDom.whenStable();
 
     await newComponent.onConnectionStateChange(ConnectionState.CONNECTING);
-    await dom.detectChangesAndWaitStable();
+    await newDom.whenStable();
     const newDevice = new MockAdbDeviceConnection(
       '35562',
       'Pixel 6',
@@ -544,10 +590,8 @@ describe('CollectTracesComponent', () => {
     const config = component.traceConfig();
     expect(config[UiTraceTarget.WAYLAND]?.available).toBeFalse();
     component.onAvailableTracesChange([UiTraceTarget.WAYLAND], []);
-    dom.detectChanges();
     expect(config[UiTraceTarget.WAYLAND]?.available).toBeTrue();
     component.onAvailableTracesChange([], [UiTraceTarget.WAYLAND]);
-    dom.detectChanges();
     expect(config[UiTraceTarget.WAYLAND]?.available).toBeFalse();
   });
 
@@ -555,11 +599,11 @@ describe('CollectTracesComponent', () => {
     const msg = 'test error message';
     await component.onError(msg);
     expect(component.state()).toEqual(ConnectionState.ERROR);
-    expect(component.errorText).toEqual(msg);
+    expect(component.errorText()).toEqual(msg);
   });
 
   it('ends trace if trace times out', async () => {
-    goToConfigSection();
+    await goToConfigSection();
     const userNotifierChecker = new UserNotifierChecker();
     const spy = spyOn(component, 'endTrace').and.callThrough();
     await component.onConnectionStateChange(ConnectionState.TRACE_TIMEOUT);
@@ -568,15 +612,15 @@ describe('CollectTracesComponent', () => {
     userNotifierChecker.expectAdded([makeWarningProxyTraceTimeout()]);
   });
 
-  it('updates options in media based config on devices change from host', () => {
-    checkMediaBasedConfigUpdates(false);
+  it('updates options in media based config on devices change from host', async () => {
+    await checkMediaBasedConfigUpdates(false);
   });
 
-  it('updates multiple selection in screen recording config on devices change from host', () => {
-    checkMediaBasedConfigUpdates(true);
+  it('updates multiple selection in screen recording config on devices change from host', async () => {
+    await checkMediaBasedConfigUpdates(true);
   });
 
-  it('updates options in protolog config on devices change from host', () => {
+  it('updates options in protolog config on devices change from host', async () => {
     const groups = ['group1', 'group2'];
 
     checkProtologConfig([]);
@@ -591,10 +635,10 @@ describe('CollectTracesComponent', () => {
     );
     // does not update if no selected device
     component.onDevicesChange([device1]);
-    dom.detectChanges();
+    await dom.whenStable();
     checkProtologConfig([]);
 
-    goToConfigSection();
+    await goToConfigSection();
     // does not update if selected device not in new devices
     const device2 = new MockAdbDeviceConnection(
       '99',
@@ -606,37 +650,43 @@ describe('CollectTracesComponent', () => {
       groups,
     );
     component.onDevicesChange([device2]);
-    dom.detectChanges();
+    await dom.whenStable();
     checkProtologConfig([]);
 
     component.onDevicesChange([device1]);
-    dom.detectChanges();
+    await dom.whenStable();
     checkProtologConfig(groups);
   });
 
   it('changes host type on mat tab change', async () => {
-    const tabGroup = assertDefined(dom.findByDirective(MatTabGroup));
-    const emitter = tabGroup.animationDone;
-    const animationSpy = spyOn(emitter, 'emit');
-    const checks = () => {
+    let resolveConnectionChange: () => void;
+    let promise = new Promise<void>((resolve) => {
+      resolveConnectionChange = resolve;
+    });
+    const spy = spyOn(Timer.prototype, 'sleepMs').and.returnValue(promise);
+    const checks = async () => {
       expect(dom.find('.changing-connection-progress')).toBeDefined();
       expect(dom.find('wdp-setup')).toBeUndefined();
       expect(dom.find('winscope-proxy-setup')).toBeUndefined();
-      component.onConnectionTabAnimationDone();
+      resolveConnectionChange();
+      await dom.whenStable();
       expect(dom.find('.changing-connection-progress')).toBeUndefined();
     };
 
     await changeConnection(1);
-    await waitToBeCalled(animationSpy, 1, checks);
+    await waitToBeCalled(spy, 1, checks);
     expect(component.controller?.getConnectionType()).toEqual(
       AdbConnectionType.WINSCOPE_PROXY,
     );
     expect(dom.find('winscope-proxy-setup')).toBeDefined();
     expect(dom.find('wdp-setup')).toBeUndefined();
-
+    promise = new Promise<void>((resolve) => {
+      resolveConnectionChange = resolve;
+    });
+    spy.and.returnValue(promise);
     await changeConnection(0);
-    await waitToBeCalled(animationSpy, 2, checks);
-    expect(animationSpy.calls.count()).toBe(2);
+    await waitToBeCalled(spy, 2, checks);
+    expect(spy.calls.count()).toBe(2);
     expect(component.controller?.getConnectionType()).toEqual(
       AdbConnectionType.WDP,
     );
@@ -649,7 +699,7 @@ describe('CollectTracesComponent', () => {
     const newFixture = TestBed.createComponent(CollectTracesComponent);
     const newDom = new DOMTestHelper(newFixture, newFixture.nativeElement);
     newDom.setComponentInput('store', storage);
-    await newDom.detectChangesAndWaitStable();
+    await newDom.whenStable();
     const newComponent = newFixture.componentInstance;
     expect(newComponent.controller?.getConnectionType()).toEqual(
       AdbConnectionType.WINSCOPE_PROXY,
@@ -679,7 +729,28 @@ describe('CollectTracesComponent', () => {
     }
   });
 
-  describe('WinscopeProxyHostConnection', async () => {
+  it('responds to external progress updates', async () => {
+    await goToConfigSection();
+    const progressSubject = new Subject<ProgressUpdate>();
+    component.setProgressObservable(progressSubject);
+    await dom.whenStable();
+    expect(dom.find('load-progress')).toBeUndefined();
+
+    progressSubject.next({message: 'Test update', percentage: 50});
+    await dom.whenStable();
+    dom.get('load-progress').checkTextExact('Test update');
+    progressSubject.next({message: '', percentage: 100, success: true});
+    await dom.whenStable();
+    expect(dom.find('load-progress')).toBeUndefined();
+
+    component.setProgressObservable(undefined);
+    await dom.whenStable();
+    progressSubject.next({message: 'Test update', percentage: 50});
+    await dom.whenStable();
+    expect(dom.find('load-progress')).toBeUndefined();
+  });
+
+  describe('WinscopeProxyHostConnection', () => {
     beforeEach(async () => {
       storage.add('adbConnectionType', AdbConnectionType.WINSCOPE_PROXY);
       dom.destroy();
@@ -687,10 +758,10 @@ describe('CollectTracesComponent', () => {
       component = fixture.componentInstance;
       dom = new DOMTestHelper(fixture, fixture.nativeElement);
       dom.setComponentInput('store', storage);
-      await dom.detectChangesAndWaitStable();
+      await dom.whenStable();
       await dom.whenRenderingDone();
       component.state.set(ConnectionState.UNAUTH);
-      dom.detectChanges();
+      await dom.whenStable();
     });
 
     it('displays proxy element if not adb success', () => {
@@ -701,26 +772,27 @@ describe('CollectTracesComponent', () => {
       const controller = assertDefined(component.controller);
       const securityTokenSpy = spyOn(controller, 'setSecurityToken');
       const restartSpy = spyOn(controller, 'restartConnection');
-      dom.findAndDispatchInput('.proxy-token-input-field', '12345');
-      await dom.clickAndWaitStable('.retry');
+      await dom.findAndDispatchInput('.proxy-token-input-field', '12345');
+      await dom.findAndClick('.retry');
       expect(securityTokenSpy).toHaveBeenCalledOnceWith('12345');
       expect(restartSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('does not show authorize device button', () => {
+    it('does not show authorize device button', async () => {
       const device = new WinscopeProxyDeviceConnection('35562', component, []);
-      const stateSpy = spyOn(device, 'getState');
       setSpyWithDevices([device]);
-      stateSpy.and.returnValue(AdbDeviceState.OFFLINE);
-      dom.detectChanges();
+      const stateSpy = spyOn(device, 'getState').and.returnValue(
+        AdbDeviceState.OFFLINE,
+      );
+      component.onDevicesChange([device]);
       expect(dom.find('.authorize-btn')).toBeUndefined();
 
       stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
-      dom.detectChanges();
+      component.onDevicesChange([device]);
       expect(dom.find('.authorize-btn')).toBeUndefined();
 
       stateSpy.and.returnValue(AdbDeviceState.UNAUTHORIZED);
-      dom.detectChanges();
+      component.onDevicesChange([device]);
       expect(dom.find('.authorize-btn')).toBeUndefined();
     });
   });
@@ -733,9 +805,9 @@ describe('CollectTracesComponent', () => {
       component = fixture.componentInstance;
       dom = new DOMTestHelper(fixture, fixture.nativeElement);
       dom.setComponentInput('store', storage);
-      await dom.detectChangesAndWaitStable();
+      await dom.whenStable();
       component.state.set(ConnectionState.UNAUTH);
-      dom.detectChanges();
+      await dom.whenStable();
     });
 
     it('defaults to wdp host', () => {
@@ -753,51 +825,53 @@ describe('CollectTracesComponent', () => {
       const securityTokenSpy = spyOn(controller, 'setSecurityToken');
       const restartSpy = spyOn(controller, 'restartConnection');
 
-      await dom.clickAndWaitStable('wdp-setup .retry');
+      await dom.findAndClick('wdp-setup .retry');
       expect(securityTokenSpy).not.toHaveBeenCalled();
       expect(restartSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('tries to authorize device on list item click', () => {
+    it('tries to authorize device on list item click', async () => {
       const device = new WdpDeviceConnection('35562', component);
       const authorizeSpy = spyOn(device, 'tryAuthorize');
-      const stateSpy = spyOn(device, 'getState');
       setSpyWithDevices([device]);
-      stateSpy.and.returnValue(AdbDeviceState.OFFLINE);
-      dom.detectChanges();
 
-      dom.findAndClick('.available-device');
-      expect(authorizeSpy).not.toHaveBeenCalled();
-
-      stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
-      dom.detectChanges();
-      dom.findAndClick('.available-device');
+      const stateSpy = spyOn(device, 'getState').and.returnValue(
+        AdbDeviceState.OFFLINE,
+      );
+      await dom.whenStable();
+      await dom.findAndClick('.available-device');
       expect(authorizeSpy).not.toHaveBeenCalled();
 
       stateSpy.and.returnValue(AdbDeviceState.UNAUTHORIZED);
-      dom.detectChanges();
-      dom.findAndClick('.available-device');
+      await dom.whenStable();
+      await dom.findAndClick('.available-device');
+      expect(authorizeSpy).toHaveBeenCalledTimes(1);
+
+      stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
+      await dom.whenStable();
+      await dom.findAndClick('.available-device');
       expect(authorizeSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('tries to authorize device on authorize button click', () => {
+    it('tries to authorize device on authorize button click', async () => {
       const device = new WdpDeviceConnection('35562', component);
       const authorizeSpy = spyOn(device, 'tryAuthorize');
-      const stateSpy = spyOn(device, 'getState');
       setSpyWithDevices([device]);
-      stateSpy.and.returnValue(AdbDeviceState.OFFLINE);
-      dom.detectChanges();
 
-      expect(dom.find('.authorize-btn')).toBeUndefined();
-
-      stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
-      dom.detectChanges();
+      const stateSpy = spyOn(device, 'getState').and.returnValue(
+        AdbDeviceState.OFFLINE,
+      );
+      component.onDevicesChange([device]);
       expect(dom.find('.authorize-btn')).toBeUndefined();
 
       stateSpy.and.returnValue(AdbDeviceState.UNAUTHORIZED);
-      dom.detectChanges();
-      dom.findAndClick('.authorize-btn');
+      component.onDevicesChange([device]);
+      await dom.findAndClick('.authorize-btn');
       expect(authorizeSpy).toHaveBeenCalledTimes(1);
+
+      stateSpy.and.returnValue(AdbDeviceState.AVAILABLE);
+      component.onDevicesChange([device]);
+      expect(dom.find('.authorize-btn')).toBeUndefined();
     });
   });
 
@@ -808,20 +882,20 @@ describe('CollectTracesComponent', () => {
     const controller = assertDefined(c.controller);
     c.state.set(ConnectionState.IDLE);
     const spy = spyOn(controller, 'getDevices').and.returnValue(devices);
-    dom.detectChanges();
+    c.onDevicesChange(devices);
     return spy;
   }
 
-  function goToConfigSection() {
+  async function goToConfigSection() {
     setSpyWithDevices([mockDevice], component);
-    clickAvailableDevice();
+    await clickAvailableDevice();
   }
 
-  function clickAvailableDevice() {
-    dom.findAndClick('.available-device');
+  async function clickAvailableDevice() {
+    await dom.findAndClick('.available-device');
   }
 
-  function clickCheckboxAndCheckTraceConfig(
+  async function clickCheckboxAndCheckTraceConfig(
     key: UiTraceTarget,
     isDump: boolean,
   ) {
@@ -842,7 +916,7 @@ describe('CollectTracesComponent', () => {
     const traceBox = assertDefined(
       boxes.find((box) => box.getText()?.includes(expectedName)),
     );
-    traceBox.findAndClick('input');
+    await traceBox.findAndClick('input');
     expect(
       isDump
         ? component.dumpConfig()[key].config.enabled
@@ -857,7 +931,7 @@ describe('CollectTracesComponent', () => {
   }
 
   async function clickStartTraceButton() {
-    await dom.clickAndWaitStable('.start-btn button');
+    await dom.findAndClick('.start-btn button');
   }
 
   function checkTracingProgress(message: string, endButtonDisabled?: boolean) {
@@ -874,10 +948,7 @@ describe('CollectTracesComponent', () => {
   }
 
   async function clickDumpStateButton() {
-    await dom.whenRenderingDone();
-    dom.detectChanges();
-    dom.detectChanges();
-    await dom.clickAndWaitStable('.dump-btn button');
+    await dom.findAndClick('.dump-btn button');
   }
 
   async function openAndReturnDialog(): Promise<
@@ -890,7 +961,9 @@ describe('CollectTracesComponent', () => {
     return dialog;
   }
 
-  function checkMediaBasedConfigUpdates(multiDisplayScreenRecording: boolean) {
+  async function checkMediaBasedConfigUpdates(
+    multiDisplayScreenRecording: boolean,
+  ) {
     checkMediaBasedConfig([], false);
 
     const device1 = new MockAdbDeviceConnection(
@@ -903,10 +976,10 @@ describe('CollectTracesComponent', () => {
     );
     // does not update if no selected device
     component.onDevicesChange([device1]);
-    dom.detectChanges();
+    await dom.whenStable();
     checkMediaBasedConfig([], false);
 
-    goToConfigSection();
+    await goToConfigSection();
 
     // does not update if selected device not in new devices
     const device2 = new MockAdbDeviceConnection(
@@ -918,11 +991,11 @@ describe('CollectTracesComponent', () => {
       multiDisplayScreenRecording,
     );
     component.onDevicesChange([device2]);
-    dom.detectChanges();
+    await dom.whenStable();
     checkMediaBasedConfig([], false);
 
     component.onDevicesChange([device1]);
-    dom.detectChanges();
+    await dom.whenStable();
     checkMediaBasedConfig(['12345 Extra Info'], multiDisplayScreenRecording);
 
     if (multiDisplayScreenRecording) {
@@ -935,7 +1008,7 @@ describe('CollectTracesComponent', () => {
         false,
       );
       component.onDevicesChange([device3]);
-      dom.detectChanges();
+      await dom.whenStable();
       checkMediaBasedConfig(['12345 Extra Info'], false);
     }
   }

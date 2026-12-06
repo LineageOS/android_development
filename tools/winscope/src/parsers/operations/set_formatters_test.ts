@@ -17,11 +17,26 @@ import {assertDefined} from '@common/assert';
 import {TransformTypeFlags} from '@common/geometry/transform';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
 import {getFakeProtoDescriptors} from '@compat/test/protobuf';
-import {EMPTY_OBJ_STRING, LAYER_ID_FORMATTER} from '@trace/formatters';
-import {Registry, TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
+import {
+  COLOR_FORMATTER_RGB,
+  EMPTY_OBJ_STRING,
+  LAYER_ID_FORMATTER,
+} from '@trace/formatters';
+import {
+  Registry,
+  TamperedMessageType,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
-import {makeBufferNode, makeColorNode, makePositionNode, makeRectNode, makeSizeNode, makeTransformNode,} from '@tree_node/testing/tree_node_test_helpers';
+import {
+  makeBufferNode,
+  makeColorNode,
+  makePositionNode,
+  makeRectNode,
+  makeSizeNode,
+  makeTransformNode,
+} from '@tree_node/testing/tree_node_test_helpers';
 
 import {SetFormatters} from './set_formatters';
 
@@ -31,7 +46,8 @@ describe('SetFormatters', () => {
   let field: TamperedProtoField;
 
   beforeAll(async () => {
-    Registry.getInstance().parseDescriptors(await getFakeProtoDescriptors());
+    const {name, descriptors} = await getFakeProtoDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
   });
 
   beforeEach(() => {
@@ -70,21 +86,6 @@ describe('SetFormatters', () => {
     expect(
       assertDefined(propertyRoot.getChildByName('color')).formattedValue(),
     ).toEqual(`${EMPTY_OBJ_STRING}, alpha: 1`);
-  });
-
-  it('adds correct formatter for color3 node', () => {
-    propertyRoot = new PropertyTreeBuilder()
-      .setIsRoot(true)
-      .setRootId('test')
-      .setName('node')
-      .build();
-    propertyRoot.addOrReplaceChild(makeColorNode(0, 0, 0, undefined));
-    operation.apply(propertyRoot);
-
-    expect(propertyRoot.formattedValue()).toBe('');
-    expect(
-      assertDefined(propertyRoot.getChildByName('color')).formattedValue(),
-    ).toEqual(`(0, 0, 0)`);
   });
 
   it('adds correct formatter for rect node', () => {

@@ -21,72 +21,161 @@
             android:id="@+id/btn_alloc_java"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Allocate Java Memory (10MB)" />
 
         <Button
             android:id="@+id/btn_churn_java"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Generate Java Allocation Churn" />
 
         <Button
             android:id="@+id/btn_alloc_native"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Allocate Native Memory (500MB)" />
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Allocate Native Memory (1GB Incompressible)" />
+
+        <Button
+            android:id="@+id/btn_alloc_zeros"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Allocate Native (1GB Zeros)" />
+
+        <Button
+            android:id="@+id/btn_alloc_ones"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Allocate Native (1GB Ones)" />
+
+        <Button
+            android:id="@+id/btn_alloc_compressible"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:visibility="gone"
+            android:text="Allocate Native Memory (1GB Compressible)" />
 
         <Button
             android:id="@+id/btn_alloc_dmabuf"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Allocate DMA-BUF (HardwareBuffer)" />
 
         <Button
             android:id="@+id/btn_leak_activity"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Leak an Activity" />
 
         <Button
             android:id="@+id/btn_leak_binder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Leak Binder Callback" />
 
         <Button
             android:id="@+id/btn_leak_bitmap"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Leak Bitmaps" />
+
+        <Button
+            android:id="@+id/btn_webview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Launch WebView (Normal)" />
+
+        <Button
+            android:id="@+id/btn_webview_leak"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Launch WebView (Java Leak)" />
 
         <Button
             android:id="@+id/btn_mmap"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Mmap Clean Memory (10MB)" />
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Mmap Clean Anon Memory (10MB)" />
+
+        <Button
+            android:id="@+id/btn_create_file"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Create Test File (200MB)" />
+
+        <Button
+            android:id="@+id/btn_mmap_file"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Mmap thrash_test.bin (200MB File-backed)" />
+
+        <Button
+            android:id="@+id/btn_thrash_file"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
+            android:text="Thrash Pagecache (Refault test)" />
 
         <Button
             android:id="@+id/btn_create_threads"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Create 100 Threads" />
 
         <Button
             android:id="@+id/btn_destroy_threads"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Destroy All Threads" />
 
         <Button
             android:id="@+id/btn_gc"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Trigger GC" />
 
         <Button
             android:id="@+id/btn_free_all"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textSize="24sp"
+            android:padding="25dp"
             android:text="Free All Allocations" />
 
     </LinearLayout>

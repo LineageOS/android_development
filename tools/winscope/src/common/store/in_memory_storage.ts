@@ -44,7 +44,8 @@ export class InMemoryStorage implements Store {
   }
 
   /**
-   * Clears all key-value pairs from the store that match the given key substring.
+   * Clears all key-value pairs from the store that match the given key
+   * substring.
    *
    * @param keySubstring The key substring to match.
    */

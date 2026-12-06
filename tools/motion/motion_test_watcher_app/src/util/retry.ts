@@ -49,14 +49,14 @@ export async function retry<T>(
   code: RetryableFunction<T>,
   options?: {
     /** Whether to retry the failed invocation (default maxAttempts(3)) */
-    shouldRerty?: RetryIf;
+    shouldRetry?: RetryIf;
     /** Delays the next retry (defaults to a fixed delay of 100ms) */
     delay?: RetryDelay;
     /** When an invocation failed. */
     attemptFailed?: AttemptFailed;
   }
 ): Promise<T> {
-  const shouldRerty = options?.shouldRerty || maxAttempts(3);
+  const shouldRetry = options?.shouldRetry || maxAttempts(3);
   const delay = options?.delay || fixedRetryDelay(100);
   const attemptFailed = options?.attemptFailed || (() => Promise.resolve());
 
@@ -70,7 +70,7 @@ export async function retry<T>(
 
       await attemptFailed(attempt, e);
 
-      if (shouldRerty(attempt, e)) {
+      if (shouldRetry(attempt, e)) {
         await delay(attempt, e);
       } else {
         // permanently fail.

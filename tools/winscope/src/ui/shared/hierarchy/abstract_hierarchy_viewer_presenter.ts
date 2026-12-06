@@ -21,18 +21,34 @@ import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {WinscopeEvent} from '@messaging/winscope_event';
 import {EmitEvent} from '@messaging/winscope_event_emitter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
-import {ScreenRecordingChange, TracePositionUpdate,} from '@trace_api/trace_events';
+import {
+  ScreenRecordingChange,
+  TraceEntryMetadata,
+  TracePositionUpdate,
+} from '@trace_api/trace_events';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TRACE_INFO} from '@trace_api/trace_info';
+import {TracePosition} from '@trace_api/trace_position';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
-import {DataHierarchyTreeNode, HierarchyTreeNode,} from '@tree_node/hierarchy_tree_node';
+import {
+  DataHierarchyTreeNode,
+  HierarchyTreeNode,
+} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
-import {PlaybackSpeedChange, PlaybackStateChangeHandled, PlaybackStateChangeRequest,} from '@ui/shared/playback/events';
+import {
+  DarkModeToggled,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+} from '@ui/shared/events/misc_events';
+import {
+  PlaybackSpeedChange,
+  PlaybackStateChangeHandled,
+  PlaybackStateChangeRequest,
+} from '@ui/shared/playback/events';
 import {PlaybackPresenter} from '@ui/shared/playback/playback_presenter';
 import {PlaybackState} from '@ui/shared/playback/playback_state';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
@@ -41,17 +57,32 @@ import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {RectsPresenter} from '@ui/shared/rects/rects_presenter';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {flattenNodesToRows} from '@ui/shared/tree/ui_tree_node_helpers';
-import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {TextFilter, TextFilterValues} from '@ui/shared/user_input/text_filter';
 import {UserOption, UserOptions} from '@ui/shared/user_input/user_options';
+import {CrossTraceLinkResolver} from '@ui/shared/viewers/cross_trace_link_resolver';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 import {PlaybackStateChangePropagate} from '@ui/timeline/playback_events';
 
-import {HierarchyPresenter, HierarchyTraceEntry, SelectedTree,} from './hierarchy_presenter';
-import {PresetHierarchy, TextFilterValues} from './preset_hierarchy';
+import {
+  HierarchyPresenter,
+  HierarchyTraceEntry,
+  SelectedTree,
+} from './hierarchy_presenter';
+import {PresetHierarchy} from './preset_hierarchy';
 import {UiDataHierarchy} from './ui_data_hierarchy';
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
+/**
+ * A callback type for notifying the hierarchy view of data changes.
+ *
+ * @template UiData The type of the UI data.
+ * @param uiData The UI data to notify the view of.
+ */
 export type NotifyHierarchyViewCallbackType<UiData> = (uiData: UiData) => void;
 
+/**
+ * An abstract class for hierarchy viewer presenter.
+ */
 export abstract class AbstractHierarchyViewerPresenter<
   UiData extends UiDataHierarchy,
 > {
@@ -60,6 +91,8 @@ export abstract class AbstractHierarchyViewerPresenter<
   protected overridePropertiesTreeName: string | undefined;
   protected playbackPresenter?: PlaybackPresenter;
   protected rectsPresenter?: RectsPresenter;
+  protected currentPosition?: TracePosition;
+  protected readonly crossTraceLinkResolver?: CrossTraceLinkResolver;
   protected abstract hierarchyPresenter: HierarchyPresenter;
   protected abstract propertiesPresenter: PropertiesPresenter;
   protected abstract readonly multiTraceType?: TraceType;
@@ -68,14 +101,14 @@ export abstract class AbstractHierarchyViewerPresenter<
   protected readonly logger: Logger;
 
   constructor(
-    private readonly trace: Trace<HierarchyTreeNode> | undefined,
+    protected readonly trace: Trace<HierarchyTreeNode> | undefined,
     protected readonly traces: Traces,
-    protected readonly storage: Readonly<Store>,
+    protected readonly store: Readonly<Store>,
     private readonly notifyViewCallback: NotifyHierarchyViewCallbackType<UiData>,
     protected readonly uiData: UiData,
   ) {
     this.logger = getLogger('AbstractHierarchyViewerPresenter');
-    uiData.isDarkMode = storage.get('dark-mode') === 'true';
+    uiData.isDarkMode = store.get('dark-mode') === 'true';
     this.notifyViewChanged();
   }
 
@@ -88,9 +121,18 @@ export abstract class AbstractHierarchyViewerPresenter<
   }
 
   notifyViewChanged() {
-    // Create a shallow copy of the data, otherwise the Angular OnPush change detection strategy
-    // won't detect the new input
+    // Create a shallow copy of the data, otherwise the Angular OnPush change
+    // detection strategy won't detect the new input
     const copy = Object.assign({}, this.uiData);
+    if (copy.hierarchyUserOptions) {
+      copy.hierarchyUserOptions = {...this.uiData.hierarchyUserOptions};
+    }
+    if (copy.propertiesUserOptions) {
+      copy.propertiesUserOptions = {...this.uiData.propertiesUserOptions};
+    }
+    if (copy.rectsUserOptions) {
+      copy.rectsUserOptions = {...this.uiData.rectsUserOptions};
+    }
     this.notifyViewCallback(copy);
   }
 
@@ -104,6 +146,7 @@ export abstract class AbstractHierarchyViewerPresenter<
     this.propertiesPresenter.applyHighlightedPropertyChange(id);
     this.uiData.highlightedProperty =
       this.propertiesPresenter.getHighlightedProperty();
+    this.uiData.propertyNodes = this.flattenProperties();
     this.notifyViewChanged();
   }
 
@@ -162,7 +205,36 @@ export abstract class AbstractHierarchyViewerPresenter<
     this.notifyViewChanged();
   }
 
+  async onPropagatePropertyClick(node: UiPropertyTreeNode) {
+    const link = this.crossTraceLinkResolver?.resolveLink(
+      node.name,
+      node.getValue(),
+      node,
+    );
+    if (!link) {
+      return;
+    }
+    const events = link.emitEvents(this.traces);
+    for (const event of events) {
+      if (
+        event instanceof TabbedViewSwitchRequest &&
+        event.newActiveTrace === this.trace
+      ) {
+        await this.handleNavigationMetadata(event.metadata);
+      } else {
+        await this.emitWinscopeEvent(event);
+      }
+    }
+  }
+
+  protected async handleNavigationMetadata(
+    metadata: TraceEntryMetadata | undefined,
+  ) {
+    // do nothing
+  }
+
   private async onTracePositionUpdate(event: TracePositionUpdate) {
+    this.currentPosition = event.position;
     if (this.initializeIfNeeded) await this.initializeIfNeeded(event);
     await this.applyTracePositionUpdate(event);
     if (this.processDataAfterPositionUpdate) {
@@ -183,7 +255,6 @@ export abstract class AbstractHierarchyViewerPresenter<
   private async onFilterPresetApplyRequest(event: FilterPresetApplyRequest) {
     const filterPresetName = event.name;
     await this.applyPresetConfig(filterPresetName);
-    this.refreshUIData();
   }
 
   private async onPlaybackStateChangeRequest(
@@ -245,7 +316,7 @@ export abstract class AbstractHierarchyViewerPresenter<
 
   private async onPlaybackSpeedChange(event: PlaybackSpeedChange) {
     if (this.playbackPresenter && this.trace) {
-      this.playbackPresenter.changeSpeed(event.speedValue);
+      void this.playbackPresenter.changeSpeed(event.speedValue);
     }
   }
 
@@ -255,36 +326,50 @@ export abstract class AbstractHierarchyViewerPresenter<
 
   async onAppEvent(event: WinscopeEvent) {
     switch (event.constructor) {
-      case TracePositionUpdate:
-        return await this.onTracePositionUpdate(event as TracePositionUpdate);
-      case FilterPresetSaveRequest:
-        return await this.onFilterPresetSaveRequest(
-          event as FilterPresetSaveRequest,
-        );
-      case DarkModeToggled:
-        return await this.onDarkModeToggled(event as DarkModeToggled);
-      case FilterPresetApplyRequest:
-        return await this.onFilterPresetApplyRequest(
+      case TracePositionUpdate: {
+        await this.onTracePositionUpdate(event as TracePositionUpdate);
+        return;
+      }
+      case FilterPresetSaveRequest: {
+        await this.onFilterPresetSaveRequest(event as FilterPresetSaveRequest);
+        return;
+      }
+      case DarkModeToggled: {
+        await this.onDarkModeToggled(event as DarkModeToggled);
+        return;
+      }
+      case FilterPresetApplyRequest: {
+        await this.onFilterPresetApplyRequest(
           event as FilterPresetApplyRequest,
         );
-      case PlaybackStateChangeRequest:
-        return await this.onPlaybackStateChangeRequest(
+        return;
+      }
+      case PlaybackStateChangeRequest: {
+        await this.onPlaybackStateChangeRequest(
           event as PlaybackStateChangeRequest,
         );
-      case PlaybackStateChangePropagate:
-        return await this.onPlaybackStateChangePropagate(
+        return;
+      }
+      case PlaybackStateChangePropagate: {
+        await this.onPlaybackStateChangePropagate(
           event as PlaybackStateChangePropagate,
         );
-      case PlaybackStateChangeHandled:
-        return await this.onPlaybackStateChangeHandled(
+        return;
+      }
+      case PlaybackStateChangeHandled: {
+        await this.onPlaybackStateChangeHandled(
           event as PlaybackStateChangeHandled,
         );
-      case PlaybackSpeedChange:
-        return await this.onPlaybackSpeedChange(event as PlaybackSpeedChange);
-      case ScreenRecordingChange:
-        return await this.onScreenRecordingChange(
-          event as ScreenRecordingChange,
-        );
+        return;
+      }
+      case PlaybackSpeedChange: {
+        await this.onPlaybackSpeedChange(event as PlaybackSpeedChange);
+        return;
+      }
+      case ScreenRecordingChange: {
+        await this.onScreenRecordingChange(event as ScreenRecordingChange);
+        return;
+      }
       default:
         this.logger.trace('Not processing event ' + event.constructor.name);
     }
@@ -296,7 +381,7 @@ export abstract class AbstractHierarchyViewerPresenter<
     // do nothing
   }
 
-  protected saveConfigAsPreset(storeKey: string) {
+  private saveConfigAsPreset(storeKey: string) {
     const preset: PresetHierarchy = {
       hierarchyUserOptions: this.uiData.hierarchyUserOptions,
       hierarchyFilter: TextFilterValues.fromTextFilter(
@@ -309,13 +394,16 @@ export abstract class AbstractHierarchyViewerPresenter<
       rectsUserOptions: this.uiData.rectsUserOptions,
       rectIdToShowState: this.uiData.rectIdToShowState,
     };
-    this.storage.add(storeKey, JSON.stringify(preset, stringifyMap));
+    this.store.add(storeKey, JSON.stringify(preset, stringifyMap));
   }
 
-  protected async applyPresetConfig(storeKey: string) {
-    const preset = this.storage.get(storeKey);
+  private async applyPresetConfig(storeKey: string) {
+    const preset = this.store.get(storeKey);
     if (preset) {
-      const parsedPreset: PresetHierarchy = JSON.parse(preset, parseMap);
+      const parsedPreset: PresetHierarchy = JSON.parse(
+        preset,
+        parseMap,
+      ) as PresetHierarchy;
       await this.hierarchyPresenter.applyHierarchyUserOptionsChange(
         parsedPreset.hierarchyUserOptions,
       );
@@ -345,8 +433,8 @@ export abstract class AbstractHierarchyViewerPresenter<
           parsedPreset.rectIdToShowState,
         );
       }
-      this.refreshHierarchyViewerUiData();
     }
+    this.refreshUIData();
   }
 
   protected async applyTracePositionUpdate(event: TracePositionUpdate) {
@@ -532,7 +620,7 @@ export abstract class AbstractHierarchyViewerPresenter<
     this.hierarchyPresenter.setShowDiffAvailability(false);
     const playbackPresenter = assertDefined(this.playbackPresenter);
     playbackPresenter.setTraceGeometryData(traceGeometryData);
-    playbackPresenter
+    void playbackPresenter
       .play(currentPosition, requestedState, screenRecordingTrace)
       .catch((error) => {
         Analytics.Error.logPlaybackError(error.message);
@@ -541,7 +629,7 @@ export abstract class AbstractHierarchyViewerPresenter<
 
   private async pausePlayback(): Promise<void> {
     this.hierarchyPresenter.setShowDiffAvailability(true);
-    assertDefined(this.playbackPresenter).pause();
+    await assertDefined(this.playbackPresenter).pause();
   }
 
   private flattenHierarchies():

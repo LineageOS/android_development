@@ -28,13 +28,15 @@ export declare interface Store {
   /**
    * Retrieves the value associated with a key.
    * @param key The key to retrieve the value for.
-   * @return The value associated with the key, or undefined if the key is not found.
+   * @return The value associated with the key, or undefined if the key is not
+   *     found.
    */
   get(key: string): string | undefined;
 
   /**
    * Clears all key-value pairs from the store that match a given substring.
-   * @param keySubstring The substring to match keys against. Only keys that contain this substring will be cleared.
+   * @param keySubstring The substring to match keys against. Only keys that
+   *     contain this substring will be cleared.
    */
   clear(keySubstring: string): void;
 }

@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * The show state of a rect.
+ */
 export enum RectShowState {
   SHOW,
   HIDE,

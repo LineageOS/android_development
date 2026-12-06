@@ -14,12 +14,16 @@
  * limitations under the License.
  */
 import {assertDefined} from '@common/assert';
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
-import {getPerfettoParser} from '@parsers/fixture_utils';
+import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
@@ -28,6 +32,8 @@ describe('PerfettoParserMotionEvent', () => {
   let parser: Parser<HierarchyTreeNode>;
 
   beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     setupJspbTesting();
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     parser = (
@@ -233,13 +239,5 @@ describe('PerfettoParserMotionEvent', () => {
         ?.getChildByName('windowId')
         ?.getValue<number>(),
     ).toBe(0);
-  });
-
-  it('supports VSYNCID custom query', async () => {
-    const entries = await parser.customQuery(CustomQueryType.VSYNCID, {
-      start: 1,
-      end: 4,
-    });
-    expect(entries).toEqual([89110n, 89111n, 89112n]);
   });
 });

@@ -13,9 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 import {assertDefined} from '@common/assert';
-import {getIntdefDescriptors} from '@compat/test/protobuf';
-import {Registry, TamperedMessageType,} from '@trace/proto_utils/tampered_message_type';
+import {
+  getIntdefDescriptors,
+  TestTypedefExtension,
+} from '@compat/test/protobuf';
+import {
+  Registry,
+  TamperedMessageType,
+} from '@trace/proto_utils/tampered_message_type';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 
@@ -28,7 +35,9 @@ describe('TranslateIntDef', () => {
 
   beforeAll(async () => {
     const registry = Registry.getInstance();
-    registry.parseDescriptors(await getIntdefDescriptors());
+    registry.setTypedefExtension(TestTypedefExtension);
+    const {name, descriptors} = await getIntdefDescriptors();
+    registry.parseDescriptors(name, descriptors);
     rootType = assertDefined(registry.getType('winscope.test2.RootMessage'));
   });
 

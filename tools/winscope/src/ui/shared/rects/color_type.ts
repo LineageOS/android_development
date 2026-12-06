@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * The color type of a rect.
+ */
 export enum ColorType {
   EMPTY,
   HAS_CONTENT,

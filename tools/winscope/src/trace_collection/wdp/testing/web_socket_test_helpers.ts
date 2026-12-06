@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Creates a fake WebSocket spy object.
+ * Note: For tests that need to mock window.WebSocket constructor directly (such
+ * as HttpRpcEngine or future updates to WDP device/host connections), use
+ * MockWebSocket from `@common/testing/mock_websocket` instead.
+ */
 export function makeFakeWebSocket(): jasmine.SpyObj<WebSocket> {
   const socket = jasmine.createSpyObj<WebSocket>(
     'WebSocket',

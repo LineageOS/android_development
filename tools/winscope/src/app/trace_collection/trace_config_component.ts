@@ -14,22 +14,42 @@
  * limitations under the License.
  */
 import {CdkOverlayOrigin, OverlayModule} from '@angular/cdk/overlay';
-import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, ElementRef, Inject, input, model, NgZone,} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  model,
+  NgZone,
+  signal,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOption} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
-import {MatSelect, MatSelectChange, MatSelectModule,} from '@angular/material/select';
+import {
+  MatSelect,
+  MatSelectChange,
+  MatSelectModule,
+} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {AbstractSelectComponent} from '@app/shared/user_input/abstract_select_component';
 import {assertDefined} from '@common/assert';
 import {isElementOverflowing} from '@common/dom';
 import {Store} from '@common/store/store';
-import {AdvancedConfiguration, CheckboxConfiguration, SelectionConfiguration, SelectionOption, TraceConfigurationMap, updateConfigsFromStore,} from '@trace_collection/ui/ui_trace_configuration';
+import {
+  AdvancedConfiguration,
+  CheckboxConfiguration,
+  SelectionConfiguration,
+  SelectionOption,
+  TraceConfigurationMap,
+  updateConfigsFromStore,
+} from '@trace_collection/core/ui_trace_configuration';
 
 /**
  * A component for displaying and editing trace configurations.
@@ -39,9 +59,7 @@ import {AdvancedConfiguration, CheckboxConfiguration, SelectionConfiguration, Se
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     MatCheckboxModule,
-    FormsModule,
     MatButtonModule,
     OverlayModule,
     MatIconModule,
@@ -54,13 +72,16 @@ import {AdvancedConfiguration, CheckboxConfiguration, SelectionConfiguration, Se
   styleUrls: ['trace_config_component.scss'],
 })
 export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfiguration> {
-  advancedSettingsTrigger: CdkOverlayOrigin | undefined;
-  advancedSettingsKey: string | undefined;
+  readonly advancedSettingsTrigger = signal<CdkOverlayOrigin | undefined>(
+    undefined,
+  );
+  readonly advancedSettingsKey = signal<string | undefined>(undefined);
+  readonly componentWidth = signal(0);
 
-  title = input.required<string>();
-  traceConfigStoreKey = input.required<string>();
-  store = input.required<Store>();
-  traceConfig = model.required<TraceConfigurationMap>();
+  readonly title = input.required<string>();
+  readonly traceConfigStoreKey = input.required<string>();
+  readonly store = input.required<Store>();
+  readonly traceConfig = model.required<TraceConfigurationMap>();
 
   readonly getSortedTraceKeys = computed<string[]>(() => {
     const config = this.traceConfig();
@@ -70,46 +91,40 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
   });
 
   private lastClickedIndex = new Map<string, number>();
-  private readonly observer = new ResizeObserver((_) => {
-    this.changeDetectorRef.detectChanges();
+  private readonly observer = new ResizeObserver((entries) => {
+    this.componentWidth.set(entries[0].contentRect.width);
   });
 
-  constructor(
-    @Inject(ChangeDetectorRef) private changeDetectorRef: ChangeDetectorRef,
-    @Inject(NgZone) private ngZone: NgZone,
-    @Inject(ElementRef) private elementRef: ElementRef,
-  ) {
+  private ngZone = inject(NgZone);
+  private elementRef = inject(ElementRef);
+
+  constructor() {
     super();
+    afterNextRender(() => {
+      this.observer.observe(this.elementRef.nativeElement);
+    });
   }
 
   ngOnInit() {
     const config = updateConfigsFromStore(
-      JSON.parse(JSON.stringify(this.traceConfig())),
+      JSON.parse(JSON.stringify(this.traceConfig())) as TraceConfigurationMap,
       this.store(),
       this.traceConfigStoreKey(),
     );
     this.traceConfig.set(config);
-    this.onTraceConfigChange();
-  }
-
-  ngAfterViewInit() {
-    this.observer.observe(this.elementRef.nativeElement);
   }
 
   ngOnDestroy() {
     this.observer.disconnect();
   }
 
-  getTraceCheckboxContainerHeight(): string {
+  readonly traceCheckboxContainerHeight = computed(() => {
     const config = this.traceConfig();
-    const columns = Math.min(
-      3,
-      Math.floor(this.elementRef.nativeElement.clientWidth / 160),
-    );
+    const columns = Math.min(3, Math.floor(this.componentWidth() / 160));
     return Math.ceil(Object.keys(config).length / columns) * 36 + 'px';
-  }
+  });
 
-  getSortedConfigs(configs: AdvancedConfiguration[]): AdvancedConfiguration[] {
+  getSortedConfigs<T extends AdvancedConfiguration>(configs: T[]): T[] {
     return configs.sort((a, b) => {
       return a.name < b.name ? -1 : 1;
     });
@@ -128,14 +143,12 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
     if (!event.source.multiple) {
       event.source.close();
     }
-    this.onTraceConfigChange();
   }
 
   onNoneButtonClick(select: MatSelect, config: SelectionConfiguration) {
     if (config.value.length > 0) {
       select.value = '';
       config.value = '';
-      this.onTraceConfigChange();
     }
   }
 
@@ -164,7 +177,7 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
     if (!select.multiple) {
       return;
     }
-    const selectLabel = this.advancedSettingsKey + selectionConfig.name;
+    const selectLabel = this.advancedSettingsKey() + selectionConfig.name;
     const lastClickedIndex = this.lastClickedIndex.get(selectLabel);
     const allOptions = selectionConfig.options.map((o) => o.value);
 
@@ -179,7 +192,6 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
     });
     if (selectValueChanged) {
       selectionConfig.value = select.value;
-      this.onTraceConfigChange();
     }
 
     this.lastClickedIndex.set(selectLabel, i);
@@ -197,23 +209,17 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
     event.stopPropagation();
     const chip = assertDefined(option.chip);
     chip.enabled = !chip.enabled;
-    this.onTraceConfigChange();
   }
 
   onSettingsOverlayTriggerClick(traceKey: string, trigger?: CdkOverlayOrigin) {
     this.ngZone.run(() => {
-      if (this.advancedSettingsKey === traceKey) {
-        this.advancedSettingsKey = undefined;
+      if (this.advancedSettingsKey() === traceKey) {
+        this.advancedSettingsKey.set(undefined);
       } else {
-        this.advancedSettingsTrigger = trigger;
-        this.advancedSettingsKey = traceKey;
+        this.advancedSettingsTrigger.set(trigger);
+        this.advancedSettingsKey.set(traceKey);
       }
-      this.changeDetectorRef.detectChanges();
     });
-  }
-
-  onTraceConfigChange() {
-    this.changeDetectorRef.detectChanges();
   }
 
   isMultipleSelect(config: SelectionConfiguration): boolean {
@@ -243,7 +249,6 @@ export class TraceConfigComponent extends AbstractSelectComponent<SelectionConfi
     this.handleToggleAll(select, allOpts, selectionConfig.filterString ?? '');
 
     selectionConfig.value = select.value;
-    this.onTraceConfigChange();
   }
 
   private blurSelectIfNotMultiple(

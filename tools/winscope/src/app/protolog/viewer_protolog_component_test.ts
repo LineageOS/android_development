@@ -15,30 +15,48 @@
  */
 
 import {VirtualScrollViewportComponent} from '@app/shared/scroll/virtual_scroll_viewport_component';
-import {AbstractLogViewerComponentTest} from '@app/shared/testing/abstract_log_viewer_component_test';
+import {AbstractLogViewerComponentTester} from '@app/shared/testing/abstract_log_viewer_component_tester';
+import {setupTestEnvironment as globalSetupTestEnvironment} from '@app/shared/testing/test_environment';
 import {assertDefined} from '@common/assert';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {makeElapsedTimestamp} from '@common/time/testing/test_helpers';
-import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
+import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {ProtologEntry, UiData} from '@ui/protolog/ui_data';
+import {UiData} from '@ui/protolog/ui_data';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {
+  LogEntry,
+  LogField,
+  LogHeader,
+  LogTextFilterChangeDetail,
+} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {LogTextFilterChangeDetail} from '@ui/shared/viewers/viewer_event_details';
 
+import {ProtologHeightPredictor} from './protolog_height_predictor';
 import {ViewerProtologComponent} from './viewer_protolog_component';
 
-class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<ViewerProtologComponent> {
+class ViewerProtologComponentTest extends AbstractLogViewerComponentTester<
+  ViewerProtologComponent,
+  UiData
+> {
   protected override readonly testProperties = false;
+  protected override readonly canPropagateProperties = false;
   protected override readonly hasTimeControls = true;
   protected override readonly testScroll = true;
   protected override readonly initialEntries = 7;
+  protected override readonly expectedResizers = {
+    vertical: 0,
+    horizontal: 0,
+  };
 
   protected override executeSpecializedTests(): void {
     describe('Specialized tests', () => {
+      beforeAll(() => {
+        globalSetupTestEnvironment();
+      });
+
       let component: ViewerProtologComponent;
 
       beforeEach(async () => {
@@ -72,23 +90,28 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<ViewerP
       ViewerProtologComponent,
     ]
   > {
+    spyOn(
+      ProtologHeightPredictor.prototype,
+      'getTextColumnWidth',
+    ).and.returnValue(800);
+
     const tree = new HierarchyTreeBuilder()
       .setId('Protolog')
       .setName('tree')
       .build();
-    const ts = makeElapsedTimestamp(10n);
+    const ts = makeElapsedTimestamp(BigInt(10));
     const trace = new TraceBuilder<HierarchyTreeNode>()
       .setEntries([tree, tree])
       .setTimestamps([ts, ts])
       .build();
 
-    const messages: ProtologEntry[] = [];
+    const messages: Array<LogEntry<HierarchyTreeNode>> = [];
     const shortMessage = 'test information about message';
     const longMessage = shortMessage.repeat(10) + 'keep';
     const traceEntry = trace.getEntry(0);
     for (let i = 0; i < 200; i++) {
       messages.push(
-        new ProtologEntry(traceEntry, [
+        new LogEntry(traceEntry, [
           this.testField,
           this.testField,
           this.testField,
@@ -117,6 +140,7 @@ class ViewerProtologComponentTest extends AbstractLogViewerComponentTest<ViewerP
       150,
       undefined,
       undefined,
+      [],
     );
     return await this.initializeTestEnvironment(
       uiData,

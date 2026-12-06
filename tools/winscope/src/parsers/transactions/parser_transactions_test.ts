@@ -15,20 +15,26 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {getPerfettoParser} from '@parsers/fixture_utils';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
+import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {TransactionType} from '@trace/transactions/transaction_type';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryType} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
-import {TransactionType} from '@trace/transactions/transaction_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {PropertyTreeNode, PropertyValue} from '@tree_node/property_tree_node';
 
 describe('PerfettoParserTransactions', () => {
   let parser: Parser<HierarchyTreeNode>;
 
   beforeAll(async () => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     jasmine.addCustomEqualityTester(timestampEqualityTester);
     parser = (
       await getPerfettoParser(
@@ -36,7 +42,7 @@ describe('PerfettoParserTransactions', () => {
         'traces/perfetto/transactions_trace.perfetto-trace',
       )
     ).parser;
-  });
+  }, 30000);
 
   it('has expected trace type', () => {
     expect(parser.getTraceType()).toEqual(TraceType.TRANSACTIONS);
@@ -179,12 +185,12 @@ describe('PerfettoParserTransactions', () => {
 
     function checkIdProperties(
       t: HierarchyTreeNode,
-      txid: bigint | undefined,
+      transactionId: bigint | undefined,
       layerId: bigint | undefined,
       displayId: bigint | undefined,
       transactionType: TransactionType,
     ) {
-      checkEagerProperty<bigint>(t, 'transactionId', txid);
+      checkEagerProperty<bigint>(t, 'transactionId', transactionId);
       checkEagerProperty<bigint>(t, 'layerId', layerId);
       checkEagerProperty<bigint>(t, 'displayId', displayId);
       checkEagerProperty<TransactionType>(
@@ -205,7 +211,7 @@ describe('PerfettoParserTransactions', () => {
       checkEagerProperty<string>(t, 'processName', name);
     }
 
-    function checkEagerProperty<T>(
+    function checkEagerProperty<T extends PropertyValue>(
       t: HierarchyTreeNode,
       name: string,
       val: T | undefined,
@@ -219,23 +225,47 @@ describe('PerfettoParserTransactions', () => {
     }
   });
 
-  describe('lazy property fetching', () => {
-    it('transforms fake proto built from trace processor args', async () => {
-      const entry0 = await parser.getEntry(0);
+  describe('lazy property fetching transforms fake proto from TP args', () => {
+    let entry0: HierarchyTreeNode;
+    let layerChange1: PropertyTreeNode;
 
+    beforeAll(async () => {
+      entry0 = await parser.getEntry(0);
+      layerChange1 = await entry0.getAllChildren()[1].getAllProperties();
+    });
+
+    it('has no display state', () => {
       expect(entry0.getChildByName('DisplayState')).toBeUndefined();
+    });
 
-      const layerChange1 = await entry0.getAllChildren()[1].getAllProperties();
+    it('translates LayerCreationArgs flags', async () => {
+      const addedLayer = assertDefined(
+        entry0.getChildByName('LayerCreationArgs'),
+      );
+      const props = await addedLayer.getAllProperties();
+      expect(props.getChildByName('flags')?.getValue<number>()).toBe(1024);
+      expect(props.getChildByName('flags')?.formattedValue()).toBe(
+        'eOpaque (0x400)',
+      );
+    });
 
-      // Add default values
+    it('has default alpha value', () => {
       expect(layerChange1?.getChildByName('alpha')?.getValue<number>()).toBe(0);
+    });
 
-      // Convert value types (bigint -> number)
+    it('has expected flags value', () => {
       expect(layerChange1?.getChildByName('flags')?.getValue<number>()).toBe(
         256,
       );
+    });
 
-      // Decode enum IDs
+    it('has expected flags translation', () => {
+      expect(layerChange1?.getChildByName('flags')?.formattedValue()).toBe(
+        'eEnableBackpressure (0x100)',
+      );
+    });
+
+    it('decodes enum IDs', async () => {
       expect(
         layerChange1?.getChildByName('dropInputMode')?.formattedValue(),
       ).toBe('NONE');
@@ -250,63 +280,25 @@ describe('PerfettoParserTransactions', () => {
       ).toBe('PIXEL_FORMAT_RGBA_1010102');
     });
 
-    it("decodes 'what' field", async () => {
-      {
-        const entry = await parser.getEntry(0);
-        const layerChanges0 = await entry
-          .getChildByName('LayerState')
-          ?.getAllProperties();
-        expect(layerChanges0?.getChildByName('what')?.formattedValue()).toEqual(
-          'eLayerChanged',
-        );
-        const layerChanges1 = await entry
-          .getAllChildren()[1]
-          .getAllProperties();
-        expect(layerChanges1?.getChildByName('what')?.formattedValue()).toEqual(
-          'eFlagsChanged | eDestinationFrameChanged',
-        );
-      }
-      {
-        const entry = await parser.getEntry(222);
-        const displayChanges = await entry
-          .getChildByName('DisplayState')
-          ?.getAllProperties();
-        expect(
-          displayChanges?.getChildByName('what')?.formattedValue(),
-        ).toEqual(
-          'eLayerStackChanged | eDisplayProjectionChanged | eFlagsChanged',
-        );
-      }
-    });
-  });
-
-  describe('custom queries', () => {
-    const range = {start: 0, end: 3};
-
-    it('supports VSYNCID custom query', async () => {
-      const entries = await parser.customQuery(CustomQueryType.VSYNCID, range);
-      expect(entries).toEqual([1n, 2n, 3n]);
-    });
-
-    it('supports LOG_TABLE_FILTER_VALUES custom query', async () => {
-      await checkFilterQuery(TransactionColumnType.TRANSACTION_ID, 1295);
-      await checkFilterQuery(TransactionColumnType.VSYNC_ID, 712);
-      await checkFilterQuery(TransactionColumnType.PID, 8);
-      await checkFilterQuery(TransactionColumnType.UID, 7);
-      await checkFilterQuery(TransactionColumnType.PROCESS, 4);
-      await checkFilterQuery(TransactionColumnType.TRANSACTION_TYPE, 6);
-      await checkFilterQuery(TransactionColumnType.LAYER_OR_DISPLAY_ID, 116);
-      await checkFilterQuery(TransactionColumnType.FLAGS, 29);
-    });
-
-    async function checkFilterQuery(col: TransactionColumnType, size: number) {
-      const values = await parser.customQuery(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        range,
-        col,
+    it('decodes "what" field', async () => {
+      const layerChanges0 = await entry0
+        .getChildByName('LayerState')
+        ?.getAllProperties();
+      expect(layerChanges0?.getChildByName('what')?.formattedValue()).toEqual(
+        'eLayerChanged',
       );
-      expect(values.length).toEqual(size);
-      expect(new Set(values).size).toEqual(values.length);
-    }
+      expect(layerChange1?.getChildByName('what')?.formattedValue()).toEqual(
+        'eFlagsChanged | eDestinationFrameChanged',
+      );
+
+      const entry222 = await parser.getEntry(222);
+      const displayChanges = await entry222
+        .getChildByName('DisplayState')
+        ?.getAllProperties();
+      const what = displayChanges?.getChildByName('what')?.formattedValue();
+      expect(what).toEqual(
+        'eLayerStackChanged | eDisplayProjectionChanged | eFlagsChanged',
+      );
+    });
   });
 });

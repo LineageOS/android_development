@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import {makeConverterWithUtcOffset, makeElapsedTimestamp, makeRealTimestamp,} from './testing/test_helpers';
+import {
+  makeConverterWithUtcOffset,
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+} from './testing/test_helpers';
 import {TimeRange} from './time';
 import {TIME_UNIT_TO_NANO} from './time_units';
 
@@ -210,6 +214,32 @@ describe('TimeRange', () => {
       expect(range.containsTimestamp(makeRealTimestamp(0n))).toBeFalse();
 
       expect(range.containsTimestamp(makeRealTimestamp(601n))).toBeFalse();
+    });
+  });
+
+  describe('isEqual', () => {
+    it('returns true for equal ranges', () => {
+      const range1 = new TimeRange(
+        makeRealTimestamp(10n),
+        makeRealTimestamp(600n),
+      );
+      const range2 = new TimeRange(
+        makeRealTimestamp(10n),
+        makeRealTimestamp(600n),
+      );
+      expect(range1.isEqual(range2)).toBeTrue();
+    });
+
+    it('returns false for different ranges', () => {
+      const range1 = new TimeRange(
+        makeRealTimestamp(10n),
+        makeRealTimestamp(600n),
+      );
+      const range2 = new TimeRange(
+        makeRealTimestamp(10n),
+        makeRealTimestamp(601n),
+      );
+      expect(range1.isEqual(range2)).toBeFalse();
     });
   });
 });

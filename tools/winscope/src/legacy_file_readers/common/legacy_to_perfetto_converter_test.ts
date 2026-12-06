@@ -16,14 +16,21 @@
 
 import {assertDefined} from '@common/assert';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
-import {PerfettoClockSnapshot, PerfettoTrace, PerfettoTracePacket,} from '@compat/protobuf';
+import {
+  PerfettoClockSnapshot,
+  PerfettoTrace,
+  PerfettoTracePacket,
+} from '@compat/protobuf';
 import {TestLegacyFileReaderBuilder} from '@legacy_file_readers/testing/test_legacy_file_reader_builder';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {FileReader} from '@trace_api/file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 
 import {LegacyFileReader} from './legacy_file_reader';
-import {ClockSnapshot, LegacyToPerfettoConverter,} from './legacy_to_perfetto_converter';
+import {
+  ClockSnapshot,
+  LegacyToPerfettoConverter,
+} from './legacy_to_perfetto_converter';
 import {makeWarningFailedToConvertLegacyTraces} from './warnings';
 
 describe('LegacyToPerfettoConverter', () => {

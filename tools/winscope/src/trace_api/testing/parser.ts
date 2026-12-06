@@ -17,7 +17,7 @@
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {Timestamp} from '@common/time/time';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {AbsoluteEntryIndex, EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
@@ -39,10 +39,6 @@ export class ParserMock<T> implements Parser<T> {
     private readonly type: TraceType,
     private readonly timestamps: Timestamp[],
     private readonly entries: T[],
-    private readonly customQueryResult: Map<
-      CustomQueryType,
-      Map<CustomQueryParamTypeMap[CustomQueryType], object>
-    >,
     private readonly descriptors: string[],
     private readonly isCorrupted: boolean,
   ) {
@@ -71,6 +67,14 @@ export class ParserMock<T> implements Parser<T> {
     return this.timestamps;
   }
 
+  getEntryIndexToRowIdMap(): number[] {
+    return [];
+  }
+
+  getTableName(): string {
+    return 'mocked_table';
+  }
+
   getEntry(index: AbsoluteEntryIndex): Promise<T> {
     if (this.isCorrupted) throw new Error('Corrupted trace');
     return Promise.resolve(this.entries[index]);
@@ -90,29 +94,8 @@ export class ParserMock<T> implements Parser<T> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    const resultMap = this.customQueryResult.get(type);
-    let result =
-      (param ? resultMap?.get(param) : undefined) ??
-      resultMap?.values().next().value;
-    if (result === undefined) {
-      throw new Error(
-        `This mock was not configured to support custom query type '${type}' with param ${param}. Something missing in your test set up?`,
-      );
-    }
-    if (
-      type !== CustomQueryType.SF_LAYERS_ID_AND_NAME &&
-      Array.isArray(result)
-    ) {
-      result = result.slice(entriesRange.start, entriesRange.end);
-    }
-    return Promise.resolve(result) as Promise<
-      CustomQueryParserResultTypeMap[Q]
-    >;
+  customQuery<Q>(query: CustomQuery<Q>): Promise<Q> {
+    throw NOT_IMPLEMENTED_ERROR;
   }
 
   isPerfetto(): boolean {

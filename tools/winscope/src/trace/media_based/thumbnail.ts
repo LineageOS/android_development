@@ -14,68 +14,94 @@
  * limitations under the License.
  */
 
-import {Point} from '@common/geometry/point';
-import {Size} from '@common/geometry/size';
-import {objectUrlFromSafeSource} from '@compat/safevalues';
+import {assertDefined} from '@common/assert';
+import {parseWebCodecData, WebCodecData} from '@trace/media_based/helpers';
+import {MediaBasedFrame} from '@trace/media_based/media_based_frame';
+
+import {SeekDirection} from './seek_direction';
+import {VideoFrameCache} from './video_frame_cache';
 
 /**
- * Represents sprite sheet for thumbnail video preview. Provides css for visualizing
- * sprites as background image to div.
+ * Represents the visual thumbnail preview for screen recording traces.
+ * Uses video frame cache for reduced latency scrubbing.
  */
-
 export class Thumbnail {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private readonly url: any;
-  private readonly spritesPerRow: number;
-  private readonly rows: number;
+  private videoFrameCache: VideoFrameCache | undefined = undefined;
+  private webCodecData: WebCodecData | undefined = undefined;
   private thumbWidth = 150;
   private thumbHeight = 300;
+  private initCachePromise: Promise<void>;
 
   constructor(
-    private readonly totalSprites: number,
-    private readonly spriteHeight: number,
-    private readonly spriteWidth: number,
-    blob: Blob,
-    sheetHeight: number,
-    sheetWidth: number,
+    private readonly videoData: Uint8Array,
+    private readonly parseWebCodecDataStrategy = parseWebCodecData,
   ) {
-    this.url = objectUrlFromSafeSource(blob);
-    this.spritesPerRow = Math.floor(sheetWidth / spriteWidth);
-    this.rows = Math.ceil(sheetHeight / spriteHeight);
-    this.setThumbWidth(150);
+    this.initCachePromise = new Promise<void>((resolve) => {
+      this.initCache().then(() => {
+        resolve();
+      });
+    });
   }
 
-  onDestroy() {
-    URL.revokeObjectURL(this.url);
-  }
-
-  setThumbWidth(value: number) {
-    this.thumbWidth = value;
-    this.thumbHeight = (this.spriteHeight * this.thumbWidth) / this.spriteWidth;
-  }
-
-  getThumbWidth() {
+  async getThumbWidth(): Promise<number> {
+    await this.initCachePromise;
     return this.thumbWidth;
   }
 
-  getThumbHeight() {
+  async getThumbHeight(): Promise<number> {
+    await this.initCachePromise;
     return this.thumbHeight;
   }
 
-  getBackgroundImageUrl(): string {
-    return this.url;
+  async drawFrame(
+    canvas: HTMLCanvasElement,
+    index: number,
+    direction: SeekDirection,
+  ): Promise<boolean> {
+    try {
+      const {frame, rotationAngle} = await this.getFrame(index, direction);
+      const shouldFlip = rotationAngle % 180 !== 0;
+
+      new MediaBasedFrame(frame, rotationAngle, undefined, {
+        width: shouldFlip ? this.thumbHeight : this.thumbWidth,
+        height: shouldFlip ? this.thumbWidth : this.thumbHeight,
+      }).tryDrawOnCanvas(canvas, true);
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
-  getBackgroundSize(): Size {
-    const width = this.spritesPerRow * this.thumbWidth;
-    const height = this.rows * this.getThumbHeight();
-    return {width, height};
+  async getFrame(
+    index: number,
+    direction: SeekDirection,
+  ): Promise<{frame: ImageBitmap; rotationAngle: number}> {
+    await this.initCachePromise;
+    return assertDefined(this.videoFrameCache).get(index, direction);
   }
 
-  getBackgroundPosition(fractionalPosition: number): Point {
-    const spriteNumber = Math.floor(fractionalPosition * this.totalSprites);
-    const x = -(spriteNumber % this.spritesPerRow) * this.thumbWidth;
-    const y = -Math.floor(spriteNumber / this.spritesPerRow) * this.thumbHeight;
-    return {x, y};
+  isFrameCached(index: number): boolean {
+    return this.videoFrameCache?.has(index) ?? false;
+  }
+
+  onDestroy() {
+    this.videoFrameCache?.onDestroy();
+  }
+
+  private async initCache() {
+    this.webCodecData = await this.parseWebCodecDataStrategy(this.videoData);
+    this.videoFrameCache = new VideoFrameCache(this.webCodecData, true);
+
+    const width = assertDefined(this.webCodecData.config.codedWidth);
+    const height = assertDefined(this.webCodecData.config.codedHeight);
+    const shouldFlip = this.webCodecData.rotationAngle % 180 !== 0;
+
+    const baseWidth = 150;
+    this.thumbWidth = baseWidth;
+    if (shouldFlip) {
+      this.thumbHeight = Math.floor((width * baseWidth) / height);
+    } else {
+      this.thumbHeight = Math.floor((height * baseWidth) / width);
+    }
   }
 }

@@ -15,42 +15,51 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {FilterFlag} from '@common/filter_flag';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {makeElapsedTimestamp, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
 import {SetFormatters} from '@parsers/operations/set_formatters';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {
+  ProtologColumnType,
+  ProtologLocationFilterValuesQuery,
+} from '@trace/protolog/protolog_column_type';
+import {DistinctValuesQuery} from '@trace_api/custom_queries/distinct_values_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
 import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
-import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {NotifyLogViewCallbackType} from '@ui/shared/log/abstract_log_viewer_presenter';
-import {AbstractLogViewerPresenterTest} from '@ui/shared/log/abstract_log_viewer_presenter_test';
 import {LogSelectFilter, LogTextFilter} from '@ui/shared/log/log_filters';
+import {AbstractLogViewerPresenterTest} from '@ui/shared/log/testing/abstract_log_viewer_presenter_test';
 import {LogHeader} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {Presenter} from './presenter';
-import {UiData} from './ui_data';
+import {LocationField, UiData} from './ui_data';
 
 class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
   override executeSpecializedTests() {
     describe('Specialized tests', () => {
       let uiData: UiData;
+      let presenter: Presenter;
 
       beforeEach(async () => {
         await this.setUpTestEnvironment();
-        await this.createPresenter((newData) => {
+        presenter = await this.createPresenter((newData) => {
           uiData = newData;
         });
         await new Timer().wait(() => !uiData.isFetchingData);
       });
 
-      it('tooltip message correctly set', async () => {
+      it('sets tooltip message correctly', async () => {
         for (let i = 0; i < 4; i++) {
           const field = uiData.entries[i].fields[2];
           if (i === 1) {
@@ -63,12 +72,29 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
         }
       });
 
-      it('LocationField used for source file log field', async () => {
-        const filterValueMatches = uiData.entries.map((entry) => {
-          return entry.fields[2].getFilterValueMatch();
+      it('uses LocationField for source file log field', async () => {
+        const sourceFileFields = uiData.entries.map((entry) => {
+          return entry.fields[2];
         });
-        const exp = ['sourcefile0', '<NO_LOC>', 'sourcefile2', 'sourcefile2'];
-        expect(filterValueMatches).toEqual(exp);
+        expect(sourceFileFields.length).toBe(4);
+        sourceFileFields.forEach((field) => {
+          expect(field).toBeInstanceOf(LocationField);
+        });
+      });
+
+      it('handles change in search matches', async () => {
+        expect(uiData.searchMatches).toEqual([]);
+        const header = assertDefined(
+          uiData.headers.find(
+            (h) => h.spec.columnType === ProtologColumnType.MESSAGE,
+          ),
+        );
+        const filter = (header.filter as LogTextFilter).textFilter;
+        filter.filterString = 'text2';
+        filter.flags = [];
+        await presenter.onTextFilterChange(header, filter);
+        expect(uiData.entries.length).toBe(4);
+        expect(uiData.searchMatches).toEqual([2, 3]);
       });
     });
   }
@@ -117,11 +143,13 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
     {
       header: new LogHeader(
         {
-          name: 'Search text',
+          name: 'Search or filter text',
           cssClass: 'text',
           columnType: ProtologColumnType.MESSAGE,
         },
-        new LogTextFilter(new TextFilter()),
+        new LogTextFilter(
+          new TextFilter(undefined, [FilterFlag.KEEP_ONLY_MATCHES]),
+        ),
       ),
     },
   ];
@@ -192,22 +220,25 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
     this.trace = new TraceBuilder<HierarchyTreeNode>()
       .setEntries(entries)
       .setTimestamps([time10, time11, time12, time12])
-      .setParserCustomQueryResult(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        ['INFO', 'DEBUG', 'VERBOSE'],
-        ProtologColumnType.LEVEL,
-      )
-      .setParserCustomQueryResult(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        ['tag0', 'tag1', 'tag2'],
-        ProtologColumnType.TAG,
-      )
-      .setParserCustomQueryResult(
-        CustomQueryType.LOG_TABLE_FILTER_VALUES,
-        ['sourcefile0', '<NO_LOC>', 'sourcefile2'],
-        ProtologColumnType.LOCATION,
-      )
       .build();
+    spyOn(this.trace, 'customQuery').and.callFake(
+      async <Q>(query: CustomQuery<Q>) => {
+        if (query instanceof DistinctValuesQuery) {
+          const columns = query.columns;
+          if (columns[0] === 'level') {
+            return ['INFO', 'DEBUG', 'VERBOSE'] as unknown as Q;
+          }
+          if (columns[0] === 'tag') {
+            return ['tag0', 'tag1', 'tag2'] as unknown as Q;
+          }
+          return [] as unknown as Q;
+        }
+        if (query instanceof ProtologLocationFilterValuesQuery) {
+          return ['sourcefile0', '<NO_LOC>', 'sourcefile2'] as unknown as Q;
+        }
+        return undefined as unknown as Q;
+      },
+    );
 
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(
       this.trace.getEntry(0),
@@ -217,15 +248,9 @@ class PresenterProtologTest extends AbstractLogViewerPresenterTest<UiData> {
   override async createPresenterWithEmptyTrace(
     callback: NotifyLogViewCallbackType<UiData>,
   ): Promise<Presenter> {
-    const trace = makeEmptyTrace<HierarchyTreeNode>(
-      TraceType.PROTO_LOG,
-      undefined,
-      [
-        {
-          queryType: CustomQueryType.LOG_TABLE_FILTER_VALUES,
-          result: [],
-        },
-      ],
+    const trace = makeEmptyTrace<HierarchyTreeNode>(TraceType.PROTO_LOG);
+    spyOn(trace, 'customQuery').and.callFake(
+      async <Q>(query: CustomQuery<Q>) => [] as unknown as Q,
     );
     return new Presenter(trace, callback, new InMemoryStorage());
   }

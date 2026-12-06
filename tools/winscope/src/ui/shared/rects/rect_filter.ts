@@ -18,6 +18,9 @@ import {UiRect} from '@ui/shared/rects/ui_rect';
 
 import {RectShowState} from './rect_show_state';
 
+/**
+ * A filter for rects.
+ */
 export class RectFilter {
   private forcedStates = new Map<string, RectShowState>();
 

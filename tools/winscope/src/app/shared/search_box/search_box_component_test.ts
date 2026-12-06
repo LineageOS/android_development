@@ -21,7 +21,8 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {FilterFlag} from '@common/filter_flag';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
@@ -29,6 +30,10 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {SearchBoxComponent} from './search_box_component';
 
 describe('SearchBoxComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: SearchBoxComponent;
   let dom: DOMTestHelper<SearchBoxComponent>;
 
@@ -39,7 +44,7 @@ describe('SearchBoxComponent', () => {
         MatInputModule,
         FormsModule,
         MatButtonModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         MatIconModule,
         MatTooltipModule,
         SearchBoxComponent,
@@ -48,52 +53,101 @@ describe('SearchBoxComponent', () => {
     const fixture = TestBed.createComponent(SearchBoxComponent);
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows custom label', () => {
+  it('shows custom label', async () => {
     const label = dom.get('.search-box mat-label');
-    label.checkTextExact('Search');
+    label.checkTextExact('Filter');
     dom.setComponentInput('label', 'custom label');
-    dom.detectChanges();
+    await dom.whenStable();
     label.checkTextExact('custom label');
   });
 
-  it('handles change in filter', () => {
+  it('handles change in filter', async () => {
     const spy = spyOn(component.filterChange, 'emit');
     expect(component.currentTextFilter()?.filterString).toBe('');
     expect(dom.find('.highlighted')).toBeUndefined();
-    dom.findAndDispatchInput('.search-box', 'Test');
+    await dom.findAndDispatchInput('.search-box', 'Test');
     expect(component.currentTextFilter()?.filterString).toBe('Test');
     expect(spy).toHaveBeenCalledWith(new TextFilter('Test'));
     expect(dom.find('.highlighted')).toBeDefined();
   });
 
-  it('handles change in flags', () => {
+  it('handles change in flags', async () => {
     const spy = spyOn(component.filterChange, 'emit');
     const buttons = dom.findAll('.search-box button');
     expect(buttons.length).toBe(3);
 
-    buttons[0].click();
+    await buttons[0].click();
     expect(spy).toHaveBeenCalledWith(
       new TextFilter('', [FilterFlag.MATCH_CASE]),
     );
 
-    buttons[0].click();
+    await buttons[0].click();
     expect(spy).toHaveBeenCalledWith(new TextFilter());
 
-    buttons[2].click();
+    await buttons[2].click();
     expect(spy).toHaveBeenCalledWith(
       new TextFilter('', [FilterFlag.USE_REGEX]),
     );
 
-    buttons[1].click();
+    await buttons[1].click();
     expect(spy).toHaveBeenCalledWith(
       new TextFilter('', [FilterFlag.USE_REGEX, FilterFlag.MATCH_WORD]),
     );
+  });
+
+  it('shows buttons for search functionality', async () => {
+    dom.setComponentInput('canSearch', true);
+    await dom.whenStable();
+    let buttons = dom.findAll('.field-suffix button');
+    expect(buttons.length).toBe(4);
+
+    await dom.findAndDispatchInput('.search-box', 'Test');
+    buttons = dom.findAll('.field-suffix button');
+    expect(buttons.length).toBe(6);
+
+    await buttons[0].checkTooltip('Go to previous match');
+    await buttons[1].checkTooltip('Go to next match');
+
+    await buttons[5].click();
+    buttons = dom.findAll('.field-suffix button');
+    expect(buttons.length).toBe(4);
+  });
+
+  it('disables search nav buttons if no multiple matches', async () => {
+    dom.setComponentInput('canSearch', true);
+    dom.setComponentInput('multipleMatches', true);
+    await dom.whenStable();
+    await dom.findAndDispatchInput('.search-box', 'Test');
+
+    const buttons = dom.findAll('.field-suffix button');
+    expect(buttons.length).toBe(6);
+    buttons[0].checkDisabled(false);
+    buttons[1].checkDisabled(false);
+
+    dom.setComponentInput('multipleMatches', false);
+    await dom.whenStable();
+    buttons[0].checkDisabled(true);
+    buttons[1].checkDisabled(true);
+  });
+
+  it('emits goToPreviousMatch and goToNextMatch events', async () => {
+    dom.setComponentInput('canSearch', true);
+    await dom.whenStable();
+    await dom.findAndDispatchInput('.search-box', 'Test');
+
+    const prevSpy = spyOn(component.goToPreviousMatch, 'emit');
+    const nextSpy = spyOn(component.goToNextMatch, 'emit');
+    const buttons = dom.findAll('.field-suffix button');
+    await buttons[0].click();
+    expect(prevSpy).toHaveBeenCalledTimes(1);
+    await buttons[1].click();
+    expect(nextSpy).toHaveBeenCalledTimes(1);
   });
 });

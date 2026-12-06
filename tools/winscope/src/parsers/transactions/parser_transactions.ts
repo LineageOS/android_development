@@ -14,34 +14,66 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertDefined,
+  assertString,
+} from '@common/assert';
+import {convertEnumToStringMap} from '@common/enum';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoLayerState} from '@compat/protobuf';
 import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
 import {PropertyTreeBuilderFromArgs} from '@parsers/helpers/property_tree_builder_from_args';
 import {PropertyTreeBuilderFromProto} from '@parsers/helpers/property_tree_builder_from_proto';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AddDefaults} from '@parsers/operations/add_defaults';
 import {SetFormatters} from '@parsers/operations/set_formatters';
+import {TranslateFlags} from '@parsers/operations/translate_flags';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {getDistinctValues, queryArgs, queryVsyncId,} from '@parsers/perfetto/query_helpers';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
-import {EntriesRange} from '@trace_api/index_types';
+import {
+  COLOR_FORMATTER_RGB,
+  EnumFormatter,
+  FixedStringFormatter,
+} from '@trace/formatters';
+import {
+  Registry,
+  TamperedMessageType,
+  TamperedProtoField,
+} from '@trace/proto_utils/tampered_message_type';
+import {LayerFlag} from '@trace/surface_flinger/layer_flag';
+import {SurfaceComposerClientFlag} from '@trace/transactions/surface_composer_client_flag';
+import {TransactionType} from '@trace/transactions/transaction_type';
+import {ArgsQuery} from '@trace_api/custom_queries/args_query';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {RowIterator} from '@trace_processor/query_result';
-import {TraceProcessor} from '@trace_processor/trace_processor';
-import {EnumFormatter, FixedStringFormatter} from '@trace/formatters';
-import {Registry, TamperedMessageType, TamperedProtoField,} from '@trace/proto_utils/tampered_message_type';
-import {TransactionColumnType} from '@trace/transactions/transaction_column_type';
-import {TransactionType} from '@trace/transactions/transaction_type';
+import {
+  initializeTableIfNotExists,
+  TraceProcessor,
+} from '@trace_processor/trace_processor';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {Operation} from '@tree_node/operation';
 import {PropertiesProvider} from '@tree_node/properties_provider';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
-import {PropertyFormatter, PropertyTreeNode,} from '@tree_node/property_tree_node';
+import {
+  PropertyFormatter,
+  PropertyTreeNode,
+} from '@tree_node/property_tree_node';
 
+function translateFlag(flag: string): string {
+  const parts = flag.split('_').map((part) => {
+    return part[0].toUpperCase() + part.substring(1).toLowerCase();
+  });
+  return 'e' + parts.join('');
+}
+
+const LAYER_STATE_FLAGS = convertEnumToStringMap(LayerFlag);
+const LAYER_ADDED_FLAGS = convertEnumToStringMap(SurfaceComposerClientFlag);
+
+/**
+ * A parser for Transactions traces.
+ */
 export class ParserTransactions extends AbstractParser<HierarchyTreeNode> {
   private readonly transactionsTraceEntryField = (
     Registry.getInstance().getType(
@@ -60,18 +92,15 @@ export class ParserTransactions extends AbstractParser<HierarchyTreeNode> {
     'transaction_type',
   ];
 
-  private static readonly LAYER_STATE_FLAGS = Object.keys(
-    PerfettoLayerState.Flags,
-  ).reduce(
-    (acc, key) => {
-      const value =
-        PerfettoLayerState.Flags[key as keyof typeof PerfettoLayerState.Flags];
-      acc[value] = key;
-      return acc;
-    },
-    {} as {[key: number]: string},
-  );
-
+  /**
+   * Creates a new instance of the parser.
+   *
+   * @param traceFile The trace file to parse.
+   * @param traceProcessor The trace processor to use.
+   * @param timestampConverter The timestamp converter to use.
+   * @param traceGeometryData The trace geometry data to use.
+   * @return A promise that resolves to a new instance of the parser.
+   */
   static async createInstance(
     traceFile: TraceFile,
     traceProcessor: TraceProcessor,
@@ -136,60 +165,6 @@ export class ParserTransactions extends AbstractParser<HierarchyTreeNode> {
     return this.makeHierarchyTrees(sql);
   }
 
-  override async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.VSYNCID, async () => {
-        return queryVsyncId(
-          this.traceProcessor,
-          this.getTableName(),
-          this.entryIndexToRowIdMap,
-          entriesRange,
-          ParserTransactions.createVsyncIdQuery,
-        );
-      })
-      .visit(CustomQueryType.LOG_TABLE_FILTER_VALUES, async () => {
-        let tableName = this.getProcessedTransactionTableName();
-        let columns: string[];
-        switch (param) {
-          case TransactionColumnType.TRANSACTION_ID:
-            columns = ['transaction_id'];
-            break;
-          case TransactionColumnType.VSYNC_ID:
-            tableName = this.getTableName();
-            columns = ['vsync_id'];
-            break;
-          case TransactionColumnType.PID:
-            columns = ['pid'];
-            break;
-          case TransactionColumnType.UID:
-            columns = ['uid'];
-            break;
-          case TransactionColumnType.PROCESS:
-            columns = ['process_name'];
-            break;
-          case TransactionColumnType.TRANSACTION_TYPE:
-            columns = ['transaction_type'];
-            break;
-          case TransactionColumnType.LAYER_OR_DISPLAY_ID:
-            columns = ['layer_id', 'display_id'];
-            break;
-          case TransactionColumnType.FLAGS:
-            tableName = this.getFlagTableName();
-            columns = ['flag'];
-            break;
-
-          default:
-            throw new Error('unexpected transaction column type requested');
-        }
-        return getDistinctValues(this.traceProcessor, tableName, columns);
-      })
-      .getResult();
-  }
-
   protected override async preProcessTrace(): Promise<void> {
     const transactionTable = this.getTransactionTableName();
     const sql = `
@@ -252,16 +227,21 @@ SELECT
     END AS process_name,
     sft.layer_id,
     sft.display_id,
+    COALESCE(sft.layer_id, sft.display_id) AS layer_or_display_id,
     sft.flags_id,
     sft.transaction_type,
     sft.arg_set_id
 FROM ${transactionTable} AS sft
 LEFT JOIN ranked_process_matches AS rpm
     ON sft.id = rpm.row_id AND rpm.row_number = 1;`;
-    await this.traceProcessor.query(sql);
+    await initializeTableIfNotExists(
+      this.traceProcessor,
+      this.getProcessedTransactionTableName(),
+      sql,
+    );
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'surfaceflinger_transactions';
   }
 
@@ -269,11 +249,11 @@ LEFT JOIN ranked_process_matches AS rpm
     return 'android.winscope.surfaceflinger';
   }
 
-  private getProcessedTransactionTableName(): string {
+  getProcessedTransactionTableName(): string {
     return '__transaction_with_process';
   }
 
-  private getFlagTableName(): string {
+  getFlagTableName(): string {
     return 'android_surfaceflinger_transaction_flag';
   }
 
@@ -324,9 +304,9 @@ LEFT JOIN ranked_process_matches AS rpm
   private async updateFlags() {
     const flags = await this.queryFlags();
     this.flags = {};
-    flags.forEach(
-      (flags, flagId) => (assertDefined(this.flags)[flagId] = flags),
-    );
+    flags.forEach((flags, flagId) => {
+      assertDefined(this.flags)[flagId] = flags;
+    });
   }
 
   private async queryFlags(): Promise<Map<number, string>> {
@@ -358,8 +338,9 @@ LEFT JOIN ranked_process_matches AS rpm
 
   private makeSnapshotProperties(row: RowIterator) {
     const vsyncId = assertBigInt(row.get('vsync_id'));
+    const rootNodeProperties: RootNodeProperties = {vsyncId};
     const entryProperties = new PropertyTreeBuilderFromProto()
-      .setData({vsyncId})
+      .setData(rootNodeProperties)
       .setRootId('TransactionsTraceEntry')
       .setRootName('entry')
       .build();
@@ -397,20 +378,30 @@ LEFT JOIN ranked_process_matches AS rpm
 
     if (argSetId !== undefined && field !== undefined) {
       const customFormatters = new Map<string, PropertyFormatter>([
-        ['flags', new EnumFormatter(ParserTransactions.LAYER_STATE_FLAGS)],
+        ['color', COLOR_FORMATTER_RGB],
       ]);
       const flagsId = eagerProperties.getChildByName('flagsId');
       if (flagsId !== undefined) {
         const whatTranslation = flagsIdFormatter.format(flagsId);
-        customFormatters.set('what', new FixedStringFormatter(whatTranslation));
+        customFormatters.set(
+          'what',
+          new FixedStringFormatter(whatTranslation),
+        );
       }
+      const flags =
+        transactionType === TransactionType.LAYER_ADDED
+          ? LAYER_ADDED_FLAGS
+          : LAYER_STATE_FLAGS;
       const lazyOperations: Array<Operation<PropertyTreeNode>> = [
         new AddDefaults(field),
         new SetFormatters(field, customFormatters),
+        new TranslateFlags(flags, translateFlag),
       ];
 
       const lazyPropertiesStrategy = async () => {
-        const argsData = await queryArgs(this.traceProcessor, Number(argSetId));
+        const argsData = await this.customQuery(
+          new ArgsQuery(Number(argSetId)),
+        );
 
         return new PropertyTreeBuilderFromArgs()
           .setData(argsData.iter({}))
@@ -458,24 +449,8 @@ LEFT JOIN ranked_process_matches AS rpm
     }
     return field;
   }
+}
 
-  // Use a custom sql query to get the vsync_id of the first dispatch
-  // entry associated with an input event, if any.
-  private static createVsyncIdQuery(
-    tableName: string,
-    minRowId: number,
-    maxRowId: number,
-  ): string {
-    return `
-      SELECT
-        tbl.id AS id,
-        vsync_id as int_value,
-        'uint' as value_type
-      FROM ${tableName} AS tbl
-      WHERE
-        tbl.id BETWEEN ${minRowId} AND ${maxRowId}
-      GROUP BY tbl.id
-      ORDER BY tbl.id;
-    `;
-  }
+declare interface RootNodeProperties {
+  vsyncId: bigint;
 }

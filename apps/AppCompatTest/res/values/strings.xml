@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">AppCompat Test</string>
+
+    <!-- Presentation Virtual Display -->
+    <string name="virtual_display_configuration">Virtual Display Configuration</string>
+    <string name="virtual_display_flag_public">VIRTUAL_DISPLAY_FLAG_PUBLIC</string>
+    <string name="virtual_display_flag_own_content_only">VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY</string>
+    <string name="virtual_display_flag_presentation">VIRTUAL_DISPLAY_FLAG_PRESENTATION</string>
+    <string name="virtual_display_flag_secure">VIRTUAL_DISPLAY_FLAG_SECURE</string>
+    <string name="virtual_display_flag_auto_mirror">VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR</string>
+    <string name="create_virtual_display">Create Virtual Display</string>
+    <string name="destroy_virtual_display">Destroy Virtual Display</string>
+    <string name="captured_output">Captured Output:</string>
+</resources>

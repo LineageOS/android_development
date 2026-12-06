@@ -19,6 +19,9 @@ import {DiffType} from '@ui/shared/tree/diff_type';
 
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
+/**
+ * A class for adding diffs to a hierarchy tree.
+ */
 export class AddDiffsHierarchyTree extends AddDiffs<UiHierarchyTreeNode> {
   protected override addDiffsToNewRoot = true;
 

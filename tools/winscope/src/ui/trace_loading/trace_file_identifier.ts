@@ -17,23 +17,33 @@
 import {assertDefined} from '@common/assert';
 import {getFileDirectory, isZipFile, unzipFile} from '@common/io';
 import {utf8Decode} from '@common/string_helpers';
-import {TimezoneInfo} from '@common/time/time';
 import {getLogger, Logger} from '@compat/logging';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {ProcessedFiles} from '@legacy_file_readers/common/processed_files';
 import {Analytics} from '@logging/analytics';
 import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
+import {
+  EmitEvent,
+  WinscopeEventEmitter,
+} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
 import {FileReader} from '@trace_api/file_reader';
 import {TraceFile} from '@trace_api/trace_file';
-import {TraceMetadata} from '@trace_api/trace_metadata';
-import {BugreportFileSelected, BugreportFileSelectionRequest,} from '@ui/shared/events/misc_events';
+import {ScreenRecordingOffsets, TraceMetadata} from '@trace_api/trace_metadata';
+import {
+  BugreportFileSelected,
+  BugreportFileSelectionRequest,
+} from '@ui/shared/events/misc_events';
 
 import {BugreportData, BuildType} from './bugreport_data';
-import {makeWarningMissingPersistentTrace, makeWarningNoValidFiles, makeWarningTraceOverridden, makeWarningUnsupportedFileFormat,} from './warnings';
+import {
+  makeWarningMissingPersistentTrace,
+  makeWarningNoValidFiles,
+  makeWarningTraceOverridden,
+  makeWarningUnsupportedFileFormat,
+} from './warnings';
 
 /**
  * The result of filtering and identifying a set of files.
@@ -43,23 +53,24 @@ export interface IdentifiedFiles<T extends FileReader> {
   nonPerfetto: T[];
   perfetto: T[];
   criticalWarnings: UserWarning[];
+  metadata?: TraceMetadata;
 }
 
 interface FilterResult {
   criticalWarnings: UserWarning[];
   legacy: TraceFile[];
   perfetto: TraceFile[];
-  timezoneInfo?: TimezoneInfo;
+  metadata?: TraceMetadata;
 }
 
 type IdentifyPerfettoFileStrategy<T> = (file: TraceFile) => Promise<T[]>;
 
 /**
- * A strategy for identifying legacy files and returning the relevant file readers.
+ * A strategy for identifying legacy files and returning the relevant file
+ * readers.
  */
 export type IdentifyLegacyFilesStrategy = (
   files: TraceFile[],
-  timezoneInfo?: TimezoneInfo,
 ) => Promise<ProcessedFiles<LegacyFileReader>>;
 
 /**
@@ -70,6 +81,10 @@ export type IdentifyNonPerfettoFilesStrategy<T extends FileReader> = (
   files: TraceFile[],
   metadata: TraceMetadata,
 ) => Promise<ProcessedFiles<T>>;
+
+declare interface MetadataJson
+  extends TraceMetadata<string>,
+    Partial<ScreenRecordingOffsets<string>> {}
 
 /**
  * An identifier for trace files.
@@ -117,7 +132,7 @@ export class TraceFileIdentifier<T extends FileReader>
 
   async onWinscopeEvent(event: WinscopeEvent) {
     if (event instanceof BugreportFileSelected) {
-      this.onBugreportFileSelected(event as BugreportFileSelected);
+      await this.onBugreportFileSelected(event as BugreportFileSelected);
     }
   }
 
@@ -129,7 +144,7 @@ export class TraceFileIdentifier<T extends FileReader>
   ): Promise<IdentifiedFiles<T>> {
     const startTimeMs = Date.now();
 
-    const {result, metadata, isBugreport} = await this.filter(files);
+    const {result, isBugreport} = await this.filter(files);
 
     const size = result.legacy
       .concat(result.perfetto)
@@ -150,16 +165,17 @@ export class TraceFileIdentifier<T extends FileReader>
         perfetto: [],
         legacy: [],
         nonPerfetto: [],
+        metadata: result.metadata,
       };
     }
 
     let {supportedFiles: legacyFileReaders, unsupportedFiles} =
-      await tryIdentifyLegacy(result.legacy, result.timezoneInfo);
+      await tryIdentifyLegacy(result.legacy);
 
     let nonPerfettoParsers: T[] = [];
     if (unsupportedFiles.length > 0) {
       const {supportedFiles, unsupportedFiles: stillUnsupported} =
-        await tryIdentifyNonPerfetto(unsupportedFiles, metadata);
+        await tryIdentifyNonPerfetto(unsupportedFiles, result.metadata ?? {});
       nonPerfettoParsers = supportedFiles;
       unsupportedFiles = stillUnsupported;
     }
@@ -190,22 +206,22 @@ export class TraceFileIdentifier<T extends FileReader>
       legacy: legacyFileReaders,
       nonPerfetto: nonPerfettoParsers,
       perfetto: perfettoParsers,
+      metadata: result.metadata,
     };
   }
 
-  private async filter(files: TraceFile[]): Promise<{
-    result: FilterResult;
-    metadata: TraceMetadata;
-    isBugreport: boolean;
-  }> {
+  private async filter(
+    files: TraceFile[],
+  ): Promise<{result: FilterResult; isBugreport: boolean}> {
     const bugreportMainEntry = files.find((file) =>
       file.file.name.endsWith('main_entry.txt'),
     );
 
     const perfettoFiles = files.filter((file) => this.isPerfettoFile(file));
-    const {mFiles, metadata} = await this.extractAndAnalyzeMetadata(files);
+    const metadataRes = await this.extractAndAnalyzeMetadata(files);
     const legacyFiles = files.filter(
-      (file) => !this.isPerfettoFile(file) && !mFiles.includes(file),
+      (file) =>
+        !this.isPerfettoFile(file) && !metadataRes.metadataFiles.includes(file),
     );
 
     const isBugReportArchive = await this.isBugreport(
@@ -218,22 +234,30 @@ export class TraceFileIdentifier<T extends FileReader>
         perfetto: perfettoFiles,
         legacy: legacyFiles,
         criticalWarnings: [],
+        metadata: metadataRes.metadata,
       };
-      return {result, metadata, isBugreport: false};
+      return {result, isBugreport: false};
     }
 
     const bugreportData = await this.getBugreportData(
       assertDefined(bugreportMainEntry),
       files,
     );
+    if (bugreportData?.timezoneInfo) {
+      if (!metadataRes.metadata) {
+        metadataRes.metadata = {};
+      }
+      metadataRes.metadata.timezoneInfo = bugreportData.timezoneInfo;
+    }
 
-    const result = await this.filterBugreport(
+    const result = await this.filterBugreportForTraceFiles(
       assertDefined(bugreportMainEntry),
       perfettoFiles,
       legacyFiles,
       bugreportData,
+      metadataRes.metadata,
     );
-    return {result, metadata, isBugreport: true};
+    return {result, isBugreport: true};
   }
 
   private async getBugreportData(
@@ -332,11 +356,12 @@ export class TraceFileIdentifier<T extends FileReader>
     });
   }
 
-  private async filterBugreport(
+  private async filterBugreportForTraceFiles(
     bugreportMainEntry: TraceFile,
     perfettoFiles: TraceFile[],
     legacyFiles: TraceFile[],
     bugreportData?: BugreportData,
+    metadata?: TraceMetadata,
   ): Promise<FilterResult> {
     const isFileAllowlisted = (file: TraceFile) => {
       for (const traceDir of TraceFileIdentifier.BUGREPORT_LEGACY_FILES_ALLOWLIST) {
@@ -396,12 +421,12 @@ export class TraceFileIdentifier<T extends FileReader>
     }
 
     if (!perfettoFile && brPerfettoFiles.length > 1) {
-      // emitEvent must be set to propagate event to mediator, which routes file selection
-      // request to AppComponent. User is prompted by dialog to select which file to
-      // process. Once dialog is closed, selected file is sent back to TraceFileIdentifier
-      // via BugreportFileSelected event and handled above in onWinscopeEvent where
-      // it is stored in selectedFile. Promise below only resolves after BugreportFileSelected
-      // event has been handled.
+      // emitEvent must be set to propagate event to mediator, which routes file
+      // selection request to AppComponent. User is prompted by dialog to select
+      // which file to process. Once dialog is closed, selected file is sent
+      // back to TraceFileIdentifier via BugreportFileSelected event and handled
+      // above in onWinscopeEvent where it is stored in selectedFile. Promise
+      // below only resolves after BugreportFileSelected event has been handled.
       await this.emitEvent(
         new BugreportFileSelectionRequest(
           brPerfettoFiles.map((file) => file.file.name),
@@ -429,7 +454,7 @@ export class TraceFileIdentifier<T extends FileReader>
       criticalWarnings,
       perfetto: perfettoFile ? [perfettoFile] : [],
       legacy: unzippedLegacyFiles,
-      timezoneInfo: bugreportData?.timezoneInfo,
+      metadata,
     };
   }
 
@@ -444,32 +469,53 @@ export class TraceFileIdentifier<T extends FileReader>
 
   private async extractAndAnalyzeMetadata(
     files: TraceFile[],
-  ): Promise<{mFiles: TraceFile[]; metadata: TraceMetadata}> {
-    const mFiles = [];
-    const metadata: TraceMetadata = {};
+  ): Promise<{metadataFiles: TraceFile[]; metadata?: TraceMetadata}> {
+    const metadataFiles = [];
+    let metadata: TraceMetadata | undefined;
     for (const file of files) {
       const buffer = new Uint8Array(await file.file.arrayBuffer());
       const text = utf8Decode(buffer);
       try {
-        const data = JSON.parse(text);
+        const data = JSON.parse(text) as MetadataJson;
+        // external screen recording metadata JSON
         if (
           data.realToElapsedTimeOffsetNanos !== undefined &&
           data.elapsedRealTimeNanos !== undefined
         ) {
-          metadata.screenRecordingOffsets = {
+          const screenRecordingOffsets = {
             realToElapsedTimeOffsetNanos: BigInt(
               data.realToElapsedTimeOffsetNanos,
             ),
             elapsedRealTimeNanos: BigInt(data.elapsedRealTimeNanos),
           };
-          mFiles.push(file);
+          metadata = {screenRecordingOffsets};
+          metadataFiles.push(file);
+          break;
+        }
+        // winscope metadata JSON from previous session download
+        if (data.timezoneInfo || data.screenRecordingOffsets) {
+          metadata = {};
+          if (data.timezoneInfo) {
+            metadata.timezoneInfo = data.timezoneInfo;
+          }
+          if (data.screenRecordingOffsets) {
+            metadata.screenRecordingOffsets = {
+              elapsedRealTimeNanos: BigInt(
+                data.screenRecordingOffsets.elapsedRealTimeNanos,
+              ),
+              realToElapsedTimeOffsetNanos: BigInt(
+                data.screenRecordingOffsets.realToElapsedTimeOffsetNanos,
+              ),
+            };
+          }
+          metadataFiles.push(file);
           break;
         }
       } catch {
         // swallow - looking for metadata json
       }
     }
-    return {metadata, mFiles};
+    return {metadata, metadataFiles};
   }
 
   private pickLargestFile(files: TraceFile[]): TraceFile | undefined {

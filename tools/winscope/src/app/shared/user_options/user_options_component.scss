@@ -14,4 +14,6 @@
  * limitations under the License.
  */
 
-@use '../styles/user_option';
+.user-option-wrapper {
+  min-width: fit-content;
+}

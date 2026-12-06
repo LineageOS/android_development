@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {FilterFlag} from '@common/filter_flag';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {LogSelectFilter, LogTextFilter} from './log_filters';
@@ -33,6 +34,25 @@ describe('LogFilters', () => {
     filter.updateFilterValue([]);
     predicate = filter.getFilterPredicate();
     expect(predicate('test')).toBeTrue();
+  });
+
+  it('text filter returns keepOnlyMatches based on flag', () => {
+    const textFilter = new TextFilter();
+    const filter = new LogTextFilter(textFilter);
+    expect(filter.keepOnlyMatches()).toBeFalse();
+    textFilter.flags.push(FilterFlag.KEEP_ONLY_MATCHES);
+    expect(filter.keepOnlyMatches()).toBeTrue();
+  });
+
+  it('select filter returns keepOnlyMatches as true', () => {
+    expect(new LogSelectFilter([]).keepOnlyMatches()).toBeTrue();
+  });
+
+  it('select filter exposes filter value', () => {
+    const filter = new LogSelectFilter([]);
+    expect(filter.getFilterValue()).toEqual([]);
+    filter.updateFilterValue(['match']);
+    expect(filter.getFilterValue()).toEqual(['match']);
   });
 
   it('select filter filters by exact match', () => {

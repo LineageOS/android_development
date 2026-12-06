@@ -18,9 +18,17 @@ import {CornerRadii} from '@common/geometry/corner_radii';
 import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {ColumnType, QueryResult, RowIterator,} from '@trace_processor/query_result';
-import {makeSpyQueryResult, makeSpyRowIterator, setupMockIteratorWithRows,} from '@trace_processor/test_utils';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
+import {
+  ColumnType,
+  QueryResult,
+  RowIterator,
+} from '@trace_processor/query_result';
+import {
+  makeSpyQueryResult,
+  makeSpyRowIterator,
+  setupMockIteratorWithRows,
+} from '@trace_processor/testing/test_utils';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
 import {TraceRectBuilder} from '@tree_node/trace_rect_builder';
@@ -501,9 +509,7 @@ describe('SurfaceFlinger RectExtractor', () => {
 
     function layerInputRow(
       overrides: {[key: string]: ColumnType | null} = {},
-    ): {
-      [key: string]: ColumnType | null;
-    } {
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         snapshot_id: currSnapshotId,
         layer_id: 1n,
@@ -519,9 +525,7 @@ describe('SurfaceFlinger RectExtractor', () => {
 
     function layerBoundsRow(
       overrides: {[key: string]: ColumnType | null} = {},
-    ): {
-      [key: string]: ColumnType | null;
-    } {
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         snapshot_id: currSnapshotId,
         layer_id: 1n,
@@ -538,9 +542,7 @@ describe('SurfaceFlinger RectExtractor', () => {
 
     function layerCombinedRow(
       overrides: {[key: string]: ColumnType | null} = {},
-    ): {
-      [key: string]: ColumnType | null;
-    } {
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         snapshot_id: currSnapshotId,
         layer_id: 1n,
@@ -756,6 +758,14 @@ describe('SurfaceFlinger RectExtractor', () => {
       checkDisplaysExtracted([expectedRect]);
     });
 
+    it('extracts display rect with empty name', () => {
+      setupMockIteratorWithRows(snapshotIter, [
+        defaultDisplayRow({display_name: ''}),
+      ]);
+      const expectedRect = makeExpectedDisplayRect('Unknown Display');
+      checkDisplaysExtracted([expectedRect]);
+    });
+
     it('extracts 2 displays for same snapshot id', () => {
       const display1Values = defaultDisplayRow();
       const display2Values = {
@@ -824,9 +834,7 @@ describe('SurfaceFlinger RectExtractor', () => {
 
     function defaultDisplayRow(
       overrides: {[key: string]: ColumnType | null} = {},
-    ): {
-      [key: string]: ColumnType | null;
-    } {
+    ): {[key: string]: ColumnType | null} {
       const defaults = {
         display_id: 123n,
         display_name: 'Display 123',

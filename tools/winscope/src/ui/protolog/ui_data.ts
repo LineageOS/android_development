@@ -14,66 +14,34 @@
  * limitations under the License.
  */
 
-import {Timestamp} from '@common/time/time';
-import {TraceEntry} from '@trace_api/trace';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {ColumnSpec, LogEntry, LogField, LogFieldValue, LogHeader, UiDataLog,} from '@ui/shared/log/ui_data_log';
+import {
+  ColumnSpec,
+  LogEntry,
+  LogField,
+  LogFieldValue,
+  LogHeader,
+  UiDataLog,
+} from '@ui/shared/log/ui_data_log';
 
+/**
+ * A class that stores the UI data for the Protolog module.
+ */
 export class UiData implements UiDataLog {
   constructor(
     public headers: LogHeader[],
-    public entries: ProtologEntry[],
+    public entries: Array<LogEntry<HierarchyTreeNode>>,
     public currentIndex: undefined | number,
     public selectedIndex: undefined | number,
     public scrollToIndex: undefined | number,
+    public searchMatches: number[],
   ) {}
 
   isFetchingData = false;
   checkScrollViewportCount = 0;
 
   static createEmpty(): UiData {
-    return new UiData([], [], undefined, undefined, undefined);
-  }
-}
-
-export class ProtologEntry implements LogEntry {
-  readonly getPropertiesTree = undefined;
-
-  constructor(
-    public traceEntry: TraceEntry<HierarchyTreeNode>,
-    public fields: LogField[],
-  ) {}
-
-  formatForClipboard(timeOnly: boolean): string {
-    const timestamp = this.traceEntry.getTimestamp();
-
-    const fieldValues = this.fields.map((field) => {
-      const value = field.value;
-      let stringValue: string;
-
-      if (value === null || value === undefined) {
-        stringValue = ' ';
-      } else if (Array.isArray(value)) {
-        stringValue = value
-          .map((item) => {
-            if (typeof item === 'string') {
-              return item;
-            }
-            return item.propertyValue;
-          })
-          .join(', ');
-      } else if (value instanceof Timestamp) {
-        stringValue = value.format(timeOnly);
-      } else {
-        stringValue = value.toString();
-      }
-
-      return stringValue.replace(/\n/g, '\t');
-    });
-
-    const allColumns = [timestamp, ...fieldValues];
-
-    return allColumns.join('\t');
+    return new UiData([], [], undefined, undefined, undefined, []);
   }
 }
 

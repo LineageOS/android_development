@@ -16,13 +16,13 @@ limitations under the License.
 
 <virtual-scroll-viewport
   #treeContainer
-  [itemCount]="filteredRows.length"
+  [itemCount]="filteredRows().length"
   [heightPredictor]="heightPredictor()"
   (visibleRangeChanged)="onVisibleRangeChanged()"
   class="tree-scroll"
 >
   @let highlighted = highlightedItem();
-  @for (row of filteredRows; track row.node.id) {
+  @for (row of filteredRows(); track row.node.id) {
     @if (isRowVisible($index)) {
       <tree-node
         virtualRow
@@ -47,6 +47,7 @@ limitations under the License.
         [isSelected]="isHighlighted(row.node, highlighted)"
         [showStateIcon]="getShowStateIcon(row.node)"
         [dataView]="dataView()"
+        [showCopyButtons]="showCopyButtons()"
         (toggleTreeChange)="toggleTree(row)"
         (rectShowStateChange)="toggleRectShowState(row.node)"
         (expandTreeChange)="expandTree(row)"

@@ -1,0 +1,37 @@
+<!--
+Copyright (C) 2026 The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0 (the "License");
+ou may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<button
+  mat-flat-button
+  [color]="buttonColor()"
+  [disabled]="isUnavailable()"
+  [class.not-enabled]="!enabled()"
+  class="user-option"
+  [style.cursor]="'pointer'"
+  [matTooltip]="tooltip()"
+  matTooltipShowDelay="250"
+  (click)="onUserOptionChange()"
+>
+  <span class="user-option-label" [class.with-chip]="!!chip()">
+    <span> {{ name() }} </span>
+    @if (chip()) {
+      <div class="user-option-chip">{{ chip()?.short }}</div>
+    }
+    @if (icon()) {
+      <mat-icon class="material-symbols-outlined"> {{ icon() }} </mat-icon>
+    }
+  </span>
+</button>

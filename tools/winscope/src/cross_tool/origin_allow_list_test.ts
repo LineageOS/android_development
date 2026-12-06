@@ -16,7 +16,7 @@
 
 import {GlobalConfig} from '@compat/global_config';
 
-import {isAllowed, isAllowedIframeParentOrigin} from './origin_allow_list';
+import {isAllowed} from './origin_allow_list';
 
 describe('OriginAllowList', () => {
   const prod = jasmine.createSpyObj<GlobalConfig>('GlobalConfig', [
@@ -55,15 +55,15 @@ describe('OriginAllowList', () => {
       expect(isAllowed('https://evil.com/google.com', prod)).toBeFalse();
     });
 
-    it('allows googleplex.com', () => {
-      expect(isAllowed('https://googleplex.com', prod)).toBeTrue();
-      expect(isAllowed('https://subdomain.googleplex.com', prod)).toBeTrue();
+    it('allows android.com', () => {
+      expect(isAllowed('https://android.com', prod)).toBeTrue();
+      expect(isAllowed('https://subdomain.android.com', prod)).toBeTrue();
     });
 
-    it('denies pseudo googleplex.com', () => {
-      expect(isAllowed('https://evilgoogleplex.com', prod)).toBeFalse();
+    it('denies pseudo android.com', () => {
+      expect(isAllowed('https://evilandroid.com', prod)).toBeFalse();
       expect(
-        isAllowed('https://evil.com/subdomain.googleplex.com', prod),
+        isAllowed('https://evil.com/subdomain.android.com', prod),
       ).toBeFalse();
     });
 
@@ -78,64 +78,42 @@ describe('OriginAllowList', () => {
         isAllowed('https://evil.com/subdomain.perfetto.dev', prod),
       ).toBeFalse();
     });
-  });
 
-  describe('isAllowedIframeParentOrigin', () => {
-    const DEV_AND_PROD_ORIGINS = [
-      'https://random.proxy.googlers.com',
-      'https://another123.proxy.googlers.com',
-    ];
-
-    const PROD_ONLY_ORIGINS = [
-      'https://winscope.corp.google.com',
-      'https://winscope-staging.corp.google.com',
-      'https://winscope-autopush.corp.google.com',
-    ];
-
-    const DENIED_ORIGINS = [
-      'https://google.com',
-      'http://localhost:8082',
-      'https://evil.com',
-    ];
-
-    it('allows prod origins in prod mode', () => {
-      for (const origin of PROD_ONLY_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, prod))
-          .withContext(origin)
-          .toBeTrue();
-      }
-      for (const origin of DEV_AND_PROD_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, prod))
-          .withContext(origin)
-          .toBeTrue();
-      }
+    it('denies localhost by default', () => {
+      expect(isAllowed('http://localhost:8081', prod)).toBeFalse();
+      expect(isAllowed('https://127.0.0.1:8081', prod)).toBeFalse();
     });
 
-    it('allows dev origins in dev mode', () => {
-      for (const origin of DEV_AND_PROD_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, dev))
-          .withContext(origin)
-          .toBeTrue();
-      }
+    it('allows localhost/loopback if allowLocalhost option is true', () => {
+      expect(
+        isAllowed('http://localhost:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('https://127.0.0.1:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('http://[::1]:8081', prod, {allowLocalhost: true}),
+      ).toBeTrue();
+      expect(
+        isAllowed('https://google.com', prod, {allowLocalhost: true}),
+      ).toBeTrue();
     });
 
-    it('do not allows prod origins in dev mode', () => {
-      for (const origin of PROD_ONLY_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, dev))
-          .withContext(origin)
-          .toBeFalse();
-      }
+    it('allows Chrome Extension origin if allowExtension option is true', () => {
+      const extensionOrigin =
+        'chrome-extension://mbbaofdfoekifkfpgehgffcpagbbjkmj';
+      expect(isAllowed(extensionOrigin, prod)).toBeFalse();
+      expect(
+        isAllowed(extensionOrigin, prod, {allowExtension: true}),
+      ).toBeTrue();
     });
 
-    it('denies random origins', () => {
-      for (const origin of DENIED_ORIGINS) {
-        expect(isAllowedIframeParentOrigin(origin, dev))
-          .withContext(origin)
-          .toBeFalse();
-        expect(isAllowedIframeParentOrigin(origin, dev))
-          .withContext(origin)
-          .toBeFalse();
-      }
+    it('denies unauthorized extension origins even if allowExtension option is true', () => {
+      expect(
+        isAllowed('chrome-extension://other_random_extension_id', prod, {
+          allowExtension: true,
+        }),
+      ).toBeFalse();
     });
   });
 });

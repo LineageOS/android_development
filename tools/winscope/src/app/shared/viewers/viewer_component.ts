@@ -14,21 +14,25 @@
  * limitations under the License.
  */
 
-import {Directive, ElementRef, Inject, input, output} from '@angular/core';
+import {Directive, ElementRef, inject, input, output} from '@angular/core';
+import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
 import {PersistentStore} from '@common/store/persistent_store';
 import {TraceType} from '@trace_api/trace_type';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
-import {RectShowStateChangeDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {
+  RectShowStateChangeDetail,
+  TimestampClickDetail,
+} from '@ui/shared/viewers/viewer_event_details';
 
 @Directive()
 export class ViewerComponent<T> {
   TraceType = TraceType;
   CollapsibleSectionType = CollapsibleSectionType;
 
-  constructor(@Inject(ElementRef) readonly elementRef: ElementRef) {}
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly inputData = input<T>();
   readonly store = input<PersistentStore>();

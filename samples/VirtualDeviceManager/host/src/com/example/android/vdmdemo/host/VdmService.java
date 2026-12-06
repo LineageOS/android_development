@@ -43,7 +43,6 @@ import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.ActivityListener;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.sensor.VirtualSensorConfig;
-import android.companion.virtualdevice.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -615,7 +614,7 @@ public final class VdmService extends Hilt_VdmService {
                     builder.setWakeUpSensor(sensor.getIsWakeUpSensor())
                             .setReportingMode(sensor.getReportingMode());
                 }
-                if (Flags.virtualSensorAdditionalInfo()) {
+                if (BuildCompat.isAtLeastB_1()) {
                     builder.setAdditionalInfoSupported(sensor.getIsAdditionalInfoSupported());
                 }
                 virtualDeviceBuilder.addVirtualSensorConfig(builder.build());

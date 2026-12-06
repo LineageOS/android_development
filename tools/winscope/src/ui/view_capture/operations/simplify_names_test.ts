@@ -34,7 +34,10 @@ describe('SimplifyNames', () => {
         .setName('test.package.name@123456789')
         .setChildren(
           Array.from({length: 5}, () => {
-            return {id: 'ViewNode', name: 'test.package.name@123456789'};
+            return {
+              id: 'ViewNode',
+              name: 'test.package.name@123456789',
+            };
           }),
         )
         .build(),

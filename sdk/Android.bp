@@ -71,16 +71,18 @@ genrule {
         soong_config_variable("sdk", "PLATFORM_IS_BASE_SDK"),
         soong_config_variable("sdk", "PLATFORM_VERSION_CODENAME"),
         soong_config_variable("sdk", "PLATFORM_PREVIEW_SDK_VERSION"),
+        soong_config_variable("sdk", "PLATFORM_SDK_PACKAGE_REVISION"),
     ), {
-        (any @ platform_version, any @ platform_sdk_version, any @ platform_sdk_ext_version, any @ is_base_sdk, any @ platform_version_codename, any @ platform_preview_sdk_version): "sed" +
-            " -e 's/$${PLATFORM_VERSION}/" + platform_version + "/'" +
+        (any @ platform_version, any @ platform_sdk_version, any @ platform_sdk_ext_version, any @ is_base_sdk, any @ platform_version_codename, any @ platform_preview_sdk_version, any @ platform_sdk_package_revision): "sed" +
+            " -e 's/$${gLATFORM_VERSION}/" + platform_version + "/'" +
             " -e 's/$${PLATFORM_SDK_VERSION}/" + platform_sdk_version + "/'" +
             " -e 's/$${PLATFORM_SDK_EXTENSION_VERSION}/" + platform_sdk_ext_version + "/'" +
             " -e 's/$${PLATFORM_IS_BASE_SDK}/" + is_base_sdk + "/'" +
             " -e 's/$${PLATFORM_VERSION_CODENAME}/" + platform_version_codename + "/'" +
             " -e 's/$${PLATFORM_PREVIEW_SDK_VERSION}/" + platform_preview_sdk_version + "/'" +
+            " -e 's/$${PLATFORM_SDK_PACKAGE_REVISION}/" + platform_sdk_package_revision + "/'" +
             " $(in) > $(out)",
-        (default, default, default, default, default, default): "echo error: select expansion failed >&2; false",
+        (default, default, default, default, default, default, default): "echo error: select expansion failed >&2; false",
     }),
 }
 

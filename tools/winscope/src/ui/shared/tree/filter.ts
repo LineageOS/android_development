@@ -18,6 +18,9 @@ import {Operation} from '@tree_node/operation';
 import {TreeNode} from '@tree_node/tree_node';
 import {TreeNodeFilter} from '@ui/shared/tree/ui_tree_node_helpers';
 
+/**
+ * A filter for tree nodes.
+ */
 export class Filter<T extends TreeNode> implements Operation<T> {
   constructor(
     private predicates: TreeNodeFilter[],

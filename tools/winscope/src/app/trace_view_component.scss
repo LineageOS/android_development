@@ -44,7 +44,7 @@
 }
 
 .tab:not(.last):after {
-  content: "";
+  content: '';
   position: absolute;
   right: 0;
   height: 60%;
@@ -58,21 +58,30 @@
   align-items: center;
 }
 
-.filter-presets {
-  line-height: 24px;
+.tab-settings-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: fit-content;
+  height: fit-content;
+  gap: 2px;
+}
+
+.tab-settings {
+  line-height: 20px;
   padding: 0 10px;
   margin-inline: 10px;
   min-width: fit-content;
   height: fit-content;
 }
 
-.filter-presets-label {
+.tab-settings-label {
   display: flex;
   flex-direction: row;
   align-items: center;
 }
 
-.filter-presets-label .mat-icon {
+.tab-settings-label .mat-icon {
   margin-inline-end: 5px;
 }
 

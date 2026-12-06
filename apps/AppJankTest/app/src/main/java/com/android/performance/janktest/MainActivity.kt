@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
                                     "ListView" -> Intent(this, ListViewActivity::class.java)
                                     "RecyclerView" -> Intent(this, RecyclerViewActivity::class.java)
                                     "LazyColumn" -> Intent(this, LazyColumnActivity::class.java)
+                                    "WebView" -> Intent(this, WebViewActivity::class.java)
+                                    "IME" -> Intent(this, ImeJankActivity::class.java)
                                     else -> null
                                 }
                             intent?.let { startActivity(it) }
@@ -72,7 +74,12 @@ data class Category(val name: String, val options: List<String>)
 
 @Composable
 fun MainMenuScreen(onOptionClick: (String) -> Unit) {
-    val categories = listOf(Category("Scrolling", listOf("ListView", "RecyclerView", "LazyColumn")))
+    val categories =
+        listOf(
+            Category("Scrolling", listOf("ListView", "RecyclerView", "LazyColumn")),
+            Category("Web", listOf("WebView")),
+            Category("Input", listOf("IME")),
+        )
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {

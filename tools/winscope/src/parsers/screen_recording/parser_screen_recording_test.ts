@@ -13,24 +13,32 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {assertDefined} from '@common/assert';
+import {getFixtureFile} from '@common/testing/io_helpers';
+import {
+  makeConverterNoRteOffsets,
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
-import {NonPerfettoParserProvider} from '@parsers/fixture_utils';
+import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
+import {
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {FileReader} from '@trace_api/file_reader';
 import {Parser} from '@trace_api/parser';
+import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
-import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
 
-import {spyOnThumbnailGenerator, waitForThumbnailGeneration,} from './test_helpers';
+import {ParserScreenRecording} from './parser_screen_recording';
 
 describe('ParserScreenRecording', () => {
   let parser: Parser<MediaBasedTraceEntry> & FileReader;
-  let thumbnailSpy: jasmine.Spy;
 
   describe('metadata v2', () => {
     beforeAll(async () => {
-      thumbnailSpy = spyOnThumbnailGenerator();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       parser = (await new NonPerfettoParserProvider()
         .addFile(
@@ -74,17 +82,22 @@ describe('ParserScreenRecording', () => {
     });
 
     it('generates thumbnail', async () => {
-      await waitForThumbnailGeneration(thumbnailSpy);
-      const entry0 = await parser.getEntry(0);
-      expect(entry0.thumbnail).toBeDefined();
-      const entry1 = await parser.getEntry(1);
-      expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+      await checkThumbnail();
+    });
+
+    it('retrieves decoded frame', async () => {
+      expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
+    });
+
+    it('retrieves decoded frame with automatic direction forwards and backwards', async () => {
+      expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
+      expect(await (await parser.getEntry(5)).getFrame()).toBeDefined();
+      expect(await (await parser.getEntry(2)).getFrame()).toBeDefined();
     });
   });
 
   describe('metadata v3', () => {
     beforeAll(async () => {
-      thumbnailSpy = spyOnThumbnailGenerator();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       parser = (await new NonPerfettoParserProvider()
         .addFile(
@@ -128,11 +141,11 @@ describe('ParserScreenRecording', () => {
     });
 
     it('generates thumbnail', async () => {
-      await waitForThumbnailGeneration(thumbnailSpy);
-      const entry0 = await parser.getEntry(0);
-      expect(entry0.thumbnail).toBeDefined();
-      const entry1 = await parser.getEntry(1);
-      expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+      await checkThumbnail();
+    });
+
+    it('retrieves decoded frame', async () => {
+      expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
     });
   });
 
@@ -141,7 +154,6 @@ describe('ParserScreenRecording', () => {
     const realtoElapsedNs = 10n;
 
     beforeAll(async () => {
-      thumbnailSpy = spyOnThumbnailGenerator();
       jasmine.addCustomEqualityTester(timestampEqualityTester);
       parser = (await new NonPerfettoParserProvider()
         .addFile(
@@ -193,11 +205,11 @@ describe('ParserScreenRecording', () => {
     });
 
     it('generates thumbnail', async () => {
-      await waitForThumbnailGeneration(thumbnailSpy);
-      const entry0 = await parser.getEntry(0);
-      expect(entry0.thumbnail).toBeDefined();
-      const entry1 = await parser.getEntry(1);
-      expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+      await checkThumbnail();
+    });
+
+    it('retrieves decoded frame', async () => {
+      expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
     });
   });
 
@@ -223,7 +235,9 @@ describe('ParserScreenRecording', () => {
 
     describe('with date and UID format', () => {
       checkStartTimeInFilename(
-        `test/2025-06-27_11-54-32-1234567890abcdef1234567890abcdef-${startTimeMs}-screen.mp4`,
+        `test/2025-06-27_11-54-32-1234567890abcdef1234567890abcdef-${
+          startTimeMs
+        }-screen.mp4`,
       );
 
       it('fails to parse invalid format', async () => {
@@ -266,7 +280,6 @@ describe('ParserScreenRecording', () => {
 
     function checkStartTimeInFilename(filename: string) {
       beforeAll(async () => {
-        thumbnailSpy = spyOnThumbnailGenerator();
         jasmine.addCustomEqualityTester(timestampEqualityTester);
         parser = (await new NonPerfettoParserProvider()
           .addFile(
@@ -306,13 +319,32 @@ describe('ParserScreenRecording', () => {
       });
 
       it('generates thumbnail', async () => {
-        await waitForThumbnailGeneration(thumbnailSpy);
-        const entry0 = await parser.getEntry(0);
-        expect(entry0.thumbnail).toBeDefined();
-        const entry1 = await parser.getEntry(1);
-        expect(entry1.thumbnail).toEqual(entry0.thumbnail);
+        await checkThumbnail();
+      });
+
+      it('retrieves decoded frame', async () => {
+        expect(await (await parser.getEntry(0)).getFrame()).toBeDefined();
       });
     }
+  });
+
+  describe('MIME type enforcement', () => {
+    it('forces video/mp4 mime type for frameData', async () => {
+      const fixtureFile = await getFixtureFile(
+        'traces/elapsed_and_real_timestamp/screen_recording_metadata_v2.mp4',
+      );
+      const mockFile = new File([await fixtureFile.arrayBuffer()], 'test.mp4', {
+        type: '',
+      });
+      const traceFile = new TraceFile(mockFile);
+      const timestampConverter = makeConverterNoRteOffsets();
+      const parser = new ParserScreenRecording(traceFile, timestampConverter);
+      await parser.parse();
+
+      const entry = await parser.getEntry(0);
+      const frameData = assertDefined(entry.frameData);
+      expect(frameData.type).toEqual('video/mp4');
+    });
   });
 
   async function checkFailsToParseFilename(filename: string) {
@@ -323,5 +355,14 @@ describe('ParserScreenRecording', () => {
       )
       .getAll();
     expect(parsers.length).toBe(0);
+  }
+
+  async function checkThumbnail() {
+    const entry0 = await parser.getEntry(0);
+    expect(entry0.thumbnail).toBeDefined();
+    expect(await entry0.thumbnail?.getThumbWidth()).toBe(150);
+    expect(await entry0.thumbnail?.getThumbHeight()).toBe(333);
+    const entry1 = await parser.getEntry(1);
+    expect(entry1.thumbnail).toEqual(entry0.thumbnail);
   }
 });

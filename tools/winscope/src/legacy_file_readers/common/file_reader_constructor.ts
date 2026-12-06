@@ -25,8 +25,10 @@ import {LegacyFileReader} from './legacy_file_reader';
  * parsing a specific {@link TraceFile}.
  *
  * @param trace The trace file to be read/parsed.
- * @param timestampConverter Component used to normalize timestamps extracted from the trace.
- * @return A promise resolving to an array of reader instances for the trace (empty if not applicable).
+ * @param timestampConverter Component used to normalize timestamps extracted
+ *     from the trace.
+ * @return A promise resolving to an array of reader instances for the trace
+ *     (empty if not applicable).
  */
 export type FileReaderConstructor = (
   trace: TraceFile,

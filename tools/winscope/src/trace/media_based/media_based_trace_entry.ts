@@ -23,30 +23,59 @@ import {Thumbnail} from './thumbnail';
  * HTMLCanvasElement.
  */
 export interface MediaBasedTraceEntry {
-  thumbnail: Thumbnail | undefined;
-  frameData: Blob | undefined;
+  thumbnail?: Thumbnail;
+  frameData?: Blob;
   videoTimeSeconds: number;
-  frame: MediaBasedFrame<ImageBitmap> | undefined;
+  getFrame(): Promise<MediaBasedFrame<ImageBitmap> | undefined>;
 }
 
+/**
+ * Represents a single entry in a media-based trace that contains video data.
+ */
 export class VideoEntry implements MediaBasedTraceEntry {
-  readonly frame = undefined;
-
   constructor(
     readonly frameData: Blob,
     readonly videoTimeSeconds: number,
-    readonly thumbnail: Thumbnail | undefined = undefined,
+    private readonly retrieveOverlayFrame?: () => Promise<
+      {frame: ImageBitmap; rotationAngle: number} | undefined
+    >,
+    readonly thumbnail?: Thumbnail,
   ) {}
+
+  async getFrame(): Promise<MediaBasedFrame<ImageBitmap> | undefined> {
+    if (!this.retrieveOverlayFrame) {
+      return undefined;
+    }
+    try {
+      const overlayFrame = await this.retrieveOverlayFrame();
+      if (!overlayFrame) {
+        return undefined;
+      }
+      return new MediaBasedFrame<ImageBitmap>(
+        overlayFrame.frame,
+        overlayFrame.rotationAngle,
+      );
+    } catch (e) {
+      return undefined;
+    }
+  }
 }
 
+/**
+ * Represents a single entry in a media-based trace that contains canvas data.
+ */
 export class CanvasEntry implements MediaBasedTraceEntry {
   readonly videoTimeSeconds = 0;
   readonly frameData = undefined;
   readonly thumbnail = undefined;
 
-  readonly frame: MediaBasedFrame<ImageBitmap>;
+  private readonly frame: MediaBasedFrame<ImageBitmap>;
 
   constructor(image: ImageBitmap, rotationAngle = 0) {
     this.frame = new MediaBasedFrame<ImageBitmap>(image, rotationAngle);
+  }
+
+  async getFrame(): Promise<MediaBasedFrame<ImageBitmap> | undefined> {
+    return this.frame;
   }
 }

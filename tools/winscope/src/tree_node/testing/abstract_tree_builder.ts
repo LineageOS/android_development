@@ -22,9 +22,9 @@
  * and ensures that essential properties like id and name are set before
  * the build process.
  *
- * Subclasses must implement `makeRootNode` to create the specific root node type
- * and `addOrReplaceChildNode` to define how child elements (`U`) are integrated
- * into the tree structure (`T`).
+ * Subclasses must implement `makeRootNode` to create the specific root node
+ * type and `addOrReplaceChildNode` to define how child elements (`U`) are
+ * integrated into the tree structure (`T`).
  *
  * @template T The type of the root node being built.
  * @template U The type of the children used to build the tree.

@@ -16,7 +16,6 @@
 
 import {assertDefined} from '@common/assert';
 import {decompressGZipFile, isGZipFile, isZipFile, unzipFile} from '@common/io';
-import {TimezoneInfo} from '@common/time/time';
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyFileReaderFactory} from '@legacy_file_readers/common/legacy_file_reader_factory';
@@ -33,48 +32,50 @@ import {FileReaderViewCapture} from '@legacy_file_readers/view_capture/file_read
 import {FileReaderWindowManager} from '@legacy_file_readers/window_manager/file_reader_window_manager';
 import {FileReaderWindowManagerDump} from '@legacy_file_readers/window_manager/file_reader_window_manager_dump';
 import {Analytics} from '@logging/analytics';
-import {ProgressListener} from '@messaging/progress_listener';
 import {UserWarning} from '@messaging/user_warning';
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
+import {
+  EmitEvent,
+  WinscopeEventEmitter,
+} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
-import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
-import {ParserInputMethodClients} from '@parsers/input_method/parser_input_method_clients';
-import {ParserInputMethodManagerService} from '@parsers/input_method/parser_input_method_manager_service';
-import {ParserInputMethodService} from '@parsers/input_method/parser_input_method_service';
-import {ParserKeyEvent} from '@parsers/input/parser_key_event';
-import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
 import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
-import {ParserProtolog} from '@parsers/protolog/parser_protolog';
-import {ParserSurfaceFlinger} from '@parsers/surface_flinger/parser_surface_flinger';
-import {ParserTransactions} from '@parsers/transactions/parser_transactions';
-import {ParserTransitions} from '@parsers/transitions/parser_transitions';
-import {ParserViewCapture} from '@parsers/view_capture/parser_view_capture';
-import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager';
+import {createStandardPerfettoParserFactory} from '@parsers/standard_perfetto_parser_factory';
 import {UserNotifier} from '@services/user_notifier';
 import {FilesSource} from '@trace_api/files_source';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceMetadata} from '@trace_api/trace_metadata';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Subject} from 'rxjs';
 
 import {NonPerfettoParserFactory} from './non_perfetto_parser_factory';
 import {ParsingErrorType} from './parsing_error_type';
+import {ProtologStatName} from './protolog_stat_name';
 import {IdentifiedFiles, TraceFileIdentifier} from './trace_file_identifier';
-import {makeWarningCorruptedArchive, makeWarningNoValidFiles, makeWarningTraceProcessorError, makeWarningUnsupportedFileFormat,} from './warnings';
+import {
+  makeWarningCorruptedArchive,
+  makeWarningNoValidFiles,
+  makeWarningTraceProcessorError,
+  makeWarningUnsupportedFileFormat,
+} from './warnings';
 
+/**
+ * The result of loading trace files.
+ */
 export interface FileLoaderResult {
   legacy: LegacyFileReader[];
   nonPerfetto: FileReaderAndParser[];
   perfetto: FileReaderAndParser[];
   lostPerfettoPackets: number;
-  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType>;
+  traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>;
   traceGeometryData: TraceGeometryData;
   warnings: UserWarning[];
-  timezoneInfo: TimezoneInfo | undefined;
+  metadata?: TraceMetadata;
 }
 
 /**
@@ -85,11 +86,10 @@ export interface FileLoaderResult {
  * - Reading and identifying files
  */
 export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
-  private traceFileFilter = new TraceFileIdentifier<FileReaderAndParser>();
+  private fileIdentifier = new TraceFileIdentifier<FileReaderAndParser>();
   private traceGeometryData = new TraceGeometryData();
   private readonly timestampConverter: TimestampConverter;
-  private timezoneInfo: TimezoneInfo | undefined;
-  private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType> =
+  private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]> =
     new Map();
 
   constructor(timestampConverter: TimestampConverter) {
@@ -97,19 +97,19 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   }
 
   setEmitEvent(callback: EmitEvent) {
-    this.traceFileFilter.setEmitEvent(callback);
+    this.fileIdentifier.setEmitEvent(callback);
   }
 
   async onWinscopeEvent(event: WinscopeEvent) {
-    await this.traceFileFilter.onWinscopeEvent(event);
+    await this.fileIdentifier.onWinscopeEvent(event);
   }
 
   async load(
     files: File[],
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<FileLoaderResult> {
-    const unzippedFiles = await this.unzipFiles(files, progressListener);
+    const unzippedFiles = await this.unzipFiles(files, progressSubject);
     if (unzippedFiles.length === 0) {
       UserNotifier.add(makeWarningNoValidFiles());
       return {
@@ -119,8 +119,8 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
         perfetto: [],
         traceTypesWithParsingErrors: new Map(),
         traceGeometryData: this.traceGeometryData,
-        timezoneInfo: this.timezoneInfo,
         warnings: [],
+        metadata: undefined,
       };
     }
 
@@ -129,7 +129,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       lostPerfettoPackets,
       traceTypesWithParsingErrors,
       warnings,
-    } = await this.loadUnzippedFiles(unzippedFiles, source, progressListener);
+    } = await this.loadUnzippedFiles(unzippedFiles, source, progressSubject);
 
     return {
       legacy: identifiedFiles.legacy,
@@ -138,33 +138,25 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       perfetto: identifiedFiles.perfetto,
       traceTypesWithParsingErrors,
       traceGeometryData: this.traceGeometryData,
-      timezoneInfo: this.timezoneInfo,
       warnings,
+      metadata: identifiedFiles.metadata,
     };
   }
 
   private async loadUnzippedFiles(
     unzippedFiles: TraceFile[],
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<{
     identifiedFiles: IdentifiedFiles<FileReaderAndParser>;
     lostPerfettoPackets: number;
-    traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType>;
+    traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]>;
     warnings: UserWarning[];
   }> {
     const warnings: UserWarning[] = [];
 
-    const tryIdentifyLegacy = (
-      files: TraceFile[],
-      timezoneInfo?: TimezoneInfo,
-    ) => {
-      return this.processLegacyFiles(
-        files,
-        timezoneInfo,
-        source,
-        progressListener,
-      );
+    const tryIdentifyLegacy = (files: TraceFile[]) => {
+      return this.processLegacyFiles(files, source, progressSubject);
     };
 
     const tryIdentifyNonPerfetto = (
@@ -175,7 +167,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
         files,
         metadata,
         source,
-        progressListener,
+        progressSubject,
       );
     };
 
@@ -183,12 +175,12 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       return this.processPerfettoFile(
         file,
         source,
-        progressListener,
+        progressSubject,
         makeWarningUnsupportedFileFormat(file.getDescriptor()),
       );
     };
 
-    const identifiedFiles = await this.traceFileFilter.identifyFiles(
+    const identifiedFiles = await this.fileIdentifier.identifyFiles(
       unzippedFiles,
       tryIdentifyLegacy,
       tryIdentifyNonPerfetto,
@@ -217,19 +209,14 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
 
   private async processLegacyFiles(
     files: TraceFile[],
-    timezoneInfo: TimezoneInfo | undefined,
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<ProcessedFiles<LegacyFileReader>> {
-    if (timezoneInfo) {
-      this.timezoneInfo = timezoneInfo;
-    }
-
     const startTimeMs = Date.now();
     const processed = await this.createFileReaderFactory().processFiles(
       files,
       assertDefined(this.timestampConverter),
-      progressListener,
+      progressSubject,
     );
 
     Analytics.Loading.logFileParsingTime(
@@ -246,14 +233,14 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
     files: TraceFile[],
     metadata: TraceMetadata,
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<ProcessedFiles<FileReaderAndParser>> {
     const startTimeMs = Date.now();
     const processed = await new NonPerfettoParserFactory().processFiles(
       files,
       assertDefined(this.timestampConverter),
       metadata,
-      progressListener,
+      progressSubject,
     );
 
     Analytics.Loading.logFileParsingTime(
@@ -269,14 +256,14 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   private async processPerfettoFile(
     file: TraceFile,
     source: FilesSource,
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
     onFailureWarning: UserWarning,
   ): Promise<Array<FileReaderAndParser<HierarchyTreeNode>>> {
     const startTimeMs = Date.now();
     const processedFile = await this.createPerfettoParserFactory().processFile(
       file,
       assertDefined(this.timestampConverter),
-      progressListener,
+      progressSubject,
     );
     Analytics.Loading.logFileParsingTime(
       'perfetto',
@@ -307,12 +294,12 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
 
   private async unzipFiles(
     files: File[],
-    progressListener: ProgressListener | undefined,
+    progressSubject: Subject<ProgressUpdate> | undefined,
   ): Promise<TraceFile[]> {
     const unzippedFiles: TraceFile[] = [];
     const progressMessage = 'Unzipping files...';
 
-    progressListener?.onProgressUpdate(progressMessage, 0);
+    progressSubject?.next({message: progressMessage, percentage: 0});
 
     for (let i = 0; i < files.length; i++) {
       let file = files[i];
@@ -320,7 +307,10 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       const onSubProgressUpdate = (subPercentage: number) => {
         const totalPercentage =
           (100 * i) / files.length + subPercentage / files.length;
-        progressListener?.onProgressUpdate(progressMessage, totalPercentage);
+        progressSubject?.next({
+          message: progressMessage,
+          percentage: totalPercentage,
+        });
       };
 
       if (await isGZipFile(file)) {
@@ -342,17 +332,18 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
         unzippedFiles.push(new TraceFile(file));
       }
     }
-    progressListener?.onProgressUpdate(progressMessage, 100);
+    progressSubject?.next({message: progressMessage, percentage: 100});
 
     return unzippedFiles;
   }
 
   /**
    * Checks for trace processor errors.
-   * @return A map of the traces that have processor errors and the type of error: incomplete data or incorrect data.
+   * @return A map of the traces that have processor errors and the type of
+   *     error.
    */
   private async checkForTraceProcessorErrors(): Promise<
-    Map<TraceType, ParsingErrorType>
+    Map<TraceType, ParsingErrorType[]>
   > {
     const traceProcessor = TraceProcessorFactory.getSingleInstance();
 
@@ -361,7 +352,7 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
       "WHERE (name LIKE '%winscope%' OR name = 'android_input_event_parse_errors') AND value > 0";
 
     const stats = await traceProcessor.query(sql);
-    const errorKewordsByTraceType = new Map<TraceType, string>([
+    const errorKeywordsByTraceType = new Map<TraceType, string>([
       [TraceType.INPUT_METHOD_CLIENTS, 'inputmethod_clients'],
       [TraceType.INPUT_METHOD_MANAGER_SERVICE, 'inputmethod_manager_service'],
       [TraceType.INPUT_METHOD_SERVICE, 'inputmethod_service'],
@@ -386,18 +377,29 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
           continue;
         }
 
-        for (const [traceType, keyword] of errorKewordsByTraceType.entries()) {
+        if (name === ProtologStatName.MESSAGE_COLLISION_RESOLVED) {
+          continue;
+        }
+
+        for (const [traceType, keyword] of errorKeywordsByTraceType.entries()) {
           if (name.includes(keyword)) {
-            if (name === 'winscope_protolog_view_config_collision') {
-              this.traceTypesWithParsingErrors.set(
-                traceType,
-                ParsingErrorType.DATA_INCORRECT,
-              );
+            let newErrorType: ParsingErrorType;
+
+            if (
+              name === ProtologStatName.MESSAGE_COLLISION ||
+              name === ProtologStatName.GROUP_TAG_COLLISION
+            ) {
+              newErrorType = ParsingErrorType.DECODING_HASH_COLLISION;
             } else {
-              this.traceTypesWithParsingErrors.set(
-                traceType,
-                ParsingErrorType.DATA_INCOMPLETE,
-              );
+              newErrorType = ParsingErrorType.DATA_INCOMPLETE;
+            }
+
+            const existingErrors =
+              this.traceTypesWithParsingErrors.get(traceType) || [];
+
+            if (!existingErrors.includes(newErrorType)) {
+              existingErrors.push(newErrorType);
+              this.traceTypesWithParsingErrors.set(traceType, existingErrors);
             }
             break;
           }
@@ -428,18 +430,6 @@ export class FileLoader implements WinscopeEventListener, WinscopeEventEmitter {
   }
 
   private createPerfettoParserFactory(): PerfettoParserFactory {
-    return new PerfettoParserFactory()
-      .addParser(ParserInputMethodClients.createInstance)
-      .addParser(ParserInputMethodManagerService.createInstance)
-      .addParser(ParserInputMethodService.createInstance)
-      .addParser(ParserProtolog.createInstance)
-      .addParser(ParserSurfaceFlinger.createInstance)
-      .addParser(ParserTransactions.createInstance)
-      .addParser(ParserTransitions.createInstance)
-      .addParser(ParserViewCapture.createInstance)
-      .addParser(ParserWindowManager.createInstance)
-      .addParser(ParserMotionEvent.createInstance)
-      .addParser(ParserKeyEvent.createInstance)
-      .addParser(ParserCujs.createInstance);
+    return createStandardPerfettoParserFactory();
   }
 }

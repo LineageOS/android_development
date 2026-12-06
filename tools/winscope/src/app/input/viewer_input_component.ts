@@ -14,33 +14,37 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
-import {Component, output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, output} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
+import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
+import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
 import {RectsComponent} from '@app/shared/rects/rects_component';
+import {ResizerComponent} from '@app/shared/resizer/resizer_component';
 import {UiData} from '@ui/input/ui_data';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
-import {CollapsibleSections} from '@ui/shared/collapsible_sections/collapsible_sections';
 import {ShadingMode} from '@ui/shared/rects/shading_mode';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 
 import {InputHeightPredictor} from './input_height_predictor';
 
+/**
+ * Component for the Input viewer.
+ */
 @Component({
   selector: 'viewer-input',
   standalone: true,
   imports: [
-    CommonModule,
     CollapsedSectionsComponent,
     RectsComponent,
     LogComponent,
     PropertiesComponent,
+    ResizerComponent,
   ],
   templateUrl: './viewer_input_component.ng.html',
   styleUrls: ['./viewer_input_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ViewerInputComponent extends LogViewerComponent<UiData> {
   rectsTitle = 'INPUT WINDOWS';

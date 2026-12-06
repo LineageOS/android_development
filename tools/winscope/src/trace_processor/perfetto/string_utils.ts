@@ -12,19 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
-
 // TextDecoder/Decoder requires the full DOM and isn't available in all types
 // of tests. Use fallback implementation if needed.
-let Utf8Decoder: {decode: (buf: Uint8Array) => string};
-let Utf8Encoder: {encode: (str: string) => Uint8Array};
-
-if (typeof TextDecoder !== 'undefined' && typeof TextEncoder !== 'undefined') {
-  Utf8Decoder = new TextDecoder('utf-8');
-  Utf8Encoder = new TextEncoder();
-} else {
-  throw new Error('TextEncoder/TextDecoder not available');
-}
+const Utf8Decoder = new TextDecoder('utf-8');
+const Utf8Encoder = new TextEncoder();
 
 export function base64Encode(buffer: Uint8Array): string {
   if (typeof Buffer !== 'undefined') {
@@ -33,7 +24,7 @@ export function base64Encode(buffer: Uint8Array): string {
     let binary = '';
     const len = buffer.byteLength;
     for (let i = 0; i < len; i++) {
-        binary += String.fromCharCode(buffer[i]);
+      binary += String.fromCharCode(buffer[i]);
     }
     return btoa(binary);
   }
@@ -49,7 +40,7 @@ export function base64Decode(str: string): Uint8Array {
     const len = binary_string.length;
     const bytes = new Uint8Array(len);
     for (let i = 0; i < len; i++) {
-        bytes[i] = binary_string.charCodeAt(i);
+      bytes[i] = binary_string.charCodeAt(i);
     }
     return bytes;
   }
@@ -58,8 +49,8 @@ export function base64Decode(str: string): Uint8Array {
 // encode binary array to hex string
 export function hexEncode(bytes: Uint8Array): string {
   return bytes.reduce(
-    (prev, cur) => prev + ('0' + cur.toString(16)).slice(-2),
-    '',
+      (prev, cur) => prev + ('0' + cur.toString(16)).slice(-2),
+      '',
   );
 }
 
@@ -107,5 +98,5 @@ export function binaryDecode(str: string): Uint8Array {
 // The purpose of this function is to use in simple comparisons, to escape
 // strings used in GLOB clauses see escapeQuery function.
 export function sqliteString(str: string): string {
-  return `'${str.replace(/'/g, "''")}'`;
+  return `'${str.replace(/'/g, '\'\'')}'`;
 }

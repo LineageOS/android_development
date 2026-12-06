@@ -23,12 +23,16 @@ export class UiData {
   lastTraceFailed = false;
   initialized = false;
   searchViews: string[] = [];
+  isDarkMode?: boolean;
 
   static createEmpty() {
     return new UiData();
   }
 }
 
+/**
+ * A class that stores the current search.
+ */
 export class CurrentSearch {
   constructor(
     readonly uid: number,
@@ -37,6 +41,25 @@ export class CurrentSearch {
   ) {}
 }
 
+export class SearchResultEntry extends LogEntry {
+  override formatForClipboard(timeOnly: boolean): string {
+    return this.fields
+      .map((field) => {
+        const value = field.format(timeOnly);
+        const needsQuoting =
+          value.includes('\n') || value.includes('\t') || value.includes('"');
+        if (needsQuoting) {
+          return `"${value.replace(/"/g, '""')}"`;
+        }
+        return value;
+      })
+      .join('\t');
+  }
+}
+
+/**
+ * A class that stores the search result for a given search query.
+ */
 export class SearchResult implements UiDataLog {
   selectedIndex: undefined | number = undefined;
   scrollToIndex: undefined | number = undefined;
@@ -46,10 +69,13 @@ export class SearchResult implements UiDataLog {
 
   constructor(
     readonly headers: LogHeader[],
-    readonly entries: LogEntry[],
+    readonly entries: SearchResultEntry[],
   ) {}
 }
 
+/**
+ * A class that stores a listed search.
+ */
 export class ListedSearch {
   readonly timeMs: number;
   constructor(

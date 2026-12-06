@@ -34,13 +34,14 @@ use crate::config::Config;
 use crate::config::PackageConfig;
 use crate::config::PackageVariantConfig;
 use crate::config::VariantConfig;
-use anyhow::anyhow;
-use anyhow::bail;
 use anyhow::Context;
 use anyhow::Result;
+use anyhow::anyhow;
+use anyhow::bail;
 use bp::*;
 use cargo::{
-    cargo_out::parse_cargo_out, metadata::parse_cargo_metadata_str, Crate, CrateType, ExternType,
+    Crate, CrateType, Extern, ExternType, cargo_out::parse_cargo_out,
+    metadata::parse_cargo_metadata_str,
 };
 use clap::Parser;
 use clap::Subcommand;
@@ -49,13 +50,14 @@ use log::debug;
 use nix::{fcntl::OFlag, unistd::pipe2};
 #[cfg(target_os = "macos")]
 use nix::{
-    fcntl::{fcntl, FdFlag},
+    fcntl::{FdFlag, fcntl},
     unistd::pipe,
 };
 use std::collections::BTreeMap;
+use std::collections::HashSet;
 use std::collections::VecDeque;
 use std::env;
-use std::fs::{read_to_string, write, File};
+use std::fs::{File, create_dir_all, read_to_string, write};
 use std::io::{Read, Write};
 #[cfg(target_os = "macos")]
 use std::os::fd::AsRawFd;
@@ -283,19 +285,32 @@ fn add_to_path(extra_path: PathBuf) -> Result<()> {
     paths.push_front(extra_path);
     let new_path = env::join_paths(paths)?;
     debug!("Set PATH to {new_path:?}");
-    std::env::set_var("PATH", new_path);
+    // SAFETY: Single-threaded program.
+    // Note: set_var and remove_var have always been unsound when called in
+    // a multi-threaded context. They are marked unsafe in edition 2024.
+    // See https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html#stdenvset_var-remove_var
+    unsafe { std::env::set_var("PATH", new_path) };
     Ok(())
 }
 
 /// Calls make_crates for each variant in the given config.
 fn make_all_crates(args: &Args, cfg: &Config, intermediates_dir: &Path) -> Result<Vec<Vec<Crate>>> {
-    cfg.variants.iter().map(|variant| make_crates(args, variant, intermediates_dir)).collect()
+    cfg.variants
+        .iter()
+        .enumerate()
+        .map(|(variant_index, variant)| {
+            let variant_intermediates_dir = intermediates_dir.join(variant_index.to_string());
+            make_crates(args, variant, &variant_intermediates_dir)
+        })
+        .collect()
 }
 
 fn make_crates(args: &Args, cfg: &VariantConfig, intermediates_dir: &Path) -> Result<Vec<Crate>> {
     if !Path::new("Cargo.toml").try_exists().context("when checking Cargo.toml")? {
         bail!("Cargo.toml missing. Run in a directory with a Cargo.toml file.");
     }
+
+    create_dir_all(intermediates_dir)?;
 
     // Add the custom cargo to PATH.
     // NOTE: If the directory with cargo has more binaries, this could have some unpredictable side
@@ -335,36 +350,126 @@ fn make_crates(args: &Args, cfg: &VariantConfig, intermediates_dir: &Path) -> Re
 
 /// Runs cargo_embargo with the given JSON configuration file.
 fn run_embargo(args: &Args, config_filename: &Path, intermediates_dir: &Path) -> Result<()> {
-    let intermediates_glob = intermediates_dir
-        .to_str()
-        .ok_or(anyhow!("Failed to convert intermediate dir path to string"))?
-        .to_string()
-        + "/target.tmp/**/build/*/out/*";
-
-    let cfg = Config::from_file(config_filename)?;
+    let mut cfg = Config::from_file(config_filename)?;
     let crates = make_all_crates(args, &cfg, intermediates_dir)?;
+    let (base_variant_index, base_variant) =
+        cfg.variants.iter().enumerate().find(|(_, v)| v.suffix.is_none()).unwrap();
+    let base_variant = base_variant.clone();
+    let base_crates = &crates[base_variant_index];
 
-    // TODO: Use different directories for different variants.
+    for (i, variant_crates) in crates.iter().enumerate() {
+        let suf = cfg.variants[i].suffix.clone();
+        if let Some(suf) = suf {
+            let mut needs_rename = HashSet::new();
+            for c in variant_crates {
+                let module_name = format!("lib{}", c.name);
+                if cfg.variants[i].module_blocklist.contains(&module_name)
+                    || cfg.variants[i].module_blocklist.contains(&c.name)
+                {
+                    needs_rename.remove(&c.package_name);
+                    continue;
+                }
+                let mut features_differ = true;
+                if let Some(c0) = base_crates
+                    .iter()
+                    .find(|x| x.package_name == c.package_name && x.name == c.name)
+                {
+                    if c.features == c0.features {
+                        features_differ = false;
+                    }
+                    // Compare package configs
+                    let var_pkg = cfg.variants[i].package.get(&c.package_name);
+                    let base_pkg = base_variant.package.get(&c.package_name);
+                    if var_pkg != base_pkg {
+                        features_differ = true;
+                    }
+                }
+
+                if features_differ {
+                    needs_rename.insert(c.package_name.clone());
+                }
+            }
+
+            let mut changed = true;
+            while changed {
+                changed = false;
+                for c in variant_crates {
+                    if !needs_rename.contains(&c.package_name) {
+                        for ext in &c.externs {
+                            if let Some(dep) =
+                                variant_crates.iter().find(|x| x.name == ext.lib_name)
+                            {
+                                if needs_rename.contains(&dep.package_name) {
+                                    needs_rename.insert(c.package_name.clone());
+                                    changed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            let variant_cfg = &mut cfg.variants[i];
+            for c in variant_crates {
+                if needs_rename.contains(&c.package_name) {
+                    for crate_type in &c.types {
+                        let raw_names = match crate_type {
+                            CrateType::Bin => vec![c.name.clone()],
+                            CrateType::Lib | CrateType::RLib | CrateType::ProcMacro => {
+                                vec![format!("lib{}", c.name)]
+                            }
+                            CrateType::DyLib => {
+                                vec![format!("lib{}_dylib", c.name)]
+                            }
+                            CrateType::CDyLib => {
+                                vec![format!("lib{}_shared", c.name)]
+                            }
+                            CrateType::StaticLib => {
+                                vec![format!("lib{}_static", c.name)]
+                            }
+                            CrateType::Test | CrateType::TestNoHarness => {
+                                let suffix = c.main_src.to_string_lossy().into_owned();
+                                let suffix = suffix.replace('/', "_").replace(".rs", "");
+                                vec![c.package_name.clone() + "_test_" + &suffix]
+                            }
+                        };
+                        for raw_name in raw_names {
+                            if let Some(existing_override) =
+                                variant_cfg.module_name_overrides.get(&raw_name).cloned()
+                            {
+                                let new_override = format!("{}{}", existing_override, suf);
+                                variant_cfg.module_name_overrides.insert(raw_name, new_override);
+                            } else {
+                                let new_override = format!("{}{}", raw_name, suf);
+                                variant_cfg.module_name_overrides.insert(raw_name, new_override);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Find out files.
     // Example: target.tmp/x86_64-unknown-linux-gnu/debug/build/metrics-d2dd799cebf1888d/out/event_details.rs
     let num_variants = cfg.variants.len();
     let mut package_out_files: BTreeMap<String, Vec<Vec<PathBuf>>> = BTreeMap::new();
-    for (variant_index, variant_cfg) in cfg.variants.iter().enumerate() {
-        if variant_cfg.package.iter().any(|(_, v)| v.copy_out) {
-            for entry in glob::glob(&intermediates_glob)? {
-                match entry {
-                    Ok(path) => {
-                        let package_name = || -> Option<_> {
-                            let dir_name = path.parent()?.parent()?.file_name()?.to_str()?;
-                            Some(dir_name.rsplit_once('-')?.0)
-                        }()
-                        .unwrap_or_else(|| panic!("failed to parse out file path: {path:?}"));
-                        package_out_files
-                            .entry(package_name.to_string())
-                            .or_insert_with(|| vec![vec![]; num_variants])[variant_index]
-                            .push(path.clone());
+    for (variant_index, variant_crates) in crates.iter().enumerate() {
+        for crate_info in variant_crates {
+            if let Some(out_dir) = &crate_info.out_dir {
+                if let Ok(dir) = out_dir.read_dir() {
+                    let out_files_for_package = &mut package_out_files
+                        .entry(crate_info.package_name.clone())
+                        .or_insert_with(|| vec![vec![]; num_variants])[variant_index];
+                    for entry in dir {
+                        let entry = entry?;
+                        let path = entry.path();
+                        if !out_files_for_package.contains(&path) {
+                            out_files_for_package.push(path);
+                        }
                     }
-                    Err(e) => eprintln!("failed to check for out files: {e}"),
+                    out_files_for_package.sort();
                 }
             }
         }
@@ -378,7 +483,9 @@ fn run_embargo(args: &Args, config_filename: &Path, intermediates_dir: &Path) ->
         }
         let crates_no_cargo = make_all_crates(args, &cfg_no_cargo, intermediates_dir)?;
         if crates_no_cargo == crates {
-            eprintln!("Running cargo appears to be unnecessary for this crate, consider adding `\"run_cargo\": false` to your cargo_embargo.json.");
+            eprintln!(
+                "Running cargo appears to be unnecessary for this crate, consider adding `\"run_cargo\": false` to your cargo_embargo.json."
+            );
         }
     }
 
@@ -483,10 +590,13 @@ pub struct CargoOutput {
 
 /// Run various cargo commands and returns the output.
 fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<CargoOutput> {
-    let verbose_args = ["-v"];
+    let verbose_args = ["-vv"];
     let target_dir = intermediates_dir.join("target.tmp");
 
+    let variant_name = cfg.suffix.as_deref().unwrap_or("base");
+
     // cargo clean
+    println!("Running cargo clean for variant '{}'...", variant_name);
     run_cargo(Command::new("cargo").arg("clean").arg("--target-dir").arg(&target_dir), true)
         .context("Running cargo clean")?;
 
@@ -515,6 +625,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
     };
 
     // cargo metadata
+    println!("Running cargo metadata for variant '{}'...", variant_name);
     let cargo_metadata = run_cargo(
         Command::new("cargo")
             .arg("metadata")
@@ -535,6 +646,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
         let envs = vec![("RUSTFLAGS", rustflags.join(" "))];
 
         // cargo build
+        println!("Running cargo build for variant '{}'...", variant_name);
         cargo_out += &run_cargo(
             Command::new("cargo")
                 .envs(envs.clone())
@@ -549,6 +661,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
 
         if cfg.tests {
             // cargo build --tests
+            println!("Running cargo build --tests for variant '{}'...", variant_name);
             cargo_out += &run_cargo(
                 Command::new("cargo")
                     .envs(envs.clone())
@@ -575,6 +688,7 @@ fn generate_cargo_out(cfg: &VariantConfig, intermediates_dir: &Path) -> Result<C
         }
     }
 
+    println!("Cargo done");
     Ok(CargoOutput { cargo_metadata, cargo_out })
 }
 
@@ -680,6 +794,7 @@ fn write_build_files(
     if !bp_contents.is_empty() {
         let output_path = package_dir.join("Android.bp");
         let package_header = generate_android_bp_package_header(
+            package_dir.as_path(),
             package_name,
             package_cfg,
             read_license_header(&output_path, true)?.trim(),
@@ -708,6 +823,7 @@ fn write_build_files(
 }
 
 fn generate_android_bp_package_header(
+    package_dir: &Path,
     package_name: &str,
     package_cfg: &PackageConfig,
     license_header: &str,
@@ -748,14 +864,24 @@ fn generate_android_bp_package_header(
                         .map(|license| format!("SPDX-license-identifier-{license}"))
                         .collect::<Vec<_>>(),
                 );
-                let license_text = package_cfg.license_text.clone().unwrap_or_else(|| {
-                    vec![first.license_file.as_deref().unwrap_or("LICENSE").to_string()]
-                });
-                license_module.props.set("license_text", license_text);
+                if let Some(license_text) = package_cfg
+                    .license_text
+                    .clone()
+                    .or_else(|| first.license_file.clone().map(|x| vec![x]))
+                    .or_else(|| {
+                        if package_dir.join("LICENSE").try_exists().unwrap() {
+                            Some(vec!["LICENSE".to_string()])
+                        } else {
+                            None
+                        }
+                    })
+                {
+                    license_module.props.set("license_text", license_text);
+                }
                 modules.push(license_module);
 
                 let mut bp_contents = "// This file is generated by cargo_embargo.\n".to_owned()
-                + "// Do not modify this file because the changes will be overridden on upgrade.\n\n";
+                    + "// Do not modify this file because the changes will be overridden on upgrade.\n\n";
                 for m in modules {
                     m.write(&mut bp_contents)?;
                     bp_contents += "\n";
@@ -811,6 +937,7 @@ fn choose_licenses(license: &str) -> Result<Vec<&str>> {
         // Multiple licenses.
         "(Apache-2.0 OR MIT) AND BSD-3-Clause" => vec!["Apache-2.0", "BSD-3-Clause"],
         "(MIT OR Apache-2.0) AND Unicode-DFS-2016" => vec!["Apache-2.0", "Unicode-DFS-2016"],
+        "BSD-3-Clause AND MIT" => vec!["BSD-3-Clause", "MIT"],
         "MIT AND BSD-3-Clause" => vec!["BSD-3-Clause", "MIT"],
         // Usually we interpret "/" as "OR", but in the case of libfuzzer-sys, closer
         // inspection of the terms indicates the correct interpretation is "(MIT OR APACHE) AND NCSA".
@@ -824,8 +951,10 @@ fn choose_licenses(license: &str) -> Result<Vec<&str>> {
         "MIT OR BSD-3-Clause" => vec!["MIT"],
         "MIT OR LGPL-3.0-or-later" => vec!["MIT"],
         "MIT/BSD-3-Clause" => vec!["MIT"],
+        "BSD-3-Clause/MIT" => vec!["MIT"],
         "MIT AND (MIT OR Apache-2.0)" => vec!["MIT"],
         "0BSD OR MIT OR Apache-2.0" => vec!["Apache-2.0"],
+        "Apache-2.0 OR MIT OR Unlicense" => vec!["Apache-2.0"],
 
         "LGPL-2.1-only OR BSD-2-Clause" => vec!["BSD-2-Clause"],
 
@@ -1192,19 +1321,7 @@ fn crate_to_bp_modules(
         let flags = crate_.codegens.iter().map(|codegen| format!("-C {codegen}")).collect();
         m.props.set_if_nonempty("flags", flags);
 
-        let mut rust_libs = Vec::new();
-        let mut proc_macro_libs = Vec::new();
-        let mut aliases = Vec::new();
-        for extern_dep in &crate_.externs {
-            match extern_dep.extern_type {
-                ExternType::Rust => rust_libs.push(extern_dep.lib_name.clone()),
-                ExternType::ProcMacro => proc_macro_libs.push(extern_dep.lib_name.clone()),
-            }
-            if extern_dep.name != extern_dep.lib_name {
-                let crate_name = extern_dep.name.replace("-", "_");
-                aliases.push(format!("{}:{}", extern_dep.lib_name, crate_name));
-            }
-        }
+        let (rust_libs, proc_macro_libs, aliases) = libs_for_externs(&crate_.externs);
 
         // Add "lib" prefix and apply name overrides.
         let process_lib_deps = |libs: Vec<String>| -> Vec<String> {
@@ -1253,6 +1370,9 @@ fn crate_to_bp_modules(
             if cfg.vendor_ramdisk_available {
                 m.props.set("vendor_ramdisk_available", true);
             }
+            if cfg.ota_recovery_ramdisk_available {
+                m.props.set("ota_recovery_ramdisk_available", true);
+            }
             m.props.set_if_nonempty("apex_available", cfg.apex_available.clone());
             if let Some(min_sdk_version) = &cfg.min_sdk_version {
                 m.props.set("min_sdk_version", min_sdk_version.clone());
@@ -1260,10 +1380,21 @@ fn crate_to_bp_modules(
             if let Some(sdk_version) = &cfg.sdk_version {
                 m.props.set("sdk_version", sdk_version.clone());
             }
+            if !cfg.native_coverage {
+                m.props.set("native_coverage", false);
+            }
         }
 
         if package_cfg.target_windows {
             m.props.object("target").object("windows").set("enabled", true);
+        }
+
+        for (platform, addition) in &crate_.platform_additions {
+            let (rust_libs, proc_macro_libs, aliases) = libs_for_externs(&addition.externs);
+            let platform_object = m.props.object("target").object(platform);
+            platform_object.set_if_nonempty("rustlibs", process_lib_deps(rust_libs));
+            platform_object.set_if_nonempty("proc_macros", process_lib_deps(proc_macro_libs));
+            platform_object.set_if_nonempty("aliases", aliases);
         }
 
         if crate_type.is_test() {
@@ -1296,6 +1427,24 @@ fn crate_to_bp_modules(
         modules.push(m);
     }
     Ok(modules)
+}
+
+fn libs_for_externs(externs: &[Extern]) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let mut rust_libs = Vec::new();
+    let mut proc_macro_libs = Vec::new();
+    let mut aliases = Vec::new();
+    for extern_dep in externs {
+        match extern_dep.extern_type {
+            ExternType::Rust => rust_libs.push(extern_dep.lib_name.clone()),
+            ExternType::ProcMacro => proc_macro_libs.push(extern_dep.lib_name.clone()),
+        }
+        if extern_dep.name != extern_dep.lib_name {
+            let crate_name = extern_dep.name.replace("-", "_");
+            aliases.push(format!("{}:{}", extern_dep.lib_name, crate_name));
+        }
+    }
+
+    (rust_libs, proc_macro_libs, aliases)
 }
 
 /// Convert a `Crate` into a rules.mk file.
@@ -1486,6 +1635,7 @@ mod tests {
             let def = PackageConfig::default();
             let package_cfg = cfg.package.get(package_name).unwrap_or(&def);
             let mut output = generate_android_bp_package_header(
+                Path::new("."),
                 package_name,
                 package_cfg,
                 "",

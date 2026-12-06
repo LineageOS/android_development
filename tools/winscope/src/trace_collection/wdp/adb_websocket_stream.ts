@@ -19,16 +19,26 @@ import {Logger} from '@compat/logging';
 
 import {ErrorListener, WebSocketStream} from './websocket_stream';
 
-interface AdbResponse {
-  error?: {
-    type: string;
-    message: string;
-  };
+declare interface AdbError {
+  type: string;
+  message: string;
+}
+
+declare interface AdbResponse {
+  error?: AdbError;
   response?: string; // base64-encoded
 }
 
+/**
+ * A listener for data from the AdbWebSocketStream.
+ *
+ * @param data The data to listen to.
+ */
 export type DataListener = (data: Uint8Array) => void;
 
+/**
+ * A stream that uses a WebSocket to send and receive data through ADB.
+ */
 export abstract class AdbWebSocketStream extends WebSocketStream {
   protected onData: DataListener = () => {};
 
@@ -53,7 +63,7 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
           this.onData(new Uint8Array(await e.data.arrayBuffer()));
         } else if (typeof e.data === 'string') {
           try {
-            adbResponse = JSON.parse(e.data);
+            adbResponse = JSON.parse(e.data) as AdbResponse;
           } catch (e) {
             this.logger.error('Failed to decode ADB JSON response: ' + e);
             throw new Error('Failed to decode ADB JSON response');
@@ -69,7 +79,7 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
       } catch (error) {
         this.logger.error('WebSocket failed, state: ' + sock.readyState);
         const errMsg = adbResponse?.error?.message;
-        this.onError(
+        await this.onError(
           `Could not parse data:\nReceived: ${e.data}` +
             `\nError: ${(error as Error).message}.` +
             (errMsg ? `\nADB Error: ` + errMsg : ''),
@@ -79,13 +89,21 @@ export abstract class AdbWebSocketStream extends WebSocketStream {
   }
 
   override async connect(args = '') {
-    await this.write(
-      JSON.stringify({
-        header: {
-          serialNumber: this.deviceSerialNumber,
-          command: this.service + ':' + args,
-        },
-      }),
-    );
+    const header: DeviceHeader = {
+      header: {
+        serialNumber: this.deviceSerialNumber,
+        command: this.service + ':' + args,
+      },
+    };
+    await this.write(JSON.stringify(header));
   }
+}
+
+declare interface InnerDeviceHeader {
+  serialNumber: string;
+  command: string;
+}
+
+declare interface DeviceHeader {
+  header: InnerDeviceHeader;
 }

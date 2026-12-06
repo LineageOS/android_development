@@ -22,13 +22,15 @@ import {TracePosition} from './trace_position';
 import {compareByUiPipelineOrder} from './trace_type';
 
 /**
- * Finds the trace entry in the provided trace that best corresponds to the given trace position.
- * The method uses different strategies to find the corresponding entry based on the trace type,
- * frame information, and timestamp.
+ * Finds the trace entry in the provided trace that best corresponds to the
+ * given trace position. The method uses different strategies to find the
+ * corresponding entry based on the trace type, frame information, and
+ * timestamp.
  *
  * @param trace The trace to search within.
  * @param position The trace position to find the corresponding entry for.
- * @return The corresponding trace entry, or undefined if no suitable entry is found.
+ * @return The corresponding trace entry, or undefined if no suitable entry is
+ *     found.
  */
 export function findCorrespondingEntry<T>(
   trace: Trace<T>,

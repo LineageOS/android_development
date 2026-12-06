@@ -16,14 +16,14 @@
 
 import {assertDefined} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TranslateIntDef} from '@parsers/operations/translate_intdef';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
+import {InputEventType} from '@trace/input/input_event_type';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessor} from '@trace_processor/trace_processor';
-import {InputEventType} from '@trace/input/input_event_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 import {AbstractInputEventParser} from './abstract_input_event_parser';
@@ -64,7 +64,7 @@ export class ParserMotionEvent extends AbstractInputEventParser {
     return TraceType.INPUT_MOTION_EVENT;
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return AbstractInputEventParser.MOTION_EVENT_TABLE;
   }
 }

@@ -37,7 +37,8 @@ limitations under the License.
             class="listed-search-option icon-button-small"
             [matTooltip]="opt.name"
             [matTooltipShowDelay]="500"
-            (click)="opt.onClickCallback(search)"
+            (click)="onListItemOptionClick(optionTooltip, opt, search)"
+            #optionTooltip="matTooltip"
           >
             <mat-icon class="material-symbols-outlined">{{ opt.icon }}</mat-icon>
           </button>
@@ -48,8 +49,8 @@ limitations under the License.
             class="listed-search-option icon-button-small"
             [matTooltip]="opt.name"
             [matTooltipShowDelay]="500"
-            (click)="searchOptionsTarget = search"
-            [class.force-show]="searchOptionsTarget === search"
+            (click)="searchOptionsTarget.set(search)"
+            [class.force-show]="searchOptionsTarget() === search"
             [cdkMenuTriggerFor]="optionsMenu"
           >
             <mat-icon class="material-symbols-outlined">{{ opt.icon }}</mat-icon>
@@ -57,7 +58,7 @@ limitations under the License.
         }
 
         <ng-template #optionsMenu>
-          <div class="context-menu" (closed)="searchOptionsTarget = undefined" cdkMenu>
+          <div class="context-menu" (closed)="searchOptionsTarget.set(undefined)" cdkMenu>
             <div class="context-menu-item-container">
               <span class="menu-item" [cdkMenuItemDisabled]="true" cdkMenuItem>
                 <ng-container

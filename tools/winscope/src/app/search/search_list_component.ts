@@ -16,14 +16,23 @@
 
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {CommonModule} from '@angular/common';
-import {Component, input, TemplateRef} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  signal,
+  TemplateRef,
+} from '@angular/core';
 import {FormControl} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {MatTooltipModule} from '@angular/material/tooltip';
+import {MatTooltip, MatTooltipModule} from '@angular/material/tooltip';
 import {isElementOverflowing} from '@common/dom';
 import {ListedSearch} from '@ui/search/ui_data';
 
+/**
+ * Component for the Search list.
+ */
 @Component({
   selector: 'search-list',
   standalone: true,
@@ -36,14 +45,15 @@ import {ListedSearch} from '@ui/search/ui_data';
   ],
   templateUrl: './search_list_component.ng.html',
   styleUrls: ['search_list_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class SearchListComponent {
-  searches = input.required<ListedSearch[]>();
-  listItemOptions = input.required<ListItemOption[]>();
-  placeholderText = input('');
-  control = input(new FormControl(''));
+  readonly searches = input.required<readonly ListedSearch[]>();
+  readonly listItemOptions = input.required<readonly ListItemOption[]>();
+  readonly placeholderText = input('');
+  readonly control = input(new FormControl(''));
 
-  searchOptionsTarget: ListedSearch | undefined;
+  readonly searchOptionsTarget = signal<ListedSearch | undefined>(undefined);
 
   showTooltip(search: ListedSearch, el: HTMLElement) {
     return search.name !== search.query || isElementOverflowing(el);
@@ -57,6 +67,15 @@ export class SearchListComponent {
   formatTimeMs(timeMs: number) {
     const time = new Date(timeMs);
     return time.toTimeString().slice(0, 5) + '\n' + time.toLocaleDateString();
+  }
+
+  onListItemOptionClick(
+    tooltip: MatTooltip,
+    option: ListItemOption,
+    search: ListedSearch,
+  ) {
+    tooltip.hide();
+    option.onClickCallback?.(search);
   }
 }
 

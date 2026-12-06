@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import {AbsoluteEntryIndex, AbsoluteFrameIndex, EntriesRange, FramesRange,} from './index_types';
+import {
+  AbsoluteEntryIndex,
+  AbsoluteFrameIndex,
+  EntriesRange,
+  FramesRange,
+} from './index_types';
 
 /**
  * Provides efficient (O(1)) conversions between ranges of trace entries and
@@ -36,14 +41,16 @@ export class FrameMap {
    *
    * entryToStartFrame[i] is:
    * - start_frame of entry_i
-   * - start_frame of the first entry_j (j > i), if entry_i has no associated frames
+   * - start_frame of the first entry_j (j > i), if entry_i has no associated
+   * frames
    * - undefined, if all the entries with index >= i have no associated frames
    */
   private readonly entryToStartFrame: Array<AbsoluteFrameIndex | undefined>;
   /**
    * entryToEndFrame[i] is:
    * - end_frame of entry_i
-   * - end_frame of the last entry_j (j < i), if entry_i has no associated frames
+   * - end_frame of the last entry_j (j < i), if entry_i has no associated
+   * frames
    * - undefined, if all the entries with index <= i have no associated frames
    */
   private readonly entryToEndFrame: Array<AbsoluteFrameIndex | undefined>;
@@ -54,14 +61,16 @@ export class FrameMap {
    *
    * frameToStartEntry[i] is:
    * - start_entry of frame_i
-   * - start_entry of the first frame_j (j > i), if frame_i has no associated entries
+   * - start_entry of the first frame_j (j > i), if frame_i has no associated
+   * entries
    * - undefined, if all the frames with index >= i have no associated entries
    */
   private readonly frameToStartEntry: Array<AbsoluteEntryIndex | undefined>;
   /**
    * frameToEndEntry[i] is:
    * - end_entry of frame_i
-   * - end_entry of the last frame_j (j < i), if frame_i has no associated entries
+   * - end_entry of the last frame_j (j < i), if frame_i has no associated
+   * entries
    * - undefined, if all the frames with index <= i have no associated entries
    */
   private readonly frameToEndEntry: Array<AbsoluteEntryIndex | undefined>;
@@ -85,7 +94,8 @@ export class FrameMap {
   /**
    * Gets the range of frames corresponding to a given range of entries.
    * @param entries The range of entries.
-   * @return The corresponding frame range, or undefined if no frames are associated.
+   * @return The corresponding frame range, or undefined if no frames are
+   *     associated.
    */
   getFramesRange(entries: EntriesRange): FramesRange | undefined {
     entries = this.clampEntriesRangeToFitBounds(entries);
@@ -123,7 +133,8 @@ export class FrameMap {
   /**
    * Gets the range of entries corresponding to a given range of frames.
    * @param frames The range of frames.
-   * @return The corresponding entry range, or undefined if no entries are associated.
+   * @return The corresponding entry range, or undefined if no entries are
+   *     associated.
    */
   getEntriesRange(frames: FramesRange): EntriesRange | undefined {
     frames = this.clampFramesRangeToFitBounds(frames);

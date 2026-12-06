@@ -17,11 +17,20 @@
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
 import {AdbDeviceState} from '@trace_collection/adb_device_connection';
 import {ConnectionStateListener} from '@trace_collection/connection_state_listener';
+import {PerfettoConfigBuilder} from '@trace_collection/core/perfetto_config_builder';
 import {MockAdbDeviceConnection} from '@trace_collection/mock/mock_adb_device_connection';
 import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
 import {makeWarningProxyTracingWarnings} from '@trace_collection/warnings';
-
-import {PERFETTO_DUMP_CONFIG_FILE, PERFETTO_DUMP_FILE, PERFETTO_TRACE_CONFIG_FILE, PERFETTO_TRACE_FILE, PERFETTO_TRACING_SESSIONS_END, PERFETTO_TRACING_SESSIONS_START, PERFETTO_UNIQUE_SESSION_NAME, PerfettoSessionModerator,} from './perfetto_session_moderator';
+import {
+  PERFETTO_DUMP_CONFIG_FILE,
+  PERFETTO_DUMP_FILE,
+  PERFETTO_TRACE_CONFIG_FILE,
+  PERFETTO_TRACE_FILE,
+  PERFETTO_TRACING_SESSIONS_END,
+  PERFETTO_TRACING_SESSIONS_START,
+  PERFETTO_UNIQUE_SESSION_NAME,
+  PerfettoSessionModerator,
+} from './perfetto_session_moderator';
 import {TracingSession} from './tracing_session';
 
 describe('PerfettoSessionModerator', () => {
@@ -81,7 +90,9 @@ describe('PerfettoSessionModerator', () => {
     it('handles within limit with existing session', async () => {
       setQueryResp(
         PERFETTO_TRACING_SESSIONS_START +
-          `session1\nsession2\n${PERFETTO_UNIQUE_SESSION_NAME}\nsession4\nsession5`,
+          `session1\nsession2\n${
+            PERFETTO_UNIQUE_SESSION_NAME
+          }\nsession4\nsession5`,
       );
       await checkNotTooManySessions();
     });
@@ -89,7 +100,9 @@ describe('PerfettoSessionModerator', () => {
     it('handles within limit with existing session (end query message present)', async () => {
       setQueryResp(
         PERFETTO_TRACING_SESSIONS_START +
-          `session1\nsession2\n${PERFETTO_UNIQUE_SESSION_NAME}\nsession4\nsession5` +
+          `session1\nsession2\n${
+            PERFETTO_UNIQUE_SESSION_NAME
+          }\nsession4\nsession5` +
           PERFETTO_TRACING_SESSIONS_END,
       );
       await checkNotTooManySessions();
@@ -114,17 +127,51 @@ describe('PerfettoSessionModerator', () => {
     it('warns if above limit with existing session', async () => {
       setQueryResp(
         PERFETTO_TRACING_SESSIONS_START +
-          `session1\nsession2\nsession3\n${PERFETTO_UNIQUE_SESSION_NAME}\nsession4\nsession5`,
+          `session1\nsession2\nsession3\n${
+            PERFETTO_UNIQUE_SESSION_NAME
+          }\nsession4\nsession5`,
       );
       await checkTooManySessions();
     });
     it('warns if above limit with existion session (end query message present)', async () => {
       setQueryResp(
         PERFETTO_TRACING_SESSIONS_START +
-          `session1\nsession2\nsession3\n${PERFETTO_UNIQUE_SESSION_NAME}\nsession4\nsession5` +
+          `session1\nsession2\nsession3\n${
+            PERFETTO_UNIQUE_SESSION_NAME
+          }\nsession4\nsession5` +
           PERFETTO_TRACING_SESSIONS_END,
       );
       await checkTooManySessions();
+    });
+
+    it('handles real device output with 0 active sessions', async () => {
+      const realOutput = `
+Not meant for machine consumption. Use --query-raw for scripts.
+
+Service: Perfetto v48.0
+Tracing sessions: 0 (started: 0)
+
+PRODUCER PROCESSES CONNECTED:
+
+ID     PID      UID      FLAGS  NAME                                       SDK
+==     ===      ===      =====  ====                                       ===
+1      123      1000            /system/bin/surfaceflinger
+2      456      1000            /system/bin/system_server
+
+DATA SOURCES REGISTERED:
+
+NAME                                     PRODUCER                     DETAILS
+===                                      ========                     ========
+android.surfaceflinger.layers            /system/bin/surfaceflinger (1)
+android.windowmanager                    /system/bin/system_server (2)
+
+TRACING SESSIONS:
+
+ID      UID     STATE      BUF (#) KB   DUR (s)   #DS  STARTED  NAME
+===     ===     =====      ==========   =======   ===  =======  ====
+`;
+      setQueryResp(realOutput);
+      await checkNotTooManySessions();
     });
 
     function setQueryResp(resp: string) {
@@ -212,27 +259,9 @@ describe('PerfettoSessionModerator', () => {
   });
 
   describe('createTracingSession', () => {
-    const mockConfigDataSources = [
-      `data_sources {
-  config {
-    name: "ds1"
-    extra_config_1 {
-      config_param_1: false
-    }
-  }
-}`,
-      `data_sources {
-  config {
-    name: "ds2"
-    extra_config_2 {
-      config_param_2: 1
-    }
-  }
-}`,
-    ];
     it('trace', () => {
       const moderator = new PerfettoSessionModerator(mockDevice, false);
-      const session = moderator.createTracingSession(mockConfigDataSources);
+      const session = moderator.createTracingSession(makeMockConfigBuilder());
       const expectedTarget = new TraceTarget(
         'PerfettoTrace',
         [],
@@ -262,7 +291,7 @@ data_sources {
     }
   }
 }
-data_sources: {
+data_sources {
   config {
     name: "linux.ftrace"
     ftrace_config {
@@ -274,7 +303,7 @@ data_sources: {
     }
   }
 }
-buffers: {
+buffers {
   size_kb: 500000
   fill_policy: RING_BUFFER
 }
@@ -284,7 +313,9 @@ write_into_file: true
 unique_session_name: "${PERFETTO_UNIQUE_SESSION_NAME}"
 EOF
 rm -f ${PERFETTO_TRACE_FILE}
-perfetto --out ${PERFETTO_TRACE_FILE} --txt --config ${PERFETTO_TRACE_CONFIG_FILE} --detach=WINSCOPE-PROXY-TRACING-SESSION
+perfetto --out ${PERFETTO_TRACE_FILE} --txt --config ${
+          PERFETTO_TRACE_CONFIG_FILE
+        } --detach=WINSCOPE-PROXY-TRACING-SESSION
 echo 'Perfetto trace started.'`,
         `perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop
 echo 'Perfetto trace stopped.'`,
@@ -299,9 +330,86 @@ echo 'Perfetto trace stopped.'`,
       expect(session).toEqual(new TracingSession(expectedTarget));
     });
 
+    it('trace with setup and teardown commands', () => {
+      const moderator = new PerfettoSessionModerator(mockDevice, false);
+      const session = moderator.createTracingSession(
+        makeMockConfigBuilder(),
+        ['setup_cmd_1', 'setup_cmd_2'],
+        ['teardown_cmd_1', 'teardown_cmd_2'],
+      );
+      const expectedTarget = new TraceTarget(
+        'PerfettoTrace',
+        ['setup_cmd_1', 'setup_cmd_2'],
+        `cat << EOF > ${PERFETTO_TRACE_CONFIG_FILE}
+data_sources {
+  config {
+    name: "ds1"
+    extra_config_1 {
+      config_param_1: false
+    }
+  }
+}
+data_sources {
+  config {
+    name: "ds2"
+    extra_config_2 {
+      config_param_2: 1
+    }
+  }
+}
+data_sources {
+  config {
+    name: "linux.process_stats"
+    target_buffer: 0
+    process_stats_config {
+      scan_all_processes_on_start: true
+    }
+  }
+}
+data_sources {
+  config {
+    name: "linux.ftrace"
+    ftrace_config {
+      ftrace_events: "ftrace/print"
+      ftrace_events: "task/task_newtask"
+      ftrace_events: "task/task_rename"
+      atrace_categories: "ss"
+      atrace_categories: "wm"
+    }
+  }
+}
+buffers {
+  size_kb: 500000
+  fill_policy: RING_BUFFER
+}
+duration_ms: 0
+file_write_period_ms: 999999999
+write_into_file: true
+unique_session_name: "${PERFETTO_UNIQUE_SESSION_NAME}"
+EOF
+rm -f ${PERFETTO_TRACE_FILE}
+perfetto --out ${PERFETTO_TRACE_FILE} --txt --config ${
+          PERFETTO_TRACE_CONFIG_FILE
+        } --detach=WINSCOPE-PROXY-TRACING-SESSION
+echo 'Perfetto trace started.'`,
+        `perfetto --attach=WINSCOPE-PROXY-TRACING-SESSION --stop
+echo 'Perfetto trace stopped.'
+teardown_cmd_1
+teardown_cmd_2`,
+        [
+          new AdbFileIdentifier(
+            PERFETTO_TRACE_FILE,
+            [],
+            'trace.perfetto-trace',
+          ),
+        ],
+      );
+      expect(session).toEqual(new TracingSession(expectedTarget));
+    });
+
     it('dump', () => {
       const moderator = new PerfettoSessionModerator(mockDevice, true);
-      const session = moderator.createTracingSession(mockConfigDataSources);
+      const session = moderator.createTracingSession(makeMockConfigBuilder());
       const expectedTarget = new TraceTarget(
         'PerfettoDump',
         [],
@@ -322,7 +430,7 @@ data_sources {
     }
   }
 }
-buffers: {
+buffers {
   size_kb: 500000
   fill_policy: RING_BUFFER
 }
@@ -336,53 +444,20 @@ echo 'Dumped perfetto'`,
       );
       expect(session).toEqual(new TracingSession(expectedTarget));
     });
-  });
 
-  describe('makeConfigDataSource', () => {
-    it('trace', () => {
-      const moderator = new PerfettoSessionModerator(mockDevice, false);
-      expect(moderator.makeConfigDataSource('ds1')).toEqual(
-        `data_sources: {
-  config {
-    name: "ds1"
-  }
-}`,
-      );
-    });
-
-    it('trace with config', () => {
-      const moderator = new PerfettoSessionModerator(mockDevice, false);
-      expect(moderator.makeConfigDataSource('ds1', 'extraconfig {}')).toEqual(
-        `data_sources: {
-  config {
-    name: "ds1"
-    extraconfig {}
-  }
-}`,
-      );
-    });
-
-    it('dump', () => {
-      const moderator = new PerfettoSessionModerator(mockDevice, true);
-      expect(moderator.makeConfigDataSource('ds1')).toEqual(
-        `data_sources: {
-  config {
-    name: "ds1"
-  }
-}`,
-      );
-    });
-
-    it('dump with config', () => {
-      const moderator = new PerfettoSessionModerator(mockDevice, true);
-      expect(moderator.makeConfigDataSource('ds1', 'extraconfig {}')).toEqual(
-        `data_sources: {
-  config {
-    name: "ds1"
-    extraconfig {}
-  }
-}`,
-      );
-    });
+    function makeMockConfigBuilder(): PerfettoConfigBuilder {
+      const b = new PerfettoConfigBuilder();
+      b.getOrCreateDataSource('ds1').fromObject({
+        'extra_config_1': {
+          'config_param_1': false,
+        },
+      });
+      b.getOrCreateDataSource('ds2').fromObject({
+        'extra_config_2': {
+          'config_param_2': 1,
+        },
+      });
+      return b;
+    }
   });
 });

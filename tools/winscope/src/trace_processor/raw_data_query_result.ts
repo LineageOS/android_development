@@ -17,25 +17,30 @@
 import {assertTrue} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {ProtoReader} from '@trace_processor/perfetto/proto_reader';
-import {QueryResult, Row, RowIterator, WritableQueryResult,} from '@trace_processor/perfetto/query_result';
+import {
+  QueryResult,
+  Row,
+  RowIterator,
+  WritableQueryResult,
+} from '@trace_processor/perfetto/query_result';
 
 /**
  * Represents a query result where the raw data is received in multiple batches.
- * This class implements `WritableQueryResult` and a skeleton implementation of 'Query Result'
- * to allow appending byte arrays as they become available.
- * It's useful for handling large query results
- * that are streamed or processed in chunks, providing a mechanism to wait
- * until all batches have been received before further processing.
+ * This class implements `WritableQueryResult` and a skeleton implementation of
+ * 'Query Result' to allow appending byte arrays as they become available. It's
+ * useful for handling large query results that are streamed or processed in
+ * chunks, providing a mechanism to wait until all batches have been received
+ * before further processing.
  */
 export class RawDataQueryResult implements WritableQueryResult, QueryResult {
   batches: Uint8Array[] = [];
   private lastBatchReceived = false;
-  private resolveAllBatches:
-    | ((value: void | PromiseLike<void>) => void)
-    | undefined;
-  private allBatchesPromise = new Promise<void>(
-    (resolve) => (this.resolveAllBatches = resolve),
-  );
+  private resolveAllBatches?: () => void;
+  private rejectAllBatches?: (reason: unknown) => void;
+  private allBatchesPromise = new Promise<void>((resolve, reject) => {
+    this.resolveAllBatches = resolve;
+    this.rejectAllBatches = reject;
+  });
 
   // QueryResult interface skeleton implementation
   iter<T extends Row>(_: T): RowIterator<T> {
@@ -114,6 +119,12 @@ export class RawDataQueryResult implements WritableQueryResult, QueryResult {
     }
     if (this.lastBatchReceived && this.resolveAllBatches !== undefined) {
       this.resolveAllBatches();
+    }
+  }
+
+  reject(error: Error | string): void {
+    if (this.rejectAllBatches) {
+      this.rejectAllBatches(error);
     }
   }
 

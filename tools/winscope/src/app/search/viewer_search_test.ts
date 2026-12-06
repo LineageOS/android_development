@@ -16,17 +16,26 @@
 
 import {ComponentRef} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {makeConverterNoRteOffsets} from '@common/time/testing/test_helpers';
 import {Traces} from '@trace_api/traces';
 import {Presenter} from '@ui/search/presenter';
 import {ListedSearch} from '@ui/search/ui_data';
-import {SaveQueryClickDetail, SearchQueryClickDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {LogHeader} from '@ui/shared/log/ui_data_log';
+import {
+  SaveQueryClickDetail,
+  SearchQueryClickDetail,
+} from '@ui/shared/viewers/viewer_event_details';
 
 import {ViewerSearch} from './viewer_search';
 import {ViewerSearchComponent} from './viewer_search_component';
 
 describe('ViewerSearch', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let traces: Traces;
   let viewer: ViewerSearch;
   let componentRef: ComponentRef<ViewerSearchComponent>;
@@ -80,5 +89,25 @@ describe('ViewerSearch', () => {
     const spy = spyOn(Presenter.prototype, 'onClearQueryClick');
     componentRef.instance.clearQueryChange.emit(1);
     expect(spy).toHaveBeenCalledOnceWith(1);
+  });
+
+  it('adds component output listener for onToggleValuesAsTimestamps', async () => {
+    const spy = spyOn(Presenter.prototype, 'onToggleValuesAsTimestamps');
+    const header = new LogHeader({name: 'column', cssClass: 'css'});
+    componentRef.instance.onToggleValuesAsTimestamps.emit({
+      uid: 1,
+      detail: header,
+    });
+    expect(spy).toHaveBeenCalledOnceWith(1, header);
+  });
+
+  it('adds component output listener for onToggleValuesAsTraceTimestamps', async () => {
+    const spy = spyOn(Presenter.prototype, 'onToggleValuesAsTraceTimestamps');
+    const header = new LogHeader({name: 'column', cssClass: 'css'});
+    componentRef.instance.onToggleValuesAsTraceTimestamps.emit({
+      uid: 1,
+      detail: header,
+    });
+    expect(spy).toHaveBeenCalledOnceWith(1, header);
   });
 });

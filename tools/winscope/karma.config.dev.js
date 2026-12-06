@@ -26,11 +26,9 @@ const configDev = (config) => {
         flags: [
           '--window-size=1280,1024',
           '--no-sandbox',
-          '--disable-gpu',
-          '--disable-dev-shm-usage',
           '--enable-unsafe-swiftshader',
         ],
-      }
+      },
     },
   });
 };

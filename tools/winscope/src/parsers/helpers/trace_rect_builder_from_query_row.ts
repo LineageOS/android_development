@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertNumber, assertNumberOrUndefined,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertNumber,
+  assertNumberOrUndefined,
+} from '@common/assert';
 import {CornerRadii} from '@common/geometry/corner_radii';
 import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
@@ -41,7 +46,6 @@ export class TraceRectBuilderFromQueryRow {
   private isVisibleCol = 'is_visible';
   private groupIdCol = 'group_id';
   private depthCol = 'depth';
-  private extractMatrix = true;
   private extractOpacity = false;
   private extractCornerRadii = false;
   private extractIsSpy = false;
@@ -99,11 +103,6 @@ export class TraceRectBuilderFromQueryRow {
 
   setDepthColumn(value: string): this {
     this.depthCol = value;
-    return this;
-  }
-
-  setExtractMatrix(value: boolean): this {
-    this.extractMatrix = value;
     return this;
   }
 
@@ -168,23 +167,7 @@ export class TraceRectBuilderFromQueryRow {
       ? assertBigInt(this.row.get('is_spy') ?? 0n)
       : 0n;
 
-    let matrix = TransformMatrix.IDENTITY;
-    if (this.extractMatrix) {
-      if (this.transformMatrix) {
-        matrix = this.transformMatrix;
-      } else {
-        // TODO(b/436835528): remove once consumers of
-        // TraceRectBuilderFromQueryRow are adapted to use TraceGeometryData
-        matrix = TransformMatrix.from({
-          dsdx: assertNumber(this.row.get('dsdx')),
-          dtdx: assertNumber(this.row.get('dtdx')),
-          tx: assertNumber(this.row.get('tx')),
-          dtdy: assertNumber(this.row.get('dtdy')),
-          dsdy: assertNumber(this.row.get('dsdy')),
-          ty: assertNumber(this.row.get('ty')),
-        });
-      }
-    }
+    const matrix = this.transformMatrix ?? TransformMatrix.IDENTITY;
 
     const builder = new TraceRectBuilder()
       .setX(x)

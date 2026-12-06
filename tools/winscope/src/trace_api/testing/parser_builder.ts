@@ -16,7 +16,6 @@
 
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timestamp} from '@common/time/time';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
 
@@ -27,7 +26,7 @@ import {ParserMock} from './parser';
  *
  * This builder simplifies the creation of `ParserMock` objects by providing
  * a fluent interface to set up different parser configurations, such as
- * trace type, entries, timestamps, and custom query results. It also
+ * trace type, entries, and timestamps. It also
  * provides default values for timestamps or entries if only one is provided,
  * making test setup more concise.
  */
@@ -35,13 +34,6 @@ export class ParserBuilder<T> {
   private type = TraceType.SURFACE_FLINGER;
   private entries?: T[];
   private timestamps?: Timestamp[];
-  private customQueryResult = new Map<
-    CustomQueryType,
-    Map<
-      CustomQueryParamTypeMap[CustomQueryType],
-      CustomQueryParserResultTypeMap[CustomQueryType]
-    >
-  >();
   private descriptors = ['file descriptor'];
   private isCorrupted = false;
 
@@ -62,19 +54,6 @@ export class ParserBuilder<T> {
 
   setIsCorrupted(value: boolean): this {
     this.isCorrupted = value;
-    return this;
-  }
-
-  setCustomQueryResult(
-    queryResult: Map<
-      CustomQueryType,
-      Map<
-        CustomQueryParamTypeMap[CustomQueryType],
-        CustomQueryParserResultTypeMap[CustomQueryType]
-      >
-    >,
-  ): this {
-    this.customQueryResult = queryResult;
     return this;
   }
 
@@ -108,7 +87,6 @@ export class ParserBuilder<T> {
       this.type,
       this.timestamps,
       this.entries,
-      this.customQueryResult,
       this.descriptors,
       this.isCorrupted,
     );

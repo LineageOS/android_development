@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
+/**
+ * Enum for parsing error types.
+ */
 export enum ParsingErrorType {
-  DATA_INCOMPLETE = 'DATA_INCOMPLETE',
-  DATA_INCORRECT = 'DATA_INCORRECT',
+  DATA_INCOMPLETE = 'data may be incomplete',
+  DECODING_HASH_COLLISION = 'decoding hash collision',
 }

@@ -52,7 +52,27 @@ export class PropertyTreeNode extends TreeNode {
     super(id, name);
   }
 
-  getValue<T>(): T | undefined {
+  toDto(): PropertyTreeNodeDto {
+    return {
+      id: this.id,
+      name: this.name,
+      source: this.source,
+      value: this.value,
+      internalIsRoot: this.internalIsRoot,
+      children: this.getAllChildren().map((child) => child.toDto()),
+    };
+  }
+
+  static fromDto(dto: PropertyTreeNodeDto): PropertyTreeNode {
+    const node = new PropertyTreeNode(dto.id, dto.name, dto.source, dto.value);
+    node.setIsRoot(dto.internalIsRoot);
+    node.children = dto.children.map((childDto) =>
+      PropertyTreeNode.fromDto(childDto),
+    );
+    return node;
+  }
+
+  getValue<T extends PropertyValue>(): T | undefined {
     return this.value as T;
   }
 
@@ -198,4 +218,19 @@ export enum PropertySource {
  */
 export declare interface PropertyFormatter {
   format(node: PropertyTreeNode): string;
+}
+
+/**
+ * Data Transfer Object (DTO) representation of a PropertyTreeNode.
+ *
+ * Required for sending nodes to/from worker threads maintaining stable
+ * property names.
+ */
+export declare interface PropertyTreeNodeDto {
+  id: string;
+  name: string;
+  source: PropertySource;
+  value: PropertyValue | undefined;
+  internalIsRoot: boolean;
+  children: PropertyTreeNodeDto[];
 }

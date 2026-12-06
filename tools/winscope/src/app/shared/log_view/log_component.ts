@@ -15,11 +15,25 @@
  */
 
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {SelectionModel} from '@angular/cdk/collections';
-import {CdkMenuModule} from '@angular/cdk/menu';
+import {CdkMenuModule, CdkMenuTrigger} from '@angular/cdk/menu';
 import {ScrollingModule} from '@angular/cdk/scrolling';
 import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, ElementRef, HostListener, Inject, input, output, viewChild, viewChildren,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  Signal,
+  untracked,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
@@ -27,18 +41,39 @@ import {MatSelectChange} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {ItemHeightPredictor} from '@app/shared/scroll/item_height_predictor';
-import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
+import {
+  VirtualRow,
+  VirtualScrollViewportComponent,
+} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
-import {assertDefined} from '@common/assert';
-import {isElementOverflowing, isElementVisible, KeyboardEventKey,} from '@common/dom';
+import {
+  isElementOverflowing,
+  isElementVisible,
+  isInputTextField,
+  KeyboardEventKey,
+} from '@common/dom';
 import {Timestamp} from '@common/time/time';
 import {Timer} from '@common/time/timer';
-import {LogFilter, LogSelectFilter, LogTextFilter,} from '@ui/shared/log/log_filters';
-import {ClickableProperty, LogEntry, LogField, LogFieldValue, LogHeader,} from '@ui/shared/log/ui_data_log';
+import {
+  LogFilter,
+  LogSelectFilter,
+  LogTextFilter,
+} from '@ui/shared/log/log_filters';
+import {
+  ClickableProperty,
+  LogEntry,
+  LogField,
+  LogFieldValue,
+  LogFilterChangeDetail,
+  LogHeader,
+  LogTextFilterChangeDetail,
+} from '@ui/shared/log/ui_data_log';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {LogFilterChangeDetail, LogTextFilterChangeDetail, TimestampClickDetail,} from '@ui/shared/viewers/viewer_event_details';
+import {TimestampClickDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {SelectWithFilterComponent} from './select_with_filter_component';
+
+const LOG_CONTAINER: string = 'logContainer';
 
 @Component({
   selector: 'log-view',
@@ -61,23 +96,39 @@ import {SelectWithFilterComponent} from './select_with_filter_component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './log_component.ng.html',
   styleUrls: ['./log_component.scss'],
+  host: {
+    '(document:keydown)': 'onDocumentKeyDown($event)',
+    '(window:resize)': 'onResize()',
+    '(document:copy)': 'onDocumentCopy($event)',
+  },
 })
 export class LogComponent {
   Array = Array;
 
-  headers = input.required<LogHeader[]>();
-  entries = input.required<LogEntry[]>();
+  autoScrollToPosition = true;
+  private lastProcessedScrollToIndex: number | undefined = undefined;
 
-  title = input<string>();
-  selectedIndex = input<number>();
-  scrollToIndex = input<number>();
-  currentIndex = input<number>();
-  showTimeControls = input<boolean>(true);
-  showTraceEntryTimes = input<boolean>(true);
-  padEntries = input<boolean>(true);
-  isFetchingData = input<boolean>(false);
-  checkScrollViewportCount = input<number>(0);
-  heightPredictor = input<ItemHeightPredictor<unknown>>(
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
+
+  readonly headers = input.required<readonly LogHeader[]>();
+  readonly entries = input.required<readonly LogEntry[]>();
+
+  readonly title = input<string>();
+  readonly selectedIndex = input<number>();
+  readonly scrollToIndex = input<number>();
+  readonly currentIndex = input<number>();
+  readonly searchMatches = input<readonly number[]>([]);
+  readonly showTraceEntryTimes = input<boolean>(true);
+  readonly showTimeControlsInHeader = input<boolean>(true);
+  readonly showTimeControlsInMenu = input<boolean>(true);
+  readonly padEntries = input<boolean>(true);
+  readonly isFetchingData = input<boolean>(false);
+  readonly checkScrollViewportCount = input<number>(0);
+  readonly showColumnOptions = input<boolean>(false);
+
+  readonly heightPredictor = input<ItemHeightPredictor<unknown>>(
     new ItemHeightPredictor(this.elementRef, (index: number) => {
       return this.entries().at(index);
     }),
@@ -99,22 +150,19 @@ export class LogComponent {
   readonly logTextFilterChange = output<LogTextFilterChangeDetail>();
   readonly logEntryClick = output<number>();
   readonly timestampClick = output<TimestampClickDetail>();
+  readonly toggleValuesAsTimestamps = output<LogHeader>();
+  readonly toggleValuesAsTraceTimestamps = output<LogHeader>();
   readonly arrowDownPress = output();
   readonly arrowUpPress = output();
 
-  readonly virtualScrollViewport =
-    viewChild.required<VirtualScrollViewportComponent>('logContainer');
-  readonly selectFilters = viewChildren(SelectWithFilterComponent);
+  readonly virtualScrollViewport: Signal<VirtualScrollViewportComponent> =
+    viewChild.required<VirtualScrollViewportComponent>(LOG_CONTAINER);
+  readonly selectFilters: Signal<readonly SelectWithFilterComponent[]> =
+    viewChildren(SelectWithFilterComponent);
 
-  readonly textSelection = new SelectionModel<LogEntry>(false, []);
+  private readonly lastClickedIndex = signal<number | undefined>(undefined);
 
-  private lastClickedTimestamp: Timestamp | undefined;
-
-  constructor(
-    @Inject(ElementRef) private readonly elementRef: ElementRef<HTMLElement>,
-    @Inject(ChangeDetectorRef)
-    private readonly changeDetectorRef: ChangeDetectorRef,
-  ) {
+  constructor() {
     effect(() => {
       if (this.checkScrollViewportCount() > 0) {
         this.virtualScrollViewport().checkViewportSize();
@@ -124,21 +172,30 @@ export class LogComponent {
     effect(() => {
       const scrollToIndex = this.scrollToIndex();
       const entries = this.entries();
-      if (
-        scrollToIndex !== undefined &&
-        this.lastClickedTimestamp !==
-          entries.at(scrollToIndex)?.traceEntry.getTimestamp()
+      const lastClickedIndex = untracked<number | undefined>(() => {
+        return this.lastClickedIndex();
+      });
+      if (scrollToIndex === undefined) {
+        this.lastProcessedScrollToIndex = undefined;
+      } else if (
+        this.autoScrollToPosition &&
+        scrollToIndex !== this.lastProcessedScrollToIndex &&
+        lastClickedIndex !== scrollToIndex
       ) {
+        this.lastProcessedScrollToIndex = scrollToIndex;
         // scroll previous index to top, so when previous index is partially
         // rendered the target index is still fully rendered
         this.virtualScrollViewport().scrollToIndex(
           Math.max(0, scrollToIndex - 1),
         );
-
-        this.textSelection.clear();
-        this.textSelection.toggle(entries[scrollToIndex]);
       }
+      this.lastClickedIndex.set(undefined);
     });
+  }
+
+  openTimeControlsMenu(menuTrigger: CdkMenuTrigger) {
+    menuTrigger.open();
+    this.changeDetectorRef.markForCheck();
   }
 
   onVisibleRangeChanged() {
@@ -146,7 +203,9 @@ export class LogComponent {
   }
 
   disableHeaderTooltip(header: HTMLElement): boolean {
-    return !isElementOverflowing(header);
+    return !isElementOverflowing(
+      header.querySelector<HTMLElement>('.text-no-overflow') ?? header,
+    );
   }
 
   isClickableArray(value: LogFieldValue): boolean {
@@ -163,20 +222,24 @@ export class LogComponent {
     return field.value instanceof Timestamp || propagateEntryTimestamp;
   }
 
-  getFieldClass(field: LogField, index: number): string {
+  getFieldClass(
+    field: LogField,
+    index: number,
+    isCurrentEntry = false,
+  ): string {
+    const isFirstColumnWithoutTimestamp =
+      index === 0 && !this.showTraceEntryTimes();
+    const currentClass =
+      isCurrentEntry && isFirstColumnWithoutTimestamp ? ' current' : '';
     return (
-      field.spec.cssClass + ' cell' + (index % 2 === 0 ? ' alt-background' : '')
+      field.spec.cssClass +
+      ' cell' +
+      (index % 2 === 0 ? ' alt-background' : '') +
+      currentClass
     );
   }
 
-  async ngAfterContentInit() {
-    await new Timer(10, 10).sleepMs();
-    this.updateTableMarginEnd();
-  }
-
-  @HostListener('window:resize', ['$event'])
-  onResize(_: Event) {
-    this.updateTableMarginEnd();
+  onResize() {
     this.virtualScrollViewport().checkViewportSize();
   }
 
@@ -191,9 +254,6 @@ export class LogComponent {
   }
 
   onEntryClicked(index: number) {
-    const clickedEntry = assertDefined(this.entries()[index]);
-    this.textSelection.clear();
-    this.textSelection.toggle(clickedEntry);
     this.logEntryClick.emit(index);
   }
 
@@ -202,8 +262,6 @@ export class LogComponent {
     if (firstEntry) {
       this.virtualScrollViewport().scrollToIndex(0);
       this.timestampClick.emit(new TimestampClickDetail(firstEntry.traceEntry));
-      this.textSelection.clear();
-      this.textSelection.toggle(firstEntry);
     }
   }
 
@@ -211,8 +269,6 @@ export class LogComponent {
     const currentIndex = this.currentIndex();
     if (currentIndex !== undefined) {
       this.virtualScrollViewport().scrollToIndex(currentIndex);
-      this.textSelection.clear();
-      this.textSelection.toggle(this.entries()[currentIndex]);
     }
   }
 
@@ -223,45 +279,48 @@ export class LogComponent {
     if (lastEntry) {
       this.virtualScrollViewport().scrollToIndex(lastIndex);
       this.timestampClick.emit(new TimestampClickDetail(lastEntry.traceEntry));
-      this.textSelection.clear();
-      this.textSelection.toggle(lastEntry);
     }
   }
 
-  onTraceEntryTimestampClick(event: MouseEvent, entry: LogEntry) {
+  onTraceEntryTimestampClick(event: MouseEvent, entry: LogEntry, i: number) {
     event.stopPropagation();
-    this.lastClickedTimestamp = entry.traceEntry.getTimestamp();
+    this.lastClickedIndex.set(i);
     this.timestampClick.emit(new TimestampClickDetail(entry.traceEntry));
   }
 
-  onFieldButtonClick(event: MouseEvent, entry: LogEntry, field: LogField) {
+  onFieldButtonClick(
+    event: MouseEvent,
+    entry: LogEntry,
+    field: LogField,
+    i: number,
+  ) {
     event.stopPropagation();
     if (field.propagateEntryTimestamp) {
-      this.onTraceEntryTimestampClick(event, entry);
+      this.onTraceEntryTimestampClick(event, entry, i);
     } else if (field.value instanceof Timestamp) {
       this.onRawTimestampClick(field.value as Timestamp);
     }
   }
 
-  @HostListener('document:keydown', ['$event'])
-  async handleKeyboardEvent(event: KeyboardEvent) {
+  async onDocumentKeyDown(event: KeyboardEvent) {
     const logComponentVisible = isElementVisible(this.elementRef.nativeElement);
-    if (event.key === KeyboardEventKey.ARROW_DOWN && logComponentVisible) {
+    const keydownOnInputField =
+      event.target instanceof HTMLElement && isInputTextField(event.target);
+    if (!logComponentVisible || keydownOnInputField) {
+      return;
+    }
+    if (event.key === KeyboardEventKey.ARROW_DOWN) {
       event.stopPropagation();
       event.preventDefault();
       this.arrowDownPress.emit();
     }
-    if (event.key === KeyboardEventKey.ARROW_UP && logComponentVisible) {
+    if (event.key === KeyboardEventKey.ARROW_UP) {
       event.stopPropagation();
       event.preventDefault();
       this.arrowUpPress.emit();
     }
     const selectedIndex = this.selectedIndex();
-    if (
-      event.key === KeyboardEventKey.ENTER &&
-      logComponentVisible &&
-      selectedIndex !== undefined
-    ) {
+    if (event.key === KeyboardEventKey.ENTER && selectedIndex !== undefined) {
       event.stopPropagation();
       event.preventDefault();
       this.timestampClick.emit(
@@ -278,19 +337,8 @@ export class LogComponent {
     return index === this.selectedIndex();
   }
 
-  updateTableMarginEnd() {
-    const tableHeader =
-      this.elementRef.nativeElement.querySelector<HTMLElement>('.table-header');
-    if (!tableHeader) {
-      return;
-    }
-    const el = this.virtualScrollViewport().elementRef.nativeElement;
-    if (el && el.scrollHeight > el.offsetHeight) {
-      tableHeader.style.marginInlineEnd =
-        el.offsetWidth - el.scrollWidth + 'px';
-    } else {
-      tableHeader.style.marginInlineEnd = '';
-    }
+  isSearchMatch(index: number): boolean {
+    return this.searchMatches().includes(index);
   }
 
   isLogSelectFilter(filter: LogFilter): filter is LogSelectFilter {
@@ -301,7 +349,6 @@ export class LogComponent {
     return filter instanceof LogTextFilter;
   }
 
-  @HostListener('document:copy', ['$event'])
   onDocumentCopy(event: ClipboardEvent) {
     const componentElement = this.elementRef.nativeElement;
     const logComponentVisible = isElementVisible(componentElement);
@@ -323,7 +370,7 @@ export class LogComponent {
 
     const browserSelection = window.getSelection();
     let entriesFromBrowserSelection: LogEntry[] = [];
-    let isTextSelection = false;
+    let isMultiCellSelection = false;
 
     if (browserSelection && browserSelection.rangeCount > 0) {
       const range = browserSelection.getRangeAt(0);
@@ -334,24 +381,40 @@ export class LogComponent {
           componentElement.contains(range.endContainer) ||
           range.intersectsNode(componentElement)
         ) {
-          entriesFromBrowserSelection =
-            this.getEntriesFromBrowserSelection(range);
+          const cellElements =
+            componentElement.querySelectorAll('.entry .cell');
+          let intersectedCellsCount = 0;
 
-          if (entriesFromBrowserSelection.length > 0) {
-            isTextSelection = true;
+          for (const cell of Array.from(cellElements)) {
+            if (range.intersectsNode(cell)) {
+              intersectedCellsCount++;
+              if (intersectedCellsCount > 1) {
+                entriesFromBrowserSelection =
+                  this.getEntriesFromBrowserSelection(range);
+                isMultiCellSelection = true;
+                break;
+              }
+            }
+          }
+          if (!isMultiCellSelection) {
+            return;
           }
         }
       }
     }
 
-    if (isTextSelection) {
+    if (isMultiCellSelection) {
       this.performCustomCopy(event, entriesFromBrowserSelection);
       return;
     }
 
-    if (this.textSelection.hasValue()) {
-      this.performCustomCopy(event, this.textSelection.selected);
-      return;
+    const selectedIndex = this.selectedIndex();
+    if (selectedIndex !== undefined) {
+      const selectedEntry = this.entries()[selectedIndex];
+      if (selectedEntry) {
+        this.performCustomCopy(event, [selectedEntry]);
+        return;
+      }
     }
   }
 
@@ -373,6 +436,10 @@ export class LogComponent {
 
   excludeFromFilter(filter: SelectWithFilterComponent, value: string) {
     filter.value.set(filter.options().filter((o) => o !== value));
+  }
+
+  onToggleAutoScrollClick() {
+    this.autoScrollToPosition = !this.autoScrollToPosition;
   }
 
   private onRawTimestampClick(value: Timestamp) {

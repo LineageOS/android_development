@@ -64,6 +64,10 @@ export class TimeRange {
     const max = this.to.getValueNs();
     return ts.getValueNs() >= min && ts.getValueNs() <= max;
   }
+
+  isEqual(other: TimeRange): boolean {
+    return this.startNs === other.startNs && this.endNs === other.endNs;
+  }
 }
 
 /**

@@ -26,17 +26,17 @@ namespace {
 constexpr int32_t GOOGLE_VENDOR_ID = 0x18d1;
 constexpr int32_t PRODUCT_ID = 0x0001;
 
-android::base::unique_fd openUinputTouchscreen(int width, int height) {
-  return openUinput("Monkey touch", GOOGLE_VENDOR_ID, PRODUCT_ID,
-                    /*phys=*/"monkeydevice", android::DeviceType::TOUCHSCREEN,
-                    android::ui::Size(width, height));
+android::base::unique_fd openMonkeyTouchscreen(int width, int height) {
+  return android::openUinputTouchscreen(
+      "Monkey touch", GOOGLE_VENDOR_ID, PRODUCT_ID,
+      /*phys=*/"monkeydevice", android::ui::Size{width, height});
 }
 } // namespace
 
 class MonkeyService : public aidl::com::android::commands::monkey::BnMonkey {
 public:
   MonkeyService(int width, int height)
-      : mTouchScreen(openUinputTouchscreen(width, height)) {}
+      : mTouchScreen(openMonkeyTouchscreen(width, height)) {}
 
 private:
   ::ndk::ScopedAStatus writeTouchEvent(int32_t pointerId, int32_t toolType,

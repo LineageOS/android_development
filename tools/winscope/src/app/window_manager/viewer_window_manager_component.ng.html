@@ -17,19 +17,23 @@ limitations under the License.
 <div class="card-grid">
   <collapsed-sections
     [class.empty]="sections.areAllSectionsExpanded()"
-    [sections]="sections"
+    [collapsedSections]="sections.collapsedSections()"
     (sectionChange)="sections.onCollapseStateChange($event, false)"
   >
   </collapsed-sections>
 
   @let data = inputData();
   @let currStore = store();
+  @let rectsCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.RECTS);
+  @let hierarchyCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY);
+  @let propertiesCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
 
   <rects-view
-    class="rects-view"
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.RECTS)"
+    #rects
+    class="rects-view panel equal-width"
+    [class.collapsed]="rectsCollapsed"
     [class.disabled-component]="data?.isPlaybackInitializing"
-    [title]="getRectsTitle()"
+    [title]="rectsTitle()"
     [store]="currStore"
     [rects]="data?.rectsToDraw ?? []"
     [displays]="data?.displays ?? []"
@@ -44,9 +48,20 @@ limitations under the License.
     (highlightedIdChange)="onHighlightedIdChange.emit($event)"
     (optionsChange)="onRectsUserOptionsChange.emit($event)"
   ></rects-view>
+
+  @if (!rectsCollapsed && !hierarchyCollapsed) {
+    <resizer
+      class="small-icon-container"
+      [class.disabled-component]="data?.isPlaybackInitializing"
+      dragAxis="horizontal"
+      [dependentView]="rects.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
   <hierarchy-view
-    class="hierarchy-view"
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY)"
+    class="hierarchy-view panel padded-bottom equal-width"
+    [class.collapsed]="hierarchyCollapsed"
     [class.disabled-component]="data?.isPlaybackInitializing"
     [nodeRows]="data?.hierarchyNodes ?? []"
     [dependencies]="data?.dependencies ?? []"
@@ -64,10 +79,20 @@ limitations under the License.
     (rectShowStateChange)="onRectShowStateChange.emit($event)"
   ></hierarchy-view>
 
+  @if (!propertiesCollapsed && (!hierarchyCollapsed || !rectsCollapsed)) {
+    <resizer
+      class="small-icon-container"
+      [class.disabled-component]="data?.isPlaybackPlaying || data?.isPlaybackInitializing"
+      dragAxis="horizontal"
+      [dependentView]="properties"
+    >
+    </resizer>
+  }
+
   <div
+    #properties
     class="properties"
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES)"
-    [class.disabled-component]="data?.isPlaybackPlaying || data?.isPlaybackInitializing"
+    [class.collapsed]="propertiesCollapsed"
   >
     @if (data?.isPlaybackPlaying) {
       <div class="disabled-message user-notification mat-body-1">
@@ -75,7 +100,7 @@ limitations under the License.
       </div>
     }
     <properties-view
-      class="properties-view"
+      class="properties-view panel padded-bottom equal-width"
       [class.disabled-component]="data?.isPlaybackPlaying || data?.isPlaybackInitializing"
       [userOptions]="data?.propertiesUserOptions ?? {}"
       [nodeRows]="data?.propertyNodes ?? []"

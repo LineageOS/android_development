@@ -14,12 +14,17 @@
  * limitations under the License.
  */
 
+import {InMemoryStorage} from '@common/store/in_memory_storage';
+import {createPersistentStoreProxy} from '@common/store/persistent_store_proxy';
 import {Store} from '@common/store/store';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
+import {
+  AbstractHierarchyViewerPresenter,
+  NotifyHierarchyViewCallbackType,
+} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
 import {HierarchyPresenter} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
@@ -38,7 +43,11 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
  */
 export class MockPresenter extends AbstractHierarchyViewerPresenter<UiDataHierarchy> {
   protected override hierarchyPresenter = new HierarchyPresenter(
-    {opt: {name: '', enabled: false}},
+    createPersistentStoreProxy(
+      'hierarchy',
+      {opt: {name: '', enabled: false}} as UserOptions,
+      new InMemoryStorage(),
+    ),
     new TextFilter(),
     [],
     true,
@@ -46,7 +55,11 @@ export class MockPresenter extends AbstractHierarchyViewerPresenter<UiDataHierar
     this.getEntryFormattedTimestamp,
   );
   protected override propertiesPresenter = new PropertiesPresenter(
-    {opt: {name: '', enabled: false}},
+    createPersistentStoreProxy(
+      'properties',
+      {opt: {name: '', enabled: false}} as UserOptions,
+      new InMemoryStorage(),
+    ),
     new TextFilter(),
     [],
   );
@@ -56,16 +69,20 @@ export class MockPresenter extends AbstractHierarchyViewerPresenter<UiDataHierar
   constructor(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     notifyViewCallback: NotifyHierarchyViewCallbackType<UiDataHierarchy>,
     protected readonly multiTraceType: TraceType | undefined,
   ) {
-    super(trace, traces, storage, notifyViewCallback, new MockData());
+    super(trace, traces, store, notifyViewCallback, new MockData());
   }
 
   initializeRectsPresenter() {
     this.rectsPresenter = new RectsPresenter(
-      {opt: {name: 'Test opt', enabled: false}},
+      createPersistentStoreProxy(
+        'rects',
+        {opt: {name: 'Test opt', enabled: false}} as UserOptions,
+        new InMemoryStorage(),
+      ),
       () => this.uiRects,
       (rectsToDraw: UiRect[]) => (rectsToDraw.length > 0 ? this.displays : []),
     );

@@ -26,6 +26,11 @@ import {TraceType} from '@trace_api/trace_type';
 
 import {LegacyFileReader} from './legacy_file_reader';
 
+/**
+ * An abstract file reader for legacy file formats.
+ *
+ * @template T The type of the decoded entries.
+ */
 export abstract class AbstractFileReader<T> implements LegacyFileReader {
   private timestamps: Timestamp[] | undefined;
   protected traceFile: TraceFile;

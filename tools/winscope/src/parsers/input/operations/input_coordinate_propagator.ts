@@ -21,12 +21,12 @@ import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
 /**
- * A single input event can be dispatched to multiple windows, where each dispatch
- * is represented by a separate AndroidWindowInputDispatchEvent. The dispatch event
- * can contain axis values in the window and raw coordinate spaces, but to save space,
- * these values are only traced if they are different from the events'. In this
- * operation, we propagate the coordinate values in the cases that they were not
- * logged to save space.
+ * A single input event can be dispatched to multiple windows, where each
+ * dispatch is represented by a separate AndroidWindowInputDispatchEvent. The
+ * dispatch event can contain axis values in the window and raw coordinate
+ * spaces, but to save space, these values are only traced if they are different
+ * from the events'. In this operation, we propagate the coordinate values in
+ * the cases that they were not logged to save space.
  */
 export class InputCoordinatePropagator implements Operation<PropertyTreeNode> {
   apply(root: PropertyTreeNode): void {
@@ -65,8 +65,8 @@ export class InputCoordinatePropagator implements Operation<PropertyTreeNode> {
               return;
             }
             if (axisValue.getChildByName('value')?.getValue() === undefined) {
-              // This value is not populated, so remove it so that it will be replaced with the
-              // values propagated from the event.
+              // This value is not populated, so remove it so that it will be
+              // replaced with the values propagated from the event.
               axisValues?.removeChild(axisValue.id);
               return;
             }
@@ -99,7 +99,7 @@ export class InputCoordinatePropagator implements Operation<PropertyTreeNode> {
   private addPropertyTo(
     parent: PropertyTreeNode,
     name: string,
-    value: number | undefined = undefined,
+    value?: number,
   ): PropertyTreeNode {
     const node = DEFAULT_PROPERTY_TREE_NODE_FACTORY.makeCalculatedProperty(
       parent.id,

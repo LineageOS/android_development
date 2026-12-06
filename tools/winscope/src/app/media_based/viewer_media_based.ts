@@ -17,16 +17,19 @@
 import {AbstractViewer} from '@app/shared/abstract_viewer';
 import {assertDefined} from '@common/assert';
 import {Store} from '@common/store/store';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Trace} from '@trace_api/trace';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Presenter} from '@ui/media_based/presenter';
 import {UiData} from '@ui/media_based/ui_data';
 import {ViewType} from '@ui/shared/viewers/viewer';
 
 import {ViewerMediaBasedComponent} from './viewer_media_based_component';
 
+/**
+ * Abstract viewer for media based traces.
+ */
 export abstract class ViewerMediaBased extends AbstractViewer<
   MediaBasedTraceEntry,
   UiData,
@@ -36,6 +39,9 @@ export abstract class ViewerMediaBased extends AbstractViewer<
 
   constructor(traces: Traces, store: Store) {
     super(undefined, traces, ViewerMediaBasedComponent, store);
+    this.traces = traces.getTraces(this.getTraceTypeForViewTitle()) as Array<
+      Trace<MediaBasedTraceEntry>
+    >;
   }
 
   override getTraces(): Array<Trace<MediaBasedTraceEntry>> {
@@ -59,7 +65,7 @@ export abstract class ViewerMediaBased extends AbstractViewer<
       component.setInput('titles', uiData.titles);
       component.setInput('currentTraceEntries', uiData.currentTraceEntries);
       component.setInput('forceMinimize', uiData.forceMinimize);
-      component.setInput('isFetchingEntries', uiData.isFetchingEntries);
+      component.setInput('fetchingGroupId', uiData.fetchingGroupId);
       component.setInput('isInPlaybackMode', uiData.isInPlaybackMode);
       component.changeDetectorRef.detectChanges();
     };
@@ -71,8 +77,8 @@ export abstract class ViewerMediaBased extends AbstractViewer<
   }
 
   protected override addOutputListeners(component: ViewerMediaBasedComponent) {
-    component.onOverlayDblClick.subscribe((detail) => {
-      this.presenter.onOverlayDblClick(detail);
+    component.onSetActiveTrace.subscribe((detail) => {
+      this.presenter.onSetActiveTrace(detail);
     });
     this.addViewerSpecificListeners(component);
   }

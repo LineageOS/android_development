@@ -13,20 +13,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, computed, input} from '@angular/core';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 
+/**
+ * Component for displaying a transform matrix.
+ */
 @Component({
   selector: 'transform-matrix',
   standalone: true,
-  imports: [CommonModule, MatTooltipModule],
+  imports: [MatTooltipModule],
   templateUrl: './transform_matrix_component.ng.html',
   styleUrls: ['transform_matrix_component.scss'],
 })
 export class TransformMatrixComponent {
-  matrix = input.required<UiPropertyTreeNode>();
+  readonly matrix = input.required<UiPropertyTreeNode>();
 
   readonly dsdx = computed(() => {
     return this.getVal(this.matrix().getChildByName('dsdx'));

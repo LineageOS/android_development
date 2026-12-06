@@ -20,6 +20,9 @@ import {Rect} from '@common/geometry/rect';
 import {Region} from '@common/geometry/region';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 
+/**
+ * A 2D UI rectangle.
+ */
 export class UiRect extends Rect {
   constructor(
     x: number,

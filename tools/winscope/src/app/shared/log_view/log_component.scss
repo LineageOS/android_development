@@ -14,15 +14,11 @@
  * limitations under the License.
  */
 
-@use '../styles/current_element';
 @use '../styles/clickable_property';
-@use '../styles/viewer_card_style';
-@use '../styles/viewer_card_inner';
+@use '../styles/current_element';
 @use '../styles/selected_element';
-
-.log-title {
-  padding-bottom: 8px;
-}
+@use '../styles/viewer_card_inner';
+@use '../styles/viewer_card_style';
 
 .view-header {
   display: flex;
@@ -54,7 +50,6 @@
 
 .entries.padded {
   margin: 4px;
-  padding: 12px;
 }
 
 .entries .scroll {
@@ -65,7 +60,7 @@
   display: flex;
   flex-direction: row;
   overflow-wrap: anywhere;
-  padding: 0px 4px;
+  margin: 0px 4px;
 }
 
 .filter {
@@ -77,15 +72,24 @@
   padding: 4px;
 }
 
+.table-header {
+  scrollbar-gutter: stable;
+  overflow-y: hidden;
+}
+
 .cell {
   padding: 8px 4px;
 }
 
-.entry:not(.current):not(.selected) .cell.alt-background {
+.search-match:not(.selected) {
+  background-color: var(--search-match-element-color);
+}
+
+.entry:not(.selected):not(.search-match) .cell.alt-background:not(.current) {
   background-color: var(--card-title-background-color);
 }
 
-.time {
+.time:not(.time-controls-menu) {
   flex: 1;
   min-width: 135px;
 }
@@ -93,6 +97,10 @@
 .time-controls {
   display: flex;
   align-items: center;
+}
+
+.time-controls-menu {
+  min-width: 100px;
 }
 
 .time-controls .time-button {

@@ -15,10 +15,10 @@
  */
 
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
+import {VsyncIdQuery} from '@trace_api/custom_queries/vsync_id_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {extractFrames} from '@trace_api/testing/traces_test_helpers';
 
-import {CustomQueryType} from './custom_query';
 import {FrameMapper} from './frame_mapper';
 import {AbsoluteFrameIndex} from './index_types';
 import {Trace} from './trace';
@@ -70,7 +70,10 @@ describe('FrameMapper', () => {
       traces = new Traces();
       traces.addTrace(protoLog);
       traces.addTrace(windowManager);
-      await new FrameMapper(traces).computeMapping();
+      await new FrameMapper(
+        traces,
+        (trace) => new VsyncIdQuery(),
+      ).computeMapping();
     });
 
     it('associates entries/frames', async () => {
@@ -122,7 +125,10 @@ describe('FrameMapper', () => {
       traces = new Traces();
       traces.addTrace(ime);
       traces.addTrace(windowManager);
-      await new FrameMapper(traces).computeMapping();
+      await new FrameMapper(
+        traces,
+        (trace) => new VsyncIdQuery(),
+      ).computeMapping();
     });
 
     it('associates entries/frames', async () => {
@@ -164,7 +170,8 @@ describe('FrameMapper', () => {
     beforeAll(async () => {
       // WINDOW_MANAGER:     0  1     2  3
       //                     |  |     |    \
-      // TRANSACTIONS:    0  1  2--3  4     5  ... 6  <-- ignored (not connected) because too far
+      // TRANSACTIONS:    0  1  2--3  4     5  ... 6  <-- ignored (not
+      // connected) because too far
       //                  |  |   |    |     |      |
       // Frames:          0  1   2    3     4  ... 5
       // Time:            0  1  2  3  4  5  6  ... 10s
@@ -206,7 +213,10 @@ describe('FrameMapper', () => {
       traces = new Traces();
       traces.addTrace(windowManager);
       traces.addTrace(transactions);
-      await new FrameMapper(traces).computeMapping();
+      await new FrameMapper(
+        traces,
+        (trace) => new VsyncIdQuery(),
+      ).computeMapping();
     });
 
     it('associates entries/frames', async () => {
@@ -291,7 +301,10 @@ describe('FrameMapper', () => {
       traces = new Traces();
       traces.addTrace(viewCapture);
       traces.addTrace(surfaceFlinger);
-      await new FrameMapper(traces).computeMapping();
+      await new FrameMapper(
+        traces,
+        (trace) => new VsyncIdQuery(),
+      ).computeMapping();
     });
 
     it('associates entries/frames', async () => {
@@ -351,12 +364,21 @@ describe('FrameMapper', () => {
 
   TRACES_WITH_VSYNC_IDS.forEach((traceType) => {
     describe(`TraceType[${traceType}] <-> SurfaceFlinger`, () => {
-      const sfTrace = new TraceBuilder()
-        .setType(TraceType.SURFACE_FLINGER)
-        .setEntries(['sfentry-0', 'sfentry-1', 'sfentry-2'])
-        .setTimestamps([time0, time1, time2])
-        .setParserCustomQueryResult(CustomQueryType.VSYNCID, [10n, 20n, 30n])
-        .build();
+      let sfTrace: Trace<unknown>;
+      beforeEach(() => {
+        sfTrace = new TraceBuilder()
+          .setType(TraceType.SURFACE_FLINGER)
+          .setEntries(['sfentry-0', 'sfentry-1', 'sfentry-2'])
+          .setTimestamps([time0, time1, time2])
+          .setFrame(0, 0)
+          .setFrame(1, 1)
+          .setFrame(2, 2)
+          .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(
+          Promise.resolve([10n, 20n, 30n]),
+        );
+      });
+
       const entries = ['entry-0', 'entry-1', 'entry-2', 'entry-3', 'entry-4'];
       let trace: Trace<unknown>;
       let traces: Traces;
@@ -370,14 +392,10 @@ describe('FrameMapper', () => {
           .setType(traceType)
           .setEntries(entries)
           .setTimestamps([time0, time1, time2, time5, time6])
-          .setParserCustomQueryResult(CustomQueryType.VSYNCID, [
-            10n,
-            20n,
-            20n,
-            30n,
-            40n,
-          ])
           .build();
+        spyOn(trace, 'customQuery').and.returnValue(
+          Promise.resolve([10n, 20n, 20n, 30n, 40n]),
+        );
         await computeMapping();
         const expectedFrames = await getExpectedFrameMap([
           [[0], 0],
@@ -392,15 +410,20 @@ describe('FrameMapper', () => {
           .setType(traceType)
           .setEntries(['entry-0'])
           .setTimestamps([time1])
-          .setParserCustomQueryResult(CustomQueryType.VSYNCID, [-1n])
           .build();
+        spyOn(trace, 'customQuery').and.returnValue(
+          Promise.resolve([-1n]),
+        );
 
         const sfTrace = new TraceBuilder()
           .setType(TraceType.SURFACE_FLINGER)
           .setEntries(['entry-0'])
           .setTimestamps([time1])
-          .setParserCustomQueryResult(CustomQueryType.VSYNCID, [1n])
+          .setFrame(0, 0)
           .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(
+          Promise.resolve([1n]),
+        );
 
         await computeMapping(sfTrace);
         expect(sfTrace.getEntry(0).getFramesRange()).toBeDefined();
@@ -416,14 +439,10 @@ describe('FrameMapper', () => {
           .setType(traceType)
           .setEntries(entries)
           .setTimestamps([time0, time1, time2, time3, time4])
-          .setParserCustomQueryResult(CustomQueryType.VSYNCID, [
-            10n,
-            0n,
-            20n,
-            -1n,
-            30n,
-          ])
           .build();
+        spyOn(trace, 'customQuery').and.returnValue(
+          Promise.resolve([10n, 0n, 20n, -1n, 30n]),
+        );
 
         await computeMapping();
         const expectedFrames = await getExpectedFrameMap([
@@ -438,7 +457,10 @@ describe('FrameMapper', () => {
         traces = new Traces();
         traces.addTrace(trace);
         traces.addTrace(surfaceFlingerTrace);
-        await new FrameMapper(traces).computeMapping();
+        await new FrameMapper(
+          traces,
+          (trace) => new VsyncIdQuery(),
+        ).computeMapping();
       }
 
       async function getExpectedFrameMap(
@@ -478,8 +500,9 @@ describe('FrameMapper', () => {
       // SURFACE_FLINGER:      0  1  2---  3     4  5  6
       //                              \  \  \        \
       //                               \  \  \        \
-      // SCREEN_RECORDING:     0        1  2  3        4 ... 5 <-- ignored (not connected) because too far
-      // Time:                 0  1  2  3  4  5  6  7  8     10s
+      // SCREEN_RECORDING:     0        1  2  3        4 ... 5 <-- ignored (not
+      // connected) because too far Time:                 0  1  2  3  4  5  6  7
+      // 8     10s
       surfaceFlinger = new TraceBuilder()
         .setType(TraceType.SURFACE_FLINGER)
         .setEntries([
@@ -510,7 +533,10 @@ describe('FrameMapper', () => {
       traces = new Traces();
       traces.addTrace(surfaceFlinger);
       traces.addTrace(screenRecording);
-      await new FrameMapper(traces).computeMapping();
+      await new FrameMapper(
+        traces,
+        (trace) => new VsyncIdQuery(),
+      ).computeMapping();
     });
 
     it('associates entries/frames', async () => {
@@ -596,7 +622,10 @@ describe('FrameMapper', () => {
     traces.addTrace(surfaceFlinger0);
     traces.addTrace(surfaceFlinger1);
     traces.addTrace(screenRecording);
-    await new FrameMapper(traces).computeMapping();
+    await new FrameMapper(
+      traces,
+      (trace) => new VsyncIdQuery(),
+    ).computeMapping();
 
     expect(surfaceFlinger0.getEntry(0).getFramesRange()).toEqual({
       start: 0,
@@ -635,7 +664,10 @@ describe('FrameMapper', () => {
     traces.addTrace(transactions);
     traces.addTrace(windowManager);
     traces.addTrace(ime);
-    await new FrameMapper(traces).computeMapping();
+    await new FrameMapper(
+      traces,
+      (trace) => new VsyncIdQuery(),
+    ).computeMapping();
 
     expect(transactions.getEntry(0).getFramesRange()).toBeDefined();
     expect(windowManager.getEntry(0).getFramesRange()).toBeDefined();

@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined, assertString, assertStringOrUndefined,} from '@common/assert';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertDefined,
+  assertString,
+  assertStringOrUndefined,
+} from '@common/assert';
 import {Rect} from '@common/geometry/rect';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {TraceRectBuilderFromQueryRow} from '@parsers/helpers/trace_rect_builder_from_query_row';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {QueryResult, RowIterator} from '@trace_processor/query_result';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
@@ -149,32 +155,27 @@ export class RectExtractor {
       const displayIdString = displayId.toString();
       const isActiveDisplay =
         snapshotIter.get('is_on') && !snapshotIter.get('is_virtual');
-      const name = assertStringOrUndefined(
+      let name = assertStringOrUndefined(
         snapshotIter.get('display_name') ?? undefined,
       );
+      if (name?.length === 0) {
+        name = undefined;
+      }
       const rectId = assertBigIntOrUndefined(
         snapshotIter.get('rect_id') ?? undefined,
       );
-      const transformId = assertBigIntOrUndefined(
-        snapshotIter.get('transform_id') ?? undefined,
-      );
-      if (rectId === undefined || transformId === undefined) {
+      if (rectId === undefined) {
         continue;
       }
       const preprocessedRect = assertDefined(traceGeometryData.getRect(rectId));
-      const preprocessedTransformMatrix = assertDefined(
-        traceGeometryData.getTransform(transformId),
-      );
 
       const rect = new TraceRectBuilderFromQueryRow()
         .setRect(preprocessedRect)
-        .setTransformMatrix(preprocessedTransformMatrix)
         .setRow(snapshotIter)
         .setId('Display - ' + displayIdString)
         .setName(name ?? 'Unknown Display')
         .setIsDisplay(true)
         .setIsActiveDisplay(!!isActiveDisplay)
-        .setExtractMatrix(false)
         .build();
       displayRects.push(rect);
     }
@@ -202,7 +203,10 @@ export class RectExtractor {
     layerName: string,
     traceGeometryData: TraceGeometryData,
   ):
-    | {primaryRects: TraceRect[]; secondaryRects: TraceRect[] | undefined}
+    | {
+        primaryRects: TraceRect[];
+        secondaryRects: TraceRect[] | undefined;
+      }
     | undefined {
     const bounds = RectExtractor.extractBoundsRect(
       row,
@@ -252,6 +256,7 @@ export class RectExtractor {
     if (rect === undefined || transform === undefined) {
       return undefined;
     }
+
     return new TraceRectBuilderFromQueryRow()
       .setRect(rect)
       .setTransformMatrix(transform)

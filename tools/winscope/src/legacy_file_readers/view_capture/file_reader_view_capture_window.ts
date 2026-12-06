@@ -19,7 +19,20 @@ import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {utf8Encode} from '@common/string_helpers';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {FrameDataUdc, PerfettoClockSnapshot, PerfettoInternedData, PerfettoInternedString, PerfettoTracePacket, PerfettoViewCapture, ViewNodeUdc, WinscopeExtensions, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {
+  FrameDataUdc,
+  FrameworksBaseInternedData,
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoInternedData,
+  PerfettoInternedString,
+  PerfettoTracePacket,
+  PerfettoViewCapture,
+  setRepeatedExtension,
+  ViewNodeUdc,
+  WinscopeExtensions,
+  WinscopeExtensionsImpl,
+} from '@compat/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
@@ -106,7 +119,10 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
         WinscopeExtensionsImpl.viewcapture,
         this.convertToPerfettoViewCapture(frame),
       );
-      packet.setWinscopeExtensions(winscopeExtensions);
+      packet.setExtension(
+        FrameworksNativeWinscopeTracePacket.winscopeExtensions,
+        winscopeExtensions,
+      );
 
       return packet;
     });
@@ -215,11 +231,26 @@ export class FileReaderViewCaptureWindow implements LegacyFileReader {
     });
 
     const internedData = new PerfettoInternedData();
-    internedData.setViewcaptureWindowNameList(internedWindowNames);
-    internedData.setViewcaptureClassNameList(internedClassNames);
-    internedData.setViewcapturePackageNameList(internedPackageNames);
-    internedData.setViewcaptureViewIdList(internedViewIds);
-
+    setRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureWindowName,
+      internedWindowNames,
+    );
+    setRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureClassName,
+      internedClassNames,
+    );
+    setRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcapturePackageName,
+      internedPackageNames,
+    );
+    setRepeatedExtension(
+      internedData,
+      FrameworksBaseInternedData.viewcaptureViewId,
+      internedViewIds,
+    );
     return internedData;
   }
 }

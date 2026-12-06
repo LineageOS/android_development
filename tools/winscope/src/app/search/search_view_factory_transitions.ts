@@ -15,6 +15,10 @@
  */
 
 import {TraceType} from '@trace_api/trace_type';
+import {
+  initializeTableIfNotExists,
+  initializeViewIfNotExists,
+} from '@trace_processor/trace_processor';
 
 import {AbstractSearchViewFactory} from './abstract_search_view_factory';
 import {SearchView} from './search_view';
@@ -72,6 +76,7 @@ ORDER BY PROPS.transition_id, PROPS.property`,
     const dataTable = await this.createSqlTableWithDefaults(
       '__intrinsic_window_manager_shell_transition_protos',
     );
+
     const sqlCreateTableWithTimestamps = `
       CREATE PERFETTO TABLE transition_protos_with_timestamps AS
         SELECT
@@ -82,7 +87,11 @@ ORDER BY PROPS.transition_id, PROPS.property`,
         LEFT JOIN window_manager_shell_transitions TRANS
           ON TRANS.transition_id = PROTOS.transition_id;
     `;
-    await this.traceProcessor.query(sqlCreateTableWithTimestamps);
+    await initializeTableIfNotExists(
+      this.traceProcessor,
+      'transition_protos_with_timestamps',
+      sqlCreateTableWithTimestamps,
+    );
 
     const sqlCreateViewTransitionsSearch = `
       CREATE PERFETTO VIEW ${SearchViewFactoryTransitions.VIEW.name} AS
@@ -102,7 +111,12 @@ ORDER BY PROPS.transition_id, PROPS.property`,
           ON cast_string!(HANDLERS.handler_id) = PROPERTY.display_value
         ORDER BY STATE.transition_id, PROPERTY.key;
     `;
-    await this.traceProcessor.query(sqlCreateViewTransitionsSearch);
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      SearchViewFactoryTransitions.VIEW.name,
+      sqlCreateViewTransitionsSearch,
+    );
+
     return [SearchViewFactoryTransitions.VIEW.name];
   }
 }

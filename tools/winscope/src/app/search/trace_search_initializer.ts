@@ -63,6 +63,11 @@ export class TraceSearchInitializer {
 /**
  * A list of all possible search views.
  */
-export const SEARCH_VIEWS = TraceSearchInitializer.FACTORIES.flatMap(
-  (factory) => factory.getPossibleSearchViews(),
-);
+export const SEARCH_VIEWS = [
+  ...SearchViewFactorySf.getPossibleSearchViews(),
+  ...SearchViewFactoryTransactions.getPossibleSearchViews(),
+  ...SearchViewFactoryTransitions.getPossibleSearchViews(),
+  ...SearchViewFactoryVc.getPossibleSearchViews(),
+  ...SearchViewFactoryProtoLog.getPossibleSearchViews(),
+  ...SearchViewFactoryWm.getPossibleSearchViews(),
+];

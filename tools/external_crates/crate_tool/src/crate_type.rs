@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use cargo_toml::Manifest;
 use name_and_version::{NameAndVersionRef, NamedAndVersioned};
 use rooted_path::RootedPath;
@@ -41,7 +41,7 @@ impl NamedAndVersioned for Crate {
 
 impl Crate {
     pub fn new(manifest: Manifest, path: RootedPath) -> Crate {
-        let version = Version::parse(manifest.package().version()).unwrap();
+        let version = Version::parse(&manifest.package().version().to_string()).unwrap();
         Crate { manifest, path, version }
     }
     pub fn from(manifest_dir: RootedPath) -> Result<Crate> {

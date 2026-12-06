@@ -29,17 +29,17 @@ limitations under the License.
   }
 </span>
 @let currRunningQuery = runningQuery();
-<mat-form-field appearance="outline" class="query-field padded-field">
-  <textarea
-    matInput
-    [formControl]="searchQueryControl"
+<div class="query-field">
+  <div
+    #editorContainer
+    class="codemirror-container"
+    (click)="onEditorClick()"
     (keydown)="onTextAreaKeydown($event)"
-    [readonly]="currRunningQuery"
-  ></textarea>
+  ></div>
   @if (searchQueryControl.invalid && searchQueryControl.value) {
-    <mat-error>Enter valid SQL query.</mat-error>
+    <div class="error-message">Enter valid SQL query.</div>
   }
-</mat-form-field>
+</div>
 
 <div class="query-actions">
   @if (currRunningQuery) {

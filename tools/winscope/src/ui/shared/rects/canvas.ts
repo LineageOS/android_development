@@ -22,24 +22,35 @@ import {Rect3D} from '@common/geometry/rect3d';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {equal} from '@common/typed_array';
 import * as THREE from 'three';
-import {CSS2DObject, CSS2DRenderer,} from 'three/examples/jsm/renderers/CSS2DRenderer';
+import {
+  CSS2DObject,
+  CSS2DRenderer,
+} from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 import {Camera} from './camera';
 import {ColorType} from './color_type';
 import {RectLabel} from './rect_label';
 import {UiRect3D} from './ui_rect3d';
 
+/**
+ * Converts a THREE.Color to a CSS color string.
+ */
 export function colorToCss(color: THREE.Color): string {
   return '#' + color.getHexString();
 }
 
+/**
+ * A canvas for drawing rects.
+ */
 export class Canvas {
   static readonly TARGET_SCENE_DIAGONAL = 4;
   static readonly RECT_COLOR_HIGHLIGHTED_LIGHT_MODE = new THREE.Color(
-    0xd2e3fc, // Keep in sync with :not(.dark-mode) --selected-element-color in material-theme.scss
+    0xd2e3fc, // Keep in sync with :not(.dark-mode) --selected-element-color
+    // in material-theme.scss
   );
   static readonly RECT_COLOR_HIGHLIGHTED_DARK_MODE = new THREE.Color(
-    0x5f718a, // Keep in sync with .dark-mode --selected-element-color in material-theme.scss
+    0x5f718a, // Keep in sync with .dark-mode --selected-element-color in
+    // material-theme.scss
   );
   static readonly RECT_COLOR_VISIBLE = new THREE.Color(0xc8e8b7);
   static readonly RECT_COLOR_NOT_VISIBLE = new THREE.Color(0xdcdcdc);
@@ -47,7 +58,8 @@ export class Canvas {
   static readonly RECT_EDGE_COLOR_LIGHT_MODE = 0x000000;
   static readonly RECT_EDGE_COLOR_DARK_MODE = 0xffffff;
   static readonly RECT_EDGE_COLOR_ROUNDED = 0x848884;
-  static readonly RECT_EDGE_COLOR_PINNED = new THREE.Color(0xffc24b); // Keep in sync with --pinned-item-border-color in material-theme.scss
+  static readonly RECT_EDGE_COLOR_PINNED = new THREE.Color(0xffc24b); // Keep in sync with --pinned-item-border-color in
+  // material-theme.scss
   static readonly RECT_EDGE_COLOR_PINNED_ALT = new THREE.Color(0xb34a24);
   static readonly LABEL_LINE_COLOR = 0x808080;
   static readonly OPACITY_REGULAR = 0.75;
@@ -84,12 +96,13 @@ export class Canvas {
   private lastAssignedDefaultPinnedColor = false;
   private firstDraw = true;
   private lastScene: SceneState;
+  private currentZoomFactor = 1;
 
   constructor(
     private canvasRects: HTMLElement,
     private canvasLabels?: HTMLElement,
     private isDarkMode = () => false,
-    private propagateUpdateHighlightedItem = (_: string) => {},
+    private propagateHighlightedItem = (_: string) => {},
   ) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -124,8 +137,9 @@ export class Canvas {
   }
 
   updateViewPosition(camera: Camera, bounds: Box3D, zDepth: number) {
-    // Must set 100% width and height so the HTML element expands to the parent's
-    // boundaries and the correct clientWidth and clientHeight values can be read
+    // Must set 100% width and height so the HTML element expands to the
+    // parent's boundaries and the correct clientWidth and clientHeight values
+    // can be read
     this.canvasRects.style.width = '100%';
     this.canvasRects.style.height = '100%';
     const [maxWidth, maxHeight] = [
@@ -154,6 +168,7 @@ export class Canvas {
     const scaleFactor =
       (Canvas.TARGET_SCENE_DIAGONAL / bounds.diagonal) * camera.zoomFactor;
     this.scene.scale.set(scaleFactor, -scaleFactor, scaleFactor);
+    this.currentZoomFactor = camera.zoomFactor;
 
     const translatedPos = new Point3D(
       scaleFactor * -(bounds.depth * camera.rotationAngleX + bounds.center.x) +
@@ -456,9 +471,9 @@ export class Canvas {
   private adjustCornerRadius(radius: number, limit: number): number {
     radius = Math.min(radius, limit);
 
-    // Force radius > 0, because radius === 0 could result in weird triangular shapes
-    // being drawn instead of rectangles. Seems like quadraticCurveTo() doesn't
-    // always handle properly the case with radius === 0.
+    // Force radius > 0, because radius === 0 could result in weird triangular
+    // shapes being drawn instead of rectangles. Seems like quadraticCurveTo()
+    // doesn't always handle properly the case with radius === 0.
     return Math.max(radius, 0.01);
   }
 
@@ -925,8 +940,9 @@ export class Canvas {
     spanText.className = 'mat-body-1';
     spanText.style.backgroundColor = 'var(--background-color)';
 
-    // Hack: transparent/placeholder text used to push the visible text towards left
-    // (towards negative x) and properly align it with the label's vertical segment
+    // Hack: transparent/placeholder text used to push the visible text towards
+    // left (towards negative x) and properly align it with the label's vertical
+    // segment
     const spanPlaceholder: HTMLElement = document.createElement('span');
     spanPlaceholder.innerText = label.text;
     spanPlaceholder.className = 'mat-body-1';
@@ -936,8 +952,15 @@ export class Canvas {
     div.className = 'rect-label';
     div.style.display = 'inline';
     div.style.whiteSpace = 'nowrap';
-    div.appendChild(spanText);
-    div.appendChild(spanPlaceholder);
+
+    const innerDiv: HTMLElement = document.createElement('div');
+    innerDiv.className = 'rect-label-inner';
+    innerDiv.style.transform = `scale(${this.currentZoomFactor})`;
+    innerDiv.style.transformOrigin = 'center';
+    innerDiv.appendChild(spanText);
+    innerDiv.appendChild(spanPlaceholder);
+
+    div.appendChild(innerDiv);
 
     div.style.marginTop = '5px';
     if (!label.isHighlighted) {
@@ -946,7 +969,7 @@ export class Canvas {
     div.style.pointerEvents = 'auto';
     div.style.cursor = 'pointer';
     div.addEventListener('click', () => {
-      this.propagateUpdateHighlightedItem(label.rectId);
+      this.propagateHighlightedItem(label.rectId);
     });
 
     const labelCss = new CSS2DObject(div);
@@ -1010,6 +1033,12 @@ export class Canvas {
         newLabel.textCenter.y,
         newLabel.textCenter.z,
       );
+    }
+
+    const innerDiv =
+      text.element.querySelector<HTMLElement>('.rect-label-inner');
+    if (innerDiv) {
+      innerDiv.style.transform = `scale(${this.currentZoomFactor})`;
     }
 
     return {label: newLabel, circle, line, text};

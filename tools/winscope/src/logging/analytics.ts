@@ -15,10 +15,6 @@
  */
 
 import {analyticsLogEvent} from '@common/analytics';
-import {CoarseVersion} from '@trace_api/coarse_version';
-import {FilesSource} from '@trace_api/files_source';
-import {Parser} from '@trace_api/parser';
-import {TraceType} from '@trace_api/trace_type';
 
 const BUGANIZER_OPENED = 'buganizer_opened';
 const CROSS_TOOL_SYNC = 'cross_tool_sync';
@@ -50,8 +46,6 @@ const TP_QUERY_EXECUTION_TIME = 'tp_query_execution_time';
 const TP_QUERY_REQUESTED = 'tp_query_requested';
 const TP_QUERY_FAILED = 'tp_query_failed';
 const TP_QUERY_SAVED = 'tp_query_saved';
-const TP_QUERY_EXPORTED_TO_CSV = 'tp_query_exported_to_csv';
-const TP_QUERY_EXPORT_FAILED = 'tp_query_export_failed';
 const TP_SEARCH_INITIALIZATION_TIME = 'tp_search_initialization_time';
 const TIME_BOOKMARK = 'time_bookmark';
 const TIME_COPIED = 'time_copied';
@@ -65,9 +59,19 @@ const TRACING_LOADED_EVENT = 'tracing_trace_loaded';
 const TRACING_OPEN_FROM_ABT = 'tracing_from_abt';
 const TRACING_OPEN_FROM_REMOTE_TOOL = 'tracing_from_remote_tool';
 const TRACING_START_TIME = 'tracing_start_time';
+const TRACE_EXPORTED_TO_CSV = 'trace_exported_to_csv';
+const TRACE_EXPORT_FAILED = 'trace_export_failed';
 const USER_WARNING = 'user_warning';
 const VIEWER_INITIALIZATION_TIME = 'viewer_initialization_time';
 
+/**
+ * Analytics events for Winscope.
+ *
+ * This is a singleton object that is used to log analytics events.
+ *
+ * The events are logged using the gtag.js library, which is included in the
+ * HTML file.
+ */
 export const Analytics = {
   Error: {
     logGlobalException(description: string) {
@@ -116,7 +120,7 @@ export const Analytics = {
 
     logFileParsingTime(
       type: 'perfetto' | 'legacy' | 'non_perfetto',
-      files_source: FilesSource,
+      files_source: string,
       ms: number,
     ) {
       logTimeMs(FILE_PARSING_TIME, ms, {
@@ -129,7 +133,7 @@ export const Analytics = {
       logTimeMs(FRAME_MAP_BUILD_TIME, ms);
     },
 
-    logLoadFilesTime(ms: number, files_source: FilesSource) {
+    logLoadFilesTime(ms: number, files_source: string) {
       logTimeMs(LOAD_FILES_TIME, ms, {files_source});
     },
 
@@ -139,7 +143,7 @@ export const Analytics = {
 
     logViewerInitializationTime(
       traceType: string,
-      files_source: FilesSource,
+      files_source: string,
       ms: number,
     ) {
       logTimeMs(VIEWER_INITIALIZATION_TIME, ms, {
@@ -335,19 +339,13 @@ export const Analytics = {
     logQuerySaved() {
       analyticsLogEvent(TP_QUERY_SAVED);
     },
-    logQueryExportedToCsv() {
-      analyticsLogEvent(TP_QUERY_EXPORTED_TO_CSV);
-    },
-    logQueryExportFailed() {
-      analyticsLogEvent(TP_QUERY_EXPORT_FAILED);
-    },
   },
 
   Tracing: {
-    logTraceLoaded(parser: Parser<unknown>) {
+    logTraceLoaded(traceType: string, coarseVersion: string) {
       analyticsLogEvent(TRACING_LOADED_EVENT, {
-        type: TraceType[parser.getTraceType()],
-        coarse_version: CoarseVersion[parser.getCoarseVersion()],
+        type: traceType,
+        coarse_version: coarseVersion,
       } as Gtag.CustomParams);
     },
 
@@ -383,6 +381,18 @@ export const Analytics = {
 
     logRefreshDumps() {
       analyticsLogEvent(REFRESH_DUMPS);
+    },
+
+    logTraceExportedToCsv(traceType?: string) {
+      analyticsLogEvent(TRACE_EXPORTED_TO_CSV, {
+        type: traceType,
+      } as Gtag.CustomParams);
+    },
+
+    logTraceExportFailed(traceType?: string) {
+      analyticsLogEvent(TRACE_EXPORT_FAILED, {
+        type: traceType,
+      } as Gtag.CustomParams);
     },
   },
 

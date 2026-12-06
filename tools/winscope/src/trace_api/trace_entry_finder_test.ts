@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import {makeRealTimestamp, makeZeroTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  makeZeroTimestamp,
+} from '@common/time/testing/test_helpers';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 

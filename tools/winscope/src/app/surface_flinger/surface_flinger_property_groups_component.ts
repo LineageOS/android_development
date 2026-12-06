@@ -13,24 +13,29 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
-import {Component, ElementRef, Inject, input, output} from '@angular/core';
+
+import {Component, ElementRef, inject, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
 import {assertDefined} from '@common/assert';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {SfCuratedProperties, SfLayerSummary,} from '@ui/shared/properties/curated_properties';
+import {
+  SfCuratedProperties,
+  SfLayerSummary,
+} from '@ui/shared/properties/curated_properties';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 
 import {TransformMatrixComponent} from './transform_matrix_component';
 
+/**
+ * Component for displaying a group of Surface Flinger properties.
+ */
 @Component({
   selector: 'surface-flinger-property-groups',
   standalone: true,
   imports: [
-    CommonModule,
     MatDividerModule,
     MatButtonModule,
     MatTooltipModule,
@@ -41,14 +46,13 @@ import {TransformMatrixComponent} from './transform_matrix_component';
   styleUrls: ['./surface_flinger_property_groups_component.scss'],
 })
 export class SurfaceFlingerPropertyGroupsComponent {
-  properties = input<SfCuratedProperties>();
+  readonly properties = input<SfCuratedProperties>();
 
-  collapseButtonClicked = output<void>();
+  readonly collapseButtonClicked = output<void>();
   readonly highlightedIdChange = output<string>();
 
-  constructor(
-    @Inject(ElementRef) readonly elementRef: ElementRef<HTMLElement>,
-  ) {}
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
 
   getTransformType(transformNode: PropertyTreeNode | undefined): string {
     const typeFlags = transformNode?.formattedValue() ?? 'null';

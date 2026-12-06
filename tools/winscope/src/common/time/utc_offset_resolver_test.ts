@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import {ASIA_TIMEZONE_INFO, timestampEqualityTester,} from './testing/test_helpers';
+import {
+  ASIA_TIMEZONE_INFO,
+  timestampEqualityTester,
+} from './testing/test_helpers';
 import {Timestamp, TimestampFormatter} from './time';
 import {TIME_UNIT_TO_NANO} from './time_units';
 import {UTC_TIMEZONE_INFO} from './timestamp_converter';
@@ -27,7 +30,8 @@ class MockTimestampFormatter implements TimestampFormatter {
 }
 
 describe('utc_offset_resolver', () => {
-  // Sun, 31 Jul 2022 04:55:41 GMT to test timestamp conversion between different days
+  // Sun, 31 Jul 2022 04:55:41 GMT to test timestamp conversion between
+  // different days
   const testRealNs = 1659243341051481088n;
   const testFormatter = new MockTimestampFormatter();
   const testTimestamp = new Timestamp(testRealNs, testFormatter);

@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * The shading mode for the rects.
+ */
 export enum ShadingMode {
   WIRE_FRAME = 'Wire frame',
   GRADIENT = 'Shaded by gradient',

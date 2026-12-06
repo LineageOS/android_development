@@ -19,6 +19,12 @@ import {TreeNode} from '@tree_node/tree_node';
 import {FlattenedTreeRow} from './flattened_tree_row';
 import {UiTreeNode} from './ui_tree_node';
 
+/**
+ * A function that filters a tree node.
+ *
+ * @param node The node to filter.
+ * @return True if the node should be included in the flattened tree.
+ */
 export type TreeNodeFilter = (node: TreeNode) => boolean;
 
 /**
@@ -33,15 +39,17 @@ export function isHighlighted(item: TreeNode, highlighted: string): boolean {
 }
 
 /**
- * Flattens trees in DFS order to an array of FlattenedTreeRows, so we only have to
- * render the subset of rows that is visible in the viewport.
+ * Flattens trees in DFS order to an array of FlattenedTreeRows, so we only have
+ * to render the subset of rows that is visible in the viewport.
  *
  * @param trees The trees to flatten.
- * @param processDepth Whether the depth parameter should be set or not - false for
+ * @param processDepth Whether the depth parameter should be set or not - false
+ *     for
  * user-flattened hierarchies.
  * @param addGutter Whether a gutter should be added to the offset styles - used
  * for rect show state controls in the UI.
- * @param highlightedId The current highlighted item id, used to determine highlight
+ * @param highlightedId The current highlighted item id, used to determine
+ *     highlight
  * depths to render vertical depth lines in the UI.
  * @return An array of FlattenedTreeRows in DFS order.
  */

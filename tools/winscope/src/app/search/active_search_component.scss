@@ -22,10 +22,22 @@
 
 .query-field {
   height: fit-content;
+  padding-bottom: 16px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
-.query-field .mat-mdc-form-field-input-control.mdc-text-field__input {
+.codemirror-container {
   height: 300px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.error-message {
+  color: var(--error-color);
+  font-size: 12px;
+  padding-top: 4px;
 }
 
 .query-button {

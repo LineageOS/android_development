@@ -17,6 +17,7 @@
 import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {TraceType} from '@trace_api/trace_type';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
@@ -24,6 +25,10 @@ import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {UserOptionsComponent} from './user_options_component';
 
 describe('UserOptionsComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: UserOptionsComponent;
   let dom: DOMTestHelper<UserOptionsComponent>;
 
@@ -55,7 +60,7 @@ describe('UserOptionsComponent', () => {
     };
     dom.setComponentInput('userOptions', userOptions);
     dom.setComponentInput('traceType', TraceType.SURFACE_FLINGER);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -79,23 +84,26 @@ describe('UserOptionsComponent', () => {
     options[2].get('.mat-icon').checkTextExact('visibility');
   });
 
-  it('disables option if unavailable', () => {
+  it('disables option if unavailable', async () => {
     const option = dom.get('.user-option');
     option.checkDisabled(false);
-    const userOptions = component.userOptions();
-    userOptions['option1'].isUnavailable = true;
-    dom.setComponentInput('userOptions', userOptions);
-    dom.detectChanges();
+    component.userOptions.update((opts) => ({
+      ...opts,
+      option1: {
+        ...opts['option1'],
+        isUnavailable: true,
+      },
+    }));
+    await dom.whenStable();
     option.checkDisabled(true);
   });
 
-  it('emits event on user option change', () => {
-    const emitSpy = spyOn(component.optionsChange, 'emit');
+  it('updates option on user option change', async () => {
     const logSpy = jasmine.createSpy();
     dom.setComponentInput('logCallback', logSpy);
-    dom.findAndClick('.user-option');
-    expect(emitSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy.calls.mostRecent().args[0]['option1'].enabled).toBeTrue();
+    await dom.whenStable();
+    await dom.findAndClick('.user-option');
+    expect(component.userOptions()['option1'].enabled).toBeTrue();
     expect(logSpy).toHaveBeenCalledTimes(1);
   });
 });

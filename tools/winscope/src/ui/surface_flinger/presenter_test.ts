@@ -18,36 +18,43 @@ import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
 import {Timestamp} from '@common/time/time';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {FileReaderSurfaceFlinger} from '@legacy_file_readers/surface_flinger/file_reader_surface_flinger';
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
+import {WinscopeEvent} from '@messaging/winscope_event';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {UserNotifierChecker} from '@services/testing/user_notifier_checker';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {EMPTY_OBJ_STRING} from '@trace/formatters';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {ViewCaptureMetadataQuery} from '@trace_api/custom_queries/view_capture_metadata_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
 import {Trace} from '@trace_api/trace';
-import {TracePositionUpdate} from '@trace_api/trace_events';
+import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {EMPTY_OBJ_STRING} from '@trace/formatters';
 import {makeIdMatchFilter, makeNodeFilter} from '@tree_node/helpers';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertySource} from '@tree_node/property_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {TabbedViewSwitchRequest} from '@ui/shared/events/tabbed_view_events';
+import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {AbstractHierarchyViewerPresenterTest} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter_test';
+import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TraceRectType} from '@ui/shared/rects/rect_spec';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {Presenter} from './presenter';
 import {UiData} from './ui_data';
 
-class PresenterSurfaceFlingerTest extends AbstractHierarchyViewerPresenterTest<UiData> {
+class PresenterSurfaceFlingerTest extends AbstractHierarchyViewerPresenterTester<UiData> {
   private traceSf: Trace<HierarchyTreeNode> | undefined;
   private positionUpdate: TracePositionUpdate | undefined;
   private secondPositionUpdate: TracePositionUpdate | undefined;
@@ -77,6 +84,12 @@ class PresenterSurfaceFlingerTest extends AbstractHierarchyViewerPresenterTest<U
     flat: {
       name: 'Flat',
       enabled: false,
+    },
+    keyNavigation: {
+      name: 'Use key nav',
+      enabled: false,
+      tooltip:
+        'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
     },
   };
   override readonly expectedPropertiesOpts = {
@@ -177,9 +190,15 @@ the default for its data type.`,
     'com.google.(...).LimitedMapsActivity#630';
 
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     const parser = await parseAndConvertToPerfettoTrace(
       'traces/elapsed_and_real_timestamp/SurfaceFlinger_multidisplay.pb',
       [FileReaderSurfaceFlinger.createInstance],
+    );
+
+    const sfLayersIdAndName = await parser.customQuery(
+      new SfLayersIdAndNameQuery()
     );
 
     this.traceSf = new TraceBuilder<HierarchyTreeNode>()
@@ -190,6 +209,7 @@ the default for its data type.`,
         await parser.getEntry(2),
       ])
       .build();
+    spyOn(this.traceSf, 'customQuery').and.returnValue(Promise.resolve(sfLayersIdAndName));
 
     const firstEntry = this.traceSf.getEntry(0);
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(firstEntry);
@@ -248,12 +268,12 @@ the default for its data type.`,
 
   override createPresenter(
     callback: NotifyHierarchyViewCallbackType<UiData>,
-    storage: Store,
+    store: Store,
   ): Presenter {
     const traces = new Traces();
     const traceSf = assertDefined(this.traceSf);
     traces.addTrace(traceSf);
-    return new Presenter(traceSf, traces, storage, callback);
+    return new Presenter(traceSf, traces, store, callback);
   }
 
   override getPositionUpdate(): TracePositionUpdate {
@@ -273,6 +293,11 @@ the default for its data type.`,
   }
 
   override executePropertiesChecksAfterPositionUpdate(uiData: UiDataHierarchy) {
+    const parent = uiData.propertyNodes?.find((r) => r.node.name === 'parent');
+    expect(parent?.node?.formattedValue()).toBe('319');
+    expect(parent?.node?.getTooltip()).toBe(
+      '574ff33 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher#319',
+    );
     expect(
       uiData.propertyNodes
         ?.find((r) => r.node.name === 'screenBounds')
@@ -344,6 +369,9 @@ the default for its data type.`,
 
   override executeSpecializedTests() {
     describe('Specialized tests', () => {
+      const layer576NodeId =
+        '576 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher#576';
+
       let presenter: Presenter;
       let uiData: UiData;
       let userNotifierChecker: UserNotifierChecker;
@@ -461,7 +489,7 @@ the default for its data type.`,
         await presenter.onRectDoubleClick('com.android.car.carlauncher');
         expect(spy).toHaveBeenCalledOnceWith(
           new TabbedViewSwitchRequest(traceVc, {
-            sfRectId: 'com.android.car.carlauncher',
+            'sfRectId': 'com.android.car.carlauncher',
           }),
         );
       });
@@ -491,7 +519,7 @@ the default for its data type.`,
         await presenter.onAppEvent(this.getPositionUpdate());
         await checkColorAndTransform(treeForAlphaCheck, treeForTransformCheck);
         await presenter.onPropertiesUserOptionsChange({
-          showDefaults: {name: '', enabled: true},
+          'showDefaults': {name: '', enabled: true},
         });
         await checkColorAndTransform(treeForAlphaCheck, treeForTransformCheck);
       });
@@ -542,6 +570,7 @@ the default for its data type.`,
             name: secondRelZChildName,
           },
         ]);
+        checkTooltip('zOrderRelativeOf', '');
 
         await presenter.onHighlightedNodeChange(nodeWithRelZParent);
         expect(uiData.curatedProperties?.relativeParent).toEqual({
@@ -550,6 +579,10 @@ the default for its data type.`,
           name: nodeWithRelZChild.name,
         });
         expect(uiData.curatedProperties?.relativeChildren).toEqual([]);
+        checkTooltip(
+          'zOrderRelativeOf',
+          'com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher#576',
+        );
       });
 
       it('sets properties tree but no curated properties for root node', async () => {
@@ -627,6 +660,12 @@ the default for its data type.`,
           .setType(TraceType.SURFACE_FLINGER)
           .setEntries([tree])
           .build();
+        spyOn(traceSf, 'customQuery').and.returnValue(Promise.resolve([
+            {id: 0, name: 'layer0'},
+            {id: 1, name: 'layer1'},
+            {id: 2, name: 'layer2'},
+            {id: 3, name: 'layer3'},
+        ]));
         const cornerRadii = (await traceSf.getEntry(0).getValue())
           .getChildByName('layer2')
           ?.getEagerPropertyByName('cornerRadii');
@@ -668,7 +707,7 @@ the default for its data type.`,
             layerValues: [{layerId: '3', nodeId: '3 layer3', name: 'layer3'}],
           },
         ]);
-        expect(properties.calcColor).toBe('(0, 0, 0), alpha: 1');
+        expect(properties.calcColor).toBe('#000000ff (0, 0, 0), alpha: 1');
         expect(properties.reqColor).toBe('no color found');
         expect(properties.calcShadowRadius).toBe('1 px');
         expect(properties.calcCornerRadii).toBe('(1, 2, 0, 4)');
@@ -709,6 +748,70 @@ the default for its data type.`,
           this.expectedInputWindowsSpec,
         ]);
       });
+
+      it('selects layer by ID on ActiveTraceChanged (string id)', async () => {
+        await presenter.onAppEvent(this.getPositionUpdate());
+        await checkActiveTraceChangedHandled(
+          '576',
+          assertDefined(this.traceSf),
+        );
+      });
+
+      it('selects layer by ID on ActiveTraceChanged (number id)', async () => {
+        await presenter.onAppEvent(this.getPositionUpdate());
+        await checkActiveTraceChangedHandled(576, assertDefined(this.traceSf));
+      });
+
+      it('preserves selection on ActiveTraceChanged if already selected', async () => {
+        await presenter.onAppEvent(this.getPositionUpdate());
+        await presenter.onHighlightedIdChange(layer576NodeId);
+
+        const activeTraceChanged = new ActiveTraceChanged(
+          assertDefined(this.traceSf),
+          {'sfLayerId': 576},
+        );
+        spyOn(presenter, 'onHighlightedIdChange').and.callThrough();
+        await presenter.onAppEvent(activeTraceChanged);
+        expect(presenter.onHighlightedIdChange).not.toHaveBeenCalled();
+        expect(uiData.highlightedItem).toEqual(layer576NodeId);
+      });
+
+      it('propagates property click for valid layer ID', async () => {
+        await presenter.onAppEvent(this.getPositionUpdate());
+        const node = UiPropertyTreeNode.from(
+          new PropertyTreeBuilder()
+            .setRootId('Layer')
+            .setName('parent')
+            .setValue(576)
+            .build(),
+        );
+        await checkPropertyPropagated(node, layer576NodeId);
+      });
+
+      it('does not propagate property click for invalid layer ID', async () => {
+        await presenter.onAppEvent(this.getPositionUpdate());
+        const node = UiPropertyTreeNode.from(
+          new PropertyTreeBuilder()
+            .setRootId('Layer')
+            .setName('zOrderRelativeOf')
+            .setValue(-1)
+            .build(),
+        );
+        await checkPropertyPropagated(node, '');
+      });
+
+      it('propagates property click for relatives child', async () => {
+        await presenter.onAppEvent(this.getPositionUpdate());
+        const relativesNode = new PropertyTreeBuilder()
+          .setRootId('Layer')
+          .setName('relatives')
+          .setChildren([{name: '0', value: 576}])
+          .build();
+        const uiRelatives = UiPropertyTreeNode.from(relativesNode);
+        const uiNode = assertDefined(uiRelatives.getChildByName('0'));
+        await checkPropertyPropagated(uiNode, layer576NodeId);
+      });
+
       async function checkColorAndTransform(
         treeForAlphaCheck: UiHierarchyTreeNode,
         treeForTransformCheck: UiHierarchyTreeNode,
@@ -743,15 +846,22 @@ the default for its data type.`,
               .setId('vc id 2')
               .setName('vc node')
               .build(),
-          ])
-          .setParserCustomQueryResult(CustomQueryType.VIEW_CAPTURE_METADATA, {
-            packageName: 'com.android.car.carlauncher',
-            windowName: 'not_used',
-          });
+          ]);
         if (timestamp) {
           builder.setTimestamps([timestamp, timestamp]);
         }
         const traceVc = builder.build();
+        spyOn(traceVc, 'customQuery').and.callFake(
+          async <Q>(query: CustomQuery<Q>) => {
+            if (query instanceof ViewCaptureMetadataQuery) {
+              return {
+                packageName: 'com.android.car.carlauncher',
+                windowName: 'not_used',
+              } as unknown as Q;
+            }
+            return undefined as unknown as Q;
+          },
+        );
         const traces = new Traces();
 
         traces.addTrace(traceSf);
@@ -795,6 +905,40 @@ the default for its data type.`,
           requestedCornerRadii: null,
           requestedCornerRadius: null,
         };
+      }
+
+      function checkTooltip(name: string, tooltip: string) {
+        expect(
+          uiData.propertyNodes
+            ?.find((r) => r.node.name === name)
+            ?.node?.getTooltip(),
+        ).toBe(tooltip);
+      }
+
+      async function checkActiveTraceChangedHandled(
+        layerId: number | string,
+        trace: Trace<HierarchyTreeNode>,
+      ) {
+        expect(uiData.highlightedItem).toEqual('');
+        const activeTraceChanged = new ActiveTraceChanged(trace, {
+          'sfLayerId': layerId,
+        });
+        await presenter.onAppEvent(activeTraceChanged);
+        expect(uiData.highlightedItem).toEqual(layer576NodeId);
+      }
+
+      async function checkPropertyPropagated(
+        node: UiPropertyTreeNode,
+        highlightedItem: string,
+      ) {
+        let emittedEvent: WinscopeEvent | undefined;
+        presenter.setEmitEvent((event) => {
+          emittedEvent = event;
+          return Promise.resolve();
+        });
+        await presenter.onPropagatePropertyClick(node);
+        expect(emittedEvent).toBeUndefined();
+        expect(uiData.highlightedItem).toEqual(highlightedItem);
       }
     });
   }

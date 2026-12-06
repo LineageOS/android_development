@@ -19,34 +19,52 @@ import {Transform} from '@common/geometry/transform';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {makeRealTimestamp} from '@common/time/testing/test_helpers';
 import {Timer} from '@common/time/timer';
-import {getParserInput} from '@parsers/fixture_utils';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
+import {getParserInput} from '@parsers/testing/fixture_utils';
+import {FixedStringFormatter} from '@trace/formatters';
+import {InputColumnType} from '@trace/input/input_column_type';
+import {InputEventType} from '@trace/input/input_event_type';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {SfLayersIdAndNameQuery} from '@trace_api/custom_queries/sf_layers_id_and_name_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {TracesBuilder} from '@trace_api/testing/traces_builder';
 import {Trace} from '@trace_api/trace';
-import {TracePositionUpdate} from '@trace_api/trace_events';
+import {ActiveTraceChanged, TracePositionUpdate} from '@trace_api/trace_events';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {FixedStringFormatter} from '@trace/formatters';
-import {InputColumnType} from '@trace/input/input_column_type';
-import {InputEventType} from '@trace/input/input_event_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
 import {TraceRectBuilder} from '@tree_node/trace_rect_builder';
-import {TabbedViewSwitchRequest} from '@ui/shared/events/tabbed_view_events';
 import {NotifyLogViewCallbackType} from '@ui/shared/log/abstract_log_viewer_presenter';
-import {AbstractLogViewerPresenterTest} from '@ui/shared/log/abstract_log_viewer_presenter_test';
 import {LogSelectFilter} from '@ui/shared/log/log_filters';
-import {LogField, LogHeader} from '@ui/shared/log/ui_data_log';
+import {AbstractLogViewerPresenterTest} from '@ui/shared/log/testing/abstract_log_viewer_presenter_test';
+import {
+  ClickableProperty,
+  LogField,
+  LogHeader,
+} from '@ui/shared/log/ui_data_log';
+import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {TraceRectType} from '@ui/shared/rects/rect_spec';
+import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
 import {UserOptions} from '@ui/shared/user_input/user_options';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {Presenter} from './presenter';
 import {UiData} from './ui_data';
+
+const wrappedName = (name: string) => `\u{200C}${name}\u{200C}`;
+const expectedTargetWindowOptions = [
+  wrappedName('win-212'),
+  wrappedName('64'),
+  wrappedName('win-82'),
+  wrappedName('win-75'),
+  wrappedName('98'),
+];
 
 class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   override readonly expectedHeaders = [
@@ -114,6 +132,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       header: new LogHeader({
         name: 'Details',
         cssClass: 'input-details',
+        columnType: InputColumnType.DETAILS,
       }),
     },
     {
@@ -124,31 +143,25 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
           columnType: InputColumnType.WINDOWS,
         },
         new LogSelectFilter(
-          Array.from({length: 6}, () => ''),
+          Array.from({length: expectedTargetWindowOptions.length}, () => ''),
           true,
           '100',
           '100%',
         ),
       ),
-      options: [
-        this.wrappedName('win-212'),
-        this.wrappedName('64'),
-        this.wrappedName('win-82'),
-        this.wrappedName('win-75'),
-        this.wrappedName('win-zero-not-98'),
-        this.wrappedName('98'),
-      ],
+      options: expectedTargetWindowOptions,
     },
   ];
   private trace: Trace<HierarchyTreeNode> | undefined;
   private surfaceFlingerTrace: Trace<HierarchyTreeNode> | undefined;
   private positionUpdate: TracePositionUpdate | undefined;
-  private layerIdToName: Array<{id: number; name: string}> = [
+  private readonly layerIdToName: Array<{id: number; name: string}> = [
     {id: 0, name: 'win-zero-not-98'},
     {id: 212, name: 'win-212'},
     {id: 82, name: 'win-82'},
     {id: 75, name: 'win-75'},
-    // The layer name for window with id 98 is omitted to test incomplete mapping.
+    // The layer name for window with id 98 is omitted to test incomplete
+    // mapping.
   ];
   private parser: Parser<HierarchyTreeNode> | undefined;
 
@@ -157,6 +170,8 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   }
 
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     if (!this.parser) {
       this.parser = await getParserInput(
         'traces/perfetto/input-events.perfetto-trace',
@@ -171,11 +186,10 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
     this.surfaceFlingerTrace = new TraceBuilder<HierarchyTreeNode>()
       .setType(TraceType.SURFACE_FLINGER)
       .setEntries([])
-      .setParserCustomQueryResult(
-        CustomQueryType.SF_LAYERS_ID_AND_NAME,
-        this.layerIdToName,
-      )
       .build();
+    spyOn(this.surfaceFlingerTrace, 'customQuery').and.returnValue(
+      Promise.resolve(this.layerIdToName),
+    );
 
     this.positionUpdate = TracePositionUpdate.fromTraceEntry(
       this.trace.getEntry(0),
@@ -226,16 +240,10 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   override executePropertiesChecksAfterPositionUpdate(uiData: UiData): void {
     expect(uiData.entries.length).toBe(8);
     expect(uiData.currentIndex).toBe(0);
-    expect(uiData.selectedIndex).toBeUndefined();
+    expect(uiData.selectedIndex).toBe(0);
     const curEntry = uiData.entries[0];
     const expectedFields: LogField[] = [
-      new LogField(
-        uiData.headers[0].spec,
-        'MOTION',
-        undefined,
-        undefined,
-        true,
-      ),
+      new LogField(uiData.headers[0].spec, 'MOTION'),
       new LogField(uiData.headers[1].spec, 'TOUCHSCREEN'),
       new LogField(uiData.headers[2].spec, 'DOWN'),
       new LogField(uiData.headers[3].spec, 4),
@@ -244,7 +252,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         '[',
         {
           propertyValue: '212',
-          tooltip: this.wrappedName('win-212'),
+          tooltip: 'win-212',
           onClick: () => {},
         },
         ', ',
@@ -256,26 +264,20 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         ', ',
         {
           propertyValue: '82',
-          tooltip: this.wrappedName('win-82'),
+          tooltip: 'win-82',
           onClick: () => {},
         },
         ', ',
         {
           propertyValue: '75',
-          tooltip: this.wrappedName('win-75'),
+          tooltip: 'win-75',
           onClick: () => {},
         },
         ']',
       ]),
       new LogField(
         uiData.headers[6].spec,
-        [
-          this.wrappedName('win-212'),
-          this.wrappedName('64'),
-          this.wrappedName('win-82'),
-          this.wrappedName('win-75'),
-          this.wrappedName('win-zero-not-98'),
-        ].join(', '),
+        expectedTargetWindowOptions.slice(0, 4).join(', '),
       ),
     ];
     expectedFields.forEach((field) => {
@@ -394,10 +396,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       });
 
       it('updates selected entry', async () => {
-        const presenter = await this.createPresenter(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
-          false,
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
 
         const update = TracePositionUpdate.fromTraceEntry(
           assertDefined(this.trace).getEntry(7),
@@ -420,7 +421,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         expect(
           motionDispatchProperties
             .find((row) => row.node.name === 'windowId')
-            ?.node.getValue(),
+            ?.node.getValue<number>(),
         ).toBe(98);
       });
 
@@ -445,7 +446,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         traces.addTrace(otherTrace);
         const presenter = PresenterInputTest.createPresenterWithTraces(
           traces,
-          (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
 
         await sendFirstPositionUpdate(
@@ -502,7 +505,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
         const presenter = PresenterInputTest.createPresenterWithTraces(
           traces,
-          (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
 
         await sendFirstPositionUpdate(
@@ -525,9 +530,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       it('no rects defined without SF trace', async () => {
         this.surfaceFlingerTrace = undefined;
 
-        const presenter = await this.createPresenter(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        });
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         expect(uiData.rectsToDraw).toBeUndefined();
         checkRectSpec();
@@ -537,7 +542,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         this.surfaceFlingerTrace = undefined;
 
         const presenter = await this.createPresenterWithEmptyTrace(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         expect(uiData.rectsToDraw).toBeUndefined();
@@ -546,9 +553,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
       it('rects defined with SF trace', async () => {
         assertDefined(this.surfaceFlingerTrace);
-        const presenter = await this.createPresenter(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        });
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         expect(uiData.rectsToDraw).toEqual([]);
         checkRectSpec();
@@ -557,7 +564,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       it('empty trace rects defined with SF trace', async () => {
         assertDefined(this.surfaceFlingerTrace);
         const presenter = await this.createPresenterWithEmptyTrace(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         expect(uiData.rectsToDraw).toEqual([]);
@@ -572,7 +581,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
         const presenter = PresenterInputTest.createPresenterWithTraces(
           traces,
-          (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
 
         await sendFirstPositionUpdate(
@@ -598,16 +609,15 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
           TracePositionUpdate.fromTraceEntry(trace.getEntry(3)),
         );
         expect(uiData.rectsToDraw).toHaveSize(3);
-        uiData.rectsToDraw?.forEach((rect) =>
-          expect(rect.id).toBe('1 inputRect'),
-        );
+        uiData.rectsToDraw?.forEach((rect) => {
+          expect(rect.id).toBe('1 inputRect');
+        });
       });
 
       it('filters dispatch properties tree', async () => {
-        const presenter = await this.createPresenter(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
-          false,
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
         await sendFirstPositionUpdate(this.getPositionUpdate(), presenter);
         await presenter.onLogEntryClick(3);
         expect(assertDefined(uiData.dispatchPropertyNodes).length).toBe(31);
@@ -615,17 +625,45 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         expect(assertDefined(uiData.dispatchPropertyNodes).length).toBe(3);
       });
 
-      it('updates highlighted property', async () => {
-        const presenter = await this.createPresenter(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
-          false,
+      it('updates highlighted property and recomputes row highlight depths', async () => {
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
+        const trace = assertDefined(this.trace);
+        const update = TracePositionUpdate.fromTraceEntry(trace.getEntry(0));
+        await sendFirstPositionUpdate(update, presenter);
+        expect(uiData.propertyNodes).toBeDefined();
+        expect(uiData.dispatchPropertyNodes).toBeDefined();
+
+        const row1 = assertDefined(uiData.propertyNodes?.at(1));
+        const row2 = assertDefined(uiData.dispatchPropertyNodes?.at(1));
+        expect(row1.parentHighlightDepth).toBeUndefined();
+        expect(row2.parentHighlightDepth).toBeUndefined();
+
+        checkHighlight(row1.node.id, () => uiData.propertyNodes, presenter);
+        const getDispatchNodes = () => uiData.dispatchPropertyNodes;
+        checkHighlight(row2.node.id, getDispatchNodes, presenter);
+
+        const hRow = assertDefined(
+          uiData.dispatchPropertyNodes?.find((r) => r.node.id === row2.node.id),
         );
+        presenter.onHighlightedPropertyChange(hRow.node.id, false);
         expect(uiData.highlightedProperty).toBe('');
-        const id = '4';
-        presenter.onHighlightedPropertyChange(id, false);
-        expect(uiData.highlightedProperty).toBe(id);
-        presenter.onHighlightedPropertyChange(id, false);
-        expect(uiData.highlightedProperty).toBe('');
+        const sibling = getSibling(hRow, uiData.dispatchPropertyNodes);
+        expect(sibling.parentHighlightDepth).toBeUndefined();
+      });
+
+      it('makes windowId clickable in properties tree only if it has SF layer', async () => {
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
+        const trace = assertDefined(this.trace);
+        const update = TracePositionUpdate.fromTraceEntry(trace.getEntry(0));
+        await sendFirstPositionUpdate(update, presenter);
+        const rowWithSf = assertDefined(findRowByWindowId(212));
+        expect(rowWithSf.node.canPropagate()).toBe(true);
+        const rowWithoutSf = assertDefined(findRowByWindowId(64));
+        expect(rowWithoutSf.node.canPropagate()).toBe(false);
       });
 
       it('highlights the proper selected node', async () => {
@@ -633,34 +671,30 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         const {presenter, testLogId} = await setupAndAssertInitialHighlight(
           parser,
           this.layerIdToName,
+          this.layerIdToName[1].id,
         );
         presenter.onHighlightedPropertyChange('2', false);
         await presenter.onLogEntryClick(testLogId);
         expect(uiData.highlightedProperty).toBe('2');
       });
 
-      it('updates highlighted property on target window click', async () => {
+      it('updates highlighted property and rect on target window click', async () => {
         const parser = assertDefined(this.parser);
-        const expectedPropertyId = (
-          await setupAndAssertInitialHighlight(parser, this.layerIdToName)
-        ).expectedPropertyId;
-        expect(uiData.highlightedProperty).toEqual(expectedPropertyId);
+        const {id: windowId, name: windowName} = this.layerIdToName[1];
+        await setupAndAssertInitialHighlight(
+          parser,
+          this.layerIdToName,
+          windowId,
+        );
+        expect(uiData.highlightedRect).toEqual(`${windowId} ${windowName}`);
       });
 
-      it('updates highlighted rect on target window click', async () => {
-        const {presenter, testLogId} =
-          await setupInitialHighlightTestingEnvironment(
-            assertDefined(this.parser),
-            this.layerIdToName,
-          );
-        const windowId = BigInt(this.layerIdToName[1].id);
-        const windowName = this.layerIdToName[1].name;
-
-        expect(uiData.highlightedRect).toEqual(assertDefined(''));
-        presenter.onTargetWindowClicked(windowId, windowName);
-        await presenter.onLogEntryClick(testLogId);
-        expect(uiData.highlightedRect).toEqual(
-          assertDefined(windowId + ' ' + windowName),
+      it('updates highlighted property on target window click with no rect', async () => {
+        const parser = assertDefined(this.parser);
+        await setupAndAssertInitialHighlight(
+          parser,
+          this.layerIdToName,
+          64, // there is no SF layer for this id
         );
       });
 
@@ -672,7 +706,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         );
         const presenter = PresenterInputTest.createPresenterWithTraces(
           traces,
-          (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(
           TracePositionUpdate.fromTraceEntry(trace.getEntry(1)),
@@ -689,12 +725,12 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
       it('filters rects by having content or visibility', async () => {
         const userOptions: UserOptions = {
-          showOnlyVisible: {
+          'showOnlyVisible': {
             name: 'Show only',
             chip: VISIBLE_CHIP,
             enabled: false,
           },
-          showOnlyWithContent: {
+          'showOnlyWithContent': {
             name: 'Has input',
             icon: 'pan_tool_alt',
             enabled: true,
@@ -707,7 +743,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         );
         const presenter = PresenterInputTest.createPresenterWithTraces(
           traces,
-          (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(
           TracePositionUpdate.fromTraceEntry(trace.getEntry(1)),
@@ -726,10 +764,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       });
 
       it('emits event on rect double click', async () => {
-        const presenter = await this.createPresenter(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
-          false,
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
         const spy = jasmine.createSpy();
         presenter.setEmitEvent(spy);
         await presenter.onRectDoubleClick();
@@ -792,10 +829,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
       });
 
       it('handles undefined entries', async () => {
-        const presenter = await this.createPresenter(
-          (uiDataLog) => (uiData = uiDataLog as UiData),
-          false,
-        );
+        const presenter = await this.createPresenter((uiDataLog) => {
+          uiData = uiDataLog;
+        }, false);
         spyOn(assertDefined(this.trace), 'getAllEntryValues').and.returnValue(
           Promise.resolve([]),
         );
@@ -804,39 +840,22 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
 
       async function setupAndAssertInitialHighlight(
         parser: Parser<HierarchyTreeNode>,
-        layerIdToName: Array<{
-          id: number;
-          name: string;
-        }>,
+        layerIdToName: Array<{id: number; name: string}>,
+        windowId: number,
       ) {
         const {presenter, testLogId} =
           await setupInitialHighlightTestingEnvironment(parser, layerIdToName);
-        const windowId = layerIdToName[1].id;
-        const windowName = layerIdToName[1].name;
-        const dispatchPropertyNodes = assertDefined(
-          uiData.dispatchPropertyNodes,
-        );
+        expect(uiData.highlightedProperty).toEqual('');
 
-        const expectedPropertyId = assertDefined(
-          dispatchPropertyNodes.find(
-            (row) =>
-              row.node.name === 'windowId' && row.node?.getValue() === windowId,
-          )?.node.id,
-        );
-
-        expect(uiData.highlightedProperty).toEqual(assertDefined(''));
-        presenter.onTargetWindowClicked(BigInt(windowId), windowName);
-        await presenter.onLogEntryClick(testLogId);
-
-        return {presenter, testLogId, expectedPropertyId};
+        await clickWindowId(windowId);
+        const expectedPropertyId = findRowByWindowId(windowId)?.node.id;
+        expect(uiData.highlightedProperty).toEqual(expectedPropertyId);
+        return {presenter, testLogId};
       }
 
       async function setupInitialHighlightTestingEnvironment(
         parser: Parser<HierarchyTreeNode>,
-        layerIdToName: Array<{
-          id: number;
-          name: string;
-        }>,
+        layerIdToName: Array<{id: number; name: string}>,
       ) {
         const traces = await getTracesWithSf(parser, layerIdToName);
         const trace = assertDefined(
@@ -844,7 +863,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         );
         const presenter = PresenterInputTest.createPresenterWithTraces(
           traces,
-          (uiDataLog) => (uiData = uiDataLog as UiData),
+          (uiDataLog) => {
+            uiData = uiDataLog;
+          },
         );
         await sendFirstPositionUpdate(
           TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
@@ -852,15 +873,40 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         );
         const testLogId = 3;
         await presenter.onLogEntryClick(testLogId);
+
+        presenter.setEmitEvent(async (event) => {
+          if (event instanceof TabbedViewSwitchRequest) {
+            await presenter.onAppEvent(
+              new ActiveTraceChanged(event.newActiveTrace, event.metadata),
+            );
+          } else {
+            await presenter.onAppEvent(event);
+          }
+        });
         return {presenter, testLogId};
+      }
+
+      async function clickWindowId(windowId: number) {
+        const entry = uiData.entries[assertDefined(uiData.selectedIndex)];
+        const detailsField = assertDefined(
+          entry.fields.find(
+            (f) => f.spec.columnType === InputColumnType.DETAILS,
+          ),
+        );
+        const detailsValue = detailsField.value as Array<
+          string | ClickableProperty
+        >;
+        const clickable = detailsValue.find(
+          (v) =>
+            typeof v !== 'string' && v.propertyValue === windowId.toString(),
+        ) as ClickableProperty | undefined;
+        expect(clickable?.propertyValue).toEqual(windowId.toString());
+        await clickable?.onClick();
       }
 
       async function getTracesWithSf(
         parser: Parser<HierarchyTreeNode>,
-        layerIdToName: Array<{
-          id: number;
-          name: string;
-        }>,
+        layerIdToName: Array<{id: number; name: string}>,
       ) {
         const traces = new Traces();
 
@@ -890,11 +936,10 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
           .setFrame(0, 1)
           .setFrame(1, 2)
           .setFrame(2, 3)
-          .setParserCustomQueryResult(
-            CustomQueryType.SF_LAYERS_ID_AND_NAME,
-            layerIdToName,
-          )
           .build();
+        spyOn(sfTrace, 'customQuery').and.returnValue(
+          Promise.resolve(layerIdToName),
+        );
         traces.addTrace(sfTrace);
         return traces;
       }
@@ -951,6 +996,40 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
         expect(uiData.isFetchingData).toBeTrue();
         await new Timer().wait(() => !uiData.isFetchingData);
       }
+
+      function checkHighlight(
+        nodeId: string,
+        getNodes: () => FlattenedTreeRow<UiPropertyTreeNode>[] | undefined,
+        presenter: Presenter,
+      ) {
+        presenter.onHighlightedPropertyChange(nodeId, false);
+        expect(uiData.highlightedProperty).toBe(nodeId);
+        const nodes = getNodes();
+        const row = assertDefined(nodes?.find((r) => r.node.id === nodeId));
+        const sibling = getSibling(row, nodes);
+        expect(sibling.parentHighlightDepth).toBeDefined();
+      }
+
+      function getSibling(
+        target: FlattenedTreeRow<UiPropertyTreeNode>,
+        propertyNodes: FlattenedTreeRow<UiPropertyTreeNode>[] | undefined,
+      ): FlattenedTreeRow<UiPropertyTreeNode> {
+        const sibling = propertyNodes?.find(
+          (r) => r.node.id !== target.node.id && r.depth === target.depth,
+        );
+        return assertDefined(sibling);
+      }
+
+      function findRowByWindowId(
+        windowId: number,
+      ): FlattenedTreeRow<UiPropertyTreeNode> {
+        const row = uiData.dispatchPropertyNodes?.find(
+          (row) =>
+            row.node.name === 'windowId' &&
+            Number(row.node.getValue()) === windowId,
+        );
+        return assertDefined(row);
+      }
     });
   }
 
@@ -961,7 +1040,9 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   ) {
     const propertyNodes = assertDefined(uiData.propertyNodes);
     expect(
-      propertyNodes.find((row) => row.node.name === 'eventId')?.node.getValue(),
+      propertyNodes
+        .find((row) => row.node.name === 'eventId')
+        ?.node.getValue<number>(),
     ).toBe(eventId);
     expect(
       propertyNodes
@@ -987,7 +1068,7 @@ class PresenterInputTest extends AbstractLogViewerPresenterTest<UiData> {
   }
 }
 
-describe('PresenterInput', async () => {
+describe('PresenterInput', () => {
   new PresenterInputTest().execute();
 });
 

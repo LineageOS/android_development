@@ -20,4 +20,12 @@ export class FilterService {
   sendSelectedOptions(options: SelectOption[]): void {
     this._selectedOptionsSource.next(options);
   }
+
+  getSelectedOptions(): SelectOption[] {
+    return this._selectedOptionsSource.getValue();
+  }
+
+  clearSelectedOptions(): void {
+    this._selectedOptionsSource.next([]);
+  }
 }

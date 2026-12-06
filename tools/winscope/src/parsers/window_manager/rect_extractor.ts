@@ -14,9 +14,13 @@
  * limitations under the License.
  */
 
-import {assertBigInt, assertBigIntOrUndefined, assertDefined,} from '@common/assert';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {
+  assertBigInt,
+  assertBigIntOrUndefined,
+  assertDefined,
+} from '@common/assert';
 import {TraceRectBuilderFromQueryRow} from '@parsers/helpers/trace_rect_builder_from_query_row';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {RowIterator} from '@trace_processor/query_result';
 import {RectsForTrace, SnapshotRects} from '@tree_node/rect_extractor_result';
 import {TraceRect} from '@tree_node/trace_rect';
@@ -50,7 +54,6 @@ export function extractRect(
     .setIsActiveDisplay(
       isDisplay && row.get('group_id') === row.get('focused_display_id'),
     )
-    .setExtractMatrix(false)
     .build();
 }
 

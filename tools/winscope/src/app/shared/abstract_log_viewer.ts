@@ -15,7 +15,11 @@
  */
 
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
-import {isElementVisible, isInputTextField, KeyboardEventKey,} from '@common/dom';
+import {
+  isElementVisible,
+  isInputTextField,
+  KeyboardEventKey,
+} from '@common/dom';
 import {AbstractLogViewerPresenter} from '@ui/shared/log/abstract_log_viewer_presenter';
 import {UiDataLog} from '@ui/shared/log/ui_data_log';
 
@@ -31,7 +35,6 @@ export abstract class AbstractLogViewer<
 
   protected override addOutputListeners(
     component: LogViewerComponent<UiDataType>,
-    changeDetectorCallback: () => void,
   ) {
     component.onLogFilterChange.subscribe(async (detail) => {
       await this.presenter.onSelectFilterChange(detail.header, detail.value);
@@ -65,7 +68,6 @@ export abstract class AbstractLogViewer<
       }
       event.preventDefault();
       await this.presenter.onPositionChangeByKeyPress(event);
-      changeDetectorCallback();
     };
     document.addEventListener('keydown', this.handleKeyDown);
 
@@ -75,6 +77,9 @@ export abstract class AbstractLogViewer<
       });
       component.onPropertiesUserOptionsChange.subscribe(async (detail) => {
         await this.presenter.onPropertiesUserOptionsChange(detail);
+      });
+      component.onPropagatePropertyClick.subscribe(async (node) => {
+        await this.presenter.onPropagatePropertyClick(node);
       });
     }
 

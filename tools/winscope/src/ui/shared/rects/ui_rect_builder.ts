@@ -21,6 +21,9 @@ import {TransformMatrix} from '@common/geometry/transform_matrix';
 
 import {UiRect} from './ui_rect';
 
+/**
+ * A builder for UiRect.
+ */
 export class UiRectBuilder {
   x: number | undefined;
   y: number | undefined;

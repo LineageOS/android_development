@@ -14,22 +14,24 @@
  * limitations under the License.
  */
 
-import {browser, by, element, ElementFinder} from 'protractor';
+import {By, WebDriver, WebElement} from 'selenium-webdriver';
 
-import {checkFinalRealTimestamp, checkInitialRealTimestamp, checkScrollPresent, checkTimelineTraceSelector, checkTotalScrollEntries, checkWinscopeRealTimestamp, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {checkFinalRealTimestamp, checkInitialRealTimestamp, checkScrollPresent, checkTimelineTraceSelector, checkTotalScrollEntries, checkWinscopeRealTimestamp, getDriver, loadTraceAndCheckViewer, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Jank CUJs', () => {
+  let driver: WebDriver;
   const viewerSelector = 'viewer-jank-cujs';
   const totalEntries = 3;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'traces/perfetto/cujs.perfetto-trace',
+      ['traces/perfetto/cujs.perfetto-trace'],
       'Jank CUJs',
       viewerSelector,
     );
@@ -41,33 +43,31 @@ describe('Viewer Jank CUJs', () => {
     });
     await checkFinalRealTimestamp('2025-08-07, 15:36:02.770');
     await checkInitialRealTimestamp('2025-08-07, 15:36:01.364');
-    const entry = element(
-      by.css(`${viewerSelector} .scroll .entry[item-id="0"]`),
+    const entry = await driver.findElement(
+      By.css(`${viewerSelector} .scroll .entry[item-id="0"]`),
     );
     await checkFirstEntry(entry);
 
-    await entry.element(by.css('.end-time .time-button')).click();
+    await (await entry.findElement(By.css('.end-time .time-button'))).click();
     await checkWinscopeRealTimestamp('15:36:01.879');
-    await entry.element(by.css('.start-time button')).click();
+    await (await entry.findElement(By.css('.start-time button'))).click();
     await checkWinscopeRealTimestamp('15:36:01.364');
   });
 
-  async function checkFirstEntry(entry: ElementFinder) {
-    expect(await entry.isPresent()).toBeTruthy();
-
-    const type = entry.element(by.css('.jank-cuj-type'));
+  async function checkFirstEntry(entry: WebElement) {
+    const type = await entry.findElement(By.css('.jank-cuj-type'));
     expect(await type.getText()).toBe('LAUNCHER_APP_LAUNCH_FROM_ICON');
 
-    const start = entry.element(by.css('.start-time'));
+    const start = await entry.findElement(By.css('.start-time'));
     expect(await start.getText()).toBe('15:36:01.364');
 
-    const end = entry.element(by.css('.end-time'));
+    const end = await entry.findElement(By.css('.end-time'));
     expect(await end.getText()).toBe('15:36:01.879');
 
-    const duration = entry.element(by.css('.duration'));
+    const duration = await entry.findElement(By.css('.duration'));
     expect(await duration.getText()).toBe('515 ms');
 
-    const status = entry.element(by.css('.status'));
+    const status = await entry.findElement(By.css('.status'));
     expect(await status.getText()).toBe('EXECUTED\ncheck');
   }
 });

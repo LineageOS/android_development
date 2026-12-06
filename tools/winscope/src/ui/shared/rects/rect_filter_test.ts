@@ -178,7 +178,8 @@ describe('RectFilter', () => {
       displayRect,
     ]);
 
-    // removes non-visible rect but keeps visible rect that has not had hide/show state applied
+    // removes non-visible rect but keeps visible rect that has not had
+    // hide/show state applied
     rectFilter.updateRectShowState(
       nonVisibleNoContentRect.id,
       RectShowState.HIDE,

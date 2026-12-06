@@ -22,6 +22,9 @@ import {DiffType} from '@ui/shared/tree/diff_type';
 import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
 import {Chip} from '@ui/shared/user_input/chip';
 
+/**
+ * A class for UI hierarchy tree node.
+ */
 export class UiHierarchyTreeNode
   extends DataHierarchyTreeNode
   implements UiTreeNode
@@ -146,7 +149,12 @@ export class UiHierarchyTreeNode
   }
 
   getCopyText(): string | undefined {
-    return undefined;
+    const heading = this.heading();
+    const displayName = this.getDisplayName();
+    if (heading) {
+      return `${heading} - ${displayName}`;
+    }
+    return displayName;
   }
 
   canBePinned(): boolean {

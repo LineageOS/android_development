@@ -15,11 +15,17 @@
  */
 
 import {getFixtureFile} from '@common/testing/io_helpers';
-import {makeConverterNoRteOffsets, makeConverterWithUtcOffset, makeElapsedTimestamp, makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeConverterNoRteOffsets,
+  makeConverterWithUtcOffset,
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {CanvasEntry} from '@trace/media_based/media_based_trace_entry';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
-import {CanvasEntry} from '@trace/media_based/media_based_trace_entry';
 
 import {ParserScreenshot} from './parser_screenshot';
 
@@ -68,7 +74,8 @@ describe('ParserScreenshot', () => {
   it('retrieves entry', async () => {
     const entry = await parser.getEntry(0);
     expect(entry).toBeInstanceOf(CanvasEntry);
-    expect(entry.frame).toBeDefined();
-    expect(entry.frame?.size).toEqual({width: 1080, height: 2400});
+    const frame = await entry.getFrame();
+    expect(frame).toBeDefined();
+    expect(frame?.size).toEqual({width: 1080, height: 2400});
   });
 });

@@ -17,18 +17,21 @@ limitations under the License.
 <div class="card-grid">
   <collapsed-sections
     [class.empty]="sections.areAllSectionsExpanded()"
-    [sections]="sections"
+    [collapsedSections]="sections.collapsedSections()"
     (sectionChange)="sections.onCollapseStateChange($event, false)"
   >
   </collapsed-sections>
 
   @let data = inputData();
   @let currStore = store();
+  @let rectsCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.RECTS);
+  @let logCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.LOG);
 
   @if (data !== undefined && data.rectsToDraw !== undefined) {
     <rects-view
-      class="rects-view"
-      [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.RECTS)"
+      #rects
+      class="rects-view panel equal-width"
+      [class.collapsed]="rectsCollapsed"
       [title]="rectsTitle"
       [store]="currStore"
       [isStackBased]="true"
@@ -45,19 +48,29 @@ limitations under the License.
       (optionsChange)="onRectsUserOptionsChange.emit($event)"
       (rectsDblClick)="onRectsDblClick.emit()"
     ></rects-view>
+
+    @if (!rectsCollapsed && !logCollapsed) {
+      <resizer
+        class="small-icon-container"
+        dragAxis="horizontal"
+        [dependentView]="rects.elementRef.nativeElement"
+      >
+      </resizer>
+    }
   }
 
   <log-view
-    class="log-view"
-    [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.LOG)"
+    class="log-view panel padded-bottom"
+    [class.collapsed]="logCollapsed"
     [title]="eventLogTitle"
     [selectedIndex]="data?.selectedIndex"
     [scrollToIndex]="data?.scrollToIndex"
     [currentIndex]="data?.currentIndex"
     [entries]="data?.entries ?? []"
     [headers]="data?.headers ?? []"
-    [showTraceEntryTimes]="false"
-    [showTimeControls]="false"
+    [showTraceEntryTimes]="true"
+    [showTimeControlsInMenu]="true"
+    [showTimeControlsInHeader]="false"
     [isFetchingData]="data?.isFetchingData ?? false"
     [checkScrollViewportCount]="data?.checkScrollViewportCount ?? 0"
     [heightPredictor]="heightPredictor"
@@ -70,10 +83,26 @@ limitations under the License.
   ></log-view>
 
   @if (!arePropertiesCollapsed()) {
-    <div class="properties">
+    @if (!logCollapsed || (data?.rectsToDraw !== undefined && !rectsCollapsed)) {
+      <resizer
+        class="small-icon-container"
+        dragAxis="horizontal"
+        [dependentView]="properties"
+      >
+      </resizer>
+    }
+
+    <div
+      #properties
+      class="properties multi-view"
+    >
+      @let eventCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
+      @let dispatchCollapsed =
+        sections.isSectionCollapsed(CollapsibleSectionType.INPUT_DISPATCH_PROPERTIES);
       <properties-view
-        class="properties-view event-properties"
-        [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES)"
+        #eventProperties
+        class="properties-view event-properties panel padded-bottom equal-width multi-view-panel"
+        [class.collapsed]="eventCollapsed"
         [title]="eventPropertiesTitle"
         [nodeRows]="data?.propertyNodes ?? []"
         [highlightedProperty]="data?.highlightedProperty ?? ''"
@@ -89,11 +118,19 @@ limitations under the License.
         (optionsChange)="onPropertiesUserOptionsChange.emit($event)"
         (highlightedPropertyChange)="onHighlightedPropertyChange.emit($event)"
       ></properties-view>
+
+      @if (!eventCollapsed && !dispatchCollapsed) {
+        <resizer
+          class="small-icon-container"
+          dragAxis="vertical"
+          [dependentView]="eventProperties.elementRef.nativeElement"
+        >
+        </resizer>
+      }
+
       <properties-view
-        class="properties-view dispatch-properties"
-        [class.collapsed]="
-          sections.isSectionCollapsed(CollapsibleSectionType.INPUT_DISPATCH_PROPERTIES)
-        "
+        class="properties-view dispatch-properties panel padded-bottom equal-width multi-view-panel"
+        [class.collapsed]="dispatchCollapsed"
         [title]="dispatchPropertiesTitle"
         [nodeRows]="data?.dispatchPropertyNodes ?? []"
         [highlightedProperty]="data?.highlightedProperty ?? ''"

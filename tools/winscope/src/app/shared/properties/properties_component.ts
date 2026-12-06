@@ -14,16 +14,25 @@
  * limitations under the License.
  */
 import {CommonModule} from '@angular/common';
-import {Component, computed, ElementRef, Inject, input, output, TemplateRef, viewChild,} from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
+import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
 import {TreeComponent} from '@app/shared/tree/tree_component';
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
 import {PersistentStore} from '@common/store/persistent_store';
 import {Analytics} from '@logging/analytics';
 import {TraceType} from '@trace_api/trace_type';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
 import {CuratedProperties} from '@ui/shared/properties/curated_properties';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 import {FlattenedTreeRow} from '@ui/shared/tree/flattened_tree_row';
@@ -53,19 +62,20 @@ export class PropertiesComponent {
   Analytics = Analytics;
   CollapsibleSectionType = CollapsibleSectionType;
 
-  nodeRows = input.required<Array<FlattenedTreeRow<UiPropertyTreeNode>>>();
-  title = input('PROPERTIES');
-  userOptions = input<UserOptions>({});
-  placeholderText = input('');
-  highlightedProperty = input('');
-  curatedProperties = input<CuratedProperties>();
-  isProtoDump = input(false);
-  traceType = input<TraceType>();
-  store = input<PersistentStore>();
-  textFilter = input<TextFilter>();
-  curatedPropertiesView = input<TemplateRef<unknown>>();
+  readonly nodeRows =
+    input.required<ReadonlyArray<FlattenedTreeRow<UiPropertyTreeNode>>>();
+  readonly title = input('PROPERTIES');
+  readonly userOptions = input<UserOptions>({});
+  readonly placeholderText = input('');
+  readonly highlightedProperty = input('');
+  readonly curatedProperties = input<CuratedProperties>();
+  readonly isProtoDump = input(false);
+  readonly traceType = input<TraceType>();
+  readonly store = input<PersistentStore>();
+  readonly textFilter = input<TextFilter>();
+  readonly curatedPropertiesView = input<TemplateRef<unknown>>();
 
-  collapseButtonClicked = output();
+  readonly collapseButtonClicked = output();
   readonly filterChange = output<TextFilter>();
   readonly optionsChange = output<UserOptions>();
   readonly highlightedPropertyChange = output<string>();
@@ -84,18 +94,17 @@ export class PropertiesComponent {
     );
   });
 
+  readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly heightPredictor = new PropertyNodeHeightPredictor(
     this.elementRef,
     (index: number) => {
-      return this.tree()?.filteredRows.at(index);
+      return this.tree()?.filteredRows().at(index);
     },
   );
 
   private readonly tree = viewChild(TreeComponent<UiPropertyTreeNode>);
-
-  constructor(
-    @Inject(ElementRef) private readonly elementRef: ElementRef<HTMLElement>,
-  ) {}
 
   onFilterChange(detail: TextFilter) {
     this.filterChange.emit(detail);

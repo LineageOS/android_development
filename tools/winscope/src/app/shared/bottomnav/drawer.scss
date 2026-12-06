@@ -47,7 +47,7 @@ $drawer-over-drawer-z-index: 4;
   // Hide the drawers when they're closed.
   overflow: hidden;
 
-  // TODO(hansl): Update this with a more robust solution.
+  // Revisit:: Update this with a more robust solution.
   &[fullscreen] {
     top: 0;
     left: 0;
@@ -140,7 +140,7 @@ $drawer-over-drawer-z-index: 4;
   z-index: 3;
   outline: 0;
   box-sizing: border-box;
-  overflow-y: auto; // TODO(kara): revisit scrolling behavior for drawers
+  overflow-y: auto; // Revisit:: revisit scrolling behavior for drawers
   transform: translate3d(-100%, 0, 0);
 
   &,

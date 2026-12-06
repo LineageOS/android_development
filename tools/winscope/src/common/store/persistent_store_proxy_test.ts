@@ -15,9 +15,12 @@
  */
 
 import {InMemoryStorage} from './in_memory_storage';
-import {createPersistentStoreProxy} from './persistent_store_proxy';
+import {
+  createPersistentStoreProxy,
+  UPDATE_STORE_STATE,
+} from './persistent_store_proxy';
 
-describe('PersistentStoreObject', () => {
+describe('PersistentStoreProxy', () => {
   let mockStorage: InMemoryStorage;
 
   beforeEach(() => {
@@ -39,7 +42,7 @@ describe('PersistentStoreObject', () => {
     expect(storeObject.key2).toBeTrue();
   });
 
-  it('can update properties', () => {
+  it('can update properties using update', () => {
     const defaultValues = {
       key1: 'value',
       key2: true,
@@ -50,13 +53,15 @@ describe('PersistentStoreObject', () => {
       mockStorage,
     );
 
-    storeObject.key1 = 'someOtherValue';
-    storeObject.key2 = false;
+    storeObject[UPDATE_STORE_STATE]({
+      key1: 'someOtherValue',
+      key2: false,
+    });
     expect(storeObject.key1).toBe('someOtherValue');
     expect(storeObject.key2).toBeFalse();
   });
 
-  it('uses explicitly set store data', () => {
+  it('uses explicitly set store data on new instances', () => {
     const defaultValues = {
       key1: 'value',
       key2: true,
@@ -66,60 +71,21 @@ describe('PersistentStoreObject', () => {
       defaultValues,
       mockStorage,
     );
-    storeObject.key1 = 'someOtherValue';
-    storeObject.key2 = false;
-
-    const newStoreObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
-    );
-    expect(newStoreObject.key1).toBe('someOtherValue');
-    expect(newStoreObject.key2).toBeFalse();
-  });
-
-  it('uses default values if not explicitly set', () => {
-    const defaultValues = {
-      key1: 'value',
-      key2: true,
-    };
-    const storeObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
-    );
-    expect(storeObject.key1).toBe('value');
-    expect(storeObject.key2).toBeTrue();
-
-    const newDefaultValues = {
+    storeObject[UPDATE_STORE_STATE]({
       key1: 'someOtherValue',
       key2: false,
-    };
+    });
+
     const newStoreObject = createPersistentStoreProxy(
       'storeKey',
-      newDefaultValues,
+      defaultValues,
       mockStorage,
     );
     expect(newStoreObject.key1).toBe('someOtherValue');
     expect(newStoreObject.key2).toBeFalse();
   });
 
-  it("can't update non leaf configs", () => {
-    const defaultValues = {
-      key1: 'value',
-      key2: {
-        key3: true,
-      },
-    };
-    const storeObject = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
-    );
-    expect(() => (storeObject.key2 = {key3: false})).toThrowError();
-  });
-
-  it('can get and update nested configs', () => {
+  it('can update nested configs by replacement', () => {
     const defaultValues = {
       key1: 'value',
       key2: {
@@ -133,16 +99,13 @@ describe('PersistentStoreObject', () => {
     );
     expect(storeObject.key2.key3).toBeTrue();
 
-    storeObject.key2.key3 = false;
-    expect(defaultValues.key2.key3).toBeTrue();
+    storeObject[UPDATE_STORE_STATE]({
+      key1: 'value',
+      key2: {
+        key3: false,
+      },
+    });
     expect(storeObject.key2.key3).toBeFalse();
-
-    const storeObject2 = createPersistentStoreProxy(
-      'storeKey',
-      defaultValues,
-      mockStorage,
-    );
-    expect(storeObject2.key2.key3).toBeFalse();
   });
 
   it('can update schema', () => {
@@ -160,9 +123,12 @@ describe('PersistentStoreObject', () => {
     expect(storeObject1.key1).toBe('value1');
     expect(storeObject1.key2.key3).toBeTrue();
 
-    // Change from default value to ensure we update the storage
-    storeObject1.key1 = 'someOtherValue';
-    storeObject1.key2.key3 = false;
+    storeObject1[UPDATE_STORE_STATE]({
+      key1: 'someOtherValue',
+      key2: {
+        key3: false,
+      },
+    });
 
     const schema2 = {
       key1: {

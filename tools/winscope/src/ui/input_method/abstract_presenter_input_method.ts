@@ -21,24 +21,47 @@ import {Timestamp} from '@common/time/time';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {ImeTraceType, TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {DataHierarchyTreeNode, HierarchyTreeNode,} from '@tree_node/hierarchy_tree_node';
+import {
+  DataHierarchyTreeNode,
+  HierarchyTreeNode,
+} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
-import {AbstractHierarchyViewerPresenter, NotifyHierarchyViewCallbackType,} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {HierarchyPresenter, HierarchyTraceEntry,} from '@ui/shared/hierarchy/hierarchy_presenter';
+import {
+  AbstractHierarchyViewerPresenter,
+  NotifyHierarchyViewCallbackType,
+} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
+import {
+  HierarchyPresenter,
+  HierarchyTraceEntry,
+} from '@ui/shared/hierarchy/hierarchy_presenter';
 import {TableProperties} from '@ui/shared/hierarchy/table_properties';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {UpdateSfSubtreeDisplayNames} from '@ui/shared/hierarchy/update_sf_subtree_display_names';
 import {PropertiesPresenter} from '@ui/shared/properties/properties_presenter';
 import {isHighlighted} from '@ui/shared/tree/ui_tree_node_helpers';
-import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeFlatOption,
+  makeKeyNavigationOption,
+  makeShowDefaultsOption,
+  makeShowOnlyVisibleOption,
+  makeSimplifyNamesOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
 import {AdditionalPropertySelectedDetail} from '@ui/shared/viewers/viewer_event_details';
 
 import {ImeAdditionalProperties} from './ime_additional_properties';
 import {ImeUiData} from './ime_ui_data';
-import {getImeLayers, ImeLayers, ProcessedWindowManagerState, processWindowManagerTraceEntry,} from './ime_utils';
+import {
+  getImeLayers,
+  ImeLayers,
+  ProcessedWindowManagerState,
+  processWindowManagerTraceEntry,
+} from './ime_utils';
 
+/**
+ * The abstract presenter for the IME tab.
+ */
 export abstract class AbstractPresenterInputMethod extends AbstractHierarchyViewerPresenter<ImeUiData> {
   protected getHierarchyTreeNameStrategy = (
     entry: HierarchyTraceEntry,
@@ -47,50 +70,8 @@ export abstract class AbstractPresenterInputMethod extends AbstractHierarchyView
     const where = tree.getEagerPropertyByName('where')?.formattedValue();
     return this.getEntryFormattedTimestamp(entry) + ' - ' + where;
   };
-  protected override hierarchyPresenter = new HierarchyPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'ImeHierarchyOptions',
-      {
-        simplifyNames: {
-          name: 'Simplify names',
-          enabled: true,
-        },
-        showOnlyVisible: {
-          name: 'Show only',
-          chip: VISIBLE_CHIP,
-          enabled: false,
-        },
-        flat: {
-          name: 'Flat',
-          enabled: false,
-        },
-      },
-      this.storage,
-    ),
-    new TextFilter(),
-    [],
-    true,
-    false,
-    this.getHierarchyTreeNameStrategy,
-    [[TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]]],
-  );
-  protected override propertiesPresenter = new PropertiesPresenter(
-    createPersistentStoreProxy<UserOptions>(
-      'ImePropertiesOptions',
-      {
-        showDefaults: {
-          name: 'Show defaults',
-          enabled: false,
-          tooltip: `If checked, shows the value of all properties.
-Otherwise, hides all properties whose value is
-the default for its data type.`,
-        },
-      },
-      this.storage,
-    ),
-    new TextFilter(),
-    [],
-  );
+  protected override hierarchyPresenter: HierarchyPresenter;
+  protected override propertiesPresenter: PropertiesPresenter;
   protected override multiTraceType = undefined;
 
   protected readonly imeTrace: Trace<HierarchyTreeNode>;
@@ -103,19 +84,48 @@ the default for its data type.`,
   constructor(
     trace: Trace<HierarchyTreeNode>,
     traces: Traces,
-    storage: Store,
+    store: Store,
     notifyViewCallback: NotifyHierarchyViewCallbackType<ImeUiData>,
   ) {
     super(
       trace,
       traces,
-      storage,
+      store,
       notifyViewCallback,
       new ImeUiData(trace.type as ImeTraceType),
     );
     this.imeTrace = trace;
     this.sfTrace = traces.getTrace(TraceType.SURFACE_FLINGER);
     this.wmTrace = traces.getTrace(TraceType.WINDOW_MANAGER);
+    this.hierarchyPresenter = new HierarchyPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'ImeHierarchyOptions',
+        {
+          'simplifyNames': makeSimplifyNamesOption(),
+          'showOnlyVisible': makeShowOnlyVisibleOption(),
+          'flat': makeFlatOption(),
+          'keyNavigation': makeKeyNavigationOption(),
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
+      true,
+      false,
+      this.getHierarchyTreeNameStrategy,
+      [[TraceType.SURFACE_FLINGER, [new UpdateSfSubtreeDisplayNames()]]],
+    );
+    this.propertiesPresenter = new PropertiesPresenter(
+      createPersistentStoreProxy<UserOptions>(
+        'ImePropertiesOptions',
+        {
+          'showDefaults': makeShowDefaultsOption(),
+        },
+        store,
+      ),
+      new TextFilter(),
+      [],
+    );
   }
 
   async onHighlightedNodeChange(node: UiHierarchyTreeNode) {

@@ -24,10 +24,14 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
-import {VirtualRow, VirtualScrollViewportComponent,} from '@app/shared/scroll/virtual_scroll_viewport_component';
+import {
+  VirtualRow,
+  VirtualScrollViewportComponent,
+} from '@app/shared/scroll/virtual_scroll_viewport_component';
 import {SearchBoxComponent} from '@app/shared/search_box/search_box_component';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {TreeComponent} from '@app/shared/tree/tree_component';
 import {TreeNodeComponent} from '@app/shared/tree/tree_node_component';
 import {UserOptionsComponent} from '@app/shared/user_options/user_options_component';
@@ -49,6 +53,10 @@ import {PropertiesComponent} from './properties_component';
 import {PropertyTreeNodeDataViewComponent} from './property_tree_node_data_view_component';
 
 describe('PropertiesComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: PropertiesComponent;
   let dom: DOMTestHelper<PropertiesComponent>;
 
@@ -60,7 +68,7 @@ describe('PropertiesComponent', () => {
         MatFormFieldModule,
         MatButtonModule,
         MatDividerModule,
-        BrowserAnimationsModule,
+        NoopAnimationsModule,
         FormsModule,
         ReactiveFormsModule,
         MatIconModule,
@@ -92,7 +100,7 @@ describe('PropertiesComponent', () => {
     dom.setComponentInput('textFilter', new TextFilter());
     dom.setComponentInput('traceType', TraceType.SURFACE_FLINGER);
     dom.setComponentInput('nodeRows', []);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -105,71 +113,71 @@ describe('PropertiesComponent', () => {
 
   it('renders view controls', () => {
     expect(dom.find('.view-controls')).toBeDefined();
-    expect(dom.find('.view-controls .user-option')).toBeDefined(); //renders at least one view control option
+    expect(dom.find('.view-controls .user-option')).toBeDefined(); // renders at least one view control option
   });
 
-  it('renders tree in proto dump upon selected item', () => {
-    makeAndSetTreeInput();
+  it('renders tree in proto dump upon selected item', async () => {
+    await makeAndSetTreeInput();
     const treeView = dom.get('tree-view');
     treeView.checkText('property');
   });
 
-  it('renders placeholder text', () => {
+  it('renders placeholder text', async () => {
     dom.setComponentInput('nodeRows', []);
     dom.setComponentInput('placeholderText', 'Placeholder text');
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.placeholder-text').checkTextExact('Placeholder text');
   });
 
   it('handles node click', async () => {
-    const uiTree = makeAndSetTreeInput();
-    await dom.whenStable();
+    const uiTree = await makeAndSetTreeInput();
     const spy = spyOn(component.highlightedPropertyChange, 'emit');
-    dom.findAndClick('tree-node');
+    await dom.findAndClick('tree-node');
     expect(spy).toHaveBeenCalledOnceWith(uiTree.id);
   });
 
-  it('handles change in filter', () => {
+  it('handles change in filter', async () => {
     const spy = spyOn(component.filterChange, 'emit');
-    dom.findAndClick('.search-box button');
-    dom.findAndDispatchInput('.title-section', 'Root');
+    await dom.findAndClick('.search-box button');
+    await dom.findAndDispatchInput('.title-section', 'Root');
     expect(spy).toHaveBeenCalledWith(
       new TextFilter('Root', [FilterFlag.MATCH_CASE]),
     );
   });
 
   it('handles change in user options', () => {
-    const userOptions = assertDefined(
+    const userOptionsComponent = assertDefined(
       dom.findByDirective(UserOptionsComponent),
     );
     const spy = spyOn(component.optionsChange, 'emit');
     const options = {opt: {name: 'opt', enabled: true}};
-    userOptions.optionsChange.emit(options);
+    userOptionsComponent.userOptions.set(options);
+    dom.detectChanges();
     expect(spy).toHaveBeenCalledOnceWith(options);
   });
 
-  it('handles collapse button click', () => {
+  it('handles collapse button click', async () => {
     const spy = spyOn(component.collapseButtonClicked, 'emit');
-    dom.findAndClick('collapsible-section-title button');
+    await dom.findAndClick('collapsible-section-title button');
     expect(spy).toHaveBeenCalled();
   });
 
-  it('propagates timestamp click', () => {
-    makeAndSetTreeInput();
+  it('propagates timestamp click', async () => {
+    await makeAndSetTreeInput();
     const dataView = assertDefined(
       dom.findByDirective(PropertyTreeNodeDataViewComponent),
     );
     const tsSpy = spyOn(component.timestampClick, 'emit');
     const tsDetail = new TimestampClickDetail(
       undefined,
-      makeElapsedTimestamp(2n),
+      makeElapsedTimestamp(BigInt(2)),
     );
     dataView.timestampClick.emit(tsDetail);
     expect(tsSpy).toHaveBeenCalledOnceWith(tsDetail);
   });
 
-  it('propagates property', () => {
-    makeAndSetTreeInput();
+  it('propagates property', async () => {
+    await makeAndSetTreeInput();
     const dataView = assertDefined(
       dom.findByDirective(PropertyTreeNodeDataViewComponent),
     );
@@ -179,35 +187,41 @@ describe('PropertiesComponent', () => {
     expect(propSpy).toHaveBeenCalledOnceWith(propDetail);
   });
 
-  it('shows input template for curated properties', () => {
-    makeAndSetTreeInput();
+  it('allows copy buttons in tree component', async () => {
+    await makeAndSetTreeInput();
+    const treeComponent = assertDefined(dom.findByDirective(TreeComponent));
+    expect(treeComponent.showCopyButtons()).toBeTrue();
+  });
+
+  it('shows input template for curated properties', async () => {
+    await makeAndSetTreeInput();
     const curatedProperties = jasmine.createSpyObj<CuratedProperties>(
       'curatedProperties',
       [],
       {className: 'test class'},
     );
     dom.setComponentInput('curatedProperties', curatedProperties);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.test-class-name')).toBeUndefined();
     expect(dom.find('.tree')).toBeDefined();
 
     const templateFixture = TestBed.createComponent(TestTemplateComponent);
     const templateComponent = templateFixture.componentInstance;
-    templateFixture.detectChanges();
+    await templateFixture.whenStable();
     const testTemplate = templateComponent.template();
     dom.setComponentInput('curatedPropertiesView', testTemplate);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.get('.test-class-name').getText()).toBe('test class');
     expect(dom.find('.tree')).toBeUndefined();
 
     const textFilter = new TextFilter('test');
     dom.setComponentInput('textFilter', textFilter);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.test-class-name')).toBeUndefined();
     expect(dom.find('.tree')).toBeDefined();
 
-    textFilter.filterString = '';
-    dom.detectChanges();
+    dom.setComponentInput('textFilter', new TextFilter(''));
+    await dom.whenStable();
     expect(dom.get('.test-class-name').getText()).toBe('test class');
     expect(dom.find('.tree')).toBeUndefined();
 
@@ -219,12 +233,12 @@ describe('PropertiesComponent', () => {
       },
     };
     dom.setComponentInput('userOptions', userOptions);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.find('.test-class-name')).toBeUndefined();
     expect(dom.find('.tree')).toBeDefined();
   });
 
-  function makeAndSetTreeInput(): UiPropertyTreeNode {
+  async function makeAndSetTreeInput(): Promise<UiPropertyTreeNode> {
     const tree = new PropertyTreeBuilder()
       .setRootId('selectedItem')
       .setName('property')
@@ -236,7 +250,7 @@ describe('PropertiesComponent', () => {
       'nodeRows',
       flattenNodesToRows([uiTree], false, false, ''),
     );
-    dom.detectChanges();
+    await dom.whenStable();
     return uiTree;
   }
 });

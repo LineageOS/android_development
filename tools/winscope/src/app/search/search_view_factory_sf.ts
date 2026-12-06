@@ -15,6 +15,10 @@
  */
 
 import {TraceType} from '@trace_api/trace_type';
+import {
+  initializeTableIfNotExists,
+  initializeViewIfNotExists,
+} from '@trace_processor/trace_processor';
 
 import {AbstractSearchViewFactory} from './abstract_search_view_factory';
 import {SearchView} from './search_view';
@@ -39,7 +43,10 @@ export class SearchViewFactorySf extends AbstractSearchViewFactory {
       {name: 'layer_id', desc: 'Layer id'},
       {name: 'parent_id', desc: 'Layer id of parent'},
       {name: 'layer_name', desc: 'Layer name'},
-      {name: 'is_visible', desc: 'Layer visibility, accounting for occlusion'},
+      {
+        name: 'is_visible',
+        desc: 'Layer visibility, accounting for occlusion',
+      },
       {
         name: 'previous_is_visible',
         desc: 'Layer visibility from previous entry,accounting for occlusion',
@@ -124,6 +131,10 @@ AND STATE.property LIKE CONCAT(
   }
 
   override async createSearchViews(): Promise<string[]> {
+    const sfStateChangesTableName = 'sf_state_changes';
+    const sfLayerWithPropertiesViewName = 'sf_layer_with_properties';
+    const sfEntryViewName = 'sf_entry';
+
     const layerArgsTable = await this.createSqlTableWithDefaults(
       'surfaceflinger_layer',
     );
@@ -132,95 +143,127 @@ AND STATE.property LIKE CONCAT(
     );
 
     const sqlCreateTableSfStateChanges = `
-            CREATE PERFETTO TABLE sf_state_changes AS
-              SELECT
-                STATE.id as state_id,
-                (SELECT X.id
-                  FROM surfaceflinger_layers_snapshot X
-                WHERE X.ts < STATE.ts
-                ORDER BY X.ts DESC
-                LIMIT 1
-                ) as previous_state_id
-              FROM surfaceflinger_layers_snapshot STATE;
-          `;
-    await this.traceProcessor.query(sqlCreateTableSfStateChanges);
+      CREATE PERFETTO TABLE ${sfStateChangesTableName} AS
+        SELECT
+          STATE.id as state_id,
+          (SELECT X.id
+            FROM surfaceflinger_layers_snapshot X
+          WHERE X.ts < STATE.ts
+          ORDER BY X.ts DESC
+          LIMIT 1
+          ) as previous_state_id
+        FROM surfaceflinger_layers_snapshot STATE;
+    `;
+    await initializeTableIfNotExists(
+      this.traceProcessor,
+      sfStateChangesTableName,
+      sqlCreateTableSfStateChanges,
+    );
 
     const sqlCreateViewSfLayerWithProperties = `
-            CREATE PERFETTO VIEW sf_layer_with_properties AS
-              SELECT
-                STATE.id as state_id,
-                STATE.ts,
-                LAYER.layer_id,
-                LAYER.parent as parent_id,
-                LAYER.layer_name,
-                LAYER.is_visible,
-                PROPERTY.key as property,
-                PROPERTY.flat_key as flat_property,
-                PROPERTY.display_value as value
-              FROM surfaceflinger_layers_snapshot STATE
-              INNER JOIN surfaceflinger_layer LAYER ON LAYER.snapshot_id = STATE.id
-              INNER JOIN ${layerArgsTable} PROPERTY ON PROPERTY.base64_proto_id = LAYER.base64_proto_id;
-          `;
-    await this.traceProcessor.query(sqlCreateViewSfLayerWithProperties);
+      CREATE PERFETTO VIEW ${sfLayerWithPropertiesViewName} AS
+        SELECT
+          STATE.id as state_id,
+          STATE.ts,
+          LAYER.layer_id,
+          LAYER.parent as parent_id,
+          LAYER.layer_name,
+          LAYER.is_visible,
+          PROPERTY.key as property,
+          PROPERTY.flat_key as flat_property,
+          PROPERTY.display_value as value
+        FROM surfaceflinger_layers_snapshot STATE
+        INNER JOIN surfaceflinger_layer LAYER ON LAYER.snapshot_id = STATE.id
+        INNER JOIN ${
+          layerArgsTable
+        } PROPERTY ON PROPERTY.base64_proto_id = LAYER.base64_proto_id;
+    `;
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      sfLayerWithPropertiesViewName,
+      sqlCreateViewSfLayerWithProperties,
+    );
 
     const sqlCreateViewSfLayerSearch = `
-            CREATE PERFETTO VIEW ${SearchViewFactorySf.LAYER_VIEW.name}(
-              state_id INT,
-              ts INT,
-              layer_id INT,
-              parent_id INT,
-              layer_name STRING,
-              is_visible INT,
-              previous_is_visible INT,
-              property STRING,
-              flat_property STRING,
-              value STRING,
-              previous_value STRING
-            ) AS
-            SELECT
-              CURRENT.state_id,
-              CURRENT.ts,
-              CURRENT.layer_id,
-              CURRENT.parent_id,
-              CURRENT.layer_name,
-              CURRENT.is_visible,
-              PREVIOUS.is_visible as previous_is_visible,
-              CURRENT.property,
-              CURRENT.flat_property,
-              CURRENT.value,
-              PREVIOUS.value as previous_value
-            FROM sf_state_changes CHANGE
-            INNER JOIN sf_layer_with_properties CURRENT ON CURRENT.state_id = CHANGE.state_id
-            INNER JOIN sf_layer_with_properties PREVIOUS ON PREVIOUS.state_id = CHANGE.previous_state_id AND PREVIOUS.layer_id = CURRENT.layer_id AND PREVIOUS.property = CURRENT.property
-            ORDER BY CURRENT.ts;
-          `;
-    await this.traceProcessor.query(sqlCreateViewSfLayerSearch);
+      CREATE PERFETTO VIEW ${SearchViewFactorySf.LAYER_VIEW.name}(
+        state_id INT,
+        ts INT,
+        layer_id INT,
+        parent_id INT,
+        layer_name STRING,
+        is_visible INT,
+        previous_is_visible INT,
+        property STRING,
+        flat_property STRING,
+        value STRING,
+        previous_value STRING
+      ) AS
+      SELECT
+        CURRENT.state_id,
+        CURRENT.ts,
+        CURRENT.layer_id,
+        CURRENT.parent_id,
+        CURRENT.layer_name,
+        CURRENT.is_visible,
+        PREVIOUS.is_visible as previous_is_visible,
+        CURRENT.property,
+        CURRENT.flat_property,
+        CURRENT.value,
+        PREVIOUS.value as previous_value
+      FROM ${sfStateChangesTableName} CHANGE
+      INNER JOIN ${
+        sfLayerWithPropertiesViewName
+      } CURRENT ON CURRENT.state_id = CHANGE.state_id
+      INNER JOIN ${
+        sfLayerWithPropertiesViewName
+      } PREVIOUS ON PREVIOUS.state_id = CHANGE.previous_state_id AND PREVIOUS.layer_id = CURRENT.layer_id AND PREVIOUS.property = CURRENT.property
+      ORDER BY CURRENT.ts;
+    `;
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      SearchViewFactorySf.LAYER_VIEW.name,
+      sqlCreateViewSfLayerSearch,
+    );
 
     const sqlCreateViewSfEntry = `
-            CREATE PERFETTO VIEW sf_entry AS
-              SELECT
-                STATE.id as state_id,
-                STATE.ts,
-                PROPERTY.key as property,
-                PROPERTY.flat_key as flat_property,
-                PROPERTY.display_value as value
-              FROM surfaceflinger_layers_snapshot STATE
-              INNER JOIN ${snapshotArgsTable} PROPERTY ON PROPERTY.base64_proto_id = STATE.base64_proto_id;
-          `;
-    await this.traceProcessor.query(sqlCreateViewSfEntry);
+      CREATE PERFETTO VIEW ${sfEntryViewName} AS
+        SELECT
+          STATE.id as state_id,
+          STATE.ts,
+          PROPERTY.key as property,
+          PROPERTY.flat_key as flat_property,
+          PROPERTY.display_value as value
+        FROM surfaceflinger_layers_snapshot STATE
+        INNER JOIN ${
+          snapshotArgsTable
+        } PROPERTY ON PROPERTY.base64_proto_id = STATE.base64_proto_id;
+    `;
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      sfEntryViewName,
+      sqlCreateViewSfEntry,
+    );
 
     const sqlCreateViewSfEntrySearch = `
-            CREATE PERFETTO VIEW ${SearchViewFactorySf.ROOT_VIEW.name} AS
-              SELECT
-                STATE.*,
-                PREVIOUS.value as previous_value
-              FROM sf_entry STATE
-              INNER JOIN sf_state_changes STATE_CHANGES ON STATE_CHANGES.state_id = STATE.state_id
-              LEFT JOIN sf_entry PREVIOUS ON PREVIOUS.state_id = STATE_CHANGES.previous_state_id
-                                                     AND PREVIOUS.property = STATE.property
-            ORDER BY STATE.ts;
-          `;
-    await this.traceProcessor.query(sqlCreateViewSfEntrySearch);
+      CREATE PERFETTO VIEW ${SearchViewFactorySf.ROOT_VIEW.name} AS
+        SELECT
+          STATE.*,
+          PREVIOUS.value as previous_value
+        FROM ${sfEntryViewName} STATE
+        INNER JOIN ${
+          sfStateChangesTableName
+        } STATE_CHANGES ON STATE_CHANGES.state_id = STATE.state_id
+        LEFT JOIN ${
+          sfEntryViewName
+        } PREVIOUS ON PREVIOUS.state_id = STATE_CHANGES.previous_state_id
+                                               AND PREVIOUS.property = STATE.property
+      ORDER BY STATE.ts;
+    `;
+    await initializeViewIfNotExists(
+      this.traceProcessor,
+      SearchViewFactorySf.ROOT_VIEW.name,
+      sqlCreateViewSfEntrySearch,
+    );
 
     return [
       SearchViewFactorySf.LAYER_VIEW.name,

@@ -18,11 +18,14 @@ import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
 import {Store} from '@common/store/store';
 import {getFixtureFile} from '@common/testing/io_helpers';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {FileReaderSurfaceFlinger} from '@legacy_file_readers/surface_flinger/file_reader_surface_flinger';
 import {parseAndConvertToPerfettoTrace} from '@legacy_file_readers/testing/fixture_utils';
 import {FileReaderViewCapture} from '@legacy_file_readers/view_capture/file_reader_view_capture';
-import {getPerfettoParser} from '@parsers/fixture_utils';
-import {CustomQueryType} from '@trace_api/custom_query';
+import {getPerfettoParser} from '@parsers/testing/fixture_utils';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {ViewCaptureMetadataQuery} from '@trace_api/custom_queries/view_capture_metadata_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
 import {Trace} from '@trace_api/trace';
@@ -33,18 +36,18 @@ import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {makeIdMatchFilter} from '@tree_node/helpers';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
-import {TabbedViewSwitchRequest} from '@ui/shared/events/tabbed_view_events';
 import {NotifyHierarchyViewCallbackType} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter';
-import {AbstractHierarchyViewerPresenterTest} from '@ui/shared/hierarchy/abstract_hierarchy_viewer_presenter_test';
+import {AbstractHierarchyViewerPresenterTester} from '@ui/shared/hierarchy/testing/abstract_hierarchy_viewer_presenter_tester';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {TraceRectType} from '@ui/shared/rects/rect_spec';
 import {VISIBLE_CHIP} from '@ui/shared/user_input/chip';
+import {TabbedViewSwitchRequest} from '@ui/shared/viewers/tabbed_view_events';
 
 import {Presenter} from './presenter';
 import {UiData} from './ui_data';
 
-class PresenterViewCaptureTest extends AbstractHierarchyViewerPresenterTest<UiData> {
+class PresenterViewCaptureTest extends AbstractHierarchyViewerPresenterTester<UiData> {
   private traces: Traces | undefined;
   private positionUpdate: TracePositionUpdate | undefined;
   private secondPositionUpdate: TracePositionUpdate | undefined;
@@ -69,6 +72,12 @@ class PresenterViewCaptureTest extends AbstractHierarchyViewerPresenterTest<UiDa
     simplifyNames: {
       name: 'Simplify names',
       enabled: true,
+    },
+    keyNavigation: {
+      name: 'Use key nav',
+      enabled: false,
+      tooltip:
+        'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
     },
   };
   override readonly expectedPropertiesOpts = {
@@ -130,6 +139,8 @@ the default for its data type.`,
   override readonly treeNodeShortName = 'SearchContainerView@53568094';
 
   override async setUpTestEnvironment(): Promise<void> {
+    const {name, descriptors} = await getPerfettoTraceDescriptors();
+    Registry.getInstance().parseDescriptors(name, descriptors);
     const parser = (
       await getPerfettoParser(
         TraceType.VIEW_CAPTURE,
@@ -170,11 +181,18 @@ the default for its data type.`,
     const trace = new TraceBuilder<HierarchyTreeNode>()
       .setType(TraceType.VIEW_CAPTURE)
       .setEntries([])
-      .setParserCustomQueryResult(CustomQueryType.VIEW_CAPTURE_METADATA, {
-        packageName: 'the_package_name',
-        windowName: 'the_window_name',
-      })
       .build();
+    spyOn(trace, 'customQuery').and.callFake(
+      async <Q>(query: CustomQuery<Q>) => {
+        if (query instanceof ViewCaptureMetadataQuery) {
+          return {
+            packageName: 'the_package_name',
+            windowName: 'the_window_name',
+          } as unknown as Q;
+        }
+        return undefined as unknown as Q;
+      },
+    );
     const traces = new Traces();
     traces.addTrace(trace);
     return new Presenter(traces, new InMemoryStorage(), callback);
@@ -182,9 +200,9 @@ the default for its data type.`,
 
   override createPresenter(
     callback: NotifyHierarchyViewCallbackType<UiData>,
-    storage: Store,
+    store: Store,
   ): Presenter {
-    return new Presenter(assertDefined(this.traces), storage, callback);
+    return new Presenter(assertDefined(this.traces), store, callback);
   }
 
   override getPositionUpdate(): TracePositionUpdate {
@@ -278,7 +296,9 @@ the default for its data type.`,
           makeEmptyTrace(TraceType.VIEW_CAPTURE),
           makeEmptyTrace(TraceType.VIEW_CAPTURE),
         ];
-        vcTraces.forEach((trace) => traces.addTrace(trace));
+        vcTraces.forEach((trace) => {
+          traces.addTrace(trace);
+        });
         const notifyViewCallback = (newData: UiData) => {
           uiData = newData;
         };
@@ -334,7 +354,7 @@ the default for its data type.`,
         await presenterWithSfTrace.onAppEvent(
           new ActiveTraceChanged(
             assertDefined(traces.getTrace(TraceType.VIEW_CAPTURE)),
-            {sfRectId: 'Display - -6917529023416015222'},
+            {'sfRectId': 'Display - -6917529023416015222'},
           ),
         );
         await presenterWithSfTrace.onAppEvent(
@@ -385,7 +405,9 @@ the default for its data type.`,
         sfTrace: Trace<HierarchyTreeNode>,
       ): Presenter {
         const traces = new Traces();
-        vcTraces.forEachTrace((trace) => traces.addTrace(trace));
+        vcTraces.forEachTrace((trace) => {
+          traces.addTrace(trace);
+        });
         traces.addTrace(sfTrace);
 
         const notifyViewCallback = (newData: UiData) => {

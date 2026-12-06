@@ -17,7 +17,7 @@ limitations under the License.
 <div class="card-grid">
   <collapsed-sections
     [class.empty]="sections.areAllSectionsExpanded()"
-    [sections]="sections"
+    [collapsedSections]="sections.collapsedSections()"
     (sectionChange)="sections.onCollapseStateChange($event, false)"
   >
   </collapsed-sections>
@@ -26,10 +26,11 @@ limitations under the License.
   @let currStore = store();
 
   <rects-view
-    class="rects-view"
+    #rects
+    class="rects-view panel equal-width"
     [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.RECTS)"
     [class.disabled-component]="data?.isPlaybackInitializing"
-    [title]="getRectsTitle()"
+    [title]="rectsTitle()"
     [store]="currStore"
     [isStackBased]="true"
     [rects]="data?.rectsToDraw ?? []"
@@ -49,8 +50,21 @@ limitations under the License.
     (optionsChange)="onRectsUserOptionsChange.emit($event)"
   ></rects-view>
 
+  @if (
+    !sections.isSectionCollapsed(CollapsibleSectionType.RECTS) &&
+    !sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY)
+  ) {
+    <resizer
+      class="small-icon-container"
+      [class.disabled-component]="data?.isPlaybackInitializing"
+      dragAxis="horizontal"
+      [dependentView]="rects.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
   <hierarchy-view
-    class="hierarchy-view"
+    class="hierarchy-view panel padded-bottom equal-width"
     [class.collapsed]="sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY)"
     [class.disabled-component]="data?.isPlaybackInitializing"
     [nodeRows]="data?.hierarchyNodes ?? []"
@@ -70,9 +84,23 @@ limitations under the License.
   ></hierarchy-view>
 
   @if (!arePropertiesCollapsed()) {
+    @let isDisabled = !!(data?.isPlaybackPlaying || data?.isPlaybackInitializing);
+    @if (
+      !sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY) ||
+      !sections.isSectionCollapsed(CollapsibleSectionType.RECTS)
+    ) {
+      <resizer
+        class="small-icon-container"
+        [class.disabled-component]="isDisabled"
+        dragAxis="horizontal"
+        [dependentView]="properties"
+      >
+      </resizer>
+    }
+
     <div
-      class="properties"
-      [class.disabled-component]="data?.isPlaybackPlaying || data?.isPlaybackInitializing"
+      #properties
+      class="multi-view properties"
     >
       @if (data?.isPlaybackPlaying) {
         <div class="disabled-message user-notification mat-body-1">
@@ -84,9 +112,10 @@ limitations under the License.
       @let dumpCollapsed = sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES);
       <surface-flinger-property-groups
         #propertyGroups
-        class="property-groups"
+        class="property-groups panel padded-bottom multi-view-panel"
         [class.empty]="!data?.curatedProperties && !dumpCollapsed"
         [class.collapsed]="curatedCollapsed"
+        [class.disabled-component]="isDisabled"
         [properties]="data?.curatedProperties"
         (collapseButtonClicked)="
           sections.onCollapseStateChange(CollapsibleSectionType.CURATED_PROPERTIES, true)
@@ -97,17 +126,16 @@ limitations under the License.
       @if (!curatedCollapsed && !dumpCollapsed) {
         <resizer
           class="small-icon-container"
+          [class.disabled-component]="isDisabled"
           dragAxis="vertical"
           [dependentView]="propertyGroups.elementRef.nativeElement"
-          [store]="currStore"
-          [storeKey]="'sfPropertiesHeight'"
         >
         </resizer>
       }
 
       <properties-view
-        class="properties-view"
-        [class.disabled]="data?.isPlaybackPlaying || data?.isPlaybackInitializing"
+        class="properties-view panel padded-bottom equal-width multi-view-panel"
+        [class.disabled-component]="isDisabled"
         [class.collapsed]="dumpCollapsed"
         [title]="propertiesTitle"
         [userOptions]="data?.propertiesUserOptions ?? {}"

@@ -14,24 +14,24 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatRippleModule} from '@angular/material/core';
 import {MatIconModule} from '@angular/material/icon';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
-import {CollapsibleSections} from '@ui/shared/collapsible_sections/collapsible_sections';
+
+import {CollapsibleSection} from './collapsible_section';
+import {CollapsibleSectionType} from './collapsible_section_type';
 
 @Component({
   selector: 'collapsed-sections',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatRippleModule],
+  imports: [MatButtonModule, MatIconModule, MatRippleModule],
   templateUrl: './collapsed_sections_component.ng.html',
   styleUrls: ['collapsed_sections_component.scss'],
 })
 export class CollapsedSectionsComponent {
-  sections = input.required<CollapsibleSections>();
-  sectionChange = output<CollapsibleSectionType>();
+  readonly collapsedSections = input.required<readonly CollapsibleSection[]>();
+  readonly sectionChange = output<CollapsibleSectionType>();
 
   onCollapsedSectionClick(sectionType: CollapsibleSectionType) {
     this.sectionChange.emit(sectionType);

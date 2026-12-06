@@ -17,12 +17,24 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {PerfettoClockSnapshot, PerfettoTracePacket, PerfettoWindowManagerTraceEntry, WindowManagerTraceFileProtoUdc, WindowManagerTraceProtoUdc, WinscopeExtensions, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  PerfettoClockSnapshot,
+  PerfettoTracePacket,
+  PerfettoWindowManagerTraceEntry,
+  WindowManagerTraceFileProtoUdc,
+  WindowManagerTraceProtoUdc,
+  WinscopeExtensions,
+  WinscopeExtensionsImpl,
+} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
 
+/**
+ * A parser for legacy WindowManager trace files.
+ */
 export class FileReaderWindowManager extends AbstractFileReader<WindowManagerTraceProtoUdc> {
   private static readonly MAGIC_NUMBER = [
     0x09, 0x57, 0x49, 0x4e, 0x54, 0x52, 0x41, 0x43, 0x45,
@@ -89,7 +101,10 @@ export class FileReaderWindowManager extends AbstractFileReader<WindowManagerTra
         perfettoProto,
       );
 
-      packet.setWinscopeExtensions(extensions);
+      packet.setExtension(
+        FrameworksNativeWinscopeTracePacket.winscopeExtensions,
+        extensions,
+      );
 
       packets.push(packet);
     }

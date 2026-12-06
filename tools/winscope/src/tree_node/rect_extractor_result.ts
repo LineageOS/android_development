@@ -19,7 +19,7 @@ import {TraceRect} from './trace_rect';
 /*
  * Type to keep the primary and secondary rects
  */
-export interface NodeRects {
+export declare interface NodeRects {
   primaryRects: TraceRect[];
   secondaryRects: TraceRect[] | undefined;
 }
@@ -27,9 +27,9 @@ export interface NodeRects {
 /*
  * Map for a singular snapshot
  */
-export type SnapshotRects = Map<bigint, NodeRects>;
+export declare type SnapshotRects = Map<bigint, NodeRects>;
 
 /*
  * Map for snapshot rects, where the snapshot id is mapped to the rects
  */
-export type RectsForTrace = Map<bigint, SnapshotRects>;
+export declare type RectsForTrace = Map<bigint, SnapshotRects>;

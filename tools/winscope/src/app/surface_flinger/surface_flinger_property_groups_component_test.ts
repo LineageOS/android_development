@@ -18,6 +18,7 @@ import {MatDividerModule} from '@angular/material/divider';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {EMPTY_OBJ_STRING} from '@trace/formatters';
 import {SfCuratedProperties} from '@ui/shared/properties/curated_properties';
@@ -27,6 +28,10 @@ import {SurfaceFlingerPropertyGroupsComponent} from './surface_flinger_property_
 import {TransformMatrixComponent} from './transform_matrix_component';
 
 describe('SurfaceFlingerPropertyGroupsComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   const transformNode = makeUiPropertyNode('transform', 'transform', {
     type: 0,
     matrix: {
@@ -68,7 +73,7 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
       collapseButtonClicked = true;
     });
 
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -91,8 +96,8 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
     summary.get('button').checkTextExact('1');
   });
 
-  it('emits highlighted id event from layer id in summary', () => {
-    checkHighlightedIdEventEmittedFromButtonClick(
+  it('emits highlighted id event from layer id in summary', async () => {
+    await checkHighlightedIdEventEmittedFromButtonClick(
       '.summary button',
       '1 coveringLayer',
     );
@@ -137,7 +142,7 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
       .checkTextExact('Relative Children:  none');
   });
 
-  it('emits highlighted id event from layer id in rel z parent', () => {
+  it('emits highlighted id event from layer id in rel z parent', async () => {
     const properties = makeProperties();
     properties.relativeParent = {
       layerId: '1',
@@ -145,14 +150,14 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
       name: 'relZParent',
     };
     dom.setComponentInput('properties', properties);
-    dom.detectChanges();
-    checkHighlightedIdEventEmittedFromButtonClick(
+    await dom.whenStable();
+    await checkHighlightedIdEventEmittedFromButtonClick(
       '.hierarchy-info .rel-parent button',
       '1 relZParent',
     );
   });
 
-  it('emits highlighted id event from layer id in rel z children', () => {
+  it('emits highlighted id event from layer id in rel z children', async () => {
     const properties = makeProperties();
     properties.relativeChildren = [
       {
@@ -162,8 +167,8 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
       },
     ];
     dom.setComponentInput('properties', properties);
-    dom.detectChanges();
-    checkHighlightedIdEventEmittedFromButtonClick(
+    await dom.whenStable();
+    await checkHighlightedIdEventEmittedFromButtonClick(
       '.hierarchy-info .rel-children button',
       '2 relZChild',
     );
@@ -193,11 +198,11 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
     dom.get('.inputs .left-column').checkTextExact('Input Channel: not set');
   });
 
-  it('displays input window info if available', () => {
+  it('displays input window info if available', async () => {
     const properties = makeProperties();
     properties.hasInputChannel = true;
     dom.setComponentInput('properties', properties);
-    dom.detectChanges();
+    await dom.whenStable();
 
     expect(dom.find('.inputs .left-column transform-matrix')).toBeDefined();
 
@@ -212,18 +217,18 @@ describe('SurfaceFlingerPropertyGroupsComponent', () => {
     configDiv.get('.input-config').checkTextExact('Input Config: null');
   });
 
-  it('handles collapse button click', () => {
+  it('handles collapse button click', async () => {
     expect(collapseButtonClicked).toBeFalse();
-    dom.findAndClick('collapsible-section-title button');
+    await dom.findAndClick('collapsible-section-title button');
     expect(collapseButtonClicked).toBeTrue();
   });
 
-  function checkHighlightedIdEventEmittedFromButtonClick(
+  async function checkHighlightedIdEventEmittedFromButtonClick(
     selector: string,
     expectedId: string,
   ) {
     const emitSpy = spyOn(component.highlightedIdChange, 'emit');
-    dom.findAndClick(selector);
+    await dom.findAndClick(selector);
     expect(emitSpy).toHaveBeenCalledOnceWith(expectedId);
   }
 

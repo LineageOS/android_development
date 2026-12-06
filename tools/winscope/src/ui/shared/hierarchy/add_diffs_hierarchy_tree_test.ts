@@ -15,7 +15,10 @@
  */
 
 import {TreeNode} from '@tree_node/tree_node';
-import {makeUiHierarchyNode, treeNodeEqualityTester,} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
+import {
+  makeUiHierarchyNode,
+  treeNodeEqualityTester,
+} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
 import {AbstractAddDiffsTest} from '@ui/shared/tree/abstract_add_diffs_test';
 import {AddDiffs} from '@ui/shared/tree/add_diffs';
 import {DiffType} from '@ui/shared/tree/diff_type';

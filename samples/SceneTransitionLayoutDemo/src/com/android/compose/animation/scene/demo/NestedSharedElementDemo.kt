@@ -182,6 +182,6 @@ private fun ContentScope.SharedElement(color: Color, modifier: Modifier = Modifi
     Box(
         modifier
             .element(key = Elements.Shared)
-            .animatedBackground(color = { color }, shape = CircleShape)
+            .animatedBackground(color = { color }, shape = { CircleShape })
     )
 }

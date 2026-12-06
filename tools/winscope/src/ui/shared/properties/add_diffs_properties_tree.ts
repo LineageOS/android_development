@@ -20,11 +20,14 @@ import {DiffType} from '@ui/shared/tree/diff_type';
 
 import {DiffValuePart, UiPropertyTreeNode} from './ui_property_tree_node';
 
+/**
+ * An operation to add diffs to a properties tree.
+ */
 export class AddDiffsPropertiesTree extends AddDiffs<UiPropertyTreeNode> {
   protected override addDiffsToNewRoot = false;
 
   protected override processOldNode(_: UiPropertyTreeNode): void {
-    //do nothing
+    // do nothing
   }
 
   protected override processModifiedNodes(

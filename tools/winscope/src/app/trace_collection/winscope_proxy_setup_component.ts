@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 import {ClipboardModule} from '@angular/cdk/clipboard';
-import {CommonModule} from '@angular/common';
-import {Component, input, output} from '@angular/core';
+import {Component, input, output, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -34,7 +33,6 @@ import {VERSION} from '@trace_collection/winscope_proxy/utils';
   selector: 'winscope-proxy-setup',
   standalone: true,
   imports: [
-    CommonModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
@@ -49,21 +47,22 @@ import {VERSION} from '@trace_collection/winscope_proxy/utils';
 export class WinscopeProxySetupComponent {
   ConnectionState = ConnectionState;
 
-  state = input.required<ConnectionState>();
-  downloadRequest = input<DownloadRequest>((url, fileName) => {
+  readonly state = input.required<ConnectionState>();
+  readonly downloadRequest = input<DownloadRequest>((url, fileName) => {
     downloadFromUrl(url, fileName);
   });
-  retryConnection = output<string>();
+  readonly retryConnection = output<string>();
 
   readonly downloadProxyUrl: string = getRootUrl() + 'winscope_proxy.py';
   readonly proxyCommand: string =
     'python3 $ANDROID_BUILD_TOP/development/tools/winscope/src/adb/winscope_proxy.py';
   readonly proxyVersion = VERSION;
-  proxyToken = '';
+  readonly proxyToken = signal('');
 
   onRetryButtonClick() {
-    if (this.state() !== ConnectionState.UNAUTH || this.proxyToken.length > 0) {
-      this.retryConnection.emit(this.proxyToken);
+    const token = this.proxyToken();
+    if (this.state() !== ConnectionState.UNAUTH || token.length > 0) {
+      this.retryConnection.emit(token);
     }
   }
 

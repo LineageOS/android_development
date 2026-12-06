@@ -39,12 +39,14 @@ export abstract class AbstractViewer<
   TraceEntryType,
   UiDataType,
   PresenterType extends Presenter = Presenter,
-> implements AngularViewer {
+> implements AngularViewer
+{
   protected readonly trace: Trace<TraceEntryType> | undefined;
   protected readonly presenter: PresenterType;
   private readonly title: string;
   private readonly componentType: Type<ViewerComponent>;
   protected componentRef: ComponentRef<ViewerComponent> | undefined;
+  private isDetached = false;
 
   constructor(
     trace: Trace<TraceEntryType> | undefined,
@@ -75,9 +77,7 @@ export abstract class AbstractViewer<
 
   setComponentRef(componentRef: ComponentRef<ViewerComponent>) {
     this.componentRef = componentRef;
-    this.addOutputListeners(componentRef.instance, () =>
-      componentRef.changeDetectorRef.detectChanges(),
-    );
+    this.addOutputListeners(componentRef.instance);
     this.presenter.notifyViewChanged();
   }
 
@@ -86,7 +86,11 @@ export abstract class AbstractViewer<
       return;
     }
     this.componentRef.instance.elementRef.nativeElement.style.display = '';
-    this.componentRef.changeDetectorRef.detectChanges();
+    if (this.isDetached) {
+      this.componentRef.changeDetectorRef.reattach();
+      this.componentRef.changeDetectorRef.detectChanges();
+      this.isDetached = false;
+    }
   }
 
   onHide() {
@@ -94,7 +98,10 @@ export abstract class AbstractViewer<
       return;
     }
     this.componentRef.instance.elementRef.nativeElement.style.display = 'none';
-    this.componentRef.changeDetectorRef.detectChanges();
+    if (!this.isDetached) {
+      this.componentRef.changeDetectorRef.detach();
+      this.isDetached = true;
+    }
   }
 
   setEmitEvent(callback: EmitEvent) {
@@ -142,8 +149,5 @@ export abstract class AbstractViewer<
     timestampConverter?: TimestampConverter,
   ): PresenterType;
 
-  protected abstract addOutputListeners(
-    _: ViewerComponent,
-    _changeDetectorCallback: () => void,
-  ): void;
+  protected abstract addOutputListeners(_: ViewerComponent): void;
 }

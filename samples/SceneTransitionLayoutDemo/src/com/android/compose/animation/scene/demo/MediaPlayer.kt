@@ -30,9 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
@@ -41,9 +41,11 @@ import com.android.compose.animation.scene.MovableElementContentPicker
 import com.android.compose.animation.scene.MovableElementKey
 import com.android.compose.animation.scene.StaticElementContentPicker
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.modifiers.thenIf
 import com.android.mechanics.compose.modifier.verticalFadeContentReveal
 import com.android.mechanics.compose.modifier.verticalTactileSurfaceReveal
+import com.android.mechanics.effects.VerticalTactileSurfaceRevealEffect
 
 object MediaPlayer {
     object Elements {
@@ -51,7 +53,8 @@ object MediaPlayer {
         val SmallMediaPlayer =
             MovableElementKey(
                 "SmallMediaPlayer",
-                contentPicker = MovableElementContentPicker(setOf(Overlays.QuickSettings)),
+                contentPicker =
+                    MovableElementContentPicker(immutableArraySetOf(Overlays.QuickSettings)),
             )
     }
 
@@ -66,7 +69,7 @@ object MediaPlayer {
 
     object ContentPicker : StaticElementContentPicker {
         override val contents =
-            setOf(
+            immutableArraySetOf(
                 Scenes.Lockscreen,
                 Scenes.SplitLockscreen,
                 Scenes.Shade,
@@ -127,8 +130,8 @@ fun ContentScope.MediaPlayer(
     isPlaying: Boolean,
     onIsPlayingChange: (Boolean) -> Unit,
     onVisibilityChange: (Boolean) -> Unit,
-    revealEffect: Boolean,
     modifier: Modifier = Modifier,
+    revealEffect: Boolean = false,
 ) {
     val injectedContentOrNull = LocalDependencies.current.mediaPlayer
     if (injectedContentOrNull != null) {
@@ -152,18 +155,26 @@ fun ContentScope.MediaPlayer(
                 MediaPlayer.Elements.MediaPlayer
             }
 
-        val deltaY = -with(LocalDensity.current) { QuickSettingsGrid.Dimensions.Spacing.toPx() }
+        val revealModifier =
+            if (revealEffect) {
+                Modifier.verticalTactileSurfaceReveal(
+                    effectSpec =
+                        remember { VerticalTactileSurfaceRevealEffect(maxCornerSize = { 24.dp }) },
+                    label = "mediaPlayer",
+                )
+            } else Modifier
 
         MovableElement(
             key,
             modifier
-                .thenIf(revealEffect) {
-                    Modifier.verticalTactileSurfaceReveal(deltaY = deltaY, label = "mediaPlayer")
-                }
+                .then(revealModifier)
                 .fillMaxWidth()
                 .height(
-                    if (isSmall) MediaPlayer.Dimensions.HeightSmall
-                    else MediaPlayer.Dimensions.HeightLarge
+                    if (isSmall) {
+                        MediaPlayer.Dimensions.HeightSmall
+                    } else {
+                        MediaPlayer.Dimensions.HeightLarge
+                    }
                 ),
         ) {
             content {
@@ -173,10 +184,7 @@ fun ContentScope.MediaPlayer(
                             MediaPlayer.Shapes.Background,
                         )
                         .thenIf(revealEffect) {
-                            Modifier.verticalFadeContentReveal(
-                                deltaY = deltaY,
-                                label = "mediaPlayer",
-                            )
+                            Modifier.verticalFadeContentReveal(label = "mediaPlayer")
                         }
                         .padding(8.dp)
                 ) {

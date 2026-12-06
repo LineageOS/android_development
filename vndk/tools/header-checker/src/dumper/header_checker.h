@@ -35,20 +35,23 @@ class HeaderCheckerOptions {
   repr::TextFormatIR text_format_;
   const bool dump_exported_only_;
   bool dump_function_declarations_;
+  bool keep_anonymous_record_id_;
 
  public:
   HeaderCheckerOptions(std::string source_file, std::string dump_name,
                        std::set<std::string> exported_headers,
                        utils::RootDirs root_dirs,
                        repr::TextFormatIR text_format, bool dump_exported_only,
-                       bool dump_function_declarations)
+                       bool dump_function_declarations,
+                       bool keep_anonymous_record_id)
       : source_file_(std::move(source_file)),
         dump_name_(std::move(dump_name)),
         exported_headers_(std::move(exported_headers)),
         root_dirs_(std::move(root_dirs)),
         text_format_(text_format),
         dump_exported_only_(dump_exported_only),
-        dump_function_declarations_(dump_function_declarations) {}
+        dump_function_declarations_(dump_function_declarations),
+        keep_anonymous_record_id_(keep_anonymous_record_id) {}
 };
 
 

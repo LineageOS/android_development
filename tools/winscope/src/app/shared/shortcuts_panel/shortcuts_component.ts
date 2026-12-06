@@ -13,13 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
-import {Component, Inject} from '@angular/core';
+
+import {Component, inject} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialogModule} from '@angular/material/dialog';
 import {MatIconModule, MatIconRegistry} from '@angular/material/icon';
 import {DomSanitizer} from '@angular/platform-browser';
-import {getRootUrl} from '@common/window';
+import {
+  getTrackpadHorizontalScrollIconUrl,
+  getTrackpadRightClickIconUrl,
+  getTrackpadVerticalScrollIconUrl,
+} from '@compat/icons';
 
 /**
  * A component for displaying a list of essential keyboard shortcuts.
@@ -27,32 +31,26 @@ import {getRootUrl} from '@common/window';
 @Component({
   selector: 'shortcuts-panel',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatIconModule, MatButtonModule],
+  imports: [MatDialogModule, MatIconModule, MatButtonModule],
   templateUrl: './shortcuts_component.ng.html',
   styleUrls: ['shortcuts_component.scss'],
 })
 export class ShortcutsComponent {
-  constructor(
-    @Inject(MatIconRegistry) private matIconRegistry: MatIconRegistry,
-    @Inject(DomSanitizer) private domSanitizer: DomSanitizer,
-  ) {
+  private matIconRegistry = inject(MatIconRegistry);
+  private domSanitizer = inject(DomSanitizer);
+
+  constructor() {
     this.matIconRegistry.addSvgIcon(
       'trackpad_right_click',
-      this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'trackpad_right_click.svg',
-      ),
+      this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadRightClickIconUrl()),
     );
     this.matIconRegistry.addSvgIcon(
       'trackpad_vertical_scroll',
-      this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'trackpad_vertical_scroll.svg',
-      ),
+      this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadVerticalScrollIconUrl()),
     );
     this.matIconRegistry.addSvgIcon(
       'trackpad_horizontal_scroll',
-      this.domSanitizer.bypassSecurityTrustResourceUrl(
-        getRootUrl() + 'trackpad_horizontal_scroll.svg',
-      ),
+      this.domSanitizer.bypassSecurityTrustResourceUrl(getTrackpadHorizontalScrollIconUrl()),
     );
   }
 }

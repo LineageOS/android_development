@@ -14,17 +14,87 @@
  * limitations under the License.
  */
 
-import {Chip} from './chip';
+import {Chip, VISIBLE_CHIP} from './chip';
 
-export interface UserOptions {
+/**
+ * An interface for a user options.
+ */
+export declare interface UserOptions {
   [key: string]: UserOption;
 }
 
-export interface UserOption {
+/**
+ * An interface for a user option.
+ */
+export declare interface UserOption {
   name: string;
   enabled: boolean;
   tooltip?: string;
   isUnavailable?: boolean;
   chip?: Chip;
   icon?: string;
+}
+
+export function makeShowDiffOption(enabled = false): UserOption {
+  const option: UserOption = {
+    name: 'Show diff',
+    enabled,
+    isUnavailable: false,
+  };
+  return option;
+}
+
+export function makeShowOnlyVisibleOption(enabled = false): UserOption {
+  const option: UserOption = {
+    name: 'Show only',
+    chip: VISIBLE_CHIP,
+    enabled,
+  };
+  return option;
+}
+
+export function makeSimplifyNamesOption(enabled = true): UserOption {
+  const option: UserOption = {
+    name: 'Simplify names',
+    enabled,
+  };
+  return option;
+}
+
+export function makeFlatOption(enabled = false): UserOption {
+  const option: UserOption = {
+    name: 'Flat',
+    enabled,
+  };
+  return option;
+}
+
+export function makeIgnoreRectShowStateOption(enabled = false): UserOption {
+  const option: UserOption = {
+    name: 'Ignore',
+    icon: 'visibility',
+    enabled,
+  };
+  return option;
+}
+
+export function makeShowDefaultsOption(enabled = false): UserOption {
+  const option: UserOption = {
+    name: 'Show defaults',
+    enabled,
+    tooltip: `If checked, shows the value of all properties.
+Otherwise, hides all properties whose value is
+the default for its data type.`,
+  };
+  return option;
+}
+
+export function makeKeyNavigationOption(enabled = false): UserOption {
+  const option: UserOption = {
+    name: 'Use key nav',
+    enabled,
+    tooltip:
+      'If enabled, use L/R arrow keys to navigate the hierarchy. Press Enter to enable, press Esc to disable.',
+  };
+  return option;
 }

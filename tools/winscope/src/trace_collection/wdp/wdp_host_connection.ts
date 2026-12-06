@@ -22,7 +22,10 @@ import {ConnectionState} from '@trace_collection/connection_state';
 import {ConnectionStateListener} from '@trace_collection/connection_state_listener';
 
 import {StreamProvider} from './stream_provider';
-import {WdpDeviceConnection, WdpDeviceConnectionResponse,} from './wdp_device_connection';
+import {
+  WdpDeviceConnection,
+  WdpDeviceConnectionResponse,
+} from './wdp_device_connection';
 
 /**
  * A connection to the WebDeviceProxy websocket.
@@ -72,17 +75,16 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
   }
 
   private async handleRequestDevicesResponse(data: string) {
-    const resp: WdpRequestDevicesResponse = JSON.parse(data);
-    if (
-      resp.error?.type === 'ORIGIN_NOT_ALLOWLISTED' &&
-      resp.error.approveUrl !== undefined
-    ) {
+    const resp: WdpRequestDevicesResponse = JSON.parse(
+      data,
+    ) as WdpRequestDevicesResponse;
+    if (resp.error?.approveUrl !== undefined) {
       const popup = this.showWindow(resp.error.approveUrl);
       if (popup === false) {
-        this.listener.onError(`Please enable popups and try again.`);
+        void this.listener.onError(`Please enable popups and try again.`);
         return;
       }
-      this.setState(ConnectionState.UNAUTH);
+      void this.setState(ConnectionState.UNAUTH);
       return;
     } else if (resp.error !== undefined) {
       this.logger.error(
@@ -90,11 +92,11 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
           resp.error,
         )}`,
       );
-      this.listener.onError(resp.error.message ?? 'Unknown WDP Error');
+      void this.listener.onError(resp.error.message ?? 'Unknown WDP Error');
       return;
     }
     await this.onRequestDevicesResponse(resp);
-    this.setState(ConnectionState.IDLE);
+    void this.setState(ConnectionState.IDLE);
     return;
   }
 
@@ -122,12 +124,8 @@ export class WdpHostConnection extends AdbHostConnection<WdpDeviceConnection> {
   }
 }
 
-export interface WdpRequestDevicesResponse {
+export declare interface WdpRequestDevicesResponse {
   device?: WdpDeviceConnectionResponse[];
   version?: string;
-  error?: {
-    type?: string;
-    message?: string;
-    approveUrl?: string;
-  };
+  error?: {type?: string; message?: string; approveUrl?: string};
 }

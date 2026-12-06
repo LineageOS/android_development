@@ -19,21 +19,24 @@ import {ComponentTimestampConverter} from '@common/time/timestamp_converter';
 import {getLogger, Logger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {UserNotifier} from '@services/user_notifier';
+import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {findCorrespondingEntry} from '@trace_api/trace_entry_finder';
 import {TracePosition} from '@trace_api/trace_position';
-import {compareByDisplayOrder, isTraceTypeWithViewer, TraceType,} from '@trace_api/trace_type';
+import {
+  compareByDisplayOrder,
+  isTraceTypeWithViewer,
+  TraceType,
+} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
-import {timestampToVideoTimeSeconds} from '@trace/media_based/helpers';
-import {MediaBasedTraceEntry} from '@trace/media_based/media_based_trace_entry';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {makeWarningCannotParseAllTransitions} from '@ui/trace_loading/warnings';
 
 /**
  * A container of all the timeline-related data.
  *
- * The timeline data is composed of the traces, plus a set of properties (e.g. the current
- * position) that are used to render the timeline UI.
+ * The timeline data is composed of the traces, plus a set of properties (e.g.
+ * the current position) that are used to render the timeline UI.
  */
 export class TimelineData {
   private traces = new Traces();
@@ -50,7 +53,8 @@ export class TimelineData {
     TraceEntry<unknown> | undefined
   >();
   private activeTrace: Trace<unknown> | undefined;
-  // cached trace entries to avoid TP and object creation latencies each time transition timeline is redrawn
+  // cached trace entries to avoid TP and object creation latencies each time
+  // transition timeline is redrawn
   private transitionEntries: Array<HierarchyTreeNode | undefined> = [];
   private timestampConverter: ComponentTimestampConverter | undefined;
   private isInitialized = false;
@@ -71,7 +75,8 @@ export class TimelineData {
 
     this.traces = new Traces();
     traces.forEachTrace((trace) => {
-      // Filter out empty traces or dumps with invalid timestamp (would mess up the timeline)
+      // Filter out empty traces or dumps with invalid timestamp (would mess up
+      // the timeline)
       if (trace.lengthEntries === 0 || trace.isDumpWithoutTimestamp()) {
         return;
       }
@@ -97,7 +102,8 @@ export class TimelineData {
       .mapTrace((trace) => trace)
       .filter((trace) => isTraceTypeWithViewer(trace.type))
       .sort((a, b) => {
-        // do not set screen recording as active unless it is the only trace
+        // do not set screen recording as active unless it is the only
+        // trace
         if (a.type === TraceType.SCREEN_RECORDING) return 1;
         if (b.type === TraceType.SCREEN_RECORDING) return -1;
         return compareByDisplayOrder(a.type, b.type);
@@ -252,8 +258,24 @@ export class TimelineData {
     this.explicitlySetZoomRange = zoomRange;
   }
 
-  getTraces(): Traces {
-    return this.traces;
+  getTraces(): Array<Trace<unknown>> {
+    return this.traces.mapTrace((trace) => trace);
+  }
+
+  getTrace<T>(type: TraceType): Trace<T> | undefined {
+    return this.traces.getTrace<T>(type);
+  }
+
+  addTrace(trace: Trace<unknown>) {
+    this.traces.addTrace(trace);
+    this.firstEntry = this.findFirstEntry();
+    this.lastEntry = this.findLastEntry();
+  }
+
+  deleteTrace(trace: Trace<unknown>) {
+    this.traces.deleteTrace(trace);
+    this.firstEntry = this.findFirstEntry();
+    this.lastEntry = this.findLastEntry();
   }
 
   hasTrace(trace: Trace<unknown>): boolean {
@@ -266,35 +288,6 @@ export class TimelineData {
 
   updateCurrentScreenRecordingTrace(value: Trace<MediaBasedTraceEntry>) {
     this.currentScreenRecordingTrace = value;
-  }
-
-  searchCorrespondingScreenRecordingTimeSeconds(
-    position: TracePosition,
-  ): number | undefined {
-    const trace = this.traces.getTrace(TraceType.SCREEN_RECORDING);
-    if (!trace) {
-      return undefined;
-    }
-
-    const firstTimestamp = trace.getEntry(0).getTimestamp();
-    const logger = getLogger('TimelineData');
-    let entry;
-    try {
-      entry = findCorrespondingEntry(trace, position);
-    } catch (e) {
-      logger.warn(
-        `Could not find corresponding entry: ${(e as Error).message}`,
-      );
-      Analytics.Error.logFrameMapError((e as Error).message);
-    }
-    if (!entry) {
-      return undefined;
-    }
-
-    return timestampToVideoTimeSeconds(
-      firstTimestamp.getValueNs(),
-      entry.getTimestamp().getValueNs(),
-    );
   }
 
   hasTimestamps(): boolean {

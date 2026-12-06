@@ -14,7 +14,14 @@
  * limitations under the License.
  */
 
-import {binarySearch, binarySearchFirstGreater, binarySearchFirstGreaterOrEqual, equal, searchSubarray,} from './typed_array';
+import {
+  binarySearch,
+  binarySearchFirstGreater,
+  binarySearchFirstGreaterOrEqual,
+  binarySearchLastLessThan,
+  equal,
+  searchSubarray,
+} from './typed_array';
 
 describe('typed_array_test', () => {
   it('equal', () => {
@@ -165,5 +172,25 @@ describe('typed_array_test', () => {
     expect(binarySearchFirstGreater([5, 6, 6, 7], 5)).toBe(1);
     expect(binarySearchFirstGreater([5, 5, 6, 6, 6, 7], 5)).toBe(2);
     expect(binarySearchFirstGreater([5, 5, 5, 6, 6, 6, 6, 7], 5)).toBe(3);
+  });
+
+  it('binarySearchLastLessThan', () => {
+    // no match
+    expect(binarySearchLastLessThan([], 9)).toBeUndefined();
+    expect(binarySearchLastLessThan([8], 8)).toBeUndefined();
+    expect(binarySearchLastLessThan([8], 7)).toBeUndefined();
+    expect(binarySearchLastLessThan([8, 9], 7)).toBeUndefined();
+
+    // match
+    expect(binarySearchLastLessThan([6], 7)).toBe(0);
+    expect(binarySearchLastLessThan([5, 6], 7)).toBe(1);
+    expect(binarySearchLastLessThan([5, 6, 8], 7)).toBe(1);
+    expect(binarySearchLastLessThan([3, 4, 6, 7, 8], 5)).toBe(1);
+
+    // match (repeated values)
+    expect(binarySearchLastLessThan([5, 5], 6)).toBe(1);
+    expect(binarySearchLastLessThan([5, 5, 5], 6)).toBe(2);
+    expect(binarySearchLastLessThan([4, 5, 5, 6], 6)).toBe(2);
+    expect(binarySearchLastLessThan([4, 4, 5, 5, 5, 6], 5)).toBe(1);
   });
 });

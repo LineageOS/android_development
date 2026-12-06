@@ -16,9 +16,16 @@
 
 import {Timestamp} from '@common/time/time';
 
-export interface Cuj {
+/**
+ * An interface for a CUJ.
+ */
+export declare interface Cuj {
   cujType: number;
+  cujTag?: string;
   startTimestamp: Timestamp;
   endTimestamp: Timestamp;
   canceled: boolean;
+  pid?: number;
+  uid?: number;
+  tid?: number;
 }

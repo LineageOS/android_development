@@ -89,3 +89,56 @@ body {
   ::-webkit-scrollbar-thumb:hover {
     background: #9AA0A6;
 }
+
+/* Speed up UI component transitions */
+*:not(svg *):not(.tooltip):not(.marker-line) {
+    transition-duration: 100ms;
+}
+
+/* Instant tracking for D3 tooltip and hover crosshairs with fast opacity fade */
+.tooltip,
+.marker-line {
+    transition: opacity 50ms ease-out;
+}
+
+/* Specifically target Material Expansion Panels */
+.mat-expansion-panel-content {
+    transition: height 100ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.mat-expansion-panel-header {
+    transition: height 100ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Snackbars */
+.mat-mdc-snack-bar-container .mdc-snackbar__surface {
+    background-color: white !important;
+    border: 1px solid #f1f3f4 !important;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08) !important;
+    border-radius: 12px !important;
+    padding: 8px 16px !important;
+}
+
+.mat-mdc-snack-bar-container .mdc-snackbar__label {
+    padding: 0 !important;
+}
+
+/* Ensure Material Icons and Google Symbols render correctly */
+.material-icons, .mat-icon, [mat-icon] {
+  font-family: 'Material Icons' !important;
+}
+
+.google-symbols {
+  font-family: 'Google Symbols' !important;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+}

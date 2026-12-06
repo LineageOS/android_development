@@ -260,10 +260,12 @@ describe('ui_rect_factory', () => {
   });
 
   it('makes input rects', () => {
-    // The root of the hierarchy should contain the display info in the primary rects.
+    // The root of the hierarchy should contain the display info in the primary
+    // rects.
     buildRectAndSetToNode(hierarchyRoot, 0, 1, 1, true, true);
-    // The rest of the nodes should contain input windows in the secondary rects.
-    // The opacity is determined by whether the window is a spy and display.
+    // The rest of the nodes should contain input windows in the secondary
+    // rects. The opacity is determined by whether the window is a spy and
+    // display.
     buildRectAndSetToNode(node1, 1, 1, 1, false, false, true);
     buildRectAndSetToNode(node2, 2, 1, 1, false, false, false);
 
@@ -449,7 +451,10 @@ describe('ui_rect_factory', () => {
         {
           name: 'window1',
           children: [
-            {name: 'windowId', value: 1}, // ignored as node1 name does not end in 1
+            {
+              name: 'windowId',
+              value: 1,
+            }, // ignored as node1 name does not end in 1
             dispatchedPointer1,
           ],
         },
@@ -460,7 +465,10 @@ describe('ui_rect_factory', () => {
         {
           name: 'window2',
           children: [
-            {name: 'windowId', value: 2}, // ignored as hierarchyRoot does not contain node2
+            {
+              name: 'windowId',
+              value: 2,
+            }, // ignored as hierarchyRoot does not contain node2
             dispatchedPointer1,
           ],
         },

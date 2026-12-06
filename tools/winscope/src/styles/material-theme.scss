@@ -23,53 +23,45 @@
 
 $typography: mat.m2-define-typography-config(
   $font-family: 'Roboto, sans-serif',
-  $headline-1:
-    mat.m2-define-typography-level(
+  $headline-1: mat.m2-define-typography-level(
       $font-size: 24px,
       $letter-spacing: normal,
       $font-weight: 400,
     ),
-  $headline-2:
-    mat.m2-define-typography-level(
+  $headline-2: mat.m2-define-typography-level(
       $font-size: 20px,
       $letter-spacing: normal,
       $font-weight: 500,
     ),
-  $headline-6:
-    mat.m2-define-typography-level(
+  $headline-6: mat.m2-define-typography-level(
       $font-size: 20px,
       $letter-spacing: normal,
       $font-weight: 500,
     ),
-  $subtitle-1:
-    mat.m2-define-typography-level(
+  $subtitle-1: mat.m2-define-typography-level(
       $font-size: 16px,
       $line-height: 28px,
       $letter-spacing: normal,
       $font-weight: 400,
     ),
-  $subtitle-2:
-    mat.m2-define-typography-level(
+  $subtitle-2: mat.m2-define-typography-level(
       $font-size: 20px,
       $letter-spacing: normal,
       $font-weight: 400,
     ),
-  $body-1:
-    mat.m2-define-typography-level(
+  $body-1: mat.m2-define-typography-level(
       $font-size: 14px,
       $line-height: 20px,
       $letter-spacing: normal,
       $font-weight: 400,
     ),
-  $body-2:
-    mat.m2-define-typography-level(
+  $body-2: mat.m2-define-typography-level(
       $font-size: 14px,
       $line-height: 20px,
       $letter-spacing: normal,
       $font-weight: 500,
     ),
-  $button:
-    mat.m2-define-typography-level(
+  $button: mat.m2-define-typography-level(
       $font-size: 14px,
       $letter-spacing: normal,
       $font-weight: 500,
@@ -111,7 +103,10 @@ $dark-theme: mat.m2-define-dark-theme(
   $contrast-config: mat.m2-get-color-config($contrast-theme);
   $contrast-background: map.get($contrast-config, background);
   & {
-    --background-color: #{mat.m2-get-color-from-palette($background, background)};
+    --background-color: #{mat.m2-get-color-from-palette(
+        $background,
+        background
+      )};
     --contrast-background-color: #{mat.m2-get-color-from-palette(
         $contrast-background,
         background
@@ -136,7 +131,8 @@ $dark-theme: mat.m2-define-dark-theme(
   }
 }
 
-@include mat.core();
+@include mat.elevation-classes();
+@include mat.app-background();
 @include mat.typography-hierarchy($typography);
 
 @include mat.button-theme($light-theme);
@@ -159,6 +155,7 @@ $dark-theme: mat.m2-define-dark-theme(
 );
 
 @include mat.dialog-theme($light-theme);
+
 .shortcuts-panel {
   @include mat.dialog-overrides(
     (
@@ -167,6 +164,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .warning-panel {
   @include mat.dialog-overrides(
     (
@@ -179,6 +177,12 @@ $dark-theme: mat.m2-define-dark-theme(
 @include mat.divider-theme($light-theme);
 
 @include mat.form-field-theme($light-theme);
+@include mat.form-field-overrides(
+  (
+    filled-disabled-container-color: unset,
+  )
+);
+
 .file-name-input-field {
   @include mat.form-field-overrides(
     (
@@ -189,6 +193,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 #time-selector {
   @include mat.form-field-overrides(
     (
@@ -200,6 +205,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .save-field {
   @include mat.form-field-overrides(
     (
@@ -208,6 +214,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .mat-form-field-appearance-none:not(.applied-field.highlighted) {
   @include mat.form-field-overrides(
     (
@@ -215,6 +222,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .displays-select {
   @include mat.form-field-overrides(
     (
@@ -224,6 +232,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .hierarchy-view .search-box,
 .properties-view .search-box {
   @include mat.form-field-overrides(
@@ -235,6 +244,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .connection-type {
   @include mat.form-field-overrides(
     (
@@ -254,6 +264,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .log-select-filter,
 .log-view .search-box {
   @include mat.form-field-overrides(
@@ -268,6 +279,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .log-select-filter {
   @include mat.form-field-overrides(
     (
@@ -275,6 +287,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .log-view .search-box {
   @include mat.form-field-overrides(
     (
@@ -282,6 +295,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .proxy-command {
   @include mat.form-field-overrides(
     (
@@ -289,6 +303,7 @@ $dark-theme: mat.m2-define-dark-theme(
     )
   );
 }
+
 .proxy-token-input-field {
   @include mat.form-field-overrides(
     (
@@ -305,34 +320,45 @@ $dark-theme: mat.m2-define-dark-theme(
     touch-target-display: -1,
   )
 );
-.toolbar {
+
+.toolbar,
+.zoom-buttons {
   @include mat.icon-button-density(-5);
-};
-.no-touch-target-button,
-.rect-legend,
-.search-box,
-.listed-search-option,
-.toolbar {
   @include mat.icon-button-overrides(
     (
       touch-target-display: none,
     )
   );
 }
+
+.no-touch-target-button,
+.rect-legend,
+.search-box,
+.listed-search-option {
+  @include mat.icon-button-overrides(
+    (
+      touch-target-display: none,
+    )
+  );
+}
+
 .no-touch-target-button {
   @include mat.button-overrides(
     (
       filled-touch-target-display: none,
       outlined-touch-target-display: none,
       protected-touch-target-display: none,
+      text-touch-target-display: none,
+      tonal-touch-target-display: none,
     )
   );
 }
-.playback-speed-selector .mat-mdc-select-arrow{
+
+.playback-speed-selector .mat-mdc-select-arrow {
   rotate: 180deg;
 }
 
-.playback-speed-selector .mat-mdc-select-value{
+.playback-speed-selector .mat-mdc-select-value {
   text-align: right;
   padding-right: 7px;
 }
@@ -388,6 +414,11 @@ $dark-theme: mat.m2-define-dark-theme(
       inactive-track-height: 2px,
     )
   );
+  @include mat.toolbar-overrides(
+    (
+      container-background-color: var(--toolbar-color),
+    )
+  );
 
   .shortcuts-panel,
   .warning-panel {
@@ -425,13 +456,13 @@ $dark-theme: mat.m2-define-dark-theme(
 body {
   background-color: var(--background-color, transparent);
   color: var(--default-text-color, inherit);
-  --active-pointer-color: #1967D2;
-  --bookmark-color: #E88C65;
+  --active-pointer-color: #1967d2;
+  --bookmark-color: #e88c65;
   --black-text-color: rgba(0, 0, 0, 0.87);
   --chip-blue: #b4c8ef;
-  --guide-bar-color: #9AA0A6;
+  --guide-bar-color: #9aa0a6;
   --neutral-gray-text-color: rgb(155, 155, 155);
-  --pinned-item-border-color: #FFC24B;
+  --pinned-item-border-color: #ffc24b;
 }
 
 body:not(.dark-mode) {
@@ -449,16 +480,18 @@ body:not(.dark-mode) {
   --gray-text-color: #7f7f7f;
   --green-text-color: #4e9c00;
   --hover-element-color: #eaeaea;
-  --logo-blue: #063C8C;
+  --logo-blue: #063c8c;
   --modified-element-color: #b8eaea;
   --overlay-panel-background-color: white;
   --primary: #{mat.m2-get-color-from-palette(mat.$m2-blue-palette, 700)};
   --purple-text-color: #a357e9;
   --red-text-color: #b30000;
   --selected-element-color: #e2ecff;
-  --search-background-color: #f4ebbb;
+  --search-background-color: #f3efd6;
+  --search-match-element-color: #d5ddeb;
   --side-bar-color: #6e6e6e;
   --slider-background-color: #e8f0fe;
+  --toolbar-color: whitesmoke;
   --slider-border-color: #8ab4f8;
   --trace-view-background-color: #e4e4e4;
   --warning-background-color: #ffe9bd;
@@ -466,6 +499,28 @@ body:not(.dark-mode) {
   --error-background-color: #ffdada;
   --error-color: #d93025;
   --icon-accent-color: #d9d9d9;
+  --snackbar-link-color: #8ab4f8;
+  --snackbar-link-visited-color: #c5a5ec;
+
+  --success-color: #1e7e34;
+
+  --success-bg: rgb(from var(--success-color) r g b / 0.08);
+  --success-border: 1px solid rgb(from var(--success-color) r g b / 0.25);
+  --warning-bg: rgb(from var(--warning-color) r g b / 0.08);
+  --warning-border: 1px solid rgb(from var(--warning-color) r g b / 0.25);
+  --error-bg: rgb(from var(--error-color) r g b / 0.08);
+  --error-border: 1px solid rgb(from var(--error-color) r g b / 0.25);
+  --info-bg: rgb(from var(--primary) r g b / 0.08);
+  --info-border: 1px solid rgb(from var(--primary) r g b / 0.25);
+
+  // Overlays and Banner Variables
+  --overlay-bg-color: rgba(255, 255, 255, 0.7);
+  --overlay-card-bg-color: rgba(255, 255, 255, 0.9);
+  --overlay-card-border: rgba(0, 0, 0, 0.06);
+  --overlay-card-box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.02);
+  --overlay-text-color: #1e293b;
+  --disabled-overlay-bg: rgba(255, 255, 255, 0.45);
 
   @include background-color($light-theme, $dark-theme);
   @include border-color($light-theme);
@@ -492,23 +547,45 @@ body.dark-mode {
   --gray-text-color: #aeaeae;
   --green-text-color: #6ad400;
   --hover-element-color: #656565;
-  --logo-blue: #3995D7;
+  --logo-blue: #3995d7;
   --modified-element-color: #619696;
   --overlay-panel-background-color: #424242;
   --primary: #{mat.m2-get-color-from-palette(mat.$m2-blue-palette, 400)};
   --purple-text-color: #dbb4ff;
   --red-text-color: #f85252;
   --selected-element-color: #546481;
-  --search-background-color: #757055;
+  --search-background-color: #4f4b38;
+  --search-match-element-color: #717987;
   --side-bar-color: #dedcdc;
   --slider-background-color: #8ab4f8;
   --slider-border-color: #e8f0fe;
+  --toolbar-color: #212121;
   --trace-view-background-color: #383838;
   --warning-background-color: #ffe9bd80;
   --warning-color: #fbbc04;
   --error-background-color: #ffdada80;
   --error-color: #f6aea9;
   --icon-accent-color: #969696;
+
+  --success-color: #81c784;
+
+  --success-bg: rgb(from var(--success-color) r g b / 0.08);
+  --success-border: 1px solid rgb(from var(--success-color) r g b / 0.25);
+  --warning-bg: rgb(from var(--warning-color) r g b / 0.08);
+  --warning-border: 1px solid rgb(from var(--warning-color) r g b / 0.25);
+  --error-bg: rgb(from var(--error-color) r g b / 0.08);
+  --error-border: 1px solid rgb(from var(--error-color) r g b / 0.25);
+  --info-bg: rgb(from var(--primary) r g b / 0.08);
+  --info-border: 1px solid rgb(from var(--primary) r g b / 0.25);
+
+  // Overlays and Banner Variables (Dark Mode)
+  --overlay-bg-color: rgba(15, 15, 18, 0.75);
+  --overlay-card-bg-color: rgba(28, 28, 34, 0.9);
+  --overlay-card-border: rgba(255, 255, 255, 0.08);
+  --overlay-card-box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.1);
+  --overlay-text-color: #f1f5f9;
+  --disabled-overlay-bg: rgba(0, 0, 0, 0.45);
 
   @include mat.all-component-colors($dark-theme);
   @include background-color($dark-theme, $light-theme);

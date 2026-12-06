@@ -21,6 +21,7 @@
 
 #include <regex>
 #include <string>
+#include <string_view>
 
 #include <assert.h>
 #include <limits.h>
@@ -60,12 +61,14 @@ ABIWrapper::ABIWrapper(
     clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *cip,
     repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : cip_(cip),
       mangle_contextp_(mangle_contextp),
       ast_contextp_(ast_contextp),
       module_(module),
-      ast_caches_(ast_caches) {}
+      ast_caches_(ast_caches),
+      keep_anonymous_record_id_(keep_anonymous_record_id) {}
 
 std::string ABIWrapper::GetDeclSourceFile(const clang::Decl *decl,
                                           const clang::CompilerInstance *cip,
@@ -233,7 +236,8 @@ static clang::QualType GetReferencedType(const clang::QualType qual_type) {
 
 bool ABIWrapper::CreateAnonymousRecord(const clang::RecordDecl *record_decl) {
   RecordDeclWrapper record_decl_wrapper(mangle_contextp_, ast_contextp_, cip_,
-                                        record_decl, module_, ast_caches_);
+                                        record_decl, module_, ast_caches_,
+                                        keep_anonymous_record_id_);
   return record_decl_wrapper.GetRecordDecl();
 }
 
@@ -244,9 +248,195 @@ bool ABIWrapper::CreateExtendedType(clang::QualType qual_type,
   return CreateBasicNamedAndTypedDecl(canonical_type, typep, "");
 }
 
+// This tool identifies types by their mangled names. When clang compiles C++
+// code, it assigns a serial number to every anonymous class, struct, and union.
+// The unqualified name is Ut_, Ut<number>_, or $_<number>.
+// When it compiles C code, it does not assign a serial number. The unqualified
+// name is always Ut_ or $_0, which causes ambiguity.
+// This function extracts the qualified name from the mangled name, and then
+// calls GetRecordUniqueQualifiedName which inserts a number into the qualified
+// name. The modified names are not necessarily consistent across different
+// dumps because header-abi-linker and header-abi-diff do not compare the names
+// of anonymous structures.
+// The mangled_name argument represents a type. The name starts with _ZTI and
+// may be a pointer, an array, or a type with qualifiers. The type must be
+// compliant with C. Its underlying type is the record_decl.
+std::string
+ABIWrapper::GetAnonymousRecordUniqueId(std::string_view mangled_name,
+                                       const clang::RecordDecl *record_decl) {
+  if (ast_contextp_->getLangOpts().CPlusPlus) {
+    return std::string(mangled_name);
+  }
+  // Extract the qualified name (<prefix> <unqualified-name>) from the mangled
+  // name by the rules in Itanium ABI spec. Since the code is in C, this
+  // function does not parse templates and namespaces.
+  //
+  // <type> ::= <array-type>
+  //        ::= <pointer-type>
+  //        ::= <qualified-type>
+  //        ::= <class-enum-type>
+  // <array-type> ::= A [<array bound number>] _ <type>
+  // <pointer-type> ::= P <type>
+  // <qualified-type> ::= <CV-qualifiers> <type>
+  // <class-enum-type> ::= <nested-name>
+  //                   ::= <unscoped-name>
+  // <unscoped-name> ::= <unqualified-name>
+  // <nested-name> ::= N [<CV-qualifiers>] [<ref-qualifier>]
+  //                   <prefix> <unqualified-name> E
+  std::match_results<std::string_view::const_iterator> match_result;
+  static const std::regex nested_prefix_pattern(R"(^_ZTI([NrVKROP]|A\d+_)*)");
+  if (!std::regex_search(mangled_name.begin(), mangled_name.end(), match_result,
+                         nested_prefix_pattern)) {
+    llvm::errs() << "Cannot parse record name prefix: " << mangled_name << "\n";
+    ::exit(1);
+  }
+  const std::string nested_prefix = match_result[0].str();
+  const std::string nested_suffix =
+      nested_prefix.find('N') == std::string::npos ? "" : "E";
+  if (!mangled_name.ends_with(nested_suffix)) {
+    llvm::errs() << "Cannot parse nested name " << mangled_name << "\n";
+    ::exit(1);
+  }
+
+  // qual_name = <prefix> <unqualified-name>
+  std::string_view qual_name = mangled_name.substr(
+      nested_prefix.length(),
+      mangled_name.length() - nested_prefix.length() - nested_suffix.length());
+  const std::string new_qual_name =
+      GetRecordUniqueQualifiedName(qual_name, record_decl);
+  return nested_prefix + new_qual_name + nested_suffix;
+}
+
+// This function rewrites the qualified name of a structure in C. It
+// recursively modifies the names of the nested structures until it reaches a
+// named structure. It stops at a named structure because C standard disallows
+// declaring a named type in an anonymous structure.
+std::string
+ABIWrapper::GetRecordUniqueQualifiedName(std::string_view qual_name,
+                                         const clang::RecordDecl *record_decl) {
+  auto it = ast_caches_->record_qual_names_.find(record_decl);
+  if (it != ast_caches_->record_qual_names_.end()) {
+    return it->second;
+  }
+  // Split qual_name into <prefix> <unqualified-name>.
+  //
+  // <prefix> ::= <prefix> <unqualified-name>
+  //          ::= # empty
+  // <unqualified-name> ::= <source-name>
+  //                    ::= <unnamed-type-name>
+  // <source-name> ::= <positive length number> <identifier>
+  //
+  // The following if-else blocks handle three cases of <unqualified-name>:
+  // 1. Named type
+  // 2. Anonymous type with typedef:
+  //    isAnonymousStructOrUnion returns false; hasNameForLinkage returns true.
+  //    The type has no identifier but a TypeDefNameDecl. Its mangled name
+  //    contains the typedef name.
+  // 3. Anonymous type:
+  //    isAnonymousStructOrUnion returns false for some nested structures;
+  //    hasNameForLinkage always returns false.
+  std::match_results<std::string_view::const_iterator> match_result;
+  llvm::StringRef identifier_name = "";
+  static const std::regex dollar_pattern(R"(\$_\d+$)");
+  static const std::regex ut_pattern(R"(Ut\d*_$)");
+  bool is_dollar_pattern = false;
+  bool is_ut_pattern = false;
+  std::string unqual_name;
+  if (!record_decl->isAnonymousStructOrUnion() &&
+      record_decl->hasNameForLinkage()) {
+    // The record is a named type or typedef.
+    clang::IdentifierInfo *identifier = record_decl->getIdentifier();
+    if (identifier == nullptr) {
+      // The record is an anonymous type with typedef.
+      // The typedef name is the unqualified name.
+      const clang::TypedefNameDecl *typedef_decl =
+          record_decl->getTypedefNameForAnonDecl();
+      if (typedef_decl == nullptr) {
+        llvm::errs() << qual_name << " is not a TypedefNameDecl\n";
+        ::exit(1);
+      }
+      identifier = typedef_decl->getDeclName().getAsIdentifierInfo();
+    }
+    if (identifier == nullptr) {
+      llvm::errs() << qual_name << " has no identifier.\n";
+      ::exit(1);
+    }
+    identifier_name = identifier->getName();
+    unqual_name =
+        std::to_string(identifier_name.size()) + identifier_name.str();
+  } else if (std::regex_search(qual_name.begin(), qual_name.end(), match_result,
+                               dollar_pattern)) {
+    is_dollar_pattern = true;
+    unqual_name =
+        std::to_string(match_result[0].length()) + match_result[0].str();
+  } else if (std::regex_search(qual_name.begin(), qual_name.end(), match_result,
+                               ut_pattern)) {
+    is_ut_pattern = true;
+    unqual_name = match_result[0].str();
+  } else {
+    llvm::errs() << qual_name
+                 << " mismatches the patterns of qualified names.\n";
+    ::exit(1);
+  }
+  if (!qual_name.ends_with(unqual_name)) {
+    llvm::errs() << qual_name << " mismatches the suffix: " << unqual_name
+                 << "\n";
+    ::exit(1);
+  }
+
+  // Follow the logic in getEffectiveDeclContext in ItaniumMangle.cpp.
+  const clang::DeclContext *decl_context =
+      record_decl->getDeclContext()->getRedeclContext();
+  if (decl_context == nullptr) {
+    llvm::errs() << "getRedeclContext returns nullptr for " << qual_name
+                 << "\n";
+    ::exit(1);
+  }
+
+  // Follow the logic in mangleUnqualifiedName in ItaniumMangle.cpp to generate
+  // an unqualified name.
+  std::string new_unqual_name = "";
+  if (identifier_name.size() > 0) {
+    new_unqual_name = identifier_name;
+  } else {
+    int index = ast_caches_->anonymous_type_count_[decl_context]++;
+    if (is_dollar_pattern) {
+      new_unqual_name = "$_" + std::to_string(index);
+    }
+    if (is_ut_pattern) {
+      // Name sequence: Ut_, Ut0_, Ut1_, ...
+      new_unqual_name =
+          "Ut" + (index >= 1 ? std::to_string(index - 1) : "") + "_";
+    }
+  }
+  if (!is_ut_pattern) {
+    new_unqual_name =
+        std::to_string(new_unqual_name.length()) + new_unqual_name;
+  }
+
+  // Recursively get the unique qualified name of decl_context.
+  std::string_view decl_context_name =
+      qual_name.substr(0, qual_name.length() - unqual_name.length());
+  std::string new_qual_name;
+  if (decl_context->isRecord()) {
+    const clang::RecordDecl *record_decl_context =
+        llvm::cast<const clang::RecordDecl>(decl_context);
+    const std::string new_decl_context_name =
+        GetRecordUniqueQualifiedName(decl_context_name, record_decl_context);
+    new_qual_name = new_decl_context_name + new_unqual_name;
+  } else {
+    new_qual_name = std::string(decl_context_name) + new_unqual_name;
+  }
+  ast_caches_->record_qual_names_[record_decl] = new_qual_name;
+  return new_qual_name;
+}
+
 // A mangled anonymous enum name ends with $_<number> or Ut<number>_ where the
 // number may be inconsistent between translation units. This function replaces
 // the name with $ followed by the lexicographically smallest field name.
+// The mangled_name argument represents a type. The name starts with _ZTI and
+// may be a pointer, a reference, an array, or a type with qualifiers. Its
+// underlying type is the enum_decl.
 static std::string GetAnonymousEnumUniqueId(llvm::StringRef mangled_name,
                                             const clang::EnumDecl *enum_decl) {
   // Get the type name from the mangled name.
@@ -290,14 +480,29 @@ static std::string GetAnonymousEnumUniqueId(llvm::StringRef mangled_name,
 }
 
 std::string ABIWrapper::GetTypeUniqueId(clang::QualType qual_type) {
-  const clang::Type *canonical_type = qual_type.getCanonicalType().getTypePtr();
-  assert(canonical_type != nullptr);
-
+  const clang::QualType canonical_type = qual_type.getCanonicalType();
   llvm::SmallString<256> uid;
   llvm::raw_svector_ostream out(uid);
-  mangle_contextp_->mangleCXXRTTI(qual_type, out);
+  mangle_contextp_->mangleCXXRTTI(canonical_type, out);
 
-  if (const clang::EnumDecl *enum_decl = GetAnonymousEnum(qual_type)) {
+  // If qual_type is an anonymous record, enum, or references an anonymous type,
+  // this function rewrites the mangled name. It handles pointers, references,
+  // arrays, and type qualifiers. It does not handle complex and rare cases such
+  // as decltype and template type deduction.
+  // TODO(b/322942398): Remove keep_anonymous_record_id_ after validation in
+  // production.
+  clang::QualType referenced_type = canonical_type;
+  if (!keep_anonymous_record_id_) {
+    while (IsReferencingType(referenced_type)) {
+      referenced_type = GetReferencedType(referenced_type).getCanonicalType();
+    }
+    if (const clang::RecordDecl *record_decl =
+            GetAnonymousRecord(referenced_type)) {
+      return GetAnonymousRecordUniqueId(uid.str(), record_decl);
+    }
+  }
+
+  if (const clang::EnumDecl *enum_decl = GetAnonymousEnum(referenced_type)) {
     return GetAnonymousEnumUniqueId(uid.str(), enum_decl);
   }
 
@@ -428,7 +633,8 @@ TypeAndCreationStatus ABIWrapper::SetTypeKind(
           llvm::dyn_cast<const clang::FunctionType>(type_ptr)) {
     FunctionTypeWrapper function_type_wrapper(mangle_contextp_, ast_contextp_,
                                               cip_, func_type_ptr, module_,
-                                              ast_caches_, source_file);
+                                              ast_caches_, source_file,
+                                              keep_anonymous_record_id_);
     if (!function_type_wrapper.GetFunctionType()) {
       llvm::errs() << "FunctionType could not be created\n";
       ::exit(1);
@@ -468,9 +674,10 @@ FunctionTypeWrapper::FunctionTypeWrapper(
     clang::MangleContext *mangle_contextp, clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *compiler_instance_p,
     const clang::FunctionType *function_type, repr::ModuleIR *module,
-    ASTCaches *ast_caches, const std::string &source_file)
+    ASTCaches *ast_caches, const std::string &source_file,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       function_type_(function_type),
       source_file_(source_file) {}
 
@@ -517,9 +724,10 @@ FunctionDeclWrapper::FunctionDeclWrapper(
     const clang::CompilerInstance *compiler_instance_p,
     const clang::FunctionDecl *decl,
     repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       function_decl_(decl) {}
 
 bool FunctionDeclWrapper::SetupThisParameter(repr::FunctionIR *functionp,
@@ -613,9 +821,10 @@ RecordDeclWrapper::RecordDeclWrapper(
     clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *compiler_instance_p,
     const clang::RecordDecl *decl, repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       record_decl_(decl) {}
 
 bool RecordDeclWrapper::SetupRecordFields(repr::RecordTypeIR *recordp,
@@ -673,7 +882,11 @@ bool RecordDeclWrapper::SetupRecordVTable(
   }
   clang::VTableContextBase *base_vtable_contextp =
       ast_contextp_->getVTableContext();
-  const clang::Type *typep = cxx_record_decl->getTypeForDecl();
+  const clang::Type *typep =
+      ast_contextp_
+          ->getTypeDeclType(
+              static_cast<const clang::TypeDecl *>(cxx_record_decl))
+          .getTypePtr();
   if (!base_vtable_contextp || !typep) {
     return false;
   }
@@ -836,7 +1049,10 @@ bool RecordDeclWrapper::SetupRecordInfo(repr::RecordTypeIR *record_declp,
   }
 
   const clang::Type *basic_type = nullptr;
-  if (!(basic_type = record_decl_->getTypeForDecl())) {
+  if (!(basic_type = ast_contextp_
+                         ->getTypeDeclType(
+                             static_cast<const clang::TypeDecl *>(record_decl_))
+                         .getTypePtr())) {
     return false;
   }
   clang::QualType qual_type = basic_type->getCanonicalTypeInternal();
@@ -886,7 +1102,10 @@ bool RecordDeclWrapper::GetRecordDecl() {
 std::string RecordDeclWrapper::GetMangledRTTI(
     const clang::CXXRecordDecl *cxx_record_decl) {
   clang::QualType qual_type =
-      cxx_record_decl->getTypeForDecl()->getCanonicalTypeInternal();
+      ast_contextp_
+          ->getTypeDeclType(
+              static_cast<const clang::TypeDecl *>(cxx_record_decl))
+          .getCanonicalType();
   llvm::SmallString<256> uid;
   llvm::raw_svector_ostream out(uid);
   mangle_contextp_->mangleCXXRTTI(qual_type, out);
@@ -903,9 +1122,10 @@ EnumDeclWrapper::EnumDeclWrapper(
     clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *compiler_instance_p,
     const clang::EnumDecl *decl, repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       enum_decl_(decl) {}
 
 bool EnumDeclWrapper::SetupEnumFields(repr::EnumTypeIR *enump) {
@@ -932,7 +1152,9 @@ bool EnumDeclWrapper::SetupEnumFields(repr::EnumTypeIR *enump) {
 bool EnumDeclWrapper::SetupEnum(repr::EnumTypeIR *enum_type,
                                 const std::string &source_file) {
   clang::QualType enum_qual_type =
-      enum_decl_->getTypeForDecl()->getCanonicalTypeInternal();
+      ast_contextp_
+          ->getTypeDeclType(static_cast<const clang::TypeDecl *>(enum_decl_))
+          .getCanonicalType();
   if (!CreateExtendedType(enum_qual_type, enum_type)) {
     return false;
   }
@@ -965,9 +1187,10 @@ GlobalVarDeclWrapper::GlobalVarDeclWrapper(
     clang::ASTContext *ast_contextp,
     const clang::CompilerInstance *compiler_instance_p,
     const clang::VarDecl *decl, repr::ModuleIR *module,
-    ASTCaches *ast_caches)
+    ASTCaches *ast_caches,
+    bool keep_anonymous_record_id)
     : ABIWrapper(mangle_contextp, ast_contextp, compiler_instance_p, module,
-                 ast_caches),
+                 ast_caches, keep_anonymous_record_id),
       global_var_decl_(decl) {}
 
 bool GlobalVarDeclWrapper::SetupGlobalVar(repr::GlobalVarIR *global_varp,

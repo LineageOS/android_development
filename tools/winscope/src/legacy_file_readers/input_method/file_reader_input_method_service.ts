@@ -17,14 +17,24 @@
 import {assertDefined} from '@common/assert';
 import {Timestamp} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {InputMethodServiceTraceFileProtoUdc, InputMethodServiceTraceProtoUdc, PerfettoClockSnapshot, PerfettoInputMethodServiceTraceProto, PerfettoTracePacket, WinscopeExtensions, WinscopeExtensionsImpl,} from '@compat/protobuf';
+import {
+  FrameworksNativeWinscopeTracePacket,
+  InputMethodServiceTraceFileProtoUdc,
+  InputMethodServiceTraceProtoUdc,
+  PerfettoClockSnapshot,
+  PerfettoInputMethodServiceTraceProto,
+  PerfettoTracePacket,
+  WinscopeExtensions,
+  WinscopeExtensionsImpl,
+} from '@compat/protobuf';
 import {AbstractFileReader} from '@legacy_file_readers/common/abstract_file_reader';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 import {TraceType} from '@trace_api/trace_type';
 
-import './input_method_service_patch';
-
+/**
+ * A file reader for Input Method Service traces.
+ */
 export class FileReaderInputMethodService extends AbstractFileReader<InputMethodServiceTraceProtoUdc> {
   private static readonly MAGIC_NUMBER = [
     0x09, 0x49, 0x4d, 0x53, 0x54, 0x52, 0x41, 0x43, 0x45,
@@ -86,7 +96,10 @@ export class FileReaderInputMethodService extends AbstractFileReader<InputMethod
         perfettoProto,
       );
 
-      packet.setWinscopeExtensions(winscopeExtensions);
+      packet.setExtension(
+        FrameworksNativeWinscopeTracePacket.winscopeExtensions,
+        winscopeExtensions,
+      );
       packets.push(packet);
     }
     return packets;

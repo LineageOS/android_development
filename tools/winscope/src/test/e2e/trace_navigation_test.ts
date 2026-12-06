@@ -14,16 +14,18 @@
  * limitations under the License.
  */
 
-import {browser, by, element, ElementFinder} from 'protractor';
+import {By, WebDriver, WebElement} from 'selenium-webdriver';
 
-import {clickUploadNewButton, clickViewTracesButton, closeSnackBar, setTimeouts, uploadFixture, WINSCOPE_URL,} from './helpers';
+import {clickUploadNewButton, clickViewTracesButton, closeSnackBar, getDriver, setTimeouts, tryDismissUserGuide, uploadFixture, WINSCOPE_URL,} from './helpers';
 
 describe('Trace navigation', () => {
   const DEFAULT_TIMEOUT_MS = 5000;
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(DEFAULT_TIMEOUT_MS);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('can go between home and trace view pages correctly', async () => {
@@ -31,6 +33,7 @@ describe('Trace navigation', () => {
     await checkHomepage();
     await closeSnackBar();
     await clickViewTracesButton(false);
+    await tryDismissUserGuide();
     await checkTraceViewPage();
 
     await clickUploadNewButton();
@@ -40,54 +43,60 @@ describe('Trace navigation', () => {
   it('discards legacy traces', async () => {
     await uploadFixture('archives/deployment_full_trace_phone_legacy.zip');
     await clickViewTracesButton(false);
-    const screenRecording = element(by.css('viewer-media-based'));
-    expect(await screenRecording.isPresent()).toBeTruthy();
-    const tabs = await element.all(by.css('.tab'));
+    await tryDismissUserGuide();
+    const screenRecording = await driver.findElement(
+      By.css('viewer-media-based'),
+    );
+    expect(await screenRecording.isDisplayed()).toBeTruthy();
+    const tabs = await driver.findElements(By.css('.tab'));
     expect(tabs.length).toBe(0);
   });
 
   it('converts legacy traces', async () => {
     await uploadFixture('archives/deployment_full_trace_phone_legacy.zip');
     await clickViewTracesButton(true);
-    const screenRecording = element(by.css('viewer-media-based'));
-    expect(await screenRecording.isPresent()).toBeTruthy();
-    const tabs = await element.all(by.css('.tab'));
+    await tryDismissUserGuide();
+    const screenRecording = await driver.findElement(
+      By.css('viewer-media-based'),
+    );
+    expect(await screenRecording.isDisplayed()).toBeTruthy();
+    const tabs = await driver.findElements(By.css('.tab'));
     expect(tabs.length).toBe(4);
   });
 
   async function checkHomepage() {
-    const toolbar = element(by.css('.toolbar'));
+    const toolbar = await driver.findElement(By.css('.toolbar'));
     const elements = [
-      toolbar.element(by.css('.app-title')),
-      toolbar.element(by.css('.documentation')),
-      toolbar.element(by.css('.report-bug')),
-      toolbar.element(by.css('.dark-mode')),
-      element(by.css('.welcome-info')),
-      element(by.css('collect-traces')),
-      element(by.css('upload-traces')),
+      await toolbar.findElement(By.css('.app-title')),
+      await toolbar.findElement(By.css('.documentation')),
+      await toolbar.findElement(By.css('.report-bug')),
+      await toolbar.findElement(By.css('.dark-mode')),
+      await driver.findElement(By.css('.welcome-info')),
+      await driver.findElement(By.css('collect-traces')),
+      await driver.findElement(By.css('upload-traces')),
     ];
     await checkElementsPresent(elements);
   }
 
   async function checkTraceViewPage() {
-    const toolbar = element(by.css('.toolbar'));
+    const toolbar = await driver.findElement(By.css('.toolbar'));
     const elements = [
-      toolbar.element(by.css('.app-title')),
-      toolbar.element(by.css('.file-descriptor')),
-      toolbar.element(by.css('.upload-new')),
-      toolbar.element(by.css('.save-button')),
-      toolbar.element(by.css('.documentation')),
-      toolbar.element(by.css('.report-bug')),
-      toolbar.element(by.css('.dark-mode')),
-      element(by.css('viewer-surface-flinger')),
-      element(by.css('timeline')),
+      await toolbar.findElement(By.css('.app-title')),
+      await toolbar.findElement(By.css('.file-descriptor')),
+      await toolbar.findElement(By.css('.upload-new')),
+      await toolbar.findElement(By.css('.save-button')),
+      await toolbar.findElement(By.css('.documentation')),
+      await toolbar.findElement(By.css('.report-bug')),
+      await toolbar.findElement(By.css('.dark-mode')),
+      await driver.findElement(By.css('viewer-surface-flinger')),
+      await driver.findElement(By.css('timeline')),
     ];
     await checkElementsPresent(elements);
   }
 
-  async function checkElementsPresent(elements: ElementFinder[]) {
-    for (const element of elements) {
-      expect(await element.isPresent()).toBeTruthy();
+  async function checkElementsPresent(elements: WebElement[]) {
+    for (const el of elements) {
+      expect(await el.isDisplayed()).toBeTruthy();
     }
   }
 });

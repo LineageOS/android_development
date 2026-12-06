@@ -13,18 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {CommonModule} from '@angular/common';
+
 import {Component, input} from '@angular/core';
 import {MatDividerModule} from '@angular/material/divider';
 import {VcCuratedProperties} from '@ui/shared/properties/curated_properties';
 
+/**
+ * Component for the View Capture property groups.
+ */
 @Component({
   selector: 'view-capture-property-groups',
   standalone: true,
-  imports: [CommonModule, MatDividerModule],
+  imports: [MatDividerModule],
   templateUrl: './view_capture_property_groups_component.ng.html',
   styleUrls: ['view_capture_property_groups_component.scss'],
 })
 export class ViewCapturePropertyGroupsComponent {
-  properties = input.required<VcCuratedProperties>();
+  readonly properties = input.required<VcCuratedProperties>();
 }

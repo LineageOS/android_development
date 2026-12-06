@@ -14,21 +14,23 @@
  * limitations under the License.
  */
 
-import {browser, by, element} from 'protractor';
+import {By, WebDriver} from 'selenium-webdriver';
 
-import {applyStateToHierarchyOptions, changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByName, checkTimelineTraceSelector, checkWinscopeRealTimestamp, collapseAdditionalProperties, loadTraceAndCheckViewer, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
+import {applyStateToHierarchyOptions, changeRealTimestampInWinscope, checkFinalRealTimestamp, checkInitialRealTimestamp, checkItemInPropertiesTreeByName, checkTimelineTraceSelector, checkWinscopeRealTimestamp, collapseAdditionalProperties, getDriver, loadTraceAndCheckViewer, selectItemInHierarchy, setTimeouts, WINSCOPE_URL,} from './helpers';
 
 describe('Viewer Input Method Manager Service', () => {
   const viewerSelector = 'viewer-input-method';
+  let driver: WebDriver;
 
   beforeEach(async () => {
     await setTimeouts(1000);
-    await browser.get(WINSCOPE_URL);
+    driver = await getDriver();
+    await driver.get(WINSCOPE_URL);
   });
 
   it('processes trace from zip and navigates correctly', async () => {
     await loadTraceAndCheckViewer(
-      'archives/deployment_full_trace_phone_perfetto.zip',
+      ['archives/deployment_full_trace_phone_perfetto.zip'],
       'IME system_server',
       viewerSelector,
     );
@@ -53,17 +55,20 @@ describe('Viewer Input Method Manager Service', () => {
   });
 
   async function checkAdditionalProperties() {
-    const additionalProperties = element(by.css('ime-additional-properties'));
-    expect(await additionalProperties.isPresent()).toBeTruthy();
+    const additionalPropertiesList = await driver.findElements(
+      By.css('ime-additional-properties'),
+    );
+    expect(additionalPropertiesList.length > 0).toBeTruthy();
+    const additionalProperty = additionalPropertiesList[0];
 
-    const wmState = additionalProperties.element(
-      by.css('.ime-manager-service .wm-state'),
+    const wmState = await additionalProperty.findElement(
+      By.css('.ime-manager-service .wm-state'),
     );
     const wmStateTimestamp = await wmState.getText();
     expect(wmStateTimestamp).toBe('2022-11-21, 18:05:14.714');
 
-    const insetsSourceProvider = additionalProperties.element(
-      by.css('.insets-source-provider'),
+    const insetsSourceProvider = await additionalProperty.findElement(
+      By.css('.insets-source-provider'),
     );
     const insetsSourceProviderText = await insetsSourceProvider.getText();
     expect(insetsSourceProviderText).toEqual(
@@ -72,25 +77,25 @@ describe('Viewer Input Method Manager Service', () => {
 
     const target =
       'com.google.android.apps.messaging/com.google.android.apps.messaging.ui.search.ZeroStateSearchActivity';
-    const controlTargetText = await additionalProperties
-      .element(by.css('.ime-control-target'))
-      .getText();
+    const controlTargetText = await (
+      await additionalProperty.findElement(By.css('.ime-control-target'))
+    ).getText();
     expect(controlTargetText).toContain(target);
 
-    const inputTargetText = await additionalProperties
-      .element(by.css('.ime-input-target'))
-      .getText();
+    const inputTargetText = await (
+      await additionalProperty.findElement(By.css('.ime-input-target'))
+    ).getText();
     expect(inputTargetText).toContain(target);
 
-    const layeringTargetText = await additionalProperties
-      .element(by.css('.ime-layering-target'))
-      .getText();
+    const layeringTargetText = await (
+      await additionalProperty.findElement(By.css('.ime-layering-target'))
+    ).getText();
     expect(layeringTargetText).toContain(target);
   }
 
   async function clickWmState() {
-    const wmStateButton = element(
-      by.css('ime-additional-properties .ime-manager-service button'),
+    const wmStateButton = await driver.findElement(
+      By.css('ime-additional-properties .ime-manager-service button'),
     );
     await wmStateButton.click();
   }

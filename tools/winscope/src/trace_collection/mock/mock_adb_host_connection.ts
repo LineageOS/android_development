@@ -21,6 +21,9 @@ import {ConnectionState} from '@trace_collection/connection_state';
 
 import {MockAdbDeviceConnection} from './mock_adb_device_connection';
 
+/**
+ * A mock ADB host connection for testing.
+ */
 export class MockAdbHostConnection extends AdbHostConnection<MockAdbDeviceConnection> {
   readonly connectionType = AdbConnectionType.MOCK;
 

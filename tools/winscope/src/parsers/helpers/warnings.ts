@@ -98,16 +98,6 @@ export function makeWarningMissingLayerIds() {
 }
 
 /**
- * A warning for a missing vsync ID.
- */
-export function makeWarningMissingVsyncId(tableName: string) {
-  return new UserWarning(
-    'missing vsync id',
-    `missing vsync_id value for one or more entries in ${tableName}`,
-  );
-}
-
-/**
  * A warning for legacy monotonic screen recordings being loaded.
  */
 export function makeWarningMonotonicScreenRecording() {
@@ -145,15 +135,5 @@ export function makeWarningTraceSearchQueryFailed(errorMessage: string) {
   return new UserWarning(
     'trace search query failed',
     `Search query failed: ${errorMessage}`,
-  );
-}
-
-/**
- * A warning for when browser constraints cause WebCodecs stalls.
- */
-export function makeWarningVideoFrameCacheStall() {
-  return new UserWarning(
-    'video frame cache stall',
-    `Failed to fully load screen recording due to browser constraints.\nIf using Chrome, disable "Hardware-accelerated video decode" at chrome://flags and reload Winscope.`,
   );
 }

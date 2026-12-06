@@ -16,25 +16,30 @@
 
 import {assertDefined} from '@common/assert';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
 import {queryArgsForEntry} from '@parsers/perfetto/query_helpers';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessor} from '@trace_processor/trace_processor';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 import {HierarchyTreeFactory} from './hierarchy_tree_factory';
 import {makeOperations} from './operations_factory';
 
+/**
+ * A parser for input method clients.
+ */
 export class ParserInputMethodClients extends AbstractParser<HierarchyTreeNode> {
   private readonly entryField = assertDefined(
     assertDefined(
       Registry.getInstance()
         .getType('perfetto.protos.TracePacket')
         ?.fields['winscopeExtensions']?.resolve(),
-    ).fields['.perfetto.protos.WinscopeExtensionsImpl.inputmethodClients'],
+    ).fields[
+      '.com.android.internal.FrameworksBaseWinscopeExtensions.inputmethodClients'
+    ],
   );
   private readonly clientField = assertDefined(this.entryField.resolve())
     .fields['client'];
@@ -48,6 +53,15 @@ export class ParserInputMethodClients extends AbstractParser<HierarchyTreeNode> 
     ]),
   );
 
+  /**
+   * Creates a new instance of the parser.
+   *
+   * @param traceFile The trace file to parse.
+   * @param traceProcessor The trace processor to use.
+   * @param timestampConverter The timestamp converter to use.
+   * @param traceGeometryData The trace geometry data to use.
+   * @return A promise that resolves to an array of parsers.
+   */
   static async createInstance(
     traceFile: TraceFile,
     traceProcessor: TraceProcessor,
@@ -82,7 +96,7 @@ export class ParserInputMethodClients extends AbstractParser<HierarchyTreeNode> 
     return 'android.winscope.inputmethod';
   }
 
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'android_inputmethod_clients';
   }
 }

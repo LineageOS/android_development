@@ -14,26 +14,35 @@
  * limitations under the License.
  */
 
+import {assertDefined} from '@common/assert';
 import {searchSubarray} from '@common/typed_array';
 import {AbstractParser} from '@parsers/non_perfetto/abstract_parser';
-import {TraceType} from '@trace_api/trace_type';
-import {timestampToVideoTimeSeconds} from '@trace/media_based/helpers';
-import {MediaBasedTraceEntry, VideoEntry,} from '@trace/media_based/media_based_trace_entry';
+import {
+  parseWebCodecData,
+  timestampToVideoTimeSeconds,
+} from '@trace/media_based/helpers';
+import {
+  MediaBasedTraceEntry,
+  VideoEntry,
+} from '@trace/media_based/media_based_trace_entry';
 import {Thumbnail} from '@trace/media_based/thumbnail';
+import {TraceType} from '@trace_api/trace_type';
+import {VideoOverlayDecoder} from './video_overlay_decoder';
 
-import {ThumbnailGenerator} from './thumbnail_generator';
-
+/**
+ * An abstract parser for screen recording traces.
+ */
 export abstract class AbstractParserScreenRecording extends AbstractParser<
   bigint,
   MediaBasedTraceEntry
 > {
   static readonly TRACE_TYPE = TraceType.SCREEN_RECORDING;
   private thumbnail: Thumbnail | undefined;
-  private thumbnailGenerator: ThumbnailGenerator | undefined;
+  private videoOverlayDecoder: VideoOverlayDecoder | undefined;
 
   override onDestroy() {
-    this.thumbnailGenerator?.onDestroy();
     this.thumbnail?.onDestroy();
+    this.videoOverlayDecoder?.onDestroy();
   }
 
   override getTraceType(): TraceType {
@@ -44,12 +53,13 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
     return undefined;
   }
 
-  protected queueThumbnailGeneration(videoData: Uint8Array) {
-    this.thumbnailGenerator = new ThumbnailGenerator().setVideoData(videoData);
-    this.thumbnailGenerator.generate().then((thumbnail) => {
-      this.thumbnail = thumbnail;
-      this.thumbnailGenerator = undefined;
-    });
+  protected startWebCodecParsing(videoData: Uint8Array) {
+    const webCodecDataPromise = parseWebCodecData(videoData);
+    this.videoOverlayDecoder = new VideoOverlayDecoder(
+      videoData,
+      () => webCodecDataPromise,
+    );
+    this.thumbnail = new Thumbnail(videoData, () => webCodecDataPromise);
   }
 
   protected override async processDecodedEntry(
@@ -59,8 +69,20 @@ export abstract class AbstractParserScreenRecording extends AbstractParser<
       this.decodedEntries[0],
       this.decodedEntries[index],
     );
-    const videoData = this.getFiles()[0].file;
-    return new VideoEntry(videoData, time, this.thumbnail);
+    const videoFile = this.getFiles()[0].file;
+    let videoBlob: Blob = videoFile;
+    if (!videoFile.type.startsWith('video/')) {
+      videoBlob = videoFile.slice(0, videoFile.size, 'video/mp4');
+    }
+    return new VideoEntry(
+      videoBlob,
+      time,
+      async () => {
+        const decoder = assertDefined(this.videoOverlayDecoder);
+        return await decoder.getFrame(index);
+      },
+      this.thumbnail,
+    );
   }
 
   protected searchMagicString(

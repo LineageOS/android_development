@@ -21,6 +21,9 @@ import {TransformMatrix} from '@common/geometry/transform_matrix';
 
 import {ColorType} from './color_type';
 
+/**
+ * An interface for a 3D UI rectangle.
+ */
 export interface UiRect3D extends Rect3D {
   id: string;
   topLeft: Point3D;

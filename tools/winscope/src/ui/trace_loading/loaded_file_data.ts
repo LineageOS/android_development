@@ -15,38 +15,54 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {DOWNLOAD_FILENAME_REGEX, ILLEGAL_FILENAME_CHARACTERS_REGEX, OnProgressUpdateType, removeDirFromFileName, removeExtensionFromFilename,} from '@common/io';
-import {TimezoneInfo} from '@common/time/time';
+import {
+  DOWNLOAD_FILENAME_REGEX,
+  ILLEGAL_FILENAME_CHARACTERS_REGEX,
+  OnProgressUpdateType,
+  removeDirFromFileName,
+  removeExtensionFromFilename,
+} from '@common/io';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
-import {TimestampConverter, UTC_TIMEZONE_INFO,} from '@common/time/timestamp_converter';
+import {
+  TimestampConverter,
+  UTC_TIMEZONE_INFO,
+} from '@common/time/timestamp_converter';
 import {getResolvedUTCOffset} from '@common/time/utc_offset_resolver';
+import {globalConfig} from '@compat/global_config';
 import {getLogger, Logger} from '@compat/logging';
-import {getReaderWithLatestRealToBootTimeOffset, getReaderWithLatestRealToMonotonicTimeOffset,} from '@legacy_file_readers/common/file_reader_helpers';
+import {
+  getReaderWithLatestRealToBootTimeOffset,
+  getReaderWithLatestRealToMonotonicTimeOffset,
+} from '@legacy_file_readers/common/file_reader_helpers';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
 import {FileReaderTransitions} from '@legacy_file_readers/transitions/file_reader_transitions';
 import {Analytics} from '@logging/analytics';
-import {ProgressListener} from '@messaging/progress_listener';
 import {FileReaderAndParser} from '@parsers/file_reader_and_parser';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {makeWarningInvalidLegacyTrace} from '@parsers/helpers/warnings';
 import {ParserInput} from '@parsers/input/parser_input';
 import {ParserSearch} from '@parsers/search/parser_search';
 import {UserNotifier} from '@services/user_notifier';
+import {CoarseVersion} from '@trace_api/coarse_version';
+import {VsyncIdQuery} from '@trace_api/custom_queries/vsync_id_query';
 import {FileReader} from '@trace_api/file_reader';
 import {FilesSource} from '@trace_api/files_source';
 import {FrameMapper} from '@trace_api/frame_mapper';
 import {Parser} from '@trace_api/parser';
 import {Trace} from '@trace_api/trace';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
+import {TraceMetadata} from '@trace_api/trace_metadata';
 import {isTraceTypeWithViewer, TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {QueryResult} from '@trace_processor/query_result';
 import {TraceProcessorFactory} from '@trace_processor/trace_processor_factory';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Subject} from 'rxjs';
 
 import {FileLoader, FileLoaderResult} from './file_loader';
-import {LoadedFiles} from './loaded_files';
+import {LoadedFileReaders} from './loaded_file_readers';
 import {ParsingErrorType} from './parsing_error_type';
 import {makeWarningIncompleteFrameMapping} from './warnings';
 
@@ -59,28 +75,51 @@ import {makeWarningIncompleteFrameMapping} from './warnings';
  * - Building LoadedTraces
  */
 export class LoadedFileData {
-  private static readonly DEFAULT_DOWNLOAD_ARCHIVE_NAME = 'winscope';
+  static readonly DEFAULT_DOWNLOAD_ARCHIVE_NAME = 'winscope';
+  static readonly WINSCOPE_DOWNLOAD_SUFFIX = '_winscope';
 
   private readonly timestampConverter = new TimestampConverter();
-  private loadedFiles = new LoadedFiles<FileReaderAndParser>();
+  private readonly loadedFileReaders =
+    new LoadedFileReaders<FileReaderAndParser>();
   private downloadArchiveFilename =
     LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME;
   private lostPerfettoPackets = 0;
-  private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType> =
+  private traceTypesWithParsingErrors: Map<TraceType, ParsingErrorType[]> =
     new Map();
-  private timezoneInfo: TimezoneInfo = UTC_TIMEZONE_INFO;
+  private metadata: TraceMetadata = {};
   private traceGeometryData: TraceGeometryData = new TraceGeometryData();
   private traces: Traces | undefined;
 
   constructor(private readonly logger: Logger = getLogger('LoadedFileData')) {}
 
-  onDestroy() {
-    this.loadedFiles.getNonPerfettoFileReaders().forEach((reader) => {
+  static addWinscopeSuffix(filename: string): string {
+    if (
+      filename === LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME ||
+      filename.endsWith(LoadedFileData.WINSCOPE_DOWNLOAD_SUFFIX)
+    ) {
+      return filename;
+    }
+    return `${filename}${LoadedFileData.WINSCOPE_DOWNLOAD_SUFFIX}`;
+  }
+
+  async onDestroy() {
+    this.loadedFileReaders.getNonPerfettoFileReaders().forEach((reader) => {
       reader.onDestroy?.();
     });
-    this.loadedFiles.getPerfettoFileReaders().forEach((reader) => {
+    this.loadedFileReaders.getPerfettoFileReaders().forEach((reader) => {
       reader.onDestroy?.();
     });
+    if (TraceProcessorFactory.isInitialized()) {
+      const tp = TraceProcessorFactory.getSingleInstance();
+      if (!tp.isExternal()) {
+        await tp.reset({
+          cropTrackEvents: false,
+          ingestFtraceInRawTable: false,
+          analyzeTraceProtoContent: false,
+          ftraceDropUntilAllCpusValid: false,
+        });
+      }
+    }
   }
 
   async addFiles(result: FileLoaderResult, source: FilesSource) {
@@ -89,6 +128,9 @@ export class LoadedFileData {
       ...result.nonPerfetto,
       ...result.perfetto,
     ];
+    if (result.metadata && allReaders.length > 0) {
+      this.metadata = result.metadata;
+    }
     this.downloadArchiveFilename = this.makeDownloadArchiveFilename(
       allReaders,
       source,
@@ -98,35 +140,35 @@ export class LoadedFileData {
       this.traceTypesWithParsingErrors = result.traceTypesWithParsingErrors;
       this.traceGeometryData = result.traceGeometryData;
     }
-    if (result.timezoneInfo) {
-      this.timezoneInfo = result.timezoneInfo;
-    }
 
     const {legacy, nonPerfetto} = this.updateTimestamps(
       result.legacy,
       result.nonPerfetto,
       result.perfetto,
     );
-    this.loadedFiles.addFiles(legacy, nonPerfetto, result.perfetto);
+    this.loadedFileReaders.addFiles(legacy, nonPerfetto, result.perfetto);
     await this.tryMergeLegacyTransitions();
     await this.tryMergeInputEvents();
   }
 
   hasConvertibleLegacyTraces(): boolean {
-    return this.loadedFiles.getLegacyFileReaders().length > 0;
+    return this.loadedFileReaders.getLegacyFileReaders().length > 0;
   }
 
   async makeZipArchiveWithLoadedTraceFiles(
     onProgressUpdate?: OnProgressUpdateType,
   ): Promise<Blob> {
-    return this.loadedFiles.makeZipArchive(onProgressUpdate);
+    return this.loadedFileReaders.makeZipArchive(
+      this.metadata,
+      onProgressUpdate,
+    );
   }
 
   getLoadedFileReaders(): FileReader[] {
     return [
-      ...this.loadedFiles.getPerfettoFileReaders(),
-      ...this.loadedFiles.getNonPerfettoFileReaders(),
-      ...this.loadedFiles.getLegacyFileReaders(),
+      ...this.loadedFileReaders.getPerfettoFileReaders(),
+      ...this.loadedFileReaders.getNonPerfettoFileReaders(),
+      ...this.loadedFileReaders.getLegacyFileReaders(),
     ];
   }
 
@@ -138,7 +180,7 @@ export class LoadedFileData {
   }
 
   removeFileReader(reader: FileReader) {
-    this.loadedFiles.remove(reader);
+    this.loadedFileReaders.remove(reader);
   }
 
   getDownloadArchiveFilename(): string {
@@ -150,16 +192,18 @@ export class LoadedFileData {
   }
 
   async buildTraces(
-    discardLegacy: boolean,
-    progressListener: ProgressListener | undefined,
+    keepLegacy: boolean,
+    progressSubject?: Subject<ProgressUpdate>,
   ): Promise<boolean> {
     this.filterLoadedFilesWithoutVisualization();
-    await this.handleLegacyFileReaders(discardLegacy, progressListener);
+    await this.handleLegacyFileReaders(keepLegacy, progressSubject);
 
-    progressListener?.onProgressUpdate('Building traces...', undefined);
+    progressSubject?.next({
+      message: 'Building traces...',
+    });
     const parsers = [
-      ...this.loadedFiles.getPerfettoFileReaders(),
-      ...this.loadedFiles.getNonPerfettoFileReaders(),
+      ...this.loadedFileReaders.getPerfettoFileReaders(),
+      ...this.loadedFileReaders.getNonPerfettoFileReaders(),
     ];
     if (parsers.length === 0) {
       return false;
@@ -170,17 +214,11 @@ export class LoadedFileData {
     }
     for (const trace of traces) {
       if (this.traceTypesWithParsingErrors.has(trace.type)) {
-        if (
-          this.traceTypesWithParsingErrors.get(trace.type) ===
-          ParsingErrorType.DATA_INCORRECT
-        ) {
-          trace.setCorruptedState(true, 'Trace processor error incorrect data');
-        } else {
-          trace.setCorruptedState(
-            true,
-            'Trace processor error incomplete data',
-          );
-        }
+        const errorTypes = this.traceTypesWithParsingErrors.get(trace.type);
+        trace.setCorruptedState(
+          true,
+          `Trace processor error - ${errorTypes?.join(', ')}`,
+        );
       }
     }
 
@@ -190,6 +228,7 @@ export class LoadedFileData {
       Analytics.Loading.logFrameMapBuildTime(Date.now() - startTimeMs);
       Analytics.Memory.logUsage('frame_map_built');
     } catch (e) {
+      this.logger.error('Failed to build frame mapping', e);
       UserNotifier.add(makeWarningIncompleteFrameMapping((e as Error).message));
     }
 
@@ -214,12 +253,13 @@ export class LoadedFileData {
     return this.lostPerfettoPackets;
   }
 
-  getTraceTypesWithParsingErrors(): Map<TraceType, ParsingErrorType> {
+  getTraceTypesWithParsingErrors(): Map<TraceType, ParsingErrorType[]> {
     return this.traceTypesWithParsingErrors;
   }
 
   async tryCreateSearchTrace(
     query: string,
+    tsColumn?: string,
   ): Promise<Trace<QueryResult> | undefined> {
     if (!this.traces) {
       throw new Error(
@@ -227,7 +267,7 @@ export class LoadedFileData {
       );
     }
     try {
-      const parser = new ParserSearch(query, this.timestampConverter);
+      const parser = new ParserSearch(query, this.timestampConverter, tsColumn);
       await parser.parse();
       const trace = Trace.fromParser(parser);
       this.traces.addTrace(trace);
@@ -239,7 +279,7 @@ export class LoadedFileData {
   }
 
   private async tryMergeLegacyTransitions() {
-    const legacyReaders = this.loadedFiles.getLegacyFileReaders();
+    const legacyReaders = this.loadedFileReaders.getLegacyFileReaders();
     const readerShell = legacyReaders.find((r) => {
       return r.getTraceType() === TraceType.SHELL_TRANSITION;
     });
@@ -256,13 +296,13 @@ export class LoadedFileData {
       this.timestampConverter,
     );
     readerTransitions.read();
-    this.loadedFiles.addFiles([readerTransitions], [], []);
-    this.loadedFiles.remove(readerWm);
-    this.loadedFiles.remove(readerShell);
+    this.loadedFileReaders.addFiles([readerTransitions], [], []);
+    this.loadedFileReaders.remove(readerWm);
+    this.loadedFileReaders.remove(readerShell);
   }
 
   private async tryMergeInputEvents() {
-    const perfetto = this.loadedFiles.getPerfettoFileReaders();
+    const perfetto = this.loadedFileReaders.getPerfettoFileReaders();
     const parserKey = perfetto.find((p) => {
       return p.getTraceType() === TraceType.INPUT_KEY_EVENT;
     });
@@ -278,29 +318,29 @@ export class LoadedFileData {
       parserKey?.getFiles() ?? assertDefined(parserMotion?.getFiles()),
     );
     await parserInput.parse();
-    this.loadedFiles.addFiles([], [], [parserInput], false);
+    this.loadedFileReaders.addFiles([], [], [parserInput], false);
     if (parserKey) {
-      this.loadedFiles.remove(parserKey);
+      this.loadedFileReaders.remove(parserKey);
     }
     if (parserMotion) {
-      this.loadedFiles.remove(parserMotion);
+      this.loadedFileReaders.remove(parserMotion);
     }
   }
 
   private async convertLegacyFilesToPerfettoFile(): Promise<
     TraceFile | undefined
   > {
-    const readers = this.loadedFiles.getLegacyFileReaders();
+    const readers = this.loadedFileReaders.getLegacyFileReaders();
     const allReaders = [
       ...readers,
-      ...this.loadedFiles.getPerfettoFileReaders(),
+      ...this.loadedFileReaders.getPerfettoFileReaders(),
     ];
 
     const converter = new LegacyToPerfettoConverter()
       .setLegacyFileReaders(readers)
       .setAllFileReaders(allReaders);
 
-    const perfettoFile = this.loadedFiles.getPerfettoFile();
+    const perfettoFile = this.loadedFileReaders.getPerfettoFile();
     if (perfettoFile) {
       converter.setPerfettoFile(perfettoFile);
     }
@@ -308,27 +348,50 @@ export class LoadedFileData {
     return await converter.convert();
   }
 
+  private getCurrTimeForFilename(): string {
+    const currTime = new Date();
+    // update timestamp value to include user's local timezone offset
+    currTime.setMinutes(currTime.getMinutes() - currTime.getTimezoneOffset());
+
+    // format as ISO string in current timezone
+    return currTime
+      .toISOString()
+      .slice(0, -5) // no milliseconds or 'Z'
+      .replace('T', '_')
+      .replace(ILLEGAL_FILENAME_CHARACTERS_REGEX, '_');
+  }
+
   private makeDownloadArchiveFilename(
     fileReaders: FileReader[],
     source: FilesSource,
   ): string {
     const files = fileReaders.flatMap((reader) => reader.getFiles());
-    // set download archive file name, used to download all traces
-    let filenameWithCurrTime: string;
-    const currTime = new Date().toISOString().slice(0, -5).replace('T', '_');
+    const uniqueFiles = Array.from(new Set(files.map((file) => file.file)));
+    let archiveFilename: string;
+
+    const parentArchive = fileReaders.at(0)?.getFiles().at(0)?.parentArchive;
     if (
-      this.downloadArchiveFilename ===
-        LoadedFileData.DEFAULT_DOWNLOAD_ARCHIVE_NAME &&
-      files.length === 1
+      source !== FilesSource.COLLECTED &&
+      parentArchive?.name &&
+      files.every((file) => file.parentArchive === parentArchive)
     ) {
-      const filenameNoDir = removeDirFromFileName(files[0].file.name);
-      const filenameNoDirOrExt = removeExtensionFromFilename(filenameNoDir);
-      filenameWithCurrTime = `${filenameNoDirOrExt}_${currTime}`;
+      archiveFilename = removeExtensionFromFilename(parentArchive.name);
+    } else if (source !== FilesSource.COLLECTED && uniqueFiles.length === 1) {
+      archiveFilename = removeExtensionFromFilename(
+        removeDirFromFileName(uniqueFiles[0].name),
+      );
     } else {
-      filenameWithCurrTime = `${source}_${currTime}`;
+      if (
+        globalConfig.isDevMode() ||
+        (navigator.webdriver && !globalConfig.isTestMode())
+      ) {
+        archiveFilename = source;
+      } else {
+        archiveFilename = `${source}_${this.getCurrTimeForFilename()}`;
+      }
     }
 
-    const archiveFilenameNoIllegalChars = filenameWithCurrTime.replace(
+    const archiveFilenameNoIllegalChars = archiveFilename.replace(
       ILLEGAL_FILENAME_CHARACTERS_REGEX,
       '_',
     );
@@ -373,7 +436,9 @@ export class LoadedFileData {
       this.timestampConverter.setRealToBootTimeOffsetNs(realToBootTimeOffset);
     }
 
-    perfettoReaders.forEach((r) => r.createTimestamps());
+    perfettoReaders.forEach((r) => {
+      r.createTimestamps();
+    });
     const tryCreateTimestamps = (fileParser: FileReader) => {
       try {
         fileParser.createTimestamps();
@@ -396,23 +461,22 @@ export class LoadedFileData {
   private filterLoadedFilesWithoutVisualization() {
     this.getLoadedFileReaders().forEach((reader) => {
       if (!isTraceTypeWithViewer(reader.getTraceType())) {
-        this.loadedFiles.remove(reader);
+        this.loadedFileReaders.remove(reader);
       }
     });
   }
 
   private async handleLegacyFileReaders(
-    discardLegacy: boolean,
-    progressListener: ProgressListener | undefined,
+    keepLegacy: boolean,
+    progressSubject?: Subject<ProgressUpdate>,
   ) {
-    if (discardLegacy) {
-      this.discardLegacyFiles();
-    } else {
-      progressListener?.onProgressUpdate(
-        'Converting legacy files to perfetto...',
-        undefined,
-      );
+    if (keepLegacy) {
+      progressSubject?.next({
+        message: 'Converting legacy files to perfetto...',
+      });
       await this.convertLegacyTracesToPerfetto();
+    } else {
+      this.discardLegacyFiles();
     }
   }
 
@@ -432,9 +496,6 @@ export class LoadedFileData {
 
     this.lostPerfettoPackets = result.lostPerfettoPackets;
     this.traceGeometryData = result.traceGeometryData;
-    if (result.timezoneInfo) {
-      this.timezoneInfo = result.timezoneInfo;
-    }
 
     if (result.perfetto.length === 0) {
       return;
@@ -442,12 +503,12 @@ export class LoadedFileData {
 
     this.timestampConverter.clear();
     this.updateTimestamps([], [], result.perfetto);
-    this.loadedFiles.addFiles([], [], result.perfetto);
+    this.loadedFileReaders.addFiles([], [], result.perfetto);
     await this.tryMergeInputEvents();
   }
 
   private discardLegacyFiles() {
-    const fileReaders = this.loadedFiles.getLegacyFileReaders();
+    const fileReaders = this.loadedFileReaders.getLegacyFileReaders();
     fileReaders.forEach((reader) => {
       this.removeFileReader(reader);
     });
@@ -458,7 +519,10 @@ export class LoadedFileData {
     parsers.forEach((parser: Parser<unknown>) => {
       const trace = Trace.fromParser(parser);
       traces.addTrace(trace);
-      Analytics.Tracing.logTraceLoaded(parser);
+      Analytics.Tracing.logTraceLoaded(
+        TraceType[parser.getTraceType()],
+        CoarseVersion[parser.getCoarseVersion()],
+      );
     });
     return traces;
   }
@@ -470,7 +534,7 @@ export class LoadedFileData {
       } else {
         const timestamp = trace.getEntry(0).getTimestamp();
         const utcOffset = await getResolvedUTCOffset(
-          this.timezoneInfo,
+          this.metadata.timezoneInfo ?? UTC_TIMEZONE_INFO,
           timestamp,
           this.getTimezoneNsFromPerfetto,
         );
@@ -478,11 +542,15 @@ export class LoadedFileData {
         break;
       }
     }
-    await new FrameMapper(traces).computeMapping();
+    await new FrameMapper(
+      traces,
+      (trace) => new VsyncIdQuery(),
+    ).computeMapping();
   }
 
   /**
-   * Gets the UTC offset from Perfetto in minutes and converts it in nanoseconds.
+   * Gets the UTC offset from Perfetto in minutes and converts it in
+   * nanoseconds.
    *
    * @param traceProcessor TraceProcessor instance used to read from Perfetto.
    * @return The timezone offset in nanoseconds.
@@ -501,7 +569,8 @@ export class LoadedFileData {
 
     if (result && result.numRows() > 0) {
       const timezoneOffsetMinutes = Number(
-        result.firstRow({int_value: 0n}).int_value,
+        // tslint:disable-next-line:no-dict-access-on-struct-type
+        result.firstRow({'int_value': 0n})['int_value'],
       );
       return BigInt(timezoneOffsetMinutes) * TIME_UNIT_TO_NANO.m;
     }

@@ -17,7 +17,8 @@
 /**
  * Represents special types of windows within the Window Manager trace.
  * These types are used to categorize windows that are in a particular state
- * or serve a specific purpose, such as starting, exiting, or waiting for a debugger.
+ * or serve a specific purpose, such as starting, exiting, or waiting for a
+ * debugger.
  */
 export enum WindowType {
   UNKNOWN = 0,
@@ -33,5 +34,5 @@ export enum WindowType {
  */
 export enum WindowTypePrefix {
   STARTING = 'Starting ',
-  DEBUGGER = 'Waiting For Debugger: ',
+  DEBUGGER = 'Waiting For Debug',
 }

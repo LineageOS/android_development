@@ -15,7 +15,15 @@
  */
 import {ClipboardModule} from '@angular/cdk/clipboard';
 import {CommonModule} from '@angular/common';
-import {Component, computed, ElementRef, Inject, input, output, TemplateRef,} from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  TemplateRef,
+} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {assertDefined} from '@common/assert';
@@ -30,19 +38,20 @@ import {UiTreeNode} from '@ui/shared/tree/ui_tree_node';
   styleUrls: ['tree_node_component.scss'],
 })
 export class TreeNodeComponent<T extends UiTreeNode> {
-  node = input.required<T>();
+  readonly node = input.required<T>();
 
-  isLeaf = input<boolean>(false);
-  flattened = input<boolean>(false);
-  isExpanded = input<boolean>(false);
-  isPinned = input(false);
-  isInPinnedSection = input(false);
-  isSelected = input(false);
-  depth = input<number>(0);
-  showStateIcon = input<string>();
-  childHighlightDepth = input<number>();
-  parentHighlightDepth = input<number>();
-  dataView = input<TemplateRef<unknown>>();
+  readonly isLeaf = input<boolean>(false);
+  readonly flattened = input<boolean>(false);
+  readonly isExpanded = input<boolean>(false);
+  readonly isPinned = input(false);
+  readonly isInPinnedSection = input(false);
+  readonly isSelected = input(false);
+  readonly depth = input<number>(0);
+  readonly showStateIcon = input<string>();
+  readonly childHighlightDepth = input<number>();
+  readonly parentHighlightDepth = input<number>();
+  readonly dataView = input<TemplateRef<unknown>>();
+  readonly showCopyButtons = input<boolean>(false);
 
   readonly toggleTreeChange = output<void>();
   readonly rectShowStateChange = output<void>();
@@ -81,7 +90,9 @@ export class TreeNodeComponent<T extends UiTreeNode> {
   readonly showCopyButton = computed<boolean>(() => {
     const node = this.node();
     return (
-      node.getCopyText() !== undefined && (node.isRoot() || !this.showChevron())
+      this.showCopyButtons() &&
+      node.getCopyText() !== undefined &&
+      (node.isRoot() || !this.showChevron())
     );
   });
 
@@ -89,10 +100,9 @@ export class TreeNodeComponent<T extends UiTreeNode> {
     return Array.from({length: this.depth()}, (_, index) => index);
   });
 
-  private readonly el: HTMLElement;
+  private readonly el: HTMLElement = inject(ElementRef).nativeElement;
 
-  constructor(@Inject(ElementRef) elementRef: ElementRef<HTMLElement>) {
-    this.el = elementRef.nativeElement;
+  constructor() {
     this.el?.addEventListener('mousedown', this.nodeMouseDownEventListener);
   }
 

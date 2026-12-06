@@ -20,6 +20,9 @@ import {assertString} from '@common/assert';
 import {InputColumnType} from '@trace/input/input_column_type';
 import {LogEntry} from '@ui/shared/log/ui_data_log';
 
+/**
+ * Predicts the height of a log entry in the input viewer.
+ */
 export class InputHeightPredictor extends ItemHeightPredictor<LogEntry> {
   constructor(
     elementRef: ElementRef<HTMLElement>,
@@ -36,7 +39,7 @@ export class InputHeightPredictor extends ItemHeightPredictor<LogEntry> {
     return this.subItemHeight(source, this.getSourceColumnWidth());
   }
 
-  private getSourceColumnWidth(): number {
+  getSourceColumnWidth(): number {
     return this.getElementWidth('.headers .input-source', 50);
   }
 }

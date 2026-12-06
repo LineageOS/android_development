@@ -43,8 +43,10 @@ export class Traces {
 
       // If multiple traces match the target type, return the longest one.
       // Assuming that covering this scenario is good enough (hopefully):
-      // - Two traces have the same type because one is a dump (e.g. SF trace + dump)
-      // - A viewer needs to access another trace (e.g. IME viewers accesses SF trace)
+      // - Two traces have the same type because one is a dump (e.g. SF trace +
+      // dump)
+      // - A viewer needs to access another trace (e.g. IME viewers accesses SF
+      // trace)
       if (
         !longestTraceWithMatchingType ||
         trace.lengthEntries > longestTraceWithMatchingType.lengthEntries

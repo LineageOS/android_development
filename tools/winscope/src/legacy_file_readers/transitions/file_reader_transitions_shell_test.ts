@@ -15,7 +15,11 @@
  */
 
 import {assertDefined} from '@common/assert';
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {FrameworksBaseWinscopeTracePacket} from '@compat/protobuf';
 import {setupJspbTesting} from '@compat/test/protobuf';
 import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyFileReaderProvider} from '@legacy_file_readers/testing/fixture_utils';
@@ -60,7 +64,9 @@ describe('FileReaderTransitionsShell', () => {
     const handlerPacket = packets[0];
 
     const mapping = assertDefined(
-      handlerPacket.getShellHandlerMappings()?.getMappingList(),
+      handlerPacket
+        .getExtension(FrameworksBaseWinscopeTracePacket.shellHandlerMappings)
+        ?.getMappingList(),
     );
 
     expect(mapping.length).toBe(2);
@@ -73,8 +79,14 @@ describe('FileReaderTransitionsShell', () => {
       'com.android.wm.shell.recents.RecentsTransitionHandler',
     );
 
-    expect(packets[1].getShellTransition()).toBeDefined();
-    const transition = packets[1].getShellTransition();
+    expect(
+      packets[1].getExtension(
+        FrameworksBaseWinscopeTracePacket.shellTransition,
+      ),
+    ).toBeDefined();
+    const transition = packets[1].getExtension(
+      FrameworksBaseWinscopeTracePacket.shellTransition,
+    );
     expect(transition?.getId()).toBe(6);
     expect(transition?.getDispatchTimeNs()?.toString()).toBe('57649649922341');
     expect(transition?.getHandler()).toBe(2);

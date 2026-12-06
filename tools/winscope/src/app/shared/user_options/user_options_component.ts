@@ -14,45 +14,48 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
-import {Component, input, output} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MatIconModule} from '@angular/material/icon';
-import {TRACE_INFO} from '@trace_api/trace_info';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  model,
+} from '@angular/core';
 import {TraceType} from '@trace_api/trace_type';
-import {UserOption, UserOptions} from '@ui/shared/user_input/user_options';
+import {UserOptions} from '@ui/shared/user_input/user_options';
+
+import {UserOptionComponent} from './user_option_component';
 
 type LogCallback = (key: string, state: boolean, name: string) => void;
 
 @Component({
   selector: 'user-options',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule],
+  imports: [UserOptionComponent],
   templateUrl: './user_options_component.ng.html',
   styleUrls: ['user_options_component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserOptionsComponent {
-  objectKeys = Object.keys;
+  readonly userOptions = model.required<UserOptions>();
+  readonly traceType = input<TraceType>();
+  readonly logCallback = input<LogCallback>(() => {});
 
-  userOptions = input.required<UserOptions>();
-  traceType = input<TraceType>();
-  logCallback = input<LogCallback>(() => {});
+  optionsList = computed(() => {
+    const opts = this.userOptions();
+    return Object.keys(opts).map((key) => ({
+      key,
+      ...opts[key],
+    }));
+  });
 
-  readonly optionsChange = output<UserOptions>();
-
-  getUserOptionButtonColor(option: UserOption) {
-    return option.enabled ? 'primary' : undefined;
-  }
-
-  onUserOptionChange(option: UserOption) {
-    option.enabled = !option.enabled;
-    const traceType = this.traceType();
-    const callback = this.logCallback();
-    callback(
-      option.name,
-      option.enabled,
-      traceType ? TRACE_INFO[traceType].name : 'unknown',
-    );
-    this.optionsChange.emit(this.userOptions());
+  onOptionChange(key: string, enabled: boolean) {
+    this.userOptions.update((opts) => ({
+      ...opts,
+      [key]: {
+        ...opts[key],
+        enabled,
+      },
+    }));
   }
 }

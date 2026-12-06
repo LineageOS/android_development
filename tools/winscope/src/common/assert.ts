@@ -18,7 +18,8 @@
  * Asserts that the given value is defined.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not defined.
  * @return The value, asserted to be defined.
  */
@@ -40,7 +41,8 @@ export function assertDefined<A>(
  * Asserts that the given value is true.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not true.
  */
 export function assertTrue(value: boolean, lazyErrorMessage?: () => string) {
@@ -68,7 +70,8 @@ export function assertUnreachable(_: never): never {
  * Asserts that the given value is a string.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a string.
  * @return The value, asserted to be a string.
  */
@@ -90,7 +93,8 @@ export function assertString<A>(
  * Asserts that the given value is a string or undefined.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a string or undefined.
  * @return The value, asserted to be a string or undefined.
  */
@@ -108,7 +112,8 @@ export function assertStringOrUndefined<A>(
  * Asserts that the given value is a number.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a number.
  * @return The value, asserted to be a number.
  */
@@ -130,7 +135,8 @@ export function assertNumber<A>(
  * Asserts that the given value is a number or undefined.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a number or undefined.
  * @return The value, asserted to be a number or undefined.
  */
@@ -148,7 +154,8 @@ export function assertNumberOrUndefined<A>(
  * Asserts that the given value is a bigint.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a bigint.
  * @return The value, asserted to be a bigint.
  */
@@ -170,7 +177,8 @@ export function assertBigInt<A>(
  * Asserts that the given value is a bigint or undefined.
  *
  * @param value The value to assert.
- * @param lazyErrorMessage A function that returns a message to be included in the error if the assertion fails.
+ * @param lazyErrorMessage A function that returns a message to be included in
+ *     the error if the assertion fails.
  * @throws {Error} If the value is not a bigint or undefined.
  * @return The value, asserted to be a bigint or undefined.
  */

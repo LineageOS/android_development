@@ -16,12 +16,18 @@
 
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 
+/**
+ * An interface for a layer summary.
+ */
 export interface SfLayerSummary {
   layerId: string;
   nodeId: string;
   name: string;
 }
 
+/**
+ * An interface for a summary property.
+ */
 export interface SfSummaryProperty {
   key: string;
   desc?: string;
@@ -29,6 +35,9 @@ export interface SfSummaryProperty {
   layerValues?: SfLayerSummary[];
 }
 
+/**
+ * An interface for curated properties.
+ */
 export interface SfCuratedProperties {
   summary: SfSummaryProperty[];
   flags: string;
@@ -61,6 +70,9 @@ export interface SfCuratedProperties {
   hasInputChannel: boolean;
 }
 
+/**
+ * An interface for curated properties for a view.
+ */
 export interface VcCuratedProperties {
   className: string;
   viewId: string;

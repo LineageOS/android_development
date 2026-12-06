@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
 import {Component, computed, input, output} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -30,7 +29,6 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
   selector: 'search-box',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     MatFormFieldModule,
     MatInputModule,
@@ -44,14 +42,18 @@ import {TextFilter} from '@ui/shared/user_input/text_filter';
 export class SearchBoxComponent extends AbstractFormFieldComponent {
   FilterFlag = FilterFlag;
 
-  textFilter = input<TextFilter | undefined>();
-  filterName = input<string>('filter');
+  readonly textFilter = input<TextFilter | undefined>();
+  readonly filterName = input<string>('filter');
+  readonly canSearch = input<boolean>(false);
+  readonly multipleMatches = input<boolean>(true);
 
   readonly currentTextFilter = computed<TextFilter>(() => {
     return this.textFilter() ?? new TextFilter();
   });
 
   readonly filterChange = output<TextFilter>();
+  readonly goToPreviousMatch = output<void>();
+  readonly goToNextMatch = output<void>();
 
   formFieldClasses() {
     return (
@@ -80,5 +82,13 @@ export class SearchBoxComponent extends AbstractFormFieldComponent {
 
   onFilterChange() {
     this.filterChange.emit(this.currentTextFilter());
+  }
+
+  onGoToPreviousMatch() {
+    this.goToPreviousMatch.emit();
+  }
+
+  onGoToNextMatch() {
+    this.goToNextMatch.emit();
   }
 }

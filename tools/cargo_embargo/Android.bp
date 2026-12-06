@@ -24,6 +24,7 @@ rust_defaults {
     flags: ["-C lto=off"],
     rustlibs: [
         "libanyhow",
+        "libcargo_platform",
         "libclap",
         "libenv_logger",
         "libglob",

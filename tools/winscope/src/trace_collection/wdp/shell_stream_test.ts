@@ -16,7 +16,10 @@
 
 import {base64Encode} from '@common/string_helpers';
 import {Timer} from '@common/time/timer';
-import {makeFakeWebSocket, makeFakeWebSocketMessage,} from '@trace_collection/wdp/testing/web_socket_test_helpers';
+import {
+  makeFakeWebSocket,
+  makeFakeWebSocketMessage,
+} from '@trace_collection/wdp/testing/web_socket_test_helpers';
 
 import {ShellStream} from './shell_stream';
 
@@ -92,7 +95,7 @@ describe('ShellStream', () => {
 
   it('resolves complete promise on close', async () => {
     let completed = false;
-    stream.complete.then(() => {
+    void stream.complete.then(() => {
       completed = true;
     });
     await stream.connect();

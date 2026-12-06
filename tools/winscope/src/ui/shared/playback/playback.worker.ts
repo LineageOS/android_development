@@ -16,49 +16,63 @@
 
 import {assertDefined} from '@common/assert';
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
+import {getPerfettoTraceDescriptors} from '@compat/protobuf';
 import {makeEntryHierarchyTrees as sfMakeEntryHierarchyTrees} from '@parsers/surface_flinger/entry_hierarchy_tree_factory';
 import {makeEntryHierarchyTrees as wmMakeEntryHierarchyTrees} from '@parsers/window_manager/entry_hierarchy_tree_factory';
+import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {createQueryResult} from '@trace_processor/perfetto/query_result';
 import {QueryResult} from '@trace_processor/query_result';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
+import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {RectsForTrace} from '@tree_node/rect_extractor_result';
 
-interface WorkerMessage {
-  start: number;
-  end: number;
-  snapshotBatches: Uint8Array[] | undefined;
-  nodeBatches: Uint8Array[];
-  type: TraceType;
-  traceGeometryData: TraceGeometryData;
-  visibleRectsMap: RectsForTrace;
-}
+import {
+  PlaybackPresenterMessage,
+  PlaybackWorkerMessage,
+} from './playback_messages';
 
-addEventListener('message', async (event: MessageEvent<WorkerMessage>) => {
-  await Registry.getInstance().loadDefaultDescriptors();
+const selfAsWorker = self;
 
-  const traceGeometryData = event.data.traceGeometryData;
-  Object.setPrototypeOf(traceGeometryData, TraceGeometryData.prototype);
-
-  const queries = processQueryResults(
-    event.data.start,
-    event.data.end,
-    event.data.snapshotBatches,
-    event.data.nodeBatches,
-  );
-  const snapshot = queries[0];
-  const node = queries[1];
-
-  const trees = buildTraceEntryValue(
-    event.data.type,
-    snapshot,
-    node,
-    event.data.visibleRectsMap,
-    traceGeometryData,
-  );
-  postMessage({trees});
+selfAsWorker.addEventListener('unhandledrejection', (event) => {
+  throw event.reason;
 });
+
+selfAsWorker.addEventListener(
+  'message',
+  async (event: MessageEvent<PlaybackPresenterMessage>) => {
+    const {name, descriptors} = await getPerfettoTraceDescriptors(
+      event.data.perfettoDescriptorsFilePath,
+    );
+    Registry.getInstance().parseDescriptors(name, descriptors);
+
+    const traceGeometryData = TraceGeometryData.fromDto(
+      event.data.traceGeometryData,
+    );
+
+    const queries = processQueryResults(
+      event.data.start,
+      event.data.end,
+      event.data.snapshotBatches,
+      event.data.nodeBatches,
+    );
+    const snapshot = queries[0];
+    const node = queries[1];
+
+    const trees = buildTraceEntryValue(
+      event.data.type,
+      snapshot,
+      node,
+      event.data.visibleRectsMap,
+      traceGeometryData,
+    );
+    const result: PlaybackWorkerMessage = {
+      bufferRequestId: event.data.bufferRequestId,
+      trees: trees.map((t) => t.toDto()),
+    };
+    postMessage(result);
+  },
+);
 
 function buildTraceEntryValue(
   traceType: TraceType,
@@ -66,7 +80,7 @@ function buildTraceEntryValue(
   nodeResults: QueryResult,
   rectsMap: RectsForTrace,
   traceGeometryData: TraceGeometryData,
-) {
+): HierarchyTreeNode[] {
   switch (traceType) {
     case TraceType.SURFACE_FLINGER:
       return sfMakeEntryHierarchyTrees(
@@ -117,7 +131,7 @@ function processQueryResults(
   return [snapshotQueryResult, layerQueryResult];
 }
 
-function snapshotQuery(start: number, end: number) {
+function snapshotQuery(start: number, end: number): string {
   return `SELECT
           sfs.id,
           sfs.arg_set_id,
@@ -138,7 +152,7 @@ function snapshotQuery(start: number, end: number) {
           ORDER BY sfs.id, display.id;`;
 }
 
-function layerQuery(start: number, end: number) {
+function layerQuery(start: number, end: number): string {
   return `SELECT
           sfl.snapshot_id,
           sfl.id,

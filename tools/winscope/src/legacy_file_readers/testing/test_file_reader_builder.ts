@@ -27,7 +27,6 @@ import {TestFileReader} from './test_file_reader';
  * providing a fluent interface to set up different reader configurations,
  * such as trace type and timestamps.
  */
-
 export class TestFileReaderBuilder {
   protected type = TraceType.SURFACE_FLINGER;
   protected timestamps?: Timestamp[];

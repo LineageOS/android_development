@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { CommonModule, NgFor, NgIf } from '@angular/common';
 import {
   Component,
@@ -6,6 +22,7 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
+  OnInit,
 } from '@angular/core';
 import { MotionGolden, PresubmitTest } from '../model/golden';
 import { MatIconModule } from '@angular/material/icon';
@@ -37,18 +54,19 @@ import { GoldenStatus, TestResult } from '../model/enums';
   templateUrl: './test-list.component.html',
   styleUrl: './test-list.component.css',
 })
-export class TestListComponent implements OnChanges {
+export class TestListComponent implements OnChanges, OnInit {
   @Input() goldens: MotionGolden[] = [];
   @Input() presubmitTests: PresubmitTest[] = [];
   @Input() showCheckBoxes: boolean = false;
   @Input() isRefreshing: boolean = false;
+  @Input() isMoreLoading: boolean = false;
   @Input() testMode: string = "";
   @Output() showCheckBoxesChange = new EventEmitter<boolean>();
   @Output() selectedTestNameChange = new EventEmitter<PresubmitTest>();
   @Output() refreshRequest = new EventEmitter<boolean>();
-  @Output() selectedGoldenChange = new EventEmitter<MotionGolden>();
-  selectedGolden: MotionGolden | null = null;
-  selectedPresubmitTest: PresubmitTest | null = null;
+  @Output() selectedGoldenChange = new EventEmitter<MotionGolden | null>();
+  @Input() selectedGolden: MotionGolden | null = null;
+  @Input() selectedPresubmitTest: PresubmitTest | null = null;
   selectedGoldenIds: Set<string> = new Set<string>();
   isUpdating: boolean = false;
 
@@ -70,6 +88,22 @@ export class TestListComponent implements OnChanges {
   passingTestCount = 0;
   failingTestCount = 0;
 
+  totalPresubmitTestCount = 0;
+  passingPresubmitTestCount = 0;
+  failingPresubmitTestCount = 0;
+
+  get activeTotalCount(): number {
+    return this.testMode === TestModes.PRESUBMIT ? this.totalPresubmitTestCount : this.totalTestCount;
+  }
+
+  get activePassingCount(): number {
+    return this.testMode === TestModes.PRESUBMIT ? this.passingPresubmitTestCount : this.passingTestCount;
+  }
+
+  get activeFailingCount(): number {
+    return this.testMode === TestModes.PRESUBMIT ? this.failingPresubmitTestCount : this.failingTestCount;
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     let shouldUpdateGoldens = false;
     if (changes['goldens']) {
@@ -81,6 +115,12 @@ export class TestListComponent implements OnChanges {
       shouldUpdateGoldens = true;
     }
 
+    if (changes['presubmitTests']) {
+      this.totalPresubmitTestCount = this.presubmitTests.length;
+      this.passingPresubmitTestCount = this.presubmitTests.filter(t => t.status === 'PASS').length;
+      this.failingPresubmitTestCount = this.totalPresubmitTestCount - this.passingPresubmitTestCount;
+    }
+
     if (shouldUpdateGoldens || changes['presubmitTests']) {
       console.log('TestListComponent: Updating goldens. Mode:', this.testMode, 'Count:', this.goldens.length);
       this.updateAndGroupGoldens();
@@ -90,7 +130,7 @@ export class TestListComponent implements OnChanges {
 
   onFilterStatusChange(): void {
     this.updateAndGroupGoldens();
-    this.filterPresubmitTests();;
+    this.filterPresubmitTests();
   }
 
   onSearchTermChange(): void {
@@ -108,13 +148,18 @@ export class TestListComponent implements OnChanges {
   }
 
   panelClosed(golden: MotionGolden): void {
-    if (this.selectedGolden && this.selectedGolden.id === golden.id) {
+    if (this.selectedGolden && this.getUniqueId(this.selectedGolden) === this.getUniqueId(golden)) {
       this.selectedGolden = null;
-      this.selectedGoldenChange.emit(undefined);
+      this.selectedGoldenChange.emit(null);
     }
   }
 
-  extractLastPart(path: string): string {
+  private getUniqueId(golden: MotionGolden): string {
+    return `${golden.id}|${golden.testTime}`;
+  }
+
+  extractLastPart(path: string | undefined): string {
+    if (!path) return '';
     return path.split('/').pop() || '';
   }
 
@@ -163,7 +208,7 @@ export class TestListComponent implements OnChanges {
 
   ngOnInit(): void {
     this.updateAndGroupGoldens();
-    this.filterPresubmitTests();;
+    this.filterPresubmitTests();
   }
 
   private sortGoldensBasedOnFetchTime(goldens: MotionGolden[]): void {
@@ -204,22 +249,21 @@ export class TestListComponent implements OnChanges {
   }
 
   isGoldenOpened(golden: MotionGolden): boolean {
-    return this.selectedGolden?.testMethodName == golden.testMethodName;
+    return this.selectedGolden ? this.getUniqueId(this.selectedGolden) === this.getUniqueId(golden) : false;
   }
 
   isGoldenSelected(golden: MotionGolden): boolean {
-    return this.selectedGoldenIds.has(golden.id);
+    return this.selectedGoldenIds.has(this.getUniqueId(golden));
   }
 
   toggleGoldenSelection(golden: MotionGolden, event: any): void {
     const isChecked = event.checked;
+    const uid = this.getUniqueId(golden);
     if (isChecked) {
-      if (!this.isGoldenSelected(golden)) {
-        this.selectedGoldenIds.add(golden.id);
-      }
+      this.selectedGoldenIds.add(uid);
     }
     else {
-      this.selectedGoldenIds.delete(golden.id)
+      this.selectedGoldenIds.delete(uid);
     }
   }
 
@@ -234,14 +278,14 @@ export class TestListComponent implements OnChanges {
   toggleAllBoxesSelection(event: any): void {
     const isChecked = event.target.checked;
     if (isChecked) {
-      this.selectedGoldenIds = new Set(this.filteredGoldens.flatMap((item) => item.value.map((golden) => golden.id)));
+      this.selectedGoldenIds = new Set(this.filteredGoldens.flatMap((item) => item.value.map((golden) => this.getUniqueId(golden))));
     } else {
       this.selectedGoldenIds.clear();
     }
   }
 
   updateSelectedGoldens(): void {
-    const goldensToUpdate = this.goldens.filter(g => this.selectedGoldenIds.has(g.id));
+    const goldensToUpdate = this.goldens.filter(g => this.selectedGoldenIds.has(this.getUniqueId(g)));
     if (goldensToUpdate.length === 0) {
       this.goldenActionService.updateSelectedGoldens([]).subscribe();
       return;
@@ -258,11 +302,8 @@ export class TestListComponent implements OnChanges {
     });
   }
 
-  retryGolden(goldenId: string): void {
-    const goldenToRetry = this.goldens.find(g => g.id === goldenId);
-    if (goldenToRetry) {
-      this.goldenActionService.updateGolden(goldenToRetry).subscribe();
-    }
+  retryGolden(golden: MotionGolden): void {
+    this.goldenActionService.updateGolden(golden).subscribe();
   }
 
   get shouldShowRefreshButton(): boolean {
@@ -275,15 +316,23 @@ export class TestListComponent implements OnChanges {
   }
 
   filterPresubmitTests(): void {
-    if (!this.searchTerm) {
-      this.filteredPresubmitTests = [...this.presubmitTests];
-      return;
+    let filtered = this.presubmitTests;
+
+    if (this.filterStatus === 'pass') {
+      filtered = filtered.filter(test => test.status === 'PASS');
+    } else if (this.filterStatus === 'fail') {
+      filtered = filtered.filter(test => test.status !== 'PASS');
     }
-    const lowerSearchTerm = this.searchTerm.toLowerCase();
-    this.filteredPresubmitTests = this.presubmitTests.filter(test =>
-      test.testname.toLowerCase().includes(lowerSearchTerm)
-    );
+
+    if (this.searchTerm && this.searchTerm.trim() !== '') {
+      const lowerSearchTerm = this.searchTerm.toLowerCase();
+      filtered = filtered.filter(test =>
+        test.testname.toLowerCase().includes(lowerSearchTerm)
+      );
+    }
+    this.filteredPresubmitTests = filtered;
   }
+
   get isSimpleMode(): boolean {
     return this.testMode === TestModes.CODESEARCH || this.testMode === TestModes.USER;
   }

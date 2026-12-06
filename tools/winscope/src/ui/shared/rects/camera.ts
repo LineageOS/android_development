@@ -16,6 +16,9 @@
 
 import {Distance} from '@common/geometry/distance';
 
+/**
+ * An interface for a camera.
+ */
 export interface Camera {
   rotationAngleX: number;
   rotationAngleY: number;

@@ -17,7 +17,7 @@
 import {NOT_IMPLEMENTED_ERROR} from '@common/errors';
 import {Timestamp} from '@common/time/time';
 import {CoarseVersion} from '@trace_api/coarse_version';
-import {CustomQueryParserResultTypeMap, CustomQueryType,} from '@trace_api/custom_query';
+import {CustomQuery} from '@trace_api/custom_query';
 import {AbsoluteEntryIndex, EntriesRange} from '@trace_api/index_types';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
@@ -73,13 +73,19 @@ export class TestFileReaderAndParser
     throw NOT_IMPLEMENTED_ERROR;
   }
 
-  customQuery<Q extends CustomQueryType>(
-    _: Q,
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
+  customQuery<Q>(_: CustomQuery<Q>): Promise<Q> {
     throw NOT_IMPLEMENTED_ERROR;
   }
 
   isPerfetto(): boolean {
     return this.isPerfettoTrace;
+  }
+
+  getTableName(): string {
+    throw new Error('Not implemented');
+  }
+
+  getEntryIndexToRowIdMap(): number[] {
+    throw new Error('Not implemented');
   }
 }

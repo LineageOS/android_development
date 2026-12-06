@@ -17,12 +17,17 @@
 import {assertDefined} from '@common/assert';
 import {convertSnakeToCamelCase} from '@common/string_helpers';
 import {getFakeProtoDescriptors} from '@compat/test/protobuf';
+import {
+  Registry,
+  TamperedMessageType,
+} from '@trace/proto_utils/tampered_message_type';
 import {ColumnType, RowIterator} from '@trace_processor/query_result';
-import {makeSpyRowIterator} from '@trace_processor/test_utils';
-import {Registry} from '@trace/proto_utils/tampered_message_type';
-import {TamperedMessageType} from '@trace/proto_utils/tampered_message_type';
+import {makeSpyRowIterator} from '@trace_processor/testing/test_utils';
 import {PropertySource, PropertyValue} from '@tree_node/property_tree_node';
-import {ChildProperty, PropertyTreeBuilder,} from '@tree_node/testing/property_tree_builder';
+import {
+  ChildProperty,
+  PropertyTreeBuilder,
+} from '@tree_node/testing/property_tree_builder';
 
 import {PropertyTreeBuilderFromArgs} from './property_tree_builder_from_args';
 
@@ -36,7 +41,8 @@ describe('PropertyTreeBuilderFromArgs', () => {
 
   beforeAll(async () => {
     const registry = Registry.getInstance();
-    registry.parseDescriptors(await getFakeProtoDescriptors());
+    const {name, descriptors} = await getFakeProtoDescriptors();
+    registry.parseDescriptors(name, descriptors);
     messageType = assertDefined(registry.getType('winscope.test.Entry'));
   });
   describe('without transformation', () => {

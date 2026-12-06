@@ -14,17 +14,26 @@
  * limitations under the License.
  */
 
-import {ProgressListener} from './progress_listener';
+import {ProgressUpdate} from '@ui/shared/progress_update';
+import {Observable} from 'rxjs';
+
+import {ProgressListener, ProgressUpdateListener} from './progress_listener';
 
 /**
- * A stub implementation of the ProgressListener interface.
+ * A stub implementation of the ProgressUpdateListener interface.
  */
 export class ProgressListenerStub implements ProgressListener {
-  onProgressUpdate() {
+  onProgressUpdate(_: string, _percentage: number | undefined) {
     // do nothing
   }
 
-  onOperationFinished(_: boolean = true) {
+  onOperationFinished(_ = true) {
+    // do nothing
+  }
+}
+
+export class ProgressUpdateListenerStub implements ProgressUpdateListener {
+  setProgressObservable(_: Observable<ProgressUpdate> | undefined): void {
     // do nothing
   }
 }

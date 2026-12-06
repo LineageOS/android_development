@@ -1,3 +1,6 @@
+<app-demo *ngIf="isDemoMode()"></app-demo>
+
+<ng-container *ngIf="!isDemoMode()">
 <div class="relative z-10 shadow-md">
   <mat-toolbar class="bg-white text-gray-900 flex items-center px-4">
     <span class="font-medium text-xl tracking-tight">Motion Test Watcher</span>
@@ -55,9 +58,9 @@
     class="transition-all duration-75 h-full rounded-r-md overflow-y-auto" [style.width.px]="testListPanelWidth()"
     #testListPanel>
     <app-test-list [goldens]=" goldens" [testMode]="testMode" (refreshRequest)="refreshGoldens($event)"
-      (selectedGoldenChange)="setSelectedGolden($event)" [presubmitTests]="presubmitTests"
+      [(selectedGolden)]="selectedGolden" [presubmitTests]="presubmitTests"
       (selectedTestNameChange)="setSelectedPresubmitTest($event)" [(showCheckBoxes)]="showCheckBoxes"
-      [isRefreshing]="isRefreshing"></app-test-list>
+      [isRefreshing]="isRefreshing" [isMoreLoading]="isMoreLoading"></app-test-list>
   </div>
 
   <div *ngIf="showTestList" class="w-2 h-full rounded-md opacity-0 hover:opacity-100 shadow-md bg-gray-100
@@ -91,3 +94,4 @@
 
 <div *ngIf="showProgress" class="fixed top-0 left-0 w-full h-1 bg-blue-500 transition-all duration-300 ease-in-out">
 </div>
+</ng-container>

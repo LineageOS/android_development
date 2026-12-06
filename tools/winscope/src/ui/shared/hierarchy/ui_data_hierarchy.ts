@@ -25,6 +25,9 @@ import {UserOptions} from '@ui/shared/user_input/user_options';
 
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
 
+/**
+ * An interface for UI data hierarchy.
+ */
 export interface UiDataHierarchy {
   highlightedItem: string;
   pinnedItems: UiHierarchyTreeNode[];

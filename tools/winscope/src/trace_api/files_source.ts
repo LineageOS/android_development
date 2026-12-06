@@ -34,12 +34,13 @@ export enum FilesSource {
   UPLOADED = 'uploaded_traces',
 
   /**
-   * Files loaded from a remote tool (e.g. Buganizer).
+   * Files loaded from a remote tool.
    */
   REMOTE_TOOL = 'remote',
 
   /**
-   * Files loaded from the app itself (e.g. legacy traces converted to Perfetto).
+   * Files loaded from the app itself (e.g. legacy traces converted to
+   * Perfetto).
    */
   APP = 'app',
 }

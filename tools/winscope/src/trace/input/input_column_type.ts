@@ -14,16 +14,28 @@
  * limitations under the License.
  */
 
+import {ColumnType} from '@trace_api/column_type';
+import {CustomQuery} from '@trace_api/custom_query';
+import {Trace} from '@trace_api/trace';
+
 /**
  * Represents the different types of columns available in an input trace table.
  * These columns help categorize and display various properties of input events,
- * such as the event type, source device, action performed, and associated windows.
+ * such as the event type, source device, action performed, and associated
+ * windows.
  */
-export enum InputColumnType {
-  EVENT_TYPE,
-  SOURCE,
-  ACTION,
-  DEVICE_ID,
-  DISPLAY_ID,
-  WINDOWS,
+export class InputColumnType implements ColumnType {
+  static readonly EVENT_TYPE = new InputColumnType('event_type');
+  static readonly SOURCE = new InputColumnType('source');
+  static readonly ACTION = new InputColumnType('action');
+  static readonly DEVICE_ID = new InputColumnType('device_id');
+  static readonly DISPLAY_ID = new InputColumnType('display_id');
+  static readonly DETAILS = new InputColumnType('details');
+  static readonly WINDOWS = new InputColumnType('windows');
+
+  private constructor(readonly name: string) {}
+
+  customQuery(trace: Trace<unknown>): CustomQuery<string[]>|undefined {
+    return undefined;
+  }
 }

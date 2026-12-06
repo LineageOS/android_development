@@ -16,6 +16,17 @@
 
 import {globalConfig} from '@compat/global_config';
 
+// Declare the global gtag function
+declare global {
+  interface Window {
+    gtag?: (
+      command: string,
+      target: string,
+      params?: {[key: string]: string | number | boolean},
+    ) => void;
+  }
+}
+
 /**
  * Logs an analytics event.
  *
@@ -29,6 +40,10 @@ export function analyticsLogEvent(
   eventParams?: Gtag.ControlParams | Gtag.EventParams | Gtag.CustomParams,
 ) {
   if (globalConfig.isProdMode()) {
-    gtag('event', eventName, eventParams);
+    if (window.gtag) {
+      window.gtag('event', eventName, eventParams);
+    } else {
+      console.warn('gtag not found. Analytics event not tracked.');
+    }
   }
 }

@@ -18,7 +18,10 @@ import {MockPresenter} from '@app/shared/testing/mock_hierarchy_viewer_presenter
 import {assertDefined} from '@common/assert';
 import {TransformMatrix} from '@common/geometry/transform_matrix';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {makeElapsedTimestamp, makeRealTimestamp,} from '@common/time/testing/test_helpers';
+import {
+  makeElapsedTimestamp,
+  makeRealTimestamp,
+} from '@common/time/testing/test_helpers';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
@@ -28,15 +31,25 @@ import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {HierarchyTreeBuilder} from '@tree_node/testing/hierarchy_tree_builder';
-import {DarkModeToggled, FilterPresetApplyRequest, FilterPresetSaveRequest,} from '@ui/shared/events/misc_events';
-import {makeUiHierarchyNode, treeNodeEqualityTester,} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
+import {
+  DarkModeToggled,
+  FilterPresetApplyRequest,
+  FilterPresetSaveRequest,
+} from '@ui/shared/events/misc_events';
+import {
+  makeUiHierarchyNode,
+  treeNodeEqualityTester,
+} from '@ui/shared/hierarchy/testing/ui_hierarchy_tree_node_test_helpers';
 import {UiDataHierarchy} from '@ui/shared/hierarchy/ui_data_hierarchy';
 import {UiHierarchyTreeNode} from '@ui/shared/hierarchy/ui_hierarchy_tree_node';
 import {RectShowState} from '@ui/shared/rects/rect_show_state';
 import {UiRectBuilder} from '@ui/shared/rects/ui_rect_builder';
 import {DiffType} from '@ui/shared/tree/diff_type';
 import {TextFilter} from '@ui/shared/user_input/text_filter';
-import {UserOptions} from '@ui/shared/user_input/user_options';
+import {
+  makeShowDiffOption,
+  UserOptions,
+} from '@ui/shared/user_input/user_options';
 
 describe('AbstractHierarchyViewerPresenter', () => {
   const timestamp2 = makeElapsedTimestamp(2n);
@@ -65,10 +78,18 @@ describe('AbstractHierarchyViewerPresenter', () => {
               name: 'p1',
               properties: {isComputedVisible: true, testProp: true},
               children: [
-                {id: '3', name: 'c3', properties: {isComputedVisible: true}},
+                {
+                  id: '3',
+                  name: 'c3',
+                  properties: {isComputedVisible: true},
+                },
               ],
             },
-            {id: '2', name: 'p2', properties: {isComputedVisible: false}},
+            {
+              id: '2',
+              name: 'p2',
+              properties: {isComputedVisible: false},
+            },
           ])
           .build(),
         new HierarchyTreeBuilder()
@@ -260,7 +281,7 @@ describe('AbstractHierarchyViewerPresenter', () => {
 
   it('disables show diff if no prev entry available', async () => {
     const userOptions: UserOptions = {
-      showDiff: {name: '', enabled: false, isUnavailable: false},
+      'showDiff': makeShowDiffOption(),
     };
     await presenter.onHierarchyUserOptionsChange(userOptions);
     await presenter.onPropertiesUserOptionsChange(userOptions);
@@ -306,12 +327,30 @@ describe('AbstractHierarchyViewerPresenter', () => {
     expect(uiData.hierarchyNodes?.at(0)?.node.getAllChildren().length).toBe(3);
   });
 
-  it('updates highlighted property', () => {
-    const id = '4';
-    presenter.onHighlightedPropertyChange(id);
-    expect(uiData.highlightedProperty).toEqual(id);
-    presenter.onHighlightedPropertyChange(id);
+  it('updates highlighted property and recomputes row highlight depths', async () => {
+    await presenter.onAppEvent(positionUpdate);
+    await presenter.onHighlightedNodeChange(selectedUiTree);
+    const findSiblingRow = () =>
+      uiData.propertyNodes?.find((r) => r.node.name === 'isComputedVisible');
+
+    let siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toBeUndefined();
+    expect(siblingRow.childHighlightDepth).toBeUndefined();
+
+    const targetId = assertDefined(
+      uiData.propertyNodes?.find((r) => r.node.name === 'testProp')?.node.id,
+    );
+    presenter.onHighlightedPropertyChange(targetId);
+    expect(uiData.highlightedProperty).toEqual(targetId);
+
+    siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toEqual(0);
+
+    presenter.onHighlightedPropertyChange(targetId);
     expect(uiData.highlightedProperty).toBe('');
+
+    siblingRow = assertDefined(findSiblingRow());
+    expect(siblingRow.parentHighlightDepth).toBeUndefined();
   });
 
   it('sets properties tree and associated ui data from tree node', async () => {

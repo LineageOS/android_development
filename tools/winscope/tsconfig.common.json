@@ -34,6 +34,7 @@
         "parsers/*"
       ],
       "@protos/*": [
+        "../deps_build/protos/protos/*",
         "../deps_build/protos/*"
       ],
       "@services/*": [
@@ -60,6 +61,9 @@
       "@ui/*": [
         "ui/*"
       ],
+      "@url_parser/*": [
+        "url_parser/*"
+      ],
     },
     "outDir": "./dist/out-tsc",
     "allowJs": true,
@@ -76,10 +80,11 @@
     "declaration": false,
     "downlevelIteration": true,
     "experimentalDecorators": true,
-    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "moduleResolution": "bundler",
     "importHelpers": true,
-    "target": "es2020",
-    "module": "es2020",
+    "target": "es2022",
+    "module": "es2022",
     "lib": [
       "es2022",
       "es2020",

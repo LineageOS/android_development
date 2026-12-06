@@ -17,7 +17,7 @@ limitations under the License.
 <div class="card-grid">
   <collapsed-sections
     [class.empty]="sections.areAllSectionsExpanded()"
-    [sections]="sections"
+    [collapsedSections]="sections.collapsedSections()"
     (sectionChange)="sections.onCollapseStateChange($event, false)"
   >
   </collapsed-sections>
@@ -26,9 +26,10 @@ limitations under the License.
   @let currStore = store();
 
   @if (!areLeftViewsCollapsed()) {
-    <div class="left-views">
+    <div class="multi-view">
       <hierarchy-view
-        class="hierarchy-view"
+        #hierarchy
+        class="hierarchy-view panel padded-bottom equal-width multi-view-panel"
         [nodeRows]="data?.hierarchyNodes ?? []"
         [dependencies]="data ? [data.traceType] : []"
         [highlightedItem]="data?.highlightedItem ?? ''"
@@ -47,8 +48,21 @@ limitations under the License.
         (pinnedItemChange)="onHierarchyPinnedChange.emit($event)"
         (optionsChange)="onHierarchyUserOptionsChange.emit($event)"
       ></hierarchy-view>
+      @if (
+        !sections.isSectionCollapsed(CollapsibleSectionType.HIERARCHY) &&
+        !sections.isSectionCollapsed(
+          CollapsibleSectionType.IME_ADDITIONAL_PROPERTIES
+        )
+      ) {
+        <resizer
+          class="small-icon-container"
+          dragAxis="vertical"
+          [dependentView]="hierarchy.elementRef.nativeElement"
+        >
+        </resizer>
+      }
       <ime-additional-properties
-        class="ime-additional-properties"
+        class="ime-additional-properties panel padded-bottom equal-width multi-view-panel"
         [isImeManagerService]="isImeManagerService()"
         [highlightedItem]="data?.highlightedItem ?? ''"
         [additionalProperties]="data?.additionalProperties"
@@ -64,8 +78,21 @@ limitations under the License.
     </div>
   }
 
+  @if (
+    !areLeftViewsCollapsed() &&
+    !sections.isSectionCollapsed(CollapsibleSectionType.PROPERTIES)
+  ) {
+    <resizer
+      class="small-icon-container"
+      dragAxis="horizontal"
+      [dependentView]="properties.elementRef.nativeElement"
+    >
+    </resizer>
+  }
+
   <properties-view
-    class="properties-view"
+    #properties
+    class="properties-view panel padded-bottom equal-width"
     [store]="currStore"
     [userOptions]="data?.propertiesUserOptions ?? {}"
     [nodeRows]="data?.propertyNodes ?? []"

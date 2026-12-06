@@ -18,8 +18,16 @@ import {removeDirFromFileName, removeExtensionFromFilename} from '@common/io';
 import {TIME_UNIT_TO_NANO} from '@common/time/time_units';
 import {getLogger, Logger} from '@compat/logging';
 
-import {ParserResult, parseTimestampsFromMp4VideoTrack, ScreenRecordingParser,} from './helpers';
+import {
+  ParserResult,
+  parseTimestampsFromMp4VideoTrack,
+  ScreenRecordingParser,
+} from './helpers';
 
+/**
+ * A parser for screen recordings that uses the filename to determine the
+ * timestamps.
+ */
 export class ParserFilename implements ScreenRecordingParser {
   constructor(
     private filename: string,

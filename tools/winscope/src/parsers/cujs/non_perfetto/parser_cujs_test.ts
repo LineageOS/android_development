@@ -14,12 +14,19 @@
  * limitations under the License.
  */
 
-import {makeRealTimestamp, timestampEqualityTester,} from '@common/time/testing/test_helpers';
-import {NonPerfettoParserProvider} from '@parsers/fixture_utils';
+import {
+  makeRealTimestamp,
+  timestampEqualityTester,
+} from '@common/time/testing/test_helpers';
+import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
+import {
+  CUJ_TYPE_FORMATTER,
+  DEFAULT_PROPERTY_FORMATTER,
+  TIMESTAMP_NODE_FORMATTER,
+} from '@trace/formatters';
 import {CoarseVersion} from '@trace_api/coarse_version';
 import {Parser} from '@trace_api/parser';
 import {TraceType} from '@trace_api/trace_type';
-import {CUJ_TYPE_FORMATTER, DEFAULT_PROPERTY_FORMATTER, TIMESTAMP_NODE_FORMATTER,} from '@trace/formatters';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 
@@ -86,6 +93,21 @@ describe('ParserCujs', () => {
             value: true,
             formatter: DEFAULT_PROPERTY_FORMATTER,
           },
+          {
+            name: 'pid',
+            value: 2806,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'uid',
+            value: 10227,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'tid',
+            value: 3604,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
         ])
         .build();
       expected.setIsRoot(true);
@@ -137,6 +159,21 @@ describe('ParserCujs', () => {
           {
             name: 'canceled',
             value: true,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'pid',
+            value: 1654,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'uid',
+            value: 1000,
+            formatter: DEFAULT_PROPERTY_FORMATTER,
+          },
+          {
+            name: 'tid',
+            value: 6209,
             formatter: DEFAULT_PROPERTY_FORMATTER,
           },
         ])

@@ -19,14 +19,22 @@ import {MatDividerModule} from '@angular/material/divider';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {CollapsibleSectionTitleComponent} from '@app/shared/collapsible_sections/collapsible_section_title_component';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
-import {makeHierarchyNode, makePropertyNode,} from '@tree_node/testing/tree_node_test_helpers';
+import {
+  makeHierarchyNode,
+  makePropertyNode,
+} from '@tree_node/testing/tree_node_test_helpers';
 import {ImeAdditionalProperties} from '@ui/input_method/ime_additional_properties';
 
 import {CoordinatesTableComponent} from './coordinates_table_component';
 import {ImeAdditionalPropertiesComponent} from './ime_additional_properties_component';
 
 describe('ImeAdditionalPropertiesComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: ImeAdditionalPropertiesComponent;
   let dom: DOMTestHelper<ImeAdditionalPropertiesComponent>;
 
@@ -90,7 +98,7 @@ describe('ImeAdditionalPropertiesComponent', () => {
     component = fixture.componentInstance;
     dom = new DOMTestHelper(fixture, fixture.nativeElement);
     dom.setComponentInput('additionalProperties', additionalProperties);
-    dom.detectChanges();
+    await dom.whenStable();
   });
 
   it('can be created', () => {
@@ -102,56 +110,56 @@ describe('ImeAdditionalPropertiesComponent', () => {
     expect(dom.find('.input-method-surface')).toBeDefined();
   });
 
-  it('renders placeholder text', () => {
+  it('renders placeholder text', async () => {
     dom.setComponentInput('additionalProperties', undefined);
-    dom.detectChanges();
+    await dom.whenStable();
     dom.get('.placeholder-text').checkTextExact('No IME entry found.');
   });
 
-  it('emits update additional property tree event on wm state button click', () => {
+  it('emits update additional property tree event on wm state button click', async () => {
     const button = dom.get('.wm-state-button');
     const spy = spyOn(component.additionalPropertySelected, 'emit');
 
     button.checkClassName('selected', false);
-    button.click();
+    await button.click();
     expect(spy).toHaveBeenCalledTimes(1);
     const detail = spy.calls.mostRecent().args[0];
     expect(detail?.name).toEqual('Window Manager State');
 
     dom.setComponentInput('highlightedItem', detail?.treeNode.id);
-    dom.detectChanges();
+    await dom.whenStable();
     button.checkClassName('selected', true);
   });
 
-  it('propagates new ime container layer on button click', () => {
+  it('propagates new ime container layer on button click', async () => {
     const button = dom.get('.ime-container-button');
     const spy = spyOn(component.highlightedIdChange, 'emit');
 
     button.checkClassName('selected', false);
-    button.click();
+    await button.click();
     expect(spy).toHaveBeenCalledOnceWith('123');
 
     dom.setComponentInput('highlightedItem', '123');
-    dom.detectChanges();
+    await dom.whenStable();
     button.checkClassName('selected', true);
   });
 
-  it('propagates new input method surface layer on button click', () => {
+  it('propagates new input method surface layer on button click', async () => {
     const button = dom.get('.input-method-surface-button');
     const spy = spyOn(component.highlightedIdChange, 'emit');
 
     button.checkClassName('selected', false);
-    button.click();
+    await button.click();
     expect(spy).toHaveBeenCalledOnceWith('456');
 
     dom.setComponentInput('highlightedItem', '456');
-    dom.detectChanges();
+    await dom.whenStable();
     button.checkClassName('selected', true);
   });
 
-  it('shows ime manager service wm properties', () => {
+  it('shows ime manager service wm properties', async () => {
     dom.setComponentInput('isImeManagerService', true);
-    dom.detectChanges();
+    await dom.whenStable();
     const imeManagerService = dom.get('.ime-manager-service');
     imeManagerService
       .get('.wm-state')
@@ -159,26 +167,26 @@ describe('ImeAdditionalPropertiesComponent', () => {
     expect(dom.find('.ime-control-target-button')).toBeDefined();
   });
 
-  it('propagates new property tree node window on button click', () => {
+  it('propagates new property tree node window on button click', async () => {
     dom.setComponentInput('isImeManagerService', true);
-    dom.detectChanges();
+    await dom.whenStable();
     const button = dom.get('.ime-control-target-button');
     const spy = spyOn(component.additionalPropertySelected, 'emit');
 
     button.checkClassName('selected', false);
-    button.click();
+    await button.click();
     expect(spy).toHaveBeenCalledTimes(1);
     const detail = spy.calls.mostRecent().args[0];
     expect(detail?.name).toBe('Ime Control Target');
 
     dom.setComponentInput('highlightedItem', detail?.treeNode.id);
-    dom.detectChanges();
+    await dom.whenStable();
     button.checkClassName('selected', true);
   });
 
-  it('handles collapse button click', () => {
+  it('handles collapse button click', async () => {
     const spy = spyOn(component.collapseButtonClicked, 'emit');
-    dom.findAndClick('collapsible-section-title button');
+    await dom.findAndClick('collapsible-section-title button');
     expect(spy).toHaveBeenCalled();
   });
 });

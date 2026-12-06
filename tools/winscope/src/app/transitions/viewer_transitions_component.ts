@@ -14,29 +14,33 @@
  * limitations under the License.
  */
 
-import {CommonModule} from '@angular/common';
-import {Component} from '@angular/core';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {CollapsedSectionsComponent} from '@app/shared/collapsible_sections/collapsed_sections_component';
+import {CollapsibleSectionType} from '@app/shared/collapsible_sections/collapsible_section_type';
+import {CollapsibleSections} from '@app/shared/collapsible_sections/collapsible_sections';
 import {LogComponent} from '@app/shared/log_view/log_component';
 import {LogViewerComponent} from '@app/shared/log_view/log_viewer_component';
 import {PropertiesComponent} from '@app/shared/properties/properties_component';
-import {CollapsibleSectionType} from '@ui/shared/collapsible_sections/collapsible_section_type';
-import {CollapsibleSections} from '@ui/shared/collapsible_sections/collapsible_sections';
+import {ResizerComponent} from '@app/shared/resizer/resizer_component';
 import {UiData} from '@ui/transitions/ui_data';
 
 import {TransitionsHeightPredictor} from './transitions_height_predictor';
 
+/**
+ * Component for the Transitions viewer.
+ */
 @Component({
   selector: 'viewer-transitions',
   standalone: true,
   imports: [
-    CommonModule,
     CollapsedSectionsComponent,
     LogComponent,
     PropertiesComponent,
+    ResizerComponent,
   ],
   templateUrl: './viewer_transitions_component.ng.html',
   styleUrls: ['./viewer_transitions_component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ViewerTransitionsComponent extends LogViewerComponent<UiData> {
   propertiesTitle = 'SELECTED TRANSITION';

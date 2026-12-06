@@ -17,13 +17,18 @@ import {CommonModule} from '@angular/common';
 import {TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {BrowserAnimationsModule, NoopAnimationsModule,} from '@angular/platform-browser/animations';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {ConnectionState} from '@trace_collection/connection_state';
 
 import {WdpSetupComponent} from './wdp_setup_component';
 
 describe('WdpSetupComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: WdpSetupComponent;
   let dom: DOMTestHelper<WdpSetupComponent>;
 
@@ -33,7 +38,6 @@ describe('WdpSetupComponent', () => {
         NoopAnimationsModule,
         CommonModule,
         MatIconModule,
-        BrowserAnimationsModule,
         MatButtonModule,
         WdpSetupComponent,
       ],
@@ -49,54 +53,56 @@ describe('WdpSetupComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('correct connecting message', () => {
-    dom.detectChanges();
+  it('correct connecting message', async () => {
+    await dom.whenStable();
     dom.get('.connecting-message').checkText('Connecting...');
     expect(dom.find('.retry')).toBeUndefined();
     expect(dom.find('.install')).toBeUndefined();
   });
 
-  it('correct icon and message displays if no proxy', () => {
+  it('correct icon and message displays if no proxy', async () => {
     dom.setComponentInput('state', ConnectionState.NOT_FOUND);
-    dom.detectChanges();
+    await dom.whenStable();
     const text = dom.get('.further-adb-info-text');
     text.checkText(
       "Failed to connect. Web Device Proxy doesn't seem to be running.",
     );
     text.checkText('Please check you have Web Device Proxy installed.');
-    checkRetryButton();
+    await checkRetryButton();
 
     const windowSpy = spyOn(window, 'open');
-    dom.findAndClick('.install');
+    await dom.findAndClick('.install');
     expect(windowSpy).toHaveBeenCalledOnceWith(
       'https://tools.google.com/dlpage/android_web_device_proxy',
       '_blank',
+      undefined,
     );
 
     windowSpy.calls.reset();
-    dom.findAndClickByIndex('.install', 1);
+    await dom.findAndClickByIndex('.install', 1);
     expect(windowSpy).toHaveBeenCalledOnceWith(
       'http://go/web-device-proxy#setup',
       '_blank',
+      undefined,
     );
   });
 
-  it('correct icon and message displays if unauthorized proxy', () => {
+  it('correct icon and message displays if unauthorized proxy', async () => {
     dom.setComponentInput('state', ConnectionState.UNAUTH);
-    dom.detectChanges();
+    await dom.whenStable();
     dom
       .get('.adb-info')
       .checkTextExact(
         'Web Device Proxy not yet authorized. Enable popups and try again.',
       );
     dom.get('.adb-icon').checkTextExact('lock');
-    checkRetryButton();
+    await checkRetryButton();
     expect(dom.find('.install')).toBeUndefined();
   });
 
-  function checkRetryButton() {
+  async function checkRetryButton() {
     const spy = spyOn(component.retryConnection, 'emit');
-    dom.findAndClick('.retry');
+    await dom.findAndClick('.retry');
     expect(spy).toHaveBeenCalled();
   }
 });

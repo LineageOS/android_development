@@ -31,11 +31,34 @@ limitations under the License.
     <mat-label>{{ tLabel }}</mat-label>
     <input
       matInput
-      [(ngModel)]="tFilter.filterString"
-      (ngModelChange)="onFilterChange()"
+      [value]="tFilter.filterString"
+      (input)="tFilter.filterString = $any($event.target).value; onFilterChange()"
       [name]="filterName()"
     />
     <div class="field-suffix" matTextSuffix>
+      @let canSearchOption = canSearch();
+      @let keepOnlyMatches = hasFlag(FilterFlag.KEEP_ONLY_MATCHES);
+      @if (canSearchOption && tFilter.filterString.length > 0 && !keepOnlyMatches) {
+        @let disableButtons = !multipleMatches();
+        <div class="match-nav-buttons">
+          <button
+            mat-icon-button
+            matTooltip="Go to previous match"
+            (click)="onGoToPreviousMatch()"
+            [disabled]="disableButtons"
+          >
+            <mat-icon class="material-symbols-outlined">keyboard_arrow_up</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            matTooltip="Go to next match"
+            (click)="onGoToNextMatch()"
+            [disabled]="disableButtons"
+          >
+            <mat-icon class="material-symbols-outlined">keyboard_arrow_down</mat-icon>
+          </button>
+        </div>
+      }
       <button
         mat-icon-button
         matTooltip="Match case"
@@ -60,6 +83,16 @@ limitations under the License.
       >
         <mat-icon class="material-symbols-outlined">regular_expression</mat-icon>
       </button>
+      @if (canSearchOption) {
+        <button
+          mat-icon-button
+          matTooltip="Remove values that do not match"
+          [color]="keepOnlyMatches ? 'primary' : undefined"
+          (click)="onFilterFlagClick($event, FilterFlag.KEEP_ONLY_MATCHES)"
+        >
+          <mat-icon class="material-symbols-outlined">filter_list</mat-icon>
+        </button>
+      }
     </div>
   </mat-form-field>
 }

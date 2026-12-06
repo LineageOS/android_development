@@ -18,20 +18,20 @@ import {MakeTimestampStrategyType} from '@common/time/time';
 import {ParserTimestampConverter} from '@common/time/timestamp_converter';
 import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
 import {PropertyTreeBuilderFromQueryRow} from '@parsers/helpers/property_tree_builder_from_query_row';
-import {TraceGeometryData} from '@parsers/helpers/trace_geometry_data';
 import {SetFormatters} from '@parsers/operations/set_formatters';
 import {TransformToTimestamp} from '@parsers/operations/transform_to_timestamp';
 import {AbstractParser} from '@parsers/perfetto/abstract_parser';
-import {getDistinctValues} from '@parsers/perfetto/query_helpers';
-import {CustomQueryParamTypeMap, CustomQueryParserResultTypeMap, CustomQueryType, VisitableParserCustomQuery,} from '@trace_api/custom_query';
-import {EntriesRange} from '@trace_api/index_types';
+import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
 import {TraceFile} from '@trace_api/trace_file';
+import {TraceGeometryData} from '@trace_api/trace_geometry_data';
 import {TraceType} from '@trace_api/trace_type';
 import {TraceProcessor} from '@trace_processor/trace_processor';
-import {ProtologColumnType} from '@trace/protolog/protolog_column_type';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
 
+/**
+ * A parser for ProtoLog traces.
+ */
 export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
   static async createInstance(
     traceFile: TraceFile,
@@ -55,7 +55,7 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
 
   override async getEntry(index: number): Promise<HierarchyTreeNode> {
     const sql = `SELECT
-        ${Object.values(ProtologColumnType).join(', ')}
+        ${ProtologColumnType.COLUMNS.map((col) => col.name).join(', ')}
       FROM
         ${this.getTableName()} AS tbl
       WHERE tbl.id = ${this.entryIndexToRowIdMap[index]};`;
@@ -65,7 +65,7 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
 
   override async getAllEntries(): Promise<HierarchyTreeNode[]> {
     const sql = `SELECT
-        ${Object.values(ProtologColumnType).join(', ')}
+        ${ProtologColumnType.COLUMNS.map((col) => col.name).join(', ')}
       FROM
         ${this.getTableName()} AS tbl
       ORDER BY tbl.id`;
@@ -73,56 +73,7 @@ export class ParserProtolog extends AbstractParser<HierarchyTreeNode> {
     return this.makeHierarchyTrees(sql);
   }
 
-  override async customQuery<Q extends CustomQueryType>(
-    type: Q,
-    entriesRange: EntriesRange,
-    param?: CustomQueryParamTypeMap[Q],
-  ): Promise<CustomQueryParserResultTypeMap[Q]> {
-    return new VisitableParserCustomQuery(type)
-      .visit(CustomQueryType.LOG_TABLE_FILTER_VALUES, async () => {
-        let column: string;
-        switch (param) {
-          case ProtologColumnType.TAG:
-            column = 'tag';
-            break;
-
-          case ProtologColumnType.LEVEL:
-            column = 'level';
-            break;
-
-          case ProtologColumnType.LOCATION:
-            column = 'location';
-            break;
-
-          default:
-            throw new Error('unexpected protolog column type requested');
-        }
-        const values = await getDistinctValues(
-          this.traceProcessor,
-          this.getTableName(),
-          [column],
-          param === ProtologColumnType.LOCATION ? '<NO_LOC>' : undefined,
-        );
-
-        if (param !== ProtologColumnType.LOCATION) {
-          return values;
-        }
-
-        return Array.from(
-          new Set(
-            values.map((value) => {
-              const startOfLineNumber = value.lastIndexOf(':');
-              return startOfLineNumber === -1
-                ? value
-                : value.slice(0, startOfLineNumber);
-            }),
-          ),
-        );
-      })
-      .getResult();
-  }
-
-  protected override getTableName(): string {
+  override getTableName(): string {
     return 'protolog';
   }
 

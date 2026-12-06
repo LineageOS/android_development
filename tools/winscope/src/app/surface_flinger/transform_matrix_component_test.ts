@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import {TestBed} from '@angular/core/testing';
+import {setupTestEnvironment} from '@app/shared/testing/test_environment';
 import {DOMTestHelper} from '@common/testing/dom_test_helpers';
 import {DEFAULT_PROPERTY_FORMATTER} from '@trace/formatters';
 import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
@@ -21,6 +22,10 @@ import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {TransformMatrixComponent} from './transform_matrix_component';
 
 describe('TransformMatrixComponent', () => {
+  beforeAll(() => {
+    setupTestEnvironment();
+  });
+
   let component: TransformMatrixComponent;
   let dom: DOMTestHelper<TransformMatrixComponent>;
 
@@ -40,7 +45,7 @@ describe('TransformMatrixComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('displays matrix', () => {
+  it('displays matrix', async () => {
     const matrix = new PropertyTreeBuilder()
       .setRootId('')
       .setName('matrix')
@@ -53,7 +58,7 @@ describe('TransformMatrixComponent', () => {
       ])
       .build();
     dom.setComponentInput('matrix', matrix);
-    dom.detectChanges();
+    await dom.whenStable();
     expect(dom.findAll('p').map((el) => el.getText())).toEqual([
       '1',
       '2',

@@ -19,7 +19,8 @@ import {TreeNode} from '@tree_node/tree_node';
 import {UiPropertyTreeNode} from '@ui/shared/properties/ui_property_tree_node';
 
 /**
- * Creates a filter that removes default properties, unless they are in the allow list.
+ * Creates a filter that removes default properties, unless they are in the
+ * allow list.
  *
  * @param allowList The list of properties to allow.
  * @return A filter function.

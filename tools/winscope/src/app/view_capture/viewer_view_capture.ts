@@ -25,13 +25,14 @@ import {UiData} from '@ui/view_capture/ui_data';
 
 import {ViewerViewCaptureComponent} from './viewer_view_capture_component';
 
+/**
+ * Viewer for the View Capture trace.
+ */
 export class ViewerViewCapture extends AbstractHierarchyViewer<
   HierarchyTreeNode,
   UiData,
   Presenter
 > {
-  static readonly DEPENDENCIES: TraceType[] = [TraceType.VIEW_CAPTURE];
-
   constructor(traces: Traces, store: Store) {
     super(undefined, traces, ViewerViewCaptureComponent, store);
   }

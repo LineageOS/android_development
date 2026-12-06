@@ -15,7 +15,20 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {ChangeDetectorRef, Component, computed, Inject, input, NgZone, output, signal, ViewEncapsulation,} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  NgZone,
+  output,
+  signal,
+  ViewEncapsulation,
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatDialog} from '@angular/material/dialog';
@@ -25,32 +38,54 @@ import {MatListModule} from '@angular/material/list';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTabsModule} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {
+  WarningDialogComponent,
+  WarningDialogData,
+  WarningDialogResult,
+} from '@app/shared/dialog/warning_dialog_component';
 import {LoadProgressComponent} from '@app/trace_loading/load_progress_component';
 import {assertDefined, assertTrue, assertUnreachable} from '@common/assert';
 import {Store} from '@common/store/store';
+import {Timer} from '@common/time/timer';
 import {equal} from '@common/typed_array';
 import {getLogger} from '@compat/logging';
 import {Analytics} from '@logging/analytics';
 import {ProgressListener} from '@messaging/progress_listener';
 import {WinscopeEvent} from '@messaging/winscope_event';
-import {EmitEvent, WinscopeEventEmitter,} from '@messaging/winscope_event_emitter';
+import {
+  EmitEvent,
+  WinscopeEventEmitter,
+} from '@messaging/winscope_event_emitter';
 import {WinscopeEventListener} from '@messaging/winscope_event_listener';
 import {UserNotifier} from '@services/user_notifier';
 import {AdbConnectionType} from '@trace_collection/adb_connection_type';
-import {AdbDeviceConnection, AdbDeviceState,} from '@trace_collection/adb_device_connection';
+import {
+  AdbDeviceConnection,
+  AdbDeviceState,
+} from '@trace_collection/adb_device_connection';
 import {AdbFiles, RequestedTraceTypes} from '@trace_collection/adb_files';
 import {ConnectionState} from '@trace_collection/connection_state';
 import {ConnectionStateListener} from '@trace_collection/connection_state_listener';
 import {TraceCollectionController} from '@trace_collection/controller/trace_collection_controller';
-import {UiTraceTarget} from '@trace_collection/ui_trace_target';
-import {CheckboxConfiguration, makeDefaultDumpConfigMap, makeDefaultTraceConfigMap, makeProtologGroupOptions, makeScreenRecordingSelectionConfigs, SelectionConfiguration, TraceConfigurationMap, updateConfigsFromStore,} from '@trace_collection/ui/ui_trace_configuration';
+import {
+  CheckboxConfiguration,
+  makeDefaultDumpConfigMap,
+  makeDefaultTraceConfigMap,
+  makeProtologGroupOptions,
+  makeScreenRecordingSelectionConfigs,
+  SelectionConfiguration,
+  TraceConfigurationMap,
+  updateConfigsFromStore,
+} from '@trace_collection/core/ui_trace_configuration';
+import {UiTraceTarget} from '@trace_collection/core/ui_trace_target';
 import {UserRequest, UserRequestConfig} from '@trace_collection/user_request';
 import {AppRefreshDumpsRequest} from '@ui/shared/events/app_events';
 import {NoTraceTargetsSelectedEvent} from '@ui/shared/events/misc_events';
+import {ProgressUpdate} from '@ui/shared/progress_update';
 import {makeWarningProxyTraceTimeout} from '@ui/trace_loading/warnings';
+import {Observable, Subscription} from 'rxjs';
 
 import {TraceConfigComponent} from './trace_config_component';
-import {WarningDialogComponent, WarningDialogData, WarningDialogResult,} from './warning_dialog_component';
 import {WdpSetupComponent} from './wdp_setup_component';
 import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
 
@@ -78,6 +113,7 @@ import {WinscopeProxySetupComponent} from './winscope_proxy_setup_component';
   templateUrl: './collect_traces_component.ng.html',
   styleUrls: ['collect_traces_component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CollectTracesComponent
   implements
@@ -90,22 +126,30 @@ export class CollectTracesComponent
   AdbConnectionType = AdbConnectionType;
   AdbDeviceState = AdbDeviceState;
   ConnectionState = ConnectionState;
-  progressMessage = 'Fetching...';
-  progressIcon = 'sync';
-  progressPercentage: number | undefined;
+  readonly disabled = input<boolean>(false);
+  readonly disabledTooltip = input<string>('');
+
+  readonly progressMessage = signal<string>('Fetching...');
+  readonly progressIcon = signal<string>('sync');
+  readonly progressPercentage = signal<number | undefined>(undefined);
+  readonly targetTabIndex = signal<number>(0);
+  readonly connectionTabIndex = signal<number>(0);
+  readonly traceConfig = signal<TraceConfigurationMap>(
+    makeDefaultTraceConfigMap(),
+  );
+  readonly dumpConfig = signal<TraceConfigurationMap>(
+    makeDefaultDumpConfigMap(),
+  );
+  readonly errorText = signal<string>('');
+  readonly refreshDumps = signal<boolean>(false);
+  readonly state = signal<ConnectionState>(ConnectionState.CONNECTING);
+  readonly isChangingConnection = signal<boolean>(false);
+  private readonly isExternalOperationInProgress = signal<boolean>(false);
+  readonly selectedDevice = signal<AdbDeviceConnection | undefined>(undefined);
+
   lastUiProgressUpdateTimeMs?: number;
-  targetTabIndex = 0;
-  connectionTabIndex = 0;
-  traceConfig = signal<TraceConfigurationMap>(makeDefaultTraceConfigMap());
-  dumpConfig = signal<TraceConfigurationMap>(makeDefaultDumpConfigMap());
   requestedTraceTypes: RequestedTraceTypes[] = [];
   controller: TraceCollectionController | undefined;
-  errorText = '';
-
-  refreshDumps = signal<boolean>(false);
-  state = signal<ConnectionState>(ConnectionState.CONNECTING);
-  isChangingConnection = signal<boolean>(false);
-  private isExternalOperationInProgress = signal<boolean>(false);
 
   readonly storeKeyPrefixTraceConfig = 'TraceSettings.';
   readonly storeKeyPrefixDumpConfig = 'DumpSettings.';
@@ -113,7 +157,6 @@ export class CollectTracesComponent
   private readonly storeKeyLastDevice = 'adb.lastDevice';
   private readonly storeKeyAdbConnectionType = 'adbConnectionType';
 
-  private selectedDevice: AdbDeviceConnection | undefined;
   private emitEvent: EmitEvent = () => Promise.resolve();
 
   private readonly notConnected = [
@@ -129,7 +172,7 @@ export class CollectTracesComponent
     ConnectionState.DUMPING_STATE,
   ];
 
-  store = input.required<Store>();
+  readonly store = input.required<Store>();
   readonly filesCollected = output<AdbFiles>();
 
   readonly isLoadOperationInProgress = computed<boolean>(() => {
@@ -165,11 +208,29 @@ export class CollectTracesComponent
     );
   });
 
-  constructor(
-    @Inject(ChangeDetectorRef) private changeDetectorRef: ChangeDetectorRef,
-    @Inject(MatDialog) private dialog: MatDialog,
-    @Inject(NgZone) private ngZone: NgZone,
-  ) {}
+  private changeDetectorRef = inject(ChangeDetectorRef);
+  private dialog = inject(MatDialog);
+  private ngZone = inject(NgZone);
+  private destroyRef = inject(DestroyRef);
+
+  private progressSub?: Subscription;
+
+  setProgressObservable(obs: Observable<ProgressUpdate> | undefined): void {
+    this.progressSub?.unsubscribe();
+    this.progressSub = obs
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((update) => {
+        if (update.success !== undefined) {
+          this.onOperationFinished(update.success);
+        } else {
+          this.onProgressUpdate(update.message, update.percentage);
+        }
+      });
+  }
+
+  getConnectionType(): AdbConnectionType | undefined {
+    return this.controller?.getConnectionType();
+  }
 
   async ngOnInit() {
     const adbConnectionType = this.store().get(this.storeKeyAdbConnectionType);
@@ -180,12 +241,8 @@ export class CollectTracesComponent
     }
   }
 
-  getConnectionType(): AdbConnectionType | undefined {
-    return this.controller?.getConnectionType();
-  }
-
   ngOnDestroy() {
-    const selectedDevice = this.selectedDevice;
+    const selectedDevice = this.selectedDevice();
     if (selectedDevice) {
       this.controller?.onDestroy(selectedDevice);
     }
@@ -198,43 +255,41 @@ export class CollectTracesComponent
   async onConnectionChange(adbConnectionType: string) {
     this.isChangingConnection.set(true);
     this.changeDetectorRef.detectChanges();
+    const timer = new Timer(500, 500).sleepMs();
     await this.changeHostConnection(adbConnectionType);
-  }
-
-  onConnectionTabAnimationDone() {
+    await timer;
     this.isChangingConnection.set(false);
     this.changeDetectorRef.detectChanges();
   }
 
   showTraceCollectionConfig(): boolean {
-    if (this.selectedDevice === undefined) {
+    if (this.selectedDevice() === undefined) {
       return false;
     }
     return this.state() === ConnectionState.IDLE || this.isTracingOrLoading();
   }
 
   selectedDeviceName(): string | undefined {
-    const selectedDevice = this.selectedDevice;
+    const selectedDevice = this.selectedDevice();
     return selectedDevice ? this.getDeviceName(selectedDevice) : undefined;
   }
 
   onDeviceClick(device: AdbDeviceConnection) {
     if (this.deviceNeedsAuthFromWinscope(device)) {
-      device.tryAuthorize();
+      void device.tryAuthorize();
       return;
     }
     if (device.getState() !== AdbDeviceState.AVAILABLE) {
       return;
     }
-    this.selectedDevice = device;
+    this.selectedDevice.set(device);
     this.onDevicesChange(assertDefined(this.controller).getDevices());
     this.store().add(this.storeKeyLastDevice, device.id);
-    this.changeDetectorRef.detectChanges();
   }
 
   onAuthorizeButtonClick(event: MouseEvent, device: AdbDeviceConnection) {
     event.stopPropagation();
-    device.tryAuthorize();
+    void device.tryAuthorize();
   }
 
   async onWinscopeEvent(event: WinscopeEvent) {
@@ -255,10 +310,9 @@ export class CollectTracesComponent
       return;
     }
     this.isExternalOperationInProgress.set(true);
-    this.progressMessage = message;
-    this.progressPercentage = progressPercentage;
+    this.progressMessage.set(message);
+    this.progressPercentage.set(progressPercentage);
     this.lastUiProgressUpdateTimeMs = Date.now();
-    this.changeDetectorRef.detectChanges();
   }
 
   onOperationFinished(success: boolean) {
@@ -278,41 +332,16 @@ export class CollectTracesComponent
     await controller.restartConnection();
   }
 
-  showAllDevices(): boolean {
-    const controller = assertDefined(this.controller);
-    if (this.state() !== ConnectionState.IDLE) {
-      return false;
-    }
-
-    const devices = controller.getDevices();
-    const lastId = this.store().get(this.storeKeyLastDevice) ?? undefined;
-
-    const selectedDevice = this.selectedDevice;
-    if (selectedDevice) {
-      const newDevice = devices.find((d) => d.id === selectedDevice.id);
-      if (newDevice && newDevice.getState() === AdbDeviceState.AVAILABLE) {
-        this.selectedDevice = newDevice;
-      } else {
-        this.selectedDevice = undefined;
-      }
-    }
-
-    if (this.selectedDevice === undefined && lastId !== undefined) {
-      const device = devices.find((d) => d.id === lastId);
-      if (device && device.getState() === AdbDeviceState.AVAILABLE) {
-        this.selectedDevice = device;
-        this.onDevicesChange(devices);
-        this.store().add(this.storeKeyLastDevice, device.id);
-        return false;
-      }
-    }
-
-    return this.selectedDevice === undefined;
-  }
+  readonly showAllDevices = computed<boolean>(() => {
+    return (
+      this.state() === ConnectionState.IDLE &&
+      this.selectedDevice() === undefined
+    );
+  });
 
   async onChangeDeviceButton() {
     this.store().add(this.storeKeyLastDevice, '');
-    this.selectedDevice = undefined;
+    this.selectedDevice.set(undefined);
     await this.controller?.restartConnection();
   }
 
@@ -376,7 +405,7 @@ export class CollectTracesComponent
     const dumpConfig = this.dumpConfig();
     const requestedDumps = this.getRequests(dumpConfig);
     if (requestedDumps.length === 0) {
-      this.emitEvent(new NoTraceTargetsSelectedEvent());
+      void this.emitEvent(new NoTraceTargetsSelectedEvent());
       return;
     }
 
@@ -403,11 +432,10 @@ export class CollectTracesComponent
     );
 
     const controller = assertDefined(this.controller);
-    const device = assertDefined(this.selectedDevice);
+    const device = assertDefined(this.selectedDevice());
     await this.setState(ConnectionState.DUMPING_STATE);
     await controller.dumpState(device, requestedDumpsWithConfig);
     this.refreshDumps.set(false);
-    this.changeDetectorRef.detectChanges();
     if (this.state() === ConnectionState.DUMPING_STATE) {
       this.filesCollected.emit({
         requested: requestedTraceTypes,
@@ -417,7 +445,7 @@ export class CollectTracesComponent
   }
 
   async endTrace() {
-    const selectedDevice = this.selectedDevice;
+    const selectedDevice = this.selectedDevice();
     if (!selectedDevice) {
       return;
     }
@@ -484,16 +512,33 @@ export class CollectTracesComponent
   }
 
   onDevicesChange(devices: AdbDeviceConnection[]) {
-    const selectedDevice = this.selectedDevice;
-    if (!selectedDevice) {
-      return;
+    const selectedDevice = this.selectedDevice();
+    if (selectedDevice) {
+      const newDevice = devices.find((d) => d.id === selectedDevice.id);
+      if (newDevice && newDevice.getState() === AdbDeviceState.AVAILABLE) {
+        this.selectedDevice.set(newDevice);
+      } else {
+        this.selectedDevice.set(undefined);
+      }
     }
-    const device = devices.find((d) => d.id === selectedDevice.id);
-    if (!device) {
-      return;
+
+    const lastId = this.store().get(this.storeKeyLastDevice) ?? undefined;
+    if (this.selectedDevice() === undefined && lastId !== undefined) {
+      const device = devices.find((d) => d.id === lastId);
+      if (device && device.getState() === AdbDeviceState.AVAILABLE) {
+        this.selectedDevice.set(device);
+        this.store().add(this.storeKeyLastDevice, device.id);
+      }
     }
-    this.updateMediaBasedConfig(device);
-    this.updateProtologConfig(device);
+
+    const currentSelected = this.selectedDevice();
+    if (currentSelected) {
+      const device = devices.find((d) => d.id === currentSelected.id);
+      if (device) {
+        this.updateMediaBasedConfig(device);
+        this.updateProtologConfig(device);
+      }
+    }
     this.changeDetectorRef.detectChanges();
   }
 
@@ -519,27 +564,26 @@ export class CollectTracesComponent
   }
 
   private async onAppRefreshDumpsRequest() {
-    this.targetTabIndex = 1;
+    this.targetTabIndex.set(1);
     this.dumpConfig.set(
       updateConfigsFromStore(
-        JSON.parse(JSON.stringify(this.dumpConfig())),
+        JSON.parse(JSON.stringify(this.dumpConfig())) as TraceConfigurationMap,
         this.store(),
         this.storeKeyPrefixDumpConfig,
       ),
     );
     this.refreshDumps.set(true);
-    this.changeDetectorRef.detectChanges();
   }
 
   private async changeHostConnection(adbConnectionType: string) {
-    const selectedDevice = this.selectedDevice;
+    const selectedDevice = this.selectedDevice();
     if (selectedDevice) {
       await this.controller?.onDestroy(selectedDevice);
     }
     this.controller = new TraceCollectionController(adbConnectionType, this);
-    this.connectionTabIndex =
-      adbConnectionType === AdbConnectionType.WINSCOPE_PROXY ? 1 : 0;
-    this.changeDetectorRef.detectChanges();
+    this.connectionTabIndex.set(
+      adbConnectionType === AdbConnectionType.WINSCOPE_PROXY ? 1 : 0,
+    );
     this.store().add(this.storeKeyAdbConnectionType, adbConnectionType);
     await this.controller.restartConnection();
   }
@@ -558,7 +602,7 @@ export class CollectTracesComponent
     );
 
     if (requestedTraces.length === 0) {
-      this.emitEvent(new NoTraceTargetsSelectedEvent());
+      void this.emitEvent(new NoTraceTargetsSelectedEvent());
       return;
     }
 
@@ -578,7 +622,7 @@ export class CollectTracesComponent
     const startTimeMs = Date.now();
     await this.setState(ConnectionState.STARTING_TRACE);
     await assertDefined(this.controller).startTrace(
-      assertDefined(this.selectedDevice),
+      assertDefined(this.selectedDevice()),
       requestedTracesWithConfig,
     );
     if (this.state() === ConnectionState.STARTING_TRACE) {
@@ -591,7 +635,7 @@ export class CollectTracesComponent
     await this.setState(ConnectionState.LOADING_DATA);
     const startTimeMs = Date.now();
     const files = await assertDefined(this.controller).fetchLastSessionData(
-      assertDefined(this.selectedDevice),
+      assertDefined(this.selectedDevice()),
     );
     if (files.length === 0) {
       Analytics.Proxy.logNoFilesFound();
@@ -708,8 +752,7 @@ export class CollectTracesComponent
     const controller = assertDefined(this.controller);
 
     this.state.set(newState);
-    this.errorText = errorText;
-    this.changeDetectorRef.detectChanges();
+    this.errorText.set(errorText);
 
     const maybeRefreshDumps =
       this.refreshDumps() &&
@@ -718,7 +761,7 @@ export class CollectTracesComponent
     if (
       maybeRefreshDumps &&
       newState === ConnectionState.IDLE &&
-      this.selectedDevice
+      this.selectedDevice()
     ) {
       await this.dumpState();
     } else if (maybeRefreshDumps) {
@@ -746,7 +789,7 @@ export class CollectTracesComponent
         return;
 
       case ConnectionState.ERROR:
-        Analytics.Error.logProxyError(this.errorText);
+        Analytics.Error.logProxyError(this.errorText());
         return;
 
       case ConnectionState.CONNECTING:
@@ -754,7 +797,7 @@ export class CollectTracesComponent
         return;
 
       case ConnectionState.IDLE: {
-        await this.selectedDevice?.updateAvailableTraces();
+        await this.selectedDevice()?.updateAvailableTraces();
         return;
       }
       default:
@@ -765,25 +808,25 @@ export class CollectTracesComponent
   private updateProgressMessage(newState: ConnectionState) {
     switch (newState) {
       case ConnectionState.STARTING_TRACE:
-        this.progressMessage = 'Starting trace...';
-        this.progressIcon = 'cable';
-        this.progressPercentage = undefined;
+        this.progressMessage.set('Starting trace...');
+        this.progressIcon.set('cable');
+        this.progressPercentage.set(undefined);
         break;
       case ConnectionState.TRACING:
-        this.progressMessage = 'Tracing...';
-        this.progressIcon = 'cable';
-        this.progressPercentage = undefined;
+        this.progressMessage.set('Tracing...');
+        this.progressIcon.set('cable');
+        this.progressPercentage.set(undefined);
         break;
       case ConnectionState.ENDING_TRACE:
-        this.progressMessage = 'Ending trace...';
-        this.progressIcon = 'cable';
+        this.progressMessage.set('Ending trace...');
+        this.progressIcon.set('cable');
         break;
       case ConnectionState.DUMPING_STATE:
-        this.progressMessage = 'Dumping state...';
-        this.progressIcon = 'cable';
+        this.progressMessage.set('Dumping state...');
+        this.progressIcon.set('cable');
         break;
       default:
-        this.progressIcon = 'sync';
+        this.progressIcon.set('sync');
     }
   }
 }

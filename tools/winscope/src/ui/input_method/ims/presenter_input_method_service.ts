@@ -15,6 +15,9 @@
  */
 import {AbstractPresenterInputMethod} from '@ui/input_method/abstract_presenter_input_method';
 
+/**
+ * The presenter for the InputMethodService trace.
+ */
 export class PresenterInputMethodService extends AbstractPresenterInputMethod {
   protected getHierarchyTableProperties() {
     const inputMethodService = this.hierarchyPresenter
@@ -35,19 +38,9 @@ export class PresenterInputMethodService extends AbstractPresenterInputMethod {
       ?.formattedValue();
 
     return {
-      ...new ImServiceTableProperties(
-        windowVisible,
-        decorViewVisible,
-        packageName,
-      ),
+      'windowVisible': windowVisible,
+      'decorViewVisible': decorViewVisible,
+      'packageName': packageName,
     };
   }
-}
-
-class ImServiceTableProperties {
-  constructor(
-    public windowVisible: boolean,
-    public decorViewVisible: boolean,
-    public packageName: string | undefined,
-  ) {}
 }

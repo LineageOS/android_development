@@ -34,7 +34,9 @@ describe('UiHierarchyTreeNode', () => {
     const uiNode = UiHierarchyTreeNode.from(node);
     expect(uiNode.id).toEqual(node.id);
     expect(uiNode.name).toEqual(node.name);
-    expect(uiNode.getEagerPropertyByName('prop')?.getValue()).toEqual(true);
+    expect(uiNode.getEagerPropertyByName('prop')?.getValue<boolean>()).toEqual(
+      true,
+    );
   });
 
   it('transfers rects', () => {
@@ -80,5 +82,12 @@ describe('UiHierarchyTreeNode', () => {
     expect(uiNode.heading()).toBe('1');
     uiNode.setShowHeading(false);
     expect(uiNode.heading()).toBeUndefined();
+  });
+
+  it('formats copy text with heading', () => {
+    const uiNode = UiHierarchyTreeNode.from(node);
+    expect(uiNode.getCopyText()).toEqual('1 - node1');
+    uiNode.setShowHeading(false);
+    expect(uiNode.getCopyText()).toEqual('node1');
   });
 });

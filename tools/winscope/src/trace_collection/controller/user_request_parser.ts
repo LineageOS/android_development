@@ -15,8 +15,18 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {PerfettoConfigBuilder} from '@trace_collection/core/perfetto_config_builder';
+import {
+  addProtoLogTraceConfig,
+  addSurfaceFlingerTraceConfig,
+  addWindowManagerTraceConfig,
+  populateDefaultDataSourceConfig,
+  SurfaceFlingerTraceFlag,
+  WmLogFrequency,
+  WmLogLevel,
+} from '@trace_collection/core/perfetto_trace_configs';
+import {UiTraceTarget} from '@trace_collection/core/ui_trace_target';
 import {AdbFileIdentifier, TraceTarget} from '@trace_collection/trace_target';
-import {UiTraceTarget} from '@trace_collection/ui_trace_target';
 import {UserRequest, UserRequestConfig} from '@trace_collection/user_request';
 
 import {PerfettoSessionModerator} from './perfetto_session_moderator';
@@ -31,6 +41,9 @@ function makeMatchersWithWinscopeExts(matcher: string) {
   return WINSCOPE_EXTS.map((ext) => `${matcher}${ext}`);
 }
 
+/**
+ * Parses the user requests and creates a list of tracing sessions.
+ */
 export class UserRequestParser {
   private readonly targetPerfettoDsMap = new Map([
     [UiTraceTarget.SURFACE_FLINGER_TRACE, 'android.surfaceflinger.layers'],
@@ -43,7 +56,7 @@ export class UserRequestParser {
     [UiTraceTarget.INPUT, 'android.input.inputevent'],
     [UiTraceTarget.SURFACE_FLINGER_DUMP, 'android.surfaceflinger.layers'],
     [UiTraceTarget.WINDOW_MANAGER_DUMP, 'android.windowmanager'],
-    [UiTraceTarget.EVENTLOG, 'linux.ftrace'],
+    [UiTraceTarget.CUJ, 'linux.ftrace'],
   ]);
 
   private perfettoModerator: PerfettoSessionModerator | undefined;
@@ -61,8 +74,10 @@ export class UserRequestParser {
 
   async parse(): Promise<TracingSession[]> {
     const traceTargets: TraceTarget[] = [];
-    const perfettoConfigDataSources: string[] = [];
+    const configBuilder = new PerfettoConfigBuilder();
     const perfettoModerator = assertDefined(this.perfettoModerator);
+    const perfettoSetupCmds: string[] = [];
+    const perfettoTeardownCmds: string[] = [];
 
     for (const req of assertDefined(this.requests)) {
       const ds = this.targetPerfettoDsMap.get(req.target);
@@ -73,10 +88,10 @@ export class UserRequestParser {
         !(await perfettoModerator.isTooManySessions()) && dataSourceAvailable;
 
       if (isPerfetto) {
-        const configFileDs = this.getPerfettoDataSourceConfig(req);
-        if (configFileDs) {
-          perfettoConfigDataSources.push(configFileDs);
-        }
+        this.addPerfettoDataSourceConfig(req, configBuilder);
+        const {setup, teardown} = this.getPerfettoSetupTeardownCmds(req);
+        perfettoSetupCmds.push(...setup);
+        perfettoTeardownCmds.push(...teardown);
       } else {
         const targets = this.getNonPerfettoTargets(req);
         if (targets) {
@@ -88,41 +103,117 @@ export class UserRequestParser {
     const sessions = traceTargets.map((target) => {
       return new TracingSession(target);
     });
-    if (perfettoConfigDataSources.length > 0) {
+    if (configBuilder.hasDataSources()) {
       sessions.push(
-        perfettoModerator.createTracingSession(perfettoConfigDataSources),
+        perfettoModerator.createTracingSession(
+          configBuilder,
+          perfettoSetupCmds,
+          perfettoTeardownCmds,
+        ),
       );
     }
     return sessions;
   }
 
-  private getPerfettoDataSourceConfig(req: UserRequest): string | undefined {
+  private getPerfettoSetupTeardownCmds(req: UserRequest): {
+    setup: string[];
+    teardown: string[];
+  } {
+    switch (req.target) {
+      case UiTraceTarget.CUJ:
+        return {
+          setup: [
+            'su root device_config put interaction_jank_monitor sampling_interval 1',
+            'su root device_config put interaction_jank_monitor enabled true',
+          ],
+          teardown: [
+            'su root device_config delete interaction_jank_monitor sampling_interval',
+            'su root device_config delete interaction_jank_monitor enabled',
+          ],
+        };
+      default:
+        return {setup: [], teardown: []};
+    }
+  }
+
+  private addPerfettoDataSourceConfig(
+    req: UserRequest,
+    builder: PerfettoConfigBuilder,
+  ) {
     switch (req.target) {
       case UiTraceTarget.SURFACE_FLINGER_TRACE:
-        return this.getSfTracePerfettoConfigDataSource(req);
+        this.addSfTracePerfettoConfig(req, builder);
+        break;
       case UiTraceTarget.WINDOW_MANAGER_TRACE:
-        return this.getWmTracePerfettoConfigDataSource(req);
-      case UiTraceTarget.VIEW_CAPTURE:
-        return this.getVcPerfettoConfigDataSource();
-      case UiTraceTarget.TRANSACTIONS:
-        return this.getTransactionsPerfettoConfigDataSource();
+        this.addWmTracePerfettoConfig(req, builder);
+        break;
       case UiTraceTarget.PROTO_LOG:
-        return this.getProtologPerfettoConfigDataSource(req);
-      case UiTraceTarget.IME:
-        return this.getImePerfettoConfigDataSource();
-      case UiTraceTarget.TRANSITIONS:
-        return this.getTransitionsPerfettoConfigDataSource();
-      case UiTraceTarget.INPUT:
-        return this.getInputPerfettoConfigDataSource();
-      case UiTraceTarget.SURFACE_FLINGER_DUMP:
-        return this.getSfDumpPerfettoConfigDataSource();
-      case UiTraceTarget.WINDOW_MANAGER_DUMP:
-        return this.getWmDumpPerfettoConfigDataSource();
-      case UiTraceTarget.EVENTLOG:
-        return this.getCujPerfettoConfigDataSource();
+        this.addProtologPerfettoConfig(req, builder);
+        break;
       default:
-        return undefined;
+        populateDefaultDataSourceConfig(builder, req.target);
+        break;
     }
+  }
+
+  private addSfTracePerfettoConfig(
+    req: UserRequest,
+    builder: PerfettoConfigBuilder,
+  ) {
+    const flagsMap: {[key: string]: SurfaceFlingerTraceFlag} = {
+      'input': 'TRACE_FLAG_INPUT',
+      'composition': 'TRACE_FLAG_COMPOSITION',
+      'metadata': 'TRACE_FLAG_EXTRA',
+      'hwc': 'TRACE_FLAG_HWC',
+      'tracebuffers': 'TRACE_FLAG_BUFFERS',
+      'virtualdisplays': 'TRACE_FLAG_VIRTUAL_DISPLAYS',
+    };
+    const {flags} = new SfRequestConfigParser(flagsMap).parse(req.config);
+
+    addSurfaceFlingerTraceConfig(builder, {
+      flags: flags.map((flag) => flagsMap[flag]),
+    });
+  }
+
+  private addWmTracePerfettoConfig(
+    req: UserRequest,
+    builder: PerfettoConfigBuilder,
+  ) {
+    const selectedConfigs = new WmRequestConfigParser().parse(req.config);
+
+    const logLevelMap: {[key: string]: WmLogLevel} = {
+      'verbose': 'LOG_LEVEL_VERBOSE',
+      'debug': 'LOG_LEVEL_DEBUG',
+      'critical': 'LOG_LEVEL_CRITICAL',
+    };
+
+    const frequencyMap: {[key: string]: WmLogFrequency} = {
+      'frame': 'LOG_FREQUENCY_FRAME',
+      'transaction': 'LOG_FREQUENCY_TRANSACTION',
+    };
+
+    addWindowManagerTraceConfig(builder, {
+      logLevel: logLevelMap[selectedConfigs['tracinglevel']],
+      logFrequency: frequencyMap[selectedConfigs['tracingtype']],
+    });
+  }
+
+  private addProtologPerfettoConfig(
+    req: UserRequest,
+    builder: PerfettoConfigBuilder,
+  ) {
+    const groups = new ProtologConfigParser().parse(req.config);
+
+    const tracingMode = groups.length === 0 ? 'ENABLE_ALL' : 'DEFAULT';
+    const groupOverrides = groups.map((g) => ({
+      groupName: g.name,
+      collectStacktrace: g.stacktrace,
+    }));
+
+    addProtoLogTraceConfig(builder, {
+      tracingMode,
+      groupOverrides,
+    });
   }
 
   private getNonPerfettoTargets(req: UserRequest): TraceTarget[] | undefined {
@@ -156,39 +247,14 @@ export class UserRequestParser {
     }
   }
 
-  private getSfTracePerfettoConfigDataSource(req: UserRequest): string {
-    const flagsMap: {[key: string]: string} = {
-      input: 'TRACE_FLAG_INPUT',
-      composition: 'TRACE_FLAG_COMPOSITION',
-      metadata: 'TRACE_FLAG_EXTRA',
-      hwc: 'TRACE_FLAG_HWC',
-      tracebuffers: 'TRACE_FLAG_BUFFERS',
-      virtualdisplays: 'TRACE_FLAG_VIRTUAL_DISPLAYS',
-    };
-    const {flags} = new SfRequestConfigParser(flagsMap).parse(req.config);
-
-    const spacer = '\n      ';
-    const flagsCmd = flags
-      .map((flag: string) => {
-        return `trace_flags: ${flagsMap[flag]}`;
-      })
-      .join(spacer);
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.surfaceflinger.layers',
-      `surfaceflinger_layers_config: {
-      mode: MODE_ACTIVE${flagsCmd.length === 0 ? '' : spacer + flagsCmd}
-    }`,
-    );
-  }
-
   private getSfTraceLegacyTarget(req: UserRequest): TraceTarget {
     const flagsMap: {[key: string]: number} = {
-      input: 1 << 1,
-      composition: 1 << 2,
-      metadata: 1 << 3,
-      hwc: 1 << 4,
-      tracebuffers: 1 << 5,
-      virtualdisplays: 1 << 6,
+      'input': 1 << 1,
+      'composition': 1 << 2,
+      'metadata': 1 << 3,
+      'hwc': 1 << 4,
+      'tracebuffers': 1 << 5,
+      'virtualdisplays': 1 << 6,
     };
     const {flags, selectedConfigs} = new SfRequestConfigParser(flagsMap).parse(
       req.config,
@@ -198,7 +264,9 @@ export class UserRequestParser {
       flagsValue |= flagsMap[flag];
     }
     const setupCommands = [
-      `su root service call SurfaceFlinger 1029 i32 ${selectedConfigs['sfbuffersize']}$`,
+      `su root service call SurfaceFlinger 1029 i32 ${
+        selectedConfigs['sfbuffersize']
+      }$`,
       `su root service call SurfaceFlinger 1033 i32 ${flagsValue}`,
     ];
 
@@ -216,31 +284,6 @@ export class UserRequestParser {
           'layers_trace',
         ),
       ],
-    );
-  }
-
-  private getWmTracePerfettoConfigDataSource(req: UserRequest): string {
-    const selectedConfigs = new WmRequestConfigParser().parse(req.config);
-
-    const logLevelMap: {[key: string]: string} = {
-      verbose: 'LOG_LEVEL_VERBOSE',
-      debug: 'LOG_LEVEL_DEBUG',
-      critical: 'LOG_LEVEL_CRITICAL',
-    };
-
-    const frequencyMap: {[key: string]: string} = {
-      frame: 'LOG_FREQUENCY_FRAME',
-      transaction: 'LOG_FREQUENCY_TRANSACTION',
-    };
-
-    const logLevel = logLevelMap[selectedConfigs['tracinglevel']];
-    const logFrequency = frequencyMap[selectedConfigs['tracingtype']];
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.windowmanager',
-      `windowmanager_config: {
-      log_level: ${logLevel}
-      log_frequency: ${logFrequency}
-    }`,
     );
   }
 
@@ -269,10 +312,18 @@ export class UserRequestParser {
     );
   }
 
-  private getVcPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.viewcapture',
-    );
+  private addVcPerfettoConfig(builder: PerfettoConfigBuilder) {
+    builder.getOrCreateDataSource('android.viewcapture');
+  }
+
+  private addTransactionsPerfettoConfig(builder: PerfettoConfigBuilder) {
+    builder
+      .getOrCreateDataSource('android.surfaceflinger.transactions')
+      .fromObject({
+        'surfaceflinger_transactions_config': {
+          'mode': 'MODE_ACTIVE',
+        },
+      });
   }
 
   private getVcLegacyTarget(): TraceTarget {
@@ -294,15 +345,6 @@ export class UserRequestParser {
     );
   }
 
-  private getTransactionsPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.surfaceflinger.transactions',
-      `surfaceflinger_transactions_config: {
-      mode: MODE_ACTIVE
-    }`,
-    );
-  }
-
   private getTransactionsLegacyTarget(): TraceTarget {
     return new TraceTarget(
       'TransactionsLegacy',
@@ -321,29 +363,6 @@ export class UserRequestParser {
     );
   }
 
-  private getProtologPerfettoConfigDataSource(req: UserRequest): string {
-    const groups = new ProtologConfigParser().parse(req.config);
-
-    const tracingMode = groups.length === 0 ? 'ENABLE_ALL' : 'DEFAULT';
-    const groupOverrides = groups
-      .map((group) => {
-        return `
-      group_overrides {
-        group_name: "${group.name}"
-        collect_stacktrace: ${group.stacktrace}
-        log_from: PROTOLOG_LEVEL_VERBOSE
-      }`;
-      })
-      .join('');
-
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.protolog',
-      `protolog_config: {
-      tracing_mode: ${tracingMode}${groupOverrides}
-    }`,
-    );
-  }
-
   private getProtologLegacyTarget(): TraceTarget {
     return new TraceTarget(
       'ProtologLegacy',
@@ -359,12 +378,6 @@ export class UserRequestParser {
           'proto_log',
         ),
       ],
-    );
-  }
-
-  private getImePerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.inputmethod',
     );
   }
 
@@ -394,12 +407,6 @@ export class UserRequestParser {
     );
   }
 
-  private getTransitionsPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'com.android.wm.shell.transition',
-    );
-  }
-
   private getTransitionsLegacyTarget(): TraceTarget {
     return new TraceTarget(
       'TransitionsLegacy',
@@ -425,30 +432,27 @@ export class UserRequestParser {
     );
   }
 
-  private getInputPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.input.inputevent',
-      `android_input_event_config {
-      mode: TRACE_MODE_TRACE_ALL
-    }`,
-    );
-  }
-
   private getScreenRecordingTargets(req: UserRequest): TraceTarget[] {
     const {identifiers, showPointerAndTouches} =
       new ScreenRecordingConfigParser().parse(req.config);
 
     const val = showPointerAndTouches ? '1' : '0';
-    const setupCmd = `settings put system show_touches ${val} && settings put system pointer_location ${val}`;
-    const stopCmd = `settings put system pointer_location 0 && \
-      settings put system show_touches 0 && \
-      pkill -l SIGINT screenrecord >/dev/null 2>&1`;
+    const setupCmd = `settings put system show_touches ${
+      val
+    } && settings put system pointer_location ${val}`;
+    const stopCmd =
+      `settings put system pointer_location 0 && ` +
+      `      settings put system show_touches 0 && ` +
+      `      pkill -l SIGINT screenrecord >/dev/null 2>&1`;
 
     return identifiers.map((id, index) => {
       const startArgs = id === 'active' ? '' : ` --display-id ${id}`;
-      const startCmd = `
-      screenrecord --bugreport --bit-rate 8M${startArgs} /data/local/tmp/screen_${id}.mp4 & \
-      echo "ScreenRecorder started."
+      const startCmd =
+        `
+      screenrecord --bugreport --bit-rate 8M${
+        startArgs
+      } /data/local/tmp/screen_${id}.mp4 & ` +
+        `      echo "ScreenRecorder started."
       `;
 
       return new TraceTarget(
@@ -501,38 +505,13 @@ export class UserRequestParser {
     );
   }
 
-  private getCujPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'linux.ftrace',
-      `ftrace_config {
-      atrace_apps: "com.android.systemui"
-      atrace_apps: "com.google.android.apps.nexuslauncher"
-      atrace_apps: "com.android.launcher3"
-      atrace_apps: "system_server"
-    }`,
-    );
-  }
-
-  private getSfDumpPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.surfaceflinger.layers',
-      `surfaceflinger_layers_config: {
-      mode: MODE_DUMP
-      trace_flags: TRACE_FLAG_INPUT
-      trace_flags: TRACE_FLAG_COMPOSITION
-      trace_flags: TRACE_FLAG_EXTRA
-      trace_flags: TRACE_FLAG_HWC
-      trace_flags: TRACE_FLAG_BUFFERS
-      trace_flags: TRACE_FLAG_VIRTUAL_DISPLAYS
-    }`,
-    );
-  }
-
   private getSfDumpLegacyTarget(): TraceTarget {
     return new TraceTarget(
       'SfDumpLegacy',
       [],
-      `su root dumpsys SurfaceFlinger --proto > /data/local/tmp/sf_dump${WINSCOPE_EXT}`,
+      `su root dumpsys SurfaceFlinger --proto > /data/local/tmp/sf_dump${
+        WINSCOPE_EXT
+      }`,
       '',
       [
         new AdbFileIdentifier(
@@ -541,16 +520,6 @@ export class UserRequestParser {
           'layers_dump',
         ),
       ],
-    );
-  }
-
-  private getWmDumpPerfettoConfigDataSource(): string {
-    return assertDefined(this.perfettoModerator).makeConfigDataSource(
-      'android.windowmanager',
-      `windowmanager_config: {
-      log_level: LOG_LEVEL_VERBOSE
-      log_frequency: LOG_FREQUENCY_SINGLE_DUMP
-    }`,
     );
   }
 
@@ -573,7 +542,7 @@ export class UserRequestParser {
 
 class SfRequestConfigParser {
   private readonly configs: {[key: string]: string} = {
-    sfbuffersize: '16000',
+    'sfbuffersize': '16000',
   };
 
   constructor(private readonly flagsMap: object) {}
@@ -596,9 +565,9 @@ class SfRequestConfigParser {
 
 class WmRequestConfigParser {
   private readonly configs: {[key: string]: string} = {
-    wmbuffersize: '16000',
-    tracinglevel: 'debug',
-    tracingtype: 'frame',
+    'wmbuffersize': '16000',
+    'tracinglevel': 'debug',
+    'tracingtype': 'frame',
   };
 
   parse(req: UserRequestConfig[]) {

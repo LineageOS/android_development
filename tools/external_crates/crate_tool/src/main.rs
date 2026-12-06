@@ -17,10 +17,10 @@
 
 use std::{collections::BTreeSet, path::PathBuf};
 
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use clap::{Args, Parser, Subcommand};
 use crate_tool::{
-    default_repo_root, maybe_build_cargo_embargo, ManagedRepo, SemverCompatibilityRule,
+    ManagedRepo, SemverCompatibilityRule, default_repo_root, maybe_build_cargo_embargo,
 };
 use rooted_path::RootedPath;
 
@@ -188,12 +188,13 @@ fn main() -> Result<()> {
                 crates.to_list(&managed_repo)?.into_iter(),
                 run_cargo_embargo,
                 update_imports,
+                args.verbose,
             )
         }
         Cmd::PreuploadCheck { files } => managed_repo.preupload_check(&files),
         Cmd::AnalyzeImport { crate_name } => managed_repo.analyze_import(&crate_name),
         Cmd::Import { crate_name, version, autoconfig } => {
-            managed_repo.import(&crate_name, &version, autoconfig)
+            managed_repo.import(&crate_name, &version, autoconfig, args.verbose)
         }
         Cmd::RecontextualizePatches { crates } => {
             managed_repo.recontextualize_patches(crates.to_list(&managed_repo)?.into_iter())
@@ -209,12 +210,44 @@ fn main() -> Result<()> {
             )
         }
         Cmd::Update { crate_name, version, allow_older } => {
-            managed_repo.update(crate_name, version, allow_older)
+            managed_repo.update(crate_name, version, allow_older, args.verbose)
         }
         Cmd::Init {} => managed_repo.init(),
         Cmd::VerifyChecksum { crates } => {
             managed_repo.verify_checksums(crates.to_list(&managed_repo)?.into_iter())
         }
         Cmd::CountUpdates {} => managed_repo.count_updates(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_crate_list() {
+        let list = CrateList::parse_crate_list("foo,bar").unwrap();
+        assert_eq!(list.len(), 2);
+        assert!(list.contains("foo"));
+        assert!(list.contains("bar"));
+    }
+
+    #[test]
+    fn test_to_list() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo_dir = dir.path().join("repo");
+        let repo = ManagedRepo::new(RootedPath::new(dir.path(), "repo").unwrap(), true).unwrap();
+        repo.init().unwrap();
+        std::fs::create_dir_all(repo_dir.join("crates/foo")).unwrap();
+
+        let list = CrateList { crates: vec![], all: true, exclude: BTreeSet::new() };
+        assert_eq!(list.to_list(&repo).unwrap(), vec!["foo"]);
+
+        let list =
+            CrateList { crates: vec!["bar".to_string()], all: false, exclude: BTreeSet::new() };
+        assert_eq!(list.to_list(&repo).unwrap(), vec!["bar"]);
+
+        let list = CrateList { crates: vec![], all: false, exclude: BTreeSet::new() };
+        assert!(list.to_list(&repo).is_err());
     }
 }

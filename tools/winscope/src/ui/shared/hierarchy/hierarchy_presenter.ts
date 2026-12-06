@@ -15,12 +15,19 @@
  */
 
 import {assertDefined} from '@common/assert';
+import {
+  PersistentStoreProxy,
+  UPDATE_STORE_STATE,
+} from '@common/store/persistent_store_proxy';
 import {Analytics} from '@logging/analytics';
 import {Trace, TraceEntry} from '@trace_api/trace';
 import {TRACE_INFO} from '@trace_api/trace_info';
 import {TraceType} from '@trace_api/trace_type';
 import {makeIdMatchFilter, makeNodeFilter} from '@tree_node/helpers';
-import {DataHierarchyTreeNode, HierarchyTreeNode,} from '@tree_node/hierarchy_tree_node';
+import {
+  DataHierarchyTreeNode,
+  HierarchyTreeNode,
+} from '@tree_node/hierarchy_tree_node';
 import {Operation} from '@tree_node/operation';
 import {PropertySource, PropertyTreeNode} from '@tree_node/property_tree_node';
 import {TreeNode} from '@tree_node/tree_node';
@@ -36,26 +43,45 @@ import {AddDiffsHierarchyTree} from './add_diffs_hierarchy_tree';
 import {FlattenChildren} from './flatten_children';
 import {SimplifyNames} from './simplify_names';
 import {UiHierarchyTreeNode} from './ui_hierarchy_tree_node';
-import {isVisible, shouldGetProperties, TreeNodeFilter,} from './ui_hierarchy_tree_node_helpers';
+import {
+  isVisible,
+  shouldGetProperties,
+  TreeNodeFilter,
+} from './ui_hierarchy_tree_node_helpers';
 
+/**
+ * An interface for hierarchy trace entry.
+ */
 export type HierarchyTraceEntry = TraceEntry<
   HierarchyTreeNode,
   HierarchyTreeNode | Promise<HierarchyTreeNode>
 >;
 
+/**
+ * An interface for get hierarchy tree name type.
+ */
 export type GetHierarchyTreeNameType = (
   entry: HierarchyTraceEntry,
   tree: DataHierarchyTreeNode,
 ) => string;
 
+/**
+ * An interface for formatted tree index.
+ */
 type FormattedTreeIndex = number;
 
+/**
+ * An interface for selected tree.
+ */
 export interface SelectedTree {
   trace: Trace<HierarchyTreeNode>;
   tree: DataHierarchyTreeNode;
   index: FormattedTreeIndex;
 }
 
+/**
+ * An interface for trace and trees.
+ */
 export interface TraceAndTrees {
   trace: Trace<HierarchyTreeNode>;
   trees: HierarchyTreeNode[];
@@ -64,6 +90,9 @@ export interface TraceAndTrees {
   displayNames?: string[];
 }
 
+/**
+ * A class for hierarchy presenter.
+ */
 export class HierarchyPresenter {
   private hierarchyFilter: TreeNodeFilter;
   private pinnedItems: UiHierarchyTreeNode[] = [];
@@ -72,9 +101,8 @@ export class HierarchyPresenter {
   private previousTrees?: TraceAndTrees[] = [];
   private currentTrees?: TraceAndTrees[] = [];
   private selectedTree: SelectedTree | undefined;
-
   constructor(
-    private userOptions: UserOptions,
+    private userOptions: PersistentStoreProxy<UserOptions>,
     private textFilter: TextFilter,
     private denylistProperties: string[],
     private showHeadings: boolean,
@@ -292,7 +320,7 @@ export class HierarchyPresenter {
   }
 
   async applyHierarchyUserOptionsChange(userOptions: UserOptions) {
-    this.userOptions = userOptions;
+    this.userOptions[UPDATE_STORE_STATE](userOptions);
     await this.formatHierarchyTreesAndUpdatePinnedItems();
   }
 

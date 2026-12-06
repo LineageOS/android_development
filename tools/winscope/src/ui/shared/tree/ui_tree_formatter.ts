@@ -18,6 +18,9 @@ import {Operation} from '@tree_node/operation';
 import {OperationChain} from '@tree_node/operation_chain';
 import {TreeNode} from '@tree_node/tree_node';
 
+/**
+ * A formatter for UI tree nodes.
+ */
 export class UiTreeFormatter<T extends TreeNode> {
   private uiTree: T | undefined;
   private operations = OperationChain.emptyChain<T>();

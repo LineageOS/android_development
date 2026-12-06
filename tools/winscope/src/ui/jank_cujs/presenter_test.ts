@@ -16,7 +16,11 @@
 
 import {assertDefined} from '@common/assert';
 import {InMemoryStorage} from '@common/store/in_memory_storage';
-import {NonPerfettoParserProvider} from '@parsers/fixture_utils';
+import {Timestamp} from '@common/time/time';
+import {Timer} from '@common/time/timer';
+import {REAL_TIMESTAMP_FORMATTER_UTC} from '@common/time/timestamp_formatter';
+import {HierarchyTreeBuilderLog} from '@parsers/helpers/hierarchy_tree_builder_log';
+import {NonPerfettoParserProvider} from '@parsers/testing/fixture_utils';
 import {Parser} from '@trace_api/parser';
 import {TraceBuilder} from '@trace_api/testing/trace_builder';
 import {makeEmptyTrace} from '@trace_api/testing/trace_test_helpers';
@@ -25,8 +29,10 @@ import {TracePositionUpdate} from '@trace_api/trace_events';
 import {TraceType} from '@trace_api/trace_type';
 import {Traces} from '@trace_api/traces';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
+import {PropertiesProviderBuilder} from '@tree_node/properties_provider_builder';
+import {PropertyTreeBuilder} from '@tree_node/testing/property_tree_builder';
 import {NotifyLogViewCallbackType} from '@ui/shared/log/abstract_log_viewer_presenter';
-import {AbstractLogViewerPresenterTest} from '@ui/shared/log/abstract_log_viewer_presenter_test';
+import {AbstractLogViewerPresenterTest} from '@ui/shared/log/testing/abstract_log_viewer_presenter_test';
 import {LogHeader} from '@ui/shared/log/ui_data_log';
 
 import {Presenter} from './presenter';
@@ -34,12 +40,6 @@ import {UiData} from './ui_data';
 
 class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
   override readonly expectedHeaders = [
-    {
-      header: new LogHeader({
-        name: 'Type',
-        cssClass: 'jank-cuj-type',
-      }),
-    },
     {
       header: new LogHeader({
         name: 'Start Time',
@@ -50,6 +50,12 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
       header: new LogHeader({
         name: 'End Time',
         cssClass: 'end-time time',
+      }),
+    },
+    {
+      header: new LogHeader({
+        name: 'Type',
+        cssClass: 'jank-cuj-type',
       }),
     },
     {
@@ -108,7 +114,7 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
 
   override executePropertiesChecksAfterPositionUpdate(uiData: UiData) {
     const cujTypeValues = uiData.entries.map((entry) => {
-      return entry.fields[0].value;
+      return entry.fields[2].value;
     });
     expect(cujTypeValues).toEqual([
       'CUJ_LAUNCHER_QUICK_SWITCH (11)',
@@ -121,16 +127,63 @@ class PresenterJankCujsTest extends AbstractLogViewerPresenterTest<UiData> {
       'CUJ_LAUNCHER_QUICK_SWITCH (11)',
       'CUJ_LAUNCHER_APP_CLOSE_TO_HOME (9)',
       'CUJ_LAUNCHER_APP_SWIPE_TO_RECENTS (66)',
-      'CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE (0)',
-      'CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE (0)',
+      'CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE (0) (Expan)',
+      'CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE (0) (Collaps)',
       'CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE (5)',
       'CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE (5)',
-      'CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE (0)',
-      'CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE (0)',
+      'CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE (0) (Collaps)',
+      'CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE (0) (Collaps)',
     ]);
   }
 }
 
 describe('PresenterJankCujsTest', () => {
   new PresenterJankCujsTest().execute();
+
+  it('combines tag into type column when present', async () => {
+    const properties = new PropertyTreeBuilder()
+      .setIsRoot(true)
+      .setRootId('CujTrace')
+      .setName('cuj')
+      .setChildren([
+        {name: 'cujType', value: 'J<BACK_PANEL_ARROW>'},
+        {name: 'cujTag', value: 'LEFT_EDGE'},
+        {name: 'canceled', value: false},
+      ])
+      .build();
+
+    const provider = new PropertiesProviderBuilder()
+      .setEagerProperties(properties)
+      .build();
+
+    const entryNode = new HierarchyTreeBuilderLog()
+      .setRoot(provider)
+      .setChildren([])
+      .build();
+
+    const trace = new TraceBuilder<HierarchyTreeNode>()
+      .setType(TraceType.CUJS)
+      .setEntries([entryNode])
+      .setTimestamps([new Timestamp(100n, REAL_TIMESTAMP_FORMATTER_UTC)])
+      .build();
+
+    const traces = new Traces();
+    traces.addTrace(trace);
+
+    let outputUiData: UiData | undefined;
+    const presenter = new Presenter(
+      trace,
+      new InMemoryStorage(),
+      (data) => (outputUiData = data),
+      traces,
+    );
+    await presenter.onAppEvent(
+      TracePositionUpdate.fromTraceEntry(trace.getEntry(0)),
+    );
+    await new Timer().wait(() => !outputUiData?.isFetchingData);
+
+    expect(outputUiData?.entries[0].fields[2].value).toBe(
+      'J<BACK_PANEL_ARROW> (LEFT_EDGE)',
+    );
+  });
 });

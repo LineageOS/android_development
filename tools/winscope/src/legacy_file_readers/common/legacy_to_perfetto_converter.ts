@@ -17,12 +17,19 @@
 import {assertDefined} from '@common/assert';
 import {INVALID_TIME_NS} from '@common/time/time';
 import {getLogger, Logger} from '@compat/logging';
-import {PerfettoClockSnapshot, PerfettoTrace, PerfettoTracePacket,} from '@compat/protobuf';
+import {
+  PerfettoClockSnapshot,
+  PerfettoTrace,
+  PerfettoTracePacket,
+} from '@compat/protobuf';
 import {UserNotifier} from '@services/user_notifier';
 import {FileReader} from '@trace_api/file_reader';
 import {TraceFile} from '@trace_api/trace_file';
 
-import {getReaderWithLatestRealToBootTimeOffset, getReaderWithLatestRealToMonotonicTimeOffset,} from './file_reader_helpers';
+import {
+  getReaderWithLatestRealToBootTimeOffset,
+  getReaderWithLatestRealToMonotonicTimeOffset,
+} from './file_reader_helpers';
 import {LegacyFileReader} from './legacy_file_reader';
 import {makeWarningFailedToConvertLegacyTraces} from './warnings';
 
@@ -177,8 +184,8 @@ export class LegacyToPerfettoConverter {
           const realtime = rt === INVALID_TIME_NS ? offset : rt;
           const monotonic = realtime - offset;
 
-          // Monotonic snapshots must contain a boottime timestamp for TP to be able
-          // to convert monotonic timestamps to boottime
+          // Monotonic snapshots must contain a boottime timestamp for TP
+          // to be able to convert monotonic timestamps to boottime
           let boottime: bigint;
           if (boottimeFileReader) {
             const snapshotB = boottimeSnapshots[boottimeSnapshots.length - 1];

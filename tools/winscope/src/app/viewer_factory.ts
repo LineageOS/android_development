@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
+import {ViewerInput} from '@app/input/viewer_input';
 import {ViewerInputMethodClients} from '@app/input_method/clients/viewer_input_method_clients';
 import {ViewerInputMethodManagerService} from '@app/input_method/imms/viewer_input_method_manager_service';
 import {ViewerInputMethodService} from '@app/input_method/ims/viewer_input_method_service';
-import {ViewerInput} from '@app/input/viewer_input';
 import {ViewerJankCujs} from '@app/jank_cujs/viewer_jank_cujs';
 import {ViewerScreenRecording} from '@app/media_based/viewer_screen_recording';
 import {ViewerScreenshot} from '@app/media_based/viewer_screenshot';
@@ -29,7 +29,6 @@ import {ViewerTransactions} from '@app/transactions/viewer_transactions';
 import {ViewerTransitions} from '@app/transitions/viewer_transitions';
 import {ViewerViewCapture} from '@app/view_capture/viewer_view_capture';
 import {ViewerWindowManager} from '@app/window_manager/viewer_window_manager';
-import {assertTrue} from '@common/assert';
 import {Store} from '@common/store/store';
 import {TimestampConverter} from '@common/time/timestamp_converter';
 import {Trace} from '@trace_api/trace';
@@ -39,25 +38,6 @@ import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 import {ViewType} from '@ui/shared/viewers/viewer';
 
 export class ViewerFactory {
-  static readonly SINGLE_TRACE_VIEWERS = [
-    ViewerSurfaceFlinger,
-    ViewerWindowManager,
-    ViewerInputMethodClients,
-    ViewerInputMethodManagerService,
-    ViewerInputMethodService,
-    ViewerTransactions,
-    ViewerProtoLog,
-    ViewerTransitions,
-    ViewerJankCujs,
-  ];
-
-  static readonly MULTI_TRACE_VIEWERS = [
-    ViewerViewCapture,
-    ViewerInput,
-    ViewerScreenRecording,
-    ViewerScreenshot,
-  ];
-
   createViewers(
     traces: Traces,
     store: Store,
@@ -72,30 +52,8 @@ export class ViewerFactory {
       }
     }
 
-    // instantiate one viewer for one trace
-    traces.forEachTrace((trace) => {
-      ViewerFactory.SINGLE_TRACE_VIEWERS.forEach((Viewer) => {
-        assertTrue(Viewer.DEPENDENCIES.length === 1);
-        const isViewerDepSatisfied = trace.type === Viewer.DEPENDENCIES[0];
-        if (isViewerDepSatisfied) {
-          viewers.push(
-            new Viewer(trace as Trace<HierarchyTreeNode>, traces, store),
-          );
-        }
-      });
-    });
-
-    // instantiate one viewer for N traces
-    const availableTraceTypes = new Set(traces.mapTrace((trace) => trace.type));
-
-    ViewerFactory.MULTI_TRACE_VIEWERS.forEach((Viewer) => {
-      const isViewerDepSatisfied = Viewer.DEPENDENCIES.some(
-        (traceType: TraceType) => availableTraceTypes.has(traceType),
-      );
-      if (isViewerDepSatisfied) {
-        viewers.push(new Viewer(traces, store));
-      }
-    });
+    viewers.push(...this.createSingleTraceViewers(traces, store));
+    viewers.push(...this.createMultiTraceViewers(traces, store));
 
     // Note:
     // the final order of tabs/views in the UI corresponds the order of the
@@ -125,5 +83,76 @@ export class ViewerFactory {
         return a.getTitle() < b.getTitle() ? -1 : 1;
       }
     });
+  }
+
+  private createSingleTraceViewers(
+    traces: Traces,
+    store: Store,
+  ): AngularViewer[] {
+    const viewers: AngularViewer[] = [];
+
+    // instantiate one viewer for one trace
+    traces.forEachTrace((trace) => {
+      const nodeTrace = trace as Trace<HierarchyTreeNode>;
+      switch (trace.type) {
+        case TraceType.SURFACE_FLINGER:
+          viewers.push(new ViewerSurfaceFlinger(nodeTrace, traces, store));
+          break;
+        case TraceType.WINDOW_MANAGER:
+          viewers.push(new ViewerWindowManager(nodeTrace, traces, store));
+          break;
+        case TraceType.INPUT_METHOD_CLIENTS:
+          viewers.push(new ViewerInputMethodClients(nodeTrace, traces, store));
+          break;
+        case TraceType.INPUT_METHOD_MANAGER_SERVICE:
+          viewers.push(
+            new ViewerInputMethodManagerService(nodeTrace, traces, store),
+          );
+          break;
+        case TraceType.INPUT_METHOD_SERVICE:
+          viewers.push(new ViewerInputMethodService(nodeTrace, traces, store));
+          break;
+        case TraceType.TRANSACTIONS:
+          viewers.push(new ViewerTransactions(nodeTrace, traces, store));
+          break;
+        case TraceType.PROTO_LOG:
+          viewers.push(new ViewerProtoLog(nodeTrace, traces, store));
+          break;
+        case TraceType.TRANSITION:
+          viewers.push(new ViewerTransitions(nodeTrace, traces, store));
+          break;
+        case TraceType.CUJS:
+          viewers.push(new ViewerJankCujs(nodeTrace, traces, store));
+          break;
+        default:
+          break;
+      }
+    });
+    return viewers;
+  }
+
+  private createMultiTraceViewers(
+    traces: Traces,
+    store: Store,
+  ): AngularViewer[] {
+    const viewers: AngularViewer[] = [];
+
+    // instantiate one viewer for N traces
+    const availableTraceTypes = new Set(traces.mapTrace((trace) => trace.type));
+
+    if (availableTraceTypes.has(TraceType.VIEW_CAPTURE)) {
+      viewers.push(new ViewerViewCapture(traces, store));
+    }
+    if (availableTraceTypes.has(TraceType.INPUT_EVENT_MERGED)) {
+      viewers.push(new ViewerInput(traces, store));
+    }
+    if (availableTraceTypes.has(TraceType.SCREEN_RECORDING)) {
+      viewers.push(new ViewerScreenRecording(traces, store));
+    }
+    if (availableTraceTypes.has(TraceType.SCREENSHOT)) {
+      viewers.push(new ViewerScreenshot(traces, store));
+    }
+
+    return viewers;
   }
 }

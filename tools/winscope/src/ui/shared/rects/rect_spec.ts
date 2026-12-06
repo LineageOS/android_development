@@ -16,12 +16,18 @@
 
 import {Canvas, colorToCss} from './canvas';
 
+/**
+ * A spec for a rect type.
+ */
 export interface RectSpec {
   type: TraceRectType;
   icon: string;
   legend: RectLegendOption[];
 }
 
+/**
+ * The type of the rect.
+ */
 export enum TraceRectType {
   LAYERS = 'layers',
   INPUT_WINDOWS = 'input windows',
@@ -29,6 +35,9 @@ export enum TraceRectType {
   WINDOW_STATES = 'window states',
 }
 
+/**
+ * A spec for a rect legend.
+ */
 export interface RectLegendOption {
   fill?: string;
   border: string;
@@ -36,6 +45,9 @@ export interface RectLegendOption {
   showInWireFrameMode: boolean;
 }
 
+/**
+ * A factory for rect legends.
+ */
 export class RectLegendFactory {
   private static readonly VISIBLE = colorToCss(Canvas.RECT_COLOR_VISIBLE);
   private static readonly NOT_VISIBLE = colorToCss(
@@ -59,6 +71,11 @@ export class RectLegendFactory {
     showInWireFrameMode: true,
   };
 
+  /**
+   * Returns the legend options for layer rects.
+   *
+   * @param withHierarchy Whether to include the hierarchy legend options.
+   */
   static makeLegendForLayerRects(withHierarchy: boolean): RectLegendOption[] {
     const legend: RectLegendOption[] = [
       RectLegendFactory.makeOptWithFill(RectLegendFactory.VISIBLE, 'Visible'),
@@ -75,6 +92,11 @@ export class RectLegendFactory {
     return legend;
   }
 
+  /**
+   * Returns the legend options for input window rects.
+   *
+   * @param withHierarchy Whether to include the hierarchy legend options.
+   */
   static makeLegendForInputWindowRects(
     withHierarchy: boolean,
   ): RectLegendOption[] {
@@ -109,6 +131,9 @@ export class RectLegendFactory {
     return legend;
   }
 
+  /**
+   * Returns the legend options for window state rects.
+   */
   static makeLegendForWindowStateRects(): RectLegendOption[] {
     const legend: RectLegendOption[] = [
       RectLegendFactory.makeOptWithFill(RectLegendFactory.VISIBLE, 'Visible'),
@@ -119,6 +144,9 @@ export class RectLegendFactory {
     return legend;
   }
 
+  /**
+   * Returns the legend options for view rects.
+   */
   static makeLegendForViewRects(): RectLegendOption[] {
     const legend: RectLegendOption[] = [
       RectLegendFactory.makeOptWithFill(

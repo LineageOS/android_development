@@ -20,6 +20,9 @@ import {AddOperation} from '@tree_node/add_operation';
 import {PropertyTreeNode} from '@tree_node/property_tree_node';
 import {DEFAULT_PROPERTY_TREE_NODE_FACTORY} from '@tree_node/property_tree_node_factory';
 
+/**
+ * An operation for adding the composition type to a layer.
+ */
 export class AddCompositionType extends AddOperation<PropertyTreeNode> {
   protected override makeProperties(
     value: PropertyTreeNode,
@@ -35,7 +38,8 @@ export class AddCompositionType extends AddOperation<PropertyTreeNode> {
     }
     let compositionType: LayerCompositionType | undefined;
 
-    // must check both enum and string values due to SF perfetto dumps giving translated proto values
+    // must check both enum and string values due to SF perfetto dumps giving
+    // translated proto values
     if (this.gpuLayerCompositionTypes.includes(hwcCompositionType)) {
       compositionType = LayerCompositionType.GPU;
     } else if (this.hwcLayerCompositionTypes.includes(hwcCompositionType)) {

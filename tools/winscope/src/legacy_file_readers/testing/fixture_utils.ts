@@ -21,21 +21,25 @@ import {LegacyFileReader} from '@legacy_file_readers/common/legacy_file_reader';
 import {LegacyFileReaderFactory} from '@legacy_file_readers/common/legacy_file_reader_factory';
 import {LegacyToPerfettoConverter} from '@legacy_file_readers/common/legacy_to_perfetto_converter';
 import {ParserCujs} from '@parsers/cujs/perfetto/parser_cujs';
-import {createTimestamps, ProcessedFileProvider} from '@parsers/fixture_utils';
+import {ParserKeyEvent} from '@parsers/input/parser_key_event';
+import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
 import {ParserInputMethodClients} from '@parsers/input_method/parser_input_method_clients';
 import {ParserInputMethodManagerService} from '@parsers/input_method/parser_input_method_manager_service';
 import {ParserInputMethodService} from '@parsers/input_method/parser_input_method_service';
-import {ParserKeyEvent} from '@parsers/input/parser_key_event';
-import {ParserMotionEvent} from '@parsers/input/parser_motion_event';
 import {PerfettoParserFactory} from '@parsers/perfetto_parser_factory';
 import {ParserProtolog} from '@parsers/protolog/parser_protolog';
 import {ParserSurfaceFlinger} from '@parsers/surface_flinger/parser_surface_flinger';
+import {
+  createTimestamps,
+  ProcessedFileProvider,
+} from '@parsers/testing/fixture_utils';
 import {ParserTransactions} from '@parsers/transactions/parser_transactions';
 import {ParserTransitions} from '@parsers/transitions/parser_transitions';
 import {ParserViewCapture} from '@parsers/view_capture/parser_view_capture';
 import {ParserWindowManager} from '@parsers/window_manager/parser_window_manager';
 import {Parser} from '@trace_api/parser';
 import {TraceFile} from '@trace_api/trace_file';
+import {configureTraceProcessorForTest} from '@trace_processor/testing/test_config';
 import {HierarchyTreeNode} from '@tree_node/hierarchy_tree_node';
 
 /**
@@ -101,6 +105,7 @@ export async function convertToPerfettoTrace(
   timestampConverter: TimestampConverter,
   existingPerfettoFile?: TraceFile,
 ): Promise<Array<Parser<HierarchyTreeNode>>> {
+  configureTraceProcessorForTest();
   const converter = new LegacyToPerfettoConverter()
     .setLegacyFileReaders(fileReaders)
     .setAllFileReaders(fileReaders);
